@@ -550,7 +550,11 @@
       "paymentFailed": "Your payment didn't go through. Try again.",
       "paymentCheckFailed": "Couldn't check your payment. Try again.",
       "yoursHere": "Your reservations here",
-      "ref": "Ref {{code}}"
+      "ref": "Ref {{code}}",
+      "checking": "Checking…",
+      "getMore": "Get more reservations",
+      "notNow": "Not now",
+      "tryAgain": "Try again"
     },
     "detail": {
       "notOnAccount": "That reservation is not on this account.",
@@ -821,7 +825,8 @@
         "prepayBig": "Better",
         "prepayRest": "voucher rates",
         "mcpBig": "MCP",
-        "mcpRest": "connector"
+        "mcpRest": "connector",
+        "mark": "Soon"
       },
       "loadFailed": "Couldn't load your plan.",
       "reservationsPerMonth_one": "{{count}} reservation per month",
@@ -846,7 +851,17 @@
       "wontRenewEndOfMonth": "Mesita One won't renew. It stays on until the end of the month.",
       "cancelFailed": "Couldn't cancel. Try again.",
       "renews": "Renews {{date}}",
-      "ends": "Ends {{date}}, then you're on Free."
+      "ends": "Ends {{date}}, then you're on Free.",
+      "upgrade": "Upgrade to Mesita One",
+      "cancelPro": "Cancel Mesita One",
+      "keepPro": "Keep Mesita One",
+      "checkAgain": "Check again",
+      "checkoutFailed": "Couldn't open checkout. Try again.",
+      "refused": {
+        "not_subscribed": "You're not paying for Mesita One.",
+        "payment_pending": "Your last payment is still processing. Check back in a minute.",
+        "stripe_unavailable": "Payments are not available right now."
+      }
     },
     "delete": {
       "askTitle": "Delete your account?",
@@ -1032,10 +1047,58 @@
       "notFound": "We couldn't find this payment.",
       "confirming": "Confirming your payment",
       "confirmingNow": "Confirming your payment…",
-      "fewSeconds": "This takes a few seconds."
+      "fewSeconds": "This takes a few seconds.",
+      "refundedTitle": "Couldn't add this place",
+      "refundedLine": "We couldn't add {{name}}. Your {{price}} is on its way back.",
+      "refundedLineThis": "We couldn't add this place. Your {{price}} is on its way back.",
+      "notFinishedTitle": "Payment not finished",
+      "notFinishedLine": "Your payment didn't finish. Nothing was charged.",
+      "reviewTitle": "Payment under review",
+      "reviewLine": "This payment is under review.",
+      "addingTitle": "Adding your place",
+      "addingLine": "We're adding {{name}}. It'll be on Mesita in a few minutes.",
+      "addingLineThis": "We're adding this place. It'll be on Mesita in a few minutes.",
+      "backToSearch": "Back to Search"
     },
     "placeholder": "Search places…",
-    "askAiSoonTitle": "Ask AI is coming soon"
+    "askAiSoonTitle": "Ask AI is coming soon",
+    "paid": {
+      "addPrice": "Add · {{price}}",
+      "pickOne": "Pick one. One payment.",
+      "options": "What to buy",
+      "recommended": "Recommended",
+      "pay": "Pay {{price}} · Add to Mesita",
+      "cancel": "Cancel",
+      "tryAgain": "Try again",
+      "plan": {
+        "0": {
+          "title": "The place",
+          "line": "An AI builds its profile; everyone on Mesita sees it"
+        },
+        "1": {
+          "title": "The place + Premier Pro",
+          "line": "Its profile and a year of high visibility"
+        },
+        "2": {
+          "title": "The place + Premier Max",
+          "line": "Its profile and a year of max visibility"
+        }
+      },
+      "refused": {
+        "sign_in": "Sign in to add a place to Mesita.",
+        "create_off": "Adding places is paused right now. Try again later.",
+        "verdict": "This place can't be added to Mesita.",
+        "too_many_open": "You have a few payments still open. Finish one, or wait 30 minutes, then try again.",
+        "slow_down": "Too many tries from this network. Try again in an hour.",
+        "create_quota_exceeded": "You've reached the daily limit for adding new places. Try again tomorrow.",
+        "invalid": "Couldn't start this payment. Try again.",
+        "stripe_unavailable": "Payments aren't available right now. Try again soon.",
+        "limit_unavailable": "Couldn't start this payment. Try again soon.",
+        "network": "Couldn't reach Mesita. Check your connection and try again.",
+        "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
+        "partner_code_unavailable": "The code could not be checked. Try again."
+      }
+    }
   },
   "tickets": {
     "testModeLine": "Test mode. No real money is moving, and the offers are fake.",
@@ -1339,6 +1402,7 @@
         "limit": "Too many codes tried. Try again later",
         "partner_codes_off": "Partner codes aren't available right now. Remove the code to pay the full price"
       }
-    }
+    },
+    "stillConfirming": "Still confirming your payment. Check back in a minute."
   }
 }

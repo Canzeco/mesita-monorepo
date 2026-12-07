@@ -2,7 +2,7 @@ export { getPlace, getPlaceDetail, createPlace } from "./api";
 export type { CreatePlaceResult, Place } from "./api";
 export type { PlaceCreatePricing } from "./place-create";
 export { placeCreatePrice } from "./place-create";
-export { useAddPaid, useAddPricing } from "./queries";
+export { useAddPricing } from "./queries";
 export { PaidAddCard } from "./components/paid-add-card";
 export type { PaidAddTarget } from "./components/paid-add-card";
 export { paidPurchases } from "./paid-purchases";

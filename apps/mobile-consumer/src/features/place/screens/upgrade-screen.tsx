@@ -71,7 +71,10 @@ export function UpgradeScreen({
     setShownRefill(refill);
     if (refill) setSession(refill);
   }
-  const [confirming, setConfirming] = useState(false);
+  // The session whose read failed: it stays for Try again, but is not
+  // being confirmed any more.
+  const [failedSession, setFailedSession] = useState<string | null>(null);
+  const confirming = session !== null && failedSession !== session;
   const [starting, setStarting] = useState<TierRank | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const settledRef = useRef(onSettled);
@@ -91,7 +94,6 @@ export function UpgradeScreen({
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = Date.now();
-    setConfirming(true);
     toast(tRef.current("pay.confirmingPayment"));
     const read = () => {
       getBoost(placeId, session).then(
@@ -104,7 +106,6 @@ export function UpgradeScreen({
           }
           queryClient.setQueryData(boostKey(placeId), data);
           void queryClient.invalidateQueries({ queryKey: ["place-detail", placeId] });
-          setConfirming(false);
           setSession(null);
           settledRef.current();
           if (outcome.kind === "granted" || outcome.kind === "said") toast(outcome.line);
@@ -112,7 +113,7 @@ export function UpgradeScreen({
         },
         () => {
           if (!live) return;
-          setConfirming(false);
+          setFailedSession(session);
           setStartError(tRef.current("upgrade.loadFailed"));
         },
       );

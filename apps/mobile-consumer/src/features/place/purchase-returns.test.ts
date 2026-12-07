@@ -16,7 +16,7 @@ const payment = (over: Partial<PlaceCreatePayment> = {}): PlaceCreatePayment => 
 });
 
 const edgeError = (status: number) =>
-  new EdgeError({ fn: "consumer-place-create-get", kind: "server", retry: "safe", code: null, status, message: "m", body: {}, requestId: null });
+  new EdgeError({ fn: "consumer-place-create-get", kind: "server", retry: "safe", code: `http_${status}`, status, message: "m", body: {}, requestId: null });
 
 describe("placeCreateReturnView", () => {
   it("opens the place once it is created", () => {

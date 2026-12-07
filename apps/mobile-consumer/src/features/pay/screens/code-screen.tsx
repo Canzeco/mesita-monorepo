@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useKeepAwake } from "expo-keep-awake";
 import { useNavigation, useRouter } from "expo-router";
 import { type ComponentRef, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, findNodeHandle, Pressable, StyleSheet, View } from "react-native";
@@ -54,6 +55,8 @@ export function CodeScreen({
   onClose: () => void;
   initialBillId?: string | null;
 }) {
+  // The waiter scans this screen: it never dims while it is open.
+  useKeepAwake();
   const t = useT();
   const locale = useLocale();
   const [read, setRead] = useState<PayCodeRead | null>(null);

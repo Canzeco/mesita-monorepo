@@ -553,7 +553,11 @@
       "paymentFailed": "Seu pagamento não foi aprovado. Tente novamente.",
       "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente.",
       "yoursHere": "Suas reservas aqui",
-      "ref": "Ref {{code}}"
+      "ref": "Ref {{code}}",
+      "checking": "Verificando…",
+      "getMore": "Obtenha mais reservas",
+      "notNow": "Agora não",
+      "tryAgain": "Tentar de novo"
     },
     "detail": {
       "notOnAccount": "Essa reserva não está nesta conta.",
@@ -825,7 +829,8 @@
         "prepayBig": "Melhores",
         "prepayRest": "tarifas de voucher",
         "mcpBig": "MCP",
-        "mcpRest": "conector"
+        "mcpRest": "conector",
+        "mark": "Em breve"
       },
       "loadFailed": "Não conseguimos carregar seu plano.",
       "reservationsPerMonth_one": "{{count}} reserva por mês",
@@ -853,7 +858,17 @@
       "wontRenewEndOfMonth": "O Mesita One não vai renovar. Ele fica ativo até o fim do mês.",
       "cancelFailed": "Não foi possível cancelar. Tente de novo.",
       "renews": "Renova em {{date}}",
-      "ends": "Termina em {{date}}; depois você fica no Free."
+      "ends": "Termina em {{date}}; depois você fica no Free.",
+      "upgrade": "Assine o Mesita One",
+      "cancelPro": "Cancelar o Mesita One",
+      "keepPro": "Manter o Mesita One",
+      "checkAgain": "Verificar de novo",
+      "checkoutFailed": "Não foi possível abrir o pagamento. Tente de novo.",
+      "refused": {
+        "not_subscribed": "Você não está pagando o Mesita One.",
+        "payment_pending": "Seu último pagamento ainda está sendo processado. Volte em um minuto.",
+        "stripe_unavailable": "Os pagamentos não estão disponíveis agora."
+      }
     },
     "delete": {
       "askTitle": "Excluir sua conta?",
@@ -1041,10 +1056,58 @@
       "notFound": "Não encontramos este pagamento.",
       "confirming": "Confirmando seu pagamento",
       "confirmingNow": "Confirmando seu pagamento…",
-      "fewSeconds": "Isso leva alguns segundos."
+      "fewSeconds": "Isso leva alguns segundos.",
+      "refundedTitle": "Não foi possível adicionar este lugar",
+      "refundedLine": "Não foi possível adicionar {{name}}. Seus {{price}} estão voltando.",
+      "refundedLineThis": "Não foi possível adicionar este lugar. Seus {{price}} estão voltando.",
+      "notFinishedTitle": "Pagamento não concluído",
+      "notFinishedLine": "Seu pagamento não foi concluído. Nada foi cobrado.",
+      "reviewTitle": "Pagamento em análise",
+      "reviewLine": "Este pagamento está em análise.",
+      "addingTitle": "Adicionando seu lugar",
+      "addingLine": "Estamos adicionando {{name}}. Estará no Mesita em alguns minutos.",
+      "addingLineThis": "Estamos adicionando este lugar. Estará no Mesita em alguns minutos.",
+      "backToSearch": "Voltar para Buscar"
     },
     "placeholder": "Buscar lugares…",
-    "askAiSoonTitle": "Ask AI chega em breve"
+    "askAiSoonTitle": "Ask AI chega em breve",
+    "paid": {
+      "addPrice": "Adicionar · {{price}}",
+      "pickOne": "Escolha uma opção. Um só pagamento.",
+      "options": "O que comprar",
+      "recommended": "Recomendado",
+      "pay": "Pague {{price}} · Adicionar ao Mesita",
+      "cancel": "Cancelar",
+      "tryAgain": "Tentar de novo",
+      "plan": {
+        "0": {
+          "title": "O lugar",
+          "line": "Uma IA cria o perfil e todos no Mesita o veem"
+        },
+        "1": {
+          "title": "O lugar + Premier Pro",
+          "line": "O perfil e um ano de alta visibilidade"
+        },
+        "2": {
+          "title": "O lugar + Premier Max",
+          "line": "O perfil e um ano de visibilidade máxima"
+        }
+      },
+      "refused": {
+        "sign_in": "Entre para adicionar um lugar ao Mesita.",
+        "create_off": "Adicionar lugares está pausado agora. Tente mais tarde.",
+        "verdict": "Este lugar não pode ser adicionado ao Mesita.",
+        "too_many_open": "Você tem alguns pagamentos em aberto. Conclua um, ou espere 30 minutos, e tente de novo.",
+        "slow_down": "Muitas tentativas desta rede. Tente de novo em uma hora.",
+        "create_quota_exceeded": "Você chegou ao limite diário para adicionar lugares novos. Tente amanhã.",
+        "invalid": "Não foi possível iniciar este pagamento. Tente de novo.",
+        "stripe_unavailable": "Os pagamentos não estão disponíveis agora. Tente em breve.",
+        "limit_unavailable": "Não foi possível iniciar este pagamento. Tente em breve.",
+        "network": "Não foi possível falar com o Mesita. Verifique sua conexão e tente de novo.",
+        "plans_off": "Os planos não estão à venda com um lugar novo agora. Feche isto e tente de novo.",
+        "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo."
+      }
+    }
   },
   "tickets": {
     "testModeLine": "Modo de teste. Nenhum dinheiro real se move e as ofertas são de teste.",
@@ -1349,6 +1412,7 @@
         "limit": "Muitos códigos tentados. Tente mais tarde",
         "partner_codes_off": "Os códigos de partner não estão disponíveis agora. Remova o código para pagar o preço cheio"
       }
-    }
+    },
+    "stillConfirming": "Ainda confirmando seu pagamento. Volte em um minuto."
   }
 }

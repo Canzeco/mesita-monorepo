@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
@@ -65,6 +65,7 @@ export function PlanScreen({
   // guest's language, win over the read's.
   const [said, setSaid] = useState<{ notice: string | null; error: string | null } | null>(null);
   const [recheckBase, setRecheckBase] = useState(0);
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["plan", sessionId],
     queryFn: ({ signal }) => getPlan({ sessionId, signal }),
@@ -79,7 +80,9 @@ export function PlanScreen({
   const notice = said ? said.notice : read.notice && t(read.notice);
   const error = said ? said.error : read.error && t(read.error);
   const pending = view.confirmed === "pending";
-  const stalled = pending && query.dataUpdateCount - recheckBase >= PENDING_RECHECKS;
+  // How many reads this session has had: the rechecks since the last Check again.
+  const reads = queryClient.getQueryState(["plan", sessionId])?.dataUpdateCount ?? 0;
+  const stalled = pending && reads - recheckBase >= PENDING_RECHECKS;
   const paidPro = view.plan === "premium" && !view.granted;
 
   async function upgrade() {
@@ -118,7 +121,7 @@ export function PlanScreen({
   }
 
   function checkAgain() {
-    setRecheckBase(query.dataUpdateCount);
+    setRecheckBase(reads);
     void query.refetch();
   }
 

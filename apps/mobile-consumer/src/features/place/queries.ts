@@ -77,8 +77,3 @@ export function useAddPricing(): PlaceCreatePricing | null {
   });
   return member ? (pricing.data ?? null) : null;
 }
-
-/** True while adding a new place is paid: the paid confirm takes over. */
-export function useAddPaid(): boolean {
-  return useAddPricing()?.paid === true;
-}
