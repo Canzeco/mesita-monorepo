@@ -1,9 +1,9 @@
 <!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or §0 of rules/README.md — NEVER this file. -->
 # apps/web-admin — internal admin console (admin.mesita.ai)
 
-> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Notion Docs › Apps describes every page.
+> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Docs › Apps describes every page.
 
-- **One kit, no exceptions.** Every page takes its chrome from `@/components/admin-ui` only (light theme, semantic tokens); `pnpm lint` fails anything else. Design map: Notion Docs › Design §C.
+- **One kit, no exceptions.** Every page takes its chrome from `@/components/admin-ui` only (light theme, semantic tokens); `pnpm lint` fails anything else. Design map: Docs › Design §C.
 - **Edge Functions:** `admin-*` only, through the `Result`-style helper in `src/lib/supabase-ef.ts`.
 - **Config pages** seed on the server, edit in a client form and save through their section's EF; Save waits on `loadError` (`admin-ui/use-config-editor.test.tsx`). A control that saves but changes nothing says so beside itself: `KnobState` reads Enforced, Fallback or Not wired.
 - **Labels:** a label never repeats its section heading, and renaming a label never renames its route, config blob or EF.

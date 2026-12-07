@@ -28,6 +28,8 @@ import {
   findMarkerSpan,
   bootSection,
   DOC_FILE_WORD_BUDGET,
+  DOC_OVERSIZE,
+  docBudgetFor,
   DOCS_DOMAINS,
   docsShapeProblems,
   isDocsFile,
@@ -392,7 +394,15 @@ Deno.test("the shipped Docs tree has every index and every file under the ceilin
   for (const path of tracked) {
     assert(isDocsFile(path), `${path} is not docs/<domain>/<topic>.md`);
     const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
-    assert(words <= DOC_FILE_WORD_BUDGET, `${path}: ${words}/${DOC_FILE_WORD_BUDGET} words`);
+    assert(words <= docBudgetFor(path), `${path}: ${words}/${docBudgetFor(path)} words`);
+  }
+  // An oversize row is a debt on a real file that is still over the ceiling: a row left behind
+  // after its file was split or deleted would quietly license the next oversize file of that name.
+  for (const [path, budget] of Object.entries(DOC_OVERSIZE)) {
+    assert(tracked.includes(path), `DOC_OVERSIZE names ${path}, which is gone: delete the row`);
+    assert(budget > DOC_FILE_WORD_BUDGET, `${path}: a row at or under the ceiling is no row`);
+    const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+    assert(words > DOC_FILE_WORD_BUDGET, `${path} is ${words} words, under the ceiling: delete its DOC_OVERSIZE row`);
   }
 });
 

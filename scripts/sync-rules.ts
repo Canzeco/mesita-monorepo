@@ -208,6 +208,51 @@ export const DOCS_DOMAINS = [
   "functions",
 ];
 export const DOC_FILE_WORD_BUDGET = 2000;
+
+// The files that arrived from Notion over the ceiling (2026-12-07, MESITA-6286): the move was
+// word for word, and a page with no sub-headings cannot be split without rewriting it. Each row
+// is ceilingFor() of the file as it arrived and is a debt: split the file by topic and delete
+// the row. A row is never raised and never added.
+export const DOC_OVERSIZE: Record<string, number> = {
+  "docs/apps/README.md": 12428,
+  "docs/apps/admin-console.md": 7702,
+  "docs/apps/business-app-onboarding.md": 4913,
+  "docs/apps/business-app.md": 11849,
+  "docs/apps/consumer-app.md": 57370,
+  "docs/apps/languages.md": 4746,
+  "docs/apps/mesita-service.md": 2934,
+  "docs/apps/mobile-app-data.md": 6956,
+  "docs/apps/mobile-app-design-system.md": 4927,
+  "docs/apps/mobile-app-environments-builds-release.md": 2249,
+  "docs/apps/mobile-app-routing.md": 2296,
+  "docs/apps/vendors-access-secrets.md": 4515,
+  "docs/atlas/README.md": 3227,
+  "docs/atlas/profile-spec.md": 2342,
+  "docs/atlas/taxonomy.md": 2662,
+  "docs/create-enrich-edit/four-verbs.md": 2400,
+  "docs/create-enrich-edit/ladder-enrich.md": 2758,
+  "docs/credits/pay-is-waiter-led.md": 3674,
+  "docs/design/brand-system.md": 2683,
+  "docs/design/design-map-web-consumer.md": 7648,
+  "docs/design/design-pass-log.md": 6697,
+  "docs/discovery/admin-discovery.md": 2291,
+  "docs/discovery/map-and-catalog-pipelines.md": 11152,
+  "docs/discovery/premier.md": 4162,
+  "docs/discovery/the-model.md": 2561,
+  "docs/identity/README.md": 3423,
+  "docs/identity/me.md": 2954,
+  "docs/identity/what-the-guest-has.md": 4677,
+  "docs/reservations/guest-side.md": 4273,
+  "docs/reservations/reservation-calls.md": 3419,
+  "docs/reservations/three-agents.md": 3506,
+  "docs/social/the-feed.md": 2700,
+  "docs/tickets/the-catalog.md": 3053,
+};
+
+/** The ceiling one docs/ file owes. */
+export function docBudgetFor(path: string): number {
+  return DOC_OVERSIZE[path] ?? DOC_FILE_WORD_BUDGET;
+}
 const DOC_FILE_RE = /^docs\/([a-z0-9-]+)\/([a-z0-9][a-z0-9-]*|README)\.md$/;
 
 /** `docs/README.md`, or `docs/<domain>/<topic>.md` for a listed domain: lower-case kebab names, one level deep. */
@@ -229,7 +274,7 @@ export function docsShapeProblems(tracked: string[]): string[] {
 }
 
 export function overDocBudgetMessage(path: string, words: number): string {
-  return `${path}: ${words}/${DOC_FILE_WORD_BUDGET} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
+  return `${path}: ${words}/${docBudgetFor(path)} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
 }
 
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
@@ -670,7 +715,7 @@ async function main(): Promise<void> {
       }
       for (const path of tracked.filter(isDocsFile)) {
         const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
-        if (words > DOC_FILE_WORD_BUDGET) {
+        if (words > docBudgetFor(path)) {
           console.error(overDocBudgetMessage(path, words));
           failed++;
         }

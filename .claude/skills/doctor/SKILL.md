@@ -24,9 +24,9 @@ Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Me
 
 1.1 **Pipeline audit.** `gh run list --workflow pipeline-audit.yml --branch main --limit 1`: older than 8 days or not a pass is a finding; copy its unaccepted codes. It reads the required checks live from the ruleset, so never state a count.
 1.2 **Boot card.** `deno task sync-rules:check` on `origin/main`: the root `CLAUDE.md` block is §0 of `rules/README.md`. Out of sync or over budget is a finding: put its output in the issue.
-1.3 **Docs line.** Merged PRs of the last 7 days: a `Docs: docs/<path>` the PR's diff does not touch is "Docs line false"; a `Docs: none — <why>` on a PR that changed product behaviour is "Docs missing".
+1.3 **Docs line.** Merged PRs, last 7 days: a `Docs: docs/<path>` the PR's diff does not touch is "Docs line false"; a `Docs: none — <why>` on a PR that changed product behaviour is "Docs missing".
 1.4 **Claims** (I-6). In Progress issues idle over 24 h. From the shared checkout, `deno task worktree sweep` (dry run): `sweepable` rows, the `json:` counts, and every `origin-json` claim whose issue is not In Progress, or the reverse.
-1.5 **Docs against code.** Each 📚 Docs domain page against the code it names: every disagreeing claim, with `file:line` and both values. Index links resolve, every topic file is in its domain README. Drift the page declares, or an open issue names, is `TRACKED`.
+1.5 **Docs against code.** Each 📚 Docs domain page against the code it names: every disagreeing claim, with `file:line` and both values. Index links resolve, each README lists its files. Drift the page declares, or an open issue names, is `TRACKED`.
 1.6 **Vocabulary.** The banned list on 📚 Docs › Vocabulary, swept across the repo (not `supabase/supabase/migrations/`, frozen history) and the Docs pages.
 
 ## Scope 2 — Backend congruence · P0

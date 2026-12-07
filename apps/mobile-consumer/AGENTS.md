@@ -1,7 +1,7 @@
 <!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or §0 of rules/README.md — NEVER this file. -->
 # apps/mobile-consumer — the guest app for iPhone and Android
 
-> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is Notion Docs › Apps › A2.
+> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is Docs › Apps › A2.
 
 - **Layers:** `app → features → components · theme · lib · generated`. A route reads its params and renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
 - **Tokens:** a color or a font size is written only in `src/theme.ts`.
