@@ -69,6 +69,46 @@ export function appReturnPage(link: string): string {
   );
 }
 
+// A GUEST LINK ON THE WEB (MESITA-6289). The guest app left the web, but its
+// links did not: a friend's gift (/g/<key>), a shared place (/place/<id>?s=),
+// a table's QR (/pay/place/<id>), a calendar event (/me/reservations). Each
+// opens the same path in the app, which reads old web paths itself
+// (apps/mobile-consumer features/auth/links.ts). Only the guest app's own
+// first segments are sent on; anything else stays a 404 of this site.
+const GUEST_ROOTS = new Set([
+  "g",
+  "place",
+  "pay",
+  "wallet",
+  "me",
+  "home",
+  "search",
+  "reserve",
+  "reservation",
+  "reservations",
+  "saved",
+  "sign",
+]);
+
+/** The app link for a guest path and its query, or null when the path is not
+ *  the guest app's. */
+export function guestAppLink(pathname: string, query: URLSearchParams): string | null {
+  const root = pathname.split("/")[1] ?? "";
+  if (!GUEST_ROOTS.has(root)) return null;
+  const rest = query.toString();
+  const to = rest ? `${pathname}?${rest}` : pathname;
+  return isAppPath(to) ? `${APP_SCHEME}://${to.slice(1)}` : null;
+}
+
+/** The page a guest link opens on the web: one button into the app. It does
+ *  not leave by itself, so a phone without the app shows no error. */
+export function openInAppPage(link: string): string {
+  return page(
+    "Mesita",
+    `<p>This link opens in the Mesita app.</p><a href="${escapeHtml(link)}">Open Mesita</a>`,
+  );
+}
+
 /** What a wrong `to` reads: nothing leaves this page. */
 export function appReturnRefusedPage(): string {
   return page("Mesita", "<p>This link can't be opened. Go back to the Mesita app.</p>");

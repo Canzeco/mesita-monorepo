@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { GET as guestGET } from "@/app/[...path]/route";
 import { GET } from "@/app/app/return/route";
-import { appReturnLink, appReturnPage, isAppPath } from "@/lib/app-return";
+import { appReturnLink, appReturnPage, guestAppLink, isAppPath } from "@/lib/app-return";
 
 // /app/return sends a phone back into the app after Stripe Checkout
 // (MESITA-6289). The guard: it may only ever leave for mesita://<app path>,
@@ -65,5 +66,34 @@ describe("the app return address", () => {
     expect(html).toContain('href="mesita://me/plan?plan=cs_test_3"');
     expect(html).toContain("Open Mesita");
     expect(html).toContain('window.location.replace("mesita://me/plan?plan=cs_test_3")');
+  });
+});
+
+describe("a guest link on the web", () => {
+  const guest = (url: string) => {
+    const u = new URL(url);
+    return guestAppLink(u.pathname, u.searchParams);
+  };
+
+  it("opens the same path in the app, query and all", () => {
+    expect(guest("https://mesita.ai/g/abc123")).toBe("mesita://g/abc123");
+    expect(guest("https://mesita.ai/place/9f2c-taqueria?s=XY12")).toBe("mesita://place/9f2c-taqueria?s=XY12");
+    expect(guest("https://mesita.ai/pay/place/9f2c")).toBe("mesita://pay/place/9f2c");
+    expect(guest("https://mesita.ai/me/reservations")).toBe("mesita://me/reservations");
+  });
+
+  it("leaves every other path to this site's 404", () => {
+    for (const url of ["https://mesita.ai/", "https://mesita.ai/terms", "https://mesita.ai/wp-admin", "https://mesita.ai/gx/1"]) {
+      expect(guest(url), url).toBeNull();
+    }
+  });
+
+  it("never offers a link that leaves the app", async () => {
+    // A query only ever rides inside the app's own address, encoded.
+    expect(guest("https://mesita.ai/place/1?next=https://evil.example")).toBe("mesita://place/1?next=https%3A%2F%2Fevil.example");
+    expect(guest("https://mesita.ai//evil.example/place")).toBeNull();
+    const ok = await guestGET(new Request("https://mesita.ai/g/abc")).text();
+    expect(ok).toContain('href="mesita://g/abc"');
+    expect(ok).not.toContain("<script>");
   });
 });
