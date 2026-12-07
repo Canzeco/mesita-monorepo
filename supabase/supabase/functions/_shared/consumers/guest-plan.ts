@@ -23,8 +23,7 @@ import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
  *  not $3"; $3.00 under MESITA-5022, $1.00 under MESITA-3881, $2.00 under
- *  MESITA-3870). Existing subscribers keep what Stripe already bills them. web-consumer's plan-perks.ts prints the same
- *  number; reservation-cap.test.ts pins the two together. */
+ *  MESITA-3870). Existing subscribers keep what Stripe already bills them. */
 export const PRO_PRICE_CENTS = 100;
 export const PRO_CURRENCY = "usd";
 

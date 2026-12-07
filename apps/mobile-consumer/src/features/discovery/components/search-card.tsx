@@ -46,6 +46,8 @@ export function SearchCard({ place, width, selected, saved, onOpen, onReserve, o
         onSave={onSave}
         onShare={onShare}
         onGenerate={place.googleOnly === true ? onOpen : undefined}
+        // An ad slot's open counts (the web's SearchRailCard, isAdPlace).
+        ad={place.isAd === true}
       />
       {selected ? <View pointerEvents="none" style={styles.ring} /> : null}
     </View>

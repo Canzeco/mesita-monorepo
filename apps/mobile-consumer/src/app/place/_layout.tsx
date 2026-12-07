@@ -14,6 +14,8 @@ export default function Layout() {
       <Stack.Screen name="[id]" options={{ headerShown: false }} />
       <Stack.Protected guard={member} redirectTo={signInHref}>
         <Stack.Screen name="add" options={{ title: "Add a place" }} />
+        {/* Back from paying to add a place (MESITA-6289). */}
+        <Stack.Screen name="add-done" options={{ title: "Add a place" }} />
       </Stack.Protected>
     </Stack>
   );

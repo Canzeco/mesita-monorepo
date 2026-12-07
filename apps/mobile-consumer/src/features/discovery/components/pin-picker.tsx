@@ -21,6 +21,9 @@ import { useT } from "@/lib/i18n/useT";
 /** One-tap names (the web's QUICK_NAMES, MESITA-2945); typing still wins. */
 const QUICK_NAMES = ["Home", "Work", "Gym", "Family"] as const;
 
+/** A saved pin reopens close in (the web's SAVED_PIN_ZOOM). */
+const SAVED_PIN_ZOOM = 16;
+
 /** The guest places a pin by panning the map under it, instead of only
  *  searching an address (MESITA-5388, web's PinPicker: drop or drag a pin
  *  anywhere, never only an autocomplete result). The map's centre IS the
@@ -30,6 +33,8 @@ export function PinPicker({
   listFull,
   onBack,
   onSaved,
+  entry = null,
+  onRemove,
 }: {
   /** Where the map opens. */
   camera: Point;
@@ -37,14 +42,21 @@ export function PinPicker({
   listFull: boolean;
   onBack: () => void;
   onSaved: (point: Point, name: string) => void;
+  /** EDIT A SAVED PIN (the web's PinPicker "edit" mode): the map opens on
+   *  it, close in, its name in the field; Save moves or renames it in
+   *  place and goes back, keeping whatever Home searches from now. */
+  entry?: SavedPin | null;
+  /** Edit's Remove. */
+  onRemove?: (pin: SavedPin) => void;
 }) {
   const t = useT();
+  const editing = entry !== null;
   const mapRef = useRef<ComponentRef<typeof MapView>>(null);
   const [moving, setMoving] = useState(false);
-  const [point, setPoint] = useState<Point>(camera);
-  const [nameEdited, setNameEdited] = useState(false);
+  const [point, setPoint] = useState<Point>(entry ? { lat: entry.lat, lng: entry.lng } : camera);
+  const [nameEdited, setNameEdited] = useState(entry?.named === true);
   const [nameFocused, setNameFocused] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(entry?.named ? entry.name : "");
   const [locating, setLocating] = useState(false);
   const geocode = useReverseGeocodePin(point, !moving);
   const save = useSavePin();
@@ -84,12 +96,13 @@ export function PinPicker({
   };
 
   const finalName = (nameEdited ? name.trim() : "") || suggestedName || "Saved location";
-  const full = listFull || save.error instanceof PinsFullError;
+  // Editing a pin already on the list never needs room.
+  const full = !editing && (listFull || save.error instanceof PinsFullError);
   const disabled = moving || geocode.isFetching || save.isPending || (full && !save.isSuccess);
 
   const save_ = () => {
     const pin: SavedPin = {
-      id: Crypto.randomUUID(),
+      id: entry?.id ?? Crypto.randomUUID(),
       lat: point.lat,
       lng: point.lng,
       name: finalName,
@@ -97,7 +110,7 @@ export function PinPicker({
       nameEdited,
       suggestedName,
     };
-    save.mutate(pin, { onSuccess: () => onSaved(point, finalName) });
+    save.mutate(pin, { onSuccess: () => (editing ? onBack() : onSaved(point, finalName)) });
   };
 
   return (
@@ -106,7 +119,7 @@ export function PinPicker({
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.back}>
           <Icon strokeWidth={2.25} name="chevron-left" size={20} />
         </Pressable>
-        <Text role="strong">Set the spot</Text>
+        <Text role="strong" numberOfLines={1} style={styles.title}>{entry ? `Edit ${entry.name}` : "Set the spot"}</Text>
       </View>
       <View style={styles.mapBox} accessibilityLabel="Map. Move it to place the pin" testID="pin-picker-map">
         <MapView
@@ -114,7 +127,7 @@ export function PinPicker({
           provider={PROVIDER_GOOGLE}
           style={StyleSheet.absoluteFill}
           customMapStyle={searchMapStyle}
-          initialCamera={{ center: { latitude: camera.lat, longitude: camera.lng }, zoom: START_ZOOM, heading: 0, pitch: 0 }}
+          initialCamera={{ center: { latitude: point.lat, longitude: point.lng }, zoom: editing ? SAVED_PIN_ZOOM : START_ZOOM, heading: 0, pitch: 0 }}
           onRegionChange={() => setMoving(true)}
           onRegionChangeComplete={(next: Region) => {
             setMoving(false);
@@ -197,6 +210,7 @@ export function PinPicker({
           </Text>
         ) : null}
         <Button label="Save" busy={save.isPending} disabled={disabled} onPress={save_} testID="pin-picker-save" />
+        {entry && onRemove ? <Button label="Remove" kind="quiet" disabled={save.isPending} onPress={() => onRemove(entry)} testID="pin-picker-remove" /> : null}
       </View>
     </View>
   );
@@ -205,6 +219,7 @@ export function PinPicker({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
+  title: { flex: 1 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   mapBox: { height: 320, overflow: "hidden" },
   pinWrap: { position: "absolute", top: "50%", left: "50%", marginLeft: -18, marginTop: -36 },

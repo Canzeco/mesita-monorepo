@@ -4,21 +4,19 @@ import { TabBar, TabBarBoundary, type TabItem } from "@/components/tab-bar";
 import { useGate, useMyProfile } from "@/features/auth";
 import { useActiveLocation } from "@/features/discovery";
 import { useUnseenCount } from "@/features/notifications";
-import { CONSUMER_TABS, type ConsumerTabId } from "@/generated/route-map";
 import { useT } from "@/lib/i18n/useT";
+import { CONSUMER_TABS, type ConsumerTabId } from "@/lib/route-map";
 import { report } from "@/lib/report";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
-// Mesita's own bar, not the system's glass one. CONSUMER_TABS (generated,
-// sync-brand-mobile.ts, MESITA-5109, from routes/map.ts's
-// ConsumerTab) is the web bar's own tab list, in order — Home · Search ·
-// Pay · Bookings · Me. The chrome below (the expo-router segment name, the
-// label, the icon) has no web equivalent and stays hand-set; CHROME's keys
-// are checked against CONSUMER_TABS below, so a tab the web adds, drops or
-// reorders fails loudly here instead of silently drifting the two bars
-// apart.
+// Mesita's own bar, not the system's glass one. CONSUMER_TABS
+// (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order — Home ·
+// Search · Pay · Bookings · Me. The chrome below (the expo-router segment
+// name, the label, the icon) is set here; CHROME's keys are checked against
+// CONSUMER_TABS below, so a tab added, dropped or reordered in one place
+// fails loudly here.
 const CHROME: Record<ConsumerTabId, TabItem> = {
   home: { route: "(home)", label: "Home", icon: "mark" },
   search: { route: "search", label: "Search", icon: "search" },

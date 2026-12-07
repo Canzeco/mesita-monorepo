@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -9,14 +9,19 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
-import { walletQuery } from "@/features/wallet";
+import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
+import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, space, text } from "@/theme";
+import { colors, disabledOpacity, radius, space, text } from "@/theme";
 
-import { creditsFrom, readPayCode } from "../api";
+import { payWalletFrom, readPayCode, readPayMethod, type Credit } from "../api";
+import { LAST_CARD_KEY, readLastCard } from "../last-card";
+import { cardTitle, defaultMethod, phoneHasWallet } from "../method";
 import { pendingLine } from "../open-bill";
+import { walletReady } from "../wallet-sheet";
 import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
+import { PlacePhoto } from "./photo";
 import { PlacesSheet } from "./places-screen";
 
 /** How often Pending Tickets reads the open bill while the Pay tab is in front. */
@@ -28,12 +33,22 @@ export function PayScreen({
   onPlace,
   onCode,
   onTickets,
+  onCard,
+  onMethod,
+  initialDoor = null,
 }: {
   signedIn: boolean;
   onSignIn: () => void;
+  /** Buy Credits at a place: its Offers (the web's prepayPath). */
   onPlace: (id: string) => void;
   onCode: (id: string) => void;
   onTickets: () => void;
+  /** A credit row: the place's Loyalty Card, never the QR. */
+  onCard: (placeId: string) => void;
+  /** The Payment Method row: Me › Method. */
+  onMethod: () => void;
+  /** `?tab=prepay|pay` (the web's pay modal address): opens that list. */
+  initialDoor?: PayDoor | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -42,7 +57,12 @@ export function PayScreen({
   const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
   // The places are read by the sheet, one batch at a time, only while it is
   // open (MESITA-5323).
-  const credits = useQuery({ ...walletQuery(creditsFrom), enabled: signedIn });
+  // A purchase still confirming reads again until the server settles it.
+  const credits = useQuery({
+    ...walletQuery(payWalletFrom),
+    enabled: signedIn,
+    refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
+  });
   const [open, setOpen] = useState(false);
   // The tile that opened the list: its title and order (MESITA-5207).
   const [door, setDoor] = useState<PayDoor>("pay");
@@ -50,6 +70,14 @@ export function PayScreen({
     setDoor(d);
     setOpen(true);
   };
+  // A deep link's door opens once, the first time it is given.
+  const opened = useRef<PayDoor | null>(null);
+  useEffect(() => {
+    if (!signedIn || !initialDoor || opened.current === initialDoor) return;
+    opened.current = initialDoor;
+    setDoor(initialDoor);
+    setOpen(true);
+  }, [signedIn, initialDoor]);
   const [addCard, setAddCard] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   // Pending Tickets follows the open bill while the tab is in front
@@ -104,30 +132,21 @@ export function PayScreen({
         <Tile label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.paper} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
         <Tile label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
       </View>
+      <PayMethodCard enabled={signedIn} focused={focused} onPress={onMethod} />
       <View style={styles.credits}>
-        <Text role="strong" tone="onInk" style={styles.creditsTitle}>Credits</Text>
+        <Text role="strong" tone="onInk" style={styles.creditsTitle}>Loyalty Cards</Text>
         <ScrollView style={styles.creditList} contentContainerStyle={styles.creditContent}>
-          {credits.data?.length ? (
-            credits.data.map((row) => (
-              <View key={row.placeId} style={styles.creditWrap}>
-                <Pressable accessibilityRole="button" onPress={() => onCode(row.placeId)} style={styles.creditRow}>
-                  <Text role="strong" numberOfLines={1} style={styles.creditName}>{row.name}</Text>
-                  <Text role="numeric">{moneyLabel(row.spendableCents, row.currency)}</Text>
-                </Pressable>
-                {/* THE GIFT BUTTON (MESITA-4520/5112, the web's PlaceActionRow
-                    giftHref): a black box, Send Gift's native page (MESITA-5428). */}
-                {row.canGift ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("pay.row.sendGift", { place: row.name })}
-                    onPress={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
-                    style={styles.giftBox}
-                  >
-                    <Icon strokeWidth={2} name="gift" size={20} color={colors.onInk} />
-                    <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.onInk} />
-                  </Pressable>
-                ) : null}
-              </View>
+          {credits.data?.settling ? (
+            <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.settling}>{t("pay.card.confirming")}</Text>
+          ) : null}
+          {credits.data?.credits.length ? (
+            credits.data.credits.map((row) => (
+              <CreditRow
+                key={row.placeId}
+                row={row}
+                onOpen={() => onCard(row.placeId)}
+                onGift={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
+              />
             ))
           ) : credits.isError ? null : (
             <Pressable accessibilityRole="button" onPress={() => openList("prepay")}>
@@ -164,6 +183,85 @@ export function PayScreen({
           onCode(id);
         }}
       />
+    </View>
+  );
+}
+
+/** One Loyalty Card (the web's PlaceActionRow): the photo, the name, the
+ *  Available balance and what is still landing; the card opens its Loyalty
+ *  Card, the black box beside it Send Gift. A place that left Mesita says to
+ *  ask support and opens nothing. */
+function CreditRow({ row, onOpen, onGift }: { row: Credit; onOpen: () => void; onGift: () => void }) {
+  const t = useT();
+  const amount = moneyLabel(row.availableCents, row.currency);
+  const pending = row.pendingCents > 0 ? t("pay.row.pending", { amount: `+${moneyLabel(row.pendingCents, row.currency)}` }) : null;
+  return (
+    <View style={[styles.creditWrap, row.gone && styles.gone]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={row.gone ? `${row.name}. ${t("pay.row.askSupport")}` : `${row.name}, ${t("pay.code.inCredits", { amount })}${pending ? `, ${pending}` : ""}`}
+        disabled={row.gone}
+        onPress={onOpen}
+        style={styles.creditRow}
+      >
+        <PlacePhoto place={{ photo: row.photo }} size={32} />
+        <View style={styles.creditName}>
+          <Text role="strong" numberOfLines={1}>{row.name}</Text>
+          {row.gone ? <Text role="small" tone="muted">{t("pay.row.askSupport")}</Text> : <Text role="numeric">{amount}</Text>}
+          {pending ? <Text role="caption" tone="bonusInk">{pending}</Text> : null}
+        </View>
+        {row.gone ? null : <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />}
+      </Pressable>
+      {/* THE GIFT BUTTON (MESITA-4520/5112, the web's PlaceActionRow
+          giftHref): a black box, Send Gift's native page (MESITA-5428). */}
+      {row.canGift ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("pay.row.sendGift", { place: row.name })} onPress={onGift} style={styles.giftBox}>
+          <Icon strokeWidth={2} name="gift" size={20} color={colors.onInk} />
+          <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.onInk} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** PAYMENT METHOD ON PAY (MESITA-6212, the web's PayMethodCard): the one
+ *  way a purchase pays now (method.ts's defaultMethod, the answer Me ›
+ *  Method and the buy screen give), or "Add a payment method". The row
+ *  opens Me › Method. Read again each time Pay comes to the front. */
+function PayMethodCard({ enabled, focused, onPress }: { enabled: boolean; focused: boolean; onPress: () => void }) {
+  const read = useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: enabled && focused });
+  const testMode = read.data?.testMode ?? false;
+  const ready = useQuery({
+    queryKey: ["wallet-ready", testMode],
+    queryFn: () => walletReady(testMode),
+    enabled: enabled && read.isSuccess && (Platform.OS === "android" || (Platform.OS === "ios" && !!env.appleMerchantId)),
+    staleTime: Infinity,
+  });
+  const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity, enabled });
+  const way = read.data
+    ? defaultMethod({
+        stored: read.data.stored,
+        cards: read.data.cards,
+        remembered: lastCard.data ?? null,
+        wallet: phoneHasWallet({ os: Platform.OS, appleMerchantId: env.appleMerchantId, deviceReady: ready.data === true }),
+      })
+    : null;
+  const title = !way ? "Add a payment method" : way.kind === "card" ? cardTitle(way.card) : way.kind === "apple_pay" ? "Apple Pay" : "Google Pay";
+  const icon = !way ? "plus" : way.kind === "card" ? "card" : way.kind === "apple_pay" ? "apple" : "google";
+  return (
+    <View style={styles.method}>
+      <Text role="strong" style={styles.methodTitle}>Payment Method</Text>
+      {read.isPending ? (
+        <View style={[styles.methodRow, styles.methodBone]} />
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Payment Method, ${title}`} onPress={onPress} style={styles.methodRow}>
+          <View style={styles.methodChip}>
+            <Icon strokeWidth={2.25} name={icon} size={16} />
+          </View>
+          <Text role="strong" numberOfLines={1} style={styles.creditName}>{title}</Text>
+          <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -239,6 +337,14 @@ const styles = StyleSheet.create({
   // the card flexes, the gift box a fixed 56.
   creditWrap: { flexDirection: "row", alignItems: "stretch", gap: space.xs, paddingHorizontal: space.xs, paddingVertical: 2 },
   creditRow: { flex: 1, minHeight: 56, paddingHorizontal: space.sm, flexDirection: "row", alignItems: "center", gap: space.md },
+  gone: { opacity: disabledOpacity },
+  settling: { paddingHorizontal: space.md, paddingVertical: space.sm },
+  // The Payment Method card (MESITA-6263): a white card, its row a bordered box 8 in.
+  method: { backgroundColor: colors.paper, borderRadius: radius.xl, marginTop: space.sm, borderWidth: 1, borderColor: colors.border },
+  methodTitle: { paddingHorizontal: space.md, paddingTop: space.md },
+  methodRow: { margin: space.sm, minHeight: 56, paddingHorizontal: space.sm, flexDirection: "row", alignItems: "center", gap: space.md, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  methodBone: { backgroundColor: colors.bone },
+  methodChip: { width: 48, height: 32, borderRadius: radius.md, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   creditName: { flex: 1 },
   giftBox: { width: 56, minHeight: 56, borderRadius: radius.xl, backgroundColor: colors.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
   failed: { padding: space.md, gap: space.xs },

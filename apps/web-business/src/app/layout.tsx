@@ -30,7 +30,7 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   // "Mesita Business", not the guest app's plain "Mesita" (MESITA-6033), so
-  // a console tab never reads the same as a web-consumer tab.
+  // a console tab never reads the same as a guest-app tab.
   title: { default: "Mesita Business", template: "%s · Mesita Business" },
   description: "Run your place's Mesita profile. Guests can upgrade it to Premier.",
   robots: { index: false, follow: false },

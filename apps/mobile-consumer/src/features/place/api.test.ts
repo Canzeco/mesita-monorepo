@@ -21,7 +21,7 @@ test("a 402 payment_required is a paid refusal, sent once, never a created place
       requestId: null,
     }),
   );
-  await expect(createPlace("g1")).resolves.toEqual({ kind: "paid" });
+  await expect(createPlace("g1")).resolves.toEqual({ kind: "paid", priceCents: 100 });
   expect(call).toHaveBeenCalledTimes(1);
   expect(call.mock.calls[0][0]).toBe("consumer-place-create");
 });

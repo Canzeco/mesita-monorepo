@@ -22,7 +22,6 @@ const DELETED_SLUGS = [
 /** Every tree whose strings are scanned. rules.yml must trigger on each (the test checks). */
 export const SCAN_ROOTS = [
   "apps/web-admin/src",
-  "apps/web-consumer/src",
   "apps/web-landing/src",
   "apps/web-business/src",
   "apps/web-service/src",
@@ -33,7 +32,6 @@ export const SCAN_ROOTS = [
 
 const CARD_PATHS = [
   "apps/web-admin/CLAUDE.md",
-  "apps/web-consumer/CLAUDE.md",
   "apps/web-landing/CLAUDE.md",
   "apps/web-business/CLAUDE.md",
   "apps/web-service/CLAUDE.md",

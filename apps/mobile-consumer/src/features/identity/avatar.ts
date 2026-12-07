@@ -16,7 +16,7 @@ import i18n from "@/lib/i18n/config";
 // bucket the web writes (consumer-avatars), then patches avatar_url through
 // consumer-profile-update — the EF itself refuses any URL that isn't a
 // public object this account just uploaded (update-profile-fields.ts).
-// Mirrors apps/web-consumer/src/lib/{avatar-upload,use-avatar-upload,image-resize}.ts.
+// Ported from the deleted web guest app's avatar-upload, use-avatar-upload and image-resize (MESITA-6289).
 
 const AVATAR_BUCKET = "consumer-avatars";
 const AVATAR_EDGE = 512;

@@ -1,14 +1,13 @@
 name: web
 
-# The five apps and the shared place profile, one required check each. The
+# The four apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
-# runs web-admin, web-consumer, web-business and web-service too.
+# runs web-admin, web-business and web-service too.
 on:
   push:
     branches: [main]
     paths:
       - "apps/web-admin/**"
-      - "apps/web-consumer/**"
       - "apps/web-landing/**"
       - "apps/web-business/**"
       - "apps/web-service/**"
@@ -34,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       web-admin: ${{ steps.filter.outputs.web-admin }}
-      web-consumer: ${{ steps.filter.outputs.web-consumer }}
       web-landing: ${{ steps.filter.outputs.web-landing }}
       web-business: ${{ steps.filter.outputs.web-business }}
       web-service: ${{ steps.filter.outputs.web-service }}
@@ -47,11 +45,6 @@ jobs:
           filters: |
             web-admin:
               - 'apps/web-admin/**'
-              - 'packages/place-profile/**'
-              - '.github/workflows/web.yml'
-              - '.github/actions/pnpm-check/**'
-            web-consumer:
-              - 'apps/web-consumer/**'
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
@@ -73,8 +66,6 @@ jobs:
               - '.github/actions/pnpm-check/**'
             place-profile:
               - 'packages/place-profile/**'
-              - 'apps/web-consumer/package.json'
-              - 'apps/web-consumer/pnpm-lock.yaml'
               - 'apps/web-service/package.json'
               - 'apps/web-service/pnpm-lock.yaml'
               - '.github/workflows/web.yml'
@@ -92,18 +83,6 @@ jobs:
       - uses: ./.github/actions/pnpm-check
         with:
           dir: apps/web-admin
-          scripts: lint typecheck test build
-
-  web-consumer:
-    name: web-consumer · lint · typecheck · test · build
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.web-consumer != 'false' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/pnpm-check
-        with:
-          dir: apps/web-consumer
           scripts: lint typecheck test build
 
   web-landing:
@@ -142,8 +121,7 @@ jobs:
           dir: apps/web-service
           scripts: lint typecheck test build
 
-  # The package's tsconfig.json and vitest.config.ts resolve React, Next and
-  # friends from apps/web-consumer/node_modules, so web-consumer installs first.
+  # The package installs its own React, Next and vitest as devDependencies.
   place-profile:
     name: place-profile · typecheck · test
     needs: changes
@@ -153,6 +131,5 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/pnpm-check
         with:
-          install-first: apps/web-consumer
           dir: packages/place-profile
           scripts: typecheck test

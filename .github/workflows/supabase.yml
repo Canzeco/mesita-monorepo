@@ -64,9 +64,10 @@ jobs:
               - '.github/workflows/supabase.yml'
               # Tests in this suite STRING-SCAN files outside supabase/:
               # `config-section-callers.test.ts` reads web-admin's source,
-              # `place-families-parity.test.ts` reads web-consumer's family
-              # twin and forbids the retired family vocabulary across both,
-              # and `ef-caller-acl.test.ts` checks every EF call site. A PR
+              # `place-families-parity.test.ts` forbids the retired family
+              # vocabulary in web-admin and mobile-consumer, `ef-caller-acl.test.ts`
+              # checks every EF call site and `config-section-money.test.ts`
+              # reads the Pay Bill timers in mobile-consumer and web-service. A PR
               # that touches only apps/** must still run them. Anything a
               # supabase test reads belongs in this filter (MESITA-5980):
               # `app-ef-calls-exist.test.ts` and `offer-package.test.ts` read
@@ -75,7 +76,6 @@ jobs:
               # `leftover-efs.test.ts` reads supabase-deploy.yml and
               # `place-families-parity.test.ts` scans every workflow.
               - 'apps/web-admin/src/**'
-              - 'apps/web-consumer/src/**'
               - 'apps/web-business/src/**'
               - 'apps/web-service/src/**'
               - 'apps/web-landing/src/**'

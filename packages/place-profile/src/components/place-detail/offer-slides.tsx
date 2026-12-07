@@ -11,7 +11,7 @@ export { offerSlides, offersLabel, type OfferInput, type OfferSlide } from "../.
 // button, Search's strip and the place screen's Offers tile read the same
 // slides on the same clock, so a place says the same offer in the same words
 // and colour wherever it appears. The buttons themselves stay with their
-// screens (Home's is a link in web-consumer); this file is the words, the
+// screens; this file is the words, the
 // beat and the moving track.
 
 // THE OFFER BEAT (MESITA-3467, Pato: "switching across all the offers, every

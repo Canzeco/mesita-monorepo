@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { z } from "zod";
+
+import { EdgeError, callEdge } from "@/lib/edge";
+
+// A PARTNER CODE AT THE CHECKOUTS (MESITA-6289, the web's lib/api/
+// partner-code.ts and PartnerCodeField; Docs › Partners). Add a place and
+// the Upgrade page take an optional code. consumer-partner-code-check:
+//   { probe: true }              whether codes are on (404 not_available off)
+//   { code, list_cents, place_id? }
+//                                ok with the server's charge for each list
+//                                amount, or not_found · expired · own_code ·
+//                                limit with the sentence in { en, es }.
+// The starts check the code again and price the payment; the discounted
+// total on screen is the server's own charge, never computed here.
+
+const CHECK = "consumer-partner-code-check";
+
+export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off";
+export type PartnerSentence = { en: string; es: string };
+
+export type PartnerCodeAnswer =
+  | { status: "ok"; code: string; discountPercent: number; prices: ReadonlyMap<number, number> }
+  | { status: PartnerCodeRefusal; message: PartnerSentence | null }
+  | { status: "error" };
+
+const REFUSALS: ReadonlySet<string> = new Set(["not_found", "expired", "own_code", "limit", "partner_codes_off"]);
+const CODE_SHAPE = /^[A-Za-z0-9]{4,15}$/;
+
+/** Could the typed text be a code at all (4 to 15 letters and digits)? */
+export function couldBeCode(raw: string): boolean {
+  return CODE_SHAPE.test(raw.trim());
+}
+
+/** The typed code as stored: trimmed, ASCII capitals. */
+export function normalizeTypedCode(raw: string): string {
+  return raw.trim().replace(/[a-z]/g, (c) => c.toUpperCase());
+}
+
+function sentenceOf(body: Record<string, unknown> | null | undefined): PartnerSentence | null {
+  const m = body?.message;
+  if (m && typeof m === "object") {
+    const { en, es } = m as Record<string, unknown>;
+    if (typeof en === "string" && typeof es === "string") return { en, es };
+  }
+  return null;
+}
+
+/** A start's refusal of the code itself (code_not_found reads not_found),
+ *  else null: a start's own not_found carries no sentence. */
+export function partnerStartRefusal(code: string | null | undefined, message: PartnerSentence | null): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
+  const word = code === "code_not_found" ? "not_found" : code;
+  if (!word || !REFUSALS.has(word) || !message) return null;
+  return { status: word as PartnerCodeRefusal, message };
+}
+
+export function partnerRefusalOf(err: unknown): { status: PartnerCodeRefusal; message: PartnerSentence } | null {
+  if (!(err instanceof EdgeError)) return null;
+  return partnerStartRefusal(err.code, sentenceOf(err.body));
+}
+
+async function codesOn(): Promise<boolean> {
+  try {
+    const res = await callEdge(CHECK, { probe: true }, z.object({ on: z.boolean().catch(false) }));
+    return res.on;
+  } catch {
+    return false;
+  }
+}
+
+async function checkCode(code: string, listCents: readonly number[], placeId: string | null): Promise<PartnerCodeAnswer> {
+  try {
+    const res = await callEdge(
+      CHECK,
+      { code, list_cents: listCents, ...(placeId ? { place_id: placeId } : {}) },
+      z.object({
+        partner_code: z.string(),
+        discount_percent: z.number().int().positive().lt(100),
+        prices: z.array(z.object({ list_cents: z.number().int(), charge_cents: z.number().int().nonnegative() })),
+      }),
+    );
+    const prices = new Map(res.prices.filter((p) => p.charge_cents <= p.list_cents).map((p) => [p.list_cents, p.charge_cents]));
+    if (!listCents.every((c) => prices.has(c))) return { status: "error" };
+    return { status: "ok", code: res.partner_code, discountPercent: res.discount_percent, prices };
+  } catch (err) {
+    if (err instanceof EdgeError && REFUSALS.has(err.code)) {
+      return { status: err.code as PartnerCodeRefusal, message: sentenceOf(err.body) };
+    }
+    return { status: "error" };
+  }
+}
+
+const CHECK_AFTER_MS = 600;
+
+export type PartnerCode = {
+  on: boolean;
+  text: string;
+  setText: (text: string) => void;
+  checkNow: () => void;
+  checking: boolean;
+  /** The answer for the text as typed now, or null. */
+  answer: PartnerCodeAnswer | null;
+  applied: { code: string; discountPercent: number } | null;
+  /** A typed code is not good yet: Pay stays off. */
+  blocking: boolean;
+  /** What a list amount charges with the applied code: the server's figure. */
+  charge: (listCents: number) => number;
+  refuse: (status: PartnerCodeRefusal, message: PartnerSentence | null) => void;
+};
+
+/** The field's state for one checkout. `enabled`: the screen sells now.
+ *  `listCents`: every list amount the screen can charge. */
+export function usePartnerCode({ enabled, placeId = null, listCents }: { enabled: boolean; placeId?: string | null; listCents: readonly number[] }): PartnerCode {
+  const [on, setOn] = useState(false);
+  const [text, setTextRaw] = useState("");
+  const [checked, setChecked] = useState<{ code: string; amounts: string; answer: PartnerCodeAnswer } | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
+  const seq = useRef(0);
+  const amounts = [...new Set(listCents.filter((n) => Number.isSafeInteger(n) && n > 0))].sort((a, b) => a - b).join(",");
+  const code = normalizeTypedCode(text);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void codesOn().then((yes) => {
+      if (live) setOn(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+
+  const check = useCallback(
+    (typed: string) => {
+      if (!couldBeCode(typed)) return;
+      const mine = ++seq.current;
+      setChecking(typed);
+      const cents = amounts ? amounts.split(",").map(Number) : [];
+      void checkCode(typed, cents, placeId).then((answer) => {
+        if (seq.current !== mine) return;
+        setChecking(null);
+        setChecked({ code: typed, amounts, answer });
+      });
+    },
+    [amounts, placeId],
+  );
+
+  // A pause in typing asks once per code (and again for new amounts); a
+  // failed check or a limit is asked again only when the guest leaves the
+  // field, so nothing loops.
+  const answered = checked !== null && checked.code === code && (checked.answer.status !== "ok" || checked.amounts === amounts);
+  const stands = answered && checked.answer.status !== "error" && checked.answer.status !== "limit";
+  useEffect(() => {
+    if (!on || !couldBeCode(code) || answered || checking === code) return;
+    const timer = setTimeout(() => check(code), CHECK_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [on, code, answered, checking, check]);
+
+  const answer = checked?.code === code ? checked.answer : null;
+  const ok = on && code && answer?.status === "ok" && checked?.amounts === amounts ? answer : null;
+  return {
+    on,
+    text,
+    setText: (next) => {
+      setTextRaw(next.replace(/[a-z]/g, (c) => c.toUpperCase()));
+      if (!normalizeTypedCode(next)) {
+        seq.current += 1;
+        setChecking(null);
+        setChecked(null);
+      }
+    },
+    checkNow: () => {
+      if (!code || checking === code) return;
+      if (!couldBeCode(code)) {
+        seq.current += 1;
+        setChecked({ code, amounts, answer: { status: "not_found", message: null } });
+        return;
+      }
+      if (!stands) check(code);
+    },
+    checking: checking !== null && checking === code,
+    answer,
+    applied: ok ? { code: ok.code, discountPercent: ok.discountPercent } : null,
+    blocking: on && code !== "" && ok === null,
+    charge: (list) => (ok ? (ok.prices.get(list) ?? list) : list),
+    refuse: (status, message) => {
+      seq.current += 1;
+      setChecking(null);
+      setChecked({ code, amounts, answer: { status, message } });
+    },
+  };
+}

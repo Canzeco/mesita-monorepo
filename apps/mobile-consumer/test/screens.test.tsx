@@ -87,7 +87,8 @@ test("sign-in, suspended and the shared states", async () => {
       </LocationProvider>
     </QueryClientProvider>,
   ]) {
-    expect((await render(screen)).toJSON()).not.toBeNull();
+    // Sign-in reads the last way used through the query cache, as every screen in the app may.
+    expect((await render(<QueryClientProvider client={queryClient}>{screen}</QueryClientProvider>)).toJSON()).not.toBeNull();
   }
 });
 

@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { isPlatformPaySupported } from "@stripe/stripe-react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
+import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "@/features/pay";
 import { EdgeError } from "@/lib/edge";
 import { env } from "@/lib/env";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, space } from "@/theme";
+import { toast } from "@/lib/toast";
+import { colors, pressedStyle, space } from "@/theme";
 
-import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, setPayMethod, type PayMethod } from "../hub";
+import { CARD_REFUSAL, listCards, MAX_SAVED_CARDS, removeCard, setPayMethod, type PayMethod } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
 // PAYMENT METHODS (MESITA-5399, the web's PaymentMethodsPage, MESITA-4526):
@@ -51,6 +53,8 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
   const [picked, setPicked] = useState<PayMethod | null>(null);
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
+  // The card whose remove is in flight.
+  const [removing, setRemoving] = useState<string | null>(null);
 
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState title={t("me.methods.cardsFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
@@ -88,6 +92,34 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
       .finally(() => setSaving(false));
   };
 
+  // REMOVE ON THE ROW (the web's PaymentMethodsPage, MESITA-6289): a trash
+  // button beside each saved card, asked once, the list read again after.
+  const askRemove = (id: string, title: string) => {
+    if (removing) return;
+    Alert.alert(t("me.methods.removeTitle", { card: title }), t("me.methods.addAgain"), [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          setRemoving(id);
+          setSaid(null);
+          void removeCard(id)
+            .then(async () => {
+              toast(t("me.methods.removed"));
+              await queryClient.invalidateQueries({ queryKey: ["cards"] });
+              void queryClient.invalidateQueries({ queryKey: ["pay-card"] });
+            })
+            .catch((err: unknown) => {
+              const code = err instanceof EdgeError ? err.code : "";
+              setSaid(t((code && CARD_REFUSAL[code]) || "me.methods.removeFailed", { max: MAX_SAVED_CARDS }));
+            })
+            .finally(() => setRemoving(null));
+        },
+      },
+    ]);
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.page}>
       {testMode ? <Text role="small" tone="muted">{t("me.methods.testMode")}</Text> : null}
@@ -103,14 +135,26 @@ export function CardScreen({ onOpen, onAddCard }: { onOpen: (id: string) => void
         return (
           // Open and Make default are two sibling controls, so VoiceOver and
           // TalkBack reach each one; the row itself is not a button.
-          <View key={card.id} style={styles.row}>
-            <Row
-              title={`${brand} ···· ${card.last4}`}
-              line={exp}
-              radio={card.expired ? null : { on, onPick: () => choose("card", card.id) }}
-              saving={saving}
-              onOpen={() => onOpen(card.id)}
-            />
+          <View key={card.id} style={styles.cardRow}>
+            <View style={[styles.row, styles.grow]}>
+              <Row
+                title={`${brand} ···· ${card.last4}`}
+                line={exp}
+                radio={card.expired ? null : { on, onPick: () => choose("card", card.id) }}
+                saving={saving}
+                onOpen={() => onOpen(card.id)}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${brand} ···· ${card.last4}`}
+              accessibilityState={{ busy: removing === card.id, disabled: removing !== null }}
+              disabled={removing !== null}
+              onPress={() => askRemove(card.id, `${brand} ···· ${card.last4}`)}
+              style={({ pressed }) => [styles.remove, pressed && pressedStyle]}
+            >
+              {removing === card.id ? <Spinner /> : <Icon name="trash-2" size={20} strokeWidth={2} color={colors.muted} />}
+            </Pressable>
           </View>
         );
       })}
@@ -195,5 +239,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md },
   row: { gap: space.xs },
+  cardRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  grow: { flex: 1 },
+  remove: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   addRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
 });

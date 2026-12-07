@@ -1,6 +1,5 @@
 [
   "PR closes its issue",
-  "twin rule: web look change needs its phone change",
   "deno lint · test",
   "deno check",
   "pgTAP · schema invariants",
@@ -8,7 +7,6 @@
   "brand assets in sync",
   "shared modules in sync",
   "web-admin · lint · typecheck · test · build",
-  "web-consumer · lint · typecheck · test · build",
   "web-landing · lint · typecheck · test · build",
   "web-business · lint · typecheck · test · build",
   "web-service · lint · typecheck · test · build",

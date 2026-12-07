@@ -13,6 +13,7 @@ import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
 import type { SignIntent } from "@/generated/shared/lib/anonymous-gate";
 import { useErrorCopy } from "@/lib/error-copy";
+import { notePremierAd } from "@/lib/track";
 import { colors, radius, searchMapStyle, shadow, text, weight } from "@/theme";
 
 import type { MapAnswer, MapBounds, Suggestion } from "../api";
@@ -165,6 +166,12 @@ export function SearchScreen({ onChooseLocation, onMenu, onOpen, onReserve, onOf
   // rail can be chosen too.
   const railPicked = places.find((p) => p.id === chosen) ?? places[0] ?? null;
   const picked = { id: pins.some((p) => p.id === chosen) ? chosen : (railPicked?.id ?? null) };
+  // AN AD SLOT ON SCREEN COUNTS ONCE (MESITA-6058, the web's PremierAdBeacon):
+  // the rail shows one card at a time, the one it rests on.
+  const railAd = railPicked?.isAd === true ? railPicked.id : null;
+  useEffect(() => {
+    if (railAd) notePremierAd(railAd, "impression");
+  }, [railAd]);
 
   // What timers and awaits read: this render's values, not their closure's.
   const live = useRef({ region, loadAt, sightY, size, sight, isError: map.isError, pins });

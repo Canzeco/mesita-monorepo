@@ -1,8 +1,8 @@
 // Saved locations (MESITA-2400): the row ⇄ wire map shared by
 // consumer-saved-locations-list and consumer-location-save.
 //
-// The wire shape is the consumer's own `SavedLocation` (apps/web-consumer
-// src/lib/saved-locations.ts) minus the derived `name`: camelCase, `namedAt`
+// The wire shape is the consumer's own `SavedLocation` (apps/mobile-consumer
+// src/features/discovery) minus the derived `name`: camelCase, `namedAt`
 // in epoch ms. The row is public.saved_locations (MESITA-2501's field map).
 
 /** At most this many per guest; the consumer's SAVED_LOCATIONS_MAX. */

@@ -697,7 +697,6 @@ export const VERCEL_TEAM = "canzeco";
 export const VERCEL_PROJECTS: Record<string, string> = {
   "mesita-web-admin": "apps/web-admin",
   "mesita-web-business": "apps/web-business",
-  "mesita-web-consumer": "apps/web-consumer",
   "mesita-web-landing": "apps/web-landing",
   "mesita-web-service": "apps/web-service",
 };

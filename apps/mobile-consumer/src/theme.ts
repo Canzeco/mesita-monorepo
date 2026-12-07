@@ -1,15 +1,13 @@
 import { Platform } from "react-native";
 
 import { BRAND, BRAND_BETA_TAG, BRAND_TYPE } from "@/generated/brand";
-import { WEB_COLORS, WEB_RADII } from "@/generated/design-tokens";
+import { WEB_COLORS, WEB_RADII } from "@/design-tokens";
 
-// Tokens, light only, named by meaning. Values are the web guest app's
-// (apps/web-consumer globals.css): every field below that also exists as a
-// globals.css custom property is GENERATED (sync-brand-mobile.ts, MESITA-5109)
-// from WEB_COLORS, so it cannot drift from what the web actually renders. The
-// rest (app-specific Tailwind literals with no globals.css custom property —
-// map pins, status chips, tiers, and the like) stay hand-typed, each oklch as
-// its hex.
+// Tokens, light only, named by meaning. The values began as the deleted web
+// guest app's (MESITA-6289): the fields that were globals.css custom
+// properties read WEB_COLORS (design-tokens.ts); the rest (map pins, status
+// chips, tiers, and the like) are typed here, each oklch as its hex. The
+// phone app is now the source of the guest look.
 export const colors = {
   page: WEB_COLORS.page,
   paper: WEB_COLORS.paper,
@@ -157,6 +155,9 @@ export const colors = {
 
   /** The mark, and nothing else. */
   brand: BRAND.pink,
+  /** Mesita One's band and perk words (the web's ProOffer, MESITA-4385):
+   *  the one coloured product on Me. */
+  mesitaOne: BRAND.pink,
 
   /** The ticket's last minute (the web's WAIT, text-amber-700, MESITA-5236). */
   wait: "#bb4d00",
@@ -316,12 +317,9 @@ export const betaTag = BRAND_BETA_TAG;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-/** The web's corners, by the web's names: rounded, rounded-sm … rounded-3xl,
- *  rounded-panel (a window), rounded-full. Every step but `base` and `full`
- *  is GENERATED (sync-brand-mobile.ts, MESITA-5109) from globals.css's
- *  @theme inline radius scale. `base` is Tailwind's own un-overridden
- *  default (`rounded`, 4px — globals.css never redeclares it) and `full` is
- *  the universal pill (9999px); neither has a globals.css entry to read. */
+/** The corners, by Tailwind's names: rounded, rounded-sm … rounded-3xl,
+ *  rounded-panel (a window), rounded-full. Every step but `base` (4px) and
+ *  `full` (the universal pill) comes from WEB_RADII (design-tokens.ts). */
 export const radius = { base: 4, ...WEB_RADII, full: 9999 } as const;
 
 /** The web's shadow-float (a control on the map) and shadow-elev (a lifted

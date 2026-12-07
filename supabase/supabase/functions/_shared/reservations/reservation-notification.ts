@@ -1,7 +1,7 @@
 // Me › Notifications — the writer of consumer_notifications.
 //
 // A reservation reaches the guest two ways: the a2 Confirmer call and this
-// row, which web-consumer renders (components/consumer/notification-row.tsx)
+// row, which the guest app renders (mobile-consumer features/notifications)
 // as one line per outcome under the place's name and photo. Every outcome the
 // guest has to know about or act on writes one row and asks for one push
 // (./push.ts, through the one sender _shared/notifications/push.ts),
@@ -33,13 +33,12 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { errorMessage } from "../core/errors.ts";
 import { sendReservationPush } from "./push.ts";
 
-/** The kinds Me › Notifications renders — web-consumer's RESERVATION_KINDS. */
+/** The kinds Me › Notifications renders as reservation rows. */
 export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as const;
 
 /** Every kind Me › Notifications lists: the reservation kinds and
  *  credit_ready (Pending credit turned Available, written in SQL by
- *  wallet_notify_ready_credit from the settle cron, MESITA-3293) —
- *  web-consumer's NOTIFICATION_KINDS. */
+ *  wallet_notify_ready_credit from the settle cron, MESITA-3293). */
 // ticket_ended (MESITA-5230): a pay handshake one side left; _shared/bills/pay-bill.ts writes it.
 // credit_arrived (MESITA-5757): a voucher purchase credited, written in SQL by
 // wallet_credit_purchase, once per purchase.
@@ -74,7 +73,7 @@ export type ReservationNotificationRow = {
 };
 
 /**
- * The row for one outcome. The payload keys web-consumer reads are
+ * The row for one outcome. The payload keys the guest app reads are
  * place_name and place_photo_url; each is left out rather than sent empty,
  * so the row falls back to the pin and "Mesita".
  */

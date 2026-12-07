@@ -5,14 +5,32 @@ import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { colors, disabledOpacity, pressedStyle, radius } from "@/theme";
 
-type ButtonProps = { label: string; busy?: boolean; disabled?: boolean; onPress: () => void; testID?: string };
+type ButtonProps = {
+  label: string;
+  busy?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  testID?: string;
+  /** This install last signed in this way (MESITA-5334): a "Last used" tag. */
+  lastUsed?: boolean;
+};
+
+/** The small pill at a sign-in button's right edge (the web's LastUsedTag).
+ *  "Last used" stays English, as the web's. */
+function LastUsedTag() {
+  return (
+    <View style={styles.tag} testID="last-used">
+      <Text role="caption" tone="onPhoto">Last used</Text>
+    </View>
+  );
+}
 
 /** The phone's green button. */
-export function GreenButton({ label, busy = false, disabled = false, onPress, testID }: ButtonProps) {
+export function GreenButton({ label, busy = false, disabled = false, onPress, testID, lastUsed = false }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={lastUsed ? `${label}, last used` : label}
       accessibilityState={{ disabled: busy || disabled, busy }}
       disabled={busy || disabled}
       onPress={onPress}
@@ -26,6 +44,7 @@ export function GreenButton({ label, busy = false, disabled = false, onPress, te
           {label}
         </Text>
       )}
+      {lastUsed && !busy ? <LastUsedTag /> : null}
     </Pressable>
   );
 }
@@ -39,11 +58,12 @@ export function OutlineButton({
   disabled = false,
   onPress,
   testID,
+  lastUsed = false,
 }: ButtonProps & { icon: IconName }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={lastUsed ? `${label}, last used` : label}
       accessibilityState={{ disabled: busy || disabled, busy }}
       disabled={busy || disabled}
       onPress={onPress}
@@ -54,6 +74,7 @@ export function OutlineButton({
       <Text role="strong" tone="onPhoto">
         {label}
       </Text>
+      {lastUsed ? <LastUsedTag /> : null}
     </Pressable>
   );
 }
@@ -84,4 +105,12 @@ const styles = StyleSheet.create({
   outlinePressed: { backgroundColor: colors.onPhotoTint },
   note: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.lg, backgroundColor: colors.onPhotoFill },
   error: { backgroundColor: colors.paper },
+  tag: {
+    position: "absolute",
+    right: 16,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: colors.onPhotoFill,
+  },
 });

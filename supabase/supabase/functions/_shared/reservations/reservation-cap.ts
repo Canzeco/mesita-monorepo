@@ -9,13 +9,12 @@
 // that one guest (null = the plan's); no admin screen sets it.
 // app_config.reservations_config.unlimitedReservations lifts it for testing.
 //
-// The plan table lives here, not in app_config: Me › Plan prints both numbers
-// (web-consumer's plan-perks.ts) and reservation-cap.test.ts pins them to this
-// table, so the page can never promise a cap the server does not enforce.
+// The plan table lives here, not in app_config: the phone's Me › Plan prints
+// the cap the server answers, so the page can never promise a cap the server
+// does not enforce.
 //
-// The guest apps match RESERVATION_LIMIT_CODE. web-consumer's ReservationForm
-// prints the catalog's bookings.reserve.limitReached in the guest's language;
-// mobile-consumer (features/reservations/api.ts) prints its own copy of
+// The guest app matches RESERVATION_LIMIT_CODE: mobile-consumer
+// (features/reservations/api.ts) prints its own copy of
 // RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 
 /** Reservations a month, by stored plan value. */

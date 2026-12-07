@@ -20,7 +20,9 @@ export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {
   );
 }
 
-export type Refund = { id: string; place: string; amount: string; when: string };
+/** One refund row; `placeId` and `entryKey` open its ticket (/me/credit),
+ *  the web's creditEntryHref. */
+export type Refund = { id: string; place: string; amount: string; when: string; placeId: string; entryKey: string };
 
 const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
 
@@ -36,6 +38,8 @@ export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
         place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
         amount: money(cents, balance.currency) ?? "",
         when: entry.at,
+        placeId: balance.place_id || balance.place?.id || "",
+        entryKey: entryKeyOf(entry),
       });
     });
   }
@@ -252,26 +256,6 @@ export const CARD_REFUSAL: Record<string, string> = {
   remove_failed: "me.methods.removeFailed",
 };
 
-/** The plan you are on. No price: the store builds sell nothing digital
- *  (MESITA-5870, MESITA-5885), so the app never reads what Mesita One costs. */
-export type Plan = { name: string; used: number; cap: number };
-
-export function getPlan(signal?: AbortSignal): Promise<Plan> {
-  return callEdge(
-    "consumer-plan-get",
-    { light: true },
-    z.object({
-      plan: z.enum(["free", "premium"]).catch("free"),
-      used: z.number().catch(0),
-      cap: z.number().catch(0),
-    }),
-    { signal },
-  ).then((row) => ({
-    name: row.plan === "premium" ? "Mesita One" : "Free",
-    used: row.used,
-    cap: row.cap,
-  }));
-}
 
 export function setInstagramHandle(handle: string): Promise<void> {
   return callEdge("consumer-instagram-claim", { action: "set", handle }, z.object({ handle: z.string() }), {

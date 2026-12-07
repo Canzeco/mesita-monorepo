@@ -15,7 +15,7 @@ export type PayCards =
       state: "ready";
       cards: PayCard[];
       /** The guest chose the card as their default way to pay (MESITA-4529,
-       *  web-consumer's Payment methods): Pay with the card leads, Apple Pay /
+       *  Me's Payment methods): Pay with the card leads, Apple Pay /
        *  Google Pay follows under "or". Absent or false keeps the wallet first. */
       cardFirst?: boolean;
     };

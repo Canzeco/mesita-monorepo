@@ -39,7 +39,7 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
   // MESITA-4930 made the phone app the guest's second client.
-  consumer: ["web-consumer", "mobile-consumer"],
+  consumer: ["mobile-consumer"],
   // MESITA-3103: the place's own console is back, on real data.
   business: ["web-business"],
   // MESITA-3240: service.mesita.ai (apps/web-service) closes a bill, with no
@@ -116,7 +116,7 @@ function escapeRegExp(s: string): string {
  *
  * Deliberately NOT a bare substring match: this codebase's comments name
  * other functions constantly for context (e.g. "the same backend
- * apps/web-consumer calls"), and a descriptive label string can legitimately
+ * apps/mobile-consumer calls"), and a descriptive label string can legitimately
  * mention an EF by name mid-sentence inside ITS OWN unrelated string
  * literal ("today: business-web-suggest-promo)."). Only a quote
  * immediately before AND after the name is an argument, not prose.

@@ -40,8 +40,8 @@ function zones(src) {
     {
       target: at("theme.ts"),
       from: src,
-      except: ["./generated/brand.ts", "./generated/design-tokens.ts"],
-      message: "theme.ts may import only generated/brand.ts and generated/design-tokens.ts.",
+      except: ["./generated/brand.ts", "./design-tokens.ts"],
+      message: "theme.ts may import only generated/brand.ts and design-tokens.ts.",
     },
     ...["lib", "generated"].flatMap((target) =>
       ["app", "features", "components"].map((from) => ({
@@ -79,7 +79,7 @@ function zones(src) {
 }
 
 const COLOR = "/^(#[0-9a-fA-F]{3,8}|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\\(.*)$/";
-const COLOR_MESSAGE = "A color literal lives only in src/theme.ts: use a token from @/theme.";
+const COLOR_MESSAGE = "A color literal lives only in src/theme.ts or src/design-tokens.ts: use a token from @/theme.";
 const SIZE_MESSAGE = "A raw font size lives only in src/theme.ts: spread a type role from @/theme.";
 const TOKENS = [
   { selector: `Literal[value=${COLOR}]`, message: COLOR_MESSAGE },
@@ -132,7 +132,7 @@ export function layers(src) {
     },
     {
       files: [`${src}/**/*.ts`, `${src}/**/*.tsx`],
-      ignores: [`${src}/theme.ts`, `${src}/${SHEET}`],
+      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`],
       rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL] },
     },
     // The one file that writes a full-screen Modal: it pads the status bar.

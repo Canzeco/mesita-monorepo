@@ -1,7 +1,7 @@
 // Run: deno test supabase/functions/_shared/reservations/reservation-notification.test.ts
 //
-// The row Me › Notifications renders. web-consumer shows only rows whose kind
-// is in its RESERVATION_KINDS and reads place_name / place_photo_url off the
+// The row Me › Notifications renders. The guest app shows reservation rows by
+// kind and reads place_name / place_photo_url off the
 // payload, so those are what these pin — plus the best-effort rule: a failed
 // insert must never throw into the reservation run that recorded the outcome.
 

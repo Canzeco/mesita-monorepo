@@ -9,7 +9,7 @@ import { colors, pressedStyle, radius, space, text, tracking, weight } from "@/t
 
 // THE WEB'S PAGE HEADER, DRAWN (Pato, 2026-11-28, MESITA-5102: "Use Mesita
 // own components for both bottom menu and headers"). Copied from
-// apps/web-consumer/src/components/consumer/nav/Screen.tsx (ScreenHeader):
+// the deleted web guest app's nav/Screen.tsx (ScreenHeader, MESITA-6289):
 // white, a hairline under it, a 40pt bordered square with ChevronLeft, the
 // title centred in text-xl semibold tight, the right slot in the same square.
 // Every stack draws it through `headerOptions.header`, so a screen only

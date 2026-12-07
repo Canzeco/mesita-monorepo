@@ -23,7 +23,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 
 const FUNCTIONS_DIR = new URL("../../", import.meta.url);
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
-const APPS = ["web-admin", "web-consumer", "web-landing", "web-business", "web-service", "mobile-consumer"];
+const APPS = ["web-admin", "web-landing", "web-business", "web-service", "mobile-consumer"];
 const NAME = /["'`]((?:admin|business|consumer|service)-[a-z0-9-]+)["'`]/g;
 const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".vercel", "generated"]);
 
@@ -35,7 +35,7 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".vercel", "generate
 const NOT_CALLS = new Set<string>([
   "admin-config", // web-admin Sidebar: a nav-group key named in a comment
   "business-menu", // web-business BusinessShell: a DOM id
-  "consumer-avatars", // web-consumer avatar-upload: a storage bucket
+  "consumer-avatars", // mobile-consumer identity/avatar.ts: a storage bucket
 ]);
 
 async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
@@ -50,7 +50,7 @@ async function* sourceFiles(dir: URL): AsyncGenerator<URL> {
     if (SKIP_DIRS.has(entry.name)) continue;
     const url = new URL(entry.name + (entry.isDirectory ? "/" : ""), dir);
     if (entry.isDirectory) yield* sourceFiles(url);
-    else if (/\.(ts|tsx|js|mjs)$/.test(entry.name) && !entry.name.endsWith("database.types.ts")) {
+    else if (/\.(ts|tsx|js|mjs)$/.test(entry.name)) {
       yield url;
     }
   }

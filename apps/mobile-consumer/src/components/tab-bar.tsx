@@ -11,7 +11,7 @@ import { colors, radius, space, text } from "@/theme";
 
 // THE WEB'S BOTTOM BAR, DRAWN (Pato, 2026-11-28, MESITA-5102: "ignore the
 // Apple bubble menu. Use Mesita own components for both bottom menu and
-// headers"). Copied from apps/web-consumer/src/components/consumer/BottomNav.tsx:
+// headers"). Copied from the deleted web guest app's BottomNav.tsx:
 // white at 95% with a hairline on top; five items, each a 20pt icon in a
 // 32pt circle over a 10/14 semibold label; the lit item's circle is ink with
 // a paper icon, its label ink, and a 32×4 ink bar sits on the bar's top

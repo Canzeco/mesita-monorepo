@@ -18,6 +18,7 @@ import {
   recordShare,
   removePin,
   resolveLocation,
+  reverseGeocodeHere,
   reverseGeocodePin,
   savePin,
   setSaved,
@@ -375,4 +376,17 @@ export function useReverseGeocodePin(point: Point | null, settled: boolean) {
     enabled: settled && point !== null,
     staleTime: "static",
   });
+}
+
+/** The area under the device fix, for "Current location · area"; keyed to
+ *  a ~110 m cell so walking a block does not ask again. Null when unnamed. */
+export function useHereName(point: Point | null): string | null {
+  const q = useQuery({
+    queryKey: ["discovery", "here", point?.lat.toFixed(3) ?? null, point?.lng.toFixed(3) ?? null] as const,
+    queryFn: ({ signal }) => reverseGeocodeHere(point as Point, signal),
+    enabled: point !== null,
+    staleTime: "static",
+    retry: false,
+  });
+  return q.data ?? null;
 }

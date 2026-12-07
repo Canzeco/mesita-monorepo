@@ -127,7 +127,6 @@ Deno.test("the repo's catalogs are found, and they hold the glossary", async () 
   const found = await jsonCatalogSets(repoRoot);
   const files = found.map((s) => s.en.file);
   // A catalog the walk no longer finds is a catalog nothing checks.
-  assert(files.includes("apps/web-consumer/src/i18n/locales/en.json"), files.join(", "));
   assert(files.includes("apps/mobile-consumer/src/lib/i18n/locales/en.json"), files.join(", "));
   // The Business Console's catalogs are one folder per namespace (MESITA-5898).
   assert(files.includes("apps/web-business/src/i18n/locales/account/en.json"), files.join(", "));

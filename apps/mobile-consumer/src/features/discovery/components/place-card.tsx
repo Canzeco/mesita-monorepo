@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, PremierSeal, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import i18n from "@/lib/i18n/config";
+import { notePremierAd } from "@/lib/track";
 import { colors, leading, motion, radius, text, tracking, weight } from "@/theme";
 
 import { cardOffers, factsOf, placeholderOf, type CatalogPlace } from "../model";
@@ -33,7 +34,12 @@ type Props = {
   /** Home's ranked rows only (MESITA-5226): the white like bar when the
    *  card has no Prepay and no Reserve. */
   likesBar?: boolean;
+  /** The guest's live table here (MESITA-4453): Reserve says its status. */
+  table?: CardTable | null;
 };
+
+/** A live table, drawn: its status word and "Thu 19 · 20:00". */
+export type CardTable = { label: string; when: string };
 
 /** The web's card buttons: 32 tall, corner 8 (CARD_BUTTON_BOX). */
 const BUTTON = 32;
@@ -47,11 +53,15 @@ const STEP = 8;
  * (MESITA-5024). The whole info box opens the place; Reserve, Save and Share
  * catch their own taps.
  */
-export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false, likesBar = false }: Props) {
+export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, onReserve, onPrepay, showScores = false, ad = false, rank = null, map = false, likesBar = false, table = null }: Props) {
   const facts = factsOf(place);
   const prepay = cardOffers(place)[0] ?? null;
   const google = place.googleOnly === true;
-  const reservable = !google && place.reservable === true;
+  // A LIVE TABLE SAYS ITS STATUS (MESITA-4453, the web's PlaceBannerRow
+  // `reserveLabel`): the red half names it, and shows even if the place
+  // stopped taking reservations since.
+  const holding = google ? null : table;
+  const reservable = !google && (place.reservable === true || holding !== null);
   const placeholder = placeholderOf(place);
   // TWO SLOTS, THE EMPTY ONE IS SOCIAL PROOF (Pato, 2026-11-30, MESITA-5248,
   // the web's PlaceRowCard): Prepay (green) and Reserve (red) each own a
@@ -61,6 +71,11 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   // TWO CELLS, NO MARKS (MESITA-5539, the web's PlaceBannerRow): Reserve and
   // Buy Credits sharing the row are their word alone; one alone keeps its mark.
   const marks = !(prepay && reservable);
+  // An ad slot opened is a tap (MESITA-4460, the web's openCard); once per launch.
+  const open = () => {
+    if (ad) notePremierAd(place.id, "tap");
+    (google ? onGenerate : onOpen)?.();
+  };
   return (
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
@@ -68,7 +83,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         accessibilityLabel={google ? `Add ${place.name} to Mesita` : i18n.t("place.spoken.open", { place: place.name })}
         accessibilityState={{ disabled: google && !onGenerate }}
         disabled={google && !onGenerate}
-        onPress={google ? onGenerate : onOpen}
+        onPress={open}
         style={[styles.photoBox, map && styles.five]}
       >
         {map ? null : <View style={styles.square} />}
@@ -106,7 +121,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
         ) : null}
       </Pressable>
 
-      <Pressable accessible={false} onPress={google ? onGenerate : onOpen} style={[styles.info, map && styles.eight]}>
+      <Pressable accessible={false} onPress={open} style={[styles.info, map && styles.eight]}>
         <View style={styles.words}>
           <Text numberOfLines={map ? 1 : 2} style={styles.name}>
             {place.name}
@@ -174,7 +189,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {map && (prepay || reservable) ? (
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks, holding) : null}
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
             </View>
           ) : null}
@@ -184,7 +199,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               box. "Buy Credits" from MESITA-5539; "Prepay" before. */}
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks, holding) : null}
               {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
             </View>
           ) : null}
@@ -211,11 +226,16 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
 }
 
 /** `marks` false: the word alone, sharing the row with Buy Credits (MESITA-5539). */
-function reserveButton(name: string, onPress: () => void, marks = true) {
+function reserveButton(name: string, onPress: () => void, marks = true, table: CardTable | null = null) {
+  const spoken = table
+    ? i18n.t("place.spoken.tableAt", { label: table.label, place: name, when: table.when })
+    : i18n.t("place.spoken.reserveAt", { place: name });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.reserveAt", { place: name })} onPress={onPress} style={[styles.reserve, styles.flex, !marks && styles.wordOnly]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, styles.flex, !marks && styles.wordOnly]}>
       {marks ? <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} /> : null}
-      <Text numberOfLines={1} style={styles.reserveWord}>Reserve</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit={table !== null} minimumFontScale={0.75} style={styles.reserveWord}>
+        {table ? table.label : "Reserve"}
+      </Text>
     </Pressable>
   );
 }

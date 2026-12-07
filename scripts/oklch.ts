@@ -1,5 +1,4 @@
-// scripts/oklch.ts — the one oklch -> sRGB converter the brand scripts share
-// (sync-brand.ts for the web, sync-brand-mobile.ts for the phone). A colour outside
+// scripts/oklch.ts — the oklch -> sRGB converter sync-brand.ts uses. A colour outside
 // sRGB is refused (null), never clamped: a browser would clip it and a phone would
 // ship a different colour than the one the brand states.
 

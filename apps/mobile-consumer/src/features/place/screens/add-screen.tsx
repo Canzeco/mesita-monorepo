@@ -8,8 +8,10 @@ import { Text } from "@/components/text";
 import { useGate } from "@/features/auth";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
-import { ADD_CLOSED_LINE, createPlace, suggestPlaces } from "../api";
-import { useAddPaid } from "../queries";
+import { createPlace, suggestPlaces } from "../api";
+import { PaidAddCard, type PaidAddTarget } from "../components/paid-add-card";
+import { placeCreatePrice } from "../place-create";
+import { useAddPricing } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 /** How long the field rests before it asks Google (MESITA-5994): one lookup
@@ -36,9 +38,15 @@ export function AddPlaceScreen({
   const [token] = useState(() => Crypto.randomUUID());
   const [rows, setRows] = useState<{ placeId: string; mainText: string; secondaryText?: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const paid = useAddPaid();
-  // A 402 from the create: charging turned on after the pricing was read.
-  const [refused, setRefused] = useState(false);
+  // A NEW PLACE COSTS A PRICE (MESITA-5180, MESITA-6289): while charging is
+  // on every row reads "Add · {price}" and its tap opens the paid confirm
+  // (PaidAddCard). A 402 from the free create turns the screen paid with
+  // the 402's price: charging turned on after the pricing was read.
+  const pricing = useAddPricing();
+  const [refused, setRefused] = useState<{ priceCents: number | null } | null>(null);
+  const paid = pricing?.paid === true || refused !== null;
+  const priceCents = pricing?.paid ? pricing.price_cents : (refused?.priceCents ?? null);
+  const [paying, setPaying] = useState<PaidAddTarget | null>(null);
   // THE LOOKUP (MESITA-5994): waits LOOKUP_REST_MS after the last letter, and
   // only the newest question's answer lands, so a slow early answer never
   // replaces a newer list. `adding` holds the rows while a create runs: a
@@ -53,13 +61,6 @@ export function AddPlaceScreen({
     },
     [],
   );
-  if (member && (paid || refused)) {
-    return (
-      <View style={styles.page}>
-        <Text role="body">{t(ADD_CLOSED_LINE)}</Text>
-      </View>
-    );
-  }
   if (!member) {
     return (
       <View style={styles.page}>
@@ -88,12 +89,19 @@ export function AddPlaceScreen({
   };
   const add = async (placeId: string) => {
     if (adding) return;
+    const row = rows.find((r) => r.placeId === placeId);
+    const target: PaidAddTarget = { gid: placeId, name: row?.mainText ?? "", address: row?.secondaryText ?? null };
+    if (paid) {
+      setPaying(target);
+      return;
+    }
     setAdding(true);
     setError(null);
     try {
       const place = await createPlace(placeId);
       if (place.kind === "paid") {
-        setRefused(true);
+        setRefused({ priceCents: place.priceCents });
+        setPaying(target);
         return;
       }
       onCreated(place.id);
@@ -142,11 +150,18 @@ export function AddPlaceScreen({
                   <Text role="small" tone="muted" numberOfLines={1}>{row.secondaryText}</Text>
                 ) : null}
               </View>
-              <Icon name="chevron-right" size={16} color={colors.muted} />
+              {paid && priceCents ? (
+                <View style={styles.addPrice}>
+                  <Text role="caption" tone="onInk">{t("search.paid.addPrice", { price: placeCreatePrice(priceCents) })}</Text>
+                </View>
+              ) : (
+                <Icon name="chevron-right" size={16} color={colors.muted} />
+              )}
             </Pressable>
           ))}
         </View>
       )}
+      <PaidAddCard target={paying} pricing={pricing} priceCents={priceCents} onClose={() => setPaying(null)} onOpen={onCreated} />
     </View>
   );
 }
@@ -165,4 +180,5 @@ const styles = StyleSheet.create({
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   rowPressed: { opacity: 0.6 },
   rowText: { flex: 1, minWidth: 0 },
+  addPrice: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.ink },
 });

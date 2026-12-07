@@ -233,7 +233,6 @@ export const DOC_OVERSIZE: Record<string, number> = {
   "docs/create-enrich-edit/ladder-enrich.md": 2758,
   "docs/credits/pay-is-waiter-led.md": 3674,
   "docs/design/brand-system.md": 2683,
-  "docs/design/design-map-web-consumer.md": 7648,
   "docs/design/design-pass-log.md": 6697,
   "docs/discovery/admin-discovery.md": 2291,
   "docs/discovery/map-and-catalog-pipelines.md": 11152,
@@ -371,8 +370,6 @@ export const TARGETS: Target[] = [
   // At the default since the elevenlabs/ package joined the Packages line (MESITA-3972).
   { label: "root", dir: repoRoot, quickstart: true, budget: 220 },
   { label: "apps/web-admin", dir: join(repoRoot, "apps", "web-admin"), quickstart: false, budget: 205 },
-  // The widest app: the route contract, the overlay primitives and the auth wall.
-  { label: "apps/web-consumer", dir: join(repoRoot, "apps", "web-consumer"), quickstart: false, budget: 297 },
   { label: "apps/web-landing", dir: join(repoRoot, "apps", "web-landing"), quickstart: false, budget: 104 },
   { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 144 },
   { label: "apps/web-service", dir: join(repoRoot, "apps", "web-service"), quickstart: false, budget: 60 },

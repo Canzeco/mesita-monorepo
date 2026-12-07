@@ -20,6 +20,8 @@ export type SettingsNav = {
   onIntegrations: () => void;
   onRefunds: () => void;
   onContact: () => void;
+  /** The Phone row opens the Phone page (MESITA-6289). */
+  onPhone?: () => void;
 };
 
 /** The web Settings page: Integrations, Account, Help, FAQs, Legal, then Sign out. */
@@ -37,7 +39,7 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         <SettingsRow icon="plug" label="Integrations" sub={t("me.settings.integrationsSub")} onPress={nav.onIntegrations} />
       </SettingsGroup>
       <SettingsGroup title="Account">
-        <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || t("me.phone.notSet")} />
+        <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || t("me.phone.notSet")} onPress={nav.onPhone} />
         {/* Language (MESITA-5827): only while guest_language is on. */}
         <LanguageRow />
         <SettingsRow icon="coins" label="Refunds" sub={t("me.settings.refundsSub")} onPress={nav.onRefunds} />

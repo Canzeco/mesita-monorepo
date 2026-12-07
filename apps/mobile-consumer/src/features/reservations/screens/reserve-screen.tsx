@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/button";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { Icon } from "@/components/icon";
 import { useGate, useMyProfile } from "@/features/auth";
@@ -13,6 +14,7 @@ import { getPlaceDetail } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import {
@@ -20,16 +22,21 @@ import {
   ALREADY_RESERVED_MESSAGE,
   createReservation,
   getPlan,
-  listReservations,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
+  type Reservation,
   type ReserveNotify,
   type ReserveWindow,
 } from "../api";
 import { MAX_PARTY } from "../party";
-import { blocked, capApplies, left, resetDay } from "../reserve-plan";
+import { MesitaOneCard, UpgradeAction } from "../components/mesita-one-card";
+import { startPlan } from "../plan";
+import { blocked, capApplies, left, offerPro, resetDay, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
-import { isLive } from "../status";
+import { usePlaceTables } from "../queries";
+import { isLive, reservationStatus } from "../status";
+import { whenLine } from "../when";
+import type { GuestPlanView } from "../reserve-plan";
 
 // THE STEP WIZARD (the web's ReservationForm/ReserveStepNav, reservation-pickers.tsx
 // STEP_META): one step a screen — When (date, time, how flexible), People
@@ -40,11 +47,14 @@ import { isLive } from "../status";
 //   test   the server's test_call flag (MESITA-5000): an extra last step,
 //          warning Mesita calls the guest's own number instead of the
 //          place's.
-// The web's hidden Pro step (MESITA-4393) is not drawn here (MESITA-5870):
-// Mesita One is a digital subscription, the App Store and Google Play
-// require their own billing for it, and the app builds neither. A guest at
-// the cap reads that the limit is reached and when more come, with no price,
-// no checkout and no word on buying elsewhere (Docs › Apps, A2 part 12).
+//   pro    the web's hidden Mesita One step (MESITA-4393, MESITA-6289): a
+//          Free guest with none left gets "Get more reservations", which
+//          shows the Mesita One card in place of the step's body. Upgrade
+//          opens Stripe Checkout in an auth sheet; the screen stays mounted
+//          under it, so the half-made booking (route params and this
+//          screen's state) is still here when it comes back with
+//          ?plan=cs_…, read through returnOutcome: paid, pending, failed or
+//          check failed (Try again).
 const STEPS = ["when", "party", "you"] as const;
 type Step = "table" | (typeof STEPS)[number] | "test";
 // Plain names that match the boxes on screen (the web's MESITA-5311 D7), as
@@ -125,6 +135,7 @@ export function ReserveScreen({
   onReschedule,
   onOpenReservation,
   onSeePlan,
+  planSession = null,
 }: {
   draft: Draft;
   onChange: (next: Draft) => void;
@@ -140,6 +151,9 @@ export function ReserveScreen({
    *  this screen's own cap check already passed: the Plan screen, status
    *  only. */
   onSeePlan: () => void;
+  /** Checkout's return id when the screen opens from the return link
+   *  (`/reserve/<id>?plan=cs_…`); a sheet that comes back hands it over itself. */
+  planSession?: string | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -173,23 +187,36 @@ export function ReserveScreen({
   // THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the guest's own live
   // tickets, the same list Bookings reads, so one table never races another
   // screen's own write of it.
-  const reservations = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
-  const existing = useMemo(
-    () => reservations.data?.find((r) => r.placeId === draft.placeId && isLive(r, now)) ?? null,
-    [reservations.data, draft.placeId, now],
-  );
+  // "YOUR TABLES HERE" (the web's ReservePageBody): the guest's upcoming
+  // tables at this place, read again every 10 s while one waits on the place.
+  const mine = usePlaceTables(draft.placeId).rows;
+  const existing = useMemo(() => mine.find((r) => isLive(r, now)) ?? null, [mine, now]);
   const awaitingChoice = existing !== null;
   // THE RESERVATION CAP (MESITA-4393/5383): fails open while the plan is
   // still loading, an old Edge Function left the flags out, or a live table
   // is already blocking this submit for another reason.
+  // THE MESITA ONE STEP: `proOpen` is the web's ?pro=1 marker, `session`
+  // Checkout's return id, read with the plan until it says paid or failed.
+  const [proOpen, setProOpen] = useState(planSession !== null);
+  const [session, setSession] = useState<string | null>(planSession);
+  const [proBusy, setProBusy] = useState(false);
+  const [proError, setProError] = useState<string | null>(null);
   const plan = useQuery({
-    queryKey: ["guest-plan"],
-    queryFn: ({ signal }) => getPlan({ light: true, signal }),
+    queryKey: ["guest-plan", session],
+    queryFn: ({ signal }) => getPlan({ light: true, sessionId: session, signal }),
     enabled: member,
   });
   const planView = plan.data ?? null;
   const capApplied = capApplies({ view: planView, checking: member && plan.isPending, hasLiveTable: awaitingChoice });
   const isBlocked = capApplied && blocked(planView);
+  const offer = capApplied && offerPro(planView);
+  const outcome = plan.isPending
+    ? { kind: "none" as const }
+    : returnOutcome({ hasProMarker: proOpen, sessionId: session, view: planView, readFailed: plan.isError });
+  const proPending = outcome.kind === "pending";
+  const proCheckFailed = outcome.kind === "check_failed";
+  const proPaid = outcome.kind === "paid";
+  const showPro = proOpen && !awaitingChoice && (outcome.kind === "offer" || outcome.kind === "failed" || proPending || proCheckFailed);
   // THE TEST-CALL STEP (MESITA-5000/5383): only a brand-new booking, and
   // only while the server's testing switch points this guest's calls at
   // their own number instead of the place's.
@@ -291,8 +318,13 @@ export function ReserveScreen({
         return;
       }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {
+        // A stale count: read again, and offer Mesita One when it would help.
+        const fresh = await plan.refetch();
+        if (offerPro(fresh.data ?? null)) {
+          setProOpen(true);
+          return;
+        }
         setError(RESERVATION_LIMIT_MESSAGE);
-        await plan.refetch();
         return;
       }
       setError("bookings.reserve.requestFailed");
@@ -309,15 +341,40 @@ export function ReserveScreen({
     if (!nextBlocked) setStepAt(at + 1);
   };
   const back = () => {
-    if (at > 0) setStepAt(at - 1);
+    if (showPro) setProOpen(false);
+    else if (at > 0) setStepAt(at - 1);
     else navigation.goBack();
+  };
+  // Upgrade: Checkout comes back to this screen, the sheet hands the id over.
+  const upgrade = async () => {
+    if (proBusy) return;
+    setProBusy(true);
+    setProError(null);
+    const path = `/reserve/${draft.placeId}`;
+    const res = await startPlan(webReturnUrl(path));
+    if (res.kind === "checkout") {
+      const end = await openCheckout(res.url, path);
+      setProBusy(false);
+      const id = end.kind === "returned" ? end.params.plan : undefined;
+      if (id) setSession(id);
+      else void plan.refetch();
+      return;
+    }
+    setProBusy(false);
+    if (res.kind === "error") {
+      setProError(res.key);
+      return;
+    }
+    // Resumed, or already on Mesita One: nothing to pay; read again, go back.
+    await plan.refetch();
+    setProOpen(false);
   };
   // "Next" is the button's word and stays English; what it carries reads in
   // the guest's language.
   const nextLabel = !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${whenLabel}`;
 
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block,
-  // apps/web-consumer/.../ReservationForm.tsx:434-507): Place/When/People,
+  // in the deleted web guest app, MESITA-6289): Place/When/People,
   // then the same "Mesita calls…" status line, before View reservation
   // (the table's own page, replacing this wizard so Back never returns to
   // the form) or Done (the web's onDone: back to wherever this flow opened
@@ -375,7 +432,23 @@ export function ReserveScreen({
     <View style={styles.screen}>
       <ReserveNav steps={steps} at={at} placeName={place.data?.name ?? ""} placePhoto={place.data?.photos?.[0] ?? null} onBack={back} />
       <ScrollView contentContainerStyle={styles.page} testID="reserve">
-        {step === "table" && existing ? (
+        {mine.length > 0 && !showPro ? <YoursHere rows={mine} now={now} onOpen={onOpenReservation} /> : null}
+        {showPro && planView ? (
+          <ProStep
+            view={planView}
+            locale={locale}
+            busy={proBusy}
+            pending={proPending}
+            checkFailed={proCheckFailed}
+            retrying={plan.isFetching}
+            onUpgrade={() => void upgrade()}
+            onRetry={() => void plan.refetch()}
+            onNotNow={() => {
+              setProOpen(false);
+              setSession(null);
+            }}
+          />
+        ) : step === "table" && existing ? (
           // THE DUPLICATE-TABLE GUARD'S ONLY STEP (MESITA-3640/5383, the
           // web's DuplicateBanner): one live table per place, so this form
           // never offers a second one — Change it or cancel it instead.
@@ -510,13 +583,22 @@ export function ReserveScreen({
       </ScrollView>
 
       {/* The step's one button, pinned (the web's Pay-style footer). */}
-      {step === "table" && existing ? (
+      {showPro ? (
+        (proError || outcome.kind === "failed" || proCheckFailed) ? (
+          <View style={styles.footer}>
+            <Text role="small" tone="danger" style={styles.footerError}>
+              {t(proError ?? (outcome.kind === "failed" ? "bookings.reserve.paymentFailed" : "bookings.reserve.paymentCheckFailed"))}
+            </Text>
+          </View>
+        ) : null
+      ) : step === "table" && existing ? (
         <View style={styles.footer}>
           <Button label="Change it" onPress={() => onReschedule(existing.id)} />
           <Button label="Cancel it" kind="secondary" onPress={() => onOpenReservation(existing.id)} />
         </View>
       ) : (
         <View style={styles.footer}>
+          {proPaid && last ? <Text role="strong" tone="good" style={styles.footerError}>{t("bookings.reserve.onMesitaOne")}</Text> : null}
           {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{t(error)}</Text> : null}
           {error === RESERVATION_LIMIT_MESSAGE && last ? (
             <Pressable accessibilityRole="button" onPress={onSeePlan} style={styles.seePlan}>
@@ -528,7 +610,9 @@ export function ReserveScreen({
               {`${t("bookings.reserve.usedCap", { cap: planView.cap })} ${t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}`}
             </Text>
           ) : null}
-          {last && isBlocked && !busy ? (
+          {last && offer && !busy ? (
+            <PressableButton label={t("bookings.reserve.getMore")} onPress={() => setProOpen(true)} />
+          ) : last && isBlocked && !busy ? (
             <PressableButton label={t("bookings.reserve.noneLeftMonth")} disabled onPress={() => undefined} />
           ) : last ? (
             <PressableButton
@@ -542,6 +626,94 @@ export function ReserveScreen({
           )}
         </View>
       )}
+    </View>
+  );
+}
+
+/** THE MESITA ONE STEP (the web's ReserveProStep): what is used and when
+ *  more come, the card with Upgrade, and Not now. While a payment is being
+ *  checked, Try again is the only action, so a second Checkout is never
+ *  offered. */
+function ProStep({
+  view,
+  locale,
+  busy,
+  pending,
+  checkFailed,
+  retrying,
+  onUpgrade,
+  onRetry,
+  onNotNow,
+}: {
+  view: GuestPlanView;
+  locale: string;
+  busy: boolean;
+  pending: boolean;
+  checkFailed: boolean;
+  retrying: boolean;
+  onUpgrade: () => void;
+  onRetry: () => void;
+  onNotNow: () => void;
+}) {
+  const t = useT();
+  const checking = pending || checkFailed;
+  return (
+    <View style={styles.pro} testID="reserve-pro">
+      <View>
+        <Text role="strong">{t("bookings.reserve.usedCap", { cap: view.cap })}</Text>
+        <Text role="body" tone="muted">{t("bookings.reserve.moreOn", { date: resetDay(undefined, locale) })}</Text>
+      </View>
+      <MesitaOneCard view={view}>
+        {checking ? (
+          <View accessibilityLiveRegion="polite" style={styles.proChecking}>
+            <Text role="body" tone="muted">{t(pending ? "bookings.reserve.paymentProcessing" : "bookings.reserve.paymentNotChecked")}</Text>
+            <Button label={retrying ? t("bookings.reserve.checking") : t("bookings.reserve.tryAgain")} kind="secondary" busy={retrying} onPress={onRetry} />
+          </View>
+        ) : (
+          <UpgradeAction busy={busy} onUpgrade={onUpgrade} />
+        )}
+      </MesitaOneCard>
+      {checking ? null : (
+        <Pressable accessibilityRole="button" onPress={onNotNow} style={styles.seePlan}>
+          <Text role="label" tone="muted">{t("bookings.reserve.notNow")}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** "Your reservations here" (the web's ReservePageBody panel): each upcoming
+ *  table at this place, its when and size, the name, reference and note, its
+ *  one status box; a tap opens it. */
+function YoursHere({ rows, now, onOpen }: { rows: Reservation[]; now: number; onOpen: (id: string) => void }) {
+  const t = useT();
+  return (
+    <View style={styles.mine}>
+      <Text role="strong" style={styles.mineTitle}>{t("bookings.reserve.yoursHere")}</Text>
+      {rows.map((row) => {
+        const status = reservationStatus(row, now);
+        const notes = row.notes?.trim();
+        const detail = [row.guestName, row.reference ? t("bookings.reserve.ref", { code: row.reference }) : "", notes ? `"${notes}"` : ""]
+          .filter(Boolean)
+          .join(" · ");
+        const head = [whenLine(row.when, row.timezone), row.party != null ? t("bookings.list.people", { count: row.party }) : ""].filter(Boolean).join(" · ");
+        return (
+          <Pressable
+            key={row.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${head}, ${status.label}`}
+            onPress={() => onOpen(row.id)}
+            style={({ pressed }) => [styles.mineRow, pressed && pressedStyle]}
+          >
+            <View style={styles.mineWords}>
+              <Text role="strong">{head}</Text>
+              {detail ? <Text role="body" tone="muted" numberOfLines={1}>{detail}</Text> : null}
+            </View>
+            <StatusBox status={status} />
+            <Icon name="chevron-right" size={16} color={colors.muted} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -665,6 +837,10 @@ function Field({ label, ...props }: { label: string; value: string; placeholder:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
+  mine: { backgroundColor: colors.paper, borderRadius: radius["2xl"], paddingTop: space.md, gap: space.sm, overflow: "hidden" },
+  mineTitle: { paddingHorizontal: space.md },
+  mineRow: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  mineWords: { flex: 1, minWidth: 0, gap: 2 },
   nav: { backgroundColor: colors.paper, paddingHorizontal: space.md, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: space.sm },
   navTop: { flexDirection: "row", alignItems: "center", gap: space.sm },
   navBack: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
@@ -744,4 +920,6 @@ const styles = StyleSheet.create({
   testPanel: { gap: space.xs, borderRadius: radius.lg, padding: space.lg, backgroundColor: colors.testBanner },
   seePlan: { alignSelf: "center", minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: space.md },
   seePlanLink: { textDecorationLine: "underline" },
+  pro: { gap: space.md },
+  proChecking: { gap: space.sm },
 });

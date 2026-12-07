@@ -2,8 +2,8 @@
 // `retry_at`, the moment limit_take frees a slot. The window rolls (24 hours
 // from each purchase, not a calendar day), so "tomorrow" was wrong as often
 // as right: the line says the time instead, in the guest's own clock and
-// language. Web (place-profile's Offers, web-consumer's Pay Bill box) and
-// the phone (sync-shared copies this file) read the one rule.
+// language. Web (place-profile's Offers) and the phone (sync-shared copies
+// this file) read the one rule.
 //
 // Pure: no browser globals (its one import is the clock, lib/money). `nowMs` comes in so the tests pin it.
 

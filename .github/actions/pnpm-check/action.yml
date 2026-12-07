@@ -10,10 +10,6 @@ inputs:
   scripts:
     description: Space-separated package.json scripts to run, in order. Each must exist, so a required check never passes by running nothing.
     required: true
-  install-first:
-    description: A package directory installed before `dir`, for a package that resolves its dependencies from there.
-    required: false
-    default: ""
 
 runs:
   using: composite
@@ -28,9 +24,7 @@ runs:
       with:
         node-version: 22
         cache: pnpm
-        cache-dependency-path: |
-          ${{ inputs.dir }}/pnpm-lock.yaml
-          ${{ inputs.install-first != '' && format('{0}/pnpm-lock.yaml', inputs.install-first) || '' }}
+        cache-dependency-path: ${{ inputs.dir }}/pnpm-lock.yaml
 
     - name: Every named script exists
       shell: bash
@@ -51,12 +45,6 @@ runs:
           fi
         done
         exit "$missing"
-
-    - name: Install the package it resolves from
-      if: inputs.install-first != ''
-      shell: bash
-      working-directory: ${{ inputs.install-first }}
-      run: pnpm install --frozen-lockfile
 
     - name: Install
       shell: bash

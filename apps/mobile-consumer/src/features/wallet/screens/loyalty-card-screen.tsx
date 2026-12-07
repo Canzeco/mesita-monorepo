@@ -4,6 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
@@ -11,7 +12,8 @@ import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { useT } from "@/lib/i18n/useT";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
+import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import {
@@ -24,6 +26,7 @@ import {
   walletQuery,
   giftAction,
   removeLoyaltyCard,
+  SETTLING_READ_MS,
   WALLET_KEY,
   type LoyaltyCard,
 } from "../api";
@@ -42,8 +45,14 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
-  const wallet = useQuery(walletQuery(toWallet));
+  // A purchase still confirming (the web's useWallet `confirming`): said on
+  // the page and read again until the server settles it.
+  const wallet = useQuery({
+    ...walletQuery(toWallet),
+    refetchInterval: (query) => (query.state.data?.settling === true ? SETTLING_READ_MS : false),
+  });
   const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
+  const settling = wallet.data?.settling === true;
   const [now, setNow] = useState(() => Date.now());
   const counting = card?.entries.some((e) => e.pending) ?? false;
   useEffect(() => {
@@ -52,9 +61,11 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
     return () => clearInterval(id);
   }, [counting]);
 
+  // No card here: Pay. Not while a purchase here is still confirming: a
+  // first one brings the card with it (MESITA-3617).
   useEffect(() => {
-    if (wallet.data && !card) router.replace("/pay");
-  }, [wallet.data, card, router]);
+    if (wallet.data && !card && !settling) router.replace("/pay");
+  }, [wallet.data, card, settling, router]);
 
   if (wallet.isError && !wallet.data) {
     const err = wallet.error;
@@ -72,6 +83,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   if (!card || !wallet.data) {
     return (
       <Screen>
+        {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
         <View style={styles.dark}>
           <Skeleton style={styles.cardBone} />
           <View style={styles.actions}>
@@ -108,6 +120,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   return (
     <Screen>
       <Top card={card} canSend={wallet.data.canSend} go={(path) => router.push(path as Href)} />
+      {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
       <Pending card={card} now={now} go={(path) => router.push(path as Href)} />
       <History card={card} go={(path) => router.push(path as Href)} />
       {canRemoveCard(card) ? (
@@ -115,7 +128,46 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
           <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
         </Pressable>
       ) : null}
+      <HowItWorks />
     </Screen>
+  );
+}
+
+/** HOW IT WORKS AT THE BOTTOM (MESITA-5302, the web's CreditsHowItWorks):
+ *  in person only first, then the rules, one source (credits-help) in the
+ *  guest's language. Closed until tapped. */
+function HowItWorks() {
+  const pt = usePlaceT();
+  const help = creditsHelp(useLocale());
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.panel}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={styles.howHead}>
+        <Icon name="info" size={18} />
+        <Text role="strong" style={styles.flex}>{pt("creditsHowTitle")}</Text>
+        <Icon name={open ? "chevron-down" : "chevron-right"} size={18} color={colors.muted} />
+      </Pressable>
+      {open ? (
+        <>
+          <Text role="small" tone="muted">{pt("creditsHowLead")}</Text>
+          <View style={styles.inPerson}>
+            <Text role="label">{help.inPerson.title}</Text>
+            <Text role="small">{help.inPerson.text}</Text>
+          </View>
+          {help.rules.map((rule, i) => (
+            <View key={rule.title} style={styles.rule}>
+              <View style={styles.ruleNumber}>
+                <Text role="caption" tone="onInk">{i + 1}</Text>
+              </View>
+              <View style={styles.flex}>
+                <Text role="label">{rule.title}</Text>
+                <Text role="small" tone="muted">{rule.text}</Text>
+              </View>
+            </View>
+          ))}
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -270,6 +322,10 @@ const styles = StyleSheet.create({
   pendingBox: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.statusBlue, borderRadius: radius.xl, padding: space.md },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
+  howHead: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
+  inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },
+  rule: { flexDirection: "row", gap: space.sm },
+  ruleNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   cardBone: { alignSelf: "center", width: "80%", aspectRatio: 1.586, borderRadius: radius["2xl"] },
   roundBone: { width: 52, height: 52, borderRadius: 26 },
   listBone: { height: 200, borderRadius: radius.panel },

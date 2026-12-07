@@ -74,11 +74,11 @@ export const GUEST_GONE_SECONDS = 30;
  *  still carry an old one:
  *
  *    BILL_POLL_SECONDS   the heartbeat: the slowest bill read a screen keeps
- *                        while it is open, 5,000 ms: LISTEN_MS in
- *                        apps/web-consumer/.../pay/PayCodeScreen.tsx (the
- *                        guest), LISTEN_READ_MS in apps/web-service/src/lib/
- *                        bill-live.ts (the waiter), and POLL_MS in both
- *                        bill-offer.ts files
+ *                        while it is open, 5,000 ms: BILL_READ_MS in
+ *                        apps/mobile-consumer/.../pay/screens/code-screen.tsx
+ *                        (the guest), LISTEN_READ_MS in apps/web-service/src/
+ *                        lib/bill-live.ts (the waiter), and POLL_MS in the
+ *                        phone's bill-offer.ts
  *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every five
  *                        seconds at most, so a stamp is up to this old before
  *                        the next read may refresh it

@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { hasUnsavedEdits } from "@/lib/unsaved-edits";
 
 // An open window runs the JS it loaded, so a shipped change "doesn't show up"
-// while business.mesita.ai already serves it (MESITA-3181; web-consumer's
-// watcher, MESITA-2777). The bundle bakes in its sha; /api/version reports the
+// while business.mesita.ai already serves it (MESITA-3181; the web guest
+// app's watcher, MESITA-2777). The bundle bakes in its sha; /api/version reports the
 // live one. A mismatch, checked when the window comes back, only marks this
 // bundle stale: clicking into the window IS the focus, so reloading right then
 // would eat that click. The reload waits for the next screen change or for the

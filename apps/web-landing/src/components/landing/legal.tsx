@@ -5,7 +5,7 @@ import { Nav } from "@/components/landing/nav";
 
 // The shell both legal routes render (MESITA-1888).
 //
-// Why it exists: web-consumer and mobile-consumer have shipped "Terms of use"
+// Why it exists: the guest apps (web, deleted by MESITA-6289, and mobile) have shipped "Terms of use"
 // and "Privacy policy" rows for months, pointing at mesita.ai/terms and
 // mesita.ai/privacy — two routes that did not exist, so both rows 404'd. The
 // pages below stop that. They are NOT reviewed legal text and must not be read

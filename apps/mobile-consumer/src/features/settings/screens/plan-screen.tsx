@@ -1,78 +1,228 @@
-import { useQuery } from "@tanstack/react-query";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import {
+  cancelPlan,
+  getPlan,
+  MesitaOneCard,
+  PENDING_RECHECK_MS,
+  PENDING_RECHECKS,
+  planReturn,
+  resetDay,
+  startPlan,
+  UpgradeAction,
+  type GuestPlanView,
+} from "@/features/reservations";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
+import i18n from "@/lib/i18n/config";
+import { useLocale, useT } from "@/lib/i18n/useT";
+import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, radius, space } from "@/theme";
 
-import { getPlan, type Plan } from "../hub";
-import { useT } from "@/lib/i18n/useT";
-import i18n from "@/lib/i18n/config";
+// ME › PLAN (MESITA-6289, the web's PlanModal + ProOffer). Top to bottom:
+// this month's usage with the reset day, Free as one line, then the Mesita
+// One card with the action the guest's plan calls for — Upgrade (Free),
+// Renews · Cancel (paid), Keep (cancelled) or nothing (an operator's grant,
+// or a payment still processing). The server decides it all
+// (consumer-plan-get, -start, -cancel); the price is its `price_cents`.
+// Upgrade opens Stripe Checkout in an auth sheet; it comes back to
+// /me/plan?plan=<session>, which the read confirms. A pending payment is
+// read again every 4 s, 15 times, then Check again.
+
+const PLAN_PATH = "/me/plan";
 
 function usedLine(used: number, cap: number): string {
   return i18n.t(used > cap ? "me.plan.usedOver" : "me.plan.used", { used, cap });
 }
 
-/** Status only (MESITA-5870): the guest's own plan and its perks. No price,
- *  no other plan, no buy button and no word on where a plan is bought: the
- *  App Store and Google Play require their own billing for a digital
- *  subscription, and the app builds neither (Docs › Apps, A2 part 12). */
-export function PlanScreen() {
+/** "Renews Dec 14" / "Ends Dec 14, …", or the end of the month in words. */
+function periodLine(locale: string, key: "renews" | "ends" | "wontRenew", iso: string | null): string {
+  if (!iso) return i18n.t(`me.plan.${key}EndOfMonth`);
+  const date = new Date(iso).toLocaleDateString(locale === "en" ? "en-US" : locale, { month: "short", day: "numeric" });
+  return i18n.t(`me.plan.${key}`, { date });
+}
+
+export function PlanScreen({
+  sessionId,
+  onSession,
+}: {
+  /** Checkout's return id (`?plan=cs_…`), from the address or the sheet. */
+  sessionId: string | null;
+  /** Put a session in the address, or take it out (null). */
+  onSession: (sessionId: string | null) => void;
+}) {
   const t = useT();
-  const query = useQuery({ queryKey: ["plan"], queryFn: ({ signal }) => getPlan(signal) });
+  const locale = useLocale();
+  const [busy, setBusy] = useState(false);
+  // An action's own words (Cancel, Keep, a refusal), already in the
+  // guest's language, win over the read's.
+  const [said, setSaid] = useState<{ notice: string | null; error: string | null } | null>(null);
+  const [recheckBase, setRecheckBase] = useState(0);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["plan", sessionId],
+    queryFn: ({ signal }) => getPlan({ sessionId, signal }),
+    refetchInterval: (q) =>
+      q.state.data?.confirmed === "pending" && q.state.dataUpdateCount - recheckBase < PENDING_RECHECKS ? PENDING_RECHECK_MS : false,
+  });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState title={t("me.plan.loadFailed")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
-  const plan = query.data;
-  const full = plan.cap > 0 && plan.used >= plan.cap;
-  const ratio = plan.cap > 0 ? Math.min(plan.used / plan.cap, 1) : full ? 1 : 0;
-  const perk = plan.cap > 0 ? t("me.plan.reservationsPerMonth", { count: plan.cap }) : null;
+  const view = query.data;
+  const read = planReturn(view, sessionId);
+  const notice = said ? said.notice : read.notice && t(read.notice);
+  const error = said ? said.error : read.error && t(read.error);
+  const pending = view.confirmed === "pending";
+  // How many reads this session has had: the rechecks since the last Check again.
+  const reads = queryClient.getQueryState(["plan", sessionId])?.dataUpdateCount ?? 0;
+  const stalled = pending && reads - recheckBase >= PENDING_RECHECKS;
+  const paidPro = view.plan === "premium" && !view.granted;
+
+  async function upgrade() {
+    if (busy) return;
+    setBusy(true);
+    setSaid({ notice: null, error: null });
+    const res = await startPlan(webReturnUrl(PLAN_PATH));
+    if (res.kind === "checkout") {
+      const end = await openCheckout(res.url, PLAN_PATH);
+      setBusy(false);
+      setSaid(null);
+      const id = end.kind === "returned" ? end.params.plan : undefined;
+      if (id) onSession(id);
+      else void query.refetch();
+      return;
+    }
+    if (res.kind === "resumed") setSaid({ notice: t("me.plan.willRenew"), error: null });
+    else if (res.kind === "already_pro") setSaid({ notice: null, error: t("me.plan.alreadyPro") });
+    else setSaid({ notice: null, error: t(res.key) });
+    if (res.kind !== "error") void query.refetch();
+    setBusy(false);
+  }
+
+  async function cancel() {
+    if (busy) return;
+    setBusy(true);
+    setSaid({ notice: null, error: null });
+    try {
+      const res = await cancelPlan();
+      setSaid({ notice: periodLine(locale, "wontRenew", res.paidUntil), error: null });
+      void query.refetch();
+    } catch {
+      setSaid({ notice: null, error: t("me.plan.cancelFailed") });
+    }
+    setBusy(false);
+  }
+
+  function checkAgain() {
+    setRecheckBase(reads);
+    void query.refetch();
+  }
+
+  const action: ReactNode =
+    // A payment still processing is never bought twice.
+    view.plan === "free" && pending ? null : view.plan === "free" ? (
+      <UpgradeAction busy={busy} onUpgrade={() => void upgrade()} />
+    ) : paidPro && !view.cancel_at_period_end ? (
+      <View style={styles.renews}>
+        <Text role="caption" tone="muted">{`${periodLine(locale, "renews", view.paid_until)} · `}</Text>
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void cancel()} hitSlop={12} testID="plan-cancel">
+          <Text role="label" style={styles.underline}>{t("me.plan.cancelPro")}</Text>
+        </Pressable>
+      </View>
+    ) : paidPro && view.cancel_at_period_end ? (
+      <View style={styles.action}>
+        <Button label={t("me.plan.keepPro")} busy={busy} onPress={() => void upgrade()} testID="plan-keep" />
+        <Text role="caption" tone="muted" style={styles.center}>{periodLine(locale, "ends", view.paid_until)}</Text>
+      </View>
+    ) : null;
+
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <Text role="label">{usedLine(plan.used, plan.cap)}</Text>
-          {full ? <Text role="caption" tone="danger">{t("me.plan.reachedLabel")}</Text> : null}
-        </View>
-        <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: plan.cap, now: Math.min(plan.used, plan.cap) }}>
-          <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
-        </View>
+      <UsageCard view={view} locale={locale} />
+      <FreeLine current={view.plan === "free"} />
+      <MesitaOneCard view={view}>{action}</MesitaOneCard>
+      <View accessibilityLiveRegion="polite" style={styles.notes}>
+        {error ? (
+          <View style={[styles.box, styles.errorBox]}>
+            <Text role="small" tone="danger">{error}</Text>
+          </View>
+        ) : null}
+        {notice ? (
+          <View style={[styles.box, styles.infoBox]}>
+            <Text role="small">{notice}</Text>
+            {stalled ? (
+              <Pressable accessibilityRole="button" onPress={checkAgain} hitSlop={8}>
+                <Text role="label" style={styles.underline}>{t("me.plan.checkAgain")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
-      {/* The guest's own plan's cap is the server's (consumer-plan-get's
-          `cap`, MESITA-5989), never a number written here. */}
-      {plan.name === "Mesita One" ? (
-        <PlanRow title="Mesita One" perk={perk} soon={[t("me.plan.soon.prepay"), t("me.plan.soon.mcp")]} />
-      ) : (
-        <PlanRow title="Free" perk={perk} />
-      )}
     </ScrollView>
   );
 }
 
-function PlanRow({ title, perk, soon }: { title: string; perk: string | null; soon?: string[] }) {
+/** This month: "{used} of {cap} reservations used", Limit reached, the bar,
+ *  the reset day. */
+function UsageCard({ view, locale }: { view: GuestPlanView; locale: string }) {
   const t = useT();
+  const full = view.used >= view.cap;
+  const ratio = view.cap > 0 ? Math.min(view.used / view.cap, 1) : full ? 1 : 0;
   return (
     <View style={styles.card}>
-      <View style={styles.words}>
-        <Text role="heading" accessibilityRole="header" accessibilityLabel={t("me.plan.yourPlan", { title })}>{t("me.plan.current", { title })}</Text>
-        {perk ? <Text role="small" tone="muted">{perk}</Text> : null}
-        {soon?.map((s) => <Text key={s} role="caption" tone="muted">{t("me.plan.soonLine", { perk: s })}</Text>)}
+      <View style={styles.row}>
+        <Text role="label">{usedLine(view.used, view.cap)}</Text>
+        {full ? <Text role="caption" tone="danger">{t("me.plan.reachedLabel")}</Text> : null}
       </View>
+      <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: view.cap, now: Math.min(view.used, view.cap) }}>
+        <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
+      </View>
+      <Text role="caption" tone="muted">{t("me.plan.resets", { date: resetDay(undefined, locale) })}</Text>
     </View>
   );
 }
 
-export type { Plan };
+/** Free as one line: a ticket mark, the name, its price. Its cap is the
+ *  server's only when Free is the guest's own plan. */
+function FreeLine({ current }: { current: boolean }) {
+  const t = useT();
+  return (
+    <View style={[styles.card, styles.freeLine]}>
+      <View style={styles.mark}>
+        <Icon name="ticket" size={20} color={colors.muted} />
+      </View>
+      <View style={styles.words}>
+        <Text role="heading">{current ? t("me.plan.current", { title: "Free" }) : "Free"}</Text>
+      </View>
+      <Text role="heading">{moneyLabel(0, "USD")}</Text>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: space.lg, gap: space.md },
   card: { padding: space.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, gap: space.sm },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  words: { flex: 1, gap: 2 },
+  words: { flex: 1 },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.fill, overflow: "hidden" },
   fillBar: { height: 6, backgroundColor: colors.ink },
   fillFull: { backgroundColor: colors.danger },
+  freeLine: { flexDirection: "row", alignItems: "center", gap: space.md },
+  mark: { width: 40, height: 40, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  action: { gap: space.sm },
+  renews: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  center: { textAlign: "center" },
+  underline: { textDecorationLine: "underline" },
+  notes: { gap: space.sm },
+  box: { borderRadius: radius.xl, padding: space.md, gap: space.xs },
+  errorBox: { backgroundColor: colors.dangerSoft },
+  infoBox: { backgroundColor: colors.fill },
 });

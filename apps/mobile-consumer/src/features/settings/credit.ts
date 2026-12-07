@@ -99,6 +99,9 @@ function findEntry(entries: Entry[], entryKey: string): Entry | undefined {
   if (byId) return byId;
   const [kind, ms] = entryKey.split(".");
   if (!ms) return undefined;
+  // The web's key is `<kind>.<id>` when the entry has an id (a web link).
+  const byKindId = entries.find((row) => row.kind === kind && row.id === ms);
+  if (byKindId) return byKindId;
   return entries
     .filter((row) => row.kind === kind && String(Date.parse(row.at)) === ms)
     .sort((a, b) => Math.abs(b.amount_cents) - Math.abs(a.amount_cents))[0];

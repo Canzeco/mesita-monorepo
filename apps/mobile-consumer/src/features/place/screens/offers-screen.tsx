@@ -20,6 +20,7 @@ import { ALWAYS_SHOWN, bonusAfterSec, bonusWaitSpan, offerLockWord, OFFERS_PAGE_
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
+import { trackEvent } from "@/lib/track";
 import { colors, disabledOpacity, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
@@ -196,6 +197,9 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
     if (!requireAccount(path)) return;
     paidAtCheckout.current = paidPurchases.last(id);
+    // Measured (MESITA-4375, the web's offer_sheet_opened): the buy step opened.
+    // Whether a card is saved is the buy screen's to know; it is not sent here.
+    trackEvent("offer_sheet_opened", { place_id: id, voucher: selected });
     router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
   };
   return (

@@ -83,7 +83,7 @@ export const SIGN_IN_LIMIT_KEY: LimitKey = "sign_in_codes_per_phone_hour";
 /** The global count of texts a day (MESITA-6174). */
 export const SIGN_IN_DAILY_KEY: LimitKey = "sign_in_codes_per_day";
 
-/** The refusal's first words: web-consumer lib/phone-otp.ts matches them. */
+/** The refusal's first words: the guest app's sign-in form shows them. */
 export const SIGN_IN_LIMIT_MESSAGE = "Too many codes for this number.";
 
 /** The sentence Auth shows on a refusal: when the window frees, in whole
@@ -293,7 +293,8 @@ export function smsStatusCallbackUrl(supabaseUrl: string | undefined): string | 
 }
 
 /** Twilio's refusal, keeping its error link: the sign-in form maps its
- *  number (web-consumer lib/phone-otp.ts) to words a guest can act on. */
+ *  number (packages/place-profile src/lib/phone-sign-in.ts) to words a guest
+ *  can act on. */
 async function twilioRefusal(r: Response, fallback: string): Promise<SmsResult> {
   const body = await r.json().catch(() => ({})) as { code?: number; message?: string; more_info?: string };
   const more = body.more_info ?? (body.code ? `https://www.twilio.com/docs/errors/${body.code}` : "");

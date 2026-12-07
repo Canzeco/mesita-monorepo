@@ -1,0 +1,91 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
+import { useGate } from "@/features/auth";
+import { useLiveConnected } from "@/lib/realtime";
+
+import { getReservation, listReservations, type Reservation, type ReservationScope } from "./api";
+import { awaitingPlace } from "./notes";
+import { reservationStatus } from "./status";
+
+// THE READS (the web's MeLists useReservations, useLiveReservations and
+// useReservationById). Every key starts with "reservations", so the live
+// listener (live.ts) and a write's invalidate reach all of them at once.
+
+/** What one half's read brings at most; the EF has no next page. */
+export const RESERVATIONS_PAGE = 100;
+
+/** While the place has not answered, how often a screen reads again when no
+ *  live channel is open (MESITA-3619). */
+export const BOOKING_POLL_MS = 10_000;
+
+export const reservationKeys = {
+  all: ["reservations"] as const,
+  half: (scope: ReservationScope) => ["reservations", scope] as const,
+  one: (id: string) => ["reservations", "one", id] as const,
+};
+
+/** One half of Bookings: the newest RESERVATIONS_PAGE rows of the scope. */
+export function useReservationHalf(scope: "upcoming" | "past", enabled = true) {
+  return useQuery({
+    queryKey: reservationKeys.half(scope),
+    enabled,
+    queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
+  });
+}
+
+/** The guest's upcoming tables at one place (the reserve screen's "your
+ *  tables here"), read again every 10 s while one waits on the place and no
+ *  live channel would say it. */
+export function usePlaceTables(placeId: string) {
+  const member = useGate().member;
+  const live = useLiveConnected();
+  const query = useQuery({
+    queryKey: reservationKeys.half("upcoming"),
+    enabled: member && placeId.length > 0,
+    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
+    refetchInterval: (q) =>
+      !live && (q.state.data ?? []).some((r) => r.placeId === placeId && awaitingPlace(r, Date.now())) ? BOOKING_POLL_MS : false,
+  });
+  const rows = useMemo(() => (query.data ?? []).filter((r) => r.placeId === placeId), [query.data, placeId]);
+  return { rows, query };
+}
+
+/** A live table as a card or the place screen shows it. */
+export type LiveTable = { id: string; when: string; timezone: string | null; confirmed: boolean; label: string };
+
+/** The guest's live table at each place (one per place, MESITA-3640), by
+ *  place id: Home's cards wear it, the place screen draws its row. Signed
+ *  out, nothing. */
+export function useLiveTables(): ReadonlyMap<string, LiveTable> {
+  const member = useGate().member;
+  const query = useQuery({
+    queryKey: reservationKeys.half("upcoming"),
+    enabled: member,
+    staleTime: 60_000,
+    queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
+  });
+  // Each status is read at the moment the list landed; the next read moves it.
+  const { data, dataUpdatedAt } = query;
+  return useMemo(() => {
+    const byPlace = new Map<string, LiveTable>();
+    for (const row of data ?? []) {
+      if (!row.placeId || byPlace.has(row.placeId)) continue;
+      const status = reservationStatus(row, dataUpdatedAt);
+      byPlace.set(row.placeId, { id: row.id, when: row.when, timezone: row.timezone, confirmed: status.key === "confirmed", label: status.label });
+    }
+    return byPlace;
+  }, [data, dataUpdatedAt]);
+}
+
+/** One reservation by id, read again every 10 s while it waits on the place
+ *  and no live channel is open. A failed re-read keeps the row on screen. */
+export function useReservation(id: string) {
+  const live = useLiveConnected();
+  return useQuery<Reservation | null>({
+    queryKey: reservationKeys.one(id),
+    enabled: id.length > 0,
+    queryFn: ({ signal }) => getReservation(id, signal),
+    refetchInterval: (q) => (!live && q.state.data && awaitingPlace(q.state.data, Date.now()) ? BOOKING_POLL_MS : false),
+  });
+}

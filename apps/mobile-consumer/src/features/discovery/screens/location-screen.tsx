@@ -9,6 +9,7 @@ import { Text } from "@/components/text";
 import { Window } from "@/components/window";
 import { useGate } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
+import { trackEvent } from "@/lib/track";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
 import { pinToDrop, type SavedPin } from "../api";
@@ -16,10 +17,20 @@ import { PinPicker } from "../components/pin-picker";
 import { findDevice, HERE } from "../device";
 import { useActiveLocation } from "../location-context";
 import { DISTRITO_TEC, type Point } from "../model";
-import { PinsFullError, useLocationSearch, useRemovePin, useResolveLocation, useSavePin, useSavedPins } from "../queries";
+import {
+  PinsFullError,
+  useHereName,
+  useLocationSearch,
+  useRemovePin,
+  useResolveLocation,
+  useSavePin,
+  useSavedPins,
+} from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 type Device = "idle" | "asking" | "denied" | "failed";
+/** How the guest chose, for location_gate_chosen (the web's lastChoiceSource). */
+type ChoiceSource = "device" | "saved" | "pin";
 // Catalog keys (MESITA-5833).
 const HELP: Partial<Record<Device, string>> = {
   denied: "home.location.deniedHint",
@@ -36,7 +47,8 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   // Alongside the search (MESITA-5388): the guest can drop a pin anywhere,
   // not only pick an autocomplete result. Its own full-screen step, like the
   // web's PinPicker.
-  const [pinMode, setPinMode] = useState(false);
+  // The pin step, new (entry null) or editing a saved pin (the web's Edit).
+  const [pinMode, setPinMode] = useState<{ entry: SavedPin | null } | null>(null);
   const [input, setInput] = useState("");
   const field = useRef<ComponentRef<typeof TextInput>>(null);
   // Google bills Autocomplete per session: one token until a pick.
@@ -51,8 +63,10 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const failed = resolve.error ?? search.error ?? save.error ?? remove.error;
   const copy = useErrorCopy(failed);
 
-  const done = (point: Point, name: string) => {
+  const done = (point: Point, name: string, source: ChoiceSource = "device") => {
     setAdding(false);
+    // Measured (MESITA-4542): the first point this guest ever chose, and how.
+    if (location === null) trackEvent("location_gate_chosen", { source });
     choose({ ...point, name });
     onDone();
   };
@@ -94,24 +108,35 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
   const askRemove = (pin: SavedPin) =>
     Alert.alert(t("home.location.removeTitle", { name: pin.name }), t("home.location.removeBody"), [
       { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => remove.mutate(pin.id) },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          remove.mutate(pin.id);
+          setPinMode(null);
+        },
+      },
     ]);
 
   const here = location?.name === HERE;
+  // "Current location" names its area under the fix, as the web's useHere.
+  const hereName = useHereName(here ? location : null);
   // Full only when no pin can make room: eight the guest named (or the
   // active one), as the web's evictionFor.
   const listFull = pinToDrop(pins.data ?? [], location) === undefined;
   return (
-    <Window title={pinMode ? undefined : "Location"} label="Location" onClose={() => {
+    <Window title={pinMode !== null ? undefined : "Location"} label="Location" onClose={() => {
       setAdding(false);
       onDone();
     }}>
-      {pinMode ? (
+      {pinMode !== null ? (
         <PinPicker
           camera={location ?? DISTRITO_TEC}
           listFull={listFull}
-          onBack={() => setPinMode(false)}
-          onSaved={done}
+          entry={pinMode.entry}
+          onBack={() => setPinMode(null)}
+          onSaved={(point, name) => done(point, name, "pin")}
+          onRemove={askRemove}
         />
       ) : (
       <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -179,7 +204,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
             <LocationRow
               icon="navigation"
               title={device === "asking" ? "Locating…" : here ? HERE : "Use my location"}
-              line={t(HELP[device] ?? "home.location.shareHint")}
+              line={here && hereName && HELP[device] === undefined ? hereName : t(HELP[device] ?? "home.location.shareHint")}
               alert={HELP[device] !== undefined}
               busy={device === "asking"}
               chosen={here}
@@ -193,18 +218,18 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 title={pin.name}
                 line={pin.line}
                 chosen={location?.name === pin.name && location.lat === pin.lat && location.lng === pin.lng}
-                onPress={() => done(pin, pin.name)}
+                onPress={() => done(pin, pin.name, "saved")}
                 trailing={
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove ${pin.name}`}
+                    accessibilityLabel={`Edit ${pin.name}`}
                     hitSlop={8}
                     disabled={remove.isPending}
-                    onPress={() => askRemove(pin)}
+                    onPress={() => setPinMode({ entry: pin })}
                     style={({ pressed }) => [styles.trailing, pressed && pressedStyle]}
-                    testID="remove-location"
+                    testID="edit-location"
                   >
-                    <Icon strokeWidth={2.25} name="trash-2" size={16} color={colors.muted} />
+                    <Icon strokeWidth={2.25} name="pencil" size={16} color={colors.muted} />
                   </Pressable>
                 }
               />
@@ -237,7 +262,7 @@ export function LocationScreen({ onDone, onSignIn }: { onDone: () => void; onSig
                 icon="map-pin"
                 title="Drop a pin on the map"
                 line={listFull ? t("home.location.listFull") : t("home.location.pinHint")}
-                onPress={() => setPinMode(true)}
+                onPress={() => setPinMode({ entry: null })}
                 testID="add-location-pin"
               />
             ) : null}

@@ -4,6 +4,7 @@ import { callEdge } from "@/lib/edge";
 import { isAppLanguage } from "@/lib/i18n/language";
 
 import type { Profile } from "./model";
+import type { ShareClaim } from "./share";
 
 const text = z.string().nullish().catch(null);
 
@@ -78,9 +79,43 @@ export async function getMyProfile(signal?: AbortSignal): Promise<Profile> {
 }
 
 /** A mutation with no request id: it makes the guest's row once and stamps
- *  the role, so running it again changes nothing. */
-export async function recordSignIn(): Promise<{ onboarded: boolean }> {
-  return callEdge("consumer-phone-signin", {}, z.object({ onboarded: z.boolean() }), { mutation: true });
+ *  the role, so running it again changes nothing. `share`: the share link
+ *  this install opened (MESITA-5060); a new account is credited to it once. */
+export async function recordSignIn(share: ShareClaim | null = null): Promise<{ onboarded: boolean }> {
+  return callEdge("consumer-phone-signin", share ? { share } : {}, z.object({ onboarded: z.boolean() }), { mutation: true });
+}
+
+/** The Pay QR door (MESITA-3526): the name of the place a table QR points
+ *  at, for the sign-in headline; null for an unknown or hidden place. */
+export function readPayPlaceName(placeId: string, signal?: AbortSignal): Promise<string | null> {
+  return callEdge("consumer-pay-place-name-get", { place_id: placeId }, z.object({ name: z.string().nullish().catch(null) }), { signal }).then(
+    (answer) => answer.name?.trim() || null,
+  );
+}
+
+/** A friend's gift link before sign-in (MESITA-4229), for the sign-in
+ *  headline: open or claimed, its amount and place. */
+export type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
+
+export function readGiftPreview(token: string, signal?: AbortSignal): Promise<SignGift | null> {
+  return callEdge(
+    "consumer-gift-preview-get",
+    { token },
+    z.object({
+      gift: z.object({
+        status: z.string().nullish().catch(null),
+        amount_cents: z.number(),
+        currency: z.string().catch("mxn"),
+        place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+      }),
+    }),
+    { signal },
+  ).then(({ gift }) => ({
+    claimed: gift.status === "claimed",
+    amountCents: gift.amount_cents,
+    currency: gift.currency,
+    placeName: gift.place?.name ?? null,
+  }));
 }
 
 /** A mutation with no request id: an account already closed answers 410. */

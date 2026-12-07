@@ -37,6 +37,12 @@ export function takeTarget(gate: Gate, isMember: boolean): string | null {
   return path;
 }
 
+/** The target as it stands, without using it: sign-in reads it for its
+ *  headline (a gift or a Pay link). */
+export function peekTarget(): string | null {
+  return target;
+}
+
 export function forgetTarget(): void {
   target = null;
 }

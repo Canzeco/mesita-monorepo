@@ -14,8 +14,6 @@
     "pipeline-audit": "deno run --allow-read --allow-run=git,gh,supabase --allow-env=VERCEL_TOKEN,LINEAR_API_KEY --allow-net=api.vercel.com,api.linear.app scripts/pipeline-audit.ts",
     "sync-brand": "deno run --allow-read --allow-write scripts/sync-brand.ts",
     "sync-brand:check": "deno run --allow-read scripts/sync-brand.ts --check",
-    "sync-brand:mobile": "deno run --allow-read --allow-write scripts/sync-brand-mobile.ts",
-    "sync-brand:mobile:check": "deno run --allow-read scripts/sync-brand-mobile.ts --check",
     "sync-brand:raster:check": "deno run --allow-read scripts/check-brand-raster.ts",
     "test:brand": "deno test --allow-read --allow-write --allow-run scripts/check-brand-raster.test.ts scripts/sync-brand.test.ts",
     "agent-test": "bash supabase/scripts/sync-agents.sh --tests-only",

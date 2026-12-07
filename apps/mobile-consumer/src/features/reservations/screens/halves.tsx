@@ -7,7 +7,7 @@ import { StatusBox } from "@/components/status-box";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, space } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import type { Reservation } from "../api";
 import { isOver, reservationStatus } from "../status";
@@ -41,7 +41,23 @@ export function halvesOf(rows: Reservation[], nowMs: number): Record<Reservation
   return { upcoming, past };
 }
 
-export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reservation[]; empty: string; action?: { label: string; onPress: () => void }; onOpen: (id: string) => void }) {
+export function ReservationRows({
+  rows,
+  empty,
+  action,
+  onOpen,
+  note = null,
+  onMore,
+}: {
+  rows: Reservation[];
+  empty: string;
+  action?: { label: string; onPress: () => void };
+  onOpen: (id: string) => void;
+  /** "Showing your latest 100 reservations." when the read hit its cap. */
+  note?: string | null;
+  /** Load more: ten more of the rows already read. */
+  onMore?: () => void;
+}) {
   const t = useT();
   const nowMs = useNow();
   if (rows.length === 0) {
@@ -85,6 +101,14 @@ export function ReservationRows({ rows, empty, action, onOpen }: { rows: Reserva
           </Pressable>
         );
       })}
+      {/* Load more lives under the list (MESITA-4595). */}
+      {onMore ? (
+        <Pressable accessibilityRole="button" onPress={onMore} style={({ pressed }) => [styles.more, pressed && pressedStyle]}>
+          <Text role="label">Load more</Text>
+        </Pressable>
+      ) : null}
+      {/* THE CAP, SAID: never a silent cut. */}
+      {note ? <Text role="small" tone="muted" style={styles.note}>{note}</Text> : null}
     </ScrollView>
   );
 }
@@ -118,4 +142,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: space.md, paddingVertical: space.sm, alignItems: "center" },
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
+  more: { minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  note: { textAlign: "center" },
 });

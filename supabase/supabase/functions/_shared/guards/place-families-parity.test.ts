@@ -1,27 +1,21 @@
 // _shared/guards/place-families-parity.test.ts
 //
-// THE FAMILY VOCABULARY HAS THREE COPIES, AND NOTHING TYPE-CHECKS BETWEEN THEM.
+// THE FAMILY VOCABULARY HAS TWO COPIES, AND NOTHING TYPE-CHECKS BETWEEN THEM.
 //
 //   · public.place_families            — the catalog (pinned by pgTAP)
 //   · _shared/places/place-taxonomy.ts        — the EF twin, `FAMILIES`
-//   · apps/web-consumer/src/lib/place-families.ts
 //
-// There was a fourth, apps/mobile-consumer, until MESITA-2089 deleted that
-// app. Nothing generates one copy from another, and the Vercel project builds
-// from its own Root Directory. So a slug that exists in two of the three
-// compiles green everywhere and is wrong only on a guest's screen — which is
-// precisely what happened: mobile shipped `wellness_spa`
-// (a slug the catalog dropped on 2026-08-29) and was missing `sports_fitness`
-// and `wellness_beauty`, so its Filters sheet offered a family no place can
-// carry and hid two that most places do, for two and a half weeks, with every
-// check green (MESITA-1857).
+// A third, the web guest app's place-families.ts, went with that app
+// (MESITA-6289); the phone app reads the families from the server and keeps
+// no copy. A slug that exists in one copy and not the other compiles green
+// everywhere and is wrong only on a guest's screen — which is precisely what
+// happened once: a guest app shipped `wellness_spa` (a slug the catalog
+// dropped on 2026-08-29) and was missing `sports_fitness` and
+// `wellness_beauty`, for two and a half weeks, with every check green
+// (MESITA-1857).
 //
 // The repo's stated answer for this boundary is duplicate + pin, not codegen
-// (same posture as ticket-journey-drift.test.ts). This is the pin. It lives in
-// the supabase package because two of the three copies do, and supabase CI's
-// path filter also watches apps/web-consumer/src, so an edit on either side
-// runs it. Same cross-package idiom as config-section-callers.test.ts next
-// door.
+// (same posture as ticket-journey-drift.test.ts). This is the pin.
 //
 // THE DB LEG IS PINNED HERE TOO, BECAUSE pgTAP DOES NOT PIN IT.
 //
@@ -30,8 +24,8 @@
 // hardcoded array. Both are green while they disagree with each other, so
 // "FAMILIES agrees with pgTAP" was never a fact anyone checked — it was two
 // hand-maintained lists that happened to match. A migration that adds a family
-// row and updates only the pgTAP array would leave FAMILIES and web on the
-// old list with every check green: the wellness_spa failure this file
+// row and updates only the pgTAP array would leave FAMILIES on the old
+// list with every check green: the wellness_spa failure this file
 // exists to prevent, moved one file upstream. Labels, emoji and sort_order
 // were weaker still — pgTAP asserts only the `undefined` label, so the seven
 // guest-facing labels and emoji were compared to nothing outside TypeScript.
@@ -42,7 +36,7 @@
 //                                                  +sort_order, in order
 // The seed is what actually writes the catalog, so pinning it pins what the
 // DB will hold; the pgTAP array is what asserts the DB holds it. With both
-// joined to FAMILIES, the three copies are one chain.
+// joined to FAMILIES, the copies are one chain.
 //
 // Every parser here throws when it matches nothing. A regex that quietly
 // returns [] is a vacuous test, which is worse than no test at all.
@@ -54,94 +48,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { FAMILIES } from "../places/place-taxonomy.ts";
 
 const REPO_ROOT = new URL("../../../../../", import.meta.url);
-const WEB_FAMILIES = new URL("apps/web-consumer/src/lib/place-families.ts", REPO_ROOT);
 const PGTAP = new URL("supabase/supabase/tests/database/schema_invariants.test.sql", REPO_ROOT);
 const MIGRATIONS = new URL("supabase/supabase/migrations/", REPO_ROOT);
-
-/** The two persisted discovery-filter stores. */
-type Family = { key: string; label: string; emoji: string };
-
-/**
- * The web file is a hand-written twin in a fixed shape, so a regex over the
- * literal is the honest reader: it sees what a human sees, and it fails loudly
- * (rather than silently returning []) when the shape moves.
- */
-function parsePlaceFamilies(src: string, where: string): Family[] {
-  const arr = src.match(/export const PLACE_FAMILIES[^=]*=\s*\[([\s\S]*?)\n\];/);
-  if (!arr) throw new Error(`${where}: no PLACE_FAMILIES array literal found`);
-  const entry =
-    /\{\s*key:\s*"([a-z_]+)",\s*label:\s*"([^"]+)",\s*emoji:\s*"([^"]+)"\s*\}/g;
-  const out: Family[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = entry.exec(arr[1]!)) !== null) {
-    out.push({ key: m[1]!, label: m[2]!, emoji: m[3]! });
-  }
-  if (out.length === 0) throw new Error(`${where}: PLACE_FAMILIES parsed empty`);
-  return out;
-}
-
-function parseFamilyKeyUnion(src: string, where: string): string[] {
-  const union = src.match(/export type FamilyKey =([\s\S]*?);/);
-  if (!union) throw new Error(`${where}: no FamilyKey union found`);
-  return [...union[1]!.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]!);
-}
-
-Deno.test("web ships the SAME families as the DB twin", async () => {
-  const web = parsePlaceFamilies(await Deno.readTextFile(WEB_FAMILIES), "web-consumer");
-
-  // place-taxonomy.ts is the DB twin. It is joined to the real catalog by the
-  // two SQL tests below (pgTAP's slug array and seed_place_families()'s INSERT
-  // rows), NOT by pgTAP alone — pgTAP only compares the live DB to its own
-  // literal and never looks at FAMILIES.
-  const db = FAMILIES.map((f) => ({ key: f.slug, label: f.label, emoji: f.emoji }));
-
-  assertEquals(
-    web,
-    db,
-    "apps/web-consumer/src/lib/place-families.ts disagrees with _shared/places/place-taxonomy.ts",
-  );
-});
-
-Deno.test("the FamilyKey union matches the array it types", async () => {
-  const webSrc = await Deno.readTextFile(WEB_FAMILIES);
-  const keys = FAMILIES.map((f) => f.slug as string);
-
-  // Catalog order, not sorted: a union that lists them in a different order is
-  // still a compile-time lie waiting to be read as the render order.
-  assertEquals(parseFamilyKeyUnion(webSrc, "web-consumer"), keys);
-});
-
-Deno.test("the consumer app filters on the twenty, never on Undefined", async () => {
-  const src = await Deno.readTextFile(WEB_FAMILIES);
-  const derived =
-    /export const FILTERABLE_PLACE_FAMILIES[^=]*=\s*PLACE_FAMILIES\.filter\(\s*\(family\)\s*=>\s*family\.key\s*!==\s*"undefined",?\s*\)/
-      .test(src);
-  assertEquals(
-    derived,
-    true,
-    `web-consumer: FILTERABLE_PLACE_FAMILIES must be PLACE_FAMILIES minus "undefined", derived not retyped ` +
-      "(Pato, 2026-08-29: nobody goes out looking for an unclassified place)",
-  );
-});
-
-Deno.test("the map store hydrates from the twenty", async () => {
-  // A store that accepts a key its sheet does not render leaves the guest
-  // with a filter they can see the effect of and no pill to clear.
-  const map = await Deno.readTextFile(
-    new URL("apps/web-consumer/src/lib/use-map-filters.ts", REPO_ROOT),
-  );
-  const decl = map.match(/const KNOWN_FAMILY_KEYS[^;]*;/);
-  if (!decl) {
-    throw new Error(
-      "use-map-filters.ts: no KNOWN_FAMILY_KEYS declaration found — this pin went blind",
-    );
-  }
-  assertEquals(
-    /FILTERABLE_PLACE_FAMILIES\s*\.?\s*map\(/.test(decl[0]),
-    true,
-    "use-map-filters.ts: KNOWN_FAMILY_KEYS must be built from FILTERABLE_PLACE_FAMILIES",
-  );
-});
 
 // ── the DB leg ─────────────────────────────────────────────────────────────
 
@@ -256,20 +164,15 @@ Deno.test("seed_place_families() writes exactly FAMILIES — slug, label, emoji,
 //
 // WHAT IT FORBIDS is the IDENTIFIER — `super_category_slugs`,
 // `place_super_categories`, `superCategories`, `SuperCategoriesClient`. The
-// English phrase "Super Category" with a space is guest-facing COPY on
-// web-consumer's Filters sheet; renaming what a guest reads is a product call,
-// not a rename, and it is deliberately not this gate's business.
-//
-// `database.types.ts` is exempt for one reason and one reason only: it is
-// GENERATED from the live schema by `supabase/scripts/regen-types.sh`, and
-// repo law is that generated output is never hand-edited. A gate over
-// hand-written source has no business failing on it.
+// English phrase "Super Category" with a space would be guest-facing COPY;
+// renaming what a guest reads is a product call, not a rename, and it is
+// deliberately not this gate's business.
 
 const GATE_ROOTS = [
   "supabase/supabase/functions",
   "supabase/supabase/tests",
   "apps/web-admin/src",
-  "apps/web-consumer/src",
+  "apps/mobile-consumer/src",
   ".github/workflows",
 ];
 
@@ -320,7 +223,6 @@ Deno.test("zero `super_categor` tokens outside the migration ledger", async () =
     }
     for (const rel of files) {
       if (GATE_EXEMPT.includes(rel)) continue;
-      if (rel.endsWith("/database.types.ts")) continue;
       scanned++;
       const src = await Deno.readTextFile(new URL(rel, REPO_ROOT));
       const hits = src.match(/super[_-]?categor/gi);
