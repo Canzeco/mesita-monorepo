@@ -87,6 +87,8 @@ type ConsumerOnboardingInput = {
   sex?: "male" | "female" | "other";
   // MESITA-4302: year of birth; the EF checks current year − year >= 14.
   birth_year?: number;
+  // MESITA-6276: the date of birth onboarding asks, YYYY-MM-DD.
+  birthday?: string;
 };
 
 // Avatar-only patch after a Storage upload (MESITA-953). null clears.

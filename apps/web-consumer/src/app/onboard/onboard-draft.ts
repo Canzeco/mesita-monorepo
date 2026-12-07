@@ -10,8 +10,9 @@ import { MIN_SIGNUP_AGE } from "@/lib/utils";
 export type OnboardDraft = {
   firstName: string;
   sex: ConsumerSex | "";
-  /** The age as typed; saved as birth_year (ageStep). */
-  age: string;
+  /** The date of birth, YYYY-MM-DD as a date input gives it; saved as
+   *  birthday and birth_year (birthdayStep, MESITA-6276). */
+  birthday: string;
   instagram: string;
 };
 
@@ -29,23 +30,30 @@ export function sexStepError(d: OnboardDraft): string | null {
   return isConsumerSex(d.sex) ? null : "Pick one to continue.";
 }
 
-/** The oldest age the field takes; past it, a typo. */
-const MAX_SIGNUP_AGE = 120;
+/** The oldest birthday the field takes; before it, a typo. */
+const MIN_BIRTH_YEAR = 1900;
 
-/** The typed age as the year stored (this year − age, MESITA-6256), or the
- *  error. The floor is MIN_SIGNUP_AGE, by year, like consumer-profile-update. */
-export function ageStep(d: OnboardDraft, now: Date = new Date()): { birthYear: number | null; error: string | null } {
-  const typed = d.age.trim();
-  if (!typed) return { birthYear: null, error: "Add your age." };
-  const age = /^\d{1,3}$/.test(typed) ? Number(typed) : NaN;
-  if (Number.isNaN(age) || age > MAX_SIGNUP_AGE) return { birthYear: null, error: "Check your age." };
-  if (age < MIN_SIGNUP_AGE) return { birthYear: null, error: `Mesita is for ${MIN_SIGNUP_AGE} and over.` };
-  return { birthYear: now.getFullYear() - age, error: null };
-}
-
-/** A stored year of birth as the age the field starts with. */
-export function ageFromBirthYear(year: number | null, now: Date = new Date()): string {
-  return year === null ? "" : String(now.getFullYear() - year);
+/** The typed birthday as saved (birthday + its year, MESITA-6276), or the
+ *  error. The floor is MIN_SIGNUP_AGE by the full date; the server checks it
+ *  again by year (consumer-profile-update), which a 14-year-old always passes. */
+export function birthdayStep(
+  d: OnboardDraft,
+  now: Date = new Date(),
+): { birthday: string | null; birthYear: number | null; error: string | null } {
+  const fail = (error: string) => ({ birthday: null, birthYear: null, error });
+  const typed = d.birthday.trim();
+  if (!typed) return fail("Add your birthday.");
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typed);
+  if (!m) return fail("Check your birthday.");
+  const [y, mo, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, day));
+  const real = date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === day;
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()] as const;
+  const notYet = mo > today[1] || (mo === today[1] && day > today[2]);
+  const age = today[0] - y - (notYet ? 1 : 0);
+  if (!real || y < MIN_BIRTH_YEAR || age < 0) return fail("Check your birthday.");
+  if (age < MIN_SIGNUP_AGE) return fail(`Mesita is for ${MIN_SIGNUP_AGE} and over.`);
+  return { birthday: typed, birthYear: y, error: null };
 }
 
 /** The handle as saved, null when none was typed, or the error. */
@@ -94,7 +102,7 @@ export function readDraft(userId: string, now: number = Date.now()): Partial<Onb
     return {
       firstName: typeof saved.firstName === "string" ? saved.firstName : undefined,
       sex: isConsumerSex(saved.sex) ? saved.sex : undefined,
-      age: typeof saved.age === "string" ? saved.age : undefined,
+      birthday: typeof saved.birthday === "string" ? saved.birthday : undefined,
       instagram: typeof saved.instagram === "string" ? saved.instagram : undefined,
     };
   } catch {
@@ -107,7 +115,7 @@ export function writeDraft(userId: string, d: OnboardDraft, now: number = Date.n
     const stored: Stored = {
       firstName: d.firstName,
       sex: d.sex,
-      age: d.age,
+      birthday: d.birthday,
       instagram: d.instagram,
       savedAt: now,
     };
@@ -139,17 +147,17 @@ export function googleFirstNameOf(meta: Record<string, unknown> | null | undefin
 }
 
 /** The first answer each field starts with: draft, then the stored profile,
- *  then the Google first name. A stored year shows as an age. */
+ *  then the Google first name. Only a stored full birthday prefills the
+ *  date; a year alone cannot. */
 export function startingDraft(
   draft: Partial<OnboardDraft> | null,
-  stored: { firstName: string; birthYear: number | null; sex: string },
+  stored: { firstName: string; birthday: string | null; sex: string },
   googleFirstName: string,
-  now: Date = new Date(),
 ): OnboardDraft {
   return {
     firstName: draft?.firstName || stored.firstName || googleFirstName,
     sex: draft?.sex || (isConsumerSex(stored.sex) ? stored.sex : ""),
-    age: draft?.age || ageFromBirthYear(stored.birthYear, now),
+    birthday: draft?.birthday || stored.birthday || "",
     instagram: draft?.instagram ?? "",
   };
 }
