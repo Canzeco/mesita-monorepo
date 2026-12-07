@@ -269,6 +269,14 @@ export function PaymentsPanel({
     <>
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
 
+      {/* TWO COLUMNS (Pato, 2026-12-06, MESITA-6279: "if you need to use 2
+          columns, then use 2 columns"): on a wide screen Stripe and Credit,
+          then Pay Bill, on the left; Buy Credits, the tallest, alone on the
+          right, so the columns end near each other. One column under xl, in
+          the page's order: Stripe, Credit, Buy Credits, Pay Bill. The second
+          row takes the slack, so nothing gaps under Credit. */}
+      <div className="grid items-start gap-4 xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:gap-6">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
       {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
           credits"; reverses MESITA-5146's one box). Its own card: getting
           paid, for offers and for card payments in Pay Bill. The row
@@ -285,12 +293,14 @@ export function PaymentsPanel({
       <div id="credits-account" className="scroll-mt-24">
         <CreditsPanel placeId={placeId} initial={initial} onChange={() => void refetch()} />
       </div>
+        </div>
+
 
       {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
           in the Buy Credits green, each its fixed rate and price and its own
           switch. The anchor keeps its old name: Monitor's "Turn on in Payments"
           links here (CapabilityOff). */}
-      <div id="prepaid-vouchers" className="scroll-mt-24">
+      <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24 xl:col-start-2 xl:row-span-2 xl:row-start-1">
         <Card className={SECTION}>
           <span className={cn(STRIPE_BAR, BUY_CREDITS)} aria-hidden />
           {head(CoinsIcon, "Buy Credits", {
@@ -346,41 +356,21 @@ export function PaymentsPanel({
               const left = room ? stock?.left[r.key] : undefined;
               const Mark = r.mark;
               return [
-                <li key={r.key} className="flex scroll-mt-24 flex-col gap-3 px-5 py-4 text-sm sm:flex-row sm:items-center sm:gap-4 sm:px-6" data-place-state={r.key}>
-                  <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
+                <li key={r.key} className="flex scroll-mt-24 flex-col gap-3 px-5 py-4 text-sm sm:px-6" data-place-state={r.key}>
+                  <div className="flex items-center gap-3 sm:gap-4">
                     {/* The pack: green when it is on sale here, grey when off. */}
                     <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isOn ? BUY_CREDITS : "bg-muted text-muted-foreground")}>
                       <Mark size={22} weight="fill" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className={cn("text-base font-semibold", !isOn && "text-muted-foreground")}>{r.name}</p>
-                          <p className="text-muted-foreground text-xs">
-                            {t(r.note)}
-                            {left !== undefined ? ` · ${left === 0 ? t("offers.soldOut") : t("offers.roomFor", { count: left })}` : null}
-                          </p>
-                        </div>
-                        {/* The bonus, the row's loudest figure. */}
-                        <p className={cn("shrink-0 rounded-full px-3 py-1 text-right whitespace-nowrap tabular-nums", isOn ? BUY_CREDITS_TINT : "bg-muted text-muted-foreground")}>
-                          <span className="text-lg leading-none font-bold">+{pct(bps)}</span> <span className="text-xs font-medium">{t("offers.bonus")}</span>
-                        </p>
-                      </div>
-                      <dl className={cn("mt-2 flex flex-wrap gap-x-5 gap-y-1", !isOn && "text-muted-foreground")}>
-                        <div className="flex items-baseline gap-1.5">
-                          <dt className="text-muted-foreground text-xs">{t("offers.guestPays")}</dt>
-                          <dd className="font-semibold tabular-nums">{moneyLabel(price, currency)}</dd>
-                        </div>
-                        <div className="flex items-baseline gap-1.5">
-                          <dt className="text-muted-foreground text-xs">{t("offers.guestGets")}</dt>
-                          <dd className="font-semibold tabular-nums">{moneyLabel(credit, currency)}</dd>
-                        </div>
-                      </dl>
+                      <p className={cn("text-base font-semibold", !isOn && "text-muted-foreground")}>{r.name}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {t(r.note)}
+                        {left !== undefined ? ` · ${left === 0 ? t("offers.soldOut") : t("offers.roomFor", { count: left })}` : null}
+                      </p>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 items-center justify-between gap-3 pl-13 sm:justify-end sm:pl-0">
-                    {stateWord(isOn, busy === r.key)}
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-2">
+                      {stateWord(isOn, busy === r.key)}
                       {/* How one sale divides (MESITA-5695), on or off: the
                           server's catalog line and the place's fee only. */}
                       {cat ? <VoucherSplit name={r.name} line={cat} feeBps={initial.fee_bps} currency={currency} /> : null}
@@ -392,15 +382,33 @@ export function PaymentsPanel({
                       />
                     </div>
                   </div>
+                  {/* The pack as one sum (MESITA-6279): what the guest pays,
+                      the bonus, what the guest gets; the bonus is the loudest. */}
+                  <dl className={cn("border-border divide-border grid grid-cols-3 divide-x overflow-hidden rounded-xl border sm:ml-14", !isOn && "text-muted-foreground")}>
+                    <div className="flex flex-col gap-0.5 px-3 py-2">
+                      <dt className="text-muted-foreground text-xs">{t("offers.guestPays")}</dt>
+                      <dd className="font-semibold tabular-nums">{moneyLabel(price, currency)}</dd>
+                    </div>
+                    <div className={cn("flex flex-col gap-0.5 px-3 py-2", isOn ? BUY_CREDITS_TINT : "bg-muted/50")}>
+                      <dt className="text-xs">{t("offers.bonusLabel")}</dt>
+                      <dd className="text-lg leading-tight font-bold tabular-nums">+{pct(bps)}</dd>
+                    </div>
+                    <div className="flex flex-col gap-0.5 px-3 py-2">
+                      <dt className="text-muted-foreground text-xs">{t("offers.guestGets")}</dt>
+                      <dd className="font-semibold tabular-nums">{moneyLabel(credit, currency)}</dd>
+                    </div>
+                  </dl>
                 </li>,
               ];
             })}
           </ul>
           <footer className={FOOT}>
-            <p>{t("offers.footBonus")}</p>
-            <p>{t("offers.footLine")}</p>
-            <p>{t("offers.footTiming")}</p>
-            <p>{t("offers.footSplit")}</p>
+            <ul className="marker:text-muted-foreground/60 list-disc space-y-1 pl-4">
+              <li>{t("offers.footBonus")}</li>
+              <li>{t("offers.footLine")}</li>
+              <li>{t("offers.footTiming")}</li>
+              <li>{t("offers.footSplit")}</li>
+            </ul>
           </footer>
         </Card>
       </div>
@@ -408,7 +416,7 @@ export function PaymentsPanel({
       {/* PAY BILL (MESITA-4732; its look MESITA-5795): how a guest pays the
           bill at the visit, in the Pay Bill blue. No log here (MESITA-5173):
           logs live on Monitor. Cashback is off in the MVP (MESITA-5145). */}
-      <div id="visit-checkout" className="scroll-mt-24">
+      <div id="visit-checkout" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2">
         <Card className={SECTION}>
           <span className={cn(STRIPE_BAR, PAY_BILL)} aria-hidden />
           {head(ReceiptIcon, "Pay Bill", {
@@ -476,6 +484,7 @@ export function PaymentsPanel({
             <p>{t("offers.payBillFoot")}</p>
           </footer>
         </Card>
+      </div>
       </div>
 
       {askingOff ? (
