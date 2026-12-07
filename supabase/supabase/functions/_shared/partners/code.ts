@@ -46,7 +46,8 @@ import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
 import { inRenewalGrace, insertPartnerCode, PARTNER_CODE_MONTHS, partnerCodeRenews } from "./admin.ts";
-import { ensurePartner, partnerCodeView, partnerNoProfile, partnersNotAvailable, readPartnerCodeView } from "./reads.ts";
+import { ensurePartner, partnerNoProfile } from "./connect.ts";
+import { partnerCodeView, partnersNotAvailable, readPartnerCodeView } from "./reads.ts";
 
 export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
 

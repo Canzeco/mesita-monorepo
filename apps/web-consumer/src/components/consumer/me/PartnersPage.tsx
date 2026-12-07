@@ -1,51 +1,55 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { Skeleton } from "@/components/shared";
 import { Panel, PanelHeading } from "@/components/shared/Panel";
 import { MeScreen } from "@/components/consumer/me/MeScreen";
 import { useT } from "@/i18n/useT";
 import { signHref } from "@/lib/anonymous";
 import {
+  apiPartnerPayoutsList,
+  apiPartnerPurchasesList,
+  type PartnerStanding,
+} from "@/lib/api/partners";
+import {
   usePartnerStanding,
   type PartnerStandingView,
 } from "@/lib/use-partner-standing";
 import { useViewer } from "@/lib/identity-context";
 import { href } from "@/lib/routes/href";
-import { PARTNERS_HOST } from "@/lib/routes/map";
+import { useLazyBrowserSupabase } from "@/lib/supabase/browser";
+import { ActivityPanel } from "./partners/ActivityPanel";
+import { CodePanel } from "./partners/CodePanel";
+import { StripePanel } from "./partners/StripePanel";
+import { usePartnerRead } from "./partners/use-partner-read";
 
-// ME › PARTNERS (Pato, 2026-12-04, Genesis I4, MESITA-5790: "It opens a short
-// page that explains the program: bring new restaurants to Mesita and earn
-// 30%. Default name of the box: Partners, with copy aimed at influencers").
+// ME › PARTNERS (Pato, 2026-12-04, Genesis I4, MESITA-5790; the whole
+// program since MESITA-6280: "Everyone can be an influencer … We don't need
+// a different app; all of it lives in the consumer app … it nests in Me ›
+// Partners"). The old partners.mesita.ai console is gone; its host answers
+// 308 here.
 //
-// TWO PANELS (Pato, 2026-12-06, MESITA-6270, the design review's D1-D7):
+// The panels, in an order that follows the guest:
 //
-//   ┌ Deal ─────────────────────┐   status first (Opening soon pill, D2),
-//   │ (Opening soon)            │   the deal said once: the headline, 10% |
-//   │ Bring restaurants … 30%.  │   30% split by a hairline, never a box in
-//   │ The place saves | You earn│   a box (D5), and one worked example at
-//   │ 10%             | 30%     │   Max's real list price (D1)
-//   │ A place buys Max …        │
-//   └───────────────────────────┘
-//   [ Your code · Copy ]            only when the program is on and the
-//   ┌ How it works ─────────────┐   guest holds a live code (D7)
-//   │ ① ② ③  fine print         │
-//   └───────────────────────────┘
-//   [ Join on partners.mesita.ai ]  only when the program is on (D7)
+//   no code yet          has a code (or left)      program off
+//   ┌ Deal ─────────┐    ┌ Your code ────────┐     ┌ Deal ────────┐
+//   ┌ How it works ─┐    ┌ Payouts (Stripe) ─┐     │ Opening soon │
+//   ┌ Your code ────┐    ┌ Activity ─────────┐     ┌ How it works ┐
+//   │  [Generate]   │    ┌ Deal ─────────────┐
+//   ┌ Payouts ──────┐    ┌ How it works ─────┐
+//   ┌ Activity ─────┐  (only once a partner)
 //
-// The deal and the steps never change, so they draw at once (D3): only the
-// status spot waits on consumer-partner-get, a pill-shaped bone while it
-// loads and "Couldn't check · Try again" when it fails. The numbers are the
-// program's (spec I1); the server applies them. While genesis_partners is off
-// nothing links out, no code is made and nothing reaches Stripe (MESITA-6268).
+// The deal and the steps never change, so they draw at once (MESITA-6270
+// D3); until consumer-partner-get answers, nothing offers Generate: the
+// Deal's status spot is a pill-shaped bone, and "Couldn't check · Try
+// again" when the read fails. The numbers are the program's (spec I1); the
+// server applies them. While genesis_partners is off (or turns off
+// mid-session) only Deal and How it works show: no code is made and nothing
+// reaches Stripe (MESITA-6268).
 
 /** "Partners" stays English in every language (the glossary). */
 const TITLE = "Partners";
-
-/** The partner console, opened in a new tab: it is another site. */
-export const PARTNERS_URL = `https://${PARTNERS_HOST}`;
 
 /** The worked example's plan: Max, a year, US$999 (the server's
  *  REFILL_PACK_CENTS, _shared/premier). A code takes 10% off, rounded half
@@ -82,98 +86,179 @@ export function PartnersPage() {
   );
 }
 
-/** The page's body for one standing; the loading fallback draws it too. */
-function PartnersBody({ standing }: { standing: PartnerStandingView }) {
-  const t = useT();
-  const on = standing.kind === "on";
-  const ex = exampleCents();
+/** Not on (loading, off, failed): the program explained, nothing to tap
+ *  but Try again. */
+function Explainer({ status }: { status: Exclude<PartnerStandingView, { kind: "on" }> }) {
   return (
     <div className="flex flex-col gap-4">
-      <Panel data-partners-deal>
-        <div className="px-4 pt-4 pb-4">
-          {on ? null : <StatusSpot standing={standing} />}
-          <PanelHeading>{t("mePartners.headline")}</PanelHeading>
-        </div>
-        <dl className="border-border divide-border grid grid-cols-2 divide-x border-t">
-          <div className="px-4 py-3">
-            <dt className="text-muted-foreground text-xs">
-              {t("mePartners.placeGets")}
-            </dt>
-            <dd
-              className="text-foreground text-2xl font-bold"
-              data-partners-discount
-            >
-              10%
-            </dd>
-          </div>
-          <div className="px-4 py-3">
-            <dt className="text-muted-foreground text-xs">
-              {t("mePartners.youEarn")}
-            </dt>
-            <dd
-              className="text-foreground text-2xl font-bold"
-              data-partners-commission
-            >
-              30%
-            </dd>
-          </div>
-        </dl>
-        <p
-          className="border-border text-muted-foreground border-t px-4 py-3 text-sm"
-          data-partners-example
-        >
-          {t("mePartners.example", {
-            price: usd(ex.list),
-            pays: usd(ex.pays),
-            earn: usd(ex.earn),
-          })}
-        </p>
-      </Panel>
-
-      {on && standing.code ? <LiveCode code={standing.code} /> : null}
-
-      <Panel title={t("mePartners.howTitle")}>
-        <ol className="flex flex-col gap-2 px-4 pt-3">
-          {(["stepStripe", "stepCode", "stepShare"] as const).map(
-            (step, i) => (
-              <li key={step} className="flex items-start gap-3 text-sm">
-                <span
-                  aria-hidden
-                  className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                >
-                  {i + 1}
-                </span>
-                <span className="text-foreground pt-0.5">
-                  {t(`mePartners.${step}`)}
-                </span>
-              </li>
-            ),
-          )}
-        </ol>
-        <p className="text-muted-foreground px-4 pt-3 pb-4 text-xs">
-          {t("mePartners.fineprint")}
-        </p>
-      </Panel>
-
-      {on ? (
-        <a
-          href={PARTNERS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="bg-foreground text-paper flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold transition active:scale-[0.98]"
-          data-partners-open
-        >
-          {standing.code ? t("mePartners.openConsole") : t("mePartners.join")}
-          <ArrowUpRight className="h-4 w-4" aria-hidden />
-        </a>
-      ) : null}
+      <DealPanel status={status} />
+      <HowPanel />
     </div>
+  );
+}
+
+function PartnersBody({ standing }: { standing: PartnerStandingView }) {
+  // The program switched off mid-session (a 404 not_available on a tap).
+  const [off, setOff] = useState(false);
+  if (off) return <Explainer status={{ kind: "off" }} />;
+  if (standing.kind !== "on") return <Explainer status={standing} />;
+  return (
+    <PartnersOn
+      standing={standing.standing}
+      reload={standing.reload}
+      onOff={() => setOff(true)}
+    />
+  );
+}
+
+/** The program is on: the guest's code, Stripe and activity, in the order
+ *  their state calls for. */
+function PartnersOn({
+  standing,
+  reload,
+  onOff,
+}: {
+  standing: PartnerStanding;
+  reload: () => void;
+  onOff: () => void;
+}) {
+  const getSupabase = useLazyBrowserSupabase();
+  // Bumped when a code is made: the lists are read again, so Activity shows
+  // up without a reload once the guest becomes a partner.
+  const [version, setVersion] = useState(0);
+  const readPurchases = useCallback(
+    () => apiPartnerPurchasesList(getSupabase()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` asks again
+    [getSupabase, version],
+  );
+  const readPayouts = useCallback(
+    () => apiPartnerPayoutsList(getSupabase()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` asks again
+    [getSupabase, version],
+  );
+  const purchases = usePartnerRead(readPurchases);
+  const payouts = usePartnerRead(readPayouts);
+
+  if (purchases.state.kind === "off" || payouts.state.kind === "off") {
+    return <Explainer status={{ kind: "off" }} />;
+  }
+
+  const changed = () => {
+    reload();
+    setVersion((v) => v + 1);
+  };
+  const retry = () => {
+    purchases.retry();
+    payouts.retry();
+  };
+
+  const panels: Record<string, ReactNode> = {
+    code: <CodePanel standing={standing} onChanged={changed} onOff={onOff} />,
+    stripe: standing.deactivated ? null : (
+      <StripePanel
+        status={standing.stripe_status}
+        purchases={purchases.state.kind === "ready" ? purchases.state.data.purchases : null}
+      />
+    ),
+    activity: <ActivityPanel purchases={purchases.state} payouts={payouts.state} retry={retry} />,
+    deal: <DealPanel status={null} />,
+    how: <HowPanel />,
+  };
+  const hasCode = standing.partner_code?.status === "active" || standing.deactivated;
+  const order = hasCode
+    ? ["code", "stripe", "activity", "deal", "how"]
+    : ["deal", "how", "code", "stripe", "activity"];
+
+  return (
+    <div className="flex flex-col gap-4">
+      {order.map((id) => (
+        <Fragment key={id}>{panels[id]}</Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** The deal said once: the headline, 10% | 30% split by a hairline, never a
+ *  box in a box (D5), and one worked example at Max's real list price (D1).
+ *  `status` is the standing while the program is not on, for the spot above
+ *  the headline; null when it is on. */
+function DealPanel({ status }: { status: Exclude<PartnerStandingView, { kind: "on" }> | null }) {
+  const t = useT();
+  const ex = exampleCents();
+  return (
+    <Panel data-partners-deal>
+      <div className="px-4 pt-4 pb-4">
+        {status ? <StatusSpot standing={status} /> : null}
+        <PanelHeading>{t("mePartners.headline")}</PanelHeading>
+      </div>
+      <dl className="border-border divide-border grid grid-cols-2 divide-x border-t">
+        <div className="px-4 py-3">
+          <dt className="text-muted-foreground text-xs">
+            {t("mePartners.placeGets")}
+          </dt>
+          <dd
+            className="text-foreground text-2xl font-bold"
+            data-partners-discount
+          >
+            10%
+          </dd>
+        </div>
+        <div className="px-4 py-3">
+          <dt className="text-muted-foreground text-xs">
+            {t("mePartners.youEarn")}
+          </dt>
+          <dd
+            className="text-foreground text-2xl font-bold"
+            data-partners-commission
+          >
+            30%
+          </dd>
+        </div>
+      </dl>
+      <p
+        className="border-border text-muted-foreground border-t px-4 py-3 text-sm"
+        data-partners-example
+      >
+        {t("mePartners.example", {
+          price: usd(ex.list),
+          pays: usd(ex.pays),
+          earn: usd(ex.earn),
+        })}
+      </p>
+    </Panel>
+  );
+}
+
+/** The three steps, in the order a guest takes them (MESITA-6280). */
+function HowPanel() {
+  const t = useT();
+  return (
+    <Panel title={t("mePartners.howTitle")}>
+      <ol className="flex flex-col gap-2 px-4 pt-3">
+        {(["stepCode", "stepShare", "stepStripe"] as const).map((step, i) => (
+          <li key={step} className="flex items-start gap-3 text-sm">
+            <span
+              aria-hidden
+              className="bg-foreground text-paper flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            >
+              {i + 1}
+            </span>
+            <span className="text-foreground pt-0.5">
+              {t(`mePartners.${step}`)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-muted-foreground px-4 pt-3 pb-4 text-xs">
+        {t("mePartners.fineprint")}
+      </p>
+    </Panel>
   );
 }
 
 /** The program's status above the headline while it is not on (D2, D3, D6):
  *  announced to screen readers; Try again is a 44px button. */
-function StatusSpot({ standing }: { standing: PartnerStandingView }) {
+function StatusSpot({ standing }: { standing: Exclude<PartnerStandingView, { kind: "on" }> }) {
   const t = useT();
   return (
     <div role="status" className="mb-3 flex min-h-6 items-center">
@@ -204,56 +289,11 @@ function StatusSpot({ standing }: { standing: PartnerStandingView }) {
   );
 }
 
-/** The partner's live code, large, with Copy (the console's CodeCard). */
-function LiveCode({ code }: { code: string }) {
-  const t = useT();
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const id = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(id);
-  }, [copied]);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      // No clipboard (an old browser or a denied permission): the code is on
-      // screen to select by hand.
-    }
-  };
-  return (
-    <Panel title={t("mePartners.yourCode")}>
-      <div className="flex items-center justify-between gap-3 px-4 pt-2 pb-4">
-        <span
-          className="text-foreground min-w-0 truncate font-mono text-2xl font-bold tracking-wider"
-          data-partners-code
-        >
-          {code}
-        </span>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="border-border text-foreground flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold"
-          aria-live="polite"
-        >
-          {copied ? (
-            <Check className="h-4 w-4" aria-hidden />
-          ) : (
-            <Copy className="h-4 w-4" aria-hidden />
-          )}
-          {copied ? t("mePartners.copied") : t("mePartners.copy")}
-        </button>
-      </div>
-    </Panel>
-  );
-}
-
 /** /me/partners's route fallback: the real page with the status bone. */
 export function PartnersSkeleton() {
   return (
     <MeScreen title={TITLE}>
-      <PartnersBody standing={{ kind: "loading" }} />
+      <Explainer status={{ kind: "loading" }} />
       <p role="status" className="sr-only">
         Loading Partners
       </p>

@@ -5,7 +5,7 @@ import {
   isAtRoute,
   isOpenToAnonymous,
   isPartnersHost,
-  PARTNERS_ROOT,
+  PARTNERS_MOVED_TO,
   homePath,
   shellRoots,
 } from "@/lib/routes/map";
@@ -88,29 +88,25 @@ export function homeTarget(
   return qs ? `${path}?${qs}` : path!;
 }
 
-// THE PARTNERS SITE (MESITA-5772). partners.mesita.ai is this app too, with
-// its own pages: every address on that host is rewritten into
-// app/(partners)/partners, so the consumer app's screens are not reachable
-// there, and that folder answers 404 on every other host. The browser keeps
-// the address it asked for (`/` is the console). What both sites share
-// passes as it is: the sign-in round trip under /auth (the provider's
-// callback, post-signin, clear-session), /api and the generated icons.
-// Post-signin sends a guest who has not finished their profile to /sign,
-// the consumer app's onboarding: on the partners host /sign goes back to
-// the console, which needs no profile, keeping its query (`?error=oauth`).
+// THE OLD PARTNERS SITE (MESITA-5772, moved by MESITA-6280). Partners lives
+// in Me (/me/partners); partners.mesita.ai is no longer a site of its own.
+// Every address on that host answers 308 to PARTNERS_MOVED_TO, but for what
+// both hosts share, served as it is so a sign-in already under way there
+// finishes: the sign-in round trip under /auth, /api and the generated
+// icons. An old /partners link on this host answers 308 /me/partners. The
+// parked Expo app still links to partners.mesita.ai, so the redirect stays.
 const SHARED_WITH_PARTNERS = ["/auth", "/api", "/og", "/apple-icon"];
 
+/** The old console's folder, for links made before the move. */
+const OLD_PARTNERS_ROOT = "/partners";
+
 export type PartnersHostRoute =
-  /** Not the partners host and not a partners address: the consumer rules. */
+  /** Not the partners host and not an old partners address: the consumer rules. */
   | { kind: "consumer" }
-  /** The partners host, an address both sites share: served as it is. */
+  /** The partners host, an address both hosts share: served as it is. */
   | { kind: "shared" }
-  /** The partners host: serve this route-tree path under the same URL. */
-  | { kind: "rewrite"; path: string }
-  /** The partners host: send the browser to this address. */
-  | { kind: "redirect"; path: string }
-  /** A partners page asked for on another host. */
-  | { kind: "not_found" };
+  /** Partners moved: a 308 to this address (absolute, or a path on this host). */
+  | { kind: "moved"; to: string };
 
 /** Where a request goes, by its host and path (pure; exported for tests). */
 export function partnersHostRoute(
@@ -118,22 +114,15 @@ export function partnersHostRoute(
   pathname: string,
 ): PartnersHostRoute {
   if (!isPartnersHost(host)) {
-    return isAtRoute(pathname, PARTNERS_ROOT)
-      ? { kind: "not_found" }
+    return isAtRoute(pathname, OLD_PARTNERS_ROOT)
+      ? { kind: "moved", to: href("mePartners") }
       : { kind: "consumer" };
   }
   if (SHARED_WITH_PARTNERS.some((root) => isAtRoute(pathname, root))) {
     return { kind: "shared" };
   }
-  if (isAtRoute(pathname, href("sign")) || isAtRoute(pathname, "/onboard")) {
-    return { kind: "redirect", path: "/" };
-  }
-  const path = pathname === "/" ? PARTNERS_ROOT : `${PARTNERS_ROOT}${pathname}`;
-  return { kind: "rewrite", path: path.replace(/\/+$/, "") || PARTNERS_ROOT };
+  return { kind: "moved", to: PARTNERS_MOVED_TO };
 }
-
-/** A route-tree path no page serves: a rewrite here renders the 404. */
-const NOWHERE = "/404";
 
 // Exported for the route-contract test suite (gate matrix).
 export function shouldGate(
@@ -155,16 +144,12 @@ export async function updateSupabaseSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const site = partnersHostRoute(request.headers.get("host"), pathname);
 
-  // A partners page on another host is not there.
-  if (site.kind === "not_found") {
-    const nowhere = request.nextUrl.clone();
-    nowhere.pathname = NOWHERE;
-    return NextResponse.rewrite(nowhere);
+  // Partners moved into Me (MESITA-6280): a permanent redirect, query dropped
+  // (the old console's ?stripe= marker means nothing on /me/partners, which
+  // reads the Stripe status on every load).
+  if (site.kind === "moved") {
+    return NextResponse.redirect(new URL(site.to, request.nextUrl.origin), 308);
   }
-
-  // The route-tree path this request renders: the partners site's rewrite,
-  // or the address itself.
-  const servedPath = site.kind === "rewrite" ? site.path : pathname;
 
   function nextWithPathname(req: NextRequest = request) {
     const requestHeaders = new Headers(req.headers);
@@ -172,22 +157,10 @@ export async function updateSupabaseSession(request: NextRequest) {
     // the path and the query to build a `?next=` that survives sign-in with
     // its params intact (a shared /place/<id>?ref=ig link is worthless if the
     // ref dies at the auth wall), and the loading boundaries pick the
-    // target's placeholder by path. On the partners host it is the path the
-    // rewrite serves, so the root layout knows the page.
-    requestHeaders.set("x-pathname", servedPath);
+    // target's placeholder by path.
+    requestHeaders.set("x-pathname", pathname);
     requestHeaders.set("x-search", request.nextUrl.search);
-    if (site.kind === "rewrite") {
-      const dest = request.nextUrl.clone();
-      dest.pathname = site.path;
-      return NextResponse.rewrite(dest, { request: { headers: requestHeaders } });
-    }
     return NextResponse.next({ request: { headers: requestHeaders } });
-  }
-
-  if (site.kind === "redirect") {
-    const dest = request.nextUrl.clone();
-    dest.pathname = site.path;
-    return NextResponse.redirect(dest);
   }
 
   if (!url || !publishableKey) {
@@ -234,8 +207,8 @@ export async function updateSupabaseSession(request: NextRequest) {
   // MESITA-2066 era is a session, not an account, and counts as signed out.
   const registered = claims !== null && claims.is_anonymous !== true;
 
-  // The partners site has none of the consumer app's walls or bounces: its
-  // console reads the session itself. The session is refreshed above.
+  // What the old partners host still serves (the sign-in round trip) has
+  // none of the consumer app's walls or bounces. The session is refreshed above.
   if (site.kind !== "consumer") return response;
 
   // Every early return below is a NEW response. Carry whatever setAll wrote

@@ -141,31 +141,17 @@ export const ENTRY_PATHS = {
   cover: "/",
 } as const;
 
-// ─── THE PARTNERS SITE (MESITA-5772) ────────────────────────────────────────
-// partners.mesita.ai is served by this app: its proxy rewrites every address
-// on that host into app/(partners)/partners, and answers 404 for that folder
-// on every other host. It is not a shell screen: no row above, no bar, no
-// edge wall (the console reads the session itself; the partner Edge
-// Functions are the wall).
+// ─── THE OLD PARTNERS SITE (MESITA-5772, moved by MESITA-6280) ─────────────
+// partners.mesita.ai was a console of its own. Partners now lives in Me
+// (/me/partners); the proxy answers every address on that host with a 308
+// to PARTNERS_MOVED_TO, but for the sign-in round trip both hosts share.
 
-/** The partners site's host. */
+/** The old partners site's host. */
 export const PARTNERS_HOST = "partners.mesita.ai";
 
-/** Where the partners site's pages live in the route tree. Never a link:
- *  on the partners host the console is `/`. */
-export const PARTNERS_ROOT = "/partners";
-
-/** The partner console's four entries and no fifth (Genesis I4, MESITA-5788),
- *  in the order the console shows them. `path` is the address on the
- *  partners host; the page is `app/(partners)/partners<path>`. */
-export const PARTNERS_CONSOLE = [
-  { id: "stripe", path: "/" },
-  { id: "code", path: "/code" },
-  { id: "purchases", path: "/purchases" },
-  { id: "payouts", path: "/payouts" },
-] as const;
-
-export type PartnersEntry = (typeof PARTNERS_CONSOLE)[number]["id"];
+/** Where every address on the old partners host goes: Me › Partners on the
+ *  consumer site. The host is fixed, like PARTNERS_HOST. */
+export const PARTNERS_MOVED_TO = "https://mesita.ai/me/partners";
 
 /** Is this request's Host header the partners site? A port is ignored. */
 export function isPartnersHost(host: string | null | undefined): boolean {

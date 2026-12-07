@@ -58,12 +58,35 @@ import {
   PARTNER_COLUMNS,
   type PartnerCodeView,
   type PartnerRow,
-  ensurePartner,
-  partnerNoProfile,
   partnersNotAvailable,
   readPartner,
   readPartnerCodeView,
 } from "./reads.ts";
+
+/** The guest's partners row, written first when there is none (this module
+ *  is the partners table's one writer)
+ *  (MESITA-6280: making a code or starting Stripe both join the program).
+ *  Two first taps at once: the unique consumer_id keeps one row, and both
+ *  read it back. "no_profile" when the guest has no consumers row yet
+ *  (partners.consumer_id points at public.consumers). Throws on a failed
+ *  read or write. */
+export async function ensurePartner(admin: SupabaseClient, consumerId: string): Promise<PartnerRow | "no_profile"> {
+  const found = await readPartner(admin, consumerId);
+  if (found) return found;
+  const { error } = await admin.from("partners").upsert({ consumer_id: consumerId }, { onConflict: "consumer_id", ignoreDuplicates: true });
+  if (error) {
+    if ((error as { code?: string }).code === "23503") return "no_profile";
+    throw new Error(`partners insert: ${error.message}`);
+  }
+  const partner = await readPartner(admin, consumerId);
+  if (!partner) throw new Error("partners: the row just written could not be read");
+  return partner;
+}
+
+/** The answer of a guest who cannot join yet: no consumers row. */
+export function partnerNoProfile(): Response {
+  return json({ ok: false, code: "no_profile", error: "Finish setting up your Mesita account first" }, 409);
+}
 
 /** The partner's account country: the program runs in Mexico, and Stripe
  *  moves a transfer only to an account in the platform's region. */
