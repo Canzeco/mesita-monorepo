@@ -65,16 +65,17 @@ export function useLiveTables(): ReadonlyMap<string, LiveTable> {
     staleTime: 60_000,
     queryFn: ({ signal }) => listReservations({ scope: "upcoming", limit: RESERVATIONS_PAGE }, signal),
   });
+  // Each status is read at the moment the list landed; the next read moves it.
+  const { data, dataUpdatedAt } = query;
   return useMemo(() => {
-    const now = Date.now();
     const byPlace = new Map<string, LiveTable>();
-    for (const row of query.data ?? []) {
+    for (const row of data ?? []) {
       if (!row.placeId || byPlace.has(row.placeId)) continue;
-      const status = reservationStatus(row, now);
+      const status = reservationStatus(row, dataUpdatedAt);
       byPlace.set(row.placeId, { id: row.id, when: row.when, timezone: row.timezone, confirmed: status.key === "confirmed", label: status.label });
     }
     return byPlace;
-  }, [query.data]);
+  }, [data, dataUpdatedAt]);
 }
 
 /** One reservation by id, read again every 10 s while it waits on the place

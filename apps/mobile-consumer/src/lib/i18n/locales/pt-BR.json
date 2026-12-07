@@ -997,7 +997,19 @@
       "refusedTitle": "Não é possível adicionar este lugar",
       "openingCheckout": "Abrindo o pagamento…",
       "addNamed": "Adicionar {{name}} ao Mesita?",
-      "onePayment": "Um único pagamento de {{price}}"
+      "onePayment": "Um único pagamento de {{price}}",
+      "verdict": {
+        "sign_in": "Entre para adicionar lugares ao Mesita.",
+        "below_min_reviews": "O Mesita adiciona lugares com pelo menos {{min}} avaliações no Google.",
+        "category_not_on_mesita": "Este tipo de lugar não está no Mesita.",
+        "family_not_eligible": "Este tipo de lugar não é um dos tipos do Mesita.",
+        "below_min_rating": "Este lugar não atinge a nota mínima do Google do Mesita ({{min}}★).",
+        "below_min_popularity": "Este lugar não atinge a popularidade mínima do Mesita ({{min}}).",
+        "monthly_limit": "Você já adicionou seus {{limit}} lugares deste mês. Mais no próximo mês.",
+        "paid": "Adicionar um lugar ao Mesita custa {{price}}.",
+        "month_left": "Você pode adicionar {{limit}} lugares por mês ao Mesita · restam {{left}}."
+      },
+      "photoBy": "Foto: {{author}} · Google"
     },
     "add": {
       "placeholder": "Busque um restaurante, café, bar…",
@@ -1187,7 +1199,8 @@
       "unfavorite": "Remover {{place}} dos favoritos",
       "reserveAt": "Reservar em {{place}}",
       "wordsAt": "{{words}} em {{place}}",
-      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la."
+      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la.",
+      "tableAt": "{{label}} em {{place}}, {{when}}. Altere ou cancele."
     },
     "maps": {
       "title": "Abrir o Google Maps?",

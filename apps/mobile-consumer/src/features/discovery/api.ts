@@ -424,9 +424,26 @@ export type PlacePreview = {
   rating: number | null;
   reviewCount: number | null;
   photoUrl: string | null;
+  /** Google requires the photo's author next to it. */
+  photoAuthor: string | null;
   canAdd: boolean;
+  /** The server's English line; the guest reads `reason` (verdictKey). */
   message: string;
+  /** Which `search.generate.verdict.*` line, and its numbers (MESITA-5899):
+   *  a refusal's why, or an allowed add's month ("month_left"). */
+  reason: string | null;
+  values: Record<string, string | number>;
 };
+
+/** The guest's line for a verdict (the web's verdictLine): its catalog key
+ *  and values, the server's own words when this build does not know it. */
+export function verdictLine(
+  t: (key: string, values: Record<string, unknown>) => string,
+  v: Pick<PlacePreview, "reason" | "values" | "message">,
+): string {
+  if (!v.reason) return v.message;
+  return t(`search.generate.verdict.${v.reason}`, { ...v.values, defaultValue: v.message });
+}
 
 /** Google's facts for one place, before it is created. */
 export async function previewGooglePlace(placeId: string, signal?: AbortSignal): Promise<PlacePreview> {
@@ -441,8 +458,17 @@ export async function previewGooglePlace(placeId: string, signal?: AbortSignal):
         rating: number,
         reviewCount: number,
         photoUrl: text,
+        photoAuthor: text,
       }),
-      addable: z.object({ canAdd: z.boolean().catch(true), message: z.string().catch("") }).nullish().catch(null),
+      addable: z
+        .object({
+          canAdd: z.boolean().catch(true),
+          message: z.string().catch(""),
+          reason: z.string().nullish().catch(null),
+          values: z.record(z.string(), z.union([z.string(), z.number()])).nullish().catch(null),
+        })
+        .nullish()
+        .catch(null),
     }),
     { signal },
   );
@@ -453,8 +479,11 @@ export async function previewGooglePlace(placeId: string, signal?: AbortSignal):
     rating: answer.preview.rating ?? null,
     reviewCount: answer.preview.reviewCount ?? null,
     photoUrl: answer.preview.photoUrl ?? null,
+    photoAuthor: answer.preview.photoAuthor ?? null,
     canAdd: answer.addable?.canAdd ?? true,
     message: answer.addable?.message ?? "",
+    reason: answer.addable?.reason ?? null,
+    values: answer.addable?.values ?? {},
   };
 }
 

@@ -256,26 +256,6 @@ export const CARD_REFUSAL: Record<string, string> = {
   remove_failed: "me.methods.removeFailed",
 };
 
-/** The plan you are on. No price: the store builds sell nothing digital
- *  (MESITA-5870, MESITA-5885), so the app never reads what Mesita One costs. */
-export type Plan = { name: string; used: number; cap: number };
-
-export function getPlan(signal?: AbortSignal): Promise<Plan> {
-  return callEdge(
-    "consumer-plan-get",
-    { light: true },
-    z.object({
-      plan: z.enum(["free", "premium"]).catch("free"),
-      used: z.number().catch(0),
-      cap: z.number().catch(0),
-    }),
-    { signal },
-  ).then((row) => ({
-    name: row.plan === "premium" ? "Mesita One" : "Free",
-    used: row.used,
-    cap: row.cap,
-  }));
-}
 
 export function setInstagramHandle(handle: string): Promise<void> {
   return callEdge("consumer-instagram-claim", { action: "set", handle }, z.object({ handle: z.string() }), {

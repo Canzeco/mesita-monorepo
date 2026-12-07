@@ -988,7 +988,19 @@
       "refusedTitle": "Can't add this place",
       "openingCheckout": "Opening checkout…",
       "addNamed": "Add {{name}} to Mesita",
-      "onePayment": "One payment of {{price}}"
+      "onePayment": "One payment of {{price}}",
+      "verdict": {
+        "sign_in": "Sign in to add places to Mesita.",
+        "below_min_reviews": "Mesita adds places with at least {{min}} Google reviews.",
+        "category_not_on_mesita": "This kind of place isn't on Mesita.",
+        "family_not_eligible": "This kind of place isn't one of Mesita's place types.",
+        "below_min_rating": "This place doesn't meet Mesita's minimum Google rating ({{min}}★).",
+        "below_min_popularity": "This place doesn't meet Mesita's minimum popularity ({{min}}).",
+        "monthly_limit": "You've added your {{limit}} places this month. More next month.",
+        "paid": "Adding a place to Mesita costs {{price}}.",
+        "month_left": "You can add {{limit}} places a month to Mesita · {{left}} left."
+      },
+      "photoBy": "Photo: {{author}} · Google"
     },
     "add": {
       "placeholder": "Search a restaurant, café, bar…",
@@ -1178,7 +1190,8 @@
       "unfavorite": "Remove {{place}} from favorites",
       "reserveAt": "Reserve at {{place}}",
       "wordsAt": "{{words}} at {{place}}",
-      "yourTable": "Your table here: {{state}}, {{when}}. Opens Reserve to change or cancel it."
+      "yourTable": "Your table here: {{state}}, {{when}}. Opens Reserve to change or cancel it.",
+      "tableAt": "{{label}} at {{place}}, {{when}}. Change or cancel it."
     },
     "maps": {
       "title": "Open Google Maps?",

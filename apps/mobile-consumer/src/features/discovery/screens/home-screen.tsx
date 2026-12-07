@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
+import { useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
+import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
 
 import { FamilyStrip } from "../components/family-strip";
@@ -27,8 +29,9 @@ import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
 import { AddPlaceRow } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
-import { PlaceCard } from "../components/place-card";
+import { PlaceCard, type CardTable } from "../components/place-card";
 import {
+  LENSES,
   homeChips,
   questionKey,
   questionOf,
@@ -61,6 +64,8 @@ type Nav = {
   menuOpen?: boolean;
   /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
   social?: ReactNode;
+  /** The guest's live tables, by place id (MESITA-4453): a card's Reserve says its status. */
+  tables?: ReadonlyMap<string, CardTable>;
 };
 
 export type HomeState =
@@ -91,6 +96,7 @@ export function HomeScreen(nav: Nav) {
   // The lens times the family (MESITA-5176); Social asks nothing.
   const question = questionOf(rankLens, chip);
   const catalog = useCatalog(location ?? null, question, !onSocial);
+  const made = useCreatedPlaceIds();
   const saved = useSaved();
   const toggle = useToggleSaved();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
@@ -109,7 +115,8 @@ export function HomeScreen(nav: Nav) {
     if (location === undefined) return { kind: "loading" };
     if (location === null) return { kind: "no-location" };
     if (onSocial) return { kind: "social" };
-    const places = catalog.places;
+    // A Google card the guest added since is its Mesita card, where it stood.
+    const places = withCreated(catalog.places, made);
     if (places.length > 0) return { kind: "places", places };
     if (catalog.fetchStatus === "paused") return { kind: "error", offline: true };
     if (catalog.isError) return { kind: "error", offline: false };
@@ -141,9 +148,16 @@ export function HomeScreen(nav: Nav) {
         location={location === undefined ? null : (location?.name ?? null)}
         chips={homeChips()}
         chip={chip}
-        onChip={selectChip}
+        onChip={(key) => {
+          // Measured (the web's home_mode_view): a family asked.
+          if (key !== chip || onSocial) trackEvent("home_mode_view", { mode: homeChips().find((c) => c.key === key)?.label ?? key });
+          selectChip(key);
+        }}
         lens={lens}
-        onLens={selectLens}
+        onLens={(next) => {
+          trackEvent("home_mode_view", { mode: LENSES.find((l) => l.key === next)?.label ?? next });
+          selectLens(next);
+        }}
         listKey={questionKey(question)}
         isSaved={isSaved}
         rank={catalog.rank}
@@ -152,11 +166,13 @@ export function HomeScreen(nav: Nav) {
         loadingMore={catalog.isFetchingNextPage}
         moreFailed={catalog.isFetchNextPageError}
         onMore={() => void catalog.fetchNextPage()}
-        onSave={(place) => {
+        onSave={(place, at) => {
           if (!requireAccount("/", { kind: "save", placeId: place.id })) return;
-          if (isSaved(place.id)) setDrop(place);
-          else toggle.mutate({ place, on: true });
+          if (isSaved(place.id)) return setDrop(place);
+          toggle.mutate({ place, on: true });
+          trackEvent("home_card_save", { mode: "places", place_id: place.id, ...tileFacts(place, at) });
         }}
+        onOpenCard={(place, at) => trackEvent("home_card_open", { mode: "places", place_id: place.id, ...tileFacts(place, at) })}
         onShare={(place) => void share(place)}
         onGenerate={(place) =>
           place.googleId
@@ -209,7 +225,9 @@ type ViewProps = Nav & {
   /** The next page failed: a Try again under the last row, not the ring. */
   moreFailed: boolean;
   onMore: () => void;
-  onSave: (place: CatalogPlace) => void;
+  /** `at` is the card's 1-based place in the list, for the events. */
+  onSave: (place: CatalogPlace, at: number) => void;
+  onOpenCard?: (place: CatalogPlace, at: number) => void;
   onShare: (place: CatalogPlace) => void;
   onGenerate: (place: CatalogPlace) => void;
   refreshing: boolean;
@@ -304,7 +322,7 @@ function Body({
   // The React Compiler keeps both per saved set and rank: one list redraw
   // when either changes, and each row's batch round read from one id→round
   // map, never two scans of the order per row.
-  const extraData = [isSaved, rank];
+  const extraData = [isSaved, rank, props.tables];
   const rounds = roundsOf(rank);
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
@@ -354,6 +372,16 @@ function Body({
         />
       }
       onEndReached={props.onEnd}
+      // AN AD SLOT ON SCREEN COUNTS ONCE (MESITA-6058, the web's
+      // PremierAdBeacon): half the card in view, not its mount.
+      viewabilityConfig={SEEN}
+      onViewableItemsChanged={({ viewableItems }) => {
+        if (!rank) return;
+        for (const v of viewableItems) {
+          const id = (v.item as CatalogPlace | undefined)?.id;
+          if (id && rank.adIds.includes(id)) notePremierAd(id, "impression");
+        }
+      }}
       contentContainerStyle={styles.list}
       contentInsetAdjustmentBehavior="automatic"
       ItemSeparatorComponent={Gap}
@@ -389,13 +417,22 @@ function Body({
                 : null
             }
             likesBar={rank !== null}
-            onOpen={() => props.onOpenPlace(item.id)}
+            table={props.tables?.get(item.id) ?? null}
+            onOpen={() => {
+              props.onOpenCard?.(item, index + 1);
+              props.onOpenPlace(item.id);
+            }}
             onReserve={() => props.onReserve(item.id)}
             onPrepay={() => props.onOffers(item.id)}
-            onSave={() => props.onSave(item)}
+            onSave={() => props.onSave(item, index + 1)}
             onShare={() => props.onShare(item)}
             onGenerate={
-              item.googleOnly ? () => props.onGenerate(item) : undefined
+              item.googleOnly
+                ? () => {
+                    props.onOpenCard?.(item, index + 1);
+                    props.onGenerate(item);
+                  }
+                : undefined
             }
           />
           {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
@@ -410,6 +447,35 @@ function Body({
       )}
     />
   );
+}
+
+/** Half a card in view is seen (MESITA-6058). */
+const SEEN = { itemVisiblePercentThreshold: 50 };
+
+/** A card's facts for the Home events (the web's tileFacts). */
+function tileFacts(place: CatalogPlace, rank: number) {
+  return { source: place.googleOnly ? "google" : "mesita", rank, final: place.area?.final ?? null };
+}
+
+/** Each Google card Mesita has since created is its Mesita place, where it
+ *  stood (the web's withCreatedPlaces): the list keeps its order and facts;
+ *  a place already in the list is never drawn twice. */
+function withCreated(places: CatalogPlace[], made: CreatedPlaceIds): CatalogPlace[] {
+  if (made.size === 0) return places;
+  let swapped = false;
+  const next = places.map((place) => {
+    const id = place.googleOnly && place.googleId ? made.get(place.googleId) : undefined;
+    if (!id) return place;
+    swapped = true;
+    return { ...place, id, googleOnly: false };
+  });
+  if (!swapped) return places;
+  const seen = new Set<string>();
+  return next.filter((place) => {
+    if (seen.has(place.id)) return false;
+    seen.add(place.id);
+    return true;
+  });
 }
 
 /** Each ranked id's batch round, once per rank (MESITA-5429). */

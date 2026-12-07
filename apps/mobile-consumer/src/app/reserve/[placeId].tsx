@@ -20,6 +20,8 @@ export default function Route() {
     notes?: string;
     firstName?: string;
     lastName?: string;
+    /** Mesita One Checkout's return id (MESITA-6289). */
+    plan?: string;
   }>();
   const router = useRouter();
   const placeId = one(params.placeId);
@@ -55,6 +57,7 @@ export default function Route() {
       onReschedule={(id) => router.push({ pathname: "/reservations/[id]/reschedule", params: { id } })}
       onOpenReservation={(id) => router.push({ pathname: "/reservations/[id]", params: { id } })}
       onSeePlan={() => router.push("/me/plan")}
+      planSession={one(params.plan) || null}
     />
   );
 }

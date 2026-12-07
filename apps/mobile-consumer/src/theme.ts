@@ -157,6 +157,9 @@ export const colors = {
 
   /** The mark, and nothing else. */
   brand: BRAND.pink,
+  /** Mesita One's band and perk words (the web's ProOffer, MESITA-4385):
+   *  the one coloured product on Me. */
+  mesitaOne: BRAND.pink,
 
   /** The ticket's last minute (the web's WAIT, text-amber-700, MESITA-5236). */
   wait: "#bb4d00",

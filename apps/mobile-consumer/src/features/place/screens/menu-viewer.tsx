@@ -33,6 +33,13 @@ async function viewInApp(url: string): Promise<void> {
   }
 }
 
+/** A stored menu leaves the app only as a web page (the web's safe links):
+ *  any other scheme in the row is never handed to the phone. */
+async function openOutside(url: string): Promise<void> {
+  const clean = url.trim();
+  if (/^https?:\/\//i.test(clean)) await openExternal(clean);
+}
+
 /** One stored menu: its name, the place, and the file. */
 export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string }) {
   const t = useT();
@@ -51,7 +58,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
           {nutrition ? <Text role="caption" numberOfLines={1}>{nutrition}</Text> : null}
           <Text role="caption" tone="muted" numberOfLines={1}>{menuMeta(menu.kind, menu.pages)}</Text>
         </View>
-        <Pressable accessibilityRole="link" accessibilityLabel="Open externally" onPress={() => void openExternal(menu.url)} style={styles.open}>
+        <Pressable accessibilityRole="link" accessibilityLabel="Open externally" onPress={() => void openOutside(menu.url)} style={styles.open}>
           <Text role="label">Open</Text>
         </Pressable>
       </View>
@@ -90,7 +97,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
       ) : (
         <View style={styles.missing}>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => void openExternal(menu.url)}>
+          <Pressable accessibilityRole="link" onPress={() => void openOutside(menu.url)}>
             <Text role="label">Open full</Text>
           </Pressable>
         </View>

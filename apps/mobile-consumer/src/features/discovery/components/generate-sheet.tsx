@@ -5,10 +5,11 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { ADD_CLOSED_LINE, createPlace, useAddPaid } from "@/features/place";
+import { createPlace, PaidAddCard, useAddPricing } from "@/features/place";
+import { EdgeError } from "@/lib/edge";
 import { colors, radius, space } from "@/theme";
 
-import { previewGooglePlace } from "../api";
+import { previewGooglePlace, verdictLine } from "../api";
 import { useT } from "@/lib/i18n/useT";
 
 export type GenerateTarget = { gid: string; name: string; address: string | null };
@@ -30,14 +31,16 @@ export function GenerateSheet({
     queryFn: ({ signal }) => previewGooglePlace(target?.gid ?? "", signal),
   });
   const [openingId, setOpeningId] = useState<string | null>(null);
-  // Adding a new place is paid: the app cannot add it, and points nowhere else (MESITA-5885).
-  const paid = useAddPaid();
-  const [refused402, setRefused402] = useState(false);
+  // Adding a new place is paid: the guest pays in the app's own card, Stripe
+  // Checkout in an auth sheet (MESITA-6289).
+  const pricing = useAddPricing();
+  const paid = pricing?.paid === true;
+  const [refused402, setRefused402] = useState<{ priceCents: number | null } | null>(null);
   const create = useMutation({
     mutationFn: (gid: string) => createPlace(gid),
     onSuccess: (place) => {
       if (place.kind === "opened") setOpeningId(place.id);
-      else setRefused402(true);
+      else setRefused402({ priceCents: place.priceCents });
     },
   });
   // A new sheet starts from the pricing again, not from the last place's 402,
@@ -45,7 +48,7 @@ export function GenerateSheet({
   const [shownGid, setShownGid] = useState(target?.gid);
   if (shownGid !== target?.gid) {
     setShownGid(target?.gid);
-    setRefused402(false);
+    setRefused402(null);
     setOpeningId(null);
   }
   // The add's state is this place's only: another place's failed or
@@ -53,7 +56,7 @@ export function GenerateSheet({
   const mine = create.variables === target?.gid;
   const adding = mine && create.isPending;
   const failed = mine && create.isError;
-  const closed = paid || refused402;
+  const closed = paid || refused402 !== null;
   // The sheet closes, then the place opens: once, whatever re-renders the
   // parent in between (onOpen is read at the moment, never a dependency).
   const openAdded = useEffectEvent((id: string) => {
@@ -78,24 +81,51 @@ export function GenerateSheet({
         ? t("search.generate.failedTitle")
         : refused
           ? t("search.generate.refusedTitle")
-          : closed
-            ? t("search.generate.notYetTitle")
-            : t("search.generate.addThis");
+          : t("search.generate.addThis");
+  // A refusal at Create (the month's limit, a Discovery floor) reads its
+  // reason in the guest's language (MESITA-5899, the web's verdictLine).
+  const err = failed ? create.error : null;
+  const failLine =
+    err instanceof EdgeError && err.code && typeof err.body.values === "object" && err.body.values !== null
+      ? verdictLine(t, {
+          reason: err.code,
+          values: err.body.values as Record<string, string | number>,
+          message: t("bookings.calendar.tryAgainLine"),
+        })
+      : t("bookings.calendar.tryAgainLine");
   const body = failed
-    ? t("bookings.calendar.tryAgainLine")
-    : refused
-      ? facts?.message || t("search.generate.refusedTitle")
-      : closed
-        ? t(ADD_CLOSED_LINE)
-        : t("search.generate.fromGoogle");
+    ? failLine
+    : refused && facts
+      ? verdictLine(t, facts) || t("search.generate.refusedTitle")
+      : t("search.generate.fromGoogle");
+  // An allowed free add shows the month ("… · 7 left"); a paid add has none.
+  const month = facts?.canAdd && !failed && (facts.reason || facts.message) ? verdictLine(t, facts) : null;
+  if (closed && !refused) {
+    const priceCents = pricing?.paid ? pricing.price_cents : (refused402?.priceCents ?? null);
+    return <PaidAddCard target={target} pricing={pricing} priceCents={priceCents} onClose={onClose} onOpen={(id) => { onClose(); onOpen(id); }} />;
+  }
   return (
     <Modal visible={target !== null} transparent animationType="fade" onRequestClose={() => { if (!adding) onClose(); }}>
       <View style={styles.scrim}>
         <View style={styles.card}>
-          {facts?.photoUrl ? <Image source={facts.photoUrl} style={styles.photo} contentFit="cover" /> : <Icon strokeWidth={2.25} name="sparkles" size={28} />}
+          {facts?.photoUrl ? (
+            <View style={styles.photo}>
+              <Image source={facts.photoUrl} style={StyleSheet.absoluteFill} contentFit="cover" />
+              {/* Google requires the photo's author next to it. */}
+              {facts.photoAuthor ? (
+                <View style={styles.credit}>
+                  <Text role="caption" tone="onInk" numberOfLines={1}>
+                    {t("search.generate.photoBy", { author: facts.photoAuthor })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <Icon strokeWidth={2.25} name="sparkles" size={28} />
+          )}
           <Text role="title" style={styles.center}>{title}</Text>
           <Text role="small" tone="muted" style={styles.center}>{body}</Text>
-          {facts?.canAdd && facts.message ? <Text role="caption" style={styles.center}>{facts.message}</Text> : null}
+          {month ? <Text role="caption" style={styles.center}>{month}</Text> : null}
           <View style={styles.place}>
             <Icon strokeWidth={2.25} name="map-pin" size={20} color={colors.muted} />
             <View style={styles.words}>
@@ -144,7 +174,8 @@ export function GenerateSheet({
 const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: space.lg },
   card: { width: "100%", borderRadius: radius["2xl"], backgroundColor: colors.paper, padding: space.lg, gap: space.sm, alignItems: "center" },
-  photo: { width: "100%", height: 140, borderRadius: radius.xl },
+  photo: { width: "100%", height: 140, borderRadius: radius.xl, overflow: "hidden" },
+  credit: { position: "absolute", left: space.sm, bottom: space.sm, maxWidth: "80%", paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.scrim },
   center: { textAlign: "center" },
   place: { alignSelf: "stretch", flexDirection: "row", gap: space.sm, backgroundColor: colors.fill, borderRadius: radius.xl, padding: space.md },
   words: { flex: 1, gap: 2 },

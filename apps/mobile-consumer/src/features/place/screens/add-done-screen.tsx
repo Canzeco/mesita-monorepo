@@ -92,7 +92,7 @@ export function AddDoneScreen({
         <Icon name={tone === "ok" ? "circle-check" : tone === "error" ? "x-circle" : "info"} size={24} strokeWidth={2} />
       </View>
       <Text role="heading" style={styles.center}>{view.kind === "failed" ? t("search.return.wrong") : t(view.title)}</Text>
-      <Text role="small" tone="muted" style={styles.center}>{view.kind === "failed" ? t("search.return.notFound") : t(view.line, view.values)}</Text>
+      <Text role="small" tone="muted" style={styles.center}>{view.kind === "failed" ? t("search.return.notFound") : t(view.line, view.values ?? {})}</Text>
       <Button label={t("search.return.backToSearch")} onPress={onSearch} />
     </View>
   );
