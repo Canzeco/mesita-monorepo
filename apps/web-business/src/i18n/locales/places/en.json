@@ -1,6 +1,6 @@
 {
   "subNew": "Find your place and prove it's yours. Then you open its profile and set up how guests prepay.",
-  "sub": "The places you run, and a search to find another.",
+  "sub": "The places you run. To add another, use Add a place.",
   "loadError": "Your places didn't load.",
   "selectedSub": "The place the menu works on. Open it to edit its profile and set up how guests prepay.",
   "yoursSub": "Places you run or asked to run. Select one to work on it.",
@@ -9,5 +9,7 @@
   "statePending": "Mesita is checking your claim. We'll write to you on WhatsApp, usually within a day.",
   "stateExpired": "Your verification ended. Prove it's yours again to keep running it.",
   "stateRejected": "Mesita didn't approve this claim.",
-  "rejectedNote": "Mesita's note: {{note}}"
+  "rejectedNote": "Mesita's note: {{note}}",
+  "addSub": "Find your place on Google Maps and prove it's yours. If it isn't on Mesita yet, it's added when you claim it.",
+  "addTitle": "Add a place"
 }

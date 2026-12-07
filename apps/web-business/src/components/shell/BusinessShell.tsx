@@ -5,7 +5,9 @@
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
 //   Place
 //   <place> ⌄ — Places: the current place by photo and name; opens /places
-//               to switch, claim or (staff) open any place
+//               to switch between the places you run
+//   + Add a place — /add: find a place on Mesita or Google Maps and claim
+//               it (MESITA-6273, Pato: "what if i want to add a new place")
 //   ┌ Monitor (MESITA-4528; was Operations) ───┐
 //   │ Customers · Views · Visits · Vouchers ·    │
 //   │ Gifts · Payouts                            │
@@ -48,12 +50,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
-import { ListIcon, StorefrontIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
+import { ListIcon, PlusIcon, StorefrontIcon, UserCircleIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
-import { ACCOUNT, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
+import { ACCOUNT, ADD_PLACE, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +95,7 @@ function menu(
   onboarding: boolean,
   /** MESITA-5737: the unread credit line decision's words, or null. */
   creditDot: string | null = null,
-): { account: Row; switcher: Switcher; place: PlaceMenu } {
+): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
   const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
@@ -105,6 +107,8 @@ function menu(
     role: placeId ? role : null,
     hasPlace: !!placeId,
   };
+  // Add a place (MESITA-6273): its own row under the switcher, never greyed.
+  const add: Row = { key: "add", label: "Add a place", icon: PlusIcon, href: ADD_PLACE, active: pathname === ADD_PLACE };
   const tab = (key: PlaceTab): Row => {
     const { label, icon } = PLACE_TAB_META[key];
     const href = placeId ? placeTabHref(placeId, key) : null;
@@ -113,6 +117,7 @@ function menu(
   return {
     account,
     switcher,
+    add,
     place: {
       // Pato, MESITA-4528: "Not operations anymore. it must be called Monitor".
       // Plain linked lists (MESITA-4538); Pato, MESITA-4555: "Views, Visits,
@@ -292,7 +297,7 @@ export function BusinessShell({
   // and the pages' later reads win, and a "not yet" is asked again on every
   // navigation, so an approval shows on the next one.
   const notOnboarded = useNeedsOnboarding(placeId, mine?.onboarded, onboard, pathname);
-  const { account, switcher, place } = menu(
+  const { account, switcher, add, place } = menu(
     pathname,
     placeId,
     current,
@@ -386,6 +391,7 @@ export function BusinessShell({
             <div role="group" aria-label="Place" className="flex flex-col gap-0.5">
               <GroupLabel label="Place" />
               <PlaceSwitcher s={switcher} />
+              <RailRow row={add} />
             </div>
             <Group label="Monitor" rows={place.monitor} />
             <Group label="Manage" rows={place.manage} />
