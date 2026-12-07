@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@renderinc/sdk": "^1.12.0",
+    "@renderinc/sdk": "^1.13.0",
     "tsx": "^4.20.2"
   },
   "devDependencies": {
