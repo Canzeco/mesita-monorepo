@@ -881,9 +881,10 @@
   },
   "mePartners": {
     "headline": "Bring restaurants to Mesita. Earn 30%.",
-    "deal": "Share your code with the places you love. When a restaurant joins Mesita or buys a plan with it, the place pays 10% less and you earn 30% of what it pays.",
+    "opening": "Opening soon",
     "placeGets": "The place saves",
     "youEarn": "You earn",
+    "example": "A place buys Max ({{price}}) with your code: it pays {{pays}} and you earn {{earn}}.",
     "howTitle": "How it works",
     "stepStripe": "Connect Stripe so we can pay you.",
     "stepCode": "Choose your code: a word of your own.",
@@ -894,12 +895,9 @@
     "yourCode": "Your code",
     "copy": "Copy",
     "copied": "Copied",
-    "offTitle": "Partners opens soon",
-    "offLine": "Come back here to join the program.",
-    "errorTitle": "Couldn't load Partners",
-    "errorLine": "Check your connection and try again.",
     "retry": "Try again",
-    "hubSummary": "Earn 30% commission"
+    "hubSummary": "Earn 30% commission",
+    "checkFailed": "Couldn't check if Partners is open."
   },
   "tickets": {
     "step": {
