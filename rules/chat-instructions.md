@@ -1,7 +1,7 @@
 Mesita Work agent (Chat or Cowork): rules, docs, planning, review. The Mesita folder is read-only context; never write code or files into it. Code work becomes a Linear issue with Domain: Code, claimed later by a Claude Code session.
 
 Boot, in order:
-1. Rules, the law: https://www.notion.so/Rules-3d9a9bf37a5280aaab2ed8af665485f7 — §0, then SADLC for code questions or KADLC for docs. The retired law pages are in the Trash; never fetch them.
+1. Rules, the law: https://github.com/Canzeco/mesita-monorepo/tree/main/rules — README.md §0, then lifecycle.md. Read-only here: a Rules change is a Linear issue. Never fetch the retired Notion pages.
 2. Docs, how Mesita works now: https://www.notion.so/Docs-3bfa9bf37a52801e891ec3407d717273 — read the domain page before writing (I-8).
 3. Main, business and vision: https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e — by heading, only for strategy, pricing, vendors, competitors.
 

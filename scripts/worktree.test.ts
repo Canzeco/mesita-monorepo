@@ -1242,13 +1242,12 @@ Deno.test("boot names the worktree it runs from, not the shared checkout that co
   assertStringIncludes(fromSub, `where: ${join(FLEET_DIR, "launch")} on claude/launch`);
   const fromShared = (await boot(makeEnv(f))).join("\n");
   assertStringIncludes(fromShared, "where: the shared checkout (a lobby; never claimable)");
-  assertStringIncludes(fromShared, "rules: quickstart stamp MISSING", "the fixture ships no quickstart");
-  await write(join(f.main, "scripts", "rules-quickstart.md"), "# q\nmirrors Rules §0 (`stamp: v9 2026-01-01`).\n");
-  const stamped = (await boot(makeEnv(f))).join("\n");
-  assertStringIncludes(stamped, "rules: quickstart stamp v9 2026-01-01 — compare with Rules §0's Mirror line");
-  await write(join(w.path, "scripts", "rules-quickstart.md"), "# q\n(`stamp: v8 2025-12-31`)\n");
+  assertStringIncludes(fromShared, "rules: rules/README.md MISSING", "the fixture ships no rules/");
+  await write(join(f.main, "rules", "README.md"), "# Rules\n\n## 0. Boot\n\nthe law\n");
+  const withRules = (await boot(makeEnv(f))).join("\n");
+  assertStringIncludes(withRules, "rules: rules/README.md is the law");
   const fromWorktree = (await boot(makeEnv(f, { cwd: w.path }))).join("\n");
-  assertStringIncludes(fromWorktree, "rules: quickstart stamp v8 2025-12-31", "the checkout that boots is the one measured, not the lobby");
+  assertStringIncludes(fromWorktree, "rules: rules/README.md MISSING", "the checkout that boots is the one measured, not the lobby");
 });
 
 // ── boot: the pipeline audit line (MESITA-2391) ─────────────────────────────

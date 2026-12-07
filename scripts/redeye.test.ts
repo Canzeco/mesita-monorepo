@@ -121,7 +121,7 @@ Deno.test("a task notification that quotes the phrase does not arm", () => {
 });
 
 Deno.test("quoted law text and questions about Redeye do not arm", () => {
-  assertEquals(matchPayload(payload("When Pato writes `activate Redeye`, read scripts/redeye.md")), "no");
+  assertEquals(matchPayload(payload("When Pato writes `activate Redeye`, read rules/redeye.md")), "no");
   assertEquals(matchPayload(payload("what does activate Redeye do?")), "no");
   assertEquals(matchPayload(payload("> activate Redeye")), "no");
   assertEquals(matchPayload(payload("activate redeyes")), "no");
@@ -189,7 +189,7 @@ Deno.test("an arming expires only after 24 hours", () => {
 });
 
 Deno.test("the card follows the worktree loop and still forbids asking and stopping", async () => {
-  const card = await Deno.readTextFile(join(dirname(fromFileUrl(import.meta.url)), "redeye.md"));
+  const card = await Deno.readTextFile(join(dirname(dirname(fromFileUrl(import.meta.url))), "rules", "redeye.md"));
   assertStringIncludes(card, "Asking is prohibited");
   assertStringIncludes(card, "Never stop");
   assertStringIncludes(card, "decision:");
@@ -201,7 +201,7 @@ Deno.test("the card follows the worktree loop and still forbids asking and stopp
   assertStringIncludes(card, "deno task worktree leave");
   assertStringIncludes(card, "Vercel Ready comment is not that ruleset");
   const words = card.trim().split(/\s+/).filter(Boolean).length;
-  assert(words <= 500, `scripts/redeye.md is ${words} words`);
+  assert(words <= 500, `rules/redeye.md is ${words} words`);
 });
 
 Deno.test("the expiry line says this session started armed and the next one prompts", () => {

@@ -53,4 +53,4 @@ esac
 
 echo "REDEYE ACTIVATED — the prompt began with \`activate Redeye\`. This is the protocol; it is on until Pato says stop."
 echo
-cat "$here/redeye.md"
+cat "$here/../rules/redeye.md"

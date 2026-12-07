@@ -1469,14 +1469,13 @@ export function sweepCounts(origin: OriginClaim[], now: Date, leaseMs: number = 
   return { noId, remoteLanded, staleClaim };
 }
 
-/** The §0 stamp the quickstart carries (Rules §0, Mirror line); boot prints it so a session compares it with Rules in one read. */
-export async function quickstartStamp(main: string): Promise<string | null> {
+/** Boot's pointer at the law: rules/ in the checkout that boots (MESITA-6285). A checkout without it predates the move out of Notion. */
+export async function rulesLine(root: string): Promise<string> {
   try {
-    const text = await Deno.readTextFile(join(main, "scripts", "rules-quickstart.md"));
-    const m = text.match(/`stamp: v(\d+) (\d{4}-\d{2}-\d{2})`/);
-    return m ? `v${m[1]} ${m[2]}` : null;
+    await Deno.stat(join(root, "rules", "README.md"));
+    return "rules: rules/README.md is the law (§0 is the root CLAUDE.md); rules/lifecycle.md before a change";
   } catch {
-    return null;
+    return "rules: rules/README.md MISSING — this checkout predates the law's move into the repo; bring it to origin/main";
   }
 }
 
@@ -1559,7 +1558,7 @@ export async function boot(env: Env, opts: { reclaim?: boolean; why?: string } =
     if (issue) lines.push(`where: cloud clone on ${clone.branch ?? "(detached)"} claimed by ${issue}${session ? ` (session ${session})` : ""}: resume it`);
     else lines.push(`where: cloud clone on ${clone.branch ?? "(detached)"} with no claim: the first code issue claims it with deno task worktree add MESITA-<id> <slug> --adopt . (never a nested worktree); non-code work claims nothing`);
     lines.push(`host: ${env.host} (this container; the claim line's host=)`);
-    lines.push(`rules: quickstart stamp ${await quickstartStamp(main) ?? "MISSING"} — compare with Rules §0's Mirror line; unequal is drift`);
+    lines.push(await rulesLine(main));
     lines.push(`gate: ${await installHook(env, main)}`);
     lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
     lines.push(await auditLine(env, main));
@@ -1589,7 +1588,7 @@ export async function boot(env: Env, opts: { reclaim?: boolean; why?: string } =
   lines.push(`host: ${env.host} (pinned in ~/.config/mesita/host-id; the claim line's host=)`);
   for (const n of await repairLobby(env, main, { apply: true })) lines.push(`shared checkout: ${n}`);
   // The checkout that boots is the one measured, after the lobby is at origin/main — never the lobby's stale copy.
-  lines.push(`rules: quickstart stamp ${await quickstartStamp(here?.path ?? main) ?? "MISSING"} — compare with Rules §0's Mirror line; unequal is drift`);
+  lines.push(await rulesLine(here?.path ?? main));
   lines.push(`gate: ${await installHook(env, main)}`);
   lines.push(`preflight: ${(await preflight(env, cwd)).line}`);
   lines.push(await auditLine(env, main));
