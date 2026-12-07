@@ -82,7 +82,7 @@ Deno.test("the Resolver template renders every optional branch", () => {
   const resolver = crenupPromptsMeta().find((p) => p.key === "resolver")!;
   assert(resolver.input.includes("location of the"));
   assert(resolver.input.includes("Google already lists"));
-  assert(resolver.input.includes("Background on the place"));
+  assert(resolver.input.includes("Identity note on the place"));
   assert(resolver.input.includes("Candidate URLs"));
   // Every channel field must be asked for by name.
   for (const f of ["website_url", "instagram_url", "facebook_url", "opentable_url", "uber_eats_url"]) {

@@ -132,6 +132,7 @@ export const SAVED_KEYS = [
   "category",
   "category_label",
   "address",
+  "website_url",
 ] as const;
 
 function text(value: unknown): string {
@@ -147,6 +148,7 @@ export function scoutInputFor(saved: Record<string, unknown>): string | null {
     name,
     locationLine: text(saved.address),
     category: category && category !== "undefined" ? category : null,
+    website: text(saved.website_url) || null,
   });
 }
 

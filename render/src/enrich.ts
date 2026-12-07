@@ -162,7 +162,7 @@ export async function buildEnrichment(
       instructions: knobs.scoutInstructions,
       preset: knobs.perplexityPreset,
       perplexityKey: process.env.PERPLEXITY_KEY,
-    }), (read) => read?.summary ? "read" : "none")
+    }), (read) => read?.identity || read?.summary ? "read" : "none")
     : null;
   const discovered = await timed("links", () => discoverLinks({
     name,
@@ -174,7 +174,9 @@ export async function buildEnrichment(
     counts,
     preset: knobs.perplexityPreset,
     instructions: knobs.resolverInstructions,
-    context: scout?.summary ?? null,
+    // The identity note is the Resolver's; a Scout that wrote only a summary
+    // (an older prompt on the job) still gives it that.
+    context: scout?.identity ?? scout?.summary ?? null,
     firecrawlKey: process.env.FIRECRAWL_KEY,
     perplexityKey: process.env.PERPLEXITY_KEY,
   }), (found) => Object.keys(found.links).join("+") || "none");

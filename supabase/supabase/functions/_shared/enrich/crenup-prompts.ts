@@ -88,9 +88,9 @@ function scoutPrompt(): CrenupPrompt {
       "Search model on Models (shown beside the vendor above, never hardcoded " +
       "here) — the Resolver at Links reads that same setting.",
     writes:
-      "The SERP Summary: soft web context only. It is never persisted as a fact, " +
-      "and it grounds two later steps — the Resolver's link selection and the " +
-      "Presentation synthesis.",
+      "Two notes of soft web context, never persisted as a fact: an identity note " +
+      "that tells the Resolver which business this is, and the SERP Summary the " +
+      "Presentation synthesis reads.",
     instructions: SCOUT_INSTRUCTIONS,
     input: buildScoutInput(PLACE),
   };
@@ -127,7 +127,7 @@ function resolverPrompt(): CrenupPrompt {
         city: PLACE.locationLine,
         category: PLACE.category,
         brand: "{the brand, for a chain branch}",
-        context: "{the Scout's SERP Summary}",
+        context: "{the Scout's identity note}",
         listed: { website_url: "{the link Google lists}" },
       },
       candidates,

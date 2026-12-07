@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
 
 Deno.test("the production Resolver prefers this branch over the parent group", () => {
-  assertEquals(RESOLVER_INSTRUCTIONS.includes("over a parent group or a branch elsewhere"), true);
+  assertEquals(RESOLVER_INSTRUCTIONS.includes("own account over a parent group's or another branch's"), true);
   assertEquals(RESOLVER_INSTRUCTIONS.includes("MAIN account or page IS acceptable"), false);
 });
 
