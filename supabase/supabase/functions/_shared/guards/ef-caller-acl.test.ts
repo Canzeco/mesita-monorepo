@@ -42,9 +42,9 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   consumer: ["web-consumer", "mobile-consumer"],
   // MESITA-3103: the place's own console is back, on real data.
   business: ["web-business"],
-  // MESITA-3240: service.mesita.ai (apps/web-visit) closes a bill, with no
+  // MESITA-3240: service.mesita.ai (apps/web-service) closes a bill, with no
   // sign-in. The caller word is `service` since MESITA-5447 (Rules §2).
-  service: ["web-visit"],
+  service: ["web-service"],
   // The closed caller set (Rules §2, MESITA-5447) is CALLERS below; only the
   // callers with an app of their own are checked here. agent (ElevenLabs
   // tools), webhook (providers), cron (pg_cron), internal (other functions)

@@ -347,7 +347,7 @@ const CASES: [string, (w: World) => void, string][] = [
   // MESITA-5959: a merge that touched the app and whose production build failed.
   ["an app commit whose production build failed", (w) => (w.vercel["mesita-web-admin"].deploys[1].state = "ERROR"), "PA-VERCEL-DRIFT:mesita-web-admin"],
   ["an app commit Vercel never built", (w) => w.vercel["mesita-web-landing"].deploys.splice(1, 1), "PA-VERCEL-DRIFT:mesita-web-landing"],
-  ["an app commit the ignore step wrongly cancelled", (w) => (w.vercel["mesita-web-visit"].deploys[1].state = "CANCELED"), "PA-VERCEL-DRIFT:mesita-web-visit"],
+  ["an app commit the ignore step wrongly cancelled", (w) => (w.vercel["mesita-web-service"].deploys[1].state = "CANCELED"), "PA-VERCEL-DRIFT:mesita-web-service"],
 ];
 
 for (const [name, mutate, code] of CASES) {

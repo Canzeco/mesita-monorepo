@@ -2,7 +2,7 @@ name: web
 
 # The five apps and the shared place profile, one required check each. The
 # apps install packages/place-profile as a file: dependency, so a change there
-# runs web-admin, web-consumer, web-business and web-visit too.
+# runs web-admin, web-consumer, web-business and web-service too.
 on:
   push:
     branches: [main]
@@ -11,7 +11,7 @@ on:
       - "apps/web-consumer/**"
       - "apps/web-landing/**"
       - "apps/web-business/**"
-      - "apps/web-visit/**"
+      - "apps/web-service/**"
       - "packages/place-profile/**"
       - ".github/workflows/web.yml"
       - ".github/actions/pnpm-check/**"
@@ -37,7 +37,7 @@ jobs:
       web-consumer: ${{ steps.filter.outputs.web-consumer }}
       web-landing: ${{ steps.filter.outputs.web-landing }}
       web-business: ${{ steps.filter.outputs.web-business }}
-      web-visit: ${{ steps.filter.outputs.web-visit }}
+      web-service: ${{ steps.filter.outputs.web-service }}
       place-profile: ${{ steps.filter.outputs.place-profile }}
     steps:
       - uses: actions/checkout@v7
@@ -65,8 +65,8 @@ jobs:
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
-            web-visit:
-              - 'apps/web-visit/**'
+            web-service:
+              - 'apps/web-service/**'
               # The proof page imports packages/place-profile (MESITA-3304).
               - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
@@ -75,8 +75,8 @@ jobs:
               - 'packages/place-profile/**'
               - 'apps/web-consumer/package.json'
               - 'apps/web-consumer/pnpm-lock.yaml'
-              - 'apps/web-visit/package.json'
-              - 'apps/web-visit/pnpm-lock.yaml'
+              - 'apps/web-service/package.json'
+              - 'apps/web-service/pnpm-lock.yaml'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
 
@@ -130,16 +130,16 @@ jobs:
           dir: apps/web-business
           scripts: lint typecheck test build
 
-  web-visit:
-    name: web-visit · lint · typecheck · test · build
+  web-service:
+    name: web-service · lint · typecheck · test · build
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.web-visit != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.web-service != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/pnpm-check
         with:
-          dir: apps/web-visit
+          dir: apps/web-service
           scripts: lint typecheck test build
 
   # The package's tsconfig.json and vitest.config.ts resolve React, Next and

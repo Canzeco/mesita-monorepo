@@ -4,7 +4,7 @@
 // sign-in, its token in the URL is the key (MESITA-3304). A refusal's words are the server's. The two
 // NEXT_PUBLIC_SUPABASE_ variables are public and the build bakes them in, so
 // changing one in Vercel needs a new build, and only a commit under
-// apps/web-visit makes one.
+// apps/web-service makes one.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 

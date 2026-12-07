@@ -76,7 +76,7 @@ export const GUEST_GONE_SECONDS = 30;
  *    BILL_POLL_SECONDS   the heartbeat: the slowest bill read a screen keeps
  *                        while it is open, 5,000 ms: LISTEN_MS in
  *                        apps/web-consumer/.../pay/PayCodeScreen.tsx (the
- *                        guest), LISTEN_READ_MS in apps/web-visit/src/lib/
+ *                        guest), LISTEN_READ_MS in apps/web-service/src/lib/
  *                        bill-live.ts (the waiter), and POLL_MS in both
  *                        bill-offer.ts files
  *    SEEN_STAMP_SECONDS  pay_bill_seen writes one stamp per side every five
