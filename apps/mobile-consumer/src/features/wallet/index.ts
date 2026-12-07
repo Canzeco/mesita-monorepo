@@ -1,3 +1,3 @@
-export { entryKeyOf, heldByCurrency, readWallet, toWallet, WALLET_KEY, walletQuery } from "./api";
+export { entryKeyOf, heldByCurrency, readWallet, SETTLING_READ_MS, toWallet, WALLET_KEY, walletQuery } from "./api";
 export type { LoyaltyCard, Wallet, WalletBalance, WalletEntry, WalletGift, WalletRead } from "./api";
 export { useWalletLive } from "./live";

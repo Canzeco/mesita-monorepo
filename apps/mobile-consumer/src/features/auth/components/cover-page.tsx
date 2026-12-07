@@ -18,10 +18,13 @@ type Props = {
   /** On a tab: the photo ends above the bar, as the web's does. Android's bar
    *  already takes its own room. */
   aboveBar?: boolean;
+  /** The headline and its line when a link says more (a gift, a Pay QR). */
+  headline?: string;
+  line?: string;
 };
 
 /** The sign-in photo: the wordmark, the headline, the line, then the form. */
-export function CoverPage({ children, footer, onClose, aboveBar = false }: Props) {
+export function CoverPage({ children, footer, onClose, aboveBar = false, headline, line }: Props) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
@@ -55,10 +58,10 @@ export function CoverPage({ children, footer, onClose, aboveBar = false }: Props
           </View>
           <View style={styles.form}>
             <Text role="hero" tone="onPhoto">
-              {t(HEADLINE)}
+              {headline ?? t(HEADLINE)}
             </Text>
             <Text tone="onPhotoSoft" style={styles.line}>
-              {t(VALUE_LINE)}
+              {line ?? t(VALUE_LINE)}
             </Text>
             <View style={styles.fields}>{children}</View>
             {footer ? (

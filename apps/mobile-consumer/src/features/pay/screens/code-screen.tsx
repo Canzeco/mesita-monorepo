@@ -11,6 +11,7 @@ import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { useSession } from "@/features/auth";
 import { WALLET_KEY } from "@/features/wallet";
 import { EdgeError } from "@/lib/edge";
 import { useLiveBill } from "@/lib/realtime";
@@ -18,6 +19,7 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { answerBill, awayPayBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { dropKeptCode, readKeptCode, writeKeptCode } from "../kept-code";
 import { hasCredits, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
 import { payLabel } from "../bill-offer";
@@ -81,6 +83,8 @@ export function CodeScreen({
   const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal), enabled: placeId === "" });
   const seen = useRef("");
   const alive = useRef(true);
+  // Whose QR this phone keeps for no signal (the web's MESITA-6057).
+  const owner = useSession().guestId;
 
   // The re-mint timer reads these, never re-arms on them: the skew moves a
   // little on every read, and a re-arm must not push the deadline forward.
@@ -95,7 +99,10 @@ export function CodeScreen({
     }
     setMisses(0);
     setFailed(false);
-    if (next.code) setKept(next.code);
+    if (next.code) {
+      setKept(next.code);
+      writeKeptCode(owner, next.code);
+    }
     const b = next.bill;
     // A live ticket is followed, so when it ends it stays on screen.
     if (isLive(b)) following.current = b.id;
@@ -112,7 +119,7 @@ export function CodeScreen({
       if (isEnded(b)) setNote(null);
     }
     setRead(next);
-  }, []);
+  }, [owner]);
 
   const refresh = useCallback(async () => {
     try {
@@ -130,9 +137,13 @@ export function CodeScreen({
       if (alive.current) apply(next);
     } catch {
       if (!alive.current) return;
+      // No signal: the last QR still works until it ends, even after a restart.
+      const stored = await readKeptCode(owner);
+      if (!alive.current) return;
+      if (stored) setKept((held) => held ?? stored);
       setFailed(true);
     }
-  }, [apply, placeId]);
+  }, [apply, placeId, owner]);
 
   useEffect(() => {
     alive.current = true;
@@ -289,6 +300,7 @@ export function CodeScreen({
         following.current = null;
         setRead(null);
         setKept(null);
+        dropKeptCode();
         await mint();
       } else await refresh();
     } catch (error) {

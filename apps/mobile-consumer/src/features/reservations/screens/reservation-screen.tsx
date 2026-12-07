@@ -1,19 +1,26 @@
+import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { Icon } from "@/components/icon";
+import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, space } from "@/theme";
+import { toast } from "@/lib/toast";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { answerReservationChange, cancelReservation, confirmReservation, listReservations, type Reservation } from "../api";
-import { canCancel, isLive, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
+import { answerReservationChange, cancelReservation, confirmReservation, type Reservation } from "../api";
+import { canCancelNow, canRescheduleNow, changeWaits, reservationNote } from "../notes";
+import { reservationKeys, useReservation } from "../queries";
+import { isLive, isOver, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
 import { whenLine } from "../when";
 import { useNow } from "./halves";
 import { KeepInCalendar } from "./keep-in-calendar";
@@ -146,14 +153,44 @@ function PendingChange({
   );
 }
 
+/** The reference, tap to copy (the web's ReservationDetailBody): the 8-digit
+ *  code the agents speak on calls. */
+function ReferenceRow({ code }: { code: string }) {
+  const t = useT();
+  const copyCode = async () => {
+    const done = await Clipboard.setStringAsync(code).catch(() => false);
+    toast(done ? t("bookings.detail.referenceCopied") : t("bookings.detail.copyFailed", { code }));
+  };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("bookings.detail.copyReference", { code })}
+      onPress={() => void copyCode()}
+      style={({ pressed }) => [styles.referenceRow, pressed && pressedStyle]}
+    >
+      <Text role="small" tone="muted">{t("bookings.detail.reference")}</Text>
+      <View style={styles.referenceCode}>
+        <Text role="label">{code}</Text>
+        <Icon name="copy" size={14} color={colors.muted} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function ReservationScreen({
   id,
   onReschedule,
   onList,
+  onPlace,
+  onBookAgain,
 }: {
   id: string;
   onReschedule: () => void;
   onList: () => void;
+  /** View place: the place's own screen. */
+  onPlace: (placeId: string) => void;
+  /** Book again: the place's Reserve screen. */
+  onBookAgain: (placeId: string) => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -164,18 +201,26 @@ export function ReservationScreen({
   const [actionBusy, setActionBusy] = useState(false);
   // A catalog key (MESITA-5833), read on screen.
   const [actionError, setActionError] = useState<string | null>(null);
-  const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
+  // Its own read by id (the web's useReservationById); live.ts reads it again
+  // on a reservation event, and it polls every 10 s while the place has not
+  // answered and no live channel is open.
+  const query = useReservation(id);
   const copy = useErrorCopy(query.error);
+  const reread = () => queryClient.invalidateQueries({ queryKey: reservationKeys.all });
   if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
-  const row = query.data.find((item) => item.id === id);
+  // A failed first read: nothing is known about it, so never "not found".
+  if (query.isError && !query.data) {
+    return <ErrorState title={t("bookings.detail.loadFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} onRetry={() => void query.refetch()} />;
+  }
+  const row = query.data;
   if (!row) {
     return (
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">{t("bookings.detail.notOnAccount")}</Text>
-      </ScrollView>
+      <View style={styles.fill}>
+        <EmptyState icon="calendar-x" title={t("bookings.detail.notFoundTitle")} message={t("bookings.detail.notFoundLine")} />
+      </View>
     );
   }
+  const stateNote = reservationNote(row, now);
   const when = whenLine(row.when, row.timezone);
   const status = reservationStatus(row, now);
   const phase = status.key;
@@ -189,8 +234,9 @@ export function ReservationScreen({
     setFailed(false);
     try {
       await cancelReservation(row.id);
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
       setAsk(false);
+      toast(t("bookings.actions.cancelled"));
+      await reread();
     } catch {
       // The web's words; the question stays open so Yes can be tried again.
       setFailed(true);
@@ -203,22 +249,17 @@ export function ReservationScreen({
   const showOffers = (phase === "pending" || phase === "calling") && row.alternatives.some((alt) => alt.time);
   // A change the place asked for on a confirmed table (MESITA-4073, the
   // web's pendingChangeOf): the table stays as it is until answered.
-  const changeExpires = row.changeExpiresAt ? Date.parse(row.changeExpiresAt) : NaN;
-  const showChange =
-    row.state === "confirmed" &&
-    row.changeState === "proposed" &&
-    Number.isFinite(changeExpires) &&
-    changeExpires > now &&
-    (row.changeReservedAt || row.changePartySize);
+  const showChange = changeWaits(row, now);
   // The in-app "confirm in app" ack (MESITA-787, the web's showAck): a
   // confirmed table the guest asked to hear about in-app, not by call.
   const showAck = row.state === "confirmed" && !row.guestConfirmedAt && row.guestNotify === "app";
+  const over = isOver(phase);
   const pickOffer = async (alt: Reservation["alternatives"][number]) => {
     setActionBusy(true);
     setActionError(null);
     try {
       await confirmReservation(row.id, { ...(alt.date ? { newDate: alt.date } : {}), newTime: alt.time });
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      await reread();
     } catch {
       setActionError("bookings.detail.confirmFailedDot");
     } finally {
@@ -230,7 +271,8 @@ export function ReservationScreen({
     setActionError(null);
     try {
       await answerReservationChange(row.id, accept);
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      toast(t(accept ? "bookings.detail.changeAccepted" : "bookings.detail.changeKept"));
+      await reread();
     } catch {
       setActionError(accept ? "bookings.detail.acceptFailed" : "bookings.detail.declineFailed");
     } finally {
@@ -242,7 +284,7 @@ export function ReservationScreen({
     setActionError(null);
     try {
       await confirmReservation(row.id);
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      await reread();
     } catch {
       setActionError("bookings.detail.confirmFailedDot");
     } finally {
@@ -252,7 +294,8 @@ export function ReservationScreen({
   return (
     <ScrollView contentContainerStyle={styles.page} testID="reservation">
       {/* ONE TICKET BOX (MESITA-5215): the header, the lifecycle while the
-          table is still on its way, and the reference at its foot. */}
+          table is still on its way, the note the status does not say, and
+          the reference at its foot. */}
       <View style={styles.ticket}>
         <TicketHeader
           photo={row.placePhoto}
@@ -262,12 +305,8 @@ export function ReservationScreen({
           status={status}
         />
         {RESERVATION_FLOW.includes(phase) ? <LifecycleStepper phase={phase} /> : null}
-        {row.reference ? (
-          <View style={styles.referenceRow}>
-            <Text role="small" tone="muted">{t("bookings.detail.reference")}</Text>
-            <Text role="label">{row.reference}</Text>
-          </View>
-        ) : null}
+        {stateNote ? <Text role="small" tone="muted">{t(stateNote.key, stateNote.values ?? {})}</Text> : null}
+        {row.reference ? <ReferenceRow code={row.reference} /> : null}
       </View>
       {row.notes ? <Text role="body">{row.notes}</Text> : null}
       {showOffers ? <OfferedTimes alternatives={row.alternatives} busy={actionBusy} onPick={(alt) => void pickOffer(alt)} /> : null}
@@ -278,11 +317,28 @@ export function ReservationScreen({
       ) : null}
       {/* Confirmed and still ahead only (MESITA-5308). */}
       {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar /> : null}
-      {isLive(row, now) ? <Button label="Reschedule" kind="secondary" onPress={onReschedule} /> : null}
-      {canCancel(row, now) && !ask ? (
-        <Button label="Cancel reservation" kind="danger" onPress={() => setAsk(true)} />
-      ) : null}
-      {ask ? (
+      {/* THE ACTIONS, ONE PANEL OF ROWS (MESITA-4115/5215, the web's
+          reservation-actions.tsx): View place, Book again once it is over,
+          Reschedule and Cancel while the table is still the guest's. */}
+      {!ask ? (
+        <SettingsGroup>
+          {row.placeId ? (
+            <SettingsRow icon="map-pin" label="View place" sub={t("bookings.actions.viewPlaceHint")} onPress={() => onPlace(row.placeId!)} />
+          ) : null}
+          {over && row.placeId ? (
+            <SettingsRow icon="calendar" label="Book again" sub={t("bookings.actions.bookAgainHint")} onPress={() => onBookAgain(row.placeId!)} />
+          ) : null}
+          {canRescheduleNow(row, now) ? (
+            <SettingsRow icon="calendar-clock" label="Reschedule" sub={t("bookings.actions.rescheduleHint")} onPress={onReschedule} />
+          ) : null}
+          {canCancelNow(row, now) ? (
+            <SettingsRow icon="x-circle" label="Cancel reservation" sub={t("bookings.actions.cancelHint")} onPress={() => {
+              setFailed(false);
+              setAsk(true);
+            }} />
+          ) : null}
+        </SettingsGroup>
+      ) : (
         <View style={styles.ask}>
           <Text role="heading">{t("bookings.actions.cancelTitle")}</Text>
           <Text role="body" tone="muted">{t("bookings.actions.cancelBody", { place: row.placeName || t("bookings.detail.yourReservation"), when })}</Text>
@@ -293,7 +349,7 @@ export function ReservationScreen({
             setFailed(false);
           }} />
         </View>
-      ) : null}
+      )}
       <Button label="Your reservations" kind="quiet" onPress={onList} />
     </ScrollView>
   );
@@ -322,6 +378,7 @@ const styles = StyleSheet.create({
     paddingTop: space.sm,
     marginTop: space.xs,
   },
+  referenceCode: { flexDirection: "row", alignItems: "center", gap: space.xs },
   panel: {
     borderWidth: 1,
     borderColor: colors.border,

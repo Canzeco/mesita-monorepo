@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/button";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { Icon } from "@/components/icon";
 import { useGate, useMyProfile } from "@/features/auth";
@@ -20,7 +21,6 @@ import {
   ALREADY_RESERVED_MESSAGE,
   createReservation,
   getPlan,
-  listReservations,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
   type ReserveNotify,
@@ -29,7 +29,10 @@ import {
 import { MAX_PARTY } from "../party";
 import { blocked, capApplies, left, resetDay } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
-import { isLive } from "../status";
+import { usePlaceTables } from "../queries";
+import { isLive, reservationStatus } from "../status";
+import { whenLine } from "../when";
+import type { Reservation } from "../api";
 
 // THE STEP WIZARD (the web's ReservationForm/ReserveStepNav, reservation-pickers.tsx
 // STEP_META): one step a screen — When (date, time, how flexible), People
@@ -173,11 +176,10 @@ export function ReserveScreen({
   // THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the guest's own live
   // tickets, the same list Bookings reads, so one table never races another
   // screen's own write of it.
-  const reservations = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
-  const existing = useMemo(
-    () => reservations.data?.find((r) => r.placeId === draft.placeId && isLive(r, now)) ?? null,
-    [reservations.data, draft.placeId, now],
-  );
+  // "YOUR TABLES HERE" (the web's ReservePageBody): the guest's upcoming
+  // tables at this place, read again every 10 s while one waits on the place.
+  const mine = usePlaceTables(draft.placeId).rows;
+  const existing = useMemo(() => mine.find((r) => isLive(r, now)) ?? null, [mine, now]);
   const awaitingChoice = existing !== null;
   // THE RESERVATION CAP (MESITA-4393/5383): fails open while the plan is
   // still loading, an old Edge Function left the flags out, or a live table
@@ -375,6 +377,7 @@ export function ReserveScreen({
     <View style={styles.screen}>
       <ReserveNav steps={steps} at={at} placeName={place.data?.name ?? ""} placePhoto={place.data?.photos?.[0] ?? null} onBack={back} />
       <ScrollView contentContainerStyle={styles.page} testID="reserve">
+        {mine.length > 0 ? <YoursHere rows={mine} now={now} onOpen={onOpenReservation} /> : null}
         {step === "table" && existing ? (
           // THE DUPLICATE-TABLE GUARD'S ONLY STEP (MESITA-3640/5383, the
           // web's DuplicateBanner): one live table per place, so this form
@@ -546,6 +549,42 @@ export function ReserveScreen({
   );
 }
 
+/** "Your reservations here" (the web's ReservePageBody panel): each upcoming
+ *  table at this place, its when and size, the name, reference and note, its
+ *  one status box; a tap opens it. */
+function YoursHere({ rows, now, onOpen }: { rows: Reservation[]; now: number; onOpen: (id: string) => void }) {
+  const t = useT();
+  return (
+    <View style={styles.mine}>
+      <Text role="strong" style={styles.mineTitle}>{t("bookings.reserve.yoursHere")}</Text>
+      {rows.map((row) => {
+        const status = reservationStatus(row, now);
+        const notes = row.notes?.trim();
+        const detail = [row.guestName, row.reference ? t("bookings.reserve.ref", { code: row.reference }) : "", notes ? `"${notes}"` : ""]
+          .filter(Boolean)
+          .join(" · ");
+        const head = [whenLine(row.when, row.timezone), row.party != null ? t("bookings.list.people", { count: row.party }) : ""].filter(Boolean).join(" · ");
+        return (
+          <Pressable
+            key={row.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${head}, ${status.label}`}
+            onPress={() => onOpen(row.id)}
+            style={({ pressed }) => [styles.mineRow, pressed && pressedStyle]}
+          >
+            <View style={styles.mineWords}>
+              <Text role="strong">{head}</Text>
+              {detail ? <Text role="body" tone="muted" numberOfLines={1}>{detail}</Text> : null}
+            </View>
+            <StatusBox status={status} />
+            <Icon name="chevron-right" size={16} color={colors.muted} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** The pinned footer's one filled button (the web's h-14 rounded-full
  *  reserve button). Local, not the shared Button, so busy keeps this
  *  screen's own submitLabel text instead of a spinner replacing it. */
@@ -665,6 +704,10 @@ function Field({ label, ...props }: { label: string; value: string; placeholder:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
+  mine: { backgroundColor: colors.paper, borderRadius: radius["2xl"], paddingTop: space.md, gap: space.sm, overflow: "hidden" },
+  mineTitle: { paddingHorizontal: space.md },
+  mineRow: { flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  mineWords: { flex: 1, minWidth: 0, gap: 2 },
   nav: { backgroundColor: colors.paper, paddingHorizontal: space.md, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border, gap: space.sm },
   navTop: { flexDirection: "row", alignItems: "center", gap: space.sm },
   navBack: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.full },

@@ -10,6 +10,8 @@ import { report } from "@/lib/report";
 import { dropSession, followAppState, storedGuestId, supabase } from "@/lib/supabase";
 
 import { deleteMyAccount, recordSignIn } from "./api";
+import { clearShareClaim, readShareClaim } from "./share";
+import { rememberSignWay, type SignWay } from "./sign-headline";
 import { getSession, setSession } from "./store";
 import { forgetTarget, settleTarget } from "./target";
 import i18n from "@/lib/i18n/config";
@@ -139,7 +141,7 @@ export async function verifyPhoneChange(phone: string, token: string) {
 export async function verifyCode(phone: string, token: string) {
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error) return error;
-  return finish(data.user?.id ?? null);
+  return finish(data.user?.id ?? null, "phone");
 }
 
 /** What a provider sign-in ends in: signed in (null), the guest closed the
@@ -168,7 +170,7 @@ export async function signInWithApple(): Promise<ProviderOutcome> {
   if (!token) return new Error("apple");
   const { data, error } = await supabase.auth.signInWithIdToken({ provider: "apple", token, nonce: raw });
   if (error) return error;
-  return finish(data.user?.id ?? null);
+  return finish(data.user?.id ?? null, "apple");
 }
 
 /** Continue with Google (MESITA-5405): Supabase's Google sign-in in the
@@ -189,16 +191,22 @@ export async function signInWithGoogle(): Promise<ProviderOutcome> {
   if (!code) return new Error(back.searchParams.get("error_description") ?? "google");
   const exchanged = await supabase.auth.exchangeCodeForSession(code);
   if (exchanged.error) return exchanged.error;
-  return finish(exchanged.data.user?.id ?? null);
+  return finish(exchanged.data.user?.id ?? null, "google");
 }
 
-/** Every way in ends here: make the guest's row, then adopt the session. */
-async function finish(guestId: string | null) {
+/** Every way in ends here: make the guest's row, then adopt the session.
+ *  The way it came in by is this install's "Last used" from now on. */
+async function finish(guestId: string | null, way: SignWay) {
   if (!guestId) return new Error("token");
-  const signedIn = await recordSignIn().catch((err) => {
+  await rememberSignWay(way);
+  // The share link this install opened goes with the first sign-in the
+  // server takes, then is gone (MESITA-5060).
+  const share = await readShareClaim();
+  const signedIn = await recordSignIn(share).catch((err) => {
     report(err);
     return null;
   });
+  if (signedIn && share) await clearShareClaim();
   settleTarget(true);
   setSession({ notice: null, onboarded: signedIn?.onboarded ?? true });
   await adopt(guestId);

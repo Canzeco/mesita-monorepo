@@ -3,7 +3,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
@@ -20,13 +20,14 @@ import { toAmPm } from "@/generated/shared/lib/place-time";
 import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
 import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
-import { openExternal } from "@/lib/open-external";
+import { toast } from "@/lib/toast";
 
 import { getPlaceDetail } from "../api";
-import { useRecordView } from "../queries";
+import { usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { Overview } from "./overview";
 import { Reviews } from "./reviews";
+import { PlaceLinkProvider, usePlaceLink } from "./place-link";
 import { Social } from "./social";
 
 type Nav = {
@@ -39,7 +40,18 @@ type Nav = {
   onCredits: () => void;
   onBack: () => void;
   saved: boolean;
-  onSave: () => void;
+  /** Like or unlike; false when it asked for sign-in instead and nothing changed. */
+  onSave: () => boolean;
+  /** Share: the system sheet with the place's link and the guest's share
+   *  code, recorded once shared (the route hands in discovery's). */
+  onShare: (place: { id: string; slug: string | null; name: string }) => void;
+  /** The guest's one live table here (MESITA-3640), drawn where Reserve
+   *  sits: "Fri Nov 13 · 9:00 PM" on the place's clock, and whether the
+   *  place confirmed it. Null without one. */
+  table?: { when: string; confirmed: boolean } | null;
+  /** Premier's Upgrade page (MESITA-6289); the tile shows unless the
+   *  place read's `can_upgrade` is false. Absent: no tile. */
+  onUpgrade?: () => void;
 };
 
 const TABS = ["Overview", "Reviews", "Social", "Menu"] as const;
@@ -48,9 +60,18 @@ type Tab = (typeof TABS)[number];
 export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; center?: { lat: number; lng: number } | null }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  useRecordView(id);
+  // The view's answer says when it found the place mid-Enrich (MESITA-2952).
+  const enriching = useRecordView(id);
+  // The offer and the guest's credit, read fresh and again when it changes.
+  const money = usePlaceMoney(id);
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
+  const place = useMemo(() => {
+    const row = query.data;
+    if (!row) return row;
+    const running = enriching && !row.is_enriched && !row.is_enriching;
+    return running || money ? { ...row, ...(running ? { is_enriching: true } : {}), ...(money ? { money } : {}) } : row;
+  }, [query.data, enriching, money]);
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) {
     return (
@@ -59,18 +80,23 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
       </View>
     );
   }
-  if (!query.data) {
+  if (!place) {
     return (
       <View style={styles.gone}>
         <Text role="heading">{t("place.gone")}</Text>
       </View>
     );
   }
-  return <PlaceView place={query.data} center={center} {...nav} />;
+  return (
+    <PlaceLinkProvider placeName={place.name || null}>
+      <PlaceView place={place} center={center} {...nav} />
+    </PlaceLinkProvider>
+  );
 }
 
-export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave }: Nav & { place: PlaceDetail; center?: { lat: number; lng: number } | null }) {
+export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null }) {
   const t = useT();
+  const openLink = usePlaceLink();
   const insets = useSafeAreaInsets();
   const width = useWindowDimensions().width;
   const [tab, setTab] = useState<Tab>("Overview");
@@ -93,11 +119,21 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const offer = offers.length > 1 ? offers[Math.floor((tick + 1) / 2) % offers.length] : (offers[0] ?? null);
   const creditCents = place.money?.balance?.spendable_cents ?? 0;
   const credits = moneyLabel(creditCents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
-  const share = () => void Share.share({ message: `${place.name}\nhttps://mesita.ai/place/${place.id}` });
+  // The slug when it has one, and the guest's share code (share-place.ts).
+  const share = () => onShare({ id: place.id, slug: place.slug || null, name: place.name });
+  // Google Maps asks first (MESITA-4448, place-link.tsx).
   const maps = () => {
     if (place.lat == null || place.lng == null) return;
-    void openExternal(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
+    openLink(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
   };
+  // A like says so (the web's toast); a signed-out tap opened Sign, nothing liked.
+  const like = () => {
+    if (onSave()) toast(t("place.saved.added", { place: place.name }));
+  };
+  // The live table's half: "Fri Nov 13 · 9:00 PM" → Fri over 9:00 PM.
+  const tableParts = table ? table.when.split(" · ") : [];
+  const tableDay = tableParts[0]?.split(" ")[0] ?? "";
+  const tableTime = tableParts[1] ?? tableParts[0] ?? "";
 
   return (
     <View style={styles.screen}>
@@ -113,9 +149,9 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
-            then the four black tiles. No Upgrade tile (MESITA-5870): Premier
-            is a digital boost the stores require their own billing for, so
-            the owner buys it in the Business Console or on the web. Not pinned — only the Mesita row
+            then the black tiles, Upgrade the last of them unless the place
+            read's `can_upgrade` is false (MESITA-6289, the web's
+            ProfileActions). Not pinned — only the Mesita row
             (Credits, Reserve, Offers) and the tab strip stick, as on the
             web (PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS wraps
             MesitaActions + PlaceTabBar, not the four tiles above them). */}
@@ -131,6 +167,12 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             <Stat icon="facebook" iconColor={colors.onInk} bg={colors.facebookMark} value={place.facebook.followers != null ? formatCompactCount(place.facebook.followers) : "-"} />
           </View>
           <View style={styles.facts}>
+            {/* While the Enricher builds the profile, Enriching leads the row (MESITA-451/2812). */}
+            {place.is_enriching ? (
+              <View style={[styles.fact, styles.running]}>
+                <Text role="caption" tone="onInk">Enriching</Text>
+              </View>
+            ) : null}
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
             {price ? <Fact icon="banknote" iconColor={colors.price} label={price} /> : null}
             {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.star} label={`${formatRating(place.google.rating)} (${place.google.count ?? 0})`} /> : null}
@@ -139,11 +181,12 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}
           </View>
           <View style={styles.actions}>
-            <Black label={saved ? "Liked" : "Like"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : onSave())} />
+            <Black label={saved ? "Liked" : "Like"} icon={saved ? "heart-filled" : "heart"} onPress={() => (saved ? setDrop(true) : like())} />
             {/* No point, no Maps (MESITA-5994): the tile never does nothing. */}
             {place.lat != null && place.lng != null ? <Black label="Maps" icon="map-pin" onPress={maps} /> : null}
             <Black label="Contact" icon="phone" onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
+            {onUpgrade && place.can_upgrade !== false ? <Black label="Upgrade" icon="rocket" onPress={onUpgrade} /> : null}
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -178,16 +221,33 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
             </View>
           ) : null}
           <View style={styles.split}>
-            <Third
-              icon="calendar-check"
-              word="Reserve"
-              label={reserveOn ? (time ? t("place.spoken.reserveFrom", { day: time.day, time: time.time }) : t("place.spoken.reserve")) : t("place.spoken.reserveOff")}
-              onPress={() => (reserveOn ? onReserve() : setOff("reserve"))}
-              chip={reserveOn ? styles.reserveChip : styles.offChip}
-              tone={reserveOn ? "onInk" : "onInkSoft"}
-              lead={time?.day}
-              value={reserveOn ? (time?.time ?? "") : "Off"}
-            />
+            {table ? (
+              // THE GUEST'S TABLE HERE (MESITA-3640/4435, the web's
+              // TableTile): where Reserve sits, Booked or Booking over the
+              // glyph, the day small over the time in the red box; a tap
+              // opens Reserve, which lists it to change or cancel.
+              <Third
+                icon={table.confirmed ? "check-circle-2" : "clock"}
+                word={table.confirmed ? "Booked" : "Booking"}
+                label={t("place.spoken.yourTable", { state: table.confirmed ? "Booked" : "Booking", when: table.when })}
+                onPress={onReserve}
+                chip={styles.reserveChip}
+                tone="onInk"
+                lead={tableDay}
+                value={tableTime}
+              />
+            ) : (
+              <Third
+                icon="calendar-check"
+                word="Reserve"
+                label={reserveOn ? (time ? t("place.spoken.reserveFrom", { day: time.day, time: time.time }) : t("place.spoken.reserve")) : t("place.spoken.reserveOff")}
+                onPress={() => (reserveOn ? onReserve() : setOff("reserve"))}
+                chip={reserveOn ? styles.reserveChip : styles.offChip}
+                tone={reserveOn ? "onInk" : "onInkSoft"}
+                lead={time?.day}
+                value={reserveOn ? (time?.time ?? "") : "Off"}
+              />
+            )}
             <Third
               icon="tag"
               word="Offers"
@@ -220,7 +280,7 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
         onCancel={() => setDrop(false)}
         onConfirm={() => {
           setDrop(false);
-          onSave();
+          if (onSave()) toast(t("place.saved.removed", { place: place.name }));
         }}
       />
       <OffSheet kind={off} onClose={() => setOff(null)} />
@@ -293,7 +353,7 @@ function OffSheet({ kind, onClose }: { kind: "reserve" | "offers" | null; onClos
   );
 }
 
-function Black({ label, icon, onPress }: { label: string; icon: "heart" | "heart-filled" | "map-pin" | "phone" | "share-2" | "calendar"; onPress: () => void }) {
+function Black({ label, icon, onPress }: { label: string; icon: "heart" | "heart-filled" | "map-pin" | "phone" | "share-2" | "calendar" | "rocket"; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.black, pressed && pressedStyle]}>
       <Icon strokeWidth={2.25} name={icon} size={18} color={colors.onInk} />
@@ -333,7 +393,7 @@ function Third({
   lead,
   value,
 }: {
-  icon: "calendar-check" | "tag";
+  icon: IconName;
   word: string;
   label: string;
   onPress: () => void;
@@ -392,6 +452,8 @@ const styles = StyleSheet.create({
   brandTileBordered: { borderWidth: 1, borderColor: colors.border },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg },
   fact: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: space.md, paddingVertical: space.xs },
+  // Enriching is solid green (MESITA-2812).
+  running: { backgroundColor: colors.good, borderColor: colors.good },
   actions: { flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg },
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13; MESITA-5111).
   black: { flex: 1, backgroundColor: colors.tile, borderRadius: radius.lg, minHeight: tileHeight, alignItems: "center", justifyContent: "center", gap: 4 },

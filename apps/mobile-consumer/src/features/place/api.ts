@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { type ActivityCursor, FIRST_ACTIVITY_PAGE, nextCursor, pagingBody } from "@/lib/activity-paging";
 import { EdgeError, callEdge } from "@/lib/edge";
-import { placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
+import { placeMoneyFrom, placeRowToDetail, type ResolvedTag } from "@/generated/shared/place-to-detail";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 import { rememberCreatedPlace } from "./created";
@@ -82,8 +82,9 @@ export async function getPlace(id: string, signal?: AbortSignal): Promise<Place 
   }
 }
 
-/** The web's place profile, from the same row. Null when the server says it is gone. */
-export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<PlaceDetail | null> {
+/** The web's place profile, from the same row, and its slug for a shared
+ *  link. Null when the server says it is gone. */
+export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<(PlaceDetail & { slug: string | null }) | null> {
   try {
     const answer = await callEdge(
       "consumer-place-get",
@@ -100,7 +101,8 @@ export async function getPlaceDetail(id: string, signal?: AbortSignal): Promise<
       }),
       { signal },
     );
-    return placeRowToDetail(answer.place, answer.tags satisfies ResolvedTag[]);
+    const slug = typeof answer.place.slug === "string" && answer.place.slug ? answer.place.slug : null;
+    return { ...placeRowToDetail(answer.place, answer.tags satisfies ResolvedTag[]), slug };
   } catch (err) {
     if (err instanceof EdgeError && err.status === 404) return null;
     throw err;
@@ -129,26 +131,12 @@ export async function suggestPlaces(
   return answer.predictions.filter((row) => row.kind !== "location");
 }
 
-/** Whether adding a NEW place is paid (MESITA-5180). The phone never takes the
- *  payment and never points anywhere that does (MESITA-5885): while `paid`,
- *  Add is not available in the app. It reads no price. */
-export type PlaceCreatePricing = { paid: boolean };
-
-export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
-  const answer = await callEdge(
-    "consumer-place-create-get",
-    {},
-    z.object({ paid: z.boolean() }),
-    { signal },
-  );
-  return { paid: answer.paid };
-}
-
 /** opened: the place is on Mesita (it already was, or charging is off).
- *  paid: adding it costs money, so the app cannot add it. Never a free create. */
+ *  paid: adding it costs money: the paid add takes over (place-create.ts,
+ *  MESITA-6289). Never a free create. */
 export type CreatePlaceResult =
   | { kind: "opened"; id: string; name: string }
-  | { kind: "paid" };
+  | { kind: "paid"; priceCents: number | null };
 
 export async function createPlace(googlePlaceId: string): Promise<CreatePlaceResult> {
   try {
@@ -163,16 +151,12 @@ export async function createPlace(googlePlaceId: string): Promise<CreatePlaceRes
     return { kind: "opened", id: answer.place.id, name: answer.place.name };
   } catch (err) {
     if (err instanceof EdgeError && (err.status === 402 || err.code === "payment_required")) {
-      return { kind: "paid" };
+      const cents = err.body.price_cents;
+      return { kind: "paid", priceCents: typeof cents === "number" && Number.isFinite(cents) && cents > 0 ? cents : null };
     }
     throw err;
   }
 }
-
-/** What the app says while adding a place is paid (MESITA-5885): a dead end,
- *  with no link to, and no mention of, anywhere that sells it. A catalog key
- *  (MESITA-5833): the screen reads it with t(). */
-export const ADD_CLOSED_LINE = "search.generate.closedLine";
 
 const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -181,10 +165,35 @@ const MESITA_PLACE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  *  Google-only card ("g:…") is not a row yet. Signed out, the view carries
  *  the launch's session id and no person; the server counts a reopen inside
  *  30 minutes as the same view, so sending it again is safe. */
-export async function recordView(placeId: string, anonymousId: string | null): Promise<void> {
-  if (!MESITA_PLACE_ID.test(placeId)) return;
-  const body = { kind: "viewed", place_id: placeId, ...(anonymousId ? { anonymous_id: anonymousId } : {}) };
-  await callEdge("consumer-activity-track", body, z.object({}), { mutation: true });
+export async function recordView(
+  placeId: string,
+  anonymousId: string | null,
+  at: { lat: number; lng: number } | null = null,
+): Promise<{ enriching: boolean }> {
+  if (!MESITA_PLACE_ID.test(placeId)) return { enriching: false };
+  const body = {
+    kind: "viewed",
+    place_id: placeId,
+    // Where the view happened (MESITA-2853): the phone's fix, if it has one.
+    ...(at ? { lat: at.lat, lng: at.lng } : {}),
+    ...(anonymousId ? { anonymous_id: anonymousId } : {}),
+  };
+  // The answer says whether this view found the place mid-Enrich (MESITA-2952).
+  const answer = await callEdge("consumer-activity-track", body, z.object({ enriching: z.boolean().nullish().catch(null) }), { mutation: true });
+  return { enriching: answer.enriching === true };
+}
+
+/** The place's offer and the guest's credit there, read fresh (the web's
+ *  usePlaceVouchers, consumer-vouchers-list): the place read may be old and
+ *  the guest's credit changes. Undefined when the place sells nothing. */
+export async function getPlaceMoney(placeId: string, signal?: AbortSignal): Promise<PlaceDetail["money"]> {
+  const answer = await callEdge("consumer-vouchers-list", { place_id: placeId }, z.object({ money: z.unknown() }), { signal });
+  return placeMoneyFrom(answer.money);
+}
+
+/** A Mesita place's id (a Google-only card's is "g:…"). */
+export function isMesitaPlaceId(id: string): boolean {
+  return MESITA_PLACE_ID.test(id);
 }
 
 export type PlaceActivity = {

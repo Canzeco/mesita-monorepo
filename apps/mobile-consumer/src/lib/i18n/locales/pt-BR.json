@@ -57,7 +57,8 @@
       "writingBill": "Seu garçom está escrevendo sua conta",
       "writingTip": "Seu garçom está escrevendo a gorjeta",
       "you": "Você",
-      "yourCredits": "Seus créditos"
+      "yourCredits": "Seus créditos",
+      "inCredits": "{{amount}} em créditos"
     },
     "giftRefusal": {
       "claimed": "Alguém já pegou este crédito.",
@@ -75,7 +76,18 @@
       "too_many_open": "Você tem 10 links esperando aqui. Recupere um primeiro."
     },
     "guest": {
-      "paidWaiter": "Pago ao garçom"
+      "paidWaiter": "Pago ao garçom",
+      "confirmedByStaff": "Confirmado pela equipe",
+      "prepaySaved": "Comprando créditos você teria economizado {{amount}}",
+      "prepayDeal": "{{name}}: pague {{price}} e receba {{credit}} para suas próximas visitas.",
+      "notConfirmed": "O garçom não confirmou seu pagamento. Se você já pagou, mostre esta tela à equipe.",
+      "nothingPaid": "Nada foi pago",
+      "slow": "Está demorando mais que o normal. Você pode ir; seu recibo vai aparecer em Tickets.",
+      "paidCredits": "Pago com seus créditos",
+      "cashback": "Cashback · {{when}}",
+      "ready": "disponível",
+      "readyIn": "disponível em {{time}}",
+      "readySoon": "disponível em breve"
     },
     "send": {
       "backInBalance": "{{amount}} voltou para o seu saldo.",
@@ -106,7 +118,8 @@
       "toOneFriend": "Envie para um amigo.",
       "upTo": "Você pode enviar até {{amount}} aqui.",
       "upToAmount": "Até {{amount}}",
-      "waitingFriend": "Esperando um amigo"
+      "waitingFriend": "Esperando um amigo",
+      "fromFriend": "de crédito em {{place}}, de um amigo. Use lá com Pay."
     },
     "buyRefusal": {
       "walletOff": "Apple Pay e Google Pay estão desligados por enquanto. Pague com seu cartão.",
@@ -173,7 +186,12 @@
     },
     "claim": {
       "openFailed": "Não foi possível abrir este link",
-      "taken": "Já está na sua Wallet em {{place}}. Use lá com Pay."
+      "taken": "Já está na sua Wallet em {{place}}. Use lá com Pay.",
+      "open": "{{amount}} de crédito em {{place}}. Entre para pegar.",
+      "openNoPlace": "{{amount}} de crédito. Entre para pegar.",
+      "claimed": "Resgatado: {{amount}} de crédito em {{place}}. Alguém já pegou.",
+      "claimedNoPlace": "Resgatado: {{amount}} de crédito. Alguém já pegou.",
+      "openCard": "Abrir o Loyalty Card"
     },
     "home": {
       "buyAtPlace": "Compre créditos em um lugar",
@@ -197,7 +215,9 @@
       "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
     },
     "row": {
-      "sendGift": "Envie um presente de {{place}}"
+      "sendGift": "Envie um presente de {{place}}",
+      "askSupport": "Peça ao suporte do Mesita para usá-lo.",
+      "pending": "{{amount}} pendente"
     },
     "tile": {
       "pay": "Dinheiro, cartão ou Credits",
@@ -227,7 +247,8 @@
       "gone": "Seu crédito aqui continua seu; peça ao suporte do Mesita para usá-lo.",
       "removeBody": "Você pode adicioná-lo de novo quando quiser.",
       "removeTitle": "Remover este Loyalty Card?",
-      "held": "Parte do crédito está reservada por um pagamento aberto. Ela volta quando esse pagamento terminar ou expirar."
+      "held": "Parte do crédito está reservada por um pagamento aberto. Ela volta quando esse pagamento terminar ou expirar.",
+      "confirming": "Confirmando um pagamento…"
     },
     "strip": {
       "bill": "Conta",
@@ -259,6 +280,23 @@
     "openBill": {
       "review": "Conta para revisar",
       "atPlace": "Pague no lugar"
+    },
+    "confirmingPayment": "Confirmando seu pagamento…",
+    "proof": {
+      "stillConfirming": "Ainda confirmando",
+      "placeSlow": "Vamos mostrar o comprovante assim que o lugar confirmar seu pagamento.",
+      "notYours": "Este pagamento não está na sua conta",
+      "notHere": "Esse pagamento não está aqui.",
+      "openFailed": "Não foi possível abrir este pagamento",
+      "showStaff": "Mostre isto à equipe",
+      "reconnecting": "Reconectando",
+      "qrLabel": "Comprovante de pagamento",
+      "failed": "O pagamento não foi concluído",
+      "review": "Estamos verificando este pagamento.",
+      "parts": "{{credit}} de crédito · {{card}} no cartão"
+    },
+    "tab": {
+      "plusTip": "{{bill}} + {{tip}} de gorjeta"
     }
   },
   "welcome": {
@@ -297,7 +335,57 @@
     "errorTitle": "Não foi possível carregar Partners",
     "errorLine": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente",
-    "hubSummary": "Ganhe 30% de comissão"
+    "hubSummary": "Ganhe 30% de comissão",
+    "opening": "Abre em breve",
+    "example": "Um lugar compra o Max ({{price}}) com seu código: paga {{pays}} e você ganha {{earn}}.",
+    "checkFailed": "Não deu para verificar se o Partners já abriu.",
+    "stripeBody": "Conecte o Stripe para a Mesita enviar seus 30%.",
+    "stripeReadyBody": "O Stripe está pronto para receber suas comissões.",
+    "stripeNone": "Não iniciado",
+    "stripeOnboarding": "Em configuração",
+    "stripeReady": "Pronto",
+    "connect": "Conectar Stripe",
+    "continueStripe": "Continuar no Stripe",
+    "stripeFailed": "O Stripe não conseguiu abrir a configuração agora. Tente de novo em um minuto.",
+    "stripeOff": "O Stripe não está disponível agora. Tente mais tarde.",
+    "deactivated": "Esta conta não está mais no programa de Partners.",
+    "leftTitle": "Você não é mais partner",
+    "leftBody": "Esta conta saiu do programa de Partners, então seu código não funciona mais no pagamento. Suas compras e repasses continuam aqui.",
+    "codeBody": "Lugares que digitam seu código pagam 10% menos, e você ganha 30% do que eles pagam.",
+    "testMode": "Modo de teste: são pagamentos de teste do Stripe, não dinheiro real.",
+    "earned": "Suas comissões",
+    "paid": "Pagou {{amount}}",
+    "boughtPlace": "Lugar adicionado",
+    "boughtPlaceWith": "Lugar adicionado com {{plan}}",
+    "boughtUpgrade": "Upgrade para Max",
+    "boughtRenewal": "Renovação",
+    "boughtRenewalOf": "Renovação do {{plan}}",
+    "statusPending": "A caminho",
+    "statusTransferred": "Paga a você",
+    "statusReversed": "Revertida",
+    "statusOwedBack": "Revertida · descontada das suas próximas comissões",
+    "statusVoid": "Sem comissão",
+    "bankBody": "O Stripe envia seu dinheiro para o seu banco no calendário dele. Veja esses repasses no seu painel do Stripe.",
+    "openStripe": "Abrir painel do Stripe",
+    "openStripeFailed": "O Stripe não conseguiu abrir seu painel agora. Tente de novo em um minuto.",
+    "transfersTitle": "Transferências para o seu Stripe",
+    "generate": "Gerar meu código",
+    "generateAgain": "Gerar um código novo",
+    "validUntil": "Válido até {{date}}",
+    "share": "Compartilhar",
+    "shareText": "Use meu código Mesita {{code}} para ter 10% de desconto na Mesita.",
+    "expired": "Seu código {{code}} venceu em {{date}}.",
+    "turnedOff": "Seu código {{code}} foi desativado em {{date}}.",
+    "busy": "Não deu para criar seu código agora. Tente de novo.",
+    "tryAgainSoon": "Seu código anterior ainda está terminando. Tente de novo em um minuto.",
+    "noProfile": "Termine de configurar sua conta Mesita primeiro.",
+    "generateFailed": "Não deu para criar seu código. Tente de novo.",
+    "payoutsTitle": "Repasses",
+    "connectFailed": "Algo deu errado. Tente de novo.",
+    "waiting": "Você tem {{amount}} esperando. Conecte o Stripe para receber.",
+    "activityTitle": "Atividade",
+    "activityEmpty": "Ainda não há compras com seu código. Compartilhe com um restaurante para começar.",
+    "loadFailed": "Não deu para carregar."
   },
   "home": {
     "likes": {
@@ -457,7 +545,15 @@
       "noneLeftMonth": "Você não tem mais reservas este mês",
       "requesting": "Solicitando…",
       "signInToReserve": "Entre para reservar",
-      "addName": "Adicione o nome da reserva"
+      "addName": "Adicione o nome da reserva",
+      "onMesitaOne": "Você tem o Mesita One.",
+      "usedAll": "Você já usou as reservas deste mês.",
+      "paymentProcessing": "Seu pagamento ainda está em processamento. Volte em um minuto.",
+      "paymentNotChecked": "Ainda não conseguimos verificar seu pagamento.",
+      "paymentFailed": "Seu pagamento não foi aprovado. Tente novamente.",
+      "paymentCheckFailed": "Não foi possível verificar seu pagamento. Tente novamente.",
+      "yoursHere": "Suas reservas aqui",
+      "ref": "Ref {{code}}"
     },
     "detail": {
       "notOnAccount": "Essa reserva não está nesta conta.",
@@ -471,7 +567,15 @@
       "progress": "Andamento da reserva",
       "reference": "Referência",
       "tableFor": "Mesa para {{count}}",
-      "yourReservation": "sua reserva"
+      "yourReservation": "sua reserva",
+      "copyReference": "Copiar a referência {{code}}",
+      "referenceCopied": "Referência copiada.",
+      "copyFailed": "Não foi possível copiar. A referência é {{code}}.",
+      "changeAccepted": "Mudança aceita.",
+      "changeKept": "Você manteve sua mesa. O Mesita avisa o lugar.",
+      "notFoundTitle": "Reserva não encontrada",
+      "notFoundLine": "Esta reserva não está mais na sua conta. Ela pode ter sido cancelada ou feita de outro número.",
+      "loadFailed": "Não foi possível carregar esta reserva"
     },
     "reschedule": {
       "needWhen": "Adicione uma data, um horário e quantas pessoas.",
@@ -482,7 +586,8 @@
       "failed": "Não foi possível atualizar a reserva.",
       "loading": "Carregando…",
       "updating": "Atualizando…",
-      "askFor": "Pedir {{party}} às {{time}}"
+      "askFor": "Pedir {{party}} às {{time}}",
+      "sent": "Novo horário enviado. O Mesita está ligando para o lugar agora."
     },
     "calendar": {
       "loadFailedTitle": "Não foi possível carregar seus calendários.",
@@ -513,7 +618,12 @@
     "actions": {
       "cancelBody": "{{place}} · {{when}}. Vamos parar de ligar e avisar o lugar. Você sempre pode reservar de novo.",
       "cancelFailed": "Não foi possível cancelar a reserva.",
-      "cancelTitle": "Cancelar esta reserva?"
+      "cancelTitle": "Cancelar esta reserva?",
+      "viewPlaceHint": "Detalhes, mapa, cardápio",
+      "bookAgainHint": "Escolha um novo horário",
+      "rescheduleHint": "Ligamos de novo para o lugar",
+      "cancelHint": "Avisamos o lugar",
+      "cancelled": "Reserva cancelada."
     },
     "list": {
       "emptyPast": "Nenhuma reserva passada",
@@ -521,7 +631,26 @@
       "people_one": "{{count}} pessoa",
       "people_other": "{{count}} pessoas",
       "people_many": "{{count}} pessoas",
-      "checkConnection": "Verifique sua conexão e tente novamente."
+      "checkConnection": "Verifique sua conexão e tente novamente.",
+      "latestOnly": "Mostrando suas últimas {{n}} reservas."
+    },
+    "note": {
+      "retryAt": "O Mesita liga para o lugar de novo {{when}}.",
+      "retrySoon": "O Mesita liga para o lugar de novo em breve.",
+      "asking": "O Mesita está pedindo ao lugar para mudar sua mesa. Até ele dizer sim, sua mesa fica como estava.",
+      "callsAt": "O Mesita liga para o lugar {{when}}.",
+      "working": "O Mesita está cuidando da sua reserva. Você verá a resposta aqui.",
+      "aboutToCall": "O Mesita está prestes a ligar para o lugar para reservar sua mesa.",
+      "callingMove": "O Mesita está ao telefone com o lugar para mudar sua mesa. Até ele dizer sim, sua mesa fica como estava.",
+      "calling": "O Mesita está ao telefone com o lugar; você verá a resposta aqui.",
+      "terms": "Condições do lugar: {{terms}}.",
+      "placeCancelled": "O lugar cancelou esta mesa.",
+      "declined": "O lugar não pôde aceitar esta reserva. Tente outro horário.",
+      "unreachable": "O lugar não atendeu as ligações do Mesita. Tente de novo ou escolha outro horário.",
+      "unresolved": "A ligação terminou sem mesa. Reserve de novo.",
+      "timeCame": "O horário chegou antes de o lugar confirmar. Reserve de novo.",
+      "offered": "O lugar ofereceu outros horários: escolha um abaixo ou remarque.",
+      "changeAsked": "O lugar pediu para mudar sua mesa. Até você responder, ela fica como está."
     }
   },
   "me": {
@@ -672,7 +801,8 @@
       "notYet": "Ainda não disponível",
       "onPhone": "Neste celular",
       "notOnPhone": "Não está neste celular",
-      "backToCards": "Voltar para formas de pagamento"
+      "backToCards": "Voltar para formas de pagamento",
+      "removed": "Cartão removido."
     },
     "phone": {
       "enterCode": "Digite o código de {{digits}} dígitos que enviamos por SMS.",
@@ -691,14 +821,39 @@
       "soonLine": "{{perk}} · Em breve",
       "soon": {
         "prepay": "Melhores tarifas de voucher",
-        "mcp": "Conector MCP"
+        "mcp": "Conector MCP",
+        "prepayBig": "Melhores",
+        "prepayRest": "tarifas de voucher",
+        "mcpBig": "MCP",
+        "mcpRest": "conector"
       },
       "loadFailed": "Não conseguimos carregar seu plano.",
       "reservationsPerMonth_one": "{{count}} reserva por mês",
       "reservationsPerMonth_other": "{{count}} reservas por mês",
       "reservationsPerMonth_many": "{{count}} reservas por mês",
       "used": "Você usou {{used}} de {{cap}} reservas",
-      "usedOver": "Você usou {{used}} reservas · limite {{cap}}"
+      "usedOver": "Você usou {{used}} reservas · limite {{cap}}",
+      "reservationsPerMonthRest_one": "reserva por mês",
+      "reservationsPerMonthRest_other": "reservas por mês",
+      "reservationsPerMonthRest_many": "reservas por mês",
+      "aMonth": "por mês",
+      "billed": "Cobrado todo mês em USD · Cancele quando quiser",
+      "thisMonth": "Reservas deste mês",
+      "limitReachedSpoken": "limite atingido",
+      "resets": "Reinicia em {{date}}",
+      "proMore_one": "O Mesita One te dá mais {{count}} agora",
+      "proMore_other": "O Mesita One te dá mais {{count}} agora",
+      "proMore_many": "O Mesita One te dá mais {{count}} agora",
+      "renewsEndOfMonth": "Renova no fim do mês",
+      "endsEndOfMonth": "Termina no fim do mês; depois você fica no Free.",
+      "checkFailed": "Não conseguimos verificar seu pagamento. Recarregue para tentar de novo.",
+      "willRenew": "O Mesita One vai renovar.",
+      "alreadyPro": "Você já tem o Mesita One.",
+      "wontRenew": "O Mesita One não vai renovar. Ele fica ativo até {{date}}.",
+      "wontRenewEndOfMonth": "O Mesita One não vai renovar. Ele fica ativo até o fim do mês.",
+      "cancelFailed": "Não foi possível cancelar. Tente de novo.",
+      "renews": "Renova em {{date}}",
+      "ends": "Termina em {{date}}; depois você fica no Free."
     },
     "delete": {
       "askTitle": "Excluir sua conta?",
@@ -839,7 +994,10 @@
       "perkPhotosTitle": "Fotos, horários e mais",
       "perkSeenLine": "Na Home, no Search e no mapa, para todos",
       "perkSeenTitle": "Visto por todos no Mesita",
-      "refusedTitle": "Não é possível adicionar este lugar"
+      "refusedTitle": "Não é possível adicionar este lugar",
+      "openingCheckout": "Abrindo o pagamento…",
+      "addNamed": "Adicionar {{name}} ao Mesita?",
+      "onePayment": "Um único pagamento de {{price}}"
     },
     "add": {
       "placeholder": "Busque um restaurante, café, bar…",
@@ -867,7 +1025,11 @@
     },
     "unavailable": "Search não está disponível agora. Tente novamente.",
     "return": {
-      "wrong": "Algo deu errado"
+      "wrong": "Algo deu errado",
+      "notFound": "Não encontramos este pagamento.",
+      "confirming": "Confirmando seu pagamento",
+      "confirmingNow": "Confirmando seu pagamento…",
+      "fewSeconds": "Isso leva alguns segundos."
     },
     "placeholder": "Buscar lugares…",
     "askAiSoonTitle": "Ask AI chega em breve"
@@ -898,7 +1060,8 @@
       "spendNow": "Você pode gastar agora",
       "purchase": "Compra",
       "availableSoon": "disponível em breve",
-      "availableIn": "disponível em {{time}}"
+      "availableIn": "disponível em {{time}}",
+      "left": "Resta em {{place}}: {{amount}}"
     },
     "gift": {
       "you": "Você",
@@ -1023,7 +1186,17 @@
       "favorite": "Adicionar {{place}} aos favoritos",
       "unfavorite": "Remover {{place}} dos favoritos",
       "reserveAt": "Reservar em {{place}}",
-      "wordsAt": "{{words}} em {{place}}"
+      "wordsAt": "{{words}} em {{place}}",
+      "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la."
+    },
+    "maps": {
+      "title": "Abrir o Google Maps?",
+      "leaveTo": "Você vai sair do Mesita para ver como chegar a {{place}}.",
+      "leave": "Você vai sair do Mesita para ver como chegar."
+    },
+    "saved": {
+      "added": "Você curtiu {{place}}",
+      "removed": "{{place}} foi removido de Liked"
     }
   },
   "partners": {
@@ -1076,6 +1249,93 @@
       "30003": "Esse telefone está inacessível: confira se está ligado e com sinal.",
       "30005": "Esse número não existe. Confira e tente de novo.",
       "30006": "Esse é um telefone fixo. Use um número de celular."
+    },
+    "payHeadline": "Pay em {{place}}",
+    "payTitle": "Entre para pagar em {{place}}",
+    "gift": {
+      "headline": "Crédito de um amigo",
+      "open": "{{amount}} de crédito em {{place}}. Entre para pegar.",
+      "openNoPlace": "{{amount}} de crédito. Entre para pegar.",
+      "claimed": "Resgatado: {{amount}} de crédito em {{place}}. Alguém já pegou.",
+      "claimedNoPlace": "Resgatado: {{amount}} de crédito. Alguém já pegou."
+    }
+  },
+  "upgrade": {
+    "lead": "Suba este lugar no Mesita.",
+    "anyone": "Qualquer pessoa pode comprar isto para ele.",
+    "ownerManagesTitle": "O dono gerencia este plano",
+    "ownerManagesLine": "Este lugar tem dono, que gerencia o plano pelo Mesita Business.",
+    "signIn": "Entre para melhorar este lugar.",
+    "yourPlan": "Seu plano",
+    "until": "Até {{date}}",
+    "now": "Agora",
+    "upgradeTo": "Upgrade para {{plan}}",
+    "renew": "Renovar {{plan}}",
+    "differenceOnly": "Mesma data de fim, você paga só a diferença.",
+    "renewAfter": "Mais um ano, depois do atual.",
+    "yellowTag": "selo amarelo Premier",
+    "forOneYear": "{{price}} por um ano",
+    "priceEnds": "{{price}}, termina em {{date}}",
+    "buy": "Comprar",
+    "upgrade": "Upgrade",
+    "renewButton": "Renovar",
+    "terms": "Um só pagamento pelo Stripe. Nada se renova sozinho.",
+    "perk": {
+      "0": "Visibilidade orgânica",
+      "1": "Alta visibilidade",
+      "2": "Visibilidade máxima"
+    },
+    "refused": {
+      "cap_reached": "Mais um ano já está na fila.",
+      "owner_only": "O dono gerencia o plano deste lugar pelo Mesita Business.",
+      "archived": "Este lugar está fechado no Mesita.",
+      "unlisted": "Este lugar está oculto no Mesita agora.",
+      "no_pro": "O Mesita Pro deste lugar terminou; recarregue para ver os planos.",
+      "in_progress": "Já há um pagamento aberto para este plano. Tente de novo em alguns minutos.",
+      "stripe_unavailable": "Os pagamentos não estão disponíveis agora.",
+      "other": "Não está à venda aqui agora.",
+      "not_found": "Este lugar ainda não está no Mesita.",
+      "paid_higher": "O plano próprio deste lugar já é maior.",
+      "downgrade": "Este lugar tem o Mesita Max ativo; o Mesita Pro não pode substituí-lo.",
+      "upgrade_needed": "Este lugar tem o Mesita Pro ativo; passar para o Mesita Max ainda não está aberto.",
+      "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo."
+    },
+    "loadFailed": "Não foi possível carregar os planos deste lugar.",
+    "tryAgain": "Tentar de novo",
+    "startFailed": "Não foi possível abrir o pagamento. Tente de novo.",
+    "priceChanged": "O valor agora é {{price}}. Confira e toque de novo.",
+    "unknownTitle": "Não é possível mostrar os planos agora",
+    "unknownLine": "Não conseguimos verificar quem gerencia este lugar. Tente de novo em instantes.",
+    "unavailableTitle": "O Premier ainda não está aberto aqui",
+    "unavailableLine": "Você poderá tornar este lugar Premier quando ele tiver seu perfil no Mesita.",
+    "yearTerms": "Um ano. Cobrado uma vez pelo Stripe, em dólares americanos. Nada se renova. Começa depois dos dias que já estão correndo.",
+    "buyLabel": "Comprar um ano de {{plan}}, {{perk}}, por {{price}}",
+    "statusUntil": "{{plan}} até {{date}}.",
+    "subscriptionPlan": "{{plan}} é o plano deste lugar.",
+    "origin": {
+      "admin": "Adicionado pelo Mesita",
+      "purchase": "Comprado por um cliente"
+    },
+    "ownerBox": {
+      "otherTitle": "Este negócio tem dono",
+      "otherLine": "Acha que está errado? Ligue para o Mesita no {{phone}}",
+      "youTitle": "Você gerencia este negócio",
+      "youLine": "Abra no Mesita Business.",
+      "noneTitle": "Este negócio é seu?",
+      "noneLine": "Faça o Claim no Mesita Business para editar a página, as avaliações e o plano."
+    },
+    "partnerCode": {
+      "label": "Código de partner (opcional)",
+      "checking": "Verificando o código…",
+      "off": "{{pct}}% de desconto",
+      "failed": "Não foi possível verificar este código. Tente de novo.",
+      "refused": {
+        "not_found": "Este código não existe",
+        "expired": "Este código expirou",
+        "own_code": "Você não pode usar o seu próprio código",
+        "limit": "Muitos códigos tentados. Tente mais tarde",
+        "partner_codes_off": "Os códigos de partner não estão disponíveis agora. Remova o código para pagar o preço cheio"
+      }
     }
   }
 }

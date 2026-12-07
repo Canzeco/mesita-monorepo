@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callEdge } from "@/lib/edge";
+import { callEdge, EdgeError } from "@/lib/edge";
 
 import type { Question } from "./families";
 import type { OfferInput } from "@/generated/shared/lib/offers";
@@ -486,6 +486,19 @@ export async function reverseGeocodePin(point: Point, signal?: AbortSignal): Pro
     { signal },
   );
   return { suggestedName: answer.suggestedName ?? null, formattedAddress: answer.formattedAddress ?? null };
+}
+
+/** The neighbourhood the guest stands in, for "Current location · Distrito
+ *  Tec" (the web's apiReverseGeocode/useHere). Null when Google has no name
+ *  there (the server's `no_area_name`), a final answer. */
+export async function reverseGeocodeHere(point: Point, signal?: AbortSignal): Promise<string | null> {
+  try {
+    const answer = await callEdge("consumer-geocode-reverse", { lat: point.lat, lng: point.lng }, z.object({ name: text }), { signal });
+    return answer.name?.trim() || null;
+  } catch (err) {
+    if (err instanceof EdgeError && err.code === "no_area_name") return null;
+    throw err;
+  }
 }
 
 const pinSchema = z.object({

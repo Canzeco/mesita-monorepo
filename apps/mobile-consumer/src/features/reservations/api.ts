@@ -31,6 +31,14 @@ export type Reservation = {
   pendingUntil: string | null;
   /** MESITA-5282: what the one status reads (status.ts). */
   attemptsState: string | null;
+  /** When a parked call rings next, and how many calls ran: the note under
+   *  a pending table says it (notes.ts, the web's reservations-adapter). */
+  nextAttemptAt: string | null;
+  callAttempts: number;
+  /** The terms the place set on a confirmed table (MESITA-4076). */
+  confirmedTerms: string | null;
+  /** The name the table is under (MESITA-3607). */
+  guestName: string;
   offers: number;
   changeState: string | null;
   changeExpiresAt: string | null;
@@ -82,6 +90,11 @@ const rowSchema = z
     notes: text,
     reference_code: text,
     attempts_state: text,
+    next_attempt_at: text,
+    call_attempts: number,
+    confirmed_terms: text,
+    guest_first_name: text,
+    guest_last_name: text,
     ticket_status: text,
     pending_until: text,
     alternatives: z.array(z.unknown()).nullish().catch(null),
@@ -119,6 +132,10 @@ const rowSchema = z
       ticketStatus: row.ticket_status ?? null,
       pendingUntil: row.pending_until ?? null,
       attemptsState: row.attempts_state ?? null,
+      nextAttemptAt: row.next_attempt_at ?? null,
+      callAttempts: row.call_attempts ?? 0,
+      confirmedTerms: row.confirmed_terms ?? null,
+      guestName: [row.guest_first_name, row.guest_last_name].map((part) => (part ?? "").trim()).filter(Boolean).join(" "),
       offers: row.alternatives?.length ?? 0,
       changeState: row.change_state ?? null,
       changeExpiresAt: row.change_expires_at ?? null,
@@ -133,10 +150,33 @@ const rowSchema = z
     }),
   );
 
-export function listReservations(signal?: AbortSignal): Promise<Reservation[]> {
-  return callEdge("consumer-reservations-list", { scope: "all" }, z.object({ reservations: z.array(rowSchema).catch([]) }), {
+/** Which of the guest's bookings to read: "upcoming" is pending or
+ *  confirmed, "past" the finished ones, "all" both (the web's apiListReservations). */
+export type ReservationScope = "upcoming" | "past" | "all";
+
+export type ListArgs = { scope?: ReservationScope; limit?: number; id?: string };
+
+export function listReservations(args: ListArgs = {}, signal?: AbortSignal): Promise<Reservation[]> {
+  const body = {
+    scope: args.scope ?? "all",
+    ...(typeof args.limit === "number" ? { limit: args.limit } : {}),
+    ...(args.id ? { id: args.id } : {}),
+  };
+  return callEdge("consumer-reservations-list", body, z.object({ reservations: z.array(rowSchema).catch([]) }), {
     signal,
   }).then((answer) => answer.reservations);
+}
+
+/** One reservation by id (the web's useReservationById): the id filter
+ *  first, then, from a function that has not learned it yet (it answers with
+ *  the oldest row), the wide read, so the page never reads missing. Null when
+ *  it is not on the guest's account. */
+export async function getReservation(id: string, signal?: AbortSignal): Promise<Reservation | null> {
+  const one = await listReservations({ scope: "all", limit: 1, id }, signal);
+  const hit = one.find((row) => row.id === id);
+  if (hit) return hit;
+  const wide = await listReservations({ scope: "all", limit: 200 }, signal);
+  return wide.find((row) => row.id === id) ?? null;
 }
 
 export type ReserveNotify = "app" | "call";
@@ -177,10 +217,30 @@ export async function createReservation(input: ReserveInput): Promise<string> {
   return answer.reservation.id;
 }
 
-export async function updateReservation(id: string, reservedAt: string, partySize: number): Promise<void> {
+/** What a reschedule moves: only what the guest changed (the web's
+ *  rescheduleChanges). */
+export type RescheduleChanges = { reservedAt?: string; partySize?: number };
+
+/** The fields that differ from the booked table, or null when nothing does
+ *  (the button waits, nothing is sent). */
+export function rescheduleChanges(
+  booked: { reservedAt: string; party: number | null },
+  picked: { reservedAt: string | null; party: number },
+): RescheduleChanges | null {
+  const patch: RescheduleChanges = {};
+  if (picked.reservedAt && Date.parse(picked.reservedAt) !== Date.parse(booked.reservedAt)) patch.reservedAt = picked.reservedAt;
+  if (picked.party !== booked.party) patch.partySize = picked.party;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+export async function updateReservation(id: string, changes: RescheduleChanges): Promise<void> {
   await callEdge(
     "consumer-reservation-update",
-    { reservation_id: id, reserved_at: reservedAt, party_size: partySize },
+    {
+      reservation_id: id,
+      ...(changes.reservedAt ? { reserved_at: changes.reservedAt } : {}),
+      ...(typeof changes.partySize === "number" ? { party_size: changes.partySize } : {}),
+    },
     z.object({}),
     { mutation: true },
   );

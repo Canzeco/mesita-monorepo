@@ -11,7 +11,7 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { colors, radius, searchMapStyle, space } from "@/theme";
-import { openExternal } from "@/lib/open-external";
+import { usePlaceLink } from "./place-link";
 
 /** A boxed section, titled, white on the grey page (box.tsx; MESITA-5111). */
 function Box({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -114,6 +114,7 @@ function uberUrl(place: PlaceDetail): string {
 }
 
 function Location({ place }: { place: PlaceDetail }) {
+  const openLink = usePlaceLink();
   const t = useT();
   if (!place.address && place.lat == null) return null;
   const maps = place.reviews_maps.google_maps_url ?? (place.address ? `https://maps.google.com/?q=${encodeURIComponent(place.address)}` : "");
@@ -125,7 +126,7 @@ function Location({ place }: { place: PlaceDetail }) {
       {hasCoords ? (
         // The web's embedded map (location-hours.tsx h-36/144px); tap opens
         // Google Maps, as the web's iframe does (MESITA-5111).
-        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? void openExternal(maps) : null)} style={styles.mapBox}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? openLink(maps) : null)} style={styles.mapBox}>
           <MapView
             provider={PROVIDER_GOOGLE}
             style={styles.map}
@@ -143,11 +144,11 @@ function Location({ place }: { place: PlaceDetail }) {
       ) : null}
       <View style={styles.hour}>
         {maps ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => void openExternal(maps)} style={styles.mapBtn}>
+          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => openLink(maps)} style={styles.mapBtn}>
             <Text role="label">Google Maps</Text>
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="link" onPress={() => void openExternal(uberUrl(place))} style={styles.mapBtn}>
+        <Pressable accessibilityRole="link" onPress={() => openLink(uberUrl(place))} style={styles.mapBtn}>
           <Text role="label">Ask Uber</Text>
         </Pressable>
       </View>
@@ -314,6 +315,7 @@ function Tags({ place }: { place: PlaceDetail }) {
  *  icon (MESITA-5111). Never names the network in copy — the icon alone
  *  carries it. */
 function Links({ place }: { place: PlaceDetail }) {
+  const openLink = usePlaceLink();
   const channels: { key: string; icon: IconName; label: string; color?: string; url: string }[] = [];
   if (place.phone) channels.push({ key: "phone", icon: "phone-call", label: "Call", color: colors.price, url: `tel:${place.phone}` });
   if (place.channels.whatsapp_url) channels.push({ key: "whatsapp", icon: "message-circle", label: "WhatsApp", color: colors.price, url: place.channels.whatsapp_url });
@@ -328,7 +330,7 @@ function Links({ place }: { place: PlaceDetail }) {
     <Box title="Links">
       <View style={styles.links}>
         {channels.map((channel) => (
-          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => void openExternal(channel.url)} style={styles.linkChip}>
+          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => openLink(channel.url)} style={styles.linkChip}>
             <Icon name={channel.icon} size={16} color={channel.color} />
             <Text role="label" numberOfLines={1}>{channel.label}</Text>
           </Pressable>

@@ -1,9 +1,11 @@
 import { Image } from "expo-image";
+import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { drivePreviewUrl } from "@/generated/shared/lib/menu-url";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { colors, space } from "@/theme";
 import { openExternal } from "@/lib/open-external";
@@ -15,6 +17,22 @@ type Menu = PlaceDetail["products"]["menu"][number];
 /** The menu image's height at 100%. */
 const IMAGE_HEIGHT = 480;
 
+/** The address a PDF or Drive menu is read at in the app: a Drive menu only
+ *  through its /preview viewer, and only https. Null: open it outside. */
+function inAppUrl(menu: Menu): string | null {
+  const url = menu.kind === "drive" ? drivePreviewUrl(menu.url) : menu.url.trim();
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+/** The phone's in-app browser over Mesita; where it cannot open, outside. */
+async function viewInApp(url: string): Promise<void> {
+  try {
+    await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
+  } catch {
+    await openExternal(url);
+  }
+}
+
 /** One stored menu: its name, the place, and the file. */
 export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string }) {
   const t = useT();
@@ -23,6 +41,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
   const [stageWidth, setStageWidth] = useState(0);
   const nutrition = nutritionLine(menu.nutrition);
   const zoomable = menu.kind === "image" && !failed;
+  const inApp = menu.kind === "image" ? null : inAppUrl(menu);
   return (
     <View style={styles.fill}>
       <View style={styles.head}>
@@ -57,6 +76,17 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
             />
           </ScrollView>
         </ScrollView>
+      ) : inApp ? (
+        // A PDF OR A DRIVE MENU, READ IN THE APP (the web's PdfPane and its
+        // Drive /preview frame): the phone's own in-app browser shows it over
+        // Mesita and Done comes back here. A Drive link with no preview (a
+        // folder, a share page) and anything not https is never opened in it.
+        <View style={styles.missing}>
+          <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void viewInApp(inApp)} style={styles.view}>
+            <Text role="strong" tone="onInk">View menu</Text>
+          </Pressable>
+        </View>
       ) : (
         <View style={styles.missing}>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
@@ -94,6 +124,7 @@ const styles = StyleSheet.create({
   stage: { flexGrow: 1, justifyContent: "center", padding: space.md },
   stageRow: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg },
+  view: { minHeight: 48, borderRadius: 24, paddingHorizontal: space.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   caveat: { paddingHorizontal: space.md, paddingTop: space.sm, backgroundColor: colors.paper },
   zoom: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.md, padding: space.sm, backgroundColor: colors.paper },
   zoomBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },

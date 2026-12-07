@@ -91,6 +91,9 @@ export type WalletGift = z.infer<typeof giftSchema>;
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
+  // A purchase the server is still confirming (the web's useWallet
+  // `confirming`): the screens say so and read again.
+  settling: z.boolean().optional().catch(undefined),
   // MESITA-5655: the two legal lines, checked by checkoutCopyFrom.
   checkout_copy: z.unknown(),
   balances: z.array(balanceSchema).catch([]),
@@ -132,12 +135,17 @@ export type LoyaltyCard = {
   entries: WalletEntry[];
 };
 
-export type Wallet = { canSend: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[] };
+export type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[] };
+
+/** How often a wallet with a purchase still confirming is read again (the
+ *  web's SETTLING_RETRY_MS); the guest's live channel usually beats it. */
+export const SETTLING_READ_MS = 4_000;
 
 /** The Loyalty Card screens' view of the wallet read. */
 export function toWallet(answer: WalletRead): Wallet {
   return {
     canSend: answer.can_send,
+    settling: answer.settling === true,
     sentLinks: answer.sent_links,
     cards: answer.balances.map((b) => ({
       placeId: b.place_id,

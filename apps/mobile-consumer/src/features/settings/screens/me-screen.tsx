@@ -16,7 +16,6 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
-import { usePartnerStanding } from "../partners";
 import { welcomeMissing } from "../welcome";
 
 export type MeState =
@@ -62,8 +61,8 @@ const TILES: Tile[] = [
 const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" };
 
 /** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
- *  across both columns, under the pair that holds Instagram, shown only
- *  while the server's genesis_partners is on. "Partners" stays English. */
+ *  across both columns, under the pair that holds Instagram, always shown
+ *  (MESITA-6268). "Partners" stays English. */
 export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "mePartners.hubSummary" };
 
 /** The grid in the order this guest sees; with Partners, the row sits
@@ -109,8 +108,9 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const unseen = useUnseenCount(member);
   // The same read as Tickets, by the same key: a box and its page share it.
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
-  // Partners shows only once the server answers the program is on.
-  const partners = usePartnerStanding(member).data?.on === true;
+  // PARTNERS ALWAYS SHOWS (the web's MESITA-6268): while the server's
+  // genesis_partners is off its page explains the deal and says it opens soon.
+  const partners = true;
 
   const state = (): MeState => {
     if (!member) return { kind: "anonymous" };

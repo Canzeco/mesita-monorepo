@@ -9,8 +9,10 @@
 // & = +. No second slash up front, no scheme, no backslash, no fragment, so
 // the page can never be used to send a visitor to another site.
 
-/** The store builds' link scheme (apps/mobile-consumer app.config.ts). */
+/** The store builds' link scheme, and a development build's, chosen with
+ *  `app=dev` (apps/mobile-consumer app.config.ts). Both are Mesita's own. */
 const APP_SCHEME = "mesita";
+const DEV_SCHEME = "mesita-dev";
 
 const APP_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]*(\?[A-Za-z0-9\-._~%&=+]*)?$/;
 const MAX_LENGTH = 2000;
@@ -28,12 +30,13 @@ export function appReturnLink(query: URLSearchParams): string | null {
   const [path, own = ""] = to.split("?");
   const params = new URLSearchParams(own);
   for (const [key, value] of query) {
-    if (key !== "to") params.append(key, value);
+    if (key !== "to" && key !== "app") params.append(key, value);
   }
   const rest = params.toString();
   if (rest.length > MAX_LENGTH) return null;
   // mesita://place/1 and mesita:///place/1 are the same address to the app.
-  return `${APP_SCHEME}://${path.slice(1) || "/"}${rest ? `?${rest}` : ""}`;
+  const scheme = query.get("app") === "dev" ? DEV_SCHEME : APP_SCHEME;
+  return `${scheme}://${path.slice(1) || "/"}${rest ? `?${rest}` : ""}`;
 }
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

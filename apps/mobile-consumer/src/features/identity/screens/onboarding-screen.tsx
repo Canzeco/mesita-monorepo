@@ -7,13 +7,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
-import { GreenButton, signOut, useMyProfile } from "@/features/auth";
+import { GreenButton, signOut, useAuthMetadata, useMyProfile } from "@/features/auth";
 import { normalizeInstagramHandle } from "@/generated/shared/lib/instagram-handle";
 import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import { checkSignUp, isoDay, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
+import { checkSignUp, googleFirstNameOf, isoDay, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { dateTag } from "@/lib/i18n/date-tag";
@@ -74,7 +74,9 @@ export function OnboardingScreen() {
   const { create, finish } = useCreateAccount();
   const busy = create.isPending || finish.isPending;
 
-  const draft: SignUpDraft = { ...signUpDraftOf(profile), ...typed };
+  // A Google account's first name prefills Name (the web's OnboardForm).
+  const googleFirstName = googleFirstNameOf(useAuthMetadata());
+  const draft: SignUpDraft = { ...signUpDraftOf(profile, googleFirstName), ...typed };
   const set = (key: keyof SignUpDraft) => (value: string) => {
     setTyped((t) => ({ ...t, [key]: value }));
     setError(null);

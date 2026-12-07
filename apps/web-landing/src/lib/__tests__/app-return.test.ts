@@ -17,6 +17,11 @@ describe("the app return address", () => {
     expect(link("to=%2Fme%2Fplan")).toBe("mesita://me/plan");
   });
 
+  it("sends a development build to its own scheme, and only for app=dev", () => {
+    expect(link("to=%2Fme%2Fplan&app=dev&plan=cs_1")).toBe("mesita-dev://me/plan?plan=cs_1");
+    expect(link("to=%2Fme%2Fplan&app=https%3A%2F%2Fevil.example")).toBe("mesita://me/plan");
+  });
+
   it("refuses anything that is not a path of the app", () => {
     for (const to of [
       "",

@@ -2,10 +2,6 @@ import { isAppPath } from "./routes";
 
 const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
 const GATES = ["update", "suspended", "onboarding", "open"] as const;
-/** The web pages that sell something digital, past the ones readLink turns
- *  into a native screen: Stripe's return from Add a place, and any page under
- *  Upgrade, Add a place or Plan. None ever reaches the in-app browser. */
-const WEB_PURCHASE = [/^\/place\/[^/]+\/(upgrade|reserve)\//, /^\/search\/(add|generate)\//, /^\/me\/plan\//];
 
 export type Link =
   /** `remember`: where to return after sign-in, when it is not `path`. */
@@ -29,8 +25,7 @@ function segment(raw: string): string {
 
 /** Where an incoming address goes. A link never acts. A mesita.ai page this
  *  build has no screen for opens in an in-app browser, so a link the web could
- *  serve never dead-ends, unless the page sells something digital: that never
- *  opens. Old web addresses are rewritten here and only here. */
+ *  serve never dead-ends. Old web addresses are rewritten here and only here. */
 export function readLink(address: string, allowForcedGate: boolean): Link {
   let url: URL;
   try {
@@ -104,30 +99,63 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (walletBill) return { kind: "path", path: `/pay/code?billId=${segment(walletBill[1])}` };
   const walletReceipt = bare.match(/^\/wallet\/receipt\/([^/]+)$/);
   if (walletReceipt) return { kind: "path", path: `/pay/receipt?id=${segment(walletReceipt[1])}${url.search ? `&${url.search.slice(1)}` : ""}` };
+  // One ticket by its id (the web's /me/tickets/<kind>/<id>, MESITA-5438):
+  // a visit, a credit movement, a gift, each its native ticket.
+  const ticketVisit = bare.match(/^\/me\/tickets\/visits\/([^/]+)$/);
+  if (ticketVisit) return { kind: "path", path: `/me/visit?id=${segment(ticketVisit[1])}` };
+  const ticketCredit = bare.match(/^\/me\/tickets\/credits\/([^/]+)\/([^/]+)$/);
+  if (ticketCredit) return { kind: "path", path: `/me/credit?placeId=${segment(ticketCredit[1])}&entry=${segment(ticketCredit[2])}` };
+  const ticketGift = bare.match(/^\/me\/tickets\/gifts\/([^/]+)$/);
+  if (ticketGift) return { kind: "path", path: `/me/gift?id=${segment(ticketGift[1])}` };
   if (/^\/reservations\/(upcoming|past|calendar)$/.test(bare)) return { kind: "path", path: "/reservations" };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
-  if (/^\/me\/tickets\/(vouchers|visits|gifts|all)$/.test(bare)) return { kind: "path", path: "/me/tickets" };
-  // NO WEB PURCHASE FROM THE PHONE (MESITA-5885, after MESITA-5870): the
-  // store builds sell nothing digital, so a link to a page that sells
-  // (Premier's Upgrade, Add a place's checkout, Mesita One's Pro step) opens
-  // the native screen beside it, which sells nothing, or nothing at all.
-  const upgrade = bare.match(/^\/place\/([^/]+)\/upgrade$/);
-  if (upgrade) return { kind: "path", path: `/place/${segment(upgrade[1])}` };
-  // The web's reserve page carries the hidden Mesita One step (?pro=1).
-  const reserveWeb = bare.match(/^\/place\/([^/]+)\/reserve$/);
-  if (reserveWeb) {
-    const query = new URLSearchParams(url.search);
-    query.delete("pro");
-    const rest = query.toString();
-    return { kind: "path", path: `/reserve/${segment(reserveWeb[1])}${rest ? `?${rest}` : ""}` };
+  // A Tickets chip keeps its kind (the web's ticketTabOf: gifts-in and
+  // gifts-out are Gifts; anything else, "all" included, is Visits).
+  const ticketKind = bare.match(/^\/me\/tickets\/(vouchers|visits|gifts|gifts-in|gifts-out|all)$/);
+  if (ticketKind) {
+    const tab = ticketKind[1] === "vouchers" ? "vouchers" : ticketKind[1].startsWith("gifts") ? "gifts" : "visits";
+    return { kind: "path", path: `/me/tickets?tab=${tab}` };
   }
+  // Me's web pages under other names (MESITA-6289): Payment methods, one
+  // card, Add card, and Settings' own pages.
+  if (bare === "/me/methods") return { kind: "path", path: "/me/card" };
+  if (bare === "/me/methods/new") return { kind: "path", path: "/me/add-card" };
+  const method = bare.match(/^\/me\/methods\/([^/]+)$/);
+  if (method) return { kind: "path", path: `/me/saved-card?id=${segment(method[1])}` };
+  if (bare === "/me/settings/contact") return { kind: "path", path: "/me/contact" };
+  if (bare === "/me/settings/refunds") return { kind: "path", path: "/me/refunds" };
+  // THE THREE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade,
+  // Add a place's checkout and Mesita One open their native screens, and a
+  // Stripe return (?refill=, ?place_create=, ?pro=1&plan=) rides along for
+  // the screen to settle (@/lib/web-return).
+  const upgrade = bare.match(/^\/place\/([^/]+)\/upgrade$/);
+  if (upgrade) return { kind: "path", path: `/place/${segment(upgrade[1])}/upgrade${url.search}` };
+  const reserveWeb = bare.match(/^\/place\/([^/]+)\/reserve$/);
+  if (reserveWeb) return { kind: "path", path: `/reserve/${segment(reserveWeb[1])}${url.search}` };
+  if (bare === "/search/add/done") return { kind: "path", path: `/place/add-done${url.search}` };
   if (bare === "/search/add") return { kind: "path", path: `/place/add${url.search}` };
   if (bare === "/search/generate") {
     const gid = url.searchParams.get("gid");
     return { kind: "path", path: gid ? `/search?gid=${encodeURIComponent(gid)}` : "/search" };
   }
-  if (WEB_PURCHASE.some((p) => p.test(bare))) return { kind: "ignore" };
+  // Home's lenses and a Social member card (MESITA-6289): Home on that lens;
+  // the card's event (the web's ?person=&kind=&at=) on the native card.
+  const homeLens = bare.match(/^\/home\/(nearby|popular|social)$/);
+  if (homeLens) return { kind: "path", path: `/?lens=${homeLens[1]}` };
+  if (bare === "/home/social/person") {
+    const card = new URLSearchParams({
+      placeId: url.searchParams.get("person") ?? "",
+      kind: url.searchParams.get("kind") ?? "",
+      at: url.searchParams.get("at") ?? "",
+    });
+    return { kind: "path", path: `/social/person?${card.toString()}` };
+  }
+  // One menu of a place (the web's /place/<id>/menu/<n>): the native viewer.
+  const menuOne = bare.match(/^\/place\/([^/]+)\/menu\/(\d+)$/);
+  if (menuOne) return { kind: "path", path: `/place/${segment(menuOne[1])}/menu?index=${menuOne[2]}` };
   const path = bare + url.search;
+  // Any other page under Me opens Me (MESITA-6289), never the web.
+  if (bare.startsWith("/me/") && !isAppPath(bare)) return { kind: "path", path: "/me" };
   if (bare === "/open" || !isAppPath(bare)) return { kind: "path", path: `/open?page=${encodeURIComponent(path)}` };
   return { kind: "path", path };
 }

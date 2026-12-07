@@ -68,8 +68,20 @@ export type SignUpErrors = Partial<Record<keyof SignUpDraft, string>>;
 
 /** A stored profile as the answers each step starts with. Only a stored
  *  full birthday prefills the date; a year alone cannot. */
-export function signUpDraftOf(p: Profile | undefined): SignUpDraft {
-  return { firstName: p?.firstName ?? "", sex: p?.sex ?? "", birthday: p?.birthday ?? "" };
+export function signUpDraftOf(p: Profile | undefined, googleFirstName: string = ""): SignUpDraft {
+  return { firstName: p?.firstName || googleFirstName, sex: p?.sex ?? "", birthday: p?.birthday ?? "" };
+}
+
+/** The Google account's first name (the web's googleFirstNameOf): given_name
+ *  when Google sends it, else the full name less its last word. Apple and the
+ *  phone send none. Pure. */
+export function googleFirstNameOf(meta: Record<string, unknown> | null | undefined): string {
+  const text = (v: unknown) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
+  const given = text(meta?.given_name);
+  if (given) return given;
+  const full = text(meta?.full_name) || text(meta?.name);
+  const cut = full.lastIndexOf(" ");
+  return cut === -1 ? full : full.slice(0, cut);
 }
 
 /** The birthday as saved and its year, or the error in the guest's language. */

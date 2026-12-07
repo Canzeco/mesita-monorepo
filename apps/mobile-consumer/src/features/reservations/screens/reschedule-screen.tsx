@@ -10,10 +10,12 @@ import { getPlaceDetail } from "@/features/place";
 import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-time";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
+import { toast } from "@/lib/toast";
 import { colors, space } from "@/theme";
 
-import { listReservations, updateReservation } from "../api";
-import { isLive } from "../status";
+import { rescheduleChanges, updateReservation } from "../api";
+import { canRescheduleNow } from "../notes";
+import { reservationKeys, useReservation } from "../queries";
 import { MAX_PARTY } from "../party";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
 import { whenLine } from "../when";
@@ -27,9 +29,9 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["reservations"], queryFn: ({ signal }) => listReservations(signal) });
+  const query = useReservation(id);
   const copy = useErrorCopy(query.error);
-  const row = query.data?.find((item) => item.id === id) ?? null;
+  const row = query.data ?? null;
   const detail = useQuery({
     queryKey: ["place-detail", row?.placeId ?? ""],
     queryFn: ({ signal }) => getPlaceDetail(row?.placeId ?? "", signal),
@@ -59,10 +61,15 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       setError("bookings.reschedule.needWhen");
       return;
     }
+    // ONLY WHAT CHANGED (the web's rescheduleChanges): an untouched table
+    // sends nothing, and the button waits.
+    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party }, { reservedAt: placeInstantIso(date, time, tz), party: size }) : null;
+    if (!changes) return;
     setBusy(true);
     try {
-      await updateReservation(id, placeInstantIso(date, time, tz), size);
-      await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+      await updateReservation(id, changes);
+      toast(t("bookings.reschedule.sent"));
+      await queryClient.invalidateQueries({ queryKey: reservationKeys.all });
       onDone();
     } catch {
       setError("bookings.reschedule.failed");
@@ -71,8 +78,8 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   };
 
   if (query.isPending || (row?.placeId && detail.isPending)) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
-  if (!row || !isLive(row, now)) {
+  if (query.isError && !query.data) return <ErrorState message={copy.message} offline={copy.offline} onRetry={() => void query.refetch()} />;
+  if (!row || !canRescheduleNow(row, now)) {
     return (
       <View style={styles.missing}>
         <Text role="body" tone="muted">{t("bookings.reschedule.cantMove")}</Text>
@@ -87,6 +94,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       ? t("bookings.reserve.noTimesLeft")
       : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time });
   const place = row.placeName || t("bookings.reserve.thePlace");
+  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size }) === null;
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text role="title">{t("bookings.reschedule.title")}</Text>
@@ -164,7 +172,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
         </View>
       </View>
       {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
-      <Button label={label} onPress={() => void send()} busy={busy} disabled={!date || !time} />
+      <Button label={label} onPress={() => void send()} busy={busy} disabled={!date || !time || unchanged} />
     </ScrollView>
   );
 }

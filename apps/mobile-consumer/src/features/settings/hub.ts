@@ -20,7 +20,9 @@ export function saveLanguage(locale: AppLanguage | null): Promise<Profile> {
   );
 }
 
-export type Refund = { id: string; place: string; amount: string; when: string };
+/** One refund row; `placeId` and `entryKey` open its ticket (/me/credit),
+ *  the web's creditEntryHref. */
+export type Refund = { id: string; place: string; amount: string; when: string; placeId: string; entryKey: string };
 
 const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
 
@@ -36,6 +38,8 @@ export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
         place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
         amount: money(cents, balance.currency) ?? "",
         when: entry.at,
+        placeId: balance.place_id || balance.place?.id || "",
+        entryKey: entryKeyOf(entry),
       });
     });
   }

@@ -12,6 +12,7 @@ import { CoverPage } from "../components/cover-page";
 import { COUNTRIES, countryOf, type CountryCode } from "../countries";
 import { authMessage, phoneOf } from "../model";
 import { sendCode, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
+import { useLastSignWay, useSignHeadline } from "../sign-headline";
 import { useSession } from "../store";
 
 const TERMS = "signIn.terms";
@@ -31,6 +32,8 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   const [way, setWay] = useState<"choose" | "phone">("choose");
   const [leaving, setLeaving] = useState<"apple" | "google" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const last = useLastSignWay();
+  const words = useSignHeadline();
 
   const viaProvider = async (provider: "apple" | "google") => {
     setError(null);
@@ -43,11 +46,11 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   };
 
   if (way === "phone") {
-    return <PhoneStep onSent={onSent} onClose={onClose} onOtherWays={() => setWay("choose")} />;
+    return <PhoneStep onSent={onSent} onClose={onClose} onOtherWays={() => setWay("choose")} words={words} />;
   }
 
   return (
-    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose}>
+    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose} headline={words?.headline} line={words?.line}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {error ? <CoverNote error>{error}</CoverNote> : null}
       {Platform.OS === "ios" ? (
@@ -58,6 +61,7 @@ export function PhoneScreen({ onSent, onClose }: Props) {
           disabled={leaving !== null}
           onPress={() => void viaProvider("apple")}
           testID="continue-apple"
+          lastUsed={last === "apple"}
         />
       ) : null}
       <OutlineButton
@@ -67,13 +71,25 @@ export function PhoneScreen({ onSent, onClose }: Props) {
         disabled={leaving !== null}
         onPress={() => void viaProvider("google")}
         testID="continue-google"
+        lastUsed={last === "google"}
       />
-      <GreenButton label="Continue with phone" disabled={leaving !== null} onPress={() => setWay("phone")} testID="continue-phone" />
+      <GreenButton
+        label="Continue with phone"
+        disabled={leaving !== null}
+        onPress={() => setWay("phone")}
+        testID="continue-phone"
+        lastUsed={last === "phone"}
+      />
     </CoverPage>
   );
 }
 
-function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () => void }) {
+function PhoneStep({
+  onSent,
+  onClose,
+  onOtherWays,
+  words,
+}: Props & { onOtherWays: () => void; words: { headline: string; line: string } | null }) {
   const t = useT();
   const { notice } = useSession();
   const [code, setCode] = useState<CountryCode>("MX");
@@ -95,7 +111,7 @@ function PhoneStep({ onSent, onClose, onOtherWays }: Props & { onOtherWays: () =
   };
 
   return (
-    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose}>
+    <CoverPage footer={t(TERMS)} onClose={onClose} aboveBar={!onClose} headline={words?.headline} line={words?.line}>
       {notice ? <CoverNote>{notice}</CoverNote> : null}
       {/* A visible label, as the web (MESITA-5298). */}
       <Text role="label" style={styles.label}>{t("signIn.phoneLabel")}</Text>

@@ -2,8 +2,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 
 import { useGate, useMemberPush, useRequireAccount } from "@/features/auth";
-import { useActiveLocation, useSaved, useToggleSaved, type CatalogPlace } from "@/features/discovery";
+import { useActiveLocation, useSaved, useSharePlace, useToggleSaved, type CatalogPlace } from "@/features/discovery";
 import { PlaceScreen } from "@/features/place/screens/place-screen";
+import { useLiveTables, whenLine } from "@/features/reservations";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
@@ -19,7 +20,10 @@ export default function Route() {
   const here = useActiveLocation().location;
   const saved = useSaved();
   const toggle = useToggleSaved();
+  const share = useSharePlace();
   const { member } = useGate();
+  // The guest's one live table here (MESITA-3640).
+  const live = useLiveTables().get(placeId) ?? null;
   // Reserve and Offers ask a guest without an account first; Save
   // asks through the call table and is finished after sign-in (MESITA-5511).
   const memberPush = useMemberPush();
@@ -34,9 +38,16 @@ export default function Route() {
       id={placeId}
       center={here ? { lat: here.lat, lng: here.lng } : null}
       saved={on}
-      onSave={() => requireAccount(`/place/${encodeURIComponent(placeId)}`, { kind: "save", placeId }) && toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on })}
+      onSave={() => {
+        if (!requireAccount(`/place/${encodeURIComponent(placeId)}`, { kind: "save", placeId })) return false;
+        toggle.mutate({ place: saved.data?.places.find((row) => row.id === placeId) ?? stub(placeId), on: !on });
+        return true;
+      }}
+      onShare={(place) => void share(place)}
+      table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed } : null}
       onReserve={() => memberPush(`/reserve/${encodeURIComponent(placeId)}`)}
       onOffers={() => go("offers")}
+      onUpgrade={() => memberPush(`/place/${encodeURIComponent(placeId)}/upgrade`)}
       // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
       // Offers goes (MESITA-5142).
       onCredits={() => (member ? router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } }) : go("offers"))}

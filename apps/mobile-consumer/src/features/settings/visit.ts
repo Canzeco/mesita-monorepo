@@ -55,7 +55,33 @@ export type Visit = {
   openedAt: string | null;
   billedAt: string | null;
   payingAt: string | null;
+  /** The handshake's step (open, sent, accepted, confirming, …). */
+  step: string | null;
+  /** The waiter's Confirm is running: money is moving. */
+  signing: boolean;
+  updatedAt: string | null;
+  photo: string | null;
+  /** Cashback a bill accepted before cashback went off still earned; null
+   *  when none (the server sends none for a new bill). */
+  back: { cents: number; currency: string; pending: boolean; availableAt: string | null } | null;
+  /** What buying credits here would have saved (MESITA-4878), the server's. */
+  prepayTip: { voucher: string; priceCents: number; creditCents: number; savingCents: number } | null;
 };
+
+/** Where a bill read by its id stands (the web's GuestTabView): `live` is
+ *  still the waiter's, so Pay Bill's QR screen shows it; `confirming` while
+ *  the waiter's Confirm runs; `paid` once confirmed; `ended` cancelled or
+ *  expired, nothing paid by Mesita. Only the server's status decides. */
+export type VisitPhase = "live" | "confirming" | "paid" | "ended";
+
+export function visitPhase(v: { statusKey: string; signing: boolean }): VisitPhase {
+  if (v.statusKey === "completed") return "paid";
+  if (v.statusKey === "cancelled") return "ended";
+  return v.signing ? "confirming" : "live";
+}
+
+/** How often a bill still moving is read (the web's POLL_MS). */
+export const VISIT_READ_MS = 2_000;
 
 /** One visit, the same read the web ticket uses. */
 export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null> {
@@ -85,8 +111,21 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
           ticket: z.string().nullish().catch(null),
           origin: z.string().nullish().catch(null),
           test_mode: z.boolean().catch(false),
-          place: z.object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null) }).nullish().catch(null),
+          signing: z.boolean().optional().catch(undefined),
+          updated_at: z.string().nullish().catch(null),
+          place: z
+            .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null), photo_url: z.string().nullish().catch(null) })
+            .nullish()
+            .catch(null),
         })
+        .nullish()
+        .catch(null),
+      back: z
+        .object({ amount_cents: z.number().catch(0), currency: z.string().catch("mxn"), pending: z.boolean().catch(false), available_at: z.string().nullish().catch(null) })
+        .nullish()
+        .catch(null),
+      prepay_tip: z
+        .object({ voucher: z.string(), price_cents: z.number(), credit_cents: z.number(), saving_cents: z.number() })
         .nullish()
         .catch(null),
     }),
@@ -129,6 +168,16 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
       openedAt: tab.created_at ?? null,
       billedAt: tab.billed_at ?? null,
       payingAt: tab.paying_at ?? null,
+      step: tab.state ?? null,
+      signing: tab.signing === true,
+      updatedAt: tab.updated_at ?? null,
+      photo: tab.place?.photo_url ?? null,
+      back: answer.back && answer.back.amount_cents > 0
+        ? { cents: answer.back.amount_cents, currency: answer.back.currency, pending: answer.back.pending, availableAt: answer.back.available_at ?? null }
+        : null,
+      prepayTip: answer.prepay_tip
+        ? { voucher: answer.prepay_tip.voucher, priceCents: answer.prepay_tip.price_cents, creditCents: answer.prepay_tip.credit_cents, savingCents: answer.prepay_tip.saving_cents }
+        : null,
     };
   });
 }

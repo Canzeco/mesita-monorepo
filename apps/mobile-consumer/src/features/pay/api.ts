@@ -3,12 +3,12 @@ import i18n from "@/lib/i18n/config";
 import { catalogMap } from "@/lib/i18n/catalog-map";
 
 import type { MoneyCode } from "@/generated/shared/money-codes";
-import { moneyLabel } from "@/generated/shared/lib/money";
 import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
 import type { WalletRead } from "@/features/wallet";
 
 import { defaultCardId, readLastCard } from "./last-card";
+import type { MethodCard } from "./method";
 import type { PayDoor, PayPlace } from "./places";
 import type { BillTyping, GuestBill } from "./visit";
 
@@ -62,7 +62,20 @@ const placeSchema = z
     }),
   );
 
-export type Credit = { placeId: string; name: string; currency: string; spendableCents: number; canGift: boolean };
+/** One Loyalty Card row on Pay (the web's WalletSection row): the balance
+ *  is the server's Available; `pendingCents` still landing; `gone` the place
+ *  left Mesita (the row says ask support and opens nothing). */
+export type Credit = {
+  placeId: string;
+  name: string;
+  photo: string | null;
+  currency: string;
+  availableCents: number;
+  pendingCents: number;
+  spendableCents: number;
+  gone: boolean;
+  canGift: boolean;
+};
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
   return callEdge(
@@ -104,12 +117,57 @@ export function listPayPlacesPage(
  *  giftHref): a black box beside a credit row, Send Gift's door, live only
  *  while the wallet can send and that card has something to send. */
 export function creditsFrom(answer: WalletRead): Credit[] {
-  return answer.balances.map((row) => ({
-    placeId: row.place_id,
-    name: row.place?.name ?? i18n.t("pay.code.aPlace"),
-    currency: row.currency,
-    spendableCents: row.spendable_cents,
-    canGift: answer.can_send && row.spendable_cents > 0,
+  return answer.balances.map((row) => {
+    const gone = row.place === null;
+    return {
+      placeId: row.place_id,
+      name: row.place?.name || i18n.t("pay.code.aPlace"),
+      photo: row.place?.photo ?? null,
+      currency: row.currency,
+      availableCents: Math.max(row.available_cents, 0),
+      pendingCents: gone ? 0 : Math.max(row.pending_cents, 0),
+      spendableCents: row.spendable_cents,
+      gone,
+      canGift: !gone && answer.can_send && row.spendable_cents > 0,
+    };
+  });
+}
+
+/** Pay's credit rows and whether a purchase is still being confirmed
+ *  (`settling`, the web's WalletSection line). */
+export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean } {
+  return { credits: creditsFrom(answer), settling: answer.settling === true };
+}
+
+// ── Pay's Payment Method card (MESITA-6212, the web's PayMethodCard) ────────
+
+export type PayMethodRead = { stored: unknown; cards: MethodCard[]; testMode: boolean };
+
+/** The saved cards (unexpired) and the guest's stored way to pay. */
+export function readPayMethod(signal?: AbortSignal): Promise<PayMethodRead> {
+  return callEdge(
+    "consumer-cards-list",
+    {},
+    z.object({
+      test_mode: z.boolean().catch(false),
+      pay_method: z.unknown().optional(),
+      cards: z
+        .array(
+          z.object({
+            id: z.string(),
+            brand: z.string().catch("card"),
+            last4: z.string().catch(""),
+            exp_month: z.number().catch(0),
+            exp_year: z.number().catch(0),
+          }),
+        )
+        .catch([]),
+    }),
+    { signal },
+  ).then((answer) => ({
+    stored: answer.pay_method,
+    testMode: answer.test_mode,
+    cards: answer.cards.filter((card) => !cardExpired(card)).map((card) => ({ id: card.id, brand: card.brand, last4: card.last4 })),
   }));
 }
 
@@ -161,6 +219,42 @@ export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftL
     z.object({ gift: giftLinkSchema }),
     { signal },
   ).then((answer) => readGiftLink(answer.gift));
+}
+
+/** A friend's link before sign-in (consumer-gift-preview-get, MESITA-4229):
+ *  open or claimed, the amount, the place and who sent it. Anything else
+ *  answers 404 `gone`. Callable without an account. */
+export type GiftPreview = {
+  status: "open" | "claimed" | "unknown";
+  amountCents: number;
+  currency: string;
+  placeName: string | null;
+  placePhoto: string | null;
+  senderName: string | null;
+};
+
+export function previewGiftLink(token: string, signal?: AbortSignal): Promise<GiftPreview> {
+  return callEdge(
+    "consumer-gift-preview-get",
+    { token },
+    z.object({
+      gift: z.object({
+        status: z.enum(["open", "claimed", "unknown"]).catch("unknown"),
+        amount_cents: z.number().catch(0),
+        currency: z.string().catch("mxn"),
+        place: z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
+        sender: z.object({ firstName: z.string().nullish().catch(null) }).nullish().catch(null),
+      }),
+    }),
+    { signal },
+  ).then(({ gift }) => ({
+    status: gift.status,
+    amountCents: gift.amount_cents,
+    currency: gift.currency,
+    placeName: gift.place?.name ?? null,
+    placePhoto: gift.place?.photo ?? null,
+    senderName: gift.sender?.firstName ?? null,
+  }));
 }
 
 /** Takes a credit link. An outcome this build does not know is a failure,
@@ -330,16 +424,25 @@ export function answerBill(
   }).then(() => undefined);
 }
 
+/** A payment's proof (consumer-payment-get, the web's PayProof). Every
+ *  amount is the server's cents; the screen only formats them. */
 export type Receipt = {
   id: string;
   place: string;
+  /** Premier tier (a number) and Mesita Payments, beside the name. */
+  premier: boolean;
   status: string;
-  amount: string;
-  credit: string;
-  tip: string;
-  refunded: string | null;
+  currency: string;
+  amountCents: number;
+  creditCents: number;
+  cardCents: number;
+  tipCents: number;
+  refundedCents: number;
   paidAt: string | null;
   seenAt: string | null;
+  /** What staff scan: the proof's link. Null on a payment with no proof. */
+  proofUrl: string | null;
+  ticket: string | null;
   testMode: boolean;
 };
 
@@ -352,25 +455,39 @@ export function getReceipt(id: string, signal?: AbortSignal): Promise<Receipt> {
       status: z.string().catch(""),
       amount_cents: z.number().catch(0),
       credit_cents: z.number().catch(0),
-      tip_cents: z.number().catch(0),
-      refunded_cents: z.number().catch(0),
+      card_cents: z.number().nullish().catch(null),
+      tip_cents: z.number().nullish().catch(null),
+      refunded_cents: z.number().nullish().catch(null),
       currency: z.string().catch("mxn"),
       paid_at: z.string().nullish().catch(null),
       proof_seen_at: z.string().nullish().catch(null),
+      proof: z.object({ url: z.string(), token: z.string().nullish().catch(null) }).nullish().catch(null),
+      ticket: z.string().nullish().catch(null),
       test_mode: z.boolean().catch(false),
-      place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+      place: z
+        .object({
+          name: z.string().nullish().catch(null),
+          marks: z.object({ tier: z.number().nullish().catch(null), mesita_pay: z.boolean().catch(false) }).nullish().catch(null),
+        })
+        .nullish()
+        .catch(null),
     }),
     { signal },
   ).then((row) => ({
     id: row.payment_id,
     place: row.place?.name ?? i18n.t("pay.code.aPlace"),
+    premier: (row.place?.marks?.tier ?? 0) > 0,
     status: row.status,
-    amount: moneyLabel(row.amount_cents, row.currency),
-    credit: moneyLabel(row.credit_cents, row.currency),
-    tip: moneyLabel(row.tip_cents, row.currency),
-    refunded: row.refunded_cents > 0 ? moneyLabel(row.refunded_cents, row.currency) : null,
+    currency: row.currency,
+    amountCents: row.amount_cents,
+    creditCents: row.credit_cents,
+    cardCents: row.card_cents ?? 0,
+    tipCents: row.tip_cents ?? 0,
+    refundedCents: row.refunded_cents ?? 0,
     paidAt: row.paid_at ?? null,
     seenAt: row.proof_seen_at ?? null,
+    proofUrl: row.proof?.url ?? null,
+    ticket: row.ticket ?? null,
     testMode: row.test_mode,
   }));
 }

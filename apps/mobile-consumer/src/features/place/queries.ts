@@ -1,27 +1,73 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import * as Location from "expo-location";
+import { useEffect, useState } from "react";
 
 import { useGate } from "@/features/auth";
+import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { anonymousSessionId } from "@/lib/sign-gate";
 
-import { getPlaceCreatePricing, recordView } from "./api";
+import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
+import { getPlaceCreatePricing, type PlaceCreatePricing } from "./place-create";
+
+/** The phone's last fix, only when the guest already allowed location: a
+ *  view never asks for it. Null without one. */
+async function knownFix(): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (!permission.granted) return null;
+    const last = await Location.getLastKnownPositionAsync();
+    return last ? { lat: last.coords.latitude, lng: last.coords.longitude } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Counts this open of the place, once per mount, and again as a member after sign-in (MESITA-5525). It waits for
  *  the gate to settle so a member's view is never sent as a visitor's. A
- *  failure is silent: a lost view never breaks the screen. */
-export function useRecordView(placeId: string): void {
+ *  failure is silent: a lost view never breaks the screen. True when the
+ *  view's answer found the place mid-Enrich (MESITA-2952): the screen wears
+ *  Enriching until the place is Enriched. */
+export function useRecordView(placeId: string): boolean {
   const { gate, member } = useGate();
   const settled = gate !== "starting";
+  const [enrichingId, setEnrichingId] = useState<string | null>(null);
   useEffect(() => {
     if (!settled || !placeId) return;
-    recordView(placeId, member ? null : anonymousSessionId()).catch(() => undefined);
+    let cancelled = false;
+    void knownFix()
+      .then((at) => recordView(placeId, member ? null : anonymousSessionId(), at))
+      .then((answer) => {
+        if (!cancelled && answer.enriching) setEnrichingId(placeId);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [placeId, settled, member]);
+  return enrichingId === placeId;
 }
 
-/** True while adding a new place is paid (MESITA-5180), so Add is not
- *  available in the app (MESITA-5885). Unknown (a guest, loading, or a failed
- *  read) is false: today's Add, and a 402 from the create still ends it. */
-export function useAddPaid(): boolean {
+/** The place's offer and the guest's credit here, read on open and again when
+ *  the server says the guest's balance here changed (MESITA-5803). Undefined
+ *  until it answers; a failed read keeps what the place read said. */
+export function usePlaceMoney(placeId: string) {
+  const query = useQuery({
+    queryKey: ["place-money", placeId],
+    enabled: isMesitaPlaceId(placeId),
+    // A query never answers undefined: no offer is null.
+    queryFn: ({ signal }) => getPlaceMoney(placeId, signal).then((money) => money ?? null),
+  });
+  const { refetch } = query;
+  useLiveEvent(LIVE.balance, (event) => {
+    if (event.resync || event.id === placeId.toLowerCase()) void refetch();
+  });
+  return query.data ?? undefined;
+}
+
+/** What adding a new place costs now (MESITA-5180), or null while it is
+ *  unknown (a guest, loading, or a failed read: today's free Add, and a 402
+ *  from the create turns the add paid). */
+export function useAddPricing(): PlaceCreatePricing | null {
   const member = useGate().member;
   const pricing = useQuery({
     queryKey: ["place-create-pricing"],
@@ -29,5 +75,10 @@ export function useAddPaid(): boolean {
     staleTime: 5 * 60_000,
     queryFn: ({ signal }) => getPlaceCreatePricing(signal),
   });
-  return member && pricing.data?.paid === true;
+  return member ? (pricing.data ?? null) : null;
+}
+
+/** True while adding a new place is paid: the paid confirm takes over. */
+export function useAddPaid(): boolean {
+  return useAddPricing()?.paid === true;
 }

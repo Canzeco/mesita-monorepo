@@ -9,5 +9,7 @@ export { authMessage, isComplete, phoneOf, RESEND_SECONDS, toE164, type Gate, ty
 export { patchMyProfile, rereadMyProfile, setMyProfile, useMyProfile } from "./queries";
 export { ME_PAGES, ROUTE_GROUPS, type RootRoute } from "./routes";
 export { listen, sendPhoneChange, signOut, start, verifyPhoneChange } from "./session";
+export { captureShareLink } from "./share";
+export { useAuthMetadata } from "./sign-headline";
 export { setSession, useSession } from "./store";
 export { noteMember, rememberTarget, takeTarget } from "./target";
