@@ -4,10 +4,10 @@
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
 //   Place
-//   <place> ⌄ — Places: the current place by photo and name; opens /places
-//               to switch between the places you run
-//   + Add a place — /add: find a place on Mesita or Google Maps and claim
-//               it (MESITA-6273, Pato: "what if i want to add a new place")
+//   ┌ <place>  — Places: the current place by photo and name; opens /places
+//   │            to switch between the places you run
+//   ├ + Add a place — /add: find a place on Mesita or Google Maps and claim
+//   └            it (MESITA-6273); one card with the place (MESITA-6274)
 //   ┌ Monitor (MESITA-4528; was Operations) ───┐
 //   │ Customers · Views · Visits · Vouchers ·    │
 //   │ Gifts · Payouts                            │
@@ -171,33 +171,55 @@ function menu(
   };
 }
 
-/** Places (Pato, MESITA-3136: "Places (Place)"): the current place by photo,
- *  name and your role; it opens /places to switch, claim or open another. */
-function PlaceSwitcher({ s }: { s: Switcher }) {
+/** The Place card (MESITA-6274, Pato: "the choose place and [add a] place
+ *  buttons are not harmonic"): one bordered card of two rows, the current
+ *  place (Pato, MESITA-3136: "Places (Place)") over a hairline, then Add a
+ *  place (MESITA-6273). Both rows share one 28px leading slot and one text
+ *  column, so the avatar and the plus line up, and so do the name and
+ *  "Add a place". No shadow: nothing else in the rail has one. */
+const CARD_ROW =
+  "flex items-center justify-center gap-3 px-1.5 transition-colors focus-visible:-outline-offset-2 lg:justify-start lg:px-2.5 group-data-[open]/rail:justify-start group-data-[open]/rail:px-2.5";
+
+function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
   return (
-    <Link
-      href={s.href}
-      title={s.hasPlace ? `${s.name}: switch place` : "Places"}
-      aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
-      aria-current={s.active ? "page" : undefined}
-      className={cn(
-        "border-border flex h-12 items-center justify-center gap-3 rounded-lg border px-1.5 shadow-xs transition-colors lg:justify-start lg:px-2.5 group-data-[open]/rail:justify-start group-data-[open]/rail:px-2.5",
-        s.active ? "bg-muted" : "bg-card hover:bg-muted/60",
-      )}
-    >
-      {s.photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={s.photo} alt="" className="size-7 shrink-0 rounded-md object-cover" />
-      ) : (
-        <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
-          <StorefrontIcon size={20} aria-hidden />
+    <div className="border-border bg-card rounded-lg border">
+      <Link
+        href={s.href}
+        title={s.hasPlace ? `${s.name}: switch place` : "Places"}
+        aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
+        aria-current={s.active ? "page" : undefined}
+        className={cn(CARD_ROW, "h-12 rounded-t-[calc(var(--radius-lg)-1px)]", s.active ? "bg-muted" : "hover:bg-muted/60")}
+      >
+        {s.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={s.photo} alt="" className="size-7 shrink-0 rounded-md object-cover" />
+        ) : (
+          <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
+            <StorefrontIcon size={18} aria-hidden />
+          </span>
+        )}
+        <span className={cn("min-w-0 flex-1 flex-col", WIDE_FLEX)}>
+          <span className="truncate text-sm leading-tight font-semibold">{s.name}</span>
+          <span className="text-muted-foreground truncate text-xs leading-tight">{s.role ?? "Places"}</span>
         </span>
-      )}
-      <span className={cn("min-w-0 flex-1 flex-col", WIDE_FLEX)}>
-        <span className="truncate text-sm leading-tight font-semibold">{s.name}</span>
-        <span className="text-muted-foreground truncate text-xs leading-tight">{s.role ?? "Places"}</span>
-      </span>
-    </Link>
+      </Link>
+      <Link
+        href={add.href ?? ADD_PLACE}
+        title={add.label}
+        aria-label={add.label}
+        aria-current={add.active ? "page" : undefined}
+        className={cn(
+          CARD_ROW,
+          "border-border h-10 rounded-b-[calc(var(--radius-lg)-1px)] border-t text-sm",
+          add.active ? "bg-muted text-foreground font-medium" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+        )}
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center">
+          <PlusIcon size={18} weight={add.active ? "bold" : "regular"} aria-hidden />
+        </span>
+        <span className={cn("min-w-0 flex-1 truncate", WIDE_INLINE)}>{add.label}</span>
+      </Link>
+    </div>
   );
 }
 
@@ -384,14 +406,13 @@ export function BusinessShell({
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
           {/* Only the groups scroll, so a short window still reaches every row
               and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
-              outlines and the switcher's shadow from clipping at the edge. */}
+              outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
             {/* "Place" over the switcher, as Monitor and Manage over
                 theirs (Pato, MESITA-3156: "just to keep symmetry"). */}
             <div role="group" aria-label="Place" className="flex flex-col gap-0.5">
               <GroupLabel label="Place" />
-              <PlaceSwitcher s={switcher} />
-              <RailRow row={add} />
+              <PlaceCard s={switcher} add={add} />
             </div>
             <Group label="Monitor" rows={place.monitor} />
             <Group label="Manage" rows={place.manage} />
