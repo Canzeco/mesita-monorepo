@@ -10,7 +10,7 @@ import {
 import { googleFirstNameOf } from "@/app/onboard/onboard-draft";
 import { safeNextPath } from "@/lib/auth-redirect";
 import { apiFetchConsumerProfile } from "@/lib/api/profile";
-import { birthYearOf, consumerCanBrowse } from "@/lib/consumer-onboarding";
+import { consumerCanBrowse } from "@/lib/consumer-onboarding";
 import { href } from "@/lib/routes/href";
 import { isTransientAuthError } from "@/lib/stale-session";
 import { errMsg } from "@/lib/utils";
@@ -62,7 +62,7 @@ export default async function SignPage({ searchParams }: Params) {
       onboarded = consumerCanBrowse(profile);
       initial = {
         firstName: profile.first_name?.trim() ?? "",
-        birthYear: birthYearOf(profile),
+        birthday: profile.birthday ?? null,
         sex: profile.sex ?? "",
       };
     } catch (err) {

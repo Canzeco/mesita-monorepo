@@ -9,7 +9,7 @@ import {
   ONBOARD_FIELDS,
 } from "../consumer-onboarding";
 import { MIN_SIGNUP_AGE } from "../utils";
-import { ageFromBirthYear, ageStep, type OnboardDraft } from "../../app/onboard/onboard-draft";
+import { birthdayStep, type OnboardDraft } from "../../app/onboard/onboard-draft";
 
 // The signup gate has hand-written copies in the Edge Functions and no shared
 // module with them (the EFs are Deno). That is exactly the shape that let
@@ -102,33 +102,26 @@ describe("the onboarding fields (MESITA-6256)", () => {
   });
 });
 
-// The typed age is the stored birth_year (MESITA-6256): a wrong conversion
-// saves a wrong age on every new account, or lets an under-age guest in.
-describe("the age step", () => {
+// The birthday is the stored birthday and birth_year (MESITA-6276): a wrong
+// check saves a wrong age on every new account, or lets an under-age guest in.
+describe("the birthday step", () => {
   const now = new Date(2026, 11, 6);
-  const draft = (age: string): OnboardDraft => ({ firstName: "Ana", sex: "female", age, instagram: "" });
+  const draft = (birthday: string): OnboardDraft => ({ firstName: "Ana", sex: "female", birthday, instagram: "" });
 
-  it("stores this year minus the age", () => {
-    expect(ageStep(draft("27"), now)).toEqual({ birthYear: 1999, error: null });
-    expect(ageStep(draft(` ${MIN_SIGNUP_AGE} `), now)).toEqual({ birthYear: 2026 - MIN_SIGNUP_AGE, error: null });
-    expect(ageStep(draft("120"), now).birthYear).toBe(1906);
+  it("stores the date and its year", () => {
+    expect(birthdayStep(draft("1999-03-14"), now)).toEqual({ birthday: "1999-03-14", birthYear: 1999, error: null });
   });
 
-  it("refuses an empty, under-age, too-old or non-numeric age", () => {
-    expect(ageStep(draft(""), now)).toEqual({ birthYear: null, error: "Add your age." });
-    expect(ageStep(draft(String(MIN_SIGNUP_AGE - 1)), now)).toEqual({
-      birthYear: null,
-      error: `Mesita is for ${MIN_SIGNUP_AGE} and over.`,
-    });
-    for (const bad of ["121", "999", "2a", "-5", "1999x"]) {
-      expect(ageStep(draft(bad), now)).toEqual({ birthYear: null, error: "Check your age." });
+  it("lets in a guest on their 14th birthday, not the day before", () => {
+    expect(birthdayStep(draft("2012-12-06"), now).error).toBeNull();
+    expect(birthdayStep(draft("2012-12-07"), now).error).toBe(`Mesita is for ${MIN_SIGNUP_AGE} and over.`);
+  });
+
+  it("refuses an empty, impossible, future or pre-1900 date", () => {
+    expect(birthdayStep(draft(""), now).error).toBe("Add your birthday.");
+    for (const bad of ["1999-02-30", "2027-01-01", "1899-12-31", "14/03/1999", "1999"]) {
+      expect(birthdayStep(draft(bad), now)).toEqual({ birthday: null, birthYear: null, error: "Check your birthday." });
     }
-  });
-
-  it("prefills a stored year as the age it saves back", () => {
-    expect(ageFromBirthYear(1999, now)).toBe("27");
-    expect(ageFromBirthYear(null, now)).toBe("");
-    expect(ageStep(draft(ageFromBirthYear(1999, now)), now).birthYear).toBe(1999);
   });
 });
 

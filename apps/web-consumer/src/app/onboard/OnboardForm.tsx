@@ -23,7 +23,7 @@ import { PRIMARY_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn, errMsg, MIN_SIGNUP_AGE } from "@/lib/utils";
 import {
   adultByYear,
-  ageStep,
+  birthdayStep,
   clearDraft,
   instagramStep,
   nameStepError,
@@ -51,9 +51,10 @@ import {
 //   2 Sex        Female · Male · Other (MESITA-1829). A tap on a row picks it
 //                and moves on; there is no green button on this step, Back
 //                stays. A radio group: arrows choose, A/B/C pick and go on.
-//   3 Age        the age, typed (one numeric field), saved as
-//                birth_year = this year − age; MIN_SIGNUP_AGE is the floor
-//                (MESITA-4302's rule, by year). A stored year prefills it.
+//   3 Birthday   the date of birth, one native date field ("here ask
+//                birthday", Pato, MESITA-6276, after MESITA-6256's typed
+//                age); saved as birthday and birth_year. MIN_SIGNUP_AGE is
+//                the floor by the full date. A stored birthday prefills it.
 //   4 Instagram  optional (MESITA-5222/5296); the "@" is fixed in the field
 //                and the button always reads Create account: empty means
 //                no handle. An adult's handle is saved shown, Not verified.
@@ -65,7 +66,8 @@ import {
 // NOTHING IS SENT BEFORE "Create account". The answers live in this
 // component and in the tab's sessionStorage (onboard-draft.ts: one key per
 // user, gone after a day, cleared on finish and on sign-out). Create account
-// writes the profile (consumer-profile-update: first name, sex, birth_year;
+// writes the profile (consumer-profile-update: first name, sex, birthday,
+// birth_year;
 // never the last name, so a stored one stays), then the handle
 // (consumer-instagram-claim). If the handle fails after the profile saved,
 // the account exists: the step keeps the handle editable with "Try again"
@@ -78,11 +80,11 @@ import {
 
 export type OnboardInitialValues = {
   firstName: string;
-  birthYear: number | null;
+  birthday: string | null;
   sex: string;
 };
 
-const NO_INITIAL: OnboardInitialValues = { firstName: "", birthYear: null, sex: "" };
+const NO_INITIAL: OnboardInitialValues = { firstName: "", birthday: null, sex: "" };
 
 const subscribeNothing = () => () => {};
 
@@ -105,7 +107,7 @@ export function OnboardForm(props: {
 const STEPS = [
   { title: "What's your name?", line: "Your first name, as places will see it." },
   { title: "Your sex", line: "Tap one to continue." },
-  { title: "How old are you?", line: `You must be ${MIN_SIGNUP_AGE} or over.` },
+  { title: "When's your birthday?", line: `You must be ${MIN_SIGNUP_AGE} or over.` },
   // FIND FRIENDS, NOT BE FOUND (Pato, MESITA-5322: "humans like to observe
   // but don't love to be observed"): the line says what the guest gets.
   { title: "Your Instagram", line: "Optional. Find your friends on Mesita." },
@@ -191,7 +193,7 @@ function OnboardSteps({
 
   async function saveInstagram(handle: string): Promise<boolean> {
     try {
-      await apiSetInstagram(getSupabase(), handle, adultByYear(ageStep(draft).birthYear));
+      await apiSetInstagram(getSupabase(), handle, adultByYear(birthdayStep(draft).birthYear));
       return true;
     } catch (err) {
       setError(`${errMsg(err, INSTAGRAM_FAILED)} ${INSTAGRAM_LATER}`);
@@ -206,8 +208,8 @@ function OnboardSteps({
     if (nameError) return backTo(0, nameError);
     const sexError = sexStepError(draft);
     if (sexError) return backTo(1, sexError);
-    const age = ageStep(draft);
-    if (age.error) return backTo(2, age.error);
+    const born = birthdayStep(draft);
+    if (born.error) return backTo(2, born.error);
     const ig = instagramStep(draft);
     if (ig.error) return setError(ig.error);
 
@@ -216,7 +218,8 @@ function OnboardSteps({
     try {
       await apiUpdateConsumerProfile(getSupabase(), {
         first_name: tidyName(draft.firstName),
-        birth_year: age.birthYear!,
+        birthday: born.birthday!,
+        birth_year: born.birthYear!,
         sex: draft.sex as ConsumerSex,
       });
     } catch (err) {
@@ -269,7 +272,7 @@ function OnboardSteps({
       return err ? setError(err) : go(2);
     }
     if (step === 2) {
-      const { error: err } = ageStep(draft);
+      const { error: err } = birthdayStep(draft);
       return err ? setError(err) : go(3);
     }
     void createAccount();
@@ -292,7 +295,7 @@ function OnboardSteps({
     pickSex(CONSUMER_SEXES[at].value);
   }
 
-  const adult = adultByYear(ageStep(draft).birthYear);
+  const adult = adultByYear(birthdayStep(draft).birthYear);
   const handleTyped = draft.instagram.trim() !== "";
 
   const meta = STEPS[step];
@@ -358,18 +361,17 @@ function OnboardSteps({
           {step === SEX_STEP ? <SexRows value={draft.sex} onChange={(sex) => update({ sex })} onPick={pickSex} /> : null}
 
           {step === 2 ? (
-            <Field label="Age">
+            <Field label="Birthday">
               <input
                 data-autofocus
-                name="age"
-                className={UNDERLINE}
-                value={draft.age}
-                onChange={(e) => update({ age: e.target.value.replace(/\D/g, "") })}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={3}
-                autoComplete="off"
-                placeholder="e.g. 27"
+                type="date"
+                name="birthday"
+                className={cn(UNDERLINE, "min-h-11 appearance-none text-left [color-scheme:dark]")}
+                value={draft.birthday}
+                onChange={(e) => update({ birthday: e.target.value })}
+                min="1900-01-01"
+                max={new Date().toISOString().slice(0, 10)}
+                autoComplete="bday"
                 enterKeyHint="next"
               />
             </Field>
