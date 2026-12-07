@@ -458,7 +458,7 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
     ["apps/web-consumer/src/lib/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
     ["apps/mobile-consumer/src/features/pay/bill-offer.ts", /export const POLL_MS = ([\d_]+);/],
     ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", /const LISTEN_MS = ([\d_]+);/],
-    ["apps/web-visit/src/lib/bill-live.ts", /export const LISTEN_READ_MS = ([\d_]+);/],
+    ["apps/web-service/src/lib/bill-live.ts", /export const LISTEN_READ_MS = ([\d_]+);/],
   ];
   for (const [path, re] of reads) {
     const m = (await Deno.readTextFile(new URL(path, repo))).match(re);
@@ -469,7 +469,7 @@ Deno.test("money: the grace floor is the stamp throttle plus two bill polls, and
   // BILL_POLL_SECONDS and a quiet side outlives the floor.
   for (const [path, name] of [
     ["apps/web-consumer/src/components/consumer/pay/PayCodeScreen.tsx", "LISTEN_MS"],
-    ["apps/web-visit/src/lib/bill-live.ts", "LISTEN_READ_MS"],
+    ["apps/web-service/src/lib/bill-live.ts", "LISTEN_READ_MS"],
     ["apps/mobile-consumer/src/features/pay/screens/code-screen.tsx", "BILL_READ_MS"],
   ]) {
     const m = (await Deno.readTextFile(new URL(path, repo))).match(new RegExp(`const ${name} = ([\\d_]+);`));

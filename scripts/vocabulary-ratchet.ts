@@ -25,7 +25,7 @@ export const SCAN_ROOTS = [
   "apps/web-consumer/src",
   "apps/web-landing/src",
   "apps/web-business/src",
-  "apps/web-visit/src",
+  "apps/web-service/src",
   "apps/mobile-consumer/src",
   "packages/place-profile/src",
   "supabase/supabase/functions",
@@ -36,7 +36,7 @@ const CARD_PATHS = [
   "apps/web-consumer/CLAUDE.md",
   "apps/web-landing/CLAUDE.md",
   "apps/web-business/CLAUDE.md",
-  "apps/web-visit/CLAUDE.md",
+  "apps/web-service/CLAUDE.md",
   "apps/mobile-consumer/CLAUDE.md",
   "supabase/CLAUDE.md",
 ] as const;

@@ -339,7 +339,7 @@ export function isServerAnswer(status: number | null, code: string | null): bool
 }
 
 /** "MX$500" / "US$25.50": the one money format (moneyLabel, MESITA-5559).
- *  One formatter with the staff's proof page (web-visit), so both screens
+ *  One formatter with the staff's proof page (web-service), so both screens
  *  print the same peso. */
 export const money = moneyLabel;
 

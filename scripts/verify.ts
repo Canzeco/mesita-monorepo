@@ -60,7 +60,7 @@ const FUNCTIONS = "supabase/supabase/functions";
 const DENO_LINT = ["deno", "lint", "--rules-exclude=no-unversioned-import,no-import-prefix"];
 
 export const LANES: Lane[] = [
-  ...["web-admin", "web-consumer", "web-landing", "web-business", "web-visit"].map(web),
+  ...["web-admin", "web-consumer", "web-landing", "web-business", "web-service"].map(web),
   {
     // Its configs resolve React and Next from apps/web-consumer/node_modules.
     name: "place-profile · typecheck · test",

@@ -1,5 +1,5 @@
 // Line icons for the waiter's screen (MESITA-3857), copied from lucide
-// (ISC licence): web-visit has no icon library, and six paths don't need one.
+// (ISC licence): web-service has no icon library, and six paths don't need one.
 
 type P = { className?: string };
 const svg = (children: React.ReactNode) =>

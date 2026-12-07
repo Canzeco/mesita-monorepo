@@ -77,7 +77,7 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 
 ## Scope 6 — Deploys and runtime · P2
 
-6.1 **Vercel.** The five projects (web-admin, web-business, web-consumer, web-landing, web-visit) point at `Canzeco/mesita-monorepo`, Root Directory `apps/web-<app>`, "skip unaffected" on; only `main` builds (`"**": false` under `git.deploymentEnabled` in each `apps/<app>/vercel.json`), so a PR has no deployment to check; last production deploy green; build and runtime errors.
+6.1 **Vercel.** The five projects (web-admin, web-business, web-consumer, web-landing, web-service) point at `Canzeco/mesita-monorepo`, Root Directory `apps/web-<app>`, "skip unaffected" on; only `main` builds (`"**": false` under `git.deploymentEnabled` in each `apps/<app>/vercel.json`), so a PR has no deployment to check; last production deploy green; build and runtime errors.
 6.2 **Env parity.** Each app's keys against its Vercel project; every `Deno.env.get(...)` against the Supabase secrets. Names only, never values.
 6.3 **Dependencies.** Lockfile against manifest, overrides outside `pnpm-workspace.yaml`, known-vulnerable packages.
 6.4 **Logs.** Error rate and new error signatures per function; OTP failure spikes.

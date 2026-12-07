@@ -70,7 +70,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: npm
-    directory: /apps/web-visit
+    directory: /apps/web-service
     schedule:
       interval: monthly
     # The app runs on Node 22; its types stay on that major.

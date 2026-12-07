@@ -441,7 +441,7 @@
       "web-consumer",
       "web-landing",
       "web-business",
-      "web-visit"
+      "web-service"
     ],
     "native": [
       "mobile-consumer"
@@ -463,6 +463,6 @@
     "web-business": "#6366f1",
     "web-admin": "#1e293b",
     "web-landing": "#f59e0b",
-    "web-visit": "#10b981"
+    "web-service": "#10b981"
   }
 }
