@@ -27,6 +27,12 @@ import {
   findForbiddenAssets,
   findMarkerSpan,
   bootSection,
+  DOC_FILE_WORD_BUDGET,
+  DOC_OVERSIZE,
+  docBudgetFor,
+  DOCS_DOMAINS,
+  docsShapeProblems,
+  isDocsFile,
   findStrayMarkdown,
   FORBIDDEN_ASSET_EXTS,
   caseInsensitiveGlob,
@@ -359,6 +365,45 @@ Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs"
     ".codex/config.md",
   ];
   assertEquals(findStrayMarkdown(clean, ALLOWED), []);
+});
+
+Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing deeper", () => {
+  for (const ok of ["docs/README.md", "docs/credits/README.md", "docs/credits/stripe-connect.md", "docs/create-enrich-edit/ladder.md"]) {
+    assert(isDocsFile(ok), ok);
+    assertEquals(findStrayMarkdown([ok], ALLOWED), [], ok);
+  }
+  for (const bad of ["docs/notes.md", "docs/payments/README.md", "docs/credits/sub/pay.md", "docs/credits/Pay.md", "docs/credits/pay v2.md", "docs/credits/pay.mdx", "apps/web-consumer/docs/credits/pay.md"]) {
+    assert(!isDocsFile(bad), bad);
+    assertEquals(findStrayMarkdown([bad], ALLOWED), [bad], bad);
+  }
+  const all = ["docs/README.md", ...DOCS_DOMAINS.map((d) => `docs/${d}/README.md`)];
+  assertEquals(docsShapeProblems(all), []);
+  assertEquals(docsShapeProblems(all.filter((p) => p !== "docs/atlas/README.md")).length, 1);
+});
+
+Deno.test("the shipped Docs tree has every index and every file under the ceiling", async () => {
+  const tracked: string[] = [];
+  const walk = async (rel: string) => {
+    for await (const e of Deno.readDir(join(repoRoot, rel))) {
+      if (e.isDirectory) await walk(`${rel}/${e.name}`);
+      else tracked.push(`${rel}/${e.name}`);
+    }
+  };
+  await walk("docs");
+  assertEquals(docsShapeProblems(tracked), []);
+  for (const path of tracked) {
+    assert(isDocsFile(path), `${path} is not docs/<domain>/<topic>.md`);
+    const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+    assert(words <= docBudgetFor(path), `${path}: ${words}/${docBudgetFor(path)} words`);
+  }
+  // An oversize row is a debt on a real file that is still over the ceiling: a row left behind
+  // after its file was split or deleted would quietly license the next oversize file of that name.
+  for (const [path, budget] of Object.entries(DOC_OVERSIZE)) {
+    assert(tracked.includes(path), `DOC_OVERSIZE names ${path}, which is gone: delete the row`);
+    assert(budget > DOC_FILE_WORD_BUDGET, `${path}: a row at or under the ceiling is no row`);
+    const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+    assert(words > DOC_FILE_WORD_BUDGET, `${path} is ${words} words, under the ceiling: delete its DOC_OVERSIZE row`);
+  }
 });
 
 Deno.test("findStrayMarkdown rejects knowledge markdown anywhere in the tree", () => {

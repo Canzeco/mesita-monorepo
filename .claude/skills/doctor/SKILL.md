@@ -18,15 +18,15 @@ The mechanical checks are not yours: `scripts/pipeline-audit.ts` runs every Mond
 5. **Never ask.** Make the call, state the assumption, keep going.
 6. **30 minutes.** Cut from the bottom and name each skipped scope. A scope whose connector is missing is `SKIPPED (connector unavailable)`, never `OK`.
 
-Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Mesita), `rules/` (📜 Rules), Notion (📚 Docs), Vercel MCP, `gh`.
+Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Mesita), `rules/` (📜 Rules), `docs/` (📚 Docs), Vercel MCP, `gh`.
 
 ## Scope 1 — Pipeline and knowledge · P1
 
 1.1 **Pipeline audit.** `gh run list --workflow pipeline-audit.yml --branch main --limit 1`: older than 8 days or not a pass is a finding; copy its unaccepted codes. It reads the required checks live from the ruleset, so never state a count.
 1.2 **Boot card.** `deno task sync-rules:check` on `origin/main`: the root `CLAUDE.md` block is §0 of `rules/README.md`. Out of sync or over budget is a finding: put its output in the issue.
-1.3 **Mirror.** Merged PRs of the last 7 days with `Docs: notion:<id>`: a page last edited before the merge is "Mirror missing". `Docs: none — <why>` is OK; a `handoff` is `TRACKED` until 7 days old.
+1.3 **Docs line.** Merged PRs, last 7 days: a `Docs: docs/<path>` the PR's diff does not touch is "Docs line false"; a `Docs: none — <why>` on a PR that changed product behaviour is "Docs missing".
 1.4 **Claims** (I-6). In Progress issues idle over 24 h. From the shared checkout, `deno task worktree sweep` (dry run): `sweepable` rows, the `json:` counts, and every `origin-json` claim whose issue is not In Progress, or the reverse.
-1.5 **Docs against code.** Each 📚 Docs domain page against the code it names: every disagreeing claim, with `file:line` and both values. Index links resolve, one page per domain. Drift the page declares, or an open issue names, is `TRACKED`.
+1.5 **Docs against code.** Each 📚 Docs domain page against the code it names: every disagreeing claim, with `file:line` and both values. Index links resolve, each README lists its files. Drift the page declares, or an open issue names, is `TRACKED`.
 1.6 **Vocabulary.** The banned list on 📚 Docs › Vocabulary, swept across the repo (not `supabase/supabase/migrations/`, frozen history) and the Docs pages.
 
 ## Scope 2 — Backend congruence · P0

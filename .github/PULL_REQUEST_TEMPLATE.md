@@ -1,6 +1,6 @@
 <!-- Required join. `deno task worktree pr` writes both lines if they are missing.
      Closes MESITA-<id>
-     Docs: none — <why>   OR   Docs: notion:<32hex>   OR   Docs: handoff notion:<32hex> -->
+     Docs: docs/<path>[,…]   OR   Docs: none — <why> -->
 
 ## What
 <!-- one paragraph: the change and why -->

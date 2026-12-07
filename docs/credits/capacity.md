@@ -1,0 +1,10 @@
+# 4. Capacity
+
+- **One function.** `wallet_place_outstanding(place, livemode)` is the place's outstanding (what it owes plus purchases still being paid on hold), and `place_credit_limit(place, livemode)` its limit; available = limit − outstanding. The buy door, the offer read (`readCreditRoom`), the Business Credit page and the closure statement all read them.
+- **Revolving, at face value.** A sale draws its face value (price plus bonus) on the place's lines; a spend, a refund or a reversal frees what it takes off. A line is never consumed for good.
+- **The hold.** A purchase still being paid counts in outstanding for its own pay window plus 20 minutes. The pay window is `money_config.guest_pay_window_minutes`, read when the purchase opens and stored on it, so no hold ends while its payment can still succeed. Two guests on the last slot give exactly one success: `wallet_open_purchase` reads the limit itself inside the place's advisory lock (`wallet_purchase_cap`).
+- **Oldest line first, both ways.** Lines order by `signed_at`. Credit sold draws on the oldest live line with room; credit removed repays the oldest line that is owed, an ended line included. The credit terms (clause 4) say the same.
+- **The ledger link.** Each ledger entry names the line or lines it moved in `wallet_entry_lines` (positive drew on the line, negative repaid it), written by a trigger on `wallet_entries` under the place's lock. What no line can hold is a link with no line, so an entry's links always sum to the entry. A gift moves credit between guests and names no line. `place_credit_line_chain` answers each line's use; the Business Credit page and Admin read it.
+- **Example.** Lines of MX$10,000 and MX$18,000; guests hold MX$15,000 → line 1 full, line 2 used MX$5,000. A guest spends MX$3,000 → line 1 used MX$7,000; the next credit sold draws on line 1's MX$3,000 first.
+- **No line, no offers.** A place with no live line has a limit of 0 and sells nothing: the guest reads "No offers" (§5). A place whose lines all ended while guests still hold credit is the same.
+- **Currency.** A place's currency is locked once any approved line exists.

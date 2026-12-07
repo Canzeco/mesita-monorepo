@@ -1,0 +1,38 @@
+# Banned
+
+- **unit** → place. There is no container separate from the place
+- **user** → consumer (code) / guest (copy). Exempt: LLM `role:"user"`, lucide icon names
+- **venue** → place
+- **business as an entity** → place. Business is the console's name (**Business Console**, `business-*` EFs, `apps/web-business`), never an entity
+- **organization** → place. Every fact it held lives on the place. A source guard fails the build if it returns as CODE; historical migrations keep it
+- **guest account** → consumer. The sign-in doors are on Docs › Identity
+- **Inbox** → the Me tiles. The `/inbox` route prefix and `inbox*` code identifiers survive as a namespace
+- **About** → Presentation (as a heading). Fine as ordinary English in prose
+- **status** → state, for a value Mesita owns in admin and code. Carve-out: `status` inside a payload we did not author (HTTP `Response.status`, Google's `businessStatus`, a call status off the wire) and a **ticket's status** (Docs › Tickets). DB columns may say `status`
+- **Crenup** → **Create · Update · Enrich · Edit**, four operator verbs and no umbrella word. **Update** is the Google-only refresh (`admin-place-google-update`); **Edit** is **Enable · Disable · Premier 2X · Premier 5X · End Premier · Delete** (End Premier is the verb, "Not Premier" the state a row shows). The process is the **Enricher**. Code identifiers (`CRENUP_STEPS`, `_shared/enrich/crenup-ladder.ts`) keep it; Crenup never reaches a screen
+- **Intake / Intaker** → **Create · Enrich · Edit** / **Enricher**. The admin pages are **Creation** and **Enrichment** (`/enricher-config/creation`, `/enricher-config/enrichment`). Applied migrations keep the word in their filenames
+- **module** (for a Discovery part) → source. *modo / módulo* differ by two letters in the team's language. **Module** is the product word for a Restaurant Module (above), never a Discovery part
+- **Lineup** → the pipeline's **scoring**. The `lineup` model key is `embeddings`
+- **Agent X / Agent Y** → **Scout** / **Resolver**
+- **Official · Boosted · Sponsored · Spotlight · Boost** → **Premier**. "official" stays ordinary English for a place's own channels (the Resolver's official website). Stored names keep Boost: `places.boost_tier`, `place_backings`, `_shared/premier/boost.ts`, wire tiers `boost_2x` · `boost_5x`; the EFs say Premier (`*-premier`, `cron-premier-sync`)
+- **Premium · Pro** (as the guest's Plan word) → **Mesita One**. Pro is a place's Premier plan only. The stored value stays `premium`
+- **Class · VIP** → nothing. Every guest is the same and gets the same offers; there is no VIP voucher. Do not reuse either word
+- **Story · Stories · Story Reward · Post** → nothing. No credit is paid for a Story. "story" as a place's own description text is ordinary English
+- **reward · Reward** → **bonus** (a voucher's extra credit). No tab, ticket or bill is a reward
+- **Add** (as a tab) → the Pay tab's **Buy Credits**
+- **Prepay · Prepay Credits** (as a button or tile word) → **Buy Credits**, in every new screen and in copy. "Prepay to Get Bonus", the tile's line under Buy Credits, stays; the code keys stay `prepay`. A place's cap reads "This place's credit limit is reached.", and a voucher bought from the bill is a **credit purchase**
+- **App Payments · Mesita Payments** → nothing: card bill pay inside Mesita is gone. **Cash Payments** → **Pay Bill**. **App Prepayments · Mesita Prepayments · Prepayments** → **Vouchers** / **Buy Credits**. **House Credits** → **Credits**. **Loyalty Cards** (Credits' old name) → **Credits**; code keeps it (`loyalty_cards_contracts`)
+- **Credits Agreement** → **Credit Account**
+- **Credits Limit** → **credit line** / **limit**
+- **Mesita Visit ·** [**visit.mesita.ai**](http://visit.mesita.ai) **·** [**check.mesita.ai**](http://check.mesita.ai) **·** [**validate.mesita.ai**](http://validate.mesita.ai) **· Mesita Validate** → the **waiter page** at `service.mesita.ai`
+- **place code · six-digit code** → nothing. The waiter scans the guest's QR; no code is typed to open a bill. Do not reuse "place code" for something new
+- **Sign · Signed · Verify · Verified** (as a pay step or a bill state) → **Receive** (the waiter's tap) and **Completed** (the visit's status)
+- **split bill · Split with friends · waiter tab** → nothing. Friends at one table each show their own QR
+- **Selected / Mesita Selected** (a place mark) → nothing. `places.selected` awaits its drop. In Search code `selected` still means the tapped pin
+- **Weak Enrich · Strong Enrich · Requested** → **Enrich**; Requested is no state
+- **Mesi · Don Memo** → **Mesita**
+- **Activity** (as a guest tab or label) → Me › Notifications
+- **ambiance** → ambience
+- **member code** → nothing
+- **Save · Saved** (for the heart) → **Like · Liked**. "Saved" stays the word for a stored edit or a saved location
+- **Active / Listed** (as place states) → **Pulsing / Disabled**. Code identifiers (`isPlaceListed`, `setPlaceListed`) keep Listed

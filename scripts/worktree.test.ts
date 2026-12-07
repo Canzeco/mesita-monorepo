@@ -1035,7 +1035,7 @@ Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with bo
     if (args[0] === "pr" && args[1] === "edit") return { code: 0, stdout: "", stderr: "" };
     return undefined;
   };
-  // The claim's footprint names no Docs page: the author has to say so.
+  // The branch changed no file under docs/: the author has to say so.
   await assertRejects(() => pr(makeEnv(f, { cwd: path })), WtError, "NO DOCS LINE");
   const adopted = await pr(makeEnv(f, { cwd: path }), { docs: "none: tooling only, no product knowledge changed" });
   assertStringIncludes(adopted.join("\n"), "adopted PR #44");
@@ -1051,18 +1051,19 @@ Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with bo
     if (args[0] === "pr" && args[1] === "create") return { code: 0, stdout: "https://github.com/x/y/pull/45", stderr: "" };
     return undefined;
   };
-  const created = await pr(makeEnv(f, { cwd: path }), { docs: "handoff:notion:3bfa9bf37a52816eaa9dc2d7b8b74525" });
+  const created = await pr(makeEnv(f, { cwd: path }), { docs: "docs/apps/consumer.md" });
   assertStringIncludes(created.join("\n"), "opened https://github.com/x/y/pull/45");
   const create = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
   assertEquals(create[create.indexOf("--title") + 1], "thirty subject");
-  assertEquals(create[create.indexOf("--body") + 1], "Closes MESITA-30\nDocs: handoff notion:3bfa9bf37a52816eaa9dc2d7b8b74525");
-  // A footprint that names Docs pages composes the line by itself.
-  await add(env, { id: "MESITA-31", slug: "docs", footprint: "apps/web-consumer/src,notion:3bfa9bf37a52816eaa9dc2d7b8b74525,notion:3bfa9bf37a5281078acdc6b9e61b0cf2" });
+  assertEquals(create[create.indexOf("--body") + 1], "Closes MESITA-30\nDocs: docs/apps/consumer.md");
+  // A branch that rewrote Docs composes the line by itself, read off its diff.
+  await add(env, { id: "MESITA-31", slug: "docs" });
   const docsPath = join(platformDirOf(f.main, "claude-code"), "MESITA-31-docs");
-  await commitFile(docsPath, "d.txt", "d\n", "docs subject");
+  await commitFile(docsPath, "docs/atlas/facts.md", "d\n", "docs subject");
+  await commitFile(docsPath, "docs/apps/consumer.md", "d\n", "docs subject two");
   f.calls.length = 0;
   const auto = await pr(makeEnv(f, { cwd: docsPath }));
-  assertStringIncludes(auto.join("\n"), "Docs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525,notion:3bfa9bf37a5281078acdc6b9e61b0cf2");
+  assertStringIncludes(auto.join("\n"), "Docs: docs/apps/consumer.md,docs/atlas/facts.md");
   await assertRejects(() => pr(makeEnv(f, { cwd: f.main })), WtError, "NO ISSUE");
 });
 
@@ -1164,22 +1165,23 @@ Deno.test("pr titles a new PR from the branch's own newest commit after a merge 
   assertEquals(await titleOf(bare), "MESITA-35", "only the merge of main to go on: the issue id, never a merge subject");
 });
 
-Deno.test("docsLineFrom accepts the three shapes, refuses the rest, and withJoin keeps an author's own Docs line", () => {
-  assertEquals(docsLineFrom("scripts/,notion:3bfa9bf37a52816eaa9dc2d7b8b74525"), "Docs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525");
-  assertEquals(docsLineFrom("none", "notion:3bfa9bf37a52816eaa9dc2d7b8b74525, notion:3bfa9bf37a5281078acdc6b9e61b0cf2"), "Docs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525,notion:3bfa9bf37a5281078acdc6b9e61b0cf2");
-  assertEquals(docsLineFrom("none", "none — a rename stopped at the label"), "Docs: none — a rename stopped at the label");
-  assertEquals(docsLineFrom("none", "none: tooling"), "Docs: none — tooling");
-  assertEquals(docsLineFrom("none", "handoff:notion:3bfa9bf37a52816eaa9dc2d7b8b74525"), "Docs: handoff notion:3bfa9bf37a52816eaa9dc2d7b8b74525");
-  for (const bad of ["notion:short", "none", "handoff:apps", "whatever"]) {
+Deno.test("docsLineFrom reads the line off the changed docs/ files, accepts paths or none:<why>, refuses the rest, and withJoin keeps an author's own Docs line", () => {
+  assertEquals(docsLineFrom(["docs/credits/pay.md", "", "docs/apps/consumer.md"]), "Docs: docs/apps/consumer.md,docs/credits/pay.md");
+  const many = ["a", "b", "c", "d", "e", "f", "g"].map((n) => `docs/credits/${n}.md`);
+  assertEquals(docsLineFrom([...many, "docs/apps/consumer.md", "docs/README.md"]), "Docs: docs/README.md,docs/apps/,docs/credits/", "many files collapse to their domain folders");
+  assertEquals(docsLineFrom([], "docs/credits/pay.md, docs/apps/"), "Docs: docs/credits/pay.md,docs/apps/");
+  assertEquals(docsLineFrom(["docs/credits/pay.md"], "none — a rename stopped at the label"), "Docs: none — a rename stopped at the label", "the flag wins over the diff");
+  assertEquals(docsLineFrom([], "none: tooling"), "Docs: none — tooling");
+  for (const bad of ["notion:3bfa9bf37a52816eaa9dc2d7b8b74525", "none", "handoff:docs/apps/", "apps/web-consumer/src", "whatever"]) {
     try {
-      docsLineFrom("none", bad);
+      docsLineFrom([], bad);
       throw new Error("unreachable");
     } catch (e) {
       assert(e instanceof WtError && e.what === "INVALID DOCS", `${bad}: ${e}`);
     }
   }
   try {
-    docsLineFrom("scripts/worktree.ts");
+    docsLineFrom(["scripts/worktree.ts"]);
     throw new Error("unreachable");
   } catch (e) {
     assert(e instanceof WtError && e.what === "NO DOCS LINE", String(e));

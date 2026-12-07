@@ -1,9 +1,9 @@
 # apps/web-consumer — consumer app (mesita.ai)
 
-> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Notion Docs › Apps describes every screen.
+> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Docs › Apps describes every screen.
 
 - **First Stage only.** The Second Stage is deleted, not parked: none of its routes, tiles or EFs come back without Pato. Old addresses live only in `src/lib/legacy-redirects.ts`, each one hop to a live page; `consumer-route-contract.test.ts` pins that hop and that no redirect shadows a live route.
-- **Light theme, semantic tokens** (`bg-card`, `text-foreground`, `border-border`); never a raw dark surface. Design map: Notion Docs › Design.
+- **Light theme, semantic tokens** (`bg-card`, `text-foreground`, `border-border`); never a raw dark surface. Design map: Docs › Design.
 - **Routes:** one `ROUTE_MAP` row per screen in `src/lib/routes/map.ts`; links use its `href()`. A tap pushes (`PushLink`, `navigateTo(…, { motion: "drill" })`); only Back, ✕ or a finished task pops (`goBack()`); a pushed page wears `Screen`.
 - **Overlays:** a sheet is transient; a page is a money task. The Wallet's Prepay and Pay modals are the only sheets; QR and ticket stay pages. Else a page. Panels: `@modal` place and reservation intercepts. `LocalDialog`: destructive yes/no (`CONFIRM_FILES`; `src/lib/__tests__/no-sheets.test.ts`). Z-order: `src/lib/z-index.ts`.
 - **Auth:** `(shell)/layout.tsx`'s `getUser()` is the wall; `PROTECTED_PREFIXES` in `src/lib/supabase/middleware.ts` is only the edge fast path.

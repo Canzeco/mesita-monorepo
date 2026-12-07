@@ -184,13 +184,106 @@ export const RULES_BUDGETS: Record<string, number> = {
   "rules/markdowns.md": 886,
 };
 
+// ── Docs: the knowledge, in docs/ (MESITA-6286) ─────────────────────────────
+// Docs moved out of Notion into docs/. The shape is the law (rules/lifecycle.md,
+// KADLC): folder = domain, file = topic, nothing deeper. Pato owns the list of
+// domains, so a new folder is a visible row here. Every domain has a README.md,
+// its index. Files stay small on purpose: dozens of PRs merge a day and each
+// rewrites the Docs it touched, so two PRs must rarely meet in one file. Over
+// the ceiling the cure is a split by topic, never a raised number.
+export const DOCS_DOMAINS = [
+  "apps",
+  "atlas",
+  "create-enrich-edit",
+  "discovery",
+  "identity",
+  "social",
+  "reservations",
+  "credits",
+  "partners",
+  "tickets",
+  "events",
+  "vocabulary",
+  "design",
+  "functions",
+];
+export const DOC_FILE_WORD_BUDGET = 2000;
+
+// The files that arrived from Notion over the ceiling (2026-12-07, MESITA-6286): the move was
+// word for word, and a page with no sub-headings cannot be split without rewriting it. Each row
+// is ceilingFor() of the file as it arrived and is a debt: split the file by topic and delete
+// the row. A row is never raised and never added.
+export const DOC_OVERSIZE: Record<string, number> = {
+  "docs/apps/README.md": 12428,
+  "docs/apps/admin-console.md": 7702,
+  "docs/apps/business-app-onboarding.md": 4913,
+  "docs/apps/business-app.md": 11849,
+  "docs/apps/consumer-app.md": 57370,
+  "docs/apps/languages.md": 4746,
+  "docs/apps/mesita-service.md": 2934,
+  "docs/apps/mobile-app-data.md": 6956,
+  "docs/apps/mobile-app-design-system.md": 4927,
+  "docs/apps/mobile-app-environments-builds-release.md": 2249,
+  "docs/apps/mobile-app-routing.md": 2296,
+  "docs/apps/vendors-access-secrets.md": 4515,
+  "docs/atlas/README.md": 3227,
+  "docs/atlas/profile-spec.md": 2342,
+  "docs/atlas/taxonomy.md": 2662,
+  "docs/create-enrich-edit/four-verbs.md": 2400,
+  "docs/create-enrich-edit/ladder-enrich.md": 2758,
+  "docs/credits/pay-is-waiter-led.md": 3674,
+  "docs/design/brand-system.md": 2683,
+  "docs/design/design-map-web-consumer.md": 7648,
+  "docs/design/design-pass-log.md": 6697,
+  "docs/discovery/admin-discovery.md": 2291,
+  "docs/discovery/map-and-catalog-pipelines.md": 11152,
+  "docs/discovery/premier.md": 4162,
+  "docs/discovery/the-model.md": 2561,
+  "docs/identity/README.md": 3423,
+  "docs/identity/me.md": 2954,
+  "docs/identity/what-the-guest-has.md": 4677,
+  "docs/reservations/guest-side.md": 4273,
+  "docs/reservations/reservation-calls.md": 3419,
+  "docs/reservations/three-agents.md": 3506,
+  "docs/social/the-feed.md": 2700,
+  "docs/tickets/the-catalog.md": 3053,
+};
+
+/** The ceiling one docs/ file owes. */
+export function docBudgetFor(path: string): number {
+  return DOC_OVERSIZE[path] ?? DOC_FILE_WORD_BUDGET;
+}
+const DOC_FILE_RE = /^docs\/([a-z0-9-]+)\/([a-z0-9][a-z0-9-]*|README)\.md$/;
+
+/** `docs/README.md`, or `docs/<domain>/<topic>.md` for a listed domain: lower-case kebab names, one level deep. */
+export function isDocsFile(path: string): boolean {
+  if (path === "docs/README.md") return true;
+  const m = path.match(DOC_FILE_RE);
+  return m !== null && DOCS_DOMAINS.includes(m[1]);
+}
+
+/** What the tracked docs/ files owe beyond their names: every listed domain has its README.md index. */
+export function docsShapeProblems(tracked: string[]): string[] {
+  const have = new Set(tracked);
+  const problems: string[] = [];
+  if (!have.has("docs/README.md")) problems.push("docs/README.md: missing; it is the index of the domains");
+  for (const d of DOCS_DOMAINS) {
+    if (!have.has(`docs/${d}/README.md`)) problems.push(`docs/${d}/README.md: missing; every domain folder has its index`);
+  }
+  return problems;
+}
+
+export function overDocBudgetMessage(path: string, words: number): string {
+  return `${path}: ${words}/${docBudgetFor(path)} words; split it by topic into smaller files in the same folder (rules/lifecycle.md, KADLC)`;
+}
+
 // ── Markdown allowlist (Rules §0) ───────────────────────────────────────────
-// Markdown in the repo is allowlisted by name (rules/markdowns.md): knowledge
-// lives in Docs, task/commit context lives in Linear, code explanation lives in
-// code comments. The ONLY tracked files allowed are the instruction pairs, the
-// law in rules/ (RULES_BUDGETS), the two cards beside it
-// (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), and
-// agent tooling config. Anything else fails CI.
+// Markdown in the repo is allowlisted (rules/markdowns.md): knowledge lives in
+// docs/ (isDocsFile above), task/commit context lives in Linear, code
+// explanation lives in code comments. The ONLY tracked files allowed are the
+// instruction pairs, the law in rules/ (RULES_BUDGETS), the two cards beside it
+// (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), the
+// Docs tree, and agent tooling config. Anything else fails CI.
 //
 // `.mdc` is scanned because Cursor reads `.cursor/rules/*.mdc` as rules (SADLC
 // adapters, the Cursor rows) — an unscanned dialect is a rule channel outside the allowlist, which is
@@ -310,7 +403,7 @@ export function buildAllowedFiles(targets: Target[], root: string): Set<string> 
 
 export function findStrayMarkdown(tracked: string[], allowed: Set<string>): string[] {
   return tracked.filter((f) =>
-    !allowed.has(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
+    !allowed.has(f) && !isDocsFile(f) && !MD_ALLOW_DIRS.some((d) => f.startsWith(d))
   );
 }
 
@@ -616,11 +709,24 @@ async function main(): Promise<void> {
         }
       }
 
+      for (const problem of docsShapeProblems(tracked)) {
+        console.error(problem);
+        failed++;
+      }
+      for (const path of tracked.filter(isDocsFile)) {
+        const words = countWords(await Deno.readTextFile(join(repoRoot, path)));
+        if (words > docBudgetFor(path)) {
+          console.error(overDocBudgetMessage(path, words));
+          failed++;
+        }
+      }
+
       const strays = findStrayMarkdown(tracked, buildAllowedFiles(TARGETS, repoRoot));
       for (const f of strays) {
         console.error(
-          `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted by name (rules/markdowns.md). ` +
-            `Knowledge → Docs; task context → Linear; code notes → code comments; ` +
+          `STRAY MARKDOWN: ${f} — markdown in the repo is allowlisted (rules/markdowns.md). ` +
+            `Knowledge → docs/<domain>/<topic>.md, a listed domain, lower-case kebab name, one level deep; ` +
+            `task context → Linear; code notes → code comments; ` +
             `package rules → that package's CLAUDE.md; law → rules/ (Rules §0).`,
         );
       }
