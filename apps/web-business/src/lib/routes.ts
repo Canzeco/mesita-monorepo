@@ -44,7 +44,7 @@ export const ADD_PLACE = "/add";
 // stands in place of Offers and Credit until the place is onboarded, and
 // each of the three addresses redirects to the side that is open
 // (MESITA-5683, `onboardGateHref`).
-export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "credits", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** The Monitor pages: records, not configuration. Full width (MESITA-4926). */

@@ -1,6 +1,6 @@
 // A Monitor page whose capability is off (MESITA-4732, Pato's design review
 // 2026-11-23): the list's empty frame, ONE centred line and ONE button,
-// "Turn on in Offers", to that box on Offers. No pitch, no fake rows. When the
+// "Turn on in Payments", to that box on Offers. No pitch, no fake rows. When the
 // page still has past rows, they show with one quiet line above instead.
 //
 // What counts as off is read from business-payments-get, the same answer
@@ -72,7 +72,7 @@ export async function CapabilityOff({ placeId, off, columns }: { placeId: string
           )}
         >
           <TagIcon size={16} weight="bold" aria-hidden />
-          Turn on in Offers
+          Turn on in Payments
         </Link>
       </div>
     </MonitorCard>
@@ -86,7 +86,7 @@ export async function CapabilityNote({ placeId, off }: { placeId: string; off: C
     <p className="text-muted-foreground text-sm">
       {t(off.line)}.{" "}
       <Link href={offersHref(placeId, off.anchor)} className="text-foreground font-medium underline underline-offset-2">
-        Turn on in Offers
+        Turn on in Payments
       </Link>
     </p>
   );

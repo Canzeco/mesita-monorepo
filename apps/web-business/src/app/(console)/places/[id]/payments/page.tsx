@@ -8,14 +8,16 @@ import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
 import { LoadFailed } from "@/components/shell/Page";
 import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
+import { CreditDecisionNotice } from "./CreditDecisionNotice";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Offers" };
+export const metadata = { title: "Payments" };
 
-// The money guests pay a place (MESITA-3296, Pato: "connect the Stripe account
-// with the Sandbox for the moment"): the place's Stripe account, then the
-// boxes Credits Account · Stripe Account · Visit Checkout · Prepaid Vouchers
-// (Instagram Stories removed, MESITA-4766). Mesita never bills a place
+// Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
+// page called Payments"): the place's Stripe account, then Credit (the
+// Agreement and the credit lines), Buy Credits and Pay Bill. /credits
+// redirects here. Mesita's unread decision on a credit line request
+// (MESITA-5737, the layout's `creditDecision`) is shown on top and marked read. Mesita never bills a place
 // (MESITA-5423). Configuration
 // only (MESITA-3596): the owner's money and its log are Operations › Money.
 // The account drawn here is fresh from Stripe (business-payments-get). The
@@ -45,6 +47,7 @@ export default async function PaymentsPage({
     <div className="flex flex-col gap-4 pb-8">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
+      {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {payments.ok ? (
         <PaymentsPanel placeId={id} initial={payments.data} back={stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null} />
       ) : (

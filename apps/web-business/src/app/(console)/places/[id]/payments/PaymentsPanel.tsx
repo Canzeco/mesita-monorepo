@@ -1,18 +1,20 @@
 "use client";
 
-// Offers (MESITA-3296; the Place states of Main §10 since MESITA-3589).
+// Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
+// page called Payments"; was Offers, MESITA-3296; the Place states of Main §10
+// since MESITA-3589).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
 // are Mesita's, the same at every place (Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
 // MX$10,000); a place tunes none of them, it turns EACH offer on or off.
-// One page, four cards (MESITA-5440 split the setup box; MESITA-5460 moved
-// the credit half to its own page, Pato 2026-12-02: "separate offers and
-// credit / but in offers keep a shortcut"; MESITA-5795 gave the two offers
-// their action colours, Genesis N3: "more color, better design, clear split
-// panel … the Pay tab has two cards, Buy Credits and Pay Bill"):
+// One page, four cards (MESITA-5440 split the setup box; the credit half was
+// its own page from MESITA-5460 until MESITA-6275 brought it back whole;
+// MESITA-5795 gave the two offers their action colours, Genesis N3: "more
+// color, better design, clear split panel … the Pay tab has two cards, Buy
+// Credits and Pay Bill"):
 //   Stripe             #stripe-account     · "Connect Stripe" until it takes
 //                                            cards in the server's mode
-//   Credit shortcut    #credits-account    · room left and the agreement, one
-//                                            link to the Credit page
+//   Credit             #credits-account    · ./CreditsPanel: the Agreement,
+//                                            the credit line, the lines
 //   Buy Credits        #prepaid-vouchers   · THE GREEN CARD, THREE VOUCHERS
 //                                            (Cashback off in the MVP, MESITA-5145;
 //                                            Welcome gone for the MVP, MESITA-6212):
@@ -56,20 +58,19 @@
 // names) and buttons stay English.
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
-import { CheckCircleIcon, CircleIcon, CoinsIcon, GaugeIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircleIcon, CircleIcon, CoinsIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, VALUE, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
 import { WaiterCodes } from "./WaiterCodes";
+import { CreditsPanel } from "./CreditsPanel";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { placeTabHref } from "@/lib/routes";
 import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, PAY_BILL_KEY, payBillSwitch, stripeTakesCards } from "@/lib/offers-state";
 import { ticketWhen } from "@/lib/ticket-desk";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
@@ -155,9 +156,8 @@ export function PaymentsPanel({
   // Step 1: the Stripe Account takes cards in the server's mode (the door
   // checks that mode; the database guard accepts either).
   const takesCards = stripeTakesCards(initial);
-  // Step 2, on the Credit page: signed at the current terms version (the
+  // Step 2, the Credit card: signed at the current terms version (the
   // server reads an older signature as unsigned, MESITA-5134 uc2a).
-  const resign = !contract.signed && (contract.outdated ?? !!contract.terms_version);
   // Both modules active: only then can an offer switch on.
   const modulesOn = takesCards && contract.signed;
   const anyVoucherOn = OFFER_KEYS.some((k) => settings[k]);
@@ -189,11 +189,10 @@ export function PaymentsPanel({
     return r.data;
   }
 
-  // The credit line's room left (MESITA-5432): the shortcut's value and the
-  // offer counts read it. The lines themselves live on the Credit page.
+  // The credit line's room left (MESITA-5432): the offer counts read it.
+  // The lines themselves are the Credit card's.
   const live = lines.some((l) => l.state === "live");
   const room = creditLimit?.limit_cents != null && live ? headline(creditLimit.limit_cents, creditLimit.outstanding_cents) : null;
-  const creditHref = placeTabHref(placeId, "credits");
   const pendingLine = lines.some((l) => l.state === "pending");
 
   // Pay Bill (MESITA-5605): the owner's switch under Mesita's.
@@ -264,7 +263,7 @@ export function PaymentsPanel({
     </p>
   );
   // Why the switches can't turn on, in step order.
-  const blocked = modulesOn ? null : !takesCards ? step(t("offers.needStripe"), "#stripe-account") : step(t("offers.needAgreement"), `${creditHref}#loyalty-cards-agreement`);
+  const blocked = modulesOn ? null : !takesCards ? step(t("offers.needStripe"), "#stripe-account") : step(t("offers.needAgreement"), "#loyalty-cards-agreement");
 
   return (
     <>
@@ -280,41 +279,16 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* CREDIT SHORTCUT (MESITA-5460, Pato: "in offers keep a shortcut to
-          the credits page"): the room left and the agreement in one row, one
-          quiet link to the Credit page, where both are done. */}
+      {/* CREDIT (MESITA-6275): the Agreement and the credit lines, whole,
+          between Stripe and the offers they unlock. A change there refetches
+          here, so the pause and the counts follow. */}
       <div id="credits-account" className="scroll-mt-24">
-        <Card className={SECTION}>
-          {head(GaugeIcon, "Credit", {
-            state: "credit_shortcut",
-            line: line(
-              <>
-                {room ? (
-                  <span className={cn("font-semibold", room.over ? "text-destructive" : "text-foreground")}>
-                    {room.over ? t("offers.creditOver", { amount: moneyLabel(room.cents, currency) }) : t("offers.creditLeft", { amount: moneyLabel(room.cents, currency) })}
-                  </span>
-                ) : null}
-                {[
-                  room ? "" : null,
-                  pendingLine ? t("offers.creditWaiting") : live ? null : t("offers.creditNone"),
-                  contract.signed ? t("offers.agreementSigned") : resign ? t("offers.agreementNew") : t("offers.agreementUnsigned"),
-                ]
-                  .filter((x) => x !== null)
-                  .join(" · ")}
-              </>,
-            ),
-            control: (
-              <Link href={creditHref} className={cn(ACTION, QUIET)}>
-                Open
-              </Link>
-            ),
-          })}
-        </Card>
+        <CreditsPanel placeId={placeId} initial={initial} onChange={() => void refetch()} />
       </div>
 
       {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
           in the Buy Credits green, each its fixed rate and price and its own
-          switch. The anchor keeps its old name: Monitor's "Turn on in Offers"
+          switch. The anchor keeps its old name: Monitor's "Turn on in Payments"
           links here (CapabilityOff). */}
       <div id="prepaid-vouchers" className="scroll-mt-24">
         <Card className={SECTION}>
@@ -337,12 +311,12 @@ export function PaymentsPanel({
                 // No line yet (MESITA-5880): only the request, no amount;
                 // once one waits, it says so instead of inviting another.
                 <span data-offers-no-line>
-                  {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), `${creditHref}#credit-lines`)}.</>}
+                  {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), "#credit-lines")}.</>}
                 </span>
               ) : atLimit && creditLimit ? (
                 <>
                   {t("offers.pausedLimit", { amount: moneyLabel(creditLimit.outstanding_cents, creditLimit.currency) })}{" "}
-                  {step(t("offers.pausedLimitLink"), `${creditHref}#credit-lines`)}.
+                  {step(t("offers.pausedLimitLink"), "#credit-lines")}.
                 </>
               )
                 : sale.why === "paused"

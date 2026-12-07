@@ -42,7 +42,7 @@ function CustomerModal({ placeId, c, timezone, onClose }: { placeId: string; c: 
         { key: "vouchers", href: go("vouchers"), label: "Vouchers", icon: TicketIcon },
         { key: "views", href: go("views"), label: "Views", icon: EyeIcon },
         { key: "gifts", href: go("gifts"), label: "Gifts", icon: GiftIcon },
-        { key: "money", href: go("money"), label: "Payments", icon: CreditCardIcon },
+        { key: "money", href: go("money"), label: "Card payments", icon: CreditCardIcon },
       ]}
       onClose={onClose}
     >

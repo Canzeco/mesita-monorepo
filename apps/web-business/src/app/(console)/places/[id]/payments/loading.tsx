@@ -1,15 +1,16 @@
-// Offers while business-payments-get answers (MESITA-3600), in the page's
-// own shape (MESITA-5795): Stripe and Credit, one header each; Buy Credits
+// Payments while business-payments-get answers (MESITA-3600), in the page's
+// own shape (MESITA-5795): Stripe, one header; Credit, a header over the
+// Agreement and Credit line rows (MESITA-6275); Buy Credits
 // with its green stripe and four voucher rows; Pay Bill with its blue stripe
 // and one row. The stripes are the brand's action tokens, like the page.
 import { cn } from "@/lib/utils";
 import { BUY_CREDITS, PAY_BILL, STRIPE_BAR } from "./rows";
 
-const CARDS: Array<{ rows: number; stripe?: string }> = [{ rows: 0 }, { rows: 0 }, { rows: 4, stripe: BUY_CREDITS }, { rows: 1, stripe: PAY_BILL }];
+const CARDS: Array<{ rows: number; stripe?: string }> = [{ rows: 0 }, { rows: 2 }, { rows: 4, stripe: BUY_CREDITS }, { rows: 1, stripe: PAY_BILL }];
 
 export default function PaymentsLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Offers">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Payments">
       {CARDS.map((card, n) => (
         <div key={n} className="border-border bg-card divide-border flex flex-col divide-y overflow-hidden rounded-2xl border">
           {card.stripe ? <span className={cn(STRIPE_BAR, card.stripe, "opacity-60")} aria-hidden /> : null}

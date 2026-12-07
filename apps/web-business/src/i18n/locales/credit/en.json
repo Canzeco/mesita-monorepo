@@ -75,5 +75,6 @@
   "answerBlank": "Answer \"{{label}}\"",
   "answerWhole": "\"{{label}}\" must be a whole number",
   "sizeOpensOnce": "{{amount}} opens once Mesita approves a {{needs}} line",
-  "linesUnread": "Couldn't read your credit lines. Reload the page."
+  "linesUnread": "Couldn't read your credit lines. Reload the page.",
+  "cardAbout": "Your agreement with Mesita and your credit lines: how much guests can prepay here."
 }

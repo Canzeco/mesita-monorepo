@@ -75,5 +75,6 @@
   "answerBlank": "Responda \"{{label}}\"",
   "answerWhole": "\"{{label}}\" deve ser um número inteiro",
   "sizeOpensOnce": "{{amount}} abre quando a Mesita aprovar uma linha de {{needs}}",
-  "linesUnread": "Não conseguimos ler suas linhas de crédito. Recarregue a página."
+  "linesUnread": "Não conseguimos ler suas linhas de crédito. Recarregue a página.",
+  "cardAbout": "Seu acordo com a Mesita e suas linhas de crédito: quanto os clientes podem pré-pagar aqui."
 }
