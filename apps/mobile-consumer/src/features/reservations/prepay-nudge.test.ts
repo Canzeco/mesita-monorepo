@@ -23,3 +23,8 @@ test("a place selling nothing shows no block", () => {
   expect(prepayNudge({ ...(money as object), vouchers_on_sale: false } as never, 5 * H, 0)).toBeNull();
   expect(prepayNudge(undefined, 5 * H, 0)).toBeNull();
 });
+
+test("every voucher Sold out shows no block", () => {
+  const stock = { voucher_200: { state: "sold_out", max_qty: 0 }, voucher_1000: { state: "sold_out", max_qty: 0 } };
+  expect(prepayNudge({ ...(money as object), stock } as never, 5 * H, 0)).toBeNull();
+});
