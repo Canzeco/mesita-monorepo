@@ -75,10 +75,11 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
 - Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
-- Views (6366): `ViewsAnalytics`, `ViewsLog`; a sheet button opens Instagram.
+- Views (6366): `ViewsAnalytics`, `ViewsLog`.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
+- Payments I (6381): `PaymentsPanel`'s Stripe, Buy Credits, Pay Bill, `VoucherSplit`; `payments/rules.ts` ports `saveSwitch` and `afterReceive`, tested. Credit and onboarding: Payments II.
 
 ### The kit (MESITA-6350)
 
@@ -92,8 +93,8 @@ src/features/business/
   places/  monitor/  profile/  premier/  payments/  general/  admin/   one per menu group
 ```
 
-- Each has a feature's shape (section 5). `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
-- `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state. `_shared/guards/ef-caller-acl.test.ts` lets `mobile-consumer` call `business-*` beside `web-business`.
+- `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
+- `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state.
 - Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
 - **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
 - Admin's Deep Update and enrichment read are `admin-*` doors (MESITA-5981); Admin is built last, and that page decides whether the law names them or they get `business-*` twins.
