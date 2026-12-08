@@ -168,7 +168,7 @@ export function AddPlaceScreen({
 
 const styles = StyleSheet.create({
   page: { flex: 1, padding: space.lg, gap: space.md, backgroundColor: colors.paper },
-  field: {
+  field: { letterSpacing: 0,
     minHeight: 48,
     paddingHorizontal: space.md,
     borderRadius: radius.xl,
