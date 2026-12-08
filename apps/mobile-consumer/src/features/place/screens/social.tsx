@@ -3,11 +3,14 @@ import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Image } from "expo-image";
+
 import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { ago } from "@/lib/when";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, weight } from "@/theme";
 
 import { listPlaceActivity, type PlaceActivity } from "../api";
 
@@ -37,7 +40,7 @@ export function Social({ placeId }: { placeId: string }) {
   if (query.isError) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>{t("place.social.loadFailed")}</Text>
+        <Text role="small" tone="muted" style={styles.center}>{t("place.social.loadFailed")}</Text>
         <Button label="Try again" onPress={() => void query.refetch()} />
       </View>
     );
@@ -46,7 +49,7 @@ export function Social({ placeId }: { placeId: string }) {
   if (blocked) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>{`${t(`${BLOCKED[blocked]}.title`)}. ${t(`${BLOCKED[blocked]}.description`)}`}</Text>
+        <Text role="small" tone="muted" style={styles.center}>{`${t(`${BLOCKED[blocked]}.title`)}. ${t(`${BLOCKED[blocked]}.description`)}`}</Text>
       </View>
     );
   }
@@ -54,20 +57,31 @@ export function Social({ placeId }: { placeId: string }) {
   if (items.length === 0) {
     return (
       <View style={styles.card}>
-        <Text role="body" tone="muted" style={styles.center}>{t("place.social.none")}</Text>
+        <Text role="small" tone="muted" style={styles.center}>{t("place.social.none")}</Text>
       </View>
     );
   }
+  // The web's PlaceSocialList: the face, the name bold, "liked this place",
+  // a clock and how long ago under it; a hairline between rows.
   return (
     <View style={styles.card}>
       {items.map((item, index) => (
-        <View key={`${item.at}-${item.kind}-${item.name}-${index}`} style={styles.row}>
-          <Text role="body">{`${item.name} ${VERB[item.kind]} this place`}</Text>
-          <Text role="caption" tone="muted">{ago(item.at, now)}</Text>
+        <View key={`${item.at}-${item.kind}-${item.name}-${index}`} style={[styles.row, index > 0 && styles.rule]}>
+          <Face item={item} />
+          <View style={styles.words}>
+            <Text role="quote" numberOfLines={2}>
+              <Text role="quote" style={styles.name}>{item.name}</Text>
+              {` ${VERB[item.kind]} this place`}
+            </Text>
+            <View style={styles.when}>
+              <Icon name="clock" size={12} strokeWidth={2.25} color={colors.muted} />
+              <Text role="caption" tone="muted">{ago(item.at, now)}</Text>
+            </View>
+          </View>
         </View>
       ))}
       {query.hasNextPage ? (
-        <Pressable accessibilityRole="button" disabled={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} style={styles.more}>
+        <Pressable accessibilityRole="button" disabled={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} style={[styles.more, styles.rule]}>
           <Text role="label">{query.isFetchingNextPage ? "Loading…" : "Show more"}</Text>
         </Pressable>
       ) : null}
@@ -75,10 +89,31 @@ export function Social({ placeId }: { placeId: string }) {
   );
 }
 
+const SEX = { female: colors.faceFemale, male: colors.faceMale, other: colors.faceOther } as const;
+
+/** The 44pt face (the web's Face): the photo, else the age on the sex's
+ *  colour, else a grey disc. */
+function Face({ item }: { item: PlaceActivity }) {
+  if (item.avatarUrl) return <Image source={item.avatarUrl} style={styles.face} contentFit="cover" />;
+  if (item.age != null) {
+    return (
+      <View style={[styles.face, { backgroundColor: SEX[item.sex ?? "other"] }]}>
+        <Text role="label" tone="onInk">{item.age}</Text>
+      </View>
+    );
+  }
+  return <View style={[styles.face, { backgroundColor: colors.fill }]} />;
+}
+
 function ActivitySkeleton() {
   return (
     <View style={styles.card}>
-      {[0, 1, 2].map((row) => <View key={row} style={styles.bone} />)}
+      {[0, 1, 2].map((row) => (
+        <View key={row} style={[styles.row, row > 0 && styles.rule]}>
+          <View style={[styles.face, { backgroundColor: colors.bone }]} />
+          <View style={styles.bone} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -86,9 +121,14 @@ function ActivitySkeleton() {
 export type { PlaceActivity };
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, overflow: "hidden" },
-  center: { textAlign: "center", padding: space.lg },
-  row: { gap: 2, padding: space.lg, borderBottomWidth: 1, borderColor: colors.border },
-  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  bone: { height: 56, margin: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
+  center: { textAlign: "center", padding: space.xl },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
+  rule: { borderTopWidth: 1, borderColor: colors.border },
+  face: { width: 44, height: 44, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  words: { flex: 1, minWidth: 0 },
+  name: { fontWeight: weight.semibold },
+  when: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },
+  more: { height: 44, alignItems: "center", justifyContent: "center" },
+  bone: { flex: 1, height: 16, borderRadius: radius.base, backgroundColor: colors.bone },
 });

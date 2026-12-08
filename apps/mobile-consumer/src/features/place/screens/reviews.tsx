@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useLocale } from "@/lib/i18n/useT";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Platform, Pressable, StyleSheet, View } from "react-native";
 
+import { GoogleTile } from "@/components/channel-marks";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatReviewDate } from "@/generated/shared/lib/review-date";
 import { colors, radius, space } from "@/theme";
 import { openExternal } from "@/lib/open-external";
+
+import { EmptyScreen } from "./menu-panel";
 
 const PAGE = 5;
 const LONG = 220;
@@ -18,12 +22,10 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: "worst", label: "Worst" },
 ];
 
-function stars(rating: number): string {
-  const full = Math.max(0, Math.min(5, Math.round(rating)));
-  return `${"★".repeat(full)}${"☆".repeat(5 - full)}`;
-}
-
-/** Google's reviews: stars, when, and the comment. No names. */
+/** Google's reviews, the web's GoogleReviewsBox (MESITA-6346): the G and
+ *  the privacy line with "Newest ▾" at its end, one white card of rows
+ *  split by hairlines, Show more its last row, then Leave a review on
+ *  Google as its own white button. No names (MESITA-2916). */
 export function Reviews({ place }: { place: PlaceDetail }) {
   const pt = usePlaceT();
   const locale = useLocale();
@@ -41,11 +43,26 @@ export function Reviews({ place }: { place: PlaceDetail }) {
     [reviews, sort],
   );
   const url = place.reviews_maps.google_review_url;
+  const choose = (next: Sort) => {
+    setSort(next);
+    setShown(PAGE);
+  };
+  // The web's native select: the phone's own picker on iPhone; Android steps.
+  const pick = () => {
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions({ options: [...SORTS.map((o) => o.label), "Cancel"], cancelButtonIndex: SORTS.length }, (index) => {
+        const option = SORTS[index];
+        if (option) choose(option.key);
+      });
+      return;
+    }
+    const at = SORTS.findIndex((o) => o.key === sort);
+    choose(SORTS[(at + 1) % SORTS.length].key);
+  };
   if (reviews.length === 0) {
     return (
       <View style={styles.box}>
-        <Text role="body">{pt("noReviewsTitle")}</Text>
-        <Text role="caption" tone="muted">{pt("noReviewsLine")}</Text>
+        <EmptyScreen icon="message-square" title={pt("noReviewsTitle")} line={pt("noReviewsLine")} />
         {url ? <Leave url={url} /> : null}
       </View>
     );
@@ -53,23 +70,21 @@ export function Reviews({ place }: { place: PlaceDetail }) {
   return (
     <View style={styles.box}>
       <View style={styles.head}>
+        <GoogleTile tiny />
         <Text role="caption" tone="muted" style={styles.privacy}>{pt("reviewsNamesHidden")}</Text>
         {sorted.length > 1 ? (
-          <View style={styles.sorts}>
-            {SORTS.map((option) => (
-              <Pressable key={option.key} accessibilityRole="button" accessibilityState={{ selected: sort === option.key }} onPress={() => { setSort(option.key); setShown(PAGE); }}>
-                <Text role="caption" tone={sort === option.key ? "ink" : "muted"}>{option.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Sort reviews" onPress={pick} hitSlop={14} style={styles.sort}>
+            <Text role="button">{SORTS.find((o) => o.key === sort)?.label}</Text>
+            <Icon name="chevron-down" size={14} strokeWidth={2.5} />
+          </Pressable>
         ) : null}
       </View>
       <View style={styles.card}>
         {sorted.slice(0, shown).map((review, index) => (
-          <Quote key={`${review.date}-${index}`} rating={review.rating} date={formatReviewDate(review.date, locale, now)} text={review.quote} />
+          <Quote key={`${review.date}-${index}`} first={index === 0} rating={review.rating} date={formatReviewDate(review.date, locale, now)} text={review.quote} />
         ))}
         {shown < sorted.length ? (
-          <Pressable accessibilityRole="button" onPress={() => setShown((n) => n + PAGE)} style={styles.more}>
+          <Pressable accessibilityRole="button" onPress={() => setShown((n) => n + PAGE)} style={[styles.more, styles.rule]}>
             <Text role="label">Show more</Text>
           </Pressable>
         ) : null}
@@ -79,37 +94,63 @@ export function Reviews({ place }: { place: PlaceDetail }) {
   );
 }
 
-function Quote({ rating, date, text }: { rating: number; date: string; text: string }) {
+/** Google's yellow for the earned stars, a pale grey for the rest (review-card-parts.tsx). */
+function Stars({ rating }: { rating: number }) {
+  return (
+    <View style={styles.stars} accessible accessibilityLabel={`${rating} out of 5 stars`}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Icon key={i} name="star-filled" size={16} strokeWidth={0} color={i < rating ? colors.starOn : colors.starOff} />
+      ))}
+    </View>
+  );
+}
+
+function Quote({ first, rating, date, text }: { first: boolean; rating: number; date: string; text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > LONG;
+  const clamp = long && !open;
   return (
-    <View style={styles.review}>
-      <Text role="label">{`${stars(rating)}  ${date}`}</Text>
-      <Text role="body">{long && !open ? `${text.slice(0, LONG).trim()}…` : text}</Text>
-      {long && !open ? (
-        <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
-          <Text role="label">Read more</Text>
-        </Pressable>
-      ) : null}
+    <View style={[styles.review, !first && styles.rule]}>
+      <View style={styles.reviewHead}>
+        <Stars rating={rating} />
+        <Text role="caption" tone="muted" style={styles.date}>{date}</Text>
+      </View>
+      <View style={styles.quote}>
+        <Text role="quote" numberOfLines={clamp ? 4 : undefined}>{text}</Text>
+        {clamp ? (
+          <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.readMore}>
+            <Text role="label">Read more</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 function Leave({ url }: { url: string }) {
   return (
-    <Pressable accessibilityRole="link" onPress={() => void openExternal(url)} style={styles.leave}>
+    <Pressable accessibilityRole="link" onPress={() => void openExternal(url)} style={({ pressed }) => [styles.leave, pressed && styles.pressed]}>
+      <GoogleTile />
       <Text role="label">Leave a review on Google</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: space.md },
-  head: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  box: { paddingBottom: space.lg },
+  head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 16 },
   privacy: { flex: 1 },
-  sorts: { flexDirection: "row", gap: space.sm },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, overflow: "hidden" },
-  review: { gap: space.xs, padding: space.lg, borderBottomWidth: 1, borderColor: colors.border },
-  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  leave: { minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper },
+  sort: { flexDirection: "row", alignItems: "center", gap: 2, paddingLeft: space.md },
+  card: { marginTop: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
+  rule: { borderTopWidth: 1, borderColor: colors.border },
+  review: { gap: space.sm, padding: space.lg },
+  reviewHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  stars: { flexDirection: "row", gap: 2 },
+  date: { flex: 1 },
+  quote: { gap: 4 },
+  readMore: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  more: { height: 44, alignItems: "center", justifyContent: "center" },
+  // The place button on white (PLACE_BUTTON_CLASS bg-card, mt-3 w-full).
+  leave: { marginTop: space.md, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.paper },
+  pressed: { transform: [{ scale: 0.99 }] },
 });

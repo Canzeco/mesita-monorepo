@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop, Circle } from "react-native-svg";
 
 import { colors } from "@/theme";
@@ -44,6 +45,104 @@ export function MessagesChannelMark({ size = 20 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={colors.messagesMark}>
       <Path d="M12 3C6.48 3 2 6.69 2 11.2c0 2.47 1.34 4.68 3.46 6.18L4.6 21l4.03-2.2c1.07.29 2.2.44 3.37.44 5.52 0 10-3.69 10-8.04S17.52 3 12 3Z" />
+    </Svg>
+  );
+}
+
+// THE PLACE SCREEN'S BRAND MARKS (MESITA-6346), the web's BrandLogos.tsx and
+// lib/channel-icons.ts drawn in react-native-svg: the same paths, the same
+// tiles, so the phone's place screen wears the web's marks.
+
+const GOOGLE_G = [
+  { d: "M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z", fill: colors.googleYellow },
+  { d: "m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z", fill: colors.googleRed },
+  { d: "M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z", fill: colors.googleGreen },
+  { d: "M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z", fill: colors.googleBlue },
+] as const;
+
+/** Google's four-colour G alone (the web's GoogleMapsMark). */
+export function GoogleG({ size = 16 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
+      {GOOGLE_G.map((p, i) => <Path key={i} d={p.d} fill={p.fill} />)}
+    </Svg>
+  );
+}
+
+/** The web's GoogleLogo: the G on white inside an ink hairline. `compact`
+ *  is the stat row's 24px tile, `tiny` the Reviews privacy line's 16px. */
+export function GoogleTile({ tiny = false }: { tiny?: boolean }) {
+  const box = tiny ? 16 : 24;
+  return (
+    <View style={{ width: box, height: box, borderRadius: tiny ? 4 : 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" }}>
+      <GoogleG size={tiny ? 12 : 18} />
+    </View>
+  );
+}
+
+const INSTAGRAM_GLYPH = { rect: { x: 2, y: 2, width: 20, height: 20, rx: 5 }, lens: "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z", dot: "M17.5 6.5h.01" };
+const FACEBOOK_GLYPH = "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z";
+
+/** The web's InstagramLogo compact: the 24px gradient tile, a white glyph. */
+export function InstagramTile({ faded = false }: { faded?: boolean }) {
+  return (
+    <View style={{ width: 24, height: 24, opacity: faded ? 0.5 : 1 }}>
+      <Svg width={24} height={24} viewBox="0 0 24 24" accessible={false}>
+        <Defs>
+          <LinearGradient id="place-instagram-tile" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={faded ? colors.muted : colors.instagramTileStart} />
+            <Stop offset="0.5" stopColor={faded ? colors.muted : colors.instagramTileMid} />
+            <Stop offset="1" stopColor={faded ? colors.muted : colors.instagramTileEnd} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={24} height={24} rx={8} fill="url(#place-instagram-tile)" />
+        <G transform="translate(5 5) scale(0.5833)" stroke={colors.onInk} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <Rect {...INSTAGRAM_GLYPH.rect} />
+          <Path d={INSTAGRAM_GLYPH.lens} />
+          <Path d={INSTAGRAM_GLYPH.dot} />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
+/** The web's FacebookLogo compact: the 24px #1877F2 tile, a white f. */
+export function FacebookTile({ faded = false }: { faded?: boolean }) {
+  return (
+    <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: faded ? colors.muted : colors.facebookMark, opacity: faded ? 0.5 : 1, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
+        <Path d={FACEBOOK_GLYPH} fill={colors.onInk} />
+      </Svg>
+    </View>
+  );
+}
+
+/** Ask Uber's badge (the web's uber-badge.svg): black, white letters. */
+export function UberBadge({ height = 16 }: { height?: number }) {
+  return (
+    <Svg width={(height * 32) / 20} height={height} viewBox="0 0 32 20" accessible={false}>
+      <Rect width={32} height={20} rx={2.5} fill={colors.uberBadge} />
+      <G transform="translate(4 -2)" fill={colors.onInk}>
+        <Path d="M0 7.97v4.958c0 1.867 1.302 3.101 3 3.101.826 0 1.562-.316 2.094-.87v.736H6.27V7.97H5.082v4.888c0 1.257-.85 2.106-1.947 2.106-1.11 0-1.946-.827-1.946-2.106V7.971H0zm7.44 0v7.925h1.13v-.725c.521.532 1.257.86 2.06.86a3.006 3.006 0 0 0 3.034-3.01 3.01 3.01 0 0 0-3.033-3.024 2.86 2.86 0 0 0-2.049.861V7.971H7.439zm9.869 2.038c-1.687 0-2.965 1.37-2.965 3 0 1.72 1.334 3.01 3.066 3.01 1.053 0 1.913-.463 2.49-1.233l-.826-.611c-.43.577-.996.847-1.664.847-.973 0-1.753-.7-1.912-1.64h4.697v-.373c0-1.72-1.222-3-2.886-3zm6.295.068c-.634 0-1.098.294-1.381.758v-.713h-1.131v5.774h1.142V12.61c0-.894.544-1.47 1.291-1.47H24v-1.065h-.396zm-6.319.928c.85 0 1.564.588 1.756 1.47H15.52c.203-.882.916-1.47 1.765-1.47zm-6.732.012c1.086 0 1.98.883 1.98 2.004a1.993 1.993 0 0 1-1.98 2.001A1.989 1.989 0 0 1 8.56 13.02a1.99 1.99 0 0 1 1.992-2.004z" />
+      </G>
+    </Svg>
+  );
+}
+
+/** OpenTable's dot-and-ring (the web's opentable.svg), in its red. */
+export function OpenTableMark({ size = 16 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64" fill={colors.openTable} accessible={false}>
+      <Path d="M40.776 8.776C27.95 8.776 17.553 19.173 17.553 32S27.95 55.224 40.776 55.224 64 44.827 64 32 53.603 8.776 40.776 8.776zm0 29.03A5.76 5.76 0 0 1 34.97 32a5.76 5.76 0 0 1 5.806-5.806A5.76 5.76 0 0 1 46.582 32c0 3.105-2.7 5.806-5.806 5.806zM0 32a5.76 5.76 0 0 1 5.806-5.806A5.76 5.76 0 0 1 11.612 32a5.76 5.76 0 0 1-5.806 5.806C2.565 37.806 0 35.105 0 32" />
+    </Svg>
+  );
+}
+
+/** Uber Eats' wordmark (the web's ubereats-mark.svg), in its green. */
+export function UberEatsMark({ size = 16 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={colors.uberEats} accessible={false}>
+      <Path d="M0 2.8645v4.9972c0 1.8834 1.3315 3.1297 3.0835 3.1297a2.9652 2.9652 0 0 0 2.1502-.876v.7425H6.445V2.8645H5.223v4.9339c0 1.2642-.8696 2.1198-1.9954 2.122-1.1386-.0023-1.997-.834-1.997-2.122V2.8645zm7.3625 0v7.9934h1.163v-.7318a2.9915 2.9915 0 0 0 2.1177.876c1.714.048 3.1295-1.3283 3.1295-3.0429s-1.4155-3.091-3.1295-3.0429a2.9674 2.9674 0 0 0-2.107.876V2.8645zm9.8857 2.0561c-1.6752-.0074-3.0369 1.3492-3.0356 3.0245 0 1.7366 1.3732 3.0373 3.1537 3.0373a3.123 3.123 0 0 0 2.5578-1.2438l-.8495-.6177a2.0498 2.0498 0 0 1-1.7083.8585c-.9763.0126-1.8147-.6915-1.971-1.6553h4.818v-.379c0-1.734-1.254-3.0238-2.9638-3.0245zm6.1632.0667a1.5943 1.5943 0 0 0-1.376.7657v-.7186h-1.163v5.8235h1.1741V7.5465c0-.9023.5581-1.4847 1.3268-1.4847h.4949V4.9886c-.1576.0013-.3186-.0009-.4568-.0013zm-6.2034.944a1.844 1.844 0 0 1 1.8337 1.486H15.424a1.844 1.844 0 0 1 1.784-1.486zm-6.6589.0056c1.1223-.0084 2.0365.8992 2.0364 2.0215-.0026 1.1203-.914 2.0258-2.0343 2.021a2.0151 2.0151 0 0 1-1.4159-.5987A2.0152 2.0152 0 0 1 8.55 7.9592a2.0152 2.0152 0 0 1 .5838-1.422 2.0152 2.0152 0 0 1 1.4153-.6003zM0 12.9864v7.9716h5.7222v-1.3666H1.5458v-1.971h4.0647v-1.314H1.5458v-1.9556h4.1764v-1.3644zm14.5608.4097v1.6861h-1.1519v1.338h1.1545v3.143c0 .7927.5712 1.4209 1.6005 1.4209h1.6425L17.8 19.646h-1.1412c-.3482 0-.5714-.1509-.5714-.464v-2.7683H17.8v-1.3316h-1.7062v-1.686zm-5.2974 1.5275c-1.7348-.0103-3.141 1.4035-3.1214 3.1382.0196 1.7346 1.4575 3.1163 3.1915 3.0668a2.9915 2.9915 0 0 0 1.912-.6655v.532h1.5175v-5.9129h-1.509v.5257a3.0047 3.0047 0 0 0-1.9205-.6835c-.0244-.0007-.0492-.0006-.0701-.0008zm11.771.0077c-1.5855 0-2.7002.6437-2.7002 1.8854 0 .8607.6132 1.4213 1.936 1.695l1.4478.3286c.5694.1095.7224.2585.7224.4906 0 .3701-.438.6022-1.1279.6022-.876 0-1.3774-.1907-1.5723-.8477h-1.533c.219 1.2307 1.1563 2.05 3.0484 2.05h.0022c1.752 0 2.7422-.819 2.7422-1.9534 0-.8059-.5847-1.4084-1.8089-1.6668l-1.2943-.2605c-.7511-.1358-.988-.2738-.988-.5454 0-.357.3616-.5757 1.0295-.5757.7227 0 1.2527.1925 1.406.8473h1.5175c-.0854-1.2286-.9899-2.0497-2.8273-2.0497zM9.467 16.1815c1.0092.0096 1.8188.8369 1.8067 1.8461.0014 1.0046-.8198 1.816-1.8243 1.8025-1.0075-.0048-1.8203-.8256-1.8155-1.833.0048-1.0076.8255-1.8204 1.833-1.8156z" />
     </Svg>
   );
 }

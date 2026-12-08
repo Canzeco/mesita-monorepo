@@ -1,12 +1,13 @@
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import type { ComponentRef, ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
+import { GoogleG, OpenTableMark, UberBadge, UberEatsMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { familyPicture } from "@/components/family-pictures";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
@@ -20,7 +21,7 @@ function Box({ title, right, children }: { title: string; right?: ReactNode; chi
     <View style={styles.cardBox}>
       <View style={styles.cardHead}>
         <Text role="strong">{title}</Text>
-        {right}
+        {typeof right === "string" ? <Text role="caption" tone="muted" style={styles.cardRight}>{right}</Text> : right}
       </View>
       {children}
     </View>
@@ -30,35 +31,11 @@ function Box({ title, right, children }: { title: string; right?: ReactNode; chi
 /** Overview under the facts: photos, about, location, hours, popular
  *  times, links, families, tags, stats, score — each its own white card
  *  (PlaceDetailBody.tsx; MESITA-5111). */
-export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail; width: number; photo: number; onPhoto: (index: number) => void }) {
-  const t = useT();
-  const photos = place.photos.length ? place.photos : place.profilePhoto ? [place.profilePhoto] : [];
+export function Overview({ place, photo, onPhoto }: { place: PlaceDetail; photo: number; onPhoto: (index: number) => void }) {
   return (
-    <View style={styles.box}>
-      <Box title="Photos">
-        {photos.length ? (
-          <View>
-            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => {
-              const w = e.nativeEvent.layoutMeasurement.width || 1;
-              onPhoto(Math.round(e.nativeEvent.contentOffset.x / w));
-            }}>
-              {photos.map((uri) => <Image key={uri} source={uri} style={[styles.hero, { width: width - space.lg * 4, height: width - space.lg * 4 }]} contentFit="cover" />)}
-            </ScrollView>
-            {photos.length > 1 ? (
-              <View style={styles.count}>
-                <Text role="caption" tone="onInk">{`${photo + 1} / ${photos.length}`}</Text>
-              </View>
-            ) : null}
-            {photos.length > 1 ? (
-              <View style={styles.dots}>
-                {photos.map((uri, index) => (
-                  <View key={uri} style={[styles.dot, index === photo && styles.dotOn]} />
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : <Text role="body" tone="muted">{t("place.photos.none")}</Text>}
-      </Box>
+    <>
+      {/* No photos, no Photos box (media.tsx). */}
+      {place.photos.length ? <Photos photos={place.photos} photo={photo} onPhoto={onPhoto} /> : null}
       <Presentation text={place.long_description} />
       <Location place={place} />
       {place.hours_table.length ? <Hours place={place} /> : null}
@@ -67,7 +44,49 @@ export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail;
       <Tags place={place} />
       <Stats place={place} />
       <Score place={place} />
-    </View>
+    </>
+  );
+}
+
+/** The web's ImageCarousel in the Photos box: square, rounded-lg, the
+ *  pill dots on the photo's top, "n / m" at its top right (1 / 1 too,
+ *  MESITA-3532), a tap on a side third pages. */
+function Photos({ photos, photo, onPhoto }: { photos: string[]; photo: number; onPhoto: (index: number) => void }) {
+  const [side, setSide] = useState(0);
+  const track = useRef<ComponentRef<typeof ScrollView>>(null);
+  const page = (direction: -1 | 1) => {
+    const next = (((photo + direction) % photos.length) + photos.length) % photos.length;
+    track.current?.scrollTo({ x: next * side, animated: true });
+    onPhoto(next);
+  };
+  return (
+    <Box title="Photos">
+      <View style={[styles.carousel, side ? { height: side } : null]} onLayout={(e) => setSide(e.nativeEvent.layout.width)}>
+        {side ? (
+          <ScrollView
+            ref={track}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => onPhoto(Math.round(e.nativeEvent.contentOffset.x / (side || 1)))}
+          >
+            {photos.map((uri, index) => <Image key={`${uri}-${index}`} source={uri} style={{ width: side, height: side }} contentFit="cover" />)}
+          </ScrollView>
+        ) : null}
+        {photos.length > 1 ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" onPress={() => page(-1)} style={[styles.zone, styles.zoneLeft]} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Next photo" onPress={() => page(1)} style={[styles.zone, styles.zoneRight]} />
+            <View pointerEvents="none" style={styles.dots}>
+              {photos.map((uri, index) => <View key={`${uri}-${index}`} style={[styles.dot, index === photo && styles.dotOn]} />)}
+            </View>
+          </>
+        ) : null}
+        <View pointerEvents="none" style={styles.count}>
+          <Text role="button" tone="onInk">{`${Math.min(photo, photos.length - 1) + 1} / ${photos.length}`}</Text>
+        </View>
+      </View>
+    </Box>
   );
 }
 
@@ -88,10 +107,11 @@ function Presentation({ text }: { text: string }) {
   const folded = body.length > FOLD_OVER && !open;
   return (
     <Box title="Presentation">
-      <View style={styles.hours}>
-        <Text role="body">{folded ? `${body.slice(0, FOLD_OVER).trim()}…` : body}</Text>
+      {/* The text in its own grey panel (AboutBox.tsx, MESITA-3435). */}
+      <View style={[styles.panel, styles.aboutPanel, !folded && styles.aboutOpen]}>
+        <Text role="prose" numberOfLines={folded ? 6 : undefined}>{body}</Text>
         {folded ? (
-          <Pressable accessibilityRole="button" onPress={() => setOpen(true)}>
+          <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.inlineButton}>
             <Text role="label">Show more</Text>
           </Pressable>
         ) : null}
@@ -117,17 +137,17 @@ function uberUrl(place: PlaceDetail): string {
 function Location({ place }: { place: PlaceDetail }) {
   const openLink = usePlaceLink();
   const t = useT();
-  if (!place.address && place.lat == null) return null;
-  const maps = place.reviews_maps.google_maps_url ?? (place.address ? `https://maps.google.com/?q=${encodeURIComponent(place.address)}` : "");
-  const distance = place.distance_km > 0 ? formatDistanceKm(place.distance_km) : null;
-  const hasCoords = typeof place.lat === "number" && typeof place.lng === "number";
+  const hasCoords = typeof place.lat === "number" && Number.isFinite(place.lat) && typeof place.lng === "number" && Number.isFinite(place.lng);
+  if (!place.address && !hasCoords && !place.reviews_maps.google_maps_url) return null;
+  const maps = place.reviews_maps.google_maps_url ?? `https://maps.google.com/?q=${encodeURIComponent(place.address)}`;
+  const distance = place.distance_km > 0 ? formatDistanceKm(place.distance_km) : undefined;
   return (
-    <Box title="Location" right={distance ? <Text role="caption" tone="muted">{distance}</Text> : undefined}>
-      {place.address ? <Text role="body">{place.address}</Text> : null}
+    <Box title="Location" right={distance}>
+      {/* The map first, 144pt, a tap through to Google Maps; the address
+          under it; then Google Maps and Ask Uber side by side, each with
+          its own mark (location-hours.tsx, MESITA-2688). */}
       {hasCoords ? (
-        // The web's embedded map (location-hours.tsx h-36/144px); tap opens
-        // Google Maps, as the web's iframe does (MESITA-5111).
-        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => (maps ? openLink(maps) : null)} style={styles.mapBox}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => openLink(maps)} style={styles.mapBox}>
           <MapView
             provider={PROVIDER_GOOGLE}
             style={styles.map}
@@ -137,20 +157,21 @@ function Location({ place }: { place: PlaceDetail }) {
             rotateEnabled={false}
             pitchEnabled={false}
             pointerEvents="none"
-            initialCamera={{ center: { latitude: place.lat as number, longitude: place.lng as number }, zoom: 15, heading: 0, pitch: 0 }}
+            initialCamera={{ center: { latitude: place.lat as number, longitude: place.lng as number }, zoom: 16, heading: 0, pitch: 0 }}
           >
             <Marker coordinate={{ latitude: place.lat as number, longitude: place.lng as number }} />
           </MapView>
         </Pressable>
       ) : null}
-      <View style={styles.hour}>
-        {maps ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => openLink(maps)} style={styles.mapBtn}>
-            <Text role="label">Google Maps</Text>
-          </Pressable>
-        ) : null}
-        <Pressable accessibilityRole="link" onPress={() => openLink(uberUrl(place))} style={styles.mapBtn}>
-          <Text role="label">Ask Uber</Text>
+      {place.address ? <Text role="prose">{place.address}</Text> : null}
+      <View style={styles.pair}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t("place.mapsLabel", { place: place.name })} onPress={() => openLink(maps)} style={({ pressed }) => [styles.placeButton, pressed && styles.pressed]}>
+          <GoogleG size={16} />
+          <Text role="label" numberOfLines={1}>Google Maps</Text>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => openLink(uberUrl(place))} style={({ pressed }) => [styles.placeButton, pressed && styles.pressed]}>
+          <UberBadge height={16} />
+          <Text role="label" numberOfLines={1}>Ask Uber</Text>
         </Pressable>
       </View>
     </Box>
@@ -165,6 +186,9 @@ function weekdayThere(tz: string): string {
   }
 }
 
+/** "13:00–22:00" → "1 PM–10 PM", the rows on the Now row's clock. */
+const rangeAmPm = (range: string) => range.replace(/\d{1,2}:\d{2}/g, (time) => toAmPm(time));
+
 function Hours({ place }: { place: PlaceDetail }) {
   const t = useT();
   const today = place.timezone ? weekdayThere(place.timezone) : "";
@@ -177,21 +201,33 @@ function Hours({ place }: { place: PlaceDetail }) {
         ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(until) })
         : t(open ? "place.hours.open" : "place.hours.closed")
       : null;
+  const rows = [
+    ...(now ? [{ key: "now", day: "Now", range: now, now: true }] : []),
+    ...place.hours_table.map((row) => ({ key: row.day, day: row.day, range: row.range, now: false })),
+  ];
   return (
     <Box title="Hours">
-      <View style={styles.hours}>
-        {now ? (
-          <View style={styles.hour}>
-            <Text role="small" tone="muted">Now</Text>
-            <Text role="small" tone={place.open_now ? "price" : "closed"}>{now}</Text>
-          </View>
-        ) : null}
-        {place.hours_table.map((row) => {
+      {/* The week in the grey panel, a hairline between rows, Now first
+          with a clock, green open, red closed (location-hours.tsx). */}
+      <View style={[styles.panel, styles.listPanel]}>
+        {rows.map((row, index) => {
           const on = row.day === today;
+          const closed = row.range.toLowerCase() === "closed";
           return (
-            <View key={row.day} style={styles.hour}>
-              <Text role="small" tone={on ? "ink" : "muted"}>{row.day}</Text>
-              <Text role="small" tone={row.range.toLowerCase() === "closed" ? "muted" : "ink"}>{row.range}</Text>
+            <View key={row.key} style={[styles.listRow, index > 0 && styles.listRule, index === 0 && styles.listFirst, index === rows.length - 1 && styles.listLast]}>
+              {row.now ? (
+                <View style={styles.nowLabel}>
+                  <Icon name="clock" size={16} strokeWidth={2} color={colors.muted} />
+                  <Text role="small" tone="muted">Now</Text>
+                </View>
+              ) : (
+                <Text role={on ? "label" : "small"} tone={on ? "ink" : "muted"}>{row.day}</Text>
+              )}
+              {row.now ? (
+                <Text role="label" numberOfLines={1} style={[styles.listValue, { color: open ? colors.emerald : colors.closed }]}>{row.range}</Text>
+              ) : (
+                <Text role={on && !closed ? "label" : "small"} tone={closed ? "muted" : "ink"} numberOfLines={1} style={styles.listValue}>{rangeAmPm(row.range)}</Text>
+              )}
             </View>
           );
         })}
@@ -215,13 +251,13 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
   const featured = days.find((day) => day.day === selected) ?? days[0];
   const bars = featured.bars.filter((value) => Number.isFinite(value));
   return (
-    <Box title="Popular times" right={<Text role="caption" tone="muted">{t("place.popular.fromGoogle")}</Text>}>
+    <Box title="Popular times" right={t("place.popular.fromGoogle")}>
       <View style={styles.sorts}>
         {days.map((day) => {
           const on = day.day === featured.day;
           return (
             <Pressable key={day.day} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSelected(day.day)} style={[styles.dayChip, on && styles.dayChipOn]}>
-              <Text role="caption" tone={on ? "onInk" : "muted"}>{day.day.slice(0, 3)}</Text>
+              <Text role="button" tone={on ? "onInk" : "muted"}>{day.day.slice(0, 3)}</Text>
             </Pressable>
           );
         })}
@@ -230,7 +266,7 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
       {bars.length > 0 ? (
         <View style={styles.bars}>
           {bars.map((value, index) => (
-            <View key={index} style={[styles.bar, { height: Math.max(Math.min(value, 1), 0.06) * 72 }]} />
+            <View key={index} style={[styles.bar, { height: Math.max(Math.min(value, 1), 0.06) * 96 }]} />
           ))}
         </View>
       ) : null}
@@ -246,16 +282,19 @@ function Stats({ place }: { place: PlaceDetail }) {
   const stats = place.profile_stats;
   if (!stats) return null;
   const cells = [
-    { key: "viewed", label: "Mesita Views", n: stats.viewed },
-    { key: "saved", label: "Mesita Likes", n: stats.saved },
+    { key: "viewed", label: "Mesita Views", n: stats.viewed, icon: "eye" as const },
+    { key: "saved", label: "Mesita Likes", n: stats.saved, icon: "heart" as const },
   ];
   return (
     <Box title="Stats">
-      <View style={styles.hour}>
+      <View style={styles.pair}>
         {cells.map((cell) => (
           <View key={cell.key} style={styles.stat}>
-            <Text role="caption" tone="muted">{cell.label}</Text>
-            <Text role="title">{cell.n.toLocaleString("en-US")}</Text>
+            <View style={styles.statLabel}>
+              <Icon name={cell.icon} size={14} strokeWidth={2} color={colors.muted} />
+              <Text role="caption" tone="muted">{cell.label}</Text>
+            </View>
+            <Text role="figure">{cell.n.toLocaleString("en-US")}</Text>
           </View>
         ))}
       </View>
@@ -279,12 +318,14 @@ function Score({ place }: { place: PlaceDetail }) {
   ];
   return (
     <Box title="Score">
-      {rows.map((row) => (
-        <View key={row.key} style={styles.hour}>
-          <Text role="small" tone={row.strong ? "ink" : "muted"}>{row.label}</Text>
-          <Text role="small">{row.value}</Text>
-        </View>
-      ))}
+      <View>
+        {rows.map((row, index) => (
+          <View key={row.key} style={[styles.listRow, index > 0 && styles.listRule, index === 0 && styles.listFirst, index === rows.length - 1 && styles.listLast]}>
+            <Text role={row.strong ? "label" : "small"} tone={row.strong ? "ink" : "muted"}>{row.label}</Text>
+            <Text role={row.strong ? "label" : "small"} style={styles.tabular}>{row.value}</Text>
+          </View>
+        ))}
+      </View>
     </Box>
   );
 }
@@ -303,13 +344,13 @@ function Tags({ place }: { place: PlaceDetail }) {
           return (
             <View key={row.key} style={[styles.tag, styles.familyTag]}>
               {picture ? <Image source={picture} style={styles.familyPicture} contentFit="contain" accessible={false} /> : null}
-              <Text role="caption">{row.label}</Text>
+              <Text role="chip">{row.label}</Text>
             </View>
           );
         })}
         {tags.map((tag) => (
           <View key={tag.slug} style={styles.tag}>
-            <Text role="caption">{tag.label}</Text>
+            <Text role="chip">{tag.label}</Text>
           </View>
         ))}
       </View>
@@ -317,29 +358,58 @@ function Tags({ place }: { place: PlaceDetail }) {
   );
 }
 
-/** The web's "Links" card (tags-links-meta.tsx's LinksBox): phone,
- *  website, social and booking channels, each a chip with a coloured
- *  icon (MESITA-5111). Never names the network in copy — the icon alone
- *  carries it. */
+/** A stored link opens only over https (tags-links-meta.tsx). */
+function isHttps(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** OpenTable and Uber Eats only on a real restaurant page (tags-links-meta.tsx). */
+function isBookingPage(key: "opentable" | "ubereats", url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (key === "ubereats") return (host === "ubereats.com" || host.endsWith(".ubereats.com")) && parsed.pathname.includes("/store/");
+    return /(^|\.)opentable\.[a-z.]+$/.test(host) && parsed.pathname.startsWith("/r/");
+  } catch {
+    return false;
+  }
+}
+
+/** The web's "Links" card (tags-links-meta.tsx's LinksBox): two columns of
+ *  the grey 44pt place button, each with its brand's own mark, the out
+ *  arrow on every link that leaves the app. Phone · Website · WhatsApp ·
+ *  Instagram · Facebook · OpenTable · Uber Eats · Google Maps. */
 function Links({ place }: { place: PlaceDetail }) {
   const openLink = usePlaceLink();
-  const channels: { key: string; icon: IconName; label: string; color?: string; url: string }[] = [];
-  if (place.phone) channels.push({ key: "phone", icon: "phone-call", label: "Call", color: colors.price, url: `tel:${place.phone}` });
-  if (place.channels.whatsapp_url) channels.push({ key: "whatsapp", icon: "message-circle", label: "WhatsApp", color: colors.price, url: place.channels.whatsapp_url });
-  if (place.channels.instagram_url) channels.push({ key: "instagram", icon: "instagram", label: "Instagram", color: colors.instagramMark, url: place.channels.instagram_url });
-  if (place.channels.facebook_url) channels.push({ key: "facebook", icon: "facebook", label: "Facebook", color: colors.facebookMark, url: place.channels.facebook_url });
-  if (place.channels.website_url) channels.push({ key: "website", icon: "globe", label: "Website", color: colors.distance, url: place.channels.website_url });
-  if (place.reservations.opentable_url) channels.push({ key: "opentable", icon: "utensils", label: "OpenTable", color: colors.ink, url: place.reservations.opentable_url });
-  if (place.reservations.uber_eats_url) channels.push({ key: "ubereats", icon: "bike", label: "Uber Eats", color: colors.ink, url: place.reservations.uber_eats_url });
-  if (place.reviews_maps.google_review_url) channels.push({ key: "review", icon: "star-filled", label: "Leave a review", color: colors.star, url: place.reviews_maps.google_review_url });
+  const channels: { key: string; label: string; mark: ReactNode; url: string }[] = [];
+  if (place.phone) channels.push({ key: "phone", label: "Phone", mark: <Icon name="phone" size={16} strokeWidth={2} color={colors.emerald} />, url: `tel:${place.phone.replace(/\s+/g, "")}` });
+  const { website_url, whatsapp_url, instagram_url, facebook_url } = place.channels;
+  if (website_url && isHttps(website_url)) channels.push({ key: "website", label: "Website", mark: <Icon name="globe" size={16} strokeWidth={2} color={colors.website} />, url: website_url });
+  if (whatsapp_url && isHttps(whatsapp_url)) channels.push({ key: "whatsapp", label: "WhatsApp", mark: <WhatsAppChannelMark size={16} />, url: whatsapp_url });
+  if (instagram_url && isHttps(instagram_url)) channels.push({ key: "instagram", label: "Instagram", mark: <Icon name="instagram" size={16} strokeWidth={2} color={colors.instagramLink} />, url: instagram_url });
+  if (facebook_url && isHttps(facebook_url)) channels.push({ key: "facebook", label: "Facebook", mark: <Icon name="facebook" size={16} strokeWidth={2} color={colors.facebookLink} />, url: facebook_url });
+  const { opentable_url, uber_eats_url } = place.reservations;
+  if (opentable_url && isHttps(opentable_url) && isBookingPage("opentable", opentable_url)) channels.push({ key: "opentable", label: "OpenTable", mark: <OpenTableMark size={16} />, url: opentable_url });
+  if (uber_eats_url && isHttps(uber_eats_url) && isBookingPage("ubereats", uber_eats_url)) channels.push({ key: "ubereats", label: "Uber Eats", mark: <UberEatsMark size={16} />, url: uber_eats_url });
+  const mapsUrl = place.reviews_maps.google_maps_url;
+  if (mapsUrl && isHttps(mapsUrl)) channels.push({ key: "maps", label: "Google Maps", mark: <GoogleG size={16} />, url: mapsUrl });
   if (channels.length === 0) return null;
   return (
     <Box title="Links">
       <View style={styles.links}>
         {channels.map((channel) => (
-          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => openLink(channel.url)} style={styles.linkChip}>
-            <Icon name={channel.icon} size={16} color={channel.color} />
-            <Text role="label" numberOfLines={1}>{channel.label}</Text>
+          <Pressable key={channel.key} accessibilityRole="link" accessibilityLabel={channel.label} onPress={() => openLink(channel.url)} style={({ pressed }) => [styles.placeButton, styles.linkButton, pressed && styles.pressed]}>
+            {channel.mark}
+            <Text role="label" numberOfLines={1} style={styles.linkLabel}>{channel.label}</Text>
+            {channel.url.startsWith("tel:") ? null : (
+              <View style={styles.out}>
+                <Icon name="square-arrow-out-up-right" size={12} strokeWidth={2} />
+              </View>
+            )}
           </Pressable>
         ))}
       </View>
@@ -348,34 +418,59 @@ function Links({ place }: { place: PlaceDetail }) {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: space.md, paddingBottom: space.md },
-  // The web's white, bordered card (box.tsx; MESITA-5111).
-  cardBox: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, marginHorizontal: space.lg, padding: space.lg, gap: space.sm },
-  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  hero: { height: 220, backgroundColor: colors.fill, borderRadius: radius.lg },
-  count: { position: "absolute", right: space.md, bottom: space.md, backgroundColor: colors.scrim, borderRadius: radius.lg, paddingHorizontal: space.sm, paddingVertical: space.xs },
-  // The carousel's dots (media.tsx/ImageCarousel; MESITA-5111).
-  dots: { flexDirection: "row", justifyContent: "center", gap: space.xs, marginTop: space.sm },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
-  dotOn: { backgroundColor: colors.ink },
-  block: { gap: space.xs },
-  hours: { gap: space.xs, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
-  hour: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
-  mapBtn: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, backgroundColor: colors.fill },
-  // The web's embedded map, 144px (location-hours.tsx h-36; MESITA-5111).
+  // The web's card (box.tsx): white, a hairline, rounded-xl, p-4, 12pt
+  // between its parts; the tab body gives the 16pt sides.
+  cardBox: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: space.lg, gap: space.md },
+  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space.md },
+  cardRight: { flexShrink: 1, textAlign: "right" },
+  // The carousel: square, rounded-lg.
+  carousel: { width: "100%", aspectRatio: 1, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.fill },
+  zone: { position: "absolute", top: 0, bottom: 0, width: "33%" },
+  zoneLeft: { left: 0 },
+  zoneRight: { right: 0 },
+  // The pill dots on the photo (CarouselPillDots): 6pt, the current 20pt.
+  dots: { position: "absolute", top: space.md, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.dotOff },
+  dotOn: { width: 20, backgroundColor: colors.onPhoto },
+  // "n / m" (CarouselSlideCounter): top right, black/60, rounded-md.
+  count: { position: "absolute", right: space.md, top: space.md, backgroundColor: colors.counterScrim, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 2 },
+  // The grey panel inside a card (AboutBox, Hours): rounded-lg.
+  panel: { backgroundColor: colors.fill, borderRadius: radius.lg },
+  aboutPanel: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
+  aboutOpen: { paddingBottom: space.lg },
+  inlineButton: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  listPanel: { paddingHorizontal: space.lg, paddingVertical: space.md },
+  // A row of a list split by hairlines (HOURS_ROW_CLASS, the Score box).
+  listRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.sm },
+  listRule: { borderTopWidth: 1, borderColor: colors.border },
+  listFirst: { paddingTop: 0 },
+  listLast: { paddingBottom: 0 },
+  listValue: { flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
+  nowLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
+  tabular: { fontVariant: ["tabular-nums"] },
+  // The web's embedded map, 144pt (location-hours.tsx h-36).
   mapBox: { height: 144, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   map: { flex: 1 },
+  pair: { flexDirection: "row", gap: space.sm },
+  // THE ONE LABELLED BUTTON (PLACE_BUTTON_CLASS): 44pt, rounded-lg, 14pt
+  // semibold, a 16pt mark 6pt from the word, on the grey fill.
+  placeButton: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
+  pressed: { transform: [{ scale: 0.99 }] },
   sorts: { flexDirection: "row", gap: 4 },
-  dayChip: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.fill },
+  dayChip: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg, backgroundColor: colors.fillSoft },
   dayChipOn: { backgroundColor: colors.ink },
-  stat: { flex: 1, gap: 4, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
-  bars: { height: 72, flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  bar: { flex: 1, borderRadius: 99, backgroundColor: colors.ink },
+  stat: { flex: 1, gap: 4, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.fill },
+  statLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
+  bars: { height: 96, flexDirection: "row", alignItems: "flex-end", gap: 4 },
+  bar: { flex: 1, borderRadius: 99, backgroundColor: colors.popularBar },
+  // Tags: outlined chips (PLACE_OUTLINE_CHIP_CLASS), 8pt apart.
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  tag: { backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.sm, paddingVertical: space.xs },
-  familyTag: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  familyPicture: { width: 14, height: 14 },
-  // The web's 2-column channel grid (tags-links-meta.tsx's ChannelChips; MESITA-5111).
+  tag: { flexDirection: "row", alignItems: "center", gap: 6, height: 30, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: 10 },
+  familyTag: {},
+  familyPicture: { width: 16, height: 16 },
+  // Two equal columns (ChannelChips' grid-cols-2 gap-2).
   links: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  linkChip: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 44, minWidth: "47%", flexGrow: 1, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md },
+  linkButton: { flex: 0, flexBasis: "48%", flexGrow: 1 },
+  linkLabel: { flexShrink: 1 },
+  out: { opacity: 0.55 },
 });

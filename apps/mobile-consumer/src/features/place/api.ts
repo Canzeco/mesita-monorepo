@@ -200,6 +200,11 @@ export type PlaceActivity = {
   name: string;
   kind: "saved" | "viewed";
   at: string;
+  /** The face the web's Social list draws (MESITA-6346): the photo, else
+   *  the age on the sex's colour, else a grey disc. */
+  avatarUrl: string | null;
+  age: number | null;
+  sex: "female" | "male" | "other" | null;
 };
 
 export type PlaceActivityPage = {
@@ -215,12 +220,23 @@ const activitySchema = z
   .object({
     kind: z.enum(["saved", "viewed"]).catch("viewed"),
     at: z.string().catch(""),
-    person: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+    person: z
+      .object({
+        name: z.string().nullish().catch(null),
+        avatarUrl: z.string().nullish().catch(null),
+        age: z.number().nullish().catch(null),
+        sex: z.enum(["female", "male", "other"]).nullish().catch(null),
+      })
+      .nullish()
+      .catch(null),
   })
   .transform((row): PlaceActivity => ({
     name: row.person?.name?.trim() || "Guest",
     kind: row.kind,
     at: row.at,
+    avatarUrl: row.person?.avatarUrl || null,
+    age: row.person?.age ?? null,
+    sex: row.person?.sex ?? null,
   }));
 
 /** Who viewed or liked this place, newest first. */

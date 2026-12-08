@@ -231,6 +231,35 @@ export const colors = {
    *  (the "google" icon's tones) (MESITA-5111). */
   instagramMark: "#c13584",
   facebookMark: "#1877f2",
+
+  /** THE WEB PLACE SCREEN'S OWN MARKS (MESITA-6346, packages/place-profile):
+   *  Tailwind v4's steps as the web draws them. Instagram's stat tile is the
+   *  web's from-purple-600 via-pink-500 to-orange-400 gradient. */
+  instagramTileStart: "#9810fa",
+  instagramTileMid: "#f6339a",
+  instagramTileEnd: "#ff8904",
+  /** The facts row's open clock (green-600), the zone pin (red-500). */
+  open: WEB_COLORS.factOpen,
+  zone: "#fb2c36",
+  /** Hours' Now when open, and Links' Phone mark (emerald-600). */
+  emerald: "#009966",
+  /** Links' marks, each the brand's (place-detail-links.ts). */
+  website: "#0084d1",
+  instagramLink: "#e4405f",
+  facebookLink: "#0866ff",
+  openTable: "#da3743",
+  uberEats: "#06c167",
+  /** Ask Uber's badge: black ground, white letters. */
+  uberBadge: "#000000",
+  /** The photo counter (bg-black/60) and the pill dots off (white/60). */
+  counterScrim: "rgba(0, 0, 0, 0.6)",
+  dotOff: "rgba(255, 255, 255, 0.6)",
+  /** A review's stars: Google's yellow earned, muted/25 the rest. */
+  starOn: "#fbbc04",
+  starOff: "rgba(93, 93, 93, 0.25)",
+  /** Popular times' bars (foreground/80) and its idle day chips (muted/60). */
+  popularBar: "rgba(23, 23, 23, 0.8)",
+  fillSoft: "rgba(239, 239, 239, 0.6)",
 } as const;
 
 /** The place screen's five action tiles and the Reserve/Offers/Credits
@@ -324,6 +353,20 @@ export const type = {
   /** A ticket's status box: the web's text-xs semibold. */
   status: { ...text.xs, fontWeight: weight.semibold },
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
+  /** The place screen's 13px step (MESITA-6346): the facts' and tags'
+   *  outlined chips and the tab strip (bold when selected). */
+  chip: { fontFamily, fontSize: 13, lineHeight: 19.5, fontWeight: weight.semibold },
+  chipBold: { fontFamily, fontSize: 13, lineHeight: 19.5, fontWeight: weight.bold },
+  /** The stat row's number: 16px bold on a 24px line. */
+  statValue: { ...text.base, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  /** The place screen's prose (text-sm leading-relaxed) and a review's quote
+   *  (text-sm leading-snug). */
+  prose: { ...text.sm, lineHeight: 14 * leading.relaxed, fontWeight: weight.normal },
+  quote: { ...text.sm, lineHeight: 14 * leading.snug, fontWeight: weight.normal },
+  /** The one big number a card may show (PLACE_FIGURE_CLASS): 24px, one line. */
+  figure: { ...text["2xl"], lineHeight: 24, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
+  /** The Reserve/Offers box's value (text-sm font-bold). */
+  rowValue: { ...text.sm, lineHeight: 14 * leading.tight, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The word Mesita. */
   wordmark: { ...BRAND_TYPE.wordmark, fontSize: 30, lineHeight: 30, letterSpacing: -0.9 },
