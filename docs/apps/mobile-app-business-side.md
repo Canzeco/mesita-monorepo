@@ -77,7 +77,8 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`; a sheet button opens Instagram.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
-- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
+- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages, one per place), the patch rule and its test. Preview opens the guest place screen.
+- Leaving a draft (6369): the web's `guardIntent`. While a place holds a Profile draft, Switch to Mesita, Select or Open another place on Places, Sign out on Account, and Android Back on a page of that place ask the web's `profile.unsavedTitle*` / `profile.unsavedBody*` question (Cancel · Discard; `profile/leave.ts`). Discard clears the draft and carries on; Cancel stays. Changing menu page, opening Places and the same place's Open pass, since the draft stays.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
 
 ### The kit (MESITA-6350)

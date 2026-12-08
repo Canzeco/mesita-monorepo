@@ -12,6 +12,7 @@ import { useBusinessT } from "../access/words";
 import { Box } from "../components/box";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
+import { guardLeave } from "../profile/leave";
 
 /** ACCOUNT (web-business account/page.tsx): the Google account you sign in
  *  with and Sign out; the Language card while `business_language` is on. A
@@ -37,8 +38,10 @@ export function AccountScreen() {
           label={leaving ? "Signing out…" : "Sign out"}
           onPress={() => {
             if (leaving) return;
-            setLeaving(true);
-            void signOut().finally(() => router.replace("/"));
+            guardLeave(t, () => {
+              setLeaving(true);
+              void signOut().finally(() => router.replace("/"));
+            });
           }}
         />
       </Box>
