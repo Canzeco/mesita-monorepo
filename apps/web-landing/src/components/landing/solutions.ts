@@ -21,34 +21,33 @@ export type Solution = {
 export const GUEST_SOLUTIONS: Solution[] = [
   {
     name: "Global Discovery",
-    body: "Find somewhere to go out. Mesita builds and updates a catalog of restaurants, cafés and bars in each city it serves, using Google Places and other public sources, so places appear before they sign up. Browse nearby or popular places on Home, filter by category, explore the map or search directly. The Social feed shows what people nearby are viewing and liking. Paid Premier placements are labeled Ad.",
+    body: "Decide where to go out. Mesita keeps a catalog of every restaurant, café and bar in the city, built from public sources and kept up to date, so a place is there whether or not it has signed up. Browse what is near or popular, narrow by the kind of place you want, look at the map or search by name. Every place has the same profile: photos, hours, prices, reviews from around the web, and what guests nearby are viewing and liking. Places that pay to rank higher are always labeled Ad.",
   },
   {
     name: "Reservations Agent",
-    body: "Ask Mesita to book a table. Give it a date, time and party size, and its voice agent calls the place for you. It reports back with a confirmation, other times the place offered, or a clear answer that it couldn’t book. It can call places that haven’t signed up. Free guests get 3 reservation requests a month, and Mesita One guests get 10.",
+    body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 3 requests a month for free, and Mesita One raises that to 10.",
   },
   {
     name: "Pay Ahead",
-    body: `Pay upfront and get more credit than you paid for: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. You can use what you paid right away; the bonus lands 3 hours later. The credit works only at the place that issued it and never expires. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay ahead and get more than you paid for. Buy credit at a place you like and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Every reward is credit at that place; there are no discounts off the bill.`,
   },
   {
     name: "Gift Credits",
-    body: "Give someone credit to spend at a place you recommend, straight from your own balance.",
+    body: "Give someone a visit to a place you recommend. Send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. For your friend it is a reason to try a place they did not choose themselves.",
   },
 ];
 
+// Two, not three, since MESITA-6415 (Main § 4, MESITA-6414): New Customers and
+// Returning Customers are one result for the owner, More Customers; every
+// voucher size is one decision, Prepaid Sales. No Welcome here (MESITA-6212).
 export const PLACE_SOLUTIONS: Solution[] = [
   {
-    name: "New Customers",
-    body: `Get discovered by diners who haven’t visited yet. Global Discovery puts the restaurant in front of people browsing or searching for somewhere to go, when it matches what they’re looking for.`,
+    name: "More Customers",
+    body: "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier ranks it higher, always labeled Ad. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift.",
   },
   {
-    name: "Returning Customers",
-    body: "Give guests a reason to come back. The bonus on a prepaid purchase arrives three hours later, so it always pays for another visit. Guests can also gift that credit to a friend as a personal recommendation.",
-  },
-  {
-    name: "Wholesale Presale",
-    body: "Sell several visits upfront at a better price. Regulars who eat there often get bonus credit when they buy enough credit for several meals in one purchase. The restaurant gets paid upfront, and the guests spend the credit over time.",
+    name: "Prepaid Sales",
+    body: "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. The place chooses which vouchers to sell, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up.",
   },
 ];
 
