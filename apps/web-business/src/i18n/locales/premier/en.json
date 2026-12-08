@@ -1,16 +1,16 @@
 {
   "loadError": "Premier didn't load.",
-  "visibility0": "Organic visibility",
-  "visibility1": "High visibility boost",
-  "visibility2": "Max visibility boost",
+  "visibility0": "Normal visibility",
+  "visibility1": "More visibility",
+  "visibility2": "The most visibility",
   "planUntil": "{{plan}} until {{date}}.",
   "noPlan": "No plan running.",
-  "aboutPlans": "Pro and Max put this place in ad slots on Home and the Map, marked Ad.",
-  "aboutGuests": "Guests can upgrade this place to Pro or Max from the Mesita app. Mesita never charges the place for it.",
+  "aboutPlans": "Pro and Max show this place as an ad on Home and the Map.",
+  "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
   "shown": "Shown in an ad slot",
   "opened": "Opened by a guest",
-  "noUpgrade": "No Upgrade now. An Upgrade is a level for a set time, bought by a guest or given by Mesita.",
-  "noUpgradeShop": "No Upgrade now. An Upgrade is a level for a set time, bought or given by Mesita.",
+  "noUpgrade": "No Pro or Max running now.",
+  "noUpgradeShop": "No Pro or Max running now.",
   "perYear": "per year",
   "forDays_one": "for {{count}} day",
   "forDays_other": "for {{count}} days",
@@ -47,28 +47,27 @@
   "currentPlan": "Current plan",
   "recommended": "Recommended",
   "always": "always",
-  "oneYear": "One card payment. Nothing renews by itself.",
-  "freeNote": "Every place on Mesita",
+  "oneYear": "One payment. It doesn't renew.",
+  "freeNote": "Every place gets this",
   "feat": {
     "free": {
-      "1": "Listed on Home, Search and the Map",
-      "2": "Ranked on its own merits"
+      "1": "Shown on Home, Search and the Map",
+      "2": "Ranked like every other place"
     },
     "pro": {
       "1": "Everything in Free",
-      "2": "Ad slots on Home and the Map, marked Ad",
-      "3": "Premier 2X mark after the name",
+      "2": "Shown as an ad on Home and the Map",
+      "3": "2X mark next to the name",
       "4": "Yellow pin on the Map"
     },
     "max": {
       "1": "Everything in Pro",
-      "2": "Top ad slots on Home and the Map, marked Ad",
-      "3": "Premier 5X mark after the name",
-      "4": "Runs before any Pro days"
+      "2": "Shown as an ad more often than Pro",
+      "3": "5X mark next to the name"
     }
   },
   "featNo": {
-    "1": "No ad slots",
-    "2": "No Premier mark"
+    "1": "No ads",
+    "2": "No mark next to the name"
   }
 }
