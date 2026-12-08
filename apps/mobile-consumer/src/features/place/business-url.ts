@@ -14,9 +14,10 @@ export function openBusinessClaim(placeId: string): void {
   router.push(href as Href);
 }
 
-/** Business › Add (MESITA-6349): find your place, then claim it. Home's
+/** Business › Add (MESITA-6349): find your place, then claim it, in the app Home's
  *  "Upgrade your place" opens it, since a place is upgraded only once
  *  it is claimed. */
-export function businessFindHref(): string {
-  return `${BUSINESS_URL}/add`;
+export function openBusinessFind(): void {
+  rememberTarget("/business/add");
+  router.push("/business/add" as Href);
 }

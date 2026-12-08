@@ -145,6 +145,19 @@ export const colors = {
 
   /** Behind a window. */
   dim: "rgba(0, 0, 0, 0.45)",
+  /** THE BUSINESS KIT (A2 §13, MESITA-6350), the web console's tokens:
+   *  its action colour (--action-business, oklch 0.16 0.035 15) and what
+   *  sits on it; Stripe's purple on the Card badge and Stripe buttons; a
+   *  live row's tint (--primary 10% on the card); a voucher badge's ground
+   *  (--action-buy-credits at 15%). */
+  business: "#1d1012",
+  onBusiness: "#faf6f6",
+  /** An off switch (foreground/25). */
+  switchOff: "rgba(23, 23, 23, 0.25)",
+  stripe: "#635bff",
+  stripeSoft: "rgba(99, 91, 255, 0.1)",
+  freshRow: "rgba(251, 43, 123, 0.1)",
+  voucherSoft: "rgba(0, 214, 111, 0.15)",
   /** The Business side menu's scrim (the web's bg-black/40, MESITA-6327). */
   menuScrim: "rgba(0, 0, 0, 0.4)",
   /** A photo counter sitting on the picture. */

@@ -65,6 +65,10 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 - Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); the app has no associated domains yet, so such links arrive only through the `mesita://` scheme.
 - "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
 
+### The kit (MESITA-6350)
+
+`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them all for `pnpm shot`, in dev and simulator builds only. Home's "Upgrade your place" opens `/business/add` in the app.
+
 ## Code
 
 ```txt
@@ -103,7 +107,7 @@ src/features/business/
 
 ## Decisions
 
-- `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides. A rename is an object graph (CI, EAS, docs, rules) with no user gain.
+- `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides.
 - `decision:` the full mirror includes Card payments, Onboard, All products and Admin.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
@@ -111,4 +115,4 @@ src/features/business/
 
 ## Order of work
 
-One issue, workspace and PR each: plumbing; the frame (routes, menu, door, switches, Sign in as Business, links); the shared components; Places and Account; Add a place and Claim; Monitor in four issues (Customers with the shared list, Visits with Card payments, Vouchers with Gifts, Views, Payouts); Profile in two; Premier; Payments in two (with Onboard); General with All products; Admin; then a parity walk page by page against the web and a separate issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
+One issue and PR each: plumbing; the frame; the kit; Places and Account; Add and Claim; Monitor in five; Profile in two; Premier; Payments in two (with Onboard); General; Admin; then a parity walk against the web and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).

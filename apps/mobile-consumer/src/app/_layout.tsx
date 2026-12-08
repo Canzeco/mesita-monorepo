@@ -65,6 +65,8 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   wallet: { headerShown: false },
   // The Business side covers the tabs; no swipe leaves it by accident (A2 §13).
   business: { headerShown: false, gestureEnabled: false, animation: "fade" },
+  // The Business kit's sample page (dev and simulator builds only).
+  kit: { headerShown: false },
 };
 
 export default function RootLayout() {

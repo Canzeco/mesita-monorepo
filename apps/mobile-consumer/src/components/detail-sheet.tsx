@@ -1,0 +1,132 @@
+import type { ReactNode } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Icon, type IconName } from "@/components/icon";
+import { Text } from "@/components/text";
+import { colors, fontMono, pressedStyle, radius, space, type } from "@/theme";
+
+export type DetailLine = { label: string; value: string; strong?: boolean; muted?: boolean; rule?: boolean };
+export type DetailAction = { label: string; icon?: IconName; onPress: () => void };
+
+/** A Monitor row opened (web-business RowModal, a bottom sheet on phones):
+ *  the face, title, badge and ✕; a sub line; the big figure (struck when it
+ *  did not happen); label/value lines; action buttons; the id. */
+export function DetailSheet({
+  open,
+  onClose,
+  face,
+  title,
+  badge,
+  sub,
+  figure,
+  struck = false,
+  lines = [],
+  actions = [],
+  id,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  face?: ReactNode;
+  title: string;
+  badge?: ReactNode;
+  sub?: string;
+  figure?: string;
+  struck?: boolean;
+  lines?: readonly DetailLine[];
+  actions?: readonly DetailAction[];
+  id?: string;
+  children?: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.page}>
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal accessibilityLabel={title}>
+          <View style={styles.head}>
+            {face}
+            <View style={styles.titleCol}>
+              <View style={styles.titleRow}>
+                <Text role="strong" numberOfLines={1} style={styles.title}>
+                  {title}
+                </Text>
+                {badge}
+              </View>
+              {sub ? (
+                <Text role="small" tone="muted" numberOfLines={2}>
+                  {sub}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+              <Icon name="x" size={22} strokeWidth={2.25} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.body}>
+            {figure ? (
+              <Text style={[styles.figure, struck && styles.struck]} tone={struck ? "muted" : "ink"}>
+                {figure}
+              </Text>
+            ) : null}
+            {lines.length ? (
+              <View>
+                {lines.map((line) => (
+                  <View key={line.label} style={[styles.line, line.rule && styles.rule]}>
+                    <Text role={line.strong ? "label" : "small"} tone={line.strong ? "ink" : "muted"}>
+                      {line.label}
+                    </Text>
+                    <Text role={line.strong ? "label" : "small"} tone={line.muted ? "muted" : "ink"} style={styles.value}>
+                      {line.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {children}
+            {actions.length ? (
+              <View style={styles.actions}>
+                {actions.map((a) => (
+                  <Pressable
+                    key={a.label}
+                    accessibilityRole="button"
+                    onPress={a.onPress}
+                    style={({ pressed }) => [styles.action, pressed && pressedStyle]}
+                  >
+                    {a.icon ? <Icon name={a.icon} size={16} /> : null}
+                    <Text role="label">{a.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            {id ? (
+              <Text role="caption" tone="muted" selectable style={styles.id}>
+                {id}
+              </Text>
+            ) : null}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.menuScrim },
+  sheet: { maxHeight: "88%", backgroundColor: colors.paper, borderTopLeftRadius: radius["2xl"], borderTopRightRadius: radius["2xl"], paddingTop: space.lg },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingHorizontal: 20 },
+  titleCol: { flex: 1, minWidth: 0, gap: 2, paddingTop: 2 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  title: { flexShrink: 1 },
+  close: { width: 44, height: 44, marginTop: -10, marginRight: -10, alignItems: "center", justifyContent: "center" },
+  body: { paddingHorizontal: 20, paddingTop: space.lg, gap: space.lg },
+  figure: { ...type.cover, fontVariant: ["tabular-nums"] },
+  struck: { textDecorationLine: "line-through" },
+  line: { flexDirection: "row", justifyContent: "space-between", gap: space.md, paddingVertical: 6 },
+  rule: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 4, paddingTop: 10 },
+  value: { flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
+  actions: { gap: space.sm },
+  action: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, borderRadius: radius.xl, backgroundColor: colors.fill },
+  id: { fontFamily: fontMono, textAlign: "right" },
+});

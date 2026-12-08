@@ -171,6 +171,8 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     const gate = GATES.find((g) => bare === `/gate/${g}`);
     return allowForcedGate && gate ? { kind: "gate", gate } : { kind: "path", path: "/" };
   }
+  // The Business kit's sample page (MESITA-6350): dev and simulator builds only.
+  if (bare === "/kit") return { kind: "path", path: allowForcedGate ? "/kit" : "/" };
   // The retired /web and /mob prefixes (MESITA-3013): the bare address.
   const surface = bare.match(/^\/(web|mob)(\/.*)?$/);
   if (surface) return surface[2] ? readLink(`${surface[2]}${url.search}`, false) : { kind: "path", path: "/" };

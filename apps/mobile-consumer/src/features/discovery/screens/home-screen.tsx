@@ -16,8 +16,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
-import { businessFindHref, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
-import { openExternal } from "@/lib/open-external";
+import { openBusinessFind, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
 
@@ -449,7 +448,7 @@ function Body({
               <HomePromoCard
                 kind={promos.get(index)!}
                 onPress={promos.get(index) === "add" ? props.onAddPlace : props.onReferrals}
-                onUpgrade={() => void openExternal(businessFindHref())}
+                onUpgrade={openBusinessFind}
               />
             </View>
           ) : null}
