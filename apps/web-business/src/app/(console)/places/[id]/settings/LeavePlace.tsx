@@ -43,7 +43,7 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
   return (
     <Card className="border-destructive/30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 text-sm">
-        <h2 className="font-semibold">Leave place</h2>
+        <h2 className="font-display text-base font-semibold">Leave place</h2>
         <p className="text-muted-foreground mt-0.5">
           {t("general.leaveAbout")}
           {owner ? ` ${t("general.leaveOwnerAbout")}` : null}

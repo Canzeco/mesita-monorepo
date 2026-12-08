@@ -9,61 +9,29 @@
 // Reservationist dials, reservation_target, else Google's phone; Use Google's
 // number clears it. The server stores it as E.164 and repeats the rule.
 //
-// Design pass (MESITA-5805): the state is said in words beside the title, an
-// On chip in status green with a dot or an Off chip in grey, so the switch is
-// never the only sign; the phone's field and Save take their own line under
-// the text, full width on a phone, so nothing scrolls sideways at 375 px.
+// MESITA-6301 (Pato's design review, 2026-12-07): General's one card pattern
+// (SettingsRows). The state is said once: the word On or Off with one grey
+// line under it, beside the switch; no chip, no coloured tiles. The phone is
+// a value with Change; its field opens only on that tap, with Save and Cancel.
 
 import { useState } from "react";
-import { CalendarCheckIcon, PhoneIcon } from "@phosphor-icons/react/dist/ssr";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
 import { updatePlace } from "@/components/place-manage/actions";
 import { reservationsPatch } from "@/components/place-manage/sections/action-patches";
-import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { Card } from "@/components/shell/Page";
+import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Switch } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-
-const QUIET = cn(
-  "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-40",
-  FOCUS_RING_CLASS,
-);
-
-const ROW = "flex gap-4 px-5 py-4 text-sm sm:px-6";
-
-/** The row's mark: tinted in status green while the thing it names works. */
-function Mark({ on, children }: { on: boolean; children: React.ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-xl",
-        on ? "bg-status-green text-status-green-foreground" : "bg-muted text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-/** On or Off in words, so the switch is never the only sign of the state:
- *  the kit's StatusBox (MESITA-5811), green with its dot while on. */
-function StateChip({ on, saving }: { on: boolean; saving: boolean }) {
-  return (
-    <span aria-live="polite">
-      <StatusBox label={saving ? "Saving…" : on ? "On" : "Off"} color={on ? "green" : "grey"} dot={on} />
-    </span>
-  );
-}
 
 export function ReservationsPanel() {
   const t = useT();
   const { place, setPlace } = usePlaceContext();
   const [pending, setPending] = useState<"switch" | "phone" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const on = place.reservations_enabled === true;
   const own = (place.reservation_target ?? "").trim();
@@ -77,67 +45,95 @@ export function ReservationsPanel() {
     setPending(null);
     if (!r.ok) return setError(r.error);
     setPlace((prev) => ({ ...prev, ...r.data.place }));
-    if (which === "phone") setDraft("");
+    if (which === "phone") {
+      setDraft("");
+      setEditing(false);
+    }
   }
+
+  const savePhone = () => {
+    if (draft.trim() && pending === null) void save("phone", { id: place.id, reservation_target: draft });
+  };
 
   return (
     <>
-      <Card className="flex flex-col p-0 sm:p-0">
-        <ul className="divide-border divide-y">
-          <li className={cn(ROW, "items-center")} data-place-state="reservations">
-            <Mark on={on}>
-              <CalendarCheckIcon size={22} weight={on ? "fill" : "regular"} aria-hidden />
-            </Mark>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold">Reservations</h2>
-                <StateChip on={on} saving={pending === "switch"} />
-              </div>
-              <p className="text-muted-foreground mt-0.5">{on ? t("general.reservationsAbout") : t("general.reservationsOffAbout")}</p>
-            </div>
-            <Switch on={on} pending={pending !== null} onClick={() => void save("switch", reservationsPatch(place))} label={`Reservations: ${on ? "on" : "off"}`} />
-          </li>
-          <li className={cn(ROW, "items-start")} data-place-state="reservation_target">
-            <Mark on={!!number}>
-              <PhoneIcon size={22} weight={number ? "fill" : "regular"} aria-hidden />
-            </Mark>
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <p className="font-semibold">Reservations phone</p>
-                  <p className={cn("font-semibold tabular-nums", !number && "text-muted-foreground")}>{number || "None"}</p>
-                </div>
-                <p className="text-muted-foreground mt-0.5">
-                  {t("general.phoneAbout")} {own ? t("general.phoneOwn") : google ? t("general.phoneGoogle") : t("general.phoneNone")}
-                </p>
-              </div>
+      <SettingsCard title="Reservations">
+        <SettingsRow
+          label="Table requests"
+          data-place-state="reservations"
+          action={<Switch on={on} pending={pending !== null} onClick={() => void save("switch", reservationsPatch(place))} label={`Reservations: ${on ? "on" : "off"}`} />}
+        >
+          <p className="font-medium" aria-live="polite">
+            {pending === "switch" ? "Saving…" : on ? "On" : "Off"}
+          </p>
+          <p className="text-muted-foreground mt-0.5">{on ? t("general.reservationsAbout") : t("general.reservationsOffAbout")}</p>
+        </SettingsRow>
+        <SettingsRow
+          label="Booking phone"
+          data-place-state="reservation_target"
+          action={
+            editing ? null : (
+              <button type="button" className={ROW_ACTION_CLASS} disabled={pending !== null} onClick={() => setEditing(true)}>
+                {number ? "Change" : "Add"}
+              </button>
+            )
+          }
+        >
+          {editing ? (
+            <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && draft.trim() && pending === null) void save("phone", { id: place.id, reservation_target: draft });
+                    if (e.key === "Enter") savePhone();
+                    if (e.key === "Escape") setEditing(false);
                   }}
+                  // The field opens on the owner's own tap: take the focus.
+                  ref={(el) => el?.focus()}
                   inputMode="tel"
                   autoComplete="off"
-                  placeholder="+52 81 8378 2164"
-                  aria-label="Reservations phone"
+                  placeholder="New number, with country code"
+                  aria-label="Booking phone"
                   // 16 px on a phone, so iOS does not zoom into the field.
-                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-56 sm:text-sm")}
+                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-72 sm:text-sm")}
                 />
-                <button type="button" className={QUIET} disabled={!draft.trim() || pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: draft })}>
+                <button type="button" className={cn(ROW_ACTION_CLASS, "border-foreground bg-foreground text-background hover:bg-foreground/90")} disabled={!draft.trim() || pending !== null} onClick={savePhone}>
                   {pending === "phone" ? "Saving…" : "Save"}
                 </button>
-                {own ? (
-                  <button type="button" className={QUIET} disabled={pending !== null} onClick={() => void save("phone", { id: place.id, reservation_target: null })}>
-                    Use Google&apos;s number
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  className={ROW_ACTION_CLASS}
+                  disabled={pending !== null}
+                  onClick={() => {
+                    setEditing(false);
+                    setDraft("");
+                  }}
+                >
+                  Cancel
+                </button>
               </div>
+              {own ? (
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground w-fit text-sm underline underline-offset-4 disabled:opacity-50"
+                  disabled={pending !== null}
+                  onClick={() => void save("phone", { id: place.id, reservation_target: null })}
+                >
+                  Use Google&apos;s number{google ? ` (${google})` : ""}
+                </button>
+              ) : null}
             </div>
-          </li>
-        </ul>
-      </Card>
+          ) : (
+            <>
+              <p className={cn("font-medium tabular-nums", !number && "text-muted-foreground")}>{number || "None"}</p>
+              <p className="text-muted-foreground mt-0.5">
+                {t("general.phoneAbout")} {own ? t("general.phoneOwn") : google ? t("general.phoneGoogle") : t("general.phoneNone")}
+              </p>
+            </>
+          )}
+        </SettingsRow>
+      </SettingsCard>
       {error ? (
         <p role="alert" className={ERROR_BOX_CLASS}>
           {error}

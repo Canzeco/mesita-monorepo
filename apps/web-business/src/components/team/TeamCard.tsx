@@ -20,11 +20,17 @@
 // seconds, and Cancel invite asks twice too. A team write refreshes the
 // server's render, so the rest of the console reads the new role (a handover
 // leaves the old owner an editor) instead of the one the page loaded with.
+//
+// MESITA-6301 (Pato's design review, 2026-12-07): General's one card pattern
+// (SettingsRows). The editors end in one Editors row ("None yet" or a count)
+// whose Invite editor opens the email field on tap. Revoking the owner is a
+// staff door and lives on Admin (`revokeOwner`), never on General.
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
-import { Card, LoadFailed } from "@/components/shell/Page";
+import { LoadFailed } from "@/components/shell/Page";
+import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
 import { Button } from "@/components/ui/config";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -36,7 +42,7 @@ import { cn } from "@/lib/utils";
 
 const ERROR_CODES = new Set(["already_invited", "bad_email", "self", "owner_only", "cannot_remove_owner", "not_an_editor"]);
 
-const ROW = "flex flex-col gap-3 px-5 py-3 text-sm sm:flex-row sm:items-center sm:px-6";
+const ROW = cn("flex flex-col gap-3 text-sm sm:flex-row sm:items-center", ROW_PAD);
 const ACTIONS = "flex shrink-0 flex-wrap items-center gap-2 pl-12 sm:pl-0";
 const QUIET = cn(
   "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50",
@@ -82,13 +88,14 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
   );
 }
 
-export function TeamCard({ placeId }: { placeId: string }) {
+export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; revokeOwner?: boolean }) {
   const t = useT();
   const router = useRouter();
   const { language } = useLanguage();
   const [team, setTeam] = useState<Team | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
@@ -153,12 +160,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
   const editors = team?.members.filter((m) => m.role === "editor") ?? [];
 
   return (
-    <Card className="flex flex-col p-0 sm:p-0">
-      <div className="px-5 pt-4 pb-3 text-sm sm:px-6">
-        <h2 className="text-base font-semibold">Team</h2>
-        <p className="text-muted-foreground mt-0.5">{t("general.teamAbout")}</p>
-      </div>
-      <ul className="divide-border border-border divide-y border-t">
+    <SettingsCard title="Team" sub={t("general.teamAbout")}>
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-5 py-3 sm:px-6" aria-busy="true">
@@ -189,7 +191,7 @@ export function TeamCard({ placeId }: { placeId: string }) {
         {team && !owner ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
           <Person m={owner}>
-            {staff ? (
+            {staff && revokeOwner ? (
               <button
                 type="button"
                 disabled={busy !== null}
@@ -257,40 +259,74 @@ export function TeamCard({ placeId }: { placeId: string }) {
             ) : null}
           </li>
         ))}
-        {team && editors.length === 0 && team.invites.length === 0 ? (
-          <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNoEditors")}</li>
+        {team ? (
+          <SettingsRow
+            label="Editors"
+            action={
+              manage && !inviting ? (
+                <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => setInviting(true)}>
+                  Invite editor
+                </button>
+              ) : null
+            }
+          >
+            {inviting ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!email.trim()) return;
+                  if (await run("invite", () => inviteEditor(placeId, email.trim()))) {
+                    setEmail("");
+                    setInviting(false);
+                  }
+                }}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setInviting(false);
+                  }}
+                  // The field opens on the owner's own tap: take the focus.
+                  ref={(el) => el?.focus()}
+                  placeholder="Their Google email"
+                  aria-label="Editor's Google email"
+                  // 16 px on a phone, so iOS does not zoom into the field.
+                  className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-4 text-base sm:max-w-80 sm:text-sm")}
+                />
+                <Button type="submit" pending={busy === "invite"} disabled={busy !== null || !email.trim()}>
+                  {busy === "invite" ? "Inviting…" : "Invite"}
+                </Button>
+                <button
+                  type="button"
+                  className={ROW_ACTION_CLASS}
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setInviting(false);
+                    setEmail("");
+                  }}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <span className="text-muted-foreground">
+                {editors.length + team.invites.length === 0
+                  ? t("general.teamNoEditors")
+                  : t("general.teamEditorsCount", { n: editors.length + team.invites.length })}
+              </span>
+            )}
+          </SettingsRow>
         ) : null}
-        {manage ? (
-          <li className="px-5 py-4 text-sm sm:px-6">
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!email.trim()) return;
-                if (await run("invite", () => inviteEditor(placeId, email.trim()))) setEmail("");
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Editor's Google email"
-                aria-label="Editor's Google email"
-                // 16 px on a phone, so iOS does not zoom into the field.
-                className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-4 text-base sm:text-sm")}
-              />
-              <Button type="submit" pending={busy === "invite"} disabled={busy !== null || !email.trim()}>
-                {busy === "invite" ? "Inviting…" : "Invite"}
-              </Button>
-            </form>
+        {team && error ? (
+          <li className={ROW_PAD}>
+            <p role="alert" className={ERROR_BOX_CLASS}>
+              {error}
+            </p>
           </li>
         ) : null}
-      </ul>
-      {team && error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-5 mb-4 sm:mx-6")}>
-          {error}
-        </p>
-      ) : null}
-    </Card>
+    </SettingsCard>
   );
 }
