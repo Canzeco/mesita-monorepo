@@ -1,9 +1,14 @@
-/** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103):
- *  the place's three dots and Upgrade's owner box open its claim page. */
-const BUSINESS_URL = "https://business.mesita.ai";
+import { router, type Href } from "expo-router";
 
-export function businessClaimHref(placeId: string): string {
-  return `${BUSINESS_URL}/claim/${encodeURIComponent(placeId)}`;
+import { rememberTarget } from "@/features/auth";
+
+/** "Is this your business?" (the place's three dots, Upgrade's owner box)
+ *  opens Claim on the app's own Business side (A2 §13). Signed out, sign-in
+ *  comes back to it. */
+export function openBusinessClaim(placeId: string): void {
+  const href = `/business/claim/${encodeURIComponent(placeId)}`;
+  rememberTarget(href);
+  router.push(href as Href);
 }
 
 /** Business › Add (MESITA-6349): find your place, then claim it. Home's

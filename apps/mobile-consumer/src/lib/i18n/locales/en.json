@@ -707,8 +707,7 @@
       "unseen_one": "{{count}} unseen",
       "unseen_other": "{{count}} unseen",
       "open_one": "{{count}} open",
-      "open_other": "{{count}} open",
-      "opensBusiness": "opens the Business app"
+      "open_other": "{{count}} open"
     },
     "saved": {
       "loadFailed": "Couldn't load your liked places",
