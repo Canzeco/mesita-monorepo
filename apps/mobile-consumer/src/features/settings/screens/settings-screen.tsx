@@ -68,8 +68,8 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         ))}
       </SettingsGroup>
       <SettingsGroup title="Legal">
-        <SettingsRow icon="scroll" label="Terms of use" onPress={() => void openExternal(TERMS)} />
-        <SettingsRow icon="scroll" label="Privacy policy" onPress={() => void openExternal(PRIVACY)} />
+        <SettingsRow icon="scroll" label="Terms of use" external onPress={() => void openExternal(TERMS)} />
+        <SettingsRow icon="scroll" label="Privacy policy" external onPress={() => void openExternal(PRIVACY)} />
       </SettingsGroup>
       <SettingsGroup>
         <Pressable accessibilityRole="button" testID="sign-out" onPress={askSignOut} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>

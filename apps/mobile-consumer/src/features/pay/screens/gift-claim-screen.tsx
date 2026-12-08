@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -7,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
+import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -215,34 +215,12 @@ function Frame({ children }: { children: ReactNode }) {
  *  amount on a card, as Send Gift packs it. */
 function GiftFace({ name, photo, amount }: { name: string; photo: string | null; amount: string }) {
   const t = useT();
-  return (
-    <View style={styles.giftCard} accessibilityRole="image" accessibilityLabel={t("pay.gift.cardLabel", { amount, place: name })}>
-      <View style={styles.cardTop}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={styles.mark} contentFit="cover" />
-        ) : (
-          <View style={styles.mark}>
-            <Text role="label">{name.trim().charAt(0).toUpperCase() || "?"}</Text>
-          </View>
-        )}
-        <Text role="label" tone="onInk" numberOfLines={2} style={styles.flex}>{name}</Text>
-        <Icon name="gift" size={20} color={colors.onInk} />
-      </View>
-      <View>
-        <Text role="cover" tone="onInk">{amount}</Text>
-        <Text role="tag" tone="onInkSoft">Gift Card</Text>
-      </View>
-    </View>
-  );
+  return <GiftCardFace name={name} photo={photo} amount={amount} accessibilityLabel={t("pay.gift.cardLabel", { amount, place: name })} />;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
-  flex: { flex: 1 },
   page: { padding: space.lg, gap: space.sm },
   missing: { flex: 1, backgroundColor: colors.page, alignItems: "center", justifyContent: "center", padding: space.lg },
   badge: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", marginBottom: space.xs },
-  giftCard: { alignSelf: "center", width: "80%", aspectRatio: 1.586, borderRadius: radius["2xl"], backgroundColor: colors.brand, padding: space.lg, justifyContent: "space-between", marginVertical: space.md },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  mark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
 });

@@ -155,6 +155,18 @@ export const colors = {
 
   /** The mark, and nothing else. */
   brand: BRAND.pink,
+  /** The Loyalty Card's gradient (the web's --brand-pink-500/-800, a bank
+   *  card, MESITA-4353): brand pink to a deep wine pink. */
+  cardGradientStart: BRAND.pink,
+  cardGradientEnd: "#940543",
+  /** The packed Gift Card (the web's GiftCardFace, MESITA-4333/4371): a
+   *  quiet wine face and a champagne-gold ribbon, not bright red/amber. */
+  giftWineStart: "#7f1d2d",
+  giftWineEnd: "#4a0e1a",
+  giftRibbonStart: "#efdcb0",
+  giftRibbonEnd: "#c9a66b",
+  giftBow: "#e3c48a",
+  giftBowStroke: "#a8854f",
   /** Mesita One's band and perk words (the web's ProOffer, MESITA-4385):
    *  the one coloured product on Me. */
   mesitaOne: BRAND.pink,
@@ -327,6 +339,9 @@ export const radius = { base: 4, ...WEB_RADII, full: 9999 } as const;
 export const shadow = {
   float: "0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)",
   elev: "0 25px 60px -15px rgba(0, 0, 0, 0.14)",
+  /** A resting card's lift, the web's --shadow-rest (bordered tiles and
+   *  grid cells, Me's hub included). */
+  rest: "0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px -10px rgba(0, 0, 0, 0.2)",
   /** Search's ring: a thin dark outline and a soft glow (the web's RING_CLASS). */
   ring: "0 0 0 1px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 6px rgba(0, 0, 0, 0.12)",
 } as const;
