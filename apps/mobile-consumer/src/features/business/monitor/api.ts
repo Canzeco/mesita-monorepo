@@ -96,6 +96,9 @@ const monitorRow = z.object({
 const monitorCursor = z.object({ rank: z.number(), at: z.string(), id: z.string() }).nullish().catch(null);
 export type MonitorCursor = z.infer<typeof monitorCursor>;
 
+/** A configured line in both languages (Vouchers only). */
+const lineNote = z.object({ en: z.string(), es: z.string() }).nullish().catch(null);
+
 const monitorPage = z.object({
   test_mode: z.boolean().catch(false),
   timezone: z.string().catch("America/Mexico_City"),
@@ -103,6 +106,8 @@ const monitorPage = z.object({
   rows: z.array(monitorRow).catch([]),
   next: monitorCursor,
   analytics: z.record(z.string(), z.unknown()).nullish().catch(null),
+  refund_note: lineNote,
+  invoice_note: lineNote,
 });
 export type MonitorPageData = z.infer<typeof monitorPage> & { rows: MonitorRow[] };
 
@@ -139,4 +144,48 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
     if (e instanceof EdgeError && e.code === "unreadable_answer") throw new CurrencyMissing();
     throw e;
   }
+}
+
+/** The Vouchers page's eight figures (web MonitorAnalytics, kind vouchers). */
+export const vouchersAnalytics = z.object({
+  vouchers: z.number(),
+  guests: z.number(),
+  returning: z.number(),
+  vouchers7d: z.number(),
+  vouchers30d: z.number(),
+  paid_cents: z.number(),
+  bonus_cents: z.number(),
+  refunded_cents: z.number(),
+});
+
+const currencyTotal = z.object({ currency: z.string(), cents: z.number() });
+/** The Gifts page's nine figures; the values one line per currency. */
+export const giftsAnalytics = z.object({
+  gifts: z.number(),
+  claimed: z.number(),
+  waiting: z.number(),
+  taken_back: z.number(),
+  senders: z.number(),
+  friends: z.number(),
+  gifts30d: z.number(),
+  claimed_value: z.array(currencyTotal).catch([]),
+  waiting_value: z.array(currencyTotal).catch([]),
+});
+
+const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+const placePayments = z.object({
+  test_mode: z.boolean().catch(false),
+  account: z.object({ charges_enabled: z.boolean().catch(false), livemode: z.boolean().catch(false) }).catch({ charges_enabled: false, livemode: false }),
+  settings: z.record(z.string(), z.unknown()).catch({}),
+  vouchers_on_sale: z.boolean().nullish().catch(null),
+});
+
+/** Guests can buy a voucher now (web offers-state vouchersLive): the
+ *  server's Prepay flag, else Accept Prepayments on with one voucher on. */
+export async function vouchersLive(placeId: string): Promise<boolean> {
+  const p = await callBusiness("business-payments-get", { place_id: placeId }, placePayments);
+  if (typeof p.vouchers_on_sale === "boolean") return p.vouchers_on_sale;
+  const s = p.settings;
+  const takesCards = p.account.charges_enabled && p.account.livemode === !p.test_mode;
+  return Boolean(s.prepayments && s.stripe_payments && takesCards) && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
 }
