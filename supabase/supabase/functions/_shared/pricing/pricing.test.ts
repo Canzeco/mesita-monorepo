@@ -7,7 +7,18 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { typedVoucherPricesFrom, voucherPricesRuleBroken } from "../wallet/money.ts";
-import { countryPricesRuleBroken, PLATFORM_PRICE_SEED, platformPricesFrom, premierPackCentsFor, priceForCountry } from "./platform-prices.ts";
+import {
+  COUNTRY_CODES,
+  countryPricesRuleBroken,
+  PLATFORM_PRICE_SEED,
+  platformPricesFrom,
+  premierOrderBroken,
+  premierPackCentsFor,
+  priceForCountry,
+  readPlaceCountry,
+  readPlatformPrices,
+  readPlatformPricesForCharge,
+} from "./platform-prices.ts";
 import { adminPricingSave, mergePlatformInput, mergeVoucherInput, type VoucherSection } from "./pricing-admin.ts";
 
 const PRICES = {
@@ -87,4 +98,74 @@ Deno.test("save: the fee is locked, an empty save and a save with no stamp are r
   assertEquals(await answer({ vouchers: { bonus_bps: { voucher_200: 1200 } } }), [409, "config_conflict"]);
   assertEquals(await answer({ premier_pro_cents: { default: 9900 }, expected_platform_stamp: "" }), [409, "config_conflict"]);
   assertEquals(touched, 0);
+});
+
+Deno.test("country prices (MESITA-6375): only real countries, and no more entries than countries", () => {
+  assertEquals(COUNTRY_CODES.size, 250, "the 249 ISO 3166-1 codes plus XK");
+  for (const cc of ["MX", "US", "GB", "XK", "BR"]) assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, [cc]: 4900 }), null, cc);
+  for (const cc of ["ZZ", "UK", "EU", "AA", "QO"]) {
+    assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, [cc]: 4900 }), `Premier Pro: "${cc}" is not a country.`, cc);
+  }
+  const many: Record<string, number> = { default: 9900 };
+  for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJ") many[a + b] = 9900;
+  assertEquals(countryPricesRuleBroken("Premier Pro", many), "Premier Pro can list at most 250 countries.");
+});
+
+Deno.test("Premier order (money, MESITA-6375): Pro must cost less than Max in every country, or the upgrade quote breaks", () => {
+  assertEquals(premierOrderBroken({ default: 9900 }, { default: 99900 }), null);
+  assertEquals(premierOrderBroken({ default: 9900 }, { default: 9900 }), "Premier Pro must cost less than Premier Max (every other country: Pro US$99.00, Max US$99.00).");
+  // A country only Max lists, priced at Pro's default: equal there.
+  assertEquals(premierOrderBroken({ default: 9900 }, { default: 99900, MX: 9900 })?.includes("(MX: Pro US$99.00, Max US$99.00)"), true);
+  // A country only Pro lists, above Max's default.
+  assertEquals(premierOrderBroken({ default: 9900, US: 120000 }, { default: 99900 })?.includes("(US:"), true);
+  assertEquals(premierOrderBroken({ default: 9900, MX: 4900 }, { default: 99900, MX: 49900 }), null);
+  const saved = platformPricesFrom(null);
+  const r = mergePlatformInput({ premier_max_cents: { default: 99900, MX: 9900 } }, saved);
+  assertEquals(r.ok ? null : [r.field, r.error.includes("(MX:")], ["premier_max_cents", true]);
+  // An unchanged stored pair never blocks saving the add-a-place price.
+  const odd = platformPricesFrom({ premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 9900 } });
+  assertEquals(mergePlatformInput({ place_create_cents: { default: 1500 } }, odd).ok, true);
+});
+
+function pricesAdmin(answer: { data: unknown; error: { message: string } | null }, rpc: { data: unknown; error: { message: string } | null } = { data: "mx", error: null }) {
+  const c: Record<string, unknown> = {};
+  c.select = () => c;
+  c.eq = () => c;
+  c.maybeSingle = () => Promise.resolve(answer);
+  return { from: () => c, rpc: () => Promise.resolve(rpc) } as unknown as SupabaseClient;
+}
+
+Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed; a door that shows prices does", async () => {
+  const row = { place_create_cents: { default: 2000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "t", updated_by: "x" };
+  assertEquals((await readPlatformPricesForCharge(pricesAdmin({ data: row, error: null }))).prices.place_create_cents, { default: 2000 });
+  for (const answer of [{ data: null, error: null }, { data: null, error: { message: "boom" } }]) {
+    let threw = false;
+    try {
+      await readPlatformPricesForCharge(pricesAdmin(answer));
+    } catch {
+      threw = true;
+    }
+    assertEquals(threw, true, JSON.stringify(answer));
+    assertEquals((await readPlatformPrices(pricesAdmin(answer))).prices, PLATFORM_PRICE_SEED);
+  }
+  // The admin save may create a missing row: strict alone does not refuse one.
+  assertEquals((await readPlatformPrices(pricesAdmin({ data: null, error: null }), { strict: true })).updatedAt, null);
+  // The place's country: upper case; a failed lookup throws only when strict.
+  assertEquals(await readPlaceCountry(pricesAdmin({ data: null, error: null }), "p"), "MX");
+  const failed = pricesAdmin({ data: null, error: null }, { data: null, error: { message: "boom" } });
+  assertEquals(await readPlaceCountry(failed, "p"), null);
+  let threw = false;
+  try {
+    await readPlaceCountry(failed, "p", { strict: true });
+  } catch {
+    threw = true;
+  }
+  assertEquals(threw, true);
+});
+
+Deno.test("country list (MESITA-6375): Admin › Pricing's twin lists the same countries", async () => {
+  const src = await Deno.readTextFile(new URL("../../../../../apps/web-admin/src/app/(app)/pricing/pricing-rules.ts", import.meta.url));
+  const block = src.slice(src.indexOf("export const COUNTRY_CODES"), src.indexOf(".split(\" \")"));
+  const codes = [...block.matchAll(/\b[A-Z]{2}\b/g)].map((m) => m[0]);
+  assertEquals(codes, [...COUNTRY_CODES]);
 });

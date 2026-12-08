@@ -1,6 +1,6 @@
 # A. The consumer app
 
-> **The web guest app was deleted on 2026-12-07 (MESITA-6289).** The phone app (A2, `apps/mobile-consumer`) is the guest app; this page describes behaviour the phone app now carries. Its `apps/web-consumer` paths, Vercel and browser details are history.
+> **The web guest app was deleted on 2026-12-07 (MESITA-6289).** The phone app (A2, `apps/mobile`) is the guest app; this page describes behaviour the phone app now carries. Its `apps/web-consumer` paths, Vercel and browser details are history.
 
 **Offers, Class and Stories today (2026-11-22, MESITA-4639 to 4642). This wins over every older Story, Stories, Welcome, VIP and Class line on this page; those lines are history.**
 

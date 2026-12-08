@@ -140,3 +140,10 @@ jobs:
       # that changed one, and a catalog whose keys are not English's.
       - name: Check the words that stay in English
         run: deno task check-glossary
+
+      # The phone's place screen against the web's (MESITA-6385): theme
+      # tokens against place-profile's Tailwind values, the phone's words
+      # against the place catalog. It prints the drift and fails nothing
+      # until the list is triaged and the step gains --strict.
+      - name: Report the phone/web place-screen drift
+        run: deno task token-parity

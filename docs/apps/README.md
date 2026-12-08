@@ -1,6 +1,6 @@
 # Apps
 
-> **The web guest app is deleted (MESITA-6289, 2026-12-07).** `apps/mobile-consumer`, the phone app (A2), is the only guest app and the source of the guest look. Old guest links on [mesita.ai](http://mesita.ai) (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page from web-landing, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app. Where a line on this page says web and phone, only the phone remains; a line about the web guest app alone is history.
+> **The web guest app is deleted (MESITA-6289, 2026-12-07).** `apps/mobile`, the phone app (A2), is the only guest app and the source of the guest look. Old guest links on [mesita.ai](http://mesita.ai) (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page from web-landing, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app. Where a line on this page says web and phone, only the phone remains; a line about the web guest app alone is history.
 
 > **Money rules live on 👛 Credits.** Stripe, the Credit Account, credit lines, vouchers and their prices, Mesita's fee, Pay Bill, refunds, disputes and closure are stated on Docs › Credits. Where a line on this page about any of them differs from Credits, Credits is current: the Business Offers switches save at once, there is no Credits Limit box, no fee invoice, no Cashback, no Story reward and no VIP voucher.
 
@@ -124,6 +124,7 @@ The phone Search map matches the web Search map (MESITA-5040, 2026-11-27). The m
   - [12. What the stores let the phone app sell (read 2026-12-04, MESITA-5841)](mobile-app-store-rules.md)
   - [13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)](mobile-app-business-side.md)
   - [14. The Pay tab: grey ground, one white box (MESITA-6339, 2026-12-07)](mobile-app-pay-tab.md)
+  - [15. Token parity: the phone's place screen against the web's (MESITA-6385, 2026-12-08)](mobile-app-token-parity.md)
 - [A3. Languages](languages.md)
 - [B. The admin console](admin-console.md)
 - [B2. The Business app](business-app.md)

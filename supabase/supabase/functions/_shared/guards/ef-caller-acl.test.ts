@@ -39,10 +39,10 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
   // MESITA-4930 made the phone app the guest's second client.
-  consumer: ["mobile-consumer"],
+  consumer: ["mobile"],
   // MESITA-3103: the place's own console is back, on real data. MESITA-6338:
   // the phone app's Business side is its second client (Docs › Apps › A2 §13).
-  business: ["web-business", "mobile-consumer"],
+  business: ["web-business", "mobile"],
   // MESITA-3240: service.mesita.ai (apps/web-service) closes a bill, with no
   // sign-in. The caller word is `service` since MESITA-5447 (Rules §2).
   service: ["web-service"],
@@ -117,7 +117,7 @@ function escapeRegExp(s: string): string {
  *
  * Deliberately NOT a bare substring match: this codebase's comments name
  * other functions constantly for context (e.g. "the same backend
- * apps/mobile-consumer calls"), and a descriptive label string can legitimately
+ * apps/mobile calls"), and a descriptive label string can legitimately
  * mention an EF by name mid-sentence inside ITS OWN unrelated string
  * literal ("today: business-web-suggest-promo)."). Only a quote
  * immediately before AND after the name is an argument, not prose.

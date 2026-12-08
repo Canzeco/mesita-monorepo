@@ -38,7 +38,7 @@
 <!-- RULES-QUICKSTART:END -->
 ## This repo — mesita-monorepo (root)
 
-- **Packages**, each its own install root (`cd` into it): four web apps (Next.js, one Vercel project each), `apps/mobile-consumer` (Expo, the only guest app) and `packages/place-profile`, the place screen, use pnpm; `supabase/`, the source of truth, uses Deno and the Supabase CLI, run from there; `render/`, the Enricher's workflow, uses npm; `elevenlabs/` mirrors agents.
+- **Packages**, each its own install root (`cd` into it): four web apps (Next.js, one Vercel project each), `apps/mobile` (Expo, the only guest app) and `packages/place-profile`, the place screen, use pnpm; `supabase/`, the source of truth, uses Deno and the Supabase CLI, run from there; `render/`, the Enricher's workflow, uses npm; `elevenlabs/` mirrors agents.
 - **Deploys:** Vercel builds only `main`, no PR previews; after merge verify READY on main (I-9). To restore previews, delete `"**": false` from `git.deploymentEnabled` in each `apps/<app>/vercel.json`.
 - **CI:** every PR job is required (`.github/required-checks.json`); SKIPPED (nothing in scope) merges. pgTAP: PRs touching migrations, `supabase/supabase/tests/`, `config.toml`/`seed.sql`/`.github/workflows/supabase.yml`; merges touching `supabase/**`/`.github/workflows/supabase.yml`; nightly. Weekly, `pipeline-audit.yml` sweeps what no PR sees.
 - **Tests (MVP):** only for money, auth, data loss (live config saves, unwanted writes), legal, or a crash a build cannot catch; never for UI layout, copy, CSS classes or route lists, nor a copy of a nearby pin. `deno task verify checks` runs the checks a change owes.

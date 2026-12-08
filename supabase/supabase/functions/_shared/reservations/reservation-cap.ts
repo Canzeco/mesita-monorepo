@@ -12,7 +12,7 @@
 // the cap the server answers, so the page can never promise a cap the server
 // does not enforce.
 //
-// The guest app matches RESERVATION_LIMIT_CODE: mobile-consumer
+// The guest app matches RESERVATION_LIMIT_CODE: mobile
 // (features/reservations/api.ts) prints its own copy of
 // RESERVATION_LIMIT_MESSAGE, so change that copy with this one.
 

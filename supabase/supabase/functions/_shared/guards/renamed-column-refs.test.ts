@@ -23,7 +23,7 @@
 // the deliberate WIRE name in three places that must never be flagged: the
 // reservation document type (ReservationDoc) and its patch-key set, the
 // write-door patches that `toPlaceIdPatch` translates on the way in, and the
-// JSONB `payload` blobs on consumer_notifications that apps/mobile-consumer
+// JSONB `payload` blobs on consumer_notifications that apps/mobile
 // reads. `_shared/places/place-id.ts` is the one seam where the two names meet. So
 // this guard matches only where a name reaches PostgREST as a COLUMN: a
 // select's column list, and a filter's column argument. Everything else is

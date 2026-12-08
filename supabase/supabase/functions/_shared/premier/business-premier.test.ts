@@ -39,6 +39,8 @@ function world(place: Place, opts: { flag: boolean; partners?: boolean }) {
   let seq = 0;
   const admin = {
     rpc: async (name: string, args: Record<string, unknown>) => {
+      // MESITA-6375: a charge door reads the place's country strictly.
+      if (name === "place_country") return { data: null, error: null };
       rpcs.push(name);
       await Promise.resolve();
       if (name === "premier_refill_check") {
@@ -86,6 +88,8 @@ function world(place: Place, opts: { flag: boolean; partners?: boolean }) {
         await Promise.resolve();
         if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag, genesis_partners: opts.partners === true }, money_config: null }, error: null };
         if (table === "places") return { data: { id: PLACE, name: "Bar", state: "listed", boost_tier: place.level }, error: null };
+        // MESITA-6375: a charge door needs the Admin › Pricing row.
+        if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (!(table in tables)) return { data: null, error: null };
         if (insert) {
           const row = { id: `pur-${++seq}`, status: "open", stripe_checkout_session_id: null, stripe_payment_intent_id: null, refusal_code: null, ends_at: null, created_at: new Date(Date.now() + seq).toISOString(), ...insert } as Row;
