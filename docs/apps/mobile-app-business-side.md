@@ -110,7 +110,7 @@ src/features/business/
 | `<input type=time>`, `<select>` | the system time picker; a picker sheet |
 | Google Maps iframe | a still map of the pin; a tap opens Maps |
 | Stripe by `window.location`, `?stripe=` and `?refill=` returns | the in-app browser (`openCheckout`, `openWebFlow`) with the same return params |
-| `beforeunload` and the history trap on Profile | the discard question on Back off the place, Switch to Mesita, another place and Sign out (`profile/leave.ts`, 6369); a menu page keeps the draft |
+| `beforeunload` and the history trap on Profile | the discard question on Back, Switch to Mesita, another place and Sign out (`profile/leave.ts`) |
 | CSV download | the same file, handed to the share sheet |
 | `router.refresh`, the new-build watcher | refetching the page; the app's own update flow, which never interrupts a task |
 
