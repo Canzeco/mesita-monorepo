@@ -924,10 +924,6 @@ verify_jwt = true
 [functions.business-credit-line-seen]
 verify_jwt = true
 
-# MESITA-6209: the owner signs every waiter phone out of a place (bumps the scan-token epoch).
-[functions.business-waiter-sessions-revoke]
-verify_jwt = true
-
 [functions.business-payment-set]
 verify_jwt = true
 

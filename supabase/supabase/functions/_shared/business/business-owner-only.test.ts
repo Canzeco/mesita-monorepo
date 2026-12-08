@@ -11,8 +11,6 @@ const DOORS = [
   "business-place-monitor-list",
   "business-place-customers-list",
   "business-place-payouts-get",
-  // The owner signs the waiters' phones out (MESITA-6209).
-  "business-waiter-sessions-revoke",
 ];
 
 for (const door of DOORS) {
