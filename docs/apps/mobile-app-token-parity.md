@@ -6,11 +6,11 @@ Three parity passes (MESITA-6346, 6357, 6373) found drift between the phone's pl
 
 **What it compares.** Every file is read as text, never imported (`theme.ts` imports React Native); comments are stripped first.
 
-- **Colours:** every Tailwind colour a place-profile class writes (`bg-[#00D66F]`, `text-emerald-600`, `/15` opacity included) against the values of `colors` in `apps/mobile-consumer/src/theme.ts`, `WEB_COLORS` and `BRAND` resolved. A palette step resolves through the script's `PALETTE` (Tailwind v4, as hex); a step the web starts using and `PALETTE` lacks is printed as unresolved.
+- **Colours:** every Tailwind colour a place-profile class writes (`bg-[#00D66F]`, `text-emerald-600`, `/15` opacity included) against the values of `colors` in `apps/mobile/src/theme.ts`, `WEB_COLORS` and `BRAND` resolved. A palette step resolves through the script's `PALETTE` (Tailwind v4, as hex); a step the web starts using and `PALETTE` lacks is printed as unresolved.
 - **Radii:** each `rounded-<step>` the web uses, resolved through the host's `--radius` (`apps/web-business/src/app/globals.css`; web-admin and web-landing set the same 0.875rem), against `radius.<step>`. Plain `rounded` is Tailwind's fixed 4px against `radius.base`.
 - **Shadows:** each `shadow-<step>`, the host's `--shadow-<step>` or Tailwind v4's default, against the values of `shadow` in `theme.ts`.
 - **Type:** each `text-<step>` against the phone's `text.<step>` (size and line height, from the generated `BRAND_TYPE.scale`); an arbitrary size (`text-[13px]`) against every font size the phone's theme types.
-- **Words:** each key of the place catalog (`packages/place-profile/src/i18n/catalog.ts`, copied to `apps/mobile-consumer/src/generated/shared/i18n/catalog.ts`) that one side names as a string literal and the other never does; the catalog's languages against the phone's `locales/*.json`; a phone `place.*` key missing in one of its locales; a phone `place.*` English sentence that is word for word a catalog sentence (`{{x}}` read as `{x}`).
+- **Words:** each key of the place catalog (`packages/place-profile/src/i18n/catalog.ts`, copied to `apps/mobile/src/generated/shared/i18n/catalog.ts`) that one side names as a string literal and the other never does; the catalog's languages against the phone's `locales/*.json`; a phone `place.*` key missing in one of its locales; a phone `place.*` English sentence that is word for word a catalog sentence (`{{x}}` read as `{x}`).
 
 Only web → phone is listed for tokens: the phone's theme serves every guest screen, so a phone token the place screen never uses is no drift.
 

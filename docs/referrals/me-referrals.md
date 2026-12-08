@@ -53,4 +53,4 @@ The log. No sample rows, ever.
 
 ## Code
 
-`apps/mobile-consumer/src/features/settings/`: `partners.ts` (the reads, `summaryRows`, `firstTab`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws them), with one file per tab. Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile-consumer/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.
+`apps/mobile/src/features/settings/`: `partners.ts` (the reads, `summaryRows`, `firstTab`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws them), with one file per tab. Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.

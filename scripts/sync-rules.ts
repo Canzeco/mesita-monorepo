@@ -375,7 +375,7 @@ export const TARGETS: Target[] = [
   { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 144 },
   { label: "apps/web-service", dir: join(repoRoot, "apps", "web-service"), quickstart: false, budget: 60 },
   // The phone app: the layer rule, the commands, the nevers (MESITA-4930).
-  { label: "apps/mobile-consumer", dir: join(repoRoot, "apps", "mobile-consumer"), quickstart: false },
+  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false },
   // The deploy path, the ACL and the RLS rules no test pins.
   { label: "supabase", dir: join(repoRoot, "supabase"), quickstart: false, budget: 351 },
   // The place screen's package: its generated copies and what feeds them.

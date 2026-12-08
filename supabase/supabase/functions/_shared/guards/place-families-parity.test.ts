@@ -172,7 +172,7 @@ const GATE_ROOTS = [
   "supabase/supabase/functions",
   "supabase/supabase/tests",
   "apps/web-admin/src",
-  "apps/mobile-consumer/src",
+  "apps/mobile/src",
   ".github/workflows",
 ];
 

@@ -1,7 +1,7 @@
 # 3. Folder structure
 
 ```txt
-apps/mobile-consumer/
+apps/mobile/
   app.config.ts          name, ids, plugins, variants (development · preview · production)
   eas.json               build profiles and update channels
   package.json           own install root (pnpm)

@@ -1,4 +1,4 @@
-# apps/mobile-consumer — Mesita and Mesita Business for iPhone and Android
+# apps/mobile — Mesita and Mesita Business for iPhone and Android
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is Docs › Apps › A2.
 

@@ -358,7 +358,7 @@ Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs"
     "AGENTS.md",
     "rules/README.md",
     "supabase/CLAUDE.md",
-    "apps/mobile-consumer/AGENTS.md",
+    "apps/mobile/AGENTS.md",
     ".claude/skills/doctor/SKILL.md",
     ".cursor/rules/autonomy.mdc",
     ".github/workflows/rules.yml.md",

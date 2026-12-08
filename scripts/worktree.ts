@@ -7,7 +7,7 @@
 //   deno task worktree pr [--docs <value>] [--mobile <value>]  adopt or open the PR for this workspace; the body carries
 //                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile: line
 //                                                    (--docs docs/<path>[,…] | none:<why>; default: the docs/ files this branch changed)
-//                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile-consumer)
+//                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile)
 //   deno task worktree remove MESITA-<id>            from a lobby: drop its build output, unlock, remove, back the branch up under refs/swept/, delete it
 //   deno task worktree leave MESITA-<id>             a launch worktree after its issue landed: unlock, clear the claim, drop its build output, keep the checkout and branch
 //   deno task worktree sweep [--apply]               dry-run by default; --apply removes proven-landed, clean, inactive workspaces, drops the build output of landed unclaimed
@@ -1571,7 +1571,7 @@ export function docsLineFrom(changedDocs: string[], docs?: string): string {
 /**
  * MESITA-5108's twin rule, made observable the same way --docs is: `--mobile none:<why>` says the
  * PR needs no phone twin, and closes.yml's mobile-twin job requires this exact line when a watched
- * web look path changed with nothing under apps/mobile-consumer. Unlike --docs it has no default and
+ * web look path changed with nothing under apps/mobile. Unlike --docs it has no default and
  * no required/empty case: most PRs touch neither side of the rule, so the flag stays optional here —
  * the CI job, not this script, decides whether a PR actually needed one.
  */
@@ -1584,7 +1584,7 @@ export function mobileLineFrom(mobile?: string): string | undefined {
     "INVALID MOBILE",
     d,
     "the Mobile line is none:<why> — it says why this look change needs no phone twin",
-    "pass --mobile none:<why>, or touch apps/mobile-consumer with the matching change instead",
+    "pass --mobile none:<why>, or touch apps/mobile with the matching change instead",
     "I-8",
   );
 }
