@@ -10,7 +10,7 @@ import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { Icon } from "@/components/icon";
 import { useGate, useMyProfile } from "@/features/auth";
-import { getPlaceDetail } from "@/features/place";
+import { getPlaceDetail, mergeMoney, usePlaceMoney } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -36,6 +36,7 @@ import { reservationNote } from "../notes";
 import { startPlan } from "../plan";
 import { blocked, capApplies, left, offerPro, resetDay, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
+import { prepayNudge } from "../prepay-nudge";
 import { usePlaceTables } from "../queries";
 import { isLive, reservationStatus } from "../status";
 import { whenLine } from "../when";
@@ -142,6 +143,7 @@ export function ReserveScreen({
   onReschedule,
   onOpenReservation,
   onSeePlan,
+  onOpenOffers,
   planSession = null,
 }: {
   draft: Draft;
@@ -158,6 +160,8 @@ export function ReserveScreen({
    *  this screen's own cap check already passed: the Plan screen, status
    *  only. */
   onSeePlan: () => void;
+  /** The done screen's Prepay block (MESITA-6379): the place's Offers page. */
+  onOpenOffers: () => void;
   /** Checkout's return id when the screen opens from the return link
    *  (`/reserve/<id>?plan=cs_…`); a sheet that comes back hands it over itself. */
   planSession?: string | null;
@@ -181,6 +185,8 @@ export function ReserveScreen({
   // the one it just used (the web's doneLeft). `null` when the cap does not
   // apply to this guest.
   const [doneLeft, setDoneLeft] = useState<{ left: number; cap: number } | null>(null);
+  // The booked table's instant, for the Prepay block's two sentences.
+  const [doneAt, setDoneAt] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
@@ -196,6 +202,8 @@ export function ReserveScreen({
     queryFn: ({ signal }) => getPlaceDetail(draft.placeId, signal),
     enabled: draft.placeId.length > 0,
   });
+  // The same money read as the place screen's Offers tile (MESITA-6379).
+  const moneyRead = usePlaceMoney(draft.placeId);
   // THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the guest's own live
   // tickets, the same list Bookings reads, so one table never races another
   // screen's own write of it.
@@ -343,6 +351,7 @@ export function ReserveScreen({
         callbackPhone,
       });
       setDoneId(id);
+      setDoneAt(Date.parse(reservedAt));
       setDoneLeft(capApplied && planView ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null);
       setDone(true);
       setBusy(false);
@@ -445,6 +454,9 @@ export function ReserveScreen({
     const doneRow = mine.find((r) => r.id === doneId);
     const parked = doneRow?.attemptsState === "scheduled" ? reservationNote(doneRow, tables.query.dataUpdatedAt) : null;
     const photo = place.data?.photos?.[0] ?? null;
+    // PREPAY NOW (MESITA-6379): the bonus lands after the bonus wait, so a
+    // table far enough away gets it on arrival; a sooner one on the next visit.
+    const nudge = prepayNudge(mergeMoney(place.data?.money, moneyRead).money, doneAt, Date.now());
     const rows: { label: string; value: ReactNode }[] = [
       {
         label: t("bookings.reserve.donePlace"),
@@ -484,6 +496,14 @@ export function ReserveScreen({
             {t("bookings.reserve.willUpdate")}
             {doneLeft ? ` ${t("bookings.reserve.leftThisMonth", { left: doneLeft.left, cap: doneLeft.cap })}` : ""}
           </Text>
+          {nudge ? (
+            <View style={styles.prepayCard} testID="reserve-done-prepay">
+              <Text role="strong">
+                {t(nudge.beforeTable ? "bookings.reserve.prepayBefore" : "bookings.reserve.prepayNextVisit", { pct: nudge.pct })}
+              </Text>
+              <Button label="Offers" kind="secondary" onPress={onOpenOffers} />
+            </View>
+          ) : null}
         </ScrollView>
         <View style={styles.footer}>
           {doneId ? <PressableButton label="View reservation" onPress={() => onBooked(doneId)} /> : null}
@@ -982,6 +1002,7 @@ const styles = StyleSheet.create({
   doneStatus: { justifyContent: "flex-start" },
   doneDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.reserve },
   doneStatusText: { flex: 1 },
+  prepayCard: { gap: space.md, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   submit: { height: 56, borderRadius: radius.full, backgroundColor: colors.reserve, alignItems: "center", justifyContent: "center" },
   submitOff: { opacity: 0.5 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
