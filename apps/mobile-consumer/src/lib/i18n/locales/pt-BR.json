@@ -1407,7 +1407,7 @@
     }
   },
   "upgrade": {
-    "lead": "Suba este lugar no Mesita.",
+    "lead": "Mostre mais este lugar no Mesita.",
     "anyone": "Qualquer pessoa pode comprar isto para ele.",
     "ownerManagesTitle": "O dono gerencia este plano",
     "ownerManagesLine": "Este lugar tem dono, que gerencia o plano pelo Mesita Business.",
@@ -1419,7 +1419,7 @@
     "renew": "Renovar {{plan}}",
     "differenceOnly": "Mesma data de fim, você paga só a diferença.",
     "renewAfter": "Mais um ano, depois do atual.",
-    "yellowTag": "selo amarelo Premier",
+    "yellowTag": "aparece como anúncio na Home e no Mapa",
     "forOneYear": "{{price}} por um ano",
     "priceEnds": "{{price}}, termina em {{date}}",
     "buy": "Comprar",
@@ -1427,9 +1427,9 @@
     "renewButton": "Renovar",
     "terms": "Um só pagamento pelo Stripe. Nada se renova sozinho.",
     "perk": {
-      "0": "Visibilidade orgânica",
-      "1": "Alta visibilidade",
-      "2": "Visibilidade máxima"
+      "0": "Visibilidade normal",
+      "1": "Mais visibilidade",
+      "2": "A máxima visibilidade"
     },
     "refused": {
       "cap_reached": "Mais um ano já está na fila.",

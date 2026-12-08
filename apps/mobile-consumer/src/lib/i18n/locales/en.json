@@ -1397,7 +1397,7 @@
     }
   },
   "upgrade": {
-    "lead": "Move this place up on Mesita.",
+    "lead": "Show this place more on Mesita.",
     "anyone": "Anyone can buy this for it.",
     "ownerManagesTitle": "The owner manages this plan",
     "ownerManagesLine": "This place has an owner, who manages its plan from Mesita Business.",
@@ -1409,7 +1409,7 @@
     "renew": "Renew {{plan}}",
     "differenceOnly": "Same end date, you pay only the difference.",
     "renewAfter": "One more year, after the current one.",
-    "yellowTag": "Premier yellow tag",
+    "yellowTag": "shown as an ad on Home and the Map",
     "forOneYear": "{{price}} for one year",
     "priceEnds": "{{price}}, ends {{date}}",
     "buy": "Buy",
@@ -1417,9 +1417,9 @@
     "renewButton": "Renew",
     "terms": "One payment by Stripe. Nothing renews by itself.",
     "perk": {
-      "0": "Organic visibility",
-      "1": "High visibility boost",
-      "2": "Max visibility boost"
+      "0": "Normal visibility",
+      "1": "More visibility",
+      "2": "The most visibility"
     },
     "refused": {
       "cap_reached": "One more year is already queued.",
