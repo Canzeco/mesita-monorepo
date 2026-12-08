@@ -316,7 +316,7 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
     ["premier.featNo.2", false],
   ],
   pro: [1, 2, 3, 4].map((n) => [`premier.feat.pro.${n}`, true]),
-  max: [1, 2, 3, 4].map((n) => [`premier.feat.max.${n}`, true]),
+  max: [1, 2, 3].map((n) => [`premier.feat.max.${n}`, true]),
 };
 
 /** The three plans side by side: Free, Pro (recommended), Max (the dark

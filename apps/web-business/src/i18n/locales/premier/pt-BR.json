@@ -1,16 +1,16 @@
 {
   "loadError": "Premier não carregou.",
-  "visibility0": "Visibilidade orgânica",
-  "visibility1": "Impulso alto de visibilidade",
-  "visibility2": "Impulso máximo de visibilidade",
+  "visibility0": "Visibilidade normal",
+  "visibility1": "Mais visibilidade",
+  "visibility2": "A máxima visibilidade",
   "planUntil": "{{plan}} até {{date}}.",
   "noPlan": "Nenhum plano ativo.",
-  "aboutPlans": "Pro e Max colocam este lugar em espaços de anúncio na Home e no Mapa, marcado como Ad.",
-  "aboutGuests": "Os clientes podem subir este lugar para Pro ou Max pelo app Mesita. A Mesita nunca cobra o lugar por isso.",
+  "aboutPlans": "Pro e Max mostram este lugar como anúncio na Home e no Mapa.",
+  "aboutGuests": "Os clientes podem comprar Pro ou Max para este lugar no app Mesita. A Mesita nunca cobra você.",
   "shown": "Exibido em um espaço de anúncio",
   "opened": "Aberto por um cliente",
-  "noUpgrade": "Nenhum Upgrade agora. Um Upgrade é um nível por um tempo definido, comprado por um cliente ou dado pela Mesita.",
-  "noUpgradeShop": "Nenhum Upgrade agora. Um Upgrade é um nível por um tempo definido, comprado ou dado pela Mesita.",
+  "noUpgrade": "Nenhum Pro ou Max ativo agora.",
+  "noUpgradeShop": "Nenhum Pro ou Max ativo agora.",
   "perYear": "por ano",
   "forDays_one": "por {{count}} dia",
   "forDays_other": "por {{count}} dias",
@@ -47,28 +47,27 @@
   "currentPlan": "Plano atual",
   "recommended": "Recomendado",
   "always": "sempre",
-  "oneYear": "Um único pagamento no cartão. Nada renova sozinho.",
-  "freeNote": "Todo lugar no Mesita",
+  "oneYear": "Um único pagamento. Não renova.",
+  "freeNote": "Todo lugar tem",
   "feat": {
     "free": {
       "1": "Aparece na Home, Search e no Mapa",
-      "2": "Ordenado pelos próprios méritos"
+      "2": "Ordenado igual a todos os lugares"
     },
     "pro": {
       "1": "Tudo do Grátis",
-      "2": "Espaços de anúncio na Home e no Mapa, marcado Ad",
-      "3": "Selo Premier 2X depois do nome",
+      "2": "Aparece como anúncio na Home e no Mapa",
+      "3": "Selo 2X ao lado do nome",
       "4": "Pin amarelo no Mapa"
     },
     "max": {
       "1": "Tudo do Pro",
-      "2": "Os melhores espaços de anúncio na Home e no Mapa, marcado Ad",
-      "3": "Selo Premier 5X depois do nome",
-      "4": "Roda antes de qualquer dia de Pro"
+      "2": "Aparece como anúncio mais vezes que o Pro",
+      "3": "Selo 5X ao lado do nome"
     }
   },
   "featNo": {
-    "1": "Sem espaços de anúncio",
-    "2": "Sem selo Premier"
+    "1": "Sem anúncios",
+    "2": "Sem selo ao lado do nome"
   }
 }
