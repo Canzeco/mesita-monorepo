@@ -22,16 +22,20 @@ import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
-import { decideVerification, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
+import { decideVerification, deepUpdatePlace, enrichPlace, getAdminPlace, listVerifications, setPlaceListed, updatePlaceGoogle, type AdminPlace, type PendingRequest } from "../admin/api";
+import { RushTableCard } from "../admin/rush-table";
+import { FoursquareCard, LinksFoundCard, PlaceStatesCard, ProfileStatesCard, ScoresCard } from "../admin/state-cards";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
 
-// ADMIN, PART I (web-business places/[id]/admin, MESITA-3103, 3104, 3157,
-// 3159, 6301): Mesita staff only; anyone else lands on Profile, as on the
-// web. Verification (the claim requests, Approve asks first, Reject carries
-// a note), Team with the staff-only Revoke on the owner, Special actions
-// (Enrich, Fast Update, Enable · Disable), Vectors and Metadata. The
-// read-only state cards and Deep Update are Admin II.
+// ADMIN (web-business places/[id]/admin, MESITA-3103, 3104, 3157, 3159,
+// 6301; the phone's MESITA-6378 and 6393): Mesita staff only; anyone else
+// lands on Profile, as on the web. The web's order (AdminSection.tsx):
+// Scores, Profile States, Place States, Special actions (Enrich, Fast
+// Update, Deep Update, Enable · Disable), Links Found, Foursquare, the Rush
+// table, then the page's own Verification (the claim requests, Approve asks
+// first, Reject carries a note) and Team with the staff-only Revoke on the
+// owner, then Vectors and Metadata.
 
 const SUMMARY_MAX_WORDS = 60;
 
@@ -57,6 +61,13 @@ export function AdminScreen({ placeId }: { placeId: string }) {
         <ErrorState title="Admin didn't load." message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
       ) : (
         <>
+          <ScoresCard place={read.data.place} />
+          <ProfileStatesCard key={`states-${placeId}`} place={read.data.place} />
+          <PlaceStatesCard key={`place-states-${placeId}`} place={read.data.place} lng={lng} />
+          <SpecialActions place={read.data.place} refetch={async () => void (await read.refetch())} />
+          <LinksFoundCard place={read.data.place} />
+          <FoursquareCard place={read.data.place} />
+          <RushTableCard place={read.data.place} onRetry={() => void read.refetch()} />
           <Verification placeId={placeId} lng={lng} />
           <TeamCard
             placeId={placeId}
@@ -66,7 +77,6 @@ export function AdminScreen({ placeId }: { placeId: string }) {
               <TwoTapButton label="Revoke" danger busy={busy === `revoke:${owner.id}`} disabled={busy !== null} onConfirm={() => void run(`revoke:${owner.id}`, () => decideVerification({ managerId: owner.id, decision: "revoke" }))} />
             )}
           />
-          <SpecialActions place={read.data.place} refetch={async () => void (await read.refetch())} />
           <Vectors place={read.data.place} />
           <Metadata place={read.data.place} />
         </>
@@ -178,7 +188,7 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
   );
 }
 
-type Key = "enrich" | "google" | "enable" | "disable";
+type Key = "enrich" | "google" | "reviews" | "enable" | "disable";
 
 function ActionRow({ name, detail, note, children }: { name: string; detail: string; note: { ok: boolean; text: string } | null; children: ReactNode }) {
   return (
@@ -243,6 +253,9 @@ function SpecialActions({ place, refetch }: { place: AdminPlace; refetch: () => 
       </ActionRow>
       <ActionRow name="Fast Update" detail="Google's facts. Never touches the photos or Mesita's own name, text or categories. Keeps pinned fields. Also runs by itself every N views." note={noteFor("google")}>
         <Pill label={label("google", "Fast Update", "Updating…")} onPress={() => !off && hasGoogle && void run("google", () => updatePlaceGoogle(place.id), "Updated from Google.")} />
+      </ActionRow>
+      <ActionRow name="Deep Update" detail="Google stars, up to 100 Google reviews (Apify), Instagram and Facebook followers. Also runs by itself every N views, less often." note={noteFor("reviews")}>
+        <Pill label={label("reviews", "Deep Update", "Updating…")} onPress={() => !off && void run("reviews", () => deepUpdatePlace(place.id), "Reviews updated.")} />
       </ActionRow>
       <ActionRow
         name="Enable · Disable"

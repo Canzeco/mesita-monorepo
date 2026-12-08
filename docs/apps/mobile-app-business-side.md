@@ -68,24 +68,7 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 ### Pages built
 
-Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `MonitorPage`, `useMonitorList` (filters, Older, links), a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
-
-- Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`. Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, full-screen sheets.
-- Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
-- Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
-- Vouchers, Gifts (6364): tables, `voucherTicket`'s sheet, off frame.
-- Views (6366): `ViewsAnalytics`, `ViewsLog`.
-- Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton`.
-- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
-- Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
-- Payments (6381, 6382, 6386): `PaymentsPanel`, `VoucherSplit`, `CreditsPanel`, `CreditDecisionNotice`; `payments/rules.ts` and `credit.ts` port the money rules. Not onboarded: `OnboardingView`.
-- All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs.
-- General (6377): `ReservationsPanel`, `PlaceCard`, `TeamCard` (an `ownerAction` slot for Admin's Revoke), `LeavePlace`; the All products pill.
-- Admin (6378): staff only, anyone else lands on Profile. Verification, `TeamCard` with Revoke, `SpecialActionsCard` minus Deep Update, Vectors, Metadata. State cards and Deep Update: 6393.
-
-### The kit (MESITA-6350)
-
-`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them for `pnpm shot` in dev builds. Home's "Upgrade your place" opens `/business/add`.
+Each page, the web parts it mirrors, and the kit: [13.1 The Business side, page by page](mobile-app-business-pages.md).
 
 ## Code
 
@@ -96,10 +79,10 @@ src/features/business/
 ```
 
 - `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
-- `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state.
+- `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart; `callAdmin` takes exactly the two admin doors below. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state.
 - Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
-- **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
-- Admin calls `business-*` doors only; Deep Update and the enrichment read (`admin-*`, MESITA-5981) wait for twins.
+- **Words and rules are generated, never retyped.** `deno task sync-shared` copies Place States' rules (`lib/place-states.ts`) with the guest's shared rules, and the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
+- Admin calls two `admin-*` doors, the web card's own (MESITA-5981): `admin-place-enrichment-get` (Enriching) and `admin-place-reviews-reload` (Deep Update, source `sync`). `apps/mobile/CLAUDE.md` names them; `ef-caller-acl.test.ts` lists them as reviewed exceptions for `mobile`. They open only for a Google-only staff account (see Decisions).
 
 ## Where the phone's control differs
 
@@ -121,11 +104,11 @@ src/features/business/
 
 - `decision:` the folder stays `apps/mobile`; its package law names both sides.
 - `decision:` the mirror includes Card payments, All products and Admin.
-- `decision:` the phone's law names no `admin-*` door; Admin's two get `business-*` twins (6393).
+- `decision:` the phone's law names Admin's two `admin-*` doors rather than giving them `business-*` twins (6393, Restructure 2026-12-08); Pato can overrule.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
 - **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **on** (Pato 2026-12-07, MESITA-6343): `enable_manual_linking = true` in `config.toml` and the cloud's Authentication › Allow manual linking. Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Order of work
 
-Every page is drawn; next, Admin II (6393), a parity walk and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes), the offers switch and cash Received (money).
+Every page is drawn, Admin included; next, a parity walk (6403) and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes), the offers switch and cash Received (money).

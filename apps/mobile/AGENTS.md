@@ -6,7 +6,7 @@
 - **Layers:** `app → features → components · theme · lib · generated`. A route renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
 - **Tokens:** a color or a font size is written only in `src/theme.ts` or `src/design-tokens.ts`.
 - **Generated:** `src/generated/` comes from `deno task sync-shared` (`shared/`) and `sync-brand` (`brand.ts`). Never re-type a rule from there or their sources.
-- **Edge Functions:** `consumer-*`, and `business-*` only under `features/business` (A2 §13). Never the database. Amounts are the server's.
+- **Edge Functions:** `consumer-*`; `business-*`, `admin-place-enrichment-get`, `admin-place-reviews-reload` only under `features/business` (A2 §13). Never the database. Amounts are the server's.
 - **Commands:** the `package.json` scripts; `pnpm check` is CI. Add a package with `pnpm exec expo install`. An `eas` command carries `--non-interactive --json`; an SDK upgrade is its own issue.
 - **Expo first:** read the SDK's docs before using an API.
 - **Never:** a web target, Expo Go, `ios/` or `android/` in git, a secret in the bundle.

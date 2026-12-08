@@ -160,6 +160,21 @@ export async function callBusiness<S extends z.ZodType>(
   return call(name, body, schema, opts, false);
 }
 
+/** The two `admin-*` doors the Business side's Admin page calls (MESITA-6393;
+ *  the web-business card calls them too, MESITA-5981). Each opens only for
+ *  Mesita staff; the phone's law names them, and no other admin door. */
+export type AdminDoor = "admin-place-enrichment-get" | "admin-place-reviews-reload";
+
+/** callBusiness's path for one of the two named admin doors. */
+export async function callAdmin<S extends z.ZodType>(
+  name: AdminDoor,
+  body: Record<string, unknown>,
+  schema: S,
+  opts: CallOptions = {},
+): Promise<z.infer<S>> {
+  return call(name, body, schema, opts, false);
+}
+
 /** callBusiness for a door that takes multipart/form-data (a photo upload):
  *  the same path, a FormData body. Always a mutation. */
 export async function callBusinessForm<S extends z.ZodType>(

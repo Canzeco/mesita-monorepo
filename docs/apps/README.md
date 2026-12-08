@@ -123,6 +123,7 @@ The phone Search map matches the web Search map (MESITA-5040, 2026-11-27). The m
   - [11. Environments, builds, release](mobile-app-environments-builds-release.md)
   - [12. What the stores let the phone app sell (read 2026-12-04, MESITA-5841)](mobile-app-store-rules.md)
   - [13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)](mobile-app-business-side.md)
+    - [13.1 The Business side, page by page](mobile-app-business-pages.md)
   - [14. The Pay tab: grey ground, one white box (MESITA-6339, 2026-12-07)](mobile-app-pay-tab.md)
   - [15. Token parity: the phone's place screen against the web's (MESITA-6385, 2026-12-08)](mobile-app-token-parity.md)
 - [A3. Languages](languages.md)

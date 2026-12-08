@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-import { callBusiness } from "@/lib/edge";
+import { callAdmin, callBusiness } from "@/lib/edge";
 
 // ADMIN's reads and writes (web-business places/[id]/admin, Mesita staff
 // only): the claim requests and their decision, the staff writes of Special
 // actions, and the internal fields business-place-get adds only for a
-// super-admin. Every door refuses anyone else.
+// super-admin. Every door refuses anyone else. Two are admin doors
+// (MESITA-6393): the enrichment read and Deep Update, as on the web.
 
 const str = z.string().nullish().catch(null);
 
@@ -23,6 +24,22 @@ const adminRead = z.object({
       updated_at: str,
       embedding_source_text: str,
       embedding: z.union([z.string(), z.array(z.number())]).nullish().catch(null),
+      // The state cards' facts (Admin II): read loosely by each card, so an
+      // older or newer payload reads "?" rather than failing the page.
+      seeded: z.boolean().nullish().catch(null),
+      listed: z.boolean().nullish().catch(null),
+      business_state: str,
+      business_state_at: str,
+      boost_tier: z.number().nullish().catch(null),
+      reservations_enabled: z.boolean().nullish().catch(null),
+      google_found: z.boolean().nullish().catch(null),
+      instagram_found: z.boolean().nullish().catch(null),
+      facebook_found: z.boolean().nullish().catch(null),
+      scores: z.unknown().optional(),
+      foursquare_details: z.unknown().optional(),
+      visiting_hours: z.unknown().optional(),
+      visiting_weights: z.unknown().optional(),
+      hours: z.unknown().optional(),
     })
     .passthrough(),
   role: str,
@@ -77,4 +94,22 @@ export async function updatePlaceGoogle(placeId: string): Promise<void> {
 /** business-place-listed-set: guest visibility (places.state). */
 export async function setPlaceListed(placeId: string, listed: boolean): Promise<void> {
   await callBusiness("business-place-listed-set", { placeId, listed }, ok, { mutation: true });
+}
+
+/** admin-place-reviews-reload, source "sync": Deep Update (Google stars, the
+ *  Google reviews, Instagram and Facebook followers). */
+export async function deepUpdatePlace(placeId: string): Promise<void> {
+  await callAdmin("admin-place-reviews-reload", { placeId, source: "sync" }, ok, { mutation: true });
+}
+
+const enrichment = z.object({
+  state: z.object({ content_state: str, last_enriched_at: str }).nullish().catch(null),
+});
+export type EnrichmentState = { content_state: string | null; last_enriched_at: string | null };
+
+/** admin-place-enrichment-get: whether an Enrich run is in flight now
+ *  (Profile States' Enriching). Null when the place has no state. */
+export async function getEnrichment(placeId: string, signal?: AbortSignal): Promise<EnrichmentState | null> {
+  const r = await callAdmin("admin-place-enrichment-get", { placeId }, enrichment, { signal });
+  return r.state ? { content_state: r.state.content_state ?? null, last_enriched_at: r.state.last_enriched_at ?? null } : null;
 }
