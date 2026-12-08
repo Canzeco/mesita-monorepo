@@ -159,7 +159,7 @@ export function displayPartnerCode(code: string): string {
 const commissionStatus = z.enum(["pending", "transferred", "reversed", "owed_back", "void"]).catch("void");
 export type PartnerCommissionStatus = z.infer<typeof commissionStatus>;
 
-const purchaseSchema = z.object({
+export const purchaseSchema = z.object({
   id: z.string(),
   created_at: z.string().catch(""),
   bought: z.enum(["place_create", "pro", "max", "upgrade", "renewal"]).catch("place_create"),
@@ -167,6 +167,10 @@ const purchaseSchema = z.object({
   place_name: z.string().nullish().catch(null),
   amount_paid_cents: z.number(),
   commission_cents: z.number(),
+  /** Taken back by refunds, and kept by Mesita against money owed back; the
+   *  server's `commission_cents` is already net of both. 0 when not sent. */
+  taken_back_cents: z.number().catch(0),
+  netted_cents: z.number().catch(0),
   currency: z.string(),
   status: commissionStatus,
 });
@@ -272,6 +276,61 @@ export function waitingTotals(purchases: Counted[]): Sum[] {
     totals.set(currency, (totals.get(currency) ?? 0) + p.commission_cents);
   }
   return [...totals].filter(([, cents]) => cents > 0).map(([currency, cents]) => ({ currency, cents }));
+}
+
+/** One currency of the Payouts summary, in minor units. `sent` is null while
+ *  the payouts list is not read. */
+export type SummaryRow = {
+  currency: string;
+  /** What the guest keeps: pending and sent commissions, net of refunds. */
+  earned: number;
+  /** Not yet moved to Stripe. */
+  pending: number;
+  /** What was moved to Stripe: every payouts row, whatever became of it. */
+  sent: number | null;
+  /** Taken back by refunds. */
+  takenBack: number;
+  /** Kept by Mesita against money owed back. */
+  netted: number;
+};
+
+type Summed = Pick<PartnerPurchase, "commission_cents" | "taken_back_cents" | "netted_cents" | "currency" | "status">;
+
+/** The Payouts summary: one row per currency present in either list (never
+ *  summed across currencies), in the order each first appears. Pure. */
+export function summaryRows(purchases: Summed[], transfers: Pick<PartnerTransfer, "amount_cents" | "currency">[] | null): SummaryRow[] {
+  const rows = new Map<string, SummaryRow>();
+  const row = (currency: string): SummaryRow => {
+    const key = currency.toUpperCase();
+    let found = rows.get(key);
+    if (!found) {
+      found = { currency: key, earned: 0, pending: 0, sent: transfers ? 0 : null, takenBack: 0, netted: 0 };
+      rows.set(key, found);
+    }
+    return found;
+  };
+  for (const p of purchases) {
+    const r = row(p.currency);
+    if (commissionCounts(p.status)) r.earned += p.commission_cents;
+    if (p.status === "pending") r.pending += p.commission_cents;
+    r.takenBack += p.taken_back_cents;
+    r.netted += p.netted_cents;
+  }
+  for (const tr of transfers ?? []) {
+    const r = row(tr.currency);
+    r.sent = (r.sent ?? 0) + tr.amount_cents;
+  }
+  return [...rows.values()];
+}
+
+export type PartnerTab = "explain" | "setup" | "payouts";
+
+/** The tab Referrals opens on, once the standing answers on. Pure. */
+export function firstTab(standing: PartnerStanding): PartnerTab {
+  if (standing.deactivated) return "setup";
+  if (standing.code?.status === "active" && standing.stripeStatus === "ready") return "payouts";
+  if (standing.partner || standing.code) return "setup";
+  return "explain";
 }
 
 /** Kept this long: the switch and a new code change rarely. */

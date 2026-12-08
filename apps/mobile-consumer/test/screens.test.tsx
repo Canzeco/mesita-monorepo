@@ -21,6 +21,7 @@ import { SearchScreen } from "@/features/discovery/screens/search-screen";
 import { HomeView, type HomeState } from "@/features/discovery/screens/home-screen";
 import { homeChips } from "@/features/discovery/families";
 import { MeView, type MeState } from "@/features/settings/screens/me-screen";
+import { PartnersView } from "@/features/settings/screens/partners-screen";
 
 jest.mock("react-native-maps", () => {
   const React = require("react");
@@ -64,6 +65,30 @@ const me: MeState[] = [
 test.each(me)("Me: $kind", async (state) => {
   const view = await render(<MeView state={state} signIn={<EmptyState title="Sign" />} onRetry={nothing} />);
   expect(view.toJSON()).not.toBeNull();
+});
+
+// Referrals (MESITA-6341): with the program off, or for a guest who left,
+// no tab offers Generate or Connect. Hidden tabs are mounted, so they count.
+const referrer = { partner: true, deactivated: false, stripeStatus: "none" as const, code: null };
+const unread = { data: undefined, failed: false };
+const ready = { data: { kind: "ready" as const, data: { testMode: false, purchases: [] } }, failed: false };
+const moved = { data: { kind: "ready" as const, data: { testMode: false, transfers: [], dashboard: false } }, failed: false };
+const referrals = [
+  { name: "off by the standing", standing: { on: false as const }, off: false, purchases: unread, taps: false },
+  { name: "off by a list", standing: { on: true as const, standing: referrer }, off: true, purchases: ready, taps: false },
+  { name: "left", standing: { on: true as const, standing: { ...referrer, deactivated: true } }, off: false, purchases: ready, taps: false },
+  { name: "on", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true },
+];
+test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps }) => {
+  const view = await render(
+    <QueryClientProvider client={queryClient}>
+      <PartnersView standing={standing} standingFailed={false} purchases={purchases} payouts={moved} off={off}
+        refreshing={false} onRefresh={nothing} onReload={nothing} onOff={nothing} />
+    </QueryClientProvider>,
+  );
+  const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;
+  expect(shown("partners-tab-setup") && shown("partners-tab-payouts")).toBe(true);
+  expect([shown("partners-generate"), shown("partners-connect")]).toEqual([taps, taps]);
 });
 
 test.each(["downloading", "failed", "store"] as const)("Update: %s", async (state) => {
