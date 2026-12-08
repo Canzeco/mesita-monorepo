@@ -225,18 +225,6 @@
       "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
     },
     {
-      "file": "apps/mobile-consumer/src/lib/i18n/locales/es-MX.json",
-      "key": "place.creditsLabel",
-      "term": "Credits",
-      "reason": "The money in a spoken label, not the Credits screen name (MESITA-5833)."
-    },
-    {
-      "file": "apps/mobile-consumer/src/lib/i18n/locales/pt-BR.json",
-      "key": "place.creditsLabel",
-      "term": "Credits",
-      "reason": "The money in a spoken label, not the Credits screen name (MESITA-5833)."
-    },
-    {
       "file": "packages/place-profile/src/i18n/catalog.ts (es-MX)",
       "key": "inPersonText",
       "term": "Credits",
