@@ -74,10 +74,10 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
 - Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
-- Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
+- Views (6366): `ViewsAnalytics`, `ViewsLog`; a sheet button opens Instagram.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
-- Premier (6372): `PremierPanel` without Buy, Upgrade, Renew or the Referral code; the web's "not available" line instead.
+- Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
 
 ### The kit (MESITA-6350)
 
