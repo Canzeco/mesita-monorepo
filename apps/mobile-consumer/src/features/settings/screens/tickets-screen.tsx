@@ -268,7 +268,7 @@ function GiftRow({ row, onOpen }: { row: GiftLine; onOpen: () => void }) {
 const styles = StyleSheet.create({
   // White, as every web Me page was (MESITA-4000).
   fill: { flex: 1, backgroundColor: colors.paper },
-  strip: { paddingHorizontal: 12, paddingBottom: 12, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border },
+  strip: { paddingTop: space.md, paddingHorizontal: space.md, paddingBottom: space.md, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border },
   menu: { flexDirection: "row", gap: space.xs, padding: space.xs, borderRadius: radius["2xl"], backgroundColor: colors.fill },
   tab: { flex: 1, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: space.xs, borderRadius: radius.xl },
   tabOn: { backgroundColor: colors.ink },
