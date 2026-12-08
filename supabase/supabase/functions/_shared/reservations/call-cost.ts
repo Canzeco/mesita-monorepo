@@ -81,10 +81,15 @@ export async function readCallCost(admin: SupabaseClient, key: string, days: num
   const s = (sub.ok ? sub.body : null) as {
     tier?: unknown;
     character_limit?: unknown;
+    character_count?: unknown;
     next_invoice?: { amount_due_cents?: unknown } | null;
   } | null;
   const tier = typeof s?.tier === "string" ? s.tier : null;
   const creditLimit = typeof s?.character_limit === "number" ? s.character_limit : null;
+  const creditsUsed = typeof s?.character_count === "number" ? s.character_count : null;
+  // What is left of this period's credits (MESITA-6303): with auto top-up
+  // off, ElevenLabs stops the calls here, so it bounds the bill.
+  const creditsLeft = creditLimit != null && creditsUsed != null ? Math.max(0, creditLimit - creditsUsed) : null;
   const cents = s?.next_invoice?.amount_due_cents;
   const invoiceUsd = typeof cents === "number" ? cents / 100 : null;
 
@@ -93,6 +98,7 @@ export async function readCallCost(admin: SupabaseClient, key: string, days: num
     days,
     plan: tier,
     mxnPerUsd: fx,
+    creditsLeft,
     truncated: lists.some((l) => l.ok && l.truncated),
     ...callCost(rows, { tier, creditLimit, invoiceUsd }),
   });

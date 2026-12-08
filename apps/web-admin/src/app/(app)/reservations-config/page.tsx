@@ -5,10 +5,10 @@ import { CallCostCard, CallCostShell } from "./CallCostCard";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
 import { DEFAULT_CONFIG } from "./catalog";
 
-// Reservations — Testing, then Call
-// cost (MESITA-4043), which streams in on its own. MESITA-2122 cut the Calls
-// card (kill switch, caps, reminder, enrich override) and the fleet strip;
-// those knobs live on in the stored row.
+// Reservations — Calls (the stop switch, MESITA-6303), Testing, Retries, then
+// Call cost (MESITA-4043), which streams in on its own. MESITA-2122 cut the
+// old Calls card (caps, reminder, enrich override) and the fleet strip; those
+// knobs live on in the stored row.
 export const dynamic = "force-dynamic";
 
 export default async function ReservationsConfigPage() {
