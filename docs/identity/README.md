@@ -45,3 +45,4 @@
 - [C. What the server still holds](what-the-server-still-holds.md)
 - [D. Data map and privacy](data-map-and-privacy.md)
 - [E. An owner's claim on a place](owner-claim.md)
+- [F. Me › Profile](profile.md)
