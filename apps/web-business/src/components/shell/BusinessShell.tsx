@@ -203,7 +203,6 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
       </Link>
       <Link
         href={add.href ?? ADD_PLACE}
-        title={add.label}
         aria-label={add.label}
         aria-current={add.active ? "page" : undefined}
         className={cn(
@@ -273,7 +272,9 @@ function RailRow({ row }: { row: Row }) {
   return (
     <Link
       href={row.href}
-      title={row.dot ? `${row.label}: ${row.dot}` : row.label}
+      // No browser tooltip that only repeats the row's own label
+      // (MESITA-6302): only a dot's news earns one.
+      title={row.dot ? `${row.label}: ${row.dot}` : undefined}
       aria-label={row.dot ? `${row.label}: ${row.dot}` : row.label}
       aria-current={row.active ? "page" : undefined}
       // Below lg the rail is icons only (w-16); the label returns at lg.
