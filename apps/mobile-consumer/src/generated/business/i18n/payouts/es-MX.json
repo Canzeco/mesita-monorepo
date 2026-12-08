@@ -1,0 +1,9 @@
+{
+  "failed": "No se cargaron los depósitos.",
+  "empty": "Todavía no hay depósitos. Cuando Stripe envíe dinero a tu banco, cada transferencia aparecerá aquí.",
+  "noAccount": "Conecta Stripe en Payments para recibir pagos en tu banco. Después, cada depósito aparecerá aquí.",
+  "stripeError": "Stripe no respondió.",
+  "arrived": "Llegó el {{date}}",
+  "arrives": "Llega el {{date}}",
+  "yourBank": "Tu banco"
+}

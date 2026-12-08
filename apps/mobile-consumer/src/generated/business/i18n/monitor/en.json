@@ -1,0 +1,55 @@
+{
+  "empty": {
+    "visits": "No visits yet.",
+    "vouchers": "No vouchers yet.",
+    "payments": "No payments yet.",
+    "gifts": "No gifts claimed yet."
+  },
+  "emptyFiltered": "Nothing matches this filter.",
+  "showingId": {
+    "visits": "Showing visit {{id}}",
+    "vouchers": "Showing voucher {{id}}",
+    "payments": "Showing payment {{id}}",
+    "gifts": "Showing gift {{id}}"
+  },
+  "showingGuest": {
+    "visits": "Showing {{guest}}'s visits",
+    "vouchers": "Showing {{guest}}'s vouchers",
+    "payments": "Showing {{guest}}'s payments",
+    "gifts": "Showing {{guest}}'s gifts"
+  },
+  "thisGuest": "this guest",
+  "ownerOnlyTitle": "Only the owner sees these.",
+  "ownerOnlyBody": "Money at this place is the owner's to read.",
+  "failedTitle": "These didn't load.",
+  "currencyMissing": "This list is being updated. Reload in a minute.",
+  "offStripe": "Stripe isn't connected",
+  "offVouchers": "Prepaid vouchers are off",
+  "waitingBill": "Waiting for the bill",
+  "noBill": "No bill",
+  "noBillYet": "No bill yet",
+  "splitCaption": "The split as recorded at purchase.",
+  "splitCaptionRefunded": "The split as recorded at purchase, before the refund.",
+  "bonusFrom": "Available from {{when}}",
+  "bonusUnrecorded": "Release time not recorded",
+  "reason": {
+    "not_my_bill": "Not the guest's bill",
+    "guest_cancelled": "Guest cancelled",
+    "waiter_cancelled": "Waiter cancelled",
+    "timed_out": "Timed out",
+    "guest_disconnected": "Guest disconnected",
+    "waiter_disconnected": "Waiter disconnected",
+    "closed": "Closed before it was paid",
+    "not_same_person": "Not the same person",
+    "wrong_amount": "Wrong amount",
+    "guest_left": "Guest left",
+    "technical_problem": "Technical problem",
+    "guest_asked": "Guest asked to cancel",
+    "other": "Other"
+  },
+  "notTakenYet": "not taken yet",
+  "split": {
+    "paid": "What the guest paid",
+    "issued": "Credits the place issued"
+  }
+}

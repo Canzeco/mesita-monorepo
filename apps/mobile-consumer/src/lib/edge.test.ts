@@ -2,7 +2,7 @@ import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { CONTRACT } from "@/lib/build";
-import { callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
+import { callBusiness, callEdge, EdgeError, oneOf, onRefusal, type Refusal } from "@/lib/edge";
 import { closeSignGate, currentSignGate, setAccountIncomplete } from "@/lib/sign-gate";
 import * as auth from "@/lib/supabase";
 
@@ -243,5 +243,38 @@ describe("an account that has not finished onboarding", () => {
     expect(await failure({ mutation: true }, "consumer-voucher-buy")).toMatchObject({ code: "sign_in" });
     expect(send).not.toHaveBeenCalled();
     closeSignGate();
+  });
+});
+
+// MESITA-6338: the Business side (A2 §13) calls business-* doors on the same path.
+describe("a business-* call", () => {
+  const BIZ = "business-identity-get";
+
+  test("goes to its own door with the member's token", async () => {
+    send.mockResolvedValue(answer(200, { ok: true, id: "1" }));
+    expect(await callBusiness(BIZ, {}, schema)).toEqual({ id: "1" });
+    const [url, init] = send.mock.calls[0];
+    expect(url).toContain(`/functions/v1/${BIZ}?`);
+    expect(init.headers.Authorization).toBe("Bearer t1");
+  });
+
+  test("never asks the anonymous gate: without an account it is the server's 401", async () => {
+    jest.spyOn(auth, "currentToken").mockResolvedValue({ kind: "anonymous" });
+    send.mockResolvedValue(answer(401, { ok: false, code: "sign_in", error: "Sign in." }));
+    await expect(callBusiness(BIZ, {}, schema)).rejects.toMatchObject({ code: "sign_in" });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(currentSignGate()).toBeNull();
+  });
+
+  test("google_only is heard, so the door can ask for Google", async () => {
+    send.mockResolvedValue(answer(403, { ok: false, code: "google_only", error: "Google only." }));
+    await expect(callBusiness(BIZ, {}, schema)).rejects.toMatchObject({ code: "google_only", retry: "after-fix" });
+    expect(heard).toEqual([{ code: "google_only" }]);
+  });
+
+  test("owner_only is the page's refusal and moves nothing", async () => {
+    send.mockResolvedValue(answer(403, { ok: false, code: "owner_only", error: "Owner only." }));
+    await expect(callBusiness(BIZ, {}, schema)).rejects.toMatchObject({ code: "owner_only" });
+    expect(heard).toEqual([]);
   });
 });

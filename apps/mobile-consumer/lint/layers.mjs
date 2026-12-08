@@ -20,6 +20,9 @@ export const FEATURES = [
   "social",
   "notifications",
   "settings",
+  // The Business side (A2 §13, MESITA-6338): last, so no guest feature may
+  // import it; it imports only the shared features above it.
+  "business",
 ];
 
 function zones(src) {
@@ -111,6 +114,22 @@ const ROUTE_ERROR = {
     'Every route and layout catches its own crash: add `export { RouteError as ErrorBoundary } from "@/features/auth";`.',
 };
 
+// THE EF NAME IS THE ACL, ON THE PHONE TOO (A2 §13, MESITA-6338). The app
+// has two sides: a `business-*` door is called only from features/business,
+// and features/business never calls a `consumer-*` one. The rule reads a
+// whole Edge Function name in a string, so `business-${string}`, the type in
+// lib/edge.ts, is not one.
+const EF = (caller) => `/^${caller}-[a-z0-9]+(-[a-z0-9]+)*$/`;
+const NOT_BUSINESS = {
+  selector: `Literal[value=${EF("business")}]`,
+  message: "A business-* Edge Function is called only from src/features/business (A2 §13).",
+};
+const NOT_CONSUMER = {
+  selector: `Literal[value=${EF("consumer")}]`,
+  message: "The Business side calls business-* Edge Functions only, never a consumer-* one (A2 §13).",
+};
+const BUSINESS = "features/business";
+
 /** The flat-config entries that enforce the layer rule under `src`. */
 export function layers(src) {
   const files = (glob) => [
@@ -132,17 +151,21 @@ export function layers(src) {
     },
     {
       files: [`${src}/**/*.ts`, `${src}/**/*.tsx`],
-      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`],
-      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL] },
+      ignores: [`${src}/theme.ts`, `${src}/design-tokens.ts`, `${src}/${SHEET}`, ...files(BUSINESS)],
+      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_BUSINESS] },
     },
+    // The Business side: the same, the other way round.
+    { files: files(BUSINESS), rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, NOT_CONSUMER] } },
     // The one file that writes a full-screen Modal: it pads the status bar.
-    { files: [`${src}/${SHEET}`], rules: { "no-restricted-syntax": ["error", ...TOKENS] } },
+    { files: [`${src}/${SHEET}`], rules: { "no-restricted-syntax": ["error", ...TOKENS, NOT_BUSINESS] } },
     // A route or a layout: the same syntax rules, and its ErrorBoundary.
     {
       files: [`${src}/app/*.tsx`, `${src}/app/**/*.tsx`],
       ignores: [`${src}/app/**/+*`, `${src}/app/+*`],
-      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, ROUTE_ERROR] },
+      rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL, ROUTE_ERROR, NOT_BUSINESS] },
     },
+    // The caller's own test calls one door of each kind.
+    { files: [`${src}/lib/edge.test.ts`], rules: { "no-restricted-syntax": ["error", ...TOKENS, FULL_MODAL] } },
     // Another feature, only through its index.ts (the alias form; the zones
     // above hold the relative form).
     ...FEATURES.map((name) => ({

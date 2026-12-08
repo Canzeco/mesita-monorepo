@@ -1,0 +1,10 @@
+{
+  "count_one": "{{n}} customer",
+  "count_other": "{{n}} customers",
+  "owe": "You owe {{amount}}",
+  "empty": "No customers yet. A guest shows here once they save your place, visit, or buy here.",
+  "guestEmpty": "This guest has not saved, visited or bought anything here yet.",
+  "showing": "Showing {{guest}}",
+  "oneGuest": "one guest",
+  "lastSeen": "Last seen {{when}}"
+}

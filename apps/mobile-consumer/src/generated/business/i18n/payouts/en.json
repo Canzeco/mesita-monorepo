@@ -1,0 +1,9 @@
+{
+  "failed": "Payouts didn't load.",
+  "empty": "No payouts yet. When Stripe sends money to your bank, each transfer shows here.",
+  "noAccount": "Connect Stripe in Payments to get paid to your bank. Each payout then shows here.",
+  "stripeError": "Stripe didn't answer.",
+  "arrived": "Arrived {{date}}",
+  "arrives": "Arrives {{date}}",
+  "yourBank": "Your bank"
+}
