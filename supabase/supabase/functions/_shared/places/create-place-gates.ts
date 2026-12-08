@@ -97,7 +97,6 @@ export type ConsumerGateState = { minGoogleReviews: number };
 
 export async function consumerCreateGate(
   admin: SupabaseClient,
-  userId: string,
   log: OpenLog,
 ): Promise<Response | ConsumerGateState> {
   // The operator's switch, read before any spend: off means a Google-only
