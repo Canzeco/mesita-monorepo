@@ -209,3 +209,55 @@ export function uuidParam(v: string | string[] | undefined): string | null {
   const s = Array.isArray(v) ? v[0] : v;
   return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s : null;
 }
+
+/** What each kind's rows are called, for "All their …". */
+export const NOUN: Record<MonitorKind, { one: string; many: string }> = {
+  visits: { one: "visit", many: "visits" },
+  vouchers: { one: "voucher", many: "vouchers" },
+  payments: { one: "payment", many: "payments" },
+  gifts: { one: "gift", many: "gifts" },
+};
+
+const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
+
+/** A split bill: its shares say how it was paid. */
+export function isSplit(row: MonitorRow): boolean {
+  return row.payload.split === true;
+}
+
+/** What a visit collected: the bill plus the tip. */
+export function collectedCents(row: MonitorRow): number {
+  return n(row, "bill_cents") + n(row, "tip_cents");
+}
+
+/** A payload amount in cents; zero when absent. */
+export function cents(row: MonitorRow, key: string): number {
+  return n(row, key);
+}
+
+/** Each kind's page, for "All their …". */
+const KIND_PAGE: Record<MonitorKind, GuestPage> = { visits: "visits", vouchers: "vouchers", gifts: "gifts", payments: "card-payments" };
+const LINK_PAGE: Partial<Record<LinkKind, GuestPage>> = { visit: "visits", payment: "card-payments", voucher: "vouchers" };
+export const LINK_ICON = { customer: "circle-user", visit: "receipt", payment: "card", voucher: "ticket", credit: "coins" } as const;
+
+export type RowAction = { label: string; icon?: (typeof LINK_ICON)[keyof typeof LINK_ICON]; href: string };
+
+/** Where a row leads (web rowActions): the guest's card, all their rows of
+ *  this kind, the related rows (three of a kind, then "+N" to that page
+ *  filtered to the guest), and the other guest on a gift. */
+export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow): RowAction[] {
+  const a: RowAction[] = [];
+  if (row.customer) {
+    a.push({ label: "Customer card", icon: LINK_ICON.customer, href: customerHref(placeId, row.customer) });
+    a.push({ label: `All their ${NOUN[kind].many}`, href: customerListHref(placeId, KIND_PAGE[kind], row.customer) });
+  }
+  const byKind = new Map<LinkKind, MonitorLink[]>();
+  for (const l of row.links) if (l.kind !== "credit") byKind.set(l.kind, [...(byKind.get(l.kind) ?? []), l]);
+  for (const [k, links] of byKind) {
+    for (const l of links.slice(0, 3)) a.push({ label: linkLabel(l), icon: LINK_ICON[k], href: linkHref(placeId, l) });
+    const page = LINK_PAGE[k];
+    if (links.length > 3 && page && row.customer) a.push({ label: `+${links.length - 3}`, href: customerListHref(placeId, page, row.customer) });
+  }
+  if (row.other_customer && row.other) a.push({ label: `${row.other}'s card`, icon: LINK_ICON.customer, href: customerHref(placeId, row.other_customer) });
+  return a;
+}

@@ -1,0 +1,80 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
+import { useState } from "react";
+
+import type { DetailAction } from "@/components/detail-sheet";
+import { FilterBanner } from "@/components/filter-banner";
+import { OlderButton } from "@/components/older-button";
+import { useSession } from "@/features/auth";
+import { useLocale } from "@/lib/i18n/useT";
+
+import { useBusinessIdentity } from "../access/queries";
+import { useBusinessT } from "../access/words";
+import { listMonitor, type MonitorCursor, type MonitorFilter } from "./api";
+import { customerParam, monitorHref, rowActions, shortId, uuidParam, type MonitorKind, type MonitorRow } from "./model";
+
+/** One Monitor kind's list (web MonitorList / VisitRows): the pages, the
+ *  ?id= / ?customer= filter, the open row. A filter to one row opens it,
+ *  as on the web. */
+export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?: string; customer?: string }) {
+  const filter: MonitorFilter = { id: uuidParam(params.id), customer: customerParam(params.customer) };
+  const router = useRouter();
+  const { guestId } = useSession();
+  const languageOn = useBusinessIdentity().data?.flags.business_language === true;
+  const t = useBusinessT(languageOn);
+  const locale = useLocale();
+  const lng = languageOn ? locale : "en";
+  const list = useInfiniteQuery({
+    queryKey: ["business", "monitor", kind, guestId, placeId, filter.id, filter.customer],
+    queryFn: ({ pageParam }) => listMonitor(placeId, kind, filter, pageParam),
+    initialPageParam: null as MonitorCursor,
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
+  const first = list.data?.pages[0];
+  const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [closedDeep, setClosedDeep] = useState(false);
+  const wanted = filter.id?.toLowerCase() ?? null;
+  const deep = wanted && !closedDeep ? (rows.find((r) => r.id.toLowerCase() === wanted) ?? (rows.length === 1 ? rows[0] : null)) : null;
+  const open = openId ? rows.find((r) => r.id === openId) : (deep ?? undefined);
+  const filtered = Boolean(filter.id || filter.customer);
+  const guest = filter.customer ? (rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
+  const page = kind === "payments" ? "card-payments" : kind;
+  const go = (href: string) => router.push(href as Href);
+
+  return {
+    t,
+    lng,
+    list,
+    first,
+    rows,
+    open,
+    filtered,
+    timezone: first?.timezone ?? "America/Mexico_City",
+    openRow: (row: MonitorRow) => setOpenId(row.id),
+    close: () => {
+      setOpenId(null);
+      setClosedDeep(true);
+    },
+    actions: (row: MonitorRow): DetailAction[] => rowActions(placeId, kind, row).map((a) => ({ label: a.label, icon: a.icon, onPress: () => go(a.href) })),
+    banner: filtered ? (
+      <FilterBanner
+        sentence={filter.id ? t(`monitor.showingId.${kind}`, { id: shortId(filter.id) }) : t(`monitor.showingGuest.${kind}`, { guest })}
+        onClear={() => router.replace(monitorHref(placeId, page) as Href)}
+      />
+    ) : null,
+    emptyText: filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`),
+    older:
+      list.hasNextPage || list.isFetchNextPageError ? (
+        <OlderButton loading={list.isFetchingNextPage} error={list.isFetchNextPageError ? (list.error?.message ?? null) : null} onPress={() => void list.fetchNextPage()} />
+      ) : null,
+    pageProps: {
+      t,
+      pending: list.isPending,
+      error: list.isFetchNextPageError ? null : list.error,
+      refreshing: list.isRefetching && !list.isFetchingNextPage,
+      onRefresh: () => void list.refetch(),
+    },
+  };
+}
+
