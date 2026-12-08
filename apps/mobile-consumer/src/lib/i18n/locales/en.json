@@ -1323,7 +1323,7 @@
       "howItWorks": "1. Pay. 2. Get what you paid as credits, right away. 3. Wait {{wait}}. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift."
     },
     "mapsLabel": "Open {{place}} in Google Maps",
-    "creditsLabel": "Credits here: {{amount}}. Opens your Loyalty Card.",
+    "creditsLabel": "{{amount}}. Opens your Loyalty Card.",
     "menu": {
       "none": "No menu yet",
       "pricesDiffer": "Prices may differ at the place.",

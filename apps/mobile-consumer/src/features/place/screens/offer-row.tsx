@@ -9,13 +9,14 @@ import { useT } from "@/lib/i18n/useT";
 import { TEN_MIN, useMotionPrefs, useTenMinuteClock } from "@/lib/ten-minute-clock";
 import { colors, pressedSoft, radius, space, tileHeight } from "@/theme";
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
-import { DEFAULT_CURRENCY, moneyLabel } from "@/generated/shared/lib/money";
+import { creditsRow } from "@/generated/shared/lib/credits-row";
+import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
 import { offersLabel, type OfferSlide } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
-// Credits as its own long row with credit here, then Reserve · Offers. The
+// Credits as its own long row with credit here (lib/credits-row.ts words), then Reserve · Offers. The
 // row owns its 1s beat, so the screen around it never redraws on the tick.
 
 /** The web's row beat (offer-slides.tsx ROW_TICK_MS, ROW_TICKS_PER_CHANGE):
@@ -74,8 +75,10 @@ export function OfferRow({
   const reserveLive = table !== null || row.reserve.works;
   const offersLive = row.offers.works || row.offers.loading;
   const showReserve = reserveLive || !offersLive;
-  const credit = place.money?.balance?.spendable_cents ?? 0;
-  const credits = moneyLabel(credit, place.money?.currency || place.currency || DEFAULT_CURRENCY);
+  // The bonus time on the device's clock, read again every ten minutes.
+  const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
+  const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
+  const creditsBonus = credits?.bonus ? pt(credits.bonus.key, credits.bonus.values) : null;
   const offersNote = row.offers.noteKey ? pt(row.offers.noteKey) : row.offers.note;
   const tableParts = table ? table.when.split(" · ") : [];
   const tableSlide: OfferSlide | null = table
@@ -84,17 +87,20 @@ export function OfferRow({
 
   return (
     <View style={styles.rows}>
-      {credit > 0 ? (
+      {credits ? (
+        // A REASON TO COME BACK (the web's CreditsTile, MESITA-6380): "You
+        // have MX$1,150 here", and "+MX$150 bonus ready at 21:30" under it
+        // while a bonus is pending; the 52pt row in Mesita pink.
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("place.creditsLabel", { amount: credits })}
+          accessibilityLabel={t("place.creditsLabel", { amount: [creditsHere, creditsBonus].filter(Boolean).join(". ") })}
           onPress={onCredits}
-          style={({ pressed }) => [styles.tile, pressed && pressedSoft]}
+          style={({ pressed }) => [styles.tile, styles.creditsRow, pressed && pressedSoft]}
         >
-          <Lead icon="wallet" word="Credits" />
-          {/* Still, and never cut: two lines when the amount is long. */}
-          <View style={[styles.chip, styles.creditsChip]}>
-            <Text role="tileValue" tone="ink" numberOfLines={2} style={styles.center}>{credits}</Text>
+          <Icon strokeWidth={2.25} name="wallet" size={18} color={colors.onInk} />
+          <View style={styles.creditsWords}>
+            <Text role="tileValue" tone="onInk" numberOfLines={1}>{creditsHere}</Text>
+            {creditsBonus ? <Text role="button" tone="onInk" numberOfLines={1}>{creditsBonus}</Text> : null}
           </View>
         </Pressable>
       ) : null}
@@ -312,9 +318,10 @@ const styles = StyleSheet.create({
   chip: { flex: 1, minWidth: 0, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: space.xs },
   reserveChip: { backgroundColor: colors.reserve },
   offersChip: { backgroundColor: colors.prepay },
-  creditsChip: { backgroundColor: colors.creditBox },
+  // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
+  creditsRow: { backgroundColor: colors.credits, alignItems: "center", paddingHorizontal: space.md, gap: space.md },
+  creditsWords: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2 },
   offChip: { backgroundColor: colors.onPhotoFill },
-  center: { textAlign: "center" },
   track: { alignSelf: "stretch", flex: 1 },
   words: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
   over: { marginBottom: 2 },

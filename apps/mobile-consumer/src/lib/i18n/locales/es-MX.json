@@ -1332,7 +1332,7 @@
       "howItWorks": "1. Paga. 2. Recibe lo que pagaste como créditos, al momento. 3. Espera {{wait}}. 4. Recibe tu bono. Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes comprar otra vez, mientras el lugar tenga crédito por vender. Para gastar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo."
     },
     "mapsLabel": "Abrir {{place}} en Google Maps",
-    "creditsLabel": "Créditos aquí: {{amount}}. Abre tu Loyalty Card.",
+    "creditsLabel": "{{amount}}. Abre tu Loyalty Card.",
     "menu": {
       "none": "Aún no hay menú",
       "pricesDiffer": "Los precios pueden variar en el lugar.",

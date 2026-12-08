@@ -21,7 +21,8 @@ import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
 import { usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
-import { DEFAULT_CURRENCY, moneyLabel } from "../../lib/money";
+import { DEFAULT_CURRENCY } from "../../lib/money";
+import { creditsRow } from "../../lib/credits-row";
 import { reserveTimes } from "../../lib/reserve-times";
 import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
 import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
@@ -138,12 +139,13 @@ const RESERVE_CHIP = "bg-[#DA3743] text-white";
 const OFFERS_CHIP = "bg-[#00D66F] text-neutral-950";
 const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 
-// Credits' amount is still and may wrap to two lines; it is never truncated.
-const CREDITS_CHIP =
-  // FULLY WHITE (Pato, 2026-11-30, MESITA-5284: "make the background of the
-  // current balance as white as the other background. fully white"); it was
-  // grey (#e5e5e5) from MESITA-5247 and MESITA-5260.
-  "bg-white text-foreground flex items-center justify-center px-1 py-0.5 text-center [overflow-wrap:anywhere]";
+// THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
+// first thing the eye lands on"): the whole 52px row in Mesita pink
+// (brand-pink-text, #e10069, white words at 4.77:1), the glyph at the left
+// and the words beside it. It was a grey tile with a white amount box
+// (MESITA-5247, MESITA-5284).
+const CREDITS_ROW =
+  "w-full flex-row justify-start gap-3 bg-[#e10069] px-3 text-white transition hover:opacity-90 active:scale-[0.99]";
 
 /** A half's lead: the glyph over the word, as in the tiles above. */
 function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
@@ -400,22 +402,38 @@ export function MesitaActions({
 }
 
 /** THE CREDITS ROW (MESITA-5142, a long row since MESITA-5157): the guest's
- *  spendable credit at this place, the server's number in the shared money
- *  words, drawn only when there is some. Tap: the Loyalty Card. */
+ *  spendable credit at this place, drawn only when there is some. A REASON TO
+ *  COME BACK (Pato, 2026-12-08, MESITA-6380): it says "You have MX$1,150
+ *  here" (the server's number) and, while a bonus is pending, "+MX$150 bonus
+ *  ready at 21:30" under it, in the guest's language (lib/credits-row.ts). The
+ *  Reserve · Offers row's 52px, in Mesita pink so the eye lands on it first.
+ *  Tap: the Loyalty Card. */
 function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => void }) {
-  const cents = place.money?.balance?.spendable_cents ?? 0;
-  const amount = moneyLabel(cents, place.money?.currency || place.currency || DEFAULT_CURRENCY);
+  const t = usePlaceProfileT();
+  // The bonus time is the device's clock: null on the server render, so the
+  // second line arrives with the client and never shows the server's time.
+  const clock = useTenMinuteClock();
+  const row = creditsRow(
+    place.money?.balance,
+    place.money?.currency || place.currency || DEFAULT_CURRENCY,
+    clock === null ? null : Date.now(),
+  );
+  if (!row) return null;
+  const here = t(row.here.key, row.here.values);
+  const bonus = row.bonus ? t(row.bonus.key, row.bonus.values) : null;
   return (
     <button
       type="button"
       {...(onOpen ? { onClick: onOpen } : inertButtonProps(false))}
-      aria-label={`Credits here: ${amount}. Opens your Loyalty Card.`}
+      aria-label={`${here}.${bonus ? ` ${bonus}.` : ""} Opens your Loyalty Card.`}
       data-profile-actions="credits"
-      className={cn(PROFILE_TILE_BOX_CLASS, ROW_TILE, "w-full")}
+      className={cn(PROFILE_TILE_BOX_CLASS, CREDITS_ROW)}
     >
-      {/* The glyph over the word, as Reserve and Offers (Pato, 2026-11-30, MESITA-5247: "credits must follow same design as reserve"). */}
-      <RowLead Icon={Wallet} word="Credits" />
-      <span className={cn(ROW_CHIP, CREDITS_CHIP, "text-base")}>{amount}</span>
+      <Wallet className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
+      <span className="flex min-w-0 flex-1 flex-col items-start justify-center text-left">
+        <span className="truncate text-base leading-tight font-bold tabular-nums">{here}</span>
+        {bonus ? <span className="truncate text-xs leading-tight font-semibold tabular-nums opacity-90">{bonus}</span> : null}
+      </span>
     </button>
   );
 }
