@@ -2,20 +2,18 @@
 
 // Admin › Pricing's boxes (MESITA-6354). Each box saves on its own through
 // admin-pricing-save; the three voucher boxes share one stamp and the three
-// country boxes another, so a save in one box never makes its neighbours
+// price boxes another, so a save in one box never makes its neighbours
 // stale on this page, while another admin's save does (409, reload).
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CoinsIcon, GlobeIcon, LockSimpleIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
+import { CoinsIcon, LockSimpleIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Button, Chip, ConfirmDialog, Notice, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
+import { Button, Chip, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
 import { savePlatformPrice, saveVoucher } from "./actions";
 import {
   bonusCents,
   centsText,
-  countryChanges,
-  countryName,
   type CountryPrices,
   pctText,
   type PlatformKey,
@@ -25,7 +23,6 @@ import {
   type PricedVoucher,
   toBps,
   toCents,
-  toCountry,
   VOUCHER_NAME,
 } from "./pricing-rules";
 
@@ -66,10 +63,10 @@ export function PricingClient({ initial }: { initial: Pricing }) {
         </p>
       </SectionCard>
 
-      <CountryBox
+      <PriceBox
         k="place_create_cents"
         title="Price to create a place"
-        subtitle="What a guest pays to add a new place to Mesita, in US dollars, by the place's country."
+        subtitle="What a guest pays to add a new place to Mesita, in US dollars, the same in every country."
         icon={<StorefrontIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -79,10 +76,10 @@ export function PricingClient({ initial }: { initial: Pricing }) {
           setPlatformStamp(s);
         }}
       />
-      <CountryBox
+      <PriceBox
         k="premier_pro_cents"
         title="Price to upgrade a place to Premier Pro"
-        subtitle="A year of Premier Pro, in US dollars, by the place's country. An upgrade from Pro to Max charges the difference for the days left."
+        subtitle="A year of Premier Pro, in US dollars, the same in every country. An upgrade from Pro to Max charges the difference for the days left."
         icon={<TrendUpIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -92,10 +89,10 @@ export function PricingClient({ initial }: { initial: Pricing }) {
           setPlatformStamp(s);
         }}
       />
-      <CountryBox
+      <PriceBox
         k="premier_max_cents"
         title="Price to upgrade a place to Premier Max"
-        subtitle="A year of Premier Max, in US dollars, by the place's country."
+        subtitle="A year of Premier Max, in US dollars, the same in every country."
         icon={<TrendUpIcon aria-hidden />}
         pricing={initial}
         saved={platform}
@@ -292,18 +289,9 @@ function VoucherBox({
   );
 }
 
-// ── 5–7. A price per country ─────────────────────────────────────────────
+// ── 5–7. One price per product (MESITA-6388) ─────────────────────────────
 
-type Row = { id: number; country: string; price: string };
-
-function rowsOf(p: CountryPrices): Row[] {
-  return Object.keys(p)
-    .filter((k) => k !== "default")
-    .sort((a, b) => countryName(a).localeCompare(countryName(b)))
-    .map((k, i) => ({ id: i + 1, country: k, price: centsText(p[k]) }));
-}
-
-function CountryBox({
+function PriceBox({
   k,
   title,
   subtitle,
@@ -323,45 +311,29 @@ function CountryBox({
   onSaved: (p: Pricing["platform"], stamp: string) => void;
 }) {
   const router = useRouter();
-  const [def, setDef] = useState(centsText(saved[k].default));
-  const [rows, setRows] = useState<Row[]>(() => rowsOf(saved[k]));
-  const [nextId, setNextId] = useState(1000);
+  const [text, setText] = useState(centsText(saved[k].default));
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const { platform_price_min_cents: min, platform_price_max_cents: max } = pricing.limits;
 
-  const built = (() => {
-    const out: CountryPrices = { default: 0 };
-    const d = toCents(def);
-    if (d === null) return { problem: "Write the price for every other country as a number, like 10 or 9.99." };
-    if (d < min || d > max) return { problem: `Each price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
-    out.default = d;
-    for (const r of rows) {
-      const cc = toCountry(r.country);
-      if (!cc) return { problem: `"${r.country}" is not a country code. Use a two-letter code like MX or US.` };
-      if (cc in out) return { problem: `${cc} is listed twice.` };
-      const v = toCents(r.price);
-      if (v === null) return { problem: `Write the ${cc} price as a number, like 10 or 9.99.` };
-      if (v < min || v > max) return { problem: `Each price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
-      out[cc] = v;
-    }
-    // MESITA-6375: Pro under Max in every country, judged with the other
-    // box's saved prices (the server judges it again).
+  const built = ((): { prices: CountryPrices; problem?: undefined } | { problem: string; prices?: undefined } => {
+    const v = toCents(text);
+    if (v === null) return { problem: "Write the price as a number, like 10 or 9.99." };
+    if (v < min || v > max) return { problem: `The price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
+    const out: CountryPrices = { default: v };
+    // MESITA-6375: Pro under Max, judged with the other box's saved price
+    // (the server judges it again).
     if (k === "premier_pro_cents" || k === "premier_max_cents") {
       const order = premierOrderBroken(k === "premier_pro_cents" ? out : saved.premier_pro_cents, k === "premier_max_cents" ? out : saved.premier_max_cents);
       if (order) return { problem: order };
     }
     return { prices: out };
   })();
-  const same = (a: CountryPrices, b: CountryPrices) => {
-    const ka = Object.keys(a).sort();
-    const kb = Object.keys(b).sort();
-    return ka.length === kb.length && ka.every((x, i) => x === kb[i] && a[x] === b[x]);
-  };
-  const dirty = !built.prices || !same(built.prices, saved[k]);
-  const touch = () => setDone(false);
+  // A stored price with a country of its own (before MESITA-6388) is dirty:
+  // saving it writes the one price.
+  const dirty = !built.prices || built.prices.default !== saved[k].default || Object.keys(saved[k]).length !== 1;
 
   const save = () =>
     start(async () => {
@@ -370,7 +342,6 @@ function CountryBox({
       const r = await savePlatformPrice(k, built.prices, stamp);
       if (!r.ok) return setError(r.error);
       onSaved(r.platform, r.platform_stamp);
-      setRows(rowsOf(r.platform[k]));
       setAsking(false);
       setDone(true);
       router.refresh();
@@ -378,102 +349,17 @@ function CountryBox({
 
   return (
     <SectionCard icon={icon} title={title} subtitle={subtitle}>
-      {k === "place_create_cents" ? (
-        <Notice tone="info" className="mt-4">
-          Older phone app builds show the price for every other country on their list. Stripe always shows the place&apos;s own country price before the guest pays.
-        </Notice>
-      ) : null}
-      <Table className="mt-4">
-        <THead>
-          <Tr>
-            <Th>Country</Th>
-            <Th>Price (US$)</Th>
-            <Th>
-              <span className="sr-only">Remove</span>
-            </Th>
-          </Tr>
-        </THead>
-        <TBody>
-          <Tr>
-            <Td>
-              <span className="inline-flex items-center gap-2">
-                <GlobeIcon aria-hidden className="text-muted-foreground h-4 w-4" /> Every other country
-              </span>
-            </Td>
-            <Td>
-              <TextField
-                aria-label={`${title}, every other country, US$`}
-                inputMode="decimal"
-                className="max-w-40"
-                value={def}
-                onChange={(v) => {
-                  setDef(v);
-                  touch();
-                }}
-              />
-            </Td>
-            <Td />
-          </Tr>
-          {rows.map((r) => {
-            const cc = toCountry(r.country);
-            return (
-              <Tr key={r.id}>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <TextField
-                      aria-label="Country code"
-                      className="w-20"
-                      maxLength={2}
-                      value={r.country}
-                      onChange={(v) => {
-                        setRows((s) => s.map((x) => (x.id === r.id ? { ...x, country: v.toUpperCase() } : x)));
-                        touch();
-                      }}
-                    />
-                    <span className="text-muted-foreground text-sm">{cc ? countryName(cc) : ""}</span>
-                  </span>
-                </Td>
-                <Td>
-                  <TextField
-                    aria-label={`${title}, ${cc ?? "country"}, US$`}
-                    inputMode="decimal"
-                    className="max-w-40"
-                    value={r.price}
-                    onChange={(v) => {
-                      setRows((s) => s.map((x) => (x.id === r.id ? { ...x, price: v } : x)));
-                      touch();
-                    }}
-                  />
-                </Td>
-                <Td className="text-right">
-                  <Button
-                    tone="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setRows((s) => s.filter((x) => x.id !== r.id));
-                      touch();
-                    }}
-                  >
-                    Remove
-                  </Button>
-                </Td>
-              </Tr>
-            );
-          })}
-        </TBody>
-      </Table>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <Button
-          tone="secondary"
-          size="sm"
-          onClick={() => {
-            setRows((s) => [...s, { id: nextId, country: "", price: def }]);
-            setNextId((n) => n + 1);
-            touch();
+        <TextField
+          aria-label={`${title}, US$`}
+          inputMode="decimal"
+          className="max-w-40"
+          value={text}
+          onChange={(v) => {
+            setText(v);
+            setDone(false);
           }}
-        >
-          Add a country
-        </Button>
+        />
         <div className="flex items-center gap-3">
           {done ? <span className="text-muted-foreground text-sm">Saved.</span> : null}
           <Button disabled={!dirty || !built.prices} pending={pending} onClick={() => { setError(null); setAsking(true); }}>
@@ -490,11 +376,9 @@ function CountryBox({
         body={
           built.prices ? (
             <div className="space-y-2 text-sm">
-              <ul className="list-disc pl-5 tabular-nums">
-                {countryChanges(saved[k], built.prices, (c) => moneyLabel(c, "usd"), countryName).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
+              <p className="tabular-nums">
+                {moneyLabel(saved[k].default, "usd")} → {moneyLabel(built.prices.default, "usd")}, in every country.
+              </p>
               <p>The next checkout charges this; one already started keeps its own.</p>
             </div>
           ) : (

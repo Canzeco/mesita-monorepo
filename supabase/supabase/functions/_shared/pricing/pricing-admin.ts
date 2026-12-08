@@ -150,7 +150,7 @@ function internal(where: string, err: unknown): Response {
 }
 const conflict = (what: string) =>
   json({ ok: false, code: "config_conflict", error: `${what} changed since this page loaded. Reload, then save.` }, 409);
-const bad = (error: string, field?: string) => json({ ok: false, code: "invalid_prices", ...(field ? { field } : {}), error }, 400);
+const bad = (error: string, field?: string, code = "invalid_prices") => json({ ok: false, code, ...(field ? { field } : {}), error }, 400);
 const isStamp = (v: unknown): v is string => typeof v === "string" && v !== "";
 
 /** The voucher part of a save: whatever it sends merged over the stored
@@ -193,12 +193,13 @@ export function mergeVoucherInput(
   return { ok: true, section: { prices, bonus_bps: bonus } };
 }
 
-/** The platform part of a save: each sent map replaces the stored one
- *  whole (a country left out of the map is removed). Pure. */
+/** The platform part of a save: each sent price replaces the stored one
+ *  whole. A price with a country of its own answers price_key_not_default
+ *  (MESITA-6388). Pure. */
 export function mergePlatformInput(
   body: Record<string, unknown>,
   saved: PlatformPrices,
-): { ok: true; prices: PlatformPrices; changed: PlatformPriceKey[] } | { ok: false; error: string; field: string } {
+): { ok: true; prices: PlatformPrices; changed: PlatformPriceKey[] } | { ok: false; error: string; field: string; code?: string } {
   const label: Record<PlatformPriceKey, string> = {
     place_create_cents: "The price to add a place",
     premier_pro_cents: "Premier Pro",
@@ -209,11 +210,11 @@ export function mergePlatformInput(
   for (const k of PLATFORM_PRICE_KEYS) {
     if (body[k] === undefined) continue;
     const broken = countryPricesRuleBroken(label[k], body[k]);
-    if (broken) return { ok: false, error: broken, field: k };
+    if (broken) return { ok: false, error: broken.error, field: k, code: broken.code };
     next[k] = { ...(body[k] as CountryPrices) };
     changed.push(k);
   }
-  // MESITA-6375: Pro under Max in every country, judged on the merged pair
+  // MESITA-6375: Pro under Max, judged on the merged pair
   // whenever either side changes (an unchanged stored pair never blocks a
   // save of the add-a-place price).
   if (changed.includes("premier_pro_cents") || changed.includes("premier_max_cents")) {
@@ -256,7 +257,7 @@ export async function adminPricingSave(
   const v = vState ? mergeVoucherInput(vInput as Record<string, unknown>, vState.section, vState.rates) : null;
   if (v && !v.ok) return bad(v.error, v.field);
   const p = pState ? mergePlatformInput(body, pState.prices) : null;
-  if (p && !p.ok) return bad(p.error, p.field);
+  if (p && !p.ok) return bad(p.error, p.field, p.code);
 
   const by = ctx.user.email ?? ctx.user.id;
   const now = new Date().toISOString();

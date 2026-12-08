@@ -56,8 +56,9 @@ export type RefillKind = "new" | "upgrade" | "renew";
  *  (MESITA-5703). */
 export const REFILL_PACK_DAYS = 365;
 /** The seed and fallback only (MESITA-6354): the live prices are Admin ›
- *  Pricing's, per country (premierPackCents in _shared/pricing). */
-export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 99_00, 2: 999_00 };
+ *  Pricing's, one for every country since MESITA-6388 (premierPackCents in
+ *  _shared/pricing). TWIN of PLATFORM_PRICE_SEED. */
+export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 100_00, 2: 1_000_00 };
 
 /** The plan guests read (MESITA-3916, "Premier 2X/5X" until then): tier 1 is
  *  Mesita Pro, tier 2 Mesita Max. */

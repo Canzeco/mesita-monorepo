@@ -1,7 +1,7 @@
 -- MESITA-6354 — Admin › Pricing. The place and Premier prices live in
--- public.platform_prices: one row, three US$ maps by country with a default
--- for every other country; the CHECK is the last word on each map (the save
--- door names the rule first: countryPricesRuleBroken). Every change is
+-- public.platform_prices: one row, three US$ prices, each ONE price for
+-- every country ({"default": N}, MESITA-6388); the CHECKs are the last word
+-- (the save door names the rule first: countryPricesRuleBroken). Every change is
 -- logged, and a database reset keeps both tables. The voucher prices are
 -- typed per currency on cashback_defaults, and the fee is locked at 5 %.
 
@@ -9,14 +9,18 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(14);
+select plan(16);
 
 select is((select count(*)::int from public.platform_prices), 1, 'one row of platform prices');
 select ok((select (premier_pro_cents ? 'default') and (premier_max_cents ? 'default') and (place_create_cents ? 'default') from public.platform_prices),
-  'each map has a price for every other country');
+  'each product has its price');
+select is((select array[(premier_pro_cents ->> 'default')::int, (premier_max_cents ->> 'default')::int] from public.platform_prices),
+  array[10000, 100000], 'Premier Pro is US$100 and Max US$1,000 a year (MESITA-6388)');
 
-select lives_ok($$update public.platform_prices set premier_pro_cents = '{"default": 9900, "MX": 4900}', updated_by = 'pato@probe'$$,
-  'a country price saves');
+select lives_ok($$update public.platform_prices set premier_pro_cents = '{"default": 12000}', updated_by = 'pato@probe'$$,
+  'one price saves');
+select throws_ok($$update public.platform_prices set premier_pro_cents = '{"default": 9900, "MX": 4900}'$$, '23514', null,
+  'a price of its own for one country is refused (MESITA-6388)');
 select throws_ok($$update public.platform_prices set premier_pro_cents = '{"MX": 4900}'$$, '23514', null, 'a map without a default is refused');
 select throws_ok($$update public.platform_prices set premier_max_cents = '{"default": 99900, "mex": 100}'$$, '23514', null, 'a key that is not a two-letter code is refused');
 select throws_ok($$update public.platform_prices set place_create_cents = '{"default": 10}'$$, '23514', null, 'a price under Stripe''s US$0.50 is refused');
@@ -24,8 +28,8 @@ select throws_ok($$update public.platform_prices set place_create_cents = '{"def
 select throws_ok($$update public.platform_prices set place_create_cents = '{"default": 10.5}'$$, '23514', null, 'a fraction of a cent is refused');
 
 select is(
-  (select (new_row #>> '{premier_pro_cents,MX}') || ':' || changed_by from public.platform_prices_history order by id desc limit 1),
-  '4900:pato@probe', 'a save writes the old row, the new row and who');
+  (select (new_row #>> '{premier_pro_cents,default}') || ':' || changed_by from public.platform_prices_history order by id desc limit 1),
+  '12000:pato@probe', 'a save writes the old row, the new row and who');
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.platform_prices'::regclass)
