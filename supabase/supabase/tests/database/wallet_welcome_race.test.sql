@@ -124,7 +124,7 @@ insert into public.places (id, slug, status, content_status, currency, name) val
 -- Room for every buy below: the limit is never the reason here.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-select p, false, gen_random_uuid(), 'MXN', 'manual', 10000000, 500, 500, 500,
+select p, false, gen_random_uuid(), 'mxn', 'manual', 10000000, 500, 500, 500,
        'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now()
   from unnest(array['00000000-0000-4000-8000-000000015746', '00000000-0000-4000-8000-000000025746']::uuid[]) p;
 

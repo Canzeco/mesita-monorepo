@@ -109,7 +109,7 @@ insert into public.place_credit_lines (id, place_id, livemode, request_id, usd_c
                                        fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
                                        terms_version, text_sha256, status, signed_at, decided_at)
 values ('00000000-0000-4000-8000-0000000c6250', '00000000-0000-4000-8000-000000013590', true, gen_random_uuid(),
-        100000, 'MXN', 18, current_date, 'ecb', 1800000, 200, 1000, 500,
+        100000, 'mxn', 18, current_date, 'ecb', 1800000, 200, 1000, 500,
         'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
         'approved', now(), now());
 

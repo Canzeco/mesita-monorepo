@@ -22,7 +22,7 @@ insert into public.places (id, slug, status, content_status, currency, name) val
 -- The limit is exactly one Big (price 10,000 + bonus 5,000 MXN): one slot.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-values ('00000000-0000-4000-8000-000000015659', false, gen_random_uuid(), 'MXN', 'manual', 1500000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000015659', false, gen_random_uuid(), 'mxn', 'manual', 1500000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 
 -- One guest's Big at the place; p_window is what the Edge Function sends
@@ -38,7 +38,7 @@ create function pg_temp.buy(p_guest uuid, p_request uuid, p_window jsonb) return
 $$;
 
 create function pg_temp.outstanding() returns integer language sql as $$
-  select public.wallet_place_outstanding('00000000-0000-4000-8000-000000015659', 'MXN', false);
+  select public.wallet_place_outstanding('00000000-0000-4000-8000-000000015659', 'mxn', false);
 $$;
 
 -- Moves every in-flight purchase of the place back in time.

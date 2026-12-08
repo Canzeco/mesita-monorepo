@@ -84,7 +84,7 @@ select lives_ok(
 insert into public.place_credit_lines (id, place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status,
                                        decided_at, signed_at)
-select v.id, '00000000-0000-4000-8000-000000025906', false, gen_random_uuid(), 'MXN', 'manual', v.cents, 500, 500, 500,
+select v.id, '00000000-0000-4000-8000-000000025906', false, gen_random_uuid(), 'mxn', 'manual', v.cents, 500, 500, 500,
        'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved',
        now() - v.age, now() - v.age
   from (values ('00000000-0000-4000-8000-0000001a5906'::uuid, 100000::bigint, interval '2 days'),
@@ -125,7 +125,7 @@ select is(
 
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-values ('00000000-0000-4000-8000-000000035906', false, gen_random_uuid(), 'MXN', 'manual', 10000000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000035906', false, gen_random_uuid(), 'mxn', 'manual', 10000000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 
 create function pg_temp.buy(p_request uuid) returns jsonb language sql as $$

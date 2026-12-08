@@ -1,15 +1,16 @@
--- MESITA-6197 — currency casing is one rule per side and the database holds
--- it: places and the credit side (place_credit_lines, credit_limit_defaults,
--- loyalty_cards_contracts) carry ISO upper case; the wallet side carries
--- Stripe's lower case. A place in 'mxn' would never match its credit lines
--- (place_credit_lines_live compares them), so it is refused at the door.
--- One transaction that rolls back.
+-- MESITA-6197, MESITA-6213 — currency casing, held by the database: places
+-- carry ISO upper case (the place's own attribute); every money table, the
+-- wallet side and the credit side (place_credit_lines, credit_limit_defaults,
+-- loyalty_cards_contracts) alike, carries Stripe's lower case, and money
+-- functions read places.currency through lower(). wallet_place_outstanding
+-- refuses any other spelling instead of answering 0, which would overstate a
+-- place's credit room. One transaction that rolls back.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(13);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a6197');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a6197');
@@ -40,13 +41,27 @@ select lives_ok(
   'a real time zone and in-range coordinates are accepted');
 
 select throws_ok(
-  $$insert into public.credit_limit_defaults (currency, limit_cents) values ('mxn', 1)$$,
-  '23514', null, 'a credit default in lower-case currency is refused');
+  $$insert into public.credit_limit_defaults (currency, limit_cents) values ('AUD', 1)$$,
+  '23514', null, 'a credit default in upper-case currency is refused');
+select lives_ok(
+  $$insert into public.credit_limit_defaults (currency, limit_cents) values ('aud', 1)
+      on conflict (currency) do nothing$$,
+  'a credit default in lower-case currency is accepted');
+select is(
+  (select count(*)::integer from public.credit_limit_defaults where currency !~ '^[a-z]{3}$'), 0,
+  'every stored credit default is lower case');
 select throws_ok(
   $$insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, terms_version, text_sha256, currency)
     values ('00000000-0000-4000-8000-000000026197', '00000000-0000-4000-8000-0000000a6197', 'owner', 'package-2026-12',
-            'e5c38b5bb5ab967ec9f1b0d2ed5110b216372e4e747b2e98e6a2d549a0ccfd9b', 'mxn')$$,
-  '23514', null, 'a signed agreement in lower-case currency is refused');
+            'e5c38b5bb5ab967ec9f1b0d2ed5110b216372e4e747b2e98e6a2d549a0ccfd9b', 'MXN')$$,
+  '23514', null, 'a signed agreement in upper-case currency is refused');
+
+select throws_ok(
+  $$select public.wallet_place_outstanding('00000000-0000-4000-8000-000000026197', 'MXN', false)$$,
+  '22023', null, 'outstanding refuses an upper-case currency instead of answering 0');
+select is(
+  public.wallet_place_outstanding('00000000-0000-4000-8000-000000026197', 'mxn', false), 0,
+  'outstanding answers in the stored case');
 
 select * from finish();
 

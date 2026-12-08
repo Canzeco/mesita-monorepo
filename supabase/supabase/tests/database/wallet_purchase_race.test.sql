@@ -97,12 +97,12 @@ insert into public.places (id, slug, status, content_status, currency, name) val
 -- The limit is exactly one Big: one slot.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-values ('00000000-0000-4000-8000-000000015552', false, gen_random_uuid(), 'MXN', 'manual', 1500000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000015552', false, gen_random_uuid(), 'mxn', 'manual', 1500000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 
 select is(
   public.place_credit_limit('00000000-0000-4000-8000-000000015552', false)
-    - public.wallet_place_outstanding('00000000-0000-4000-8000-000000015552', 'MXN', false),
+    - public.wallet_place_outstanding('00000000-0000-4000-8000-000000015552', 'mxn', false),
   1500000::bigint, 'the place has room for exactly one Big');
 
 -- (dblink's own answers, OK and BEGIN, stay out of the TAP stream: perform.)
@@ -123,7 +123,7 @@ select is(
      pg_temp.buy('00000000-0000-4000-8000-0000000a5552', '00000000-0000-4000-8000-0000000c5552')) as t(r text)),
   'true', 'guest A takes the last slot (not committed yet)');
 select is(
-  public.wallet_place_outstanding('00000000-0000-4000-8000-000000015552', 'MXN', false), 0,
+  public.wallet_place_outstanding('00000000-0000-4000-8000-000000015552', 'mxn', false), 0,
   'no other session sees A''s hold yet: a buy that only read the outstanding credit would pass');
 
 do $$

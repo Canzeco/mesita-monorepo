@@ -20,7 +20,7 @@ insert into public.loyalty_cards_contracts (place_id, signed_by, signer_role, te
   values ('00000000-0000-4000-8000-000000016196', '00000000-0000-4000-8000-0000000f6196', 'owner', 'draft-2026-11', repeat('0', 64));
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-  values ('00000000-0000-4000-8000-000000016196', false, '00000000-0000-4000-8000-0000000a6196', 'MXN', 'manual', 10000000,
+  values ('00000000-0000-4000-8000-000000016196', false, '00000000-0000-4000-8000-0000000a6196', 'mxn', 'manual', 10000000,
           500, 500, 500, 'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 
 -- ━━━ The agreement ━━━

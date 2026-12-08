@@ -210,7 +210,7 @@ select is(
 );
 
 select is(
-  wallet_place_outstanding('00000000-0000-4000-8000-000000013305', 'MXN', false),
+  wallet_place_outstanding('00000000-0000-4000-8000-000000013305', 'mxn', false),
   (select sum(amount_cents)::int from public.wallet_entries where place_id = '00000000-0000-4000-8000-000000013305' and livemode = false),
   'the place''s outstanding credit is the sum of its entries across guests'
 );

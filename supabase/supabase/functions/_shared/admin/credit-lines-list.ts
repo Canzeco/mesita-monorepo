@@ -77,7 +77,13 @@ export async function listCreditLines(admin: SupabaseClient, input: { pendingOnl
   if (linesRes.error) return json({ ok: false, error: `admin_credit_lines: ${linesRes.error.message}` }, 500);
   if (accounts.error) return json({ ok: false, error: `place_payment_accounts: ${accounts.error.message}` }, 500);
   const lines = (((linesRes.data ?? {}) as { lines?: Line[] }).lines ?? [])
-    .map((l) => ({ ...l, fx_rate: l.fx_rate === null ? null : rate4(String(l.fx_rate)) }));
+    // Stored lower case (MESITA-6213); the console reads ISO upper case.
+    .map((l) => ({
+      ...l,
+      currency: String(l.currency).toUpperCase(),
+      place_currency: String(l.place_currency).toUpperCase(),
+      fx_rate: l.fx_rate === null ? null : rate4(String(l.fx_rate)),
+    }));
   const pending = lines.filter((l) => l.status === "pending").sort((a, b) => a.signed_at.localeCompare(b.signed_at));
   const ids = (accounts.data ?? []).map((a) => a.place_id);
   // The "All places" tab and Grant's picker: every place with a Stripe

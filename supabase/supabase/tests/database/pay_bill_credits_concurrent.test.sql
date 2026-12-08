@@ -108,7 +108,7 @@ update public.place_google set google_name = 'Concurrent Probe' where place_id =
 insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
                                        fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
                                        terms_version, text_sha256, status, signed_at, decided_at)
-select '00000000-0000-4000-8000-000000025553', false, gen_random_uuid(), 100000, 'MXN', 18, current_date,
+select '00000000-0000-4000-8000-000000025553', false, gen_random_uuid(), 100000, 'mxn', 18, current_date,
        'ecb', l.local_cents, 200, 1000, 500,
        'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
        'approved', l.signed_at, l.signed_at

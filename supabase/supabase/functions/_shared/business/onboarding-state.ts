@@ -84,7 +84,7 @@ async function hasApprovedLine(admin: SupabaseClient, placeId: string, livemode:
 /** Which of these places ever held a credit line approved in this mode,
  *  ended or not (MESITA-5865), in one pair of reads. MESITA-5895: only a line
  *  in the place's own currency counts, as place_credit_lines_live compares it
- *  (l.currency = upper(p.currency)): a line approved in an earlier currency
+ *  (l.currency = lower(p.currency)): a line approved in an earlier currency
  *  opens nothing, so the gate fails closed like has_approved_line. `null`
  *  when either read fails. */
 export async function everApprovedLineByPlace(
@@ -108,7 +108,7 @@ export async function everApprovedLineByPlace(
     return null;
   }
   const currency = new Map(((places.data ?? []) as { id: string; currency: string | null }[])
-    .map((p) => [p.id, String(p.currency ?? "").toUpperCase()]));
+    .map((p) => [p.id, String(p.currency ?? "").toLowerCase()]));
   const held = new Set(((lines.data ?? []) as { place_id: string; currency: string | null }[])
     .filter((r) => !!r.currency && r.currency === currency.get(r.place_id))
     .map((r) => r.place_id));

@@ -77,7 +77,7 @@ export type RequestDeps = {
   /** The onboarding state's credit_account_signed: a live agreement at the
    *  current terms version (an outdated signature reads false). */
   contractSigned: boolean;
-  /** places.currency, upper case */
+  /** places.currency, upper case; the stored line holds it lower case (MESITA-6213) */
   currency: string;
   pending(): Promise<CreditLineRow | null>;
   /** MESITA-5686: the place's approved lines in this livemode, ended ones
@@ -202,7 +202,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
     request_id: req.request_id,
     livemode: deps.livemode,
     usd_cents: req.usd_cents,
-    currency: deps.currency,
+    currency: deps.currency.toLowerCase(),
     fx_rate: fx.rate,
     fx_date: fx.rate_date,
     fx_source: fx.source,

@@ -126,7 +126,7 @@ Deno.test("sign: with Stripe charging in the stored row it signs as before, Stri
   assertEquals([res.status, body.ok, body.outcome, body.contract.signed], [200, true, "signed", true]);
   assertEquals([state.inserts.length, s.calls.length], [1, 0]);
   assertEquals([state.inserts[0].place_id, state.inserts[0].terms_version, state.inserts[0].currency, state.inserts[0].signer_role], [
-    PLACE, LOYALTY_CARDS_TERMS_VERSION, "MXN", "owner",
+    PLACE, LOYALTY_CARDS_TERMS_VERSION, "mxn", "owner",
   ]);
 });
 
