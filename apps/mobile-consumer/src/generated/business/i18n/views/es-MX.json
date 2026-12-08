@@ -1,0 +1,23 @@
+{
+  "verb": {
+    "viewed": "vio",
+    "saved": "dio me gusta",
+    "shared": "compartió"
+  },
+  "title": {
+    "viewed": "{{name}} vio tu lugar",
+    "saved": "{{name}} le dio me gusta a tu lugar",
+    "shared": "{{name}} compartió tu lugar"
+  },
+  "followers_one": "{{n}} seguidor",
+  "followers_many": "{{n}} seguidores",
+  "followers_other": "{{n}} seguidores",
+  "empty": "Nadie ha visto tu lugar todavía.",
+  "emptyFiltered": "Nada coincide con este filtro.",
+  "filtered": "Mostrando lo que vio {{name}}",
+  "thisGuest": "este cliente",
+  "signedOut": "Un cliente que no había iniciado sesión. No se sabe nada más.",
+  "totalsLoading": "Cargando sus totales",
+  "totalsError": "Sus totales no cargaron.",
+  "summaryError": "El resumen no cargó. La lista de abajo sí."
+}

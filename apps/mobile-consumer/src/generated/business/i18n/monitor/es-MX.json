@@ -1,0 +1,55 @@
+{
+  "empty": {
+    "visits": "Aún no hay visitas.",
+    "vouchers": "Aún no hay vouchers.",
+    "payments": "Aún no hay pagos.",
+    "gifts": "Aún no se ha reclamado ningún regalo."
+  },
+  "emptyFiltered": "Nada coincide con este filtro.",
+  "showingId": {
+    "visits": "Mostrando la visita {{id}}",
+    "vouchers": "Mostrando el voucher {{id}}",
+    "payments": "Mostrando el pago {{id}}",
+    "gifts": "Mostrando el regalo {{id}}"
+  },
+  "showingGuest": {
+    "visits": "Mostrando las visitas de {{guest}}",
+    "vouchers": "Mostrando los vouchers de {{guest}}",
+    "payments": "Mostrando los pagos de {{guest}}",
+    "gifts": "Mostrando los regalos de {{guest}}"
+  },
+  "thisGuest": "este cliente",
+  "ownerOnlyTitle": "Solo el dueño ve esto.",
+  "ownerOnlyBody": "El dinero de este lugar solo lo ve el dueño.",
+  "failedTitle": "Esto no cargó.",
+  "currencyMissing": "Esta lista se está actualizando. Recarga en un minuto.",
+  "offStripe": "Stripe no está conectado",
+  "offVouchers": "Los vouchers prepagados están desactivados",
+  "waitingBill": "Esperando la cuenta",
+  "noBill": "Sin cuenta",
+  "noBillYet": "Aún sin cuenta",
+  "splitCaption": "El reparto tal como se registró en la compra.",
+  "splitCaptionRefunded": "El reparto tal como se registró en la compra, antes del reembolso.",
+  "bonusFrom": "Disponible desde {{when}}",
+  "bonusUnrecorded": "No se registró la hora de liberación",
+  "reason": {
+    "not_my_bill": "No era la cuenta del cliente",
+    "guest_cancelled": "El cliente canceló",
+    "waiter_cancelled": "El mesero canceló",
+    "timed_out": "Se acabó el tiempo",
+    "guest_disconnected": "El cliente se desconectó",
+    "waiter_disconnected": "El mesero se desconectó",
+    "closed": "Cerrada antes de pagarse",
+    "not_same_person": "No es la misma persona",
+    "wrong_amount": "Monto incorrecto",
+    "guest_left": "El cliente se fue",
+    "technical_problem": "Problema técnico",
+    "guest_asked": "El cliente pidió cancelar",
+    "other": "Otro"
+  },
+  "notTakenYet": "aún sin tomar",
+  "split": {
+    "paid": "Lo que pagó el cliente",
+    "issued": "Credits que emitió el lugar"
+  }
+}

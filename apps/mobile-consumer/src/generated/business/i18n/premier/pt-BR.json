@@ -1,0 +1,73 @@
+{
+  "loadError": "Premier não carregou.",
+  "visibility0": "Visibilidade normal",
+  "visibility1": "Mais visibilidade",
+  "visibility2": "A máxima visibilidade",
+  "planUntil": "{{plan}} até {{date}}.",
+  "noPlan": "Nenhum plano ativo.",
+  "aboutPlans": "Pro e Max mostram este lugar como anúncio na Home e no Mapa.",
+  "aboutGuests": "Os clientes podem comprar Pro ou Max para este lugar no app Mesita. A Mesita nunca cobra você.",
+  "shown": "Exibido em um espaço de anúncio",
+  "opened": "Aberto por um cliente",
+  "noUpgrade": "Nenhum Pro ou Max ativo agora.",
+  "noUpgradeShop": "Nenhum Pro ou Max ativo agora.",
+  "perYear": "por ano",
+  "forDays_one": "por {{count}} dia",
+  "forDays_other": "por {{count}} dias",
+  "periodUpgrade": "a diferença, com a mesma data de término",
+  "periodRenew": "mais um período depois do atual",
+  "until": "Até {{date}}",
+  "checking": "Verificando…",
+  "gaveUp": "isso pode levar um minuto; recarregue para verificar de novo.",
+  "notYours": "Esse pagamento não é um dos seus neste lugar.",
+  "ownerOnly": "Só o dono gerencia o plano.",
+  "percentOff": "{{percent}}% de desconto",
+  "refused": {
+    "archived": "Este lugar está fechado na Mesita.",
+    "unlisted": "Este lugar está oculto na Mesita agora.",
+    "paid_higher": "O plano do lugar já é mais alto.",
+    "cap_reached": "Já há um ano de dias na fila.",
+    "upgrade_needed": "Passar de Pro para Max ainda não está disponível.",
+    "no_pro": "O Pro terminou; recarregue para ver os planos.",
+    "in_progress": "Já há um pagamento aberto para este plano. Tente de novo em alguns minutos.",
+    "stripe_unavailable": "Os pagamentos não estão disponíveis agora.",
+    "not_available": "Comprar Premier aqui ainda não está disponível.",
+    "owner_only": "Só o dono gerencia o plano.",
+    "below_minimum": "Este valor é pequeno demais para pagar com cartão usando um código."
+  },
+  "codeUnchecked": "Não foi possível verificar o código",
+  "origin": {
+    "mesita": "Dado pela Mesita",
+    "guest": "Comprado por um cliente",
+    "owner": "Comprado pelo dono"
+  },
+  "catalogNote": "Os clientes compram para este lugar no app da Mesita.",
+  "yourPlan": "Seu plano: {{plan}}",
+  "free": "Grátis",
+  "currentPlan": "Plano atual",
+  "recommended": "Recomendado",
+  "always": "sempre",
+  "oneYear": "Um único pagamento. Não renova.",
+  "freeNote": "Todo lugar tem",
+  "feat": {
+    "free": {
+      "1": "Aparece na Home, Search e no Mapa",
+      "2": "Ordenado igual a todos os lugares"
+    },
+    "pro": {
+      "1": "Tudo do Grátis",
+      "2": "Aparece como anúncio na Home e no Mapa",
+      "3": "Selo 2X ao lado do nome",
+      "4": "Pin amarelo no Mapa"
+    },
+    "max": {
+      "1": "Tudo do Pro",
+      "2": "Aparece como anúncio mais vezes que o Pro",
+      "3": "Selo 5X ao lado do nome"
+    }
+  },
+  "featNo": {
+    "1": "Sem anúncios",
+    "2": "Sem selo ao lado do nome"
+  }
+}

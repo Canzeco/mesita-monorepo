@@ -1,0 +1,39 @@
+{
+  "progress": "Step {{n}} of 3",
+  "progressDone": "All three steps are done",
+  "next": {
+    "stripe": "Next: connect Stripe, so your place can take payments.",
+    "account": "Next: sign the Credit Account.",
+    "line": "Next: request your first credit line.",
+    "review": "Mesita is reviewing your credit line request. There is nothing to do until it answers.",
+    "rejected": "Mesita didn't approve your last request. You can send another.",
+    "unknown": "Couldn't check where your place stands. Reload the page.",
+    "done": "Your credit line is approved. Turn on the offers you want guests to buy."
+  },
+  "stripe": {
+    "open": "Your own Stripe account, where voucher sales land. Nothing else opens until it can take payments.",
+    "done": "Stripe can take payments for your place.",
+    "unknown": "Couldn't check Stripe. Reload the page."
+  },
+  "account": {
+    "open": "Your agreement with Mesita to run credits. You sign it once per place.",
+    "done": "Your agreement with Mesita to run credits is signed.",
+    "locked": "Opens when Stripe can take payments.",
+    "unknown": "Couldn't check this step. Reload the page."
+  },
+  "line": {
+    "open": "Pick a size: it is how much credit guests can hold here. Mesita reviews each request.",
+    "done": "Mesita approved your credit line.",
+    "locked": "Opens when the Credit Account is signed.",
+    "lockedBoth": "Opens when Stripe can take payments and the Credit Account is signed.",
+    "review": "Mesita is reviewing your request. Its answer shows on this page.",
+    "rejected": "Mesita didn't approve your last request. You can send another.",
+    "unknown": "Couldn't check this step. Reload the page."
+  },
+  "completeTitle": "You're set up",
+  "stripeExpired": "The Stripe setup link expired. Open it again.",
+  "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
+  "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
+  "loadFailed": "Onboard didn't load.",
+  "loadFailedHint": "Try again. If it keeps failing, your steps are safe: nothing changed."
+}

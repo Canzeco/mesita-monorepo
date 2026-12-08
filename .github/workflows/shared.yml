@@ -9,7 +9,8 @@ name: shared
 # scripts/vocabulary-ratchet.ts, so that file is in both lists too. The
 # ticket status catalog travels the other way: its source is in
 # packages/place-profile and its copy is _shared/tickets/catalog.ts
-# (MESITA-5538). This fails a PR whose copy drifted from its source, so every
+# (MESITA-5538). The phone's Business side carries copies of the Business
+# console's catalogs (apps/web-business/src/i18n/locales, MESITA-6338). This fails a PR whose copy drifted from its source, so every
 # source and every copy is in both path lists below (MESITA-5573).
 on:
   push:
@@ -22,6 +23,7 @@ on:
       - "supabase/supabase/functions/_shared/core/money-label.ts"
       - "packages/place-profile/src/**"
       - "apps/mobile-consumer/src/generated/**"
+      - "apps/web-business/src/i18n/locales/**"
       - "scripts/sync-shared.ts"
       - "scripts/vocabulary-ratchet.ts"
       - "deno.json"
@@ -57,6 +59,7 @@ jobs:
               - 'supabase/supabase/functions/_shared/core/money-label.ts'
               - 'packages/place-profile/src/**'
               - 'apps/mobile-consumer/src/generated/**'
+              - 'apps/web-business/src/i18n/locales/**'
               - 'scripts/sync-shared.ts'
               - 'scripts/vocabulary-ratchet.ts'
               - 'deno.json'

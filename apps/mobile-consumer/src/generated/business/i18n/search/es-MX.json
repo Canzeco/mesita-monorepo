@@ -1,0 +1,17 @@
+{
+  "findTitle": "Encuentra tu lugar",
+  "findSub": "Escribe su nombre como aparece en Google Maps; agrega la ciudad si el nombre es común. Si tu lugar aún no está en Mesita, lo agregas con un toque.",
+  "placeholder": "El nombre en Google Maps, p. ej. Cuerno Calzada",
+  "aria": "Busca tu lugar",
+  "onMesita": "En Mesita",
+  "searching": "Buscando en Mesita y en Google Maps…",
+  "tooShort": "Escribe al menos {{n}} letras.",
+  "empty": "Google Maps tampoco conoce ese nombre. Revisa cómo se escribe, o agrega la ciudad.",
+  "failed": "La búsqueda no respondió.",
+  "mineOwner": "Tú manejas este lugar",
+  "minePending": "Mesita está revisando tu solicitud",
+  "mineExpired": "Tu verificación terminó",
+  "claimedBy": "Lo maneja en Mesita {{who}}",
+  "notOnMesita": "Aún no está en Mesita",
+  "accountDeleted": "Esta cuenta fue eliminada."
+}

@@ -1,0 +1,73 @@
+{
+  "loadError": "Premier didn't load.",
+  "visibility0": "Normal visibility",
+  "visibility1": "More visibility",
+  "visibility2": "The most visibility",
+  "planUntil": "{{plan}} until {{date}}.",
+  "noPlan": "No plan running.",
+  "aboutPlans": "Pro and Max show this place as an ad on Home and the Map.",
+  "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
+  "shown": "Shown in an ad slot",
+  "opened": "Opened by a guest",
+  "noUpgrade": "No Pro or Max running now.",
+  "noUpgradeShop": "No Pro or Max running now.",
+  "perYear": "per year",
+  "forDays_one": "for {{count}} day",
+  "forDays_other": "for {{count}} days",
+  "periodUpgrade": "the difference, with the same end date",
+  "periodRenew": "one more period after the current one",
+  "until": "Until {{date}}",
+  "checking": "Checking…",
+  "gaveUp": "this can take a minute; reload to check again.",
+  "notYours": "That payment isn't one of yours at this place.",
+  "ownerOnly": "Only the owner manages the plan.",
+  "percentOff": "{{percent}}% off",
+  "refused": {
+    "archived": "This place is closed on Mesita.",
+    "unlisted": "This place is hidden on Mesita right now.",
+    "paid_higher": "The place's plan is already higher.",
+    "cap_reached": "A year of days is queued already.",
+    "upgrade_needed": "Moving Pro to Max isn't open yet.",
+    "no_pro": "Pro has ended; reload to see the plans.",
+    "in_progress": "A payment for this plan is already open. Try again in a few minutes.",
+    "stripe_unavailable": "Payments are not available right now.",
+    "not_available": "Buying Premier here isn't available yet.",
+    "owner_only": "Only the owner manages the plan.",
+    "below_minimum": "This amount is too small to pay by card with a code."
+  },
+  "codeUnchecked": "The code could not be checked",
+  "origin": {
+    "mesita": "Given by Mesita",
+    "guest": "Bought by a guest",
+    "owner": "Bought by the owner"
+  },
+  "catalogNote": "Guests buy it for this place in the Mesita app.",
+  "yourPlan": "Your plan: {{plan}}",
+  "free": "Free",
+  "currentPlan": "Current plan",
+  "recommended": "Recommended",
+  "always": "always",
+  "oneYear": "One payment. It doesn't renew.",
+  "freeNote": "Every place gets this",
+  "feat": {
+    "free": {
+      "1": "Shown on Home, Search and the Map",
+      "2": "Ranked like every other place"
+    },
+    "pro": {
+      "1": "Everything in Free",
+      "2": "Shown as an ad on Home and the Map",
+      "3": "2X mark next to the name",
+      "4": "Yellow pin on the Map"
+    },
+    "max": {
+      "1": "Everything in Pro",
+      "2": "Shown as an ad more often than Pro",
+      "3": "5X mark next to the name"
+    }
+  },
+  "featNo": {
+    "1": "No ads",
+    "2": "No mark next to the name"
+  }
+}

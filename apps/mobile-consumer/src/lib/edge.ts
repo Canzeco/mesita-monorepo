@@ -47,7 +47,13 @@ export class EdgeError extends Error {
 }
 
 /** What the auth feature hears: the refusals that move the gate. */
-export type Refusal = { code: "update_app" } | { code: "suspended"; message: string } | { code: "session" };
+export type Refusal =
+  | { code: "update_app" }
+  | { code: "suspended"; message: string }
+  | { code: "session" }
+  // A business-* door takes only an account with a Google identity
+  // (MESITA-3105); the Business side's door hears it (A2 §13).
+  | { code: "google_only" };
 const listeners = new Set<(refusal: Refusal) => void>();
 
 export function onRefusal(listener: (refusal: Refusal) => void): () => void {
@@ -137,6 +143,29 @@ export async function callEdge<S extends z.ZodType>(
   schema: S,
   opts: CallOptions = {},
 ): Promise<z.infer<S>> {
+  return call(name, body, schema, opts, true);
+}
+
+/** The Business side's one way to call the backend (A2 §13, MESITA-6338):
+ *  callEdge's path for a `business-*` door. Business is members only, so
+ *  the anonymous gate is never asked; a call without an account is the
+ *  server's own 401. */
+export async function callBusiness<S extends z.ZodType>(
+  name: `business-${string}`,
+  body: Record<string, unknown>,
+  schema: S,
+  opts: CallOptions = {},
+): Promise<z.infer<S>> {
+  return call(name, body, schema, opts, false);
+}
+
+async function call<S extends z.ZodType>(
+  name: string,
+  body: Record<string, unknown>,
+  schema: S,
+  opts: CallOptions,
+  gated: boolean,
+): Promise<z.infer<S>> {
   let token = await currentToken();
   // Nothing was sent, so nothing can have happened.
   const unreachable = () =>
@@ -158,7 +187,7 @@ export async function callEdge<S extends z.ZodType>(
   // call); an action opens the "Sign in to …" card. Either way nothing was
   // sent, so the refusal is the server's own `sign_in`. An account that has
   // not finished onboarding is anonymous too, holding a session (MESITA-5522).
-  if (token.kind === "anonymous" || accountIncomplete()) {
+  if (gated && (token.kind === "anonymous" || accountIncomplete())) {
     const gate = anonymousGate("anonymous", name, body, token.kind === "member");
     const signIn = () =>
       new EdgeError({
@@ -239,6 +268,7 @@ function read<S extends z.ZodType>(name: string, answer: Answer, schema: S, opts
     const message = typeof rawError === "string" ? rawError : "Something went wrong.";
     if (code === "update_app") emit({ code });
     if (code === "suspended") emit({ code, message });
+    if (code === "google_only") emit({ code });
     const retry: EdgeRetry = code === "update_app" || code === "suspended" ? "never" : "after-fix";
     throw make("refusal", retry, code, message, extra);
   }
