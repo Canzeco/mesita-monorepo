@@ -48,7 +48,6 @@ const MINE_KEY: Record<NonNullable<FoundPlace["mine"]>, string> = {
 };
 
 const CREATE_ERROR_KEY: Record<string, string> = {
-  create_quota_exceeded: "search.quotaExceeded",
   account_deleted: "search.accountDeleted",
 };
 

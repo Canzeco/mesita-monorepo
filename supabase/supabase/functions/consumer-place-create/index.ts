@@ -20,8 +20,8 @@
 //       create runs only from a paid place_creation_payments row
 //       (_shared/places/place-create-payment.ts). The monthly cap counts
 //       free creates only: paid adds never write its ledger.
-//   2d. the account's daily add limit (places_added_per_account_day, one
-//       count with the Business adds; a paid add takes none), else 429
+//   2d. the account's daily add limit (places_added_per_account_day, only this
+//       door takes it: the paid and Business adds take none), else 429
 //       `create_quota_exceeded` (_shared/places/create-quota.ts); a place
 //       the verdict below refuses (422) gives its slot back (MESITA-5896),
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →

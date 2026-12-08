@@ -13,6 +13,5 @@
   "mineExpired": "Your verification ended",
   "claimedBy": "Run on Mesita by {{who}}",
   "notOnMesita": "Not on Mesita yet",
-  "quotaExceeded": "You've added the most places allowed today. Try again tomorrow.",
   "accountDeleted": "This account was deleted."
 }

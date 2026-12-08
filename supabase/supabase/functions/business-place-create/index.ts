@@ -5,17 +5,16 @@
 // the consumer app's Add a place does (consumer-place-create):
 //   1. a Google account (requireBusinessRequest),
 //   2. GET: a google_place_id Mesita holds answers 200 `created: false`,
-//      before the daily add limit and any Google spend,
-//   3. the caller's consumers row (ensureConsumer), then the account's daily
-//      add limit (places_added_per_account_day, one count with the Consumer
-//      App's free adds; a paid add takes none) — taken BEFORE any Google spend,
+//      before any Google spend,
+//   3. the caller's consumers row (ensureConsumer), BEFORE any Google spend
+//      (no daily add limit: an owner may add any number a day, MESITA-6308),
 //   4. createMinimalPlace (dedupe → Google spine → ready), 201
 //      `created: true`; a lost unique-index race answers like step 2.
 // Every outcome leaves one place_open_events row.
 //
 // The consumer app's "Create the profile on open" switch does not gate this
-// door: putting its own place on Mesita is what the Business app is for; the
-// daily add limit is the abuse budget. (Pato's live instruction, 2026-11-02, reverses
+// door: putting its own place on Mesita is what the Business app is for.
+// (Pato's live instruction, 2026-11-02, reverses
 // MESITA-1632's "a business account must never create a place".)
 //
 // CREATED ≠ OWNED: this writes no place_members row. The owner goes on to
@@ -33,7 +32,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
-import { businessCreateGate, businessCreateReply, businessVerdictRefused } from "../_shared/business/create-place-gate.ts";
+import { businessCreateGate, businessCreateReply } from "../_shared/business/create-place-gate.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 const CALLER = "business-place-create";
@@ -55,7 +54,6 @@ serveJson("business-place-create", async (req) => {
     lookup: "await",
     log,
     gate: () => businessCreateGate(admin, user, log),
-    onVerdictRefused: businessVerdictRefused(admin, user.id),
     reply: businessCreateReply(admin),
   });
 });

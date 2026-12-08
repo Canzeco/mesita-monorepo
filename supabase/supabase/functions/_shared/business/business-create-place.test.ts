@@ -73,7 +73,7 @@ Deno.test("a passing gate runs before any Google call or write", async () => {
 Deno.test("each door wires its quota gate", () => {
   assert(INDEX.includes('lookup: "await"'), "business looks the id up first");
   assert(INDEX.includes("gate: () => businessCreateGate("), "business's gate is the quota gate");
-  assert(GATE.includes("consumeDailyAddSlot(admin, user.id)"), "the gate takes the daily add limit");
+  assert(!GATE.includes("DailyAddSlot"), "the Business add takes no daily add limit (MESITA-6308)");
 });
 
 Deno.test("a create never writes place_members", () => {

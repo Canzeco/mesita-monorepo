@@ -4,24 +4,20 @@
 // THE DAILY ADD LIMIT (MESITA-5764, Genesis M3). How many places one account
 // may start adding in a day is the limit `places_added_per_account_day`
 // (public.app_limits, Pato's to edit in Security › Limits; a change applies
-// at the next take, no deploy). The two free doors take one slot through
-// limit_take (_shared/core/limits.ts) before anything is spent; the paid add
-// (consumer-place-create-start) takes none: the guest pays for each place, so
-// any number a day is fine (MESITA-6299, Pato).
-//
-//   consumer-place-create        the free add, before Google is asked
-//                                (create-place-gates.ts, consumerCreateGate)
-//   business-place-create        Business › Add and claim, before Google
-//                                (business/create-place-gate.ts)
+// at the next take, no deploy). Only the phone's free add
+// (consumer-place-create, create-place-gates.ts consumerCreateGate, live only
+// while charging is off) takes one slot through limit_take
+// (_shared/core/limits.ts), before Google is asked. The paid add
+// (consumer-place-create-start, MESITA-6299) and Business › Add and claim
+// (business-place-create, MESITA-6308) take none: Pato wants any number of
+// those a day.
 //
 // A place the verdict refuses (MESITA-5896: too few Google reviews, a
 // category Mesita does not list, permanently closed; createMinimalPlace's
-// 422s) adds nothing, so the free and Business doors give that add's own
-// slot back (giveBackDailyAddSlot, by the add's ref): three refused tries
+// 422s) adds nothing, so the free door gives that add's own slot back (giveBackDailyAddSlot, by the add's ref): three refused tries
 // never lock an account out for a day.
 //
-// The subject is the auth user's id, so the Consumer App and the Business
-// Console share one count. A refusal is a hit row in app_limit_hits (the
+// The subject is the auth user's id. A refusal is a hit row in app_limit_hits (the
 // Limits page's hits list) and answers `create_quota_exceeded`. This is the
 // only daily count of adds: nothing else counts them per day.
 //
@@ -43,7 +39,7 @@ import { MONTH_SLOT_CALLER, monthStartMexicoCity } from "./consumer-create-verdi
 
 export const PLACES_ADDED_LIMIT = "places_added_per_account_day" as const;
 
-/** The refusal the free and Business doors answer past the daily limit. */
+/** The refusal the free door answers past the daily limit. */
 export const DAILY_ADD_REFUSAL = {
   code: "create_quota_exceeded",
   error: "You've reached the daily limit for adding new places. Try again tomorrow.",
@@ -59,7 +55,7 @@ export async function takePlaceAddSlot(admin: SupabaseClient, accountId: string,
   }
 }
 
-/** A take that did not allow, as the free doors' answer: 429 past the limit
+/** A take that did not allow, as the free door's answer: 429 past the limit
  *  (with when a slot frees), 500 when the take could not be asked. */
 export function addSlotRefusal(take: Exclude<LimitTake, { status: "allowed" }>): Response {
   if (take.status === "refused") {
@@ -68,7 +64,7 @@ export function addSlotRefusal(take: Exclude<LimitTake, { status: "allowed" }>):
   return json({ ok: false, error: `create_quota: ${take.error}` }, 500);
 }
 
-/** takePlaceAddSlot for the free and Business doors. `ref` is this add's
+/** takePlaceAddSlot for the free door. `ref` is this add's
  *  own id (a fresh uuid each call): giveBackDailyAddSlot needs it. */
 export async function consumeDailyAddSlot(
   admin: SupabaseClient,
