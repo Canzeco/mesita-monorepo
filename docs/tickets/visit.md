@@ -1,6 +1,6 @@
 # 1. Visit (paying a bill)
 
-The live checkout is waiter-led: QR, Bill, Payment, Receipt (with the flag `waiter_codes` on, the waiter types their code between the QR and the Bill's Send; off, there is no Code step; the optional Guest step lost its Business switch, MESITA-5437, so it never shows), on one 10-minute clock. It ends Completed or Cancelled. A refund after Completed is no visit status: it is words on the row's line. Full rules: Docs › Credits, "Pay is waiter-led" (MESITA-5271).
+The live checkout is waiter-led: QR, Bill, Payment, Receipt (no waiter code: the scan is the waiter's key, MESITA-6304; the optional Guest step lost its Business switch, MESITA-5437, so it never shows), on one 10-minute clock. It ends Completed or Cancelled. A refund after Completed is no visit status: it is words on the row's line. Full rules: Docs › Credits, "Pay is waiter-led" (MESITA-5271).
 
 ```mermaid
 flowchart LR
@@ -10,7 +10,7 @@ flowchart LR
   CANCELLED -.->|"new checkout"| QR
 ```
 
-Cancelled has seven causes: guest ✕, waiter ✕, time ran out (10:00), waiter silent 60 s, guest silent 180 s (each only on their turn), a refusal (Not my bill), or too many wrong waiter codes (flag `waiter_codes` on).
+Cancelled has six causes: guest ✕, waiter ✕, time ran out (10:00), waiter silent 60 s, guest silent 180 s (each only on their turn), or a refusal (Not my bill).
 
 The hourly checkout limit (MESITA-5762): before `pay_bill_open` writes a new bill it takes one slot of the named limit `pay_bill_checkouts_per_guest_hour` for the guest (`limit_take`, the number Pato sets in the admin console). Past the number it answers `checkout_limit` with `retry_at`, writes no bill, holds no credit, and the refusal is logged in `app_limit_hits`. A rescan of a bill already running takes no slot; the QR scan and Send again are both gated. It is the one per-guest cap; the place's cap of 300 checkouts an hour stays, and with the named limit off nothing caps a single guest. The waiter page gets HTTP 429 (`billRefusal` in `_shared/bills/pay-bill.ts`) and reads the refusal in English or Spanish from the browser's language. The guest's poll, `consumer-pay-code-get`, answers `checkout_limit: true` for two minutes after a refused scan while no bill runs (`limitHitSince` in `_shared/core/limits.ts`, a read that takes no slot; a failed read answers false and never fails the poll), and the QR screen on the web and the phone shows the catalog key `pay.checkoutLimit` (en, es-MX, pt-BR).
 

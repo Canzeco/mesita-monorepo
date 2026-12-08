@@ -16,19 +16,11 @@
   "guest": {
     "title": "É seu cliente?",
     "anon": "Um cliente Mesita",
-    "noPhoto": "Sem foto, pergunte o nome",
-    "codeAsk": "Digite seu código de garçom",
-    "checking": "Verificando…",
-    "noCodes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
-    "wrongRetry": "Código errado. Tente de novo.",
-    "wrong_one": "Código errado. Resta 1 tentativa.",
-    "wrong_other": "Código errado. Restam {{count}} tentativas.",
-    "waiter": "Garçom: {{name}}"
+    "noPhoto": "Sem foto, pergunte o nome"
   },
   "ended": {
     "title": "Conta encerrada",
     "notGuest": "Você disse que não é seu cliente. Nada foi enviado.",
-    "locked": "Códigos errados demais. Nada foi enviado.",
     "plain": "Nada foi enviado.",
     "scanQr": "Escaneie o QR do seu cliente.",
     "nothingCharged": "Nada foi cobrado. Os créditos do cliente estão intactos.",
@@ -134,11 +126,6 @@
     "quote_changed": "A conta mudou. Confira de novo.",
     "too_many_open": "Você tem outra conta aberta. Termine-a primeiro.",
     "already_final": "Esta conta não está mais aberta",
-    "code_needed": "Primeiro digite seu código de garçom",
-    "no_codes": "Este lugar ainda não tem códigos de garçom. Peça ao dono para criá-los.",
-    "wrong_code": "Esse código não funcionou. Confira e tente de novo.",
-    "wrong_code_limit": "Códigos errados demais. Esta conta terminou.",
-    "not_available": "Os códigos de garçom ainda não estão ativos",
     "refused": "Não deu certo. Tente de novo."
   },
   "home": {

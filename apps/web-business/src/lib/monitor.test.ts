@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TICKET_CATALOG, VISIT_CANCEL_REASONS } from "@mesita/place-profile/lib/ticket-catalog";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { CHECKOUT_COPY_DEFAULTS } from "../../../../supabase/supabase/functions/_shared/wallet/checkout-copy";
-import { cancelNote, cancelReason, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowStatus, rowTicket, VOUCHER_INVOICE_LINE, voucherTicket, waiterName, type CustomerRow, type MonitorRow } from "@/lib/monitor";
+import { cancelNote, cancelReason, invoiceLine, money, namesCurrency, payoutStatus, rowAmount, rowStatus, rowTicket, VOUCHER_INVOICE_LINE, voucherTicket, type CustomerRow, type MonitorRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS, MONITOR_COLUMNS } from "@/lib/monitor-columns";
 
 const row = (payload: Record<string, unknown>, over: Partial<MonitorRow> = {}): MonitorRow => ({
@@ -42,19 +42,6 @@ describe("Monitor rows read the ticket status catalog", () => {
     expect(cancelReason(r)).toBe(VISIT_CANCEL_REASONS.waiter_cancelled);
     for (const [key, words] of Object.entries(VISIT_CANCEL_REASONS)) {
       expect(cancelReason(row({ ticket_status: "cancelled", cancel_reason: key }))).toBe(words);
-    }
-  });
-
-  // MESITA-5799: the waiter code's name and the waiter's note, as the server
-  // sends them; a visit from before waiter codes has neither.
-  it("names the waiter who handled a visit, and leaves a visit with no code empty", () => {
-    const waiter = MONITOR_COLUMNS.visits.find((c) => c.label === "Waiter")!;
-    const handled = row({ status: "paid", ticket_status: "completed", waiter_name: "Ana" });
-    expect(waiterName(handled)).toBe("Ana");
-    expect(waiter.text(handled, "America/Mexico_City")).toBe("Ana");
-    for (const older of [row({ status: "paid", ticket_status: "completed" }), row({ status: "paid", waiter_name: null }), row({ waiter_name: "  " })]) {
-      expect(waiterName(older)).toBeNull();
-      expect(waiter.text(older, "America/Mexico_City")).toBe("—");
     }
   });
 

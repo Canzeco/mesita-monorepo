@@ -22,12 +22,16 @@ function fakeAdmin(answer: { data: unknown; error: { message: string } | null },
 Deno.test("the key list is the seed: every key has a row, every seeded row has a key", async () => {
   const dir = new URL("../../../migrations/", import.meta.url);
   const seeded = new Set<string>();
-  for await (const entry of Deno.readDir(dir)) {
-    if (!entry.name.endsWith(".sql")) continue;
-    const sql = await Deno.readTextFile(new URL(entry.name, dir));
+  // In version order, so a later delete removes what an earlier insert seeded.
+  const names: string[] = [];
+  for await (const entry of Deno.readDir(dir)) if (entry.name.endsWith(".sql")) names.push(entry.name);
+  for (const name of names.sort()) {
+    const sql = await Deno.readTextFile(new URL(name, dir));
     for (const block of sql.matchAll(/insert into public\.app_limits \(key, max, window_seconds\) values([\s\S]*?);/g)) {
       for (const row of block[1].matchAll(/\('([a-z0-9_]+)',/g)) seeded.add(row[1]);
     }
+    // A limit removed later (MESITA-6304) leaves by its own delete.
+    for (const gone of sql.matchAll(/delete from public\.app_limits where key = '([a-z0-9_]+)'/g)) seeded.delete(gone[1]);
   }
   assertEquals([...seeded].sort(), [...LIMIT_KEYS].sort());
   assert(isLimitKey("voucher_buys_per_guest_day"));

@@ -16,19 +16,11 @@
   "guest": {
     "title": "¿Es tu cliente?",
     "anon": "Un cliente de Mesita",
-    "noPhoto": "Sin foto, pregúntale su nombre",
-    "codeAsk": "Escribe tu código de mesero",
-    "checking": "Revisando…",
-    "noCodes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
-    "wrongRetry": "Código incorrecto. Inténtalo de nuevo.",
-    "wrong_one": "Código incorrecto. Queda 1 intento.",
-    "wrong_other": "Código incorrecto. Quedan {{count}} intentos.",
-    "waiter": "Mesero: {{name}}"
+    "noPhoto": "Sin foto, pregúntale su nombre"
   },
   "ended": {
     "title": "Cuenta terminada",
     "notGuest": "Dijiste que no es tu cliente. No se envió nada.",
-    "locked": "Demasiados códigos incorrectos. No se envió nada.",
     "plain": "No se envió nada.",
     "scanQr": "Escanea el QR de tu cliente.",
     "nothingCharged": "No se cobró nada. Los créditos del cliente siguen intactos.",
@@ -134,11 +126,6 @@
     "quote_changed": "La cuenta cambió. Revísala de nuevo.",
     "too_many_open": "Tienes otra cuenta abierta. Termínala primero.",
     "already_final": "Esta cuenta ya no está abierta",
-    "code_needed": "Primero escribe tu código de mesero",
-    "no_codes": "Este lugar aún no tiene códigos de mesero. Pídele al dueño que los cree.",
-    "wrong_code": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
-    "wrong_code_limit": "Demasiados códigos incorrectos. Esta cuenta terminó.",
-    "not_available": "Los códigos de mesero aún no están activos",
     "refused": "No se pudo completar. Inténtalo de nuevo."
   },
   "home": {

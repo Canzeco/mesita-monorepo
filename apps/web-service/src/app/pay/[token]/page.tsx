@@ -6,18 +6,16 @@ import { TEST_BAND_TEXT } from "@mesita/place-profile/lib/test-band";
 import { BillEntry, GuestCheck } from "@/components/BillEntry";
 import { Bones } from "@/components/Bones";
 import { useT } from "@/i18n/I18nProvider";
-import { refusalText, wrongCodeText } from "@/i18n/words";
+import { refusalText } from "@/i18n/words";
 import { CANCEL_WAIT_MS, CancelPicker, CancelX, type Clock, clockOf, ReconnectingLine, TicketTimer, withinMs } from "@/components/TicketClock";
 import { LISTEN_READ_MS, useBillLive } from "@/lib/bill-live";
-import { awayBill, type CancelWhy, checkCode, closeBill, type CodeStep, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
+import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillStaff, openBill, readBillDraft, SCAN_NEEDED, sendBill, signIn, type Staff, type Typing } from "@/lib/bill-api";
 
 // /pay/<token> — the waiter scanned a guest's Mesita QR: the scan is the key
 // (MESITA-5464): the page signs in by the QR on load. Then ONE SCREEN
-// (MESITA-5793): the guest's photo and first name with the waiter's code pad
-// under them, where waiter codes are on (MESITA-5773's code_step needed); a
-// right code is the confirmation and opens the amount. Codes off, one "Yes,
-// this is my guest". Then Bill, Tip and Send bill. Nothing about the phone is
-// kept, and the code lives only in the screen's state. The ticket's 10-minute
+// (MESITA-5793): the guest's photo and first name and one "Yes, this is my
+// guest" (no waiter code, MESITA-6304). Then Bill, Tip and Send bill. Nothing
+// about the phone is kept. The ticket's 10-minute
 // clock starts at the scan (MESITA-5236): from the first read the page counts
 // it and polls the ticket, and any ending opens the bill's own screen, which
 // says why and offers Send again.
@@ -28,9 +26,9 @@ import { awayBill, type CancelWhy, checkCode, closeBill, type CodeStep, getBill,
 // waiter's heartbeat). No topic, or the join failing: the same 5 s read
 // alone (MESITA-5824 took out the 250 ms typing loop and the 500 ms read).
 
-type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; codeStep: CodeStep; waiter: string | null; testMode: boolean };
+type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; testMode: boolean };
 /** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
-type EndedWhy = "not_guest" | "locked" | "plain";
+type EndedWhy = "not_guest" | "plain";
 
 export default function ScanPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -39,11 +37,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   const [start, setStart] = useState<{ bill: number; tip: number; pct?: number | null } | undefined>();
   const [view, setView] = useState<"start" | "refused" | "guest" | "type" | "ended">("start");
   const [found, setFound] = useState<Found | null>(null);
-  const [busy, setBusy] = useState<"start" | "send" | "no" | "cancel" | "code" | null>("start");
+  const [busy, setBusy] = useState<"start" | "send" | "no" | "cancel" | null>("start");
   const [endedWhy, setEndedWhy] = useState<EndedWhy>("plain");
   // The code pad: each wrong or lost code clears it; a wrong one shakes it.
-  const [padClear, setPadClear] = useState(0);
-  const [padShake, setPadShake] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clock, setClock] = useState<Clock | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -90,7 +86,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
   // A Send or a cancel in flight answers for itself.
   const quiet = useRef(false);
   useEffect(() => {
-    quiet.current = busy === "send" || busy === "cancel" || busy === "no" || busy === "code";
+    quiet.current = busy === "send" || busy === "cancel" || busy === "no";
   }, [busy]);
   const polled = view === "guest" || view === "type" ? found : null;
   useEffect(() => {
@@ -182,10 +178,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (now.bill.state !== "open") return go(opened.bill_id, staff);
     const guestCheck = now.guest_check === true;
-    const codeStep = now.bill.code_step ?? "off";
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, guestCheck, codeStep, waiter: now.bill.waiter_name ?? null, testMode: now.bill.test_mode === true });
-    // A code already matched on this bill (a reload): it confirmed the guest.
-    if (guestCheck && codeStep !== "done") {
+    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, guestCheck, testMode: now.bill.test_mode === true });
+    if (guestCheck) {
       setView("guest");
     } else {
       setStart(readBillDraft(opened.bill_id));
@@ -227,13 +221,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       }
     }
     if (r === "failed") return say(r);
-    if ("refused" in r && r.code === "code_needed") {
-      // Codes were switched on since the read (MESITA-5773): back to the guest screen's pad.
-      setFound({ ...at, codeStep: r.code_step ?? "needed" });
-      setBusy(null);
-      setError(r.code_step === "no_codes" ? null : refusalText(r, t));
-      return setView("guest");
-    }
     if ("refused" in r) {
       // Accepted, changed or over, or a new key is needed (the bill's screen
       // signs in again by its id): the bill's own screen says it.
@@ -244,38 +231,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     keepBillDraft(found.billId, null);
     keepBillDraft(at.billId, null);
     go(at.billId, at.staff);
-  }
-
-  /** The pad's last digit (MESITA-5793): the code goes to service-bill-code
-   *  once, and nowhere else. Right: the amount, with the waiter's name. */
-  async function enterCode(code: string) {
-    if (!found || busy) return;
-    setBusy("code");
-    setError(null);
-    const r = await checkCode(found.staff, found.billId, code);
-    setBusy(null);
-    const clear = (shake: boolean, text: string | null) => {
-      setPadShake(shake);
-      setPadClear((n) => n + 1);
-      setError(text);
-    };
-    if (r === "failed") return clear(false, t("common.unreachableTap"));
-    if ("refused" in r) {
-      if (r.code === "wrong_code") return clear(true, wrongCodeText(r.tries_left ?? null, t));
-      if (r.code === "wrong_code_limit") {
-        setEndedWhy("locked");
-        return setView("ended");
-      }
-      if (r.code === "no_codes") return setFound({ ...found, codeStep: "no_codes" });
-      // The flag went off since the read: the one Yes.
-      if (r.code === "not_available") return setFound({ ...found, codeStep: "off" });
-      // Over, or a new key is needed: the bill's own screen says it.
-      if (["ended", "accepted", "gone", "forbidden", SCAN_NEEDED].includes(r.code)) return go(found.billId, found.staff);
-      return clear(false, refusalText(r, t));
-    }
-    setFound({ ...found, codeStep: "done", waiter: r.waiter_name });
-    setStart(readBillDraft(found.billId));
-    setView("type");
   }
 
   /** "Not this guest" (MESITA-5793): ends the checkout with the reason
@@ -340,7 +295,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     return (
       <main className="proof pay-end pay-red" data-scan="ended" data-ended={endedWhy}>
         <h1>{t("ended.title")}</h1>
-        <p className="proof-line">{endedWhy === "not_guest" ? t("ended.notGuest") : endedWhy === "locked" ? t("ended.locked") : t("ended.plain")}</p>
+        <p className="proof-line">{endedWhy === "not_guest" ? t("ended.notGuest") : t("ended.plain")}</p>
         <p className="proof-line">{t("ended.scanQr")}</p>
       </main>
     );
@@ -366,19 +321,8 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
       <GuestCheck
         name={found.name}
         photo={found.photo}
-        codeStep={found.codeStep}
-        checking={busy === "code"}
         closing={busy === "no"}
         error={error}
-        clear={padClear}
-        shake={padShake}
-        onCode={(code) => {
-          // Another call in flight (a cancel, Not this guest): the pad clears
-          // and the waiter types the code again (MESITA-5938).
-          if (busy) return false;
-          void enterCode(code);
-          return true;
-        }}
         onYes={() => {
           setError(null);
           setStart(readBillDraft(found.billId));
@@ -406,7 +350,6 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         timer={timer}
         cancel={cancelX}
         guest={found?.guestCheck === true}
-        waiter={found?.waiter ?? null}
       />
       {confirm}
     </>

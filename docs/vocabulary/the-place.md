@@ -1,6 +1,6 @@
 # The place — ONE entity
 
-- **place** — the restaurant, whole: the row Single Place opens, the page a guest reads. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Credit Account, the credit lines, the credit ledger and the waiter codes all hang on the place; an owner with several places holds several places
+- **place** — the restaurant, whole: the row Single Place opens, the page a guest reads. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Credit Account, the credit lines, and the credit ledger all hang on the place; an owner with several places holds several places
 - Storage is five tables, strictly 1:1 on one UUID:
   - `places` — the place's own row: its lifecycle `status` (`active` · `paused` · `archived`; Disable writes `paused`, Delete writes `archived`), `content_status` (`generating` · `ready` · `failed`), and Mesita's words about it (name, hours, channels, photos, category, tags, families, Presentation). Code and app JSON still say `state` / `content_state`
   - `place_google` (what Google says) · `place_foursquare` (what Foursquare says) · `place_enrichment` (what the Enricher measured: the embedding, `enriched_at`, the found flags) · `place_settings` (the owner's switches: reservations, vouchers, Pay Bill, and Mesita's overrides above them). The Enricher and admin write them through one door (`_shared/places/place-doc.ts`); menus are entered by hand, never enriched
