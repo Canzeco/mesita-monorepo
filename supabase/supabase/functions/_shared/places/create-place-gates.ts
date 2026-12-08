@@ -7,7 +7,7 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { consumeDailyAddSlot, giveBackDailyAddSlot, giveBackMonthlySlot, takeMonthlyAddSlot } from "./create-quota.ts";
+import { giveBackMonthlySlot, takeMonthlyAddSlot } from "./create-quota.ts";
 import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
 import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
@@ -92,11 +92,11 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 // ── consumer-place-create ───────────────────────────────────────────
 
 /** The consumer app's gates after the lookup, in order: Create on open,
- *  payment, the guest's month, the daily add limit. Returns the minimum Google
- *  reviews createMinimalPlace checks, and the add's two slots: the daily one
- *  and the guest's month one (MESITA-5896, MESITA-6182: both given back by
- *  consumerVerdictRefused when the add did not happen). */
-export type ConsumerGateState = { minGoogleReviews: number; addSlotRef: string; monthSlotId: number };
+ *  payment, the guest's month. Returns the minimum Google reviews
+ *  createMinimalPlace checks, and the add's month slot (MESITA-6182: given
+ *  back by consumerVerdictRefused when the add did not happen). No daily add
+ *  limit: Pato retired it (MESITA-6309). */
+export type ConsumerGateState = { minGoogleReviews: number; monthSlotId: number };
 
 export async function consumerCreateGate(
   admin: SupabaseClient,
@@ -159,21 +159,11 @@ export async function consumerCreateGate(
     return json({ ok: false, code: month.code, error: month.message, values: month.values }, 429);
   }
 
-  // The account's daily add limit (places_added_per_account_day; the paid and
-  // Business adds take none, MESITA-6299/6308), taken BEFORE any Google spend.
-  const slot = await consumeDailyAddSlot(admin, userId);
-  if (!slot.ok) {
-    if (slot.refused) await log({ outcome: "refused", code: "quota" });
-    else await log({ outcome: "failed", code: "quota_unavailable" });
-    return slot.response;
-  }
-
   // The guest's month slot, reserved before any Google spend (MESITA-6182):
   // the read above only answers early; this is the count that parallel adds
   // cannot pass together.
   const monthSlot = await takeMonthlyAddSlot(admin, userId, googlePlaceId, creationConfig.enrichConsumerCreatesPerMonth);
   if (!monthSlot.ok) {
-    await giveBackDailyAddSlot(admin, userId, slot.ref);
     if (monthSlot.limited) {
       await log({ outcome: "refused", code: "monthly_limit" });
       return json({
@@ -188,18 +178,15 @@ export async function consumerCreateGate(
   }
   return {
     minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews,
-    addSlotRef: slot.ref,
     monthSlotId: monthSlot.id,
   };
 }
 
 /** MESITA-5896: an add that did not happen (the verdict refused the place:
  *  too few reviews, a category not on Mesita; a failure; a lost race) is not
- *  an add: its daily slot and its month slot go back, so such tries never lock
- *  the guest out. */
-export function consumerVerdictRefused(admin: SupabaseClient, userId: string) {
-  return async (state: { addSlotRef: string; monthSlotId?: number }) => {
-    await giveBackDailyAddSlot(admin, userId, state.addSlotRef);
+ *  an add: its month slot goes back, so such tries never lock the guest out. */
+export function consumerVerdictRefused(admin: SupabaseClient) {
+  return async (state: { monthSlotId?: number }) => {
     if (state.monthSlotId !== undefined) await giveBackMonthlySlot(admin, state.monthSlotId);
   };
 }

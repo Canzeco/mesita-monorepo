@@ -57,7 +57,7 @@ Deno.test("the list answers every limit in order, with its row, ceiling and hit 
         return {
           data: [
             { key: KEY, max: 10, window_seconds: 86400, enabled: true, updated_at: STAMP },
-            { key: "places_added_per_account_day", max: 3, window_seconds: 86400, enabled: false, updated_at: STAMP },
+            { key: "credit_requests_per_place_month", max: 3, window_seconds: 2592000, enabled: false, updated_at: STAMP },
             { key: "not_a_limit", max: 1, window_seconds: 60, enabled: true, updated_at: STAMP },
           ],
         };
@@ -88,8 +88,8 @@ Deno.test("the list answers every limit in order, with its row, ceiling and hit 
     hits_24h: 2,
     hits_7d: 5,
   });
-  const places = body.limits.find((l: { key: string }) => l.key === "places_added_per_account_day");
-  assertEquals([places.enabled, places.hits_24h], [false, 0]);
+  const credit = body.limits.find((l: { key: string }) => l.key === "credit_requests_per_place_month");
+  assertEquals([credit.enabled, credit.hits_24h], [false, 0]);
   const missing = body.limits.find((l: { key: string }) => l.key === "sign_in_codes_per_phone_hour");
   assertEquals([missing.max, missing.enabled, missing.updated_at], [null, null, null]);
   assertEquals(body.hits, [{ key: KEY, at: "2026-12-05T11:00:00Z", subject: ADMIN }]);

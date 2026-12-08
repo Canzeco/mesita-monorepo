@@ -23,9 +23,8 @@
 // dispute made in Stripe stamps a paid or created row (stampFromStripe).
 //
 // Paid adds never write place_open_events or place_creation_attempts, so the
-// free path's monthly cap counts only free creates (M2). A paid add takes no
-// slot of the daily add limit (places_added_per_account_day, create-quota.ts):
-// the guest pays for each one, so any number a day is fine (MESITA-6299).
+// free path's monthly cap counts only free creates (M2). No door has a daily
+// add limit (MESITA-6299, MESITA-6309): the guest pays for each paid add.
 //
 // Three products, one payment (MESITA-5712, Genesis H1; behind the
 // `genesis_premier_plans` flag): the place only, the place + a year of

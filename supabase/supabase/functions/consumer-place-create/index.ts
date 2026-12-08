@@ -20,10 +20,8 @@
 //       create runs only from a paid place_creation_payments row
 //       (_shared/places/place-create-payment.ts). The monthly cap counts
 //       free creates only: paid adds never write its ledger.
-//   2d. the account's daily add limit (places_added_per_account_day, only this
-//       door takes it: the paid and Business adds take none), else 429
-//       `create_quota_exceeded` (_shared/places/create-quota.ts); a place
-//       the verdict below refuses (422) gives its slot back (MESITA-5896),
+//   2d. (no daily add limit: retired, MESITA-6309; a place the verdict
+//       below refuses (422) gives its month slot back),
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
@@ -71,7 +69,7 @@ serveJson("consumer-place-create", async (req) => {
     log,
     gate: () => consumerCreateGate(admin, user.id, log, googlePlaceId),
     minGoogleReviews: (s) => s.minGoogleReviews,
-    onVerdictRefused: consumerVerdictRefused(admin, user.id),
+    onVerdictRefused: consumerVerdictRefused(admin),
     reply: consumerCreateReply,
   });
 });
