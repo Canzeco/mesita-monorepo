@@ -35,14 +35,15 @@ src/app/business/
     index.tsx                → profile
     customers · views · visits · vouchers · gifts · payouts     Monitor (the menu)
     card-payments                                              Monitor (links only, the web's /money)
-    profile · premier · payments · onboard · general           Manage
+    profile · premier · payments · general                     Manage
+    onboard                                                    opens Payments (old links)
     all                                                        from General's All products
     admin                                                      Mesita staff only
 ```
 
 - A menu row replaces the page; Back never walks menu history.
 - A row's detail is the web's `?open=<id>`; filters are the web's `?id=` and `?customer=`; a web anchor (`#reviews`, `#credits-account`) is a `section` param that scrolls to and opens that box.
-- The web's redirects hold: reservations and settings open General at that section, credits opens Payments at Credit, reviews opens Profile at Reviews; Onboard and Payments redirect to each other by `genesis_onboard` and onboarding, as on the web.
+- The web's redirects hold: reservations and settings open General at that section, credits opens Payments at Credit, reviews opens Profile at Reviews; onboard opens Payments, the one row, as on the web (MESITA-6371).
 - A link to `business.mesita.ai/places/<id>/<tab>` opens `/business/place/<id>/<tab>` (`/money` → `card-payments`), through `+native-intent.tsx` (section 6, rule 9).
 
 ## The frame
@@ -50,7 +51,7 @@ src/app/business/
 The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawer:
 
 - **Top bar**, 56pt, the app's one header height (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
-- **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Onboard or Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
+- **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
 - **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
 - The open row's icon is a heavier lucide stroke where the web fills its Phosphor icon.
 - Shared states: page-shaped bones while loading; "These didn't load." with Try again; the owner-only card on 403 `owner_only`; "Not your place" on 404, which forgets the remembered place. Every list pulls to refresh.
@@ -74,9 +75,10 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
 - Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
-- Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
+- Views (6366): `ViewsAnalytics`, `ViewsLog`; a sheet button opens Instagram.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
-- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen, the saved profile guests see.
+- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
+- Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
 
 ### The kit (MESITA-6350)
 
@@ -115,11 +117,11 @@ src/features/business/
 ## Decisions
 
 - `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides.
-- `decision:` the full mirror includes Card payments, Onboard, All products and Admin.
+- `decision:` the mirror includes Card payments, All products and Admin.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
 - **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **on** (Pato 2026-12-07, MESITA-6343): `enable_manual_linking = true` in `config.toml` and the cloud's Authentication › Allow manual linking. Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Order of work
 
-One issue and PR per page or part ("Pages built" above), then a parity walk against the web and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
+One issue and PR per page ("Pages built"), then a parity walk and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).

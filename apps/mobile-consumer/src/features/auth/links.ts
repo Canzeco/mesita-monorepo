@@ -17,7 +17,8 @@ const BUSINESS_TABS: Record<string, string> = {
   profile: "profile",
   reviews: "profile",
   premier: "premier",
-  onboard: "onboard",
+  // No Onboard page since MESITA-6353: its address opens Payments.
+  onboard: "payments",
   payments: "payments",
   credits: "payments",
   general: "general",

@@ -521,9 +521,8 @@ export function OffersTile({
   placeRow?: boolean;
 }) {
   const wide = label !== "Offers";
-  // THE AMOUNT IN THE CAPTION (Pato, 2026-11-29, MESITA-5168: "in prepay
-  // mention the amounts … prepay 200 or prepay x"): each slide's own lead,
-  // "PREPAY MX$200", small over "+50% Bonus"; "PREPAY" alone from MESITA-5157.
+  // ONE STILL SLIDE (MESITA-6374): "PREPAY UP TO" small over "+N% Bonus",
+  // the best voucher the guest can buy here.
   void placeRow;
   const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
   const [held, setHeld] = useState<number | null>(null);
