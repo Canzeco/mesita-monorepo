@@ -25,10 +25,11 @@ const MODES: Array<[CallMode, string]> = [
 ];
 
 const MODE_HINT: Record<CallMode, string> = {
-  number: "Every call to a place dials the test number below.",
+  number:
+    "The agent calls the test number below instead of the place. No place is ever called.",
   guest:
-    "Every call to a place dials the phone of the guest who made the reservation.",
-  production: "The agent is calling real businesses.",
+    "The agent calls the guest who booked instead of the place, so you can test from your own phone. No place is ever called.",
+  production: "Live: the agent calls the real place for every booking.",
 };
 
 /**
@@ -76,7 +77,7 @@ export function TestingCard({
     <SectionCard
       icon={<FlaskConical />}
       title="Testing"
-      subtitle="Stay off Production until a real run."
+      subtitle="Who the agent phones when a guest books, and whether guests have a monthly limit. Keep a test mode until you go live."
       right={live ? <LiveState live={live} /> : undefined}
     >
       <div className="border-border bg-background mt-5 rounded-xl border p-4">
@@ -139,10 +140,12 @@ export function TestingCard({
           hint={
             cfg.unlimitedReservations ? (
               <span className="text-warning font-medium">
-                Every guest can book past the monthly cap — each booking is a
-                real call.
+                On: no guest has a monthly limit, and in Production every
+                booking is a paid call.
               </span>
-            ) : undefined
+            ) : (
+              "Off: each guest can book a set number of tables a month, set by their plan. Bookings made in a test mode never count."
+            )
           }
           checked={cfg.unlimitedReservations}
           pending={pending}

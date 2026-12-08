@@ -35,7 +35,7 @@ export function CallCostShell({ children }: { children: React.ReactNode }) {
     <SectionCard
       icon={<Receipt />}
       title="Call cost"
-      subtitle="What one minute of a reservation call costs on ElevenLabs, on average over the last 30 days."
+      subtitle="What the agent's phone calls cost on ElevenLabs, the voice service, over the last 30 days."
     >
       {children}
     </SectionCard>
@@ -68,7 +68,7 @@ export async function CallCostCard() {
       : c.priceSource === "list"
         ? `At the ${c.plan} list price`
         : c.plan
-          ? `No price known for the "${c.plan}" plan`
+          ? "Unknown: no price for this ElevenLabs plan"
           : "ElevenLabs plan unknown";
   const perCallUsd =
     c.usdPerMinute != null && c.avgCallSeconds != null ? (c.usdPerMinute * c.avgCallSeconds) / 60 : null;
@@ -99,15 +99,16 @@ export async function CallCostCard() {
         <Stat
           label="Credits left"
           value={creditsLeft != null ? creditsLeft.toLocaleString("en-US") : "—"}
-          hint="Calls stop when they run out, unless auto top-up is on in ElevenLabs"
+          hint="On ElevenLabs. At zero the agent stops calling, unless auto top-up is on there"
         />
         <Stat
           label="Credits per minute"
           value={c.creditsPerMinute != null ? Math.round(c.creditsPerMinute).toLocaleString("en-US") : "—"}
+          hint="Credits one minute of calling uses"
         />
       </div>
       <p className="text-muted-foreground type-meta mt-4">
-        ElevenLabs only: voice, transcription and the AI model. The phone line bills apart, on Twilio.{" "}
+        This is the ElevenLabs bill only (the voice, the listening and the AI). The phone line is billed separately, by Twilio.{" "}
         {rate != null
           ? `Pesos at ${moneyText(100, "USD")} = ${moneyText(rate * 100, "MXN", { digits: 2 })} (today's ECB rate).`
           : "The peso rate could not be read, so amounts are in dollars."}
