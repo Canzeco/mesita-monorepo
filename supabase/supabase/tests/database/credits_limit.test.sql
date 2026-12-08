@@ -98,15 +98,15 @@ select is(
 
 select is(
   (select array[voucher_fee_min_bps, voucher_fee_bps, voucher_fee_max_bps] from public.cashback_defaults),
-  array[200, 500, 1000], 'Mesita''s fee: 2 %–10 %, 5 % today');
+  array[500, 500, 500], 'Mesita''s fee: 5 %, locked (MESITA-6354)');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_bps = 1100$$,
-  '23514', null, 'the fee today cannot leave the range');
+  '23514', null, 'the fee cannot move off 5 %');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_max_bps = 2100$$,
-  '23514', null, 'the range tops out at 20 %');
+  '23514', null, 'nor can its range');
 
 -- ━━━ No line: no limit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -241,7 +241,6 @@ insert into public.place_credit_lines (place_id, livemode, request_id, currency,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at, signed_at)
 values ('00000000-0000-4000-8000-000000025409', false, gen_random_uuid(), 'MXN', 'legacy', 1000000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now(), now() - interval '3 days');
-update public.cashback_defaults set voucher_fee_max_bps = 1500, voucher_fee_bps = 1200;
 select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
   'with only a legacy line the fee stays 5 %');
 
@@ -249,25 +248,24 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000025409', 'acct_test_5409b', false, true);
 create temp table f1 as select pg_temp.request('00000000-0000-4000-8000-000000025409', false, 100000, 1800000, now() - interval '1 day') as id;
 select pg_temp.decide((select id from f1), 'approve');
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 1000,
-  'the Admin fee clamps to the newest signed line''s range (12 % → 10 %)');
-update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100;
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 200,
-  'and from below (1 % → 2 %)');
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
+  'with a signed line the fee is 5 % (MESITA-6354)');
+select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100$$, '23514', null,
+  'the fee cannot be lowered either');
 
 select is(
   (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 5000000, 'Trusted', '00000000-0000-4000-8000-0000000a5409', null) ->> 'ok'),
   'true', 'Grant credit line writes an approved manual line');
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) - 'limit_cents' - 'currency' - 'tier' - 'next',
-  jsonb_build_object('fee_bps', 200, 'fee_line_id', (select id from f1)),
+  jsonb_build_object('fee_bps', 500, 'fee_line_id', (select id from f1)),
   'a grant never moves the fee');
 select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 100, ' ', '00000000-0000-4000-8000-0000000a5409', null) ->> 'code',
   'note_required', 'a grant needs a note');
 
 update public.place_credit_lines set ended_at = now(), end_note = 'x' where place_id = '00000000-0000-4000-8000-000000025409';
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 100,
-  'every line ended: limit 0 and the Admin fee');
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
+  'every line ended: limit 0 and the 5 % fee');
 
 -- ━━━ The currency locks once a line is approved ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
