@@ -13,7 +13,7 @@ export default async function PartnersPage() {
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
-        title="Partners"
+        title="Referrals"
         description="Everyone who shares a code: where their Stripe account stands, each code with its status and expiry, and what was bought with it. Deactivate turns a code off for good."
       />
       <PartnersClient

@@ -4,4 +4,4 @@ import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr";
 // code with its status and expiry, what was bought with it and what the
 // partner earned, and the switch that turns a code off. PARTNERS_PARENT is
 // the Sidebar entry.
-export const PARTNERS_PARENT = { href: "/partners", label: "Partners", Icon: HandshakeIcon } as const;
+export const PARTNERS_PARENT = { href: "/partners", label: "Referrals", Icon: HandshakeIcon } as const;
