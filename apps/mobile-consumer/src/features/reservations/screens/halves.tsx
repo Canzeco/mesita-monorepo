@@ -3,6 +3,8 @@ import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
 import { AppState, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
+import type { IconName } from "@/components/icon";
 import { StatusBox } from "@/components/status-box";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { Text } from "@/components/text";
@@ -50,7 +52,8 @@ export function ReservationRows({
   onMore,
 }: {
   rows: Reservation[];
-  empty: string;
+  /** Liked's empty page (MESITA-6344): an icon, a title and one line. */
+  empty: { icon: IconName; title: string; line: string };
   action?: { label: string; onPress: () => void };
   onOpen: (id: string) => void;
   /** "Showing your latest 100 reservations." when the read hit its cap. */
@@ -61,16 +64,7 @@ export function ReservationRows({
   const t = useT();
   const nowMs = useNow();
   if (rows.length === 0) {
-    return (
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">{empty}</Text>
-        {action ? (
-          <Pressable accessibilityRole="button" onPress={action.onPress}>
-            <Text role="label">{action.label}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
-    );
+    return <EmptyState icon={empty.icon} title={empty.title} message={empty.line} action={action} />;
   }
   // NEXT UP (MESITA-5112, the web's ActivityRow/MeLists: `key === upcoming[0]?.key`):
   // the soonest upcoming reservation alone wears this green caption; a Past

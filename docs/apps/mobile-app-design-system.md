@@ -55,7 +55,7 @@
 | State | What the guest sees | Owner |
 | --- | --- | --- |
 | First load | A skeleton of the screen; never a full-screen spinner. A spinner lives only inside a pressed button | `Skeleton` |
-| Empty | One line of what belongs here and one action (Home with no places nearby: change location; no reservations: find a place) | `EmptyState` |
+| Empty | Every page or tab with nothing to list looks like Liked (MESITA-6344): an icon in a grey square, a title, one line of what lands here, at most one action, on white. Bookings, Notifications, Tickets, Refunds, the Social feed and a person's Liked/Viewed all use it. A line inside a card (Loyalty Card, Referrals) stays a line; Choose location is a gate, not an empty page | `EmptyState` |
 | Error on first read | What failed and Try again | `ErrorState` |
 | Offline on first read | "No connection", Try again | `ErrorState`, offline variant |
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries, and says "No connection" if the try fails | The screen |

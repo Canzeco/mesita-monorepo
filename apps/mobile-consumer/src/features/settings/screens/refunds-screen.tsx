@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
@@ -22,11 +23,7 @@ export function RefundsScreen({ onOpen }: { onOpen?: (placeId: string, entryKey:
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState title={t("me.refunds.loadFailed")} message={t("me.refunds.checkConnection")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   if (query.data.length === 0) {
-    return (
-      <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
-        <Text role="body">{t("tickets.empty.refunds")}</Text>
-      </ScrollView>
-    );
+    return <EmptyState icon="rotate-ccw" title={t("tickets.empty.refunds")} message={t("tickets.empty.refundsLine")} />;
   }
   return (
     <ScrollView style={styles.fill} contentContainerStyle={styles.page}>

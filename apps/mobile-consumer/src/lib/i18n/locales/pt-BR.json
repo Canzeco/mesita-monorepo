@@ -646,7 +646,10 @@
       "people_other": "{{count}} pessoas",
       "people_many": "{{count}} pessoas",
       "checkConnection": "Verifique sua conexão e tente novamente.",
-      "latestOnly": "Mostrando suas últimas {{n}} reservas."
+      "latestOnly": "Mostrando suas últimas {{n}} reservas.",
+      "emptyUpcomingLine": "Reserve uma mesa e ela aparece aqui.",
+      "emptyPastLine": "Os lugares que você reservou aparecem aqui.",
+      "findPlace": "Encontrar um lugar"
     },
     "note": {
       "retryAt": "O Mesita liga para o lugar de novo {{when}}.",
@@ -975,7 +978,8 @@
         "unresolved": "O lugar ainda não confirmou sua mesa.",
         "place_cancelled": "O lugar cancelou sua mesa.",
         "other": "O lugar atualizou sua reserva."
-      }
+      },
+      "emptyLine": "Reservas, pagamentos e presentes aparecem aqui."
     },
     "photoSource": "Adicione uma foto de perfil"
   },
@@ -1189,7 +1193,14 @@
       "gifts": "Ainda não há presentes",
       "refunds": "Sem reembolsos",
       "visits": "Ainda não há visitas",
-      "vouchers": "Ainda não há vouchers"
+      "vouchers": "Ainda não há vouchers",
+      "vouchersLine": "Os vouchers que você compra em um lugar chegam aqui.",
+      "visitsLine": "Cada refeição que você paga com a Mesita chega aqui.",
+      "giftsLine": "Os presentes que você envia ou recebe chegam aqui.",
+      "refundsLine": "O dinheiro que um lugar devolve chega aqui.",
+      "vouchersAction": "Encontrar um lugar",
+      "visitsAction": "Pagar",
+      "giftsAction": "Enviar presente"
     },
     "moved": "Pode ter mudado desde que a lista carregou.",
     "days": "{{n}} dias",

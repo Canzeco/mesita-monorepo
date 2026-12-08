@@ -62,8 +62,12 @@ export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: {
           rows={list.slice(0, shown[which])}
           note={full ? t("bookings.list.latestOnly", { n: RESERVATIONS_PAGE }) : null}
           onMore={list.length > shown[which] ? () => setShown((s) => ({ ...s, [which]: s[which] + PAGE })) : undefined}
-          empty={half === "past" ? t("bookings.list.emptyPast") : t("bookings.list.emptyUpcoming")}
-          action={half === "upcoming" && onFind ? { label: "Find a place", onPress: onFind } : undefined}
+          empty={
+            half === "past"
+              ? { icon: "history", title: t("bookings.list.emptyPast"), line: t("bookings.list.emptyPastLine") }
+              : { icon: "calendar-clock", title: t("bookings.list.emptyUpcoming"), line: t("bookings.list.emptyUpcomingLine") }
+          }
+          action={half === "upcoming" && onFind ? { label: t("bookings.list.findPlace"), onPress: onFind } : undefined}
           onOpen={onOpen}
         />
       )}

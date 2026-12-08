@@ -13,7 +13,8 @@ type Props = {
   testID?: string;
 };
 
-/** An icon on a soft ground, a title, one line and one action. */
+/** An icon on a soft ground, a title, one line and one action, on white:
+ *  every page with nothing to list looks like Liked (MESITA-6344). */
 export function EmptyState({ icon = "compass", title, message, action, testID = "empty-state" }: Props) {
   return (
     <View style={styles.box} testID={testID}>
@@ -38,7 +39,7 @@ export function EmptyState({ icon = "compass", title, message, action, testID = 
 }
 
 const styles = StyleSheet.create({
-  box: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: space.xl, paddingVertical: 40 },
+  box: { flex: 1, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", paddingHorizontal: space.xl, paddingVertical: 40 },
   icon: {
     width: 56,
     height: 56,

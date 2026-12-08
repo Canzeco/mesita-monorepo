@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -77,11 +78,11 @@ export function NoticesScreen() {
   }
   if (query.data.length === 0) {
     return (
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text role="body">{t("me.notifications.empty")}</Text>
-        <Button label="Find a place" onPress={() => router.push("/")} />
+      // Liked's empty page (MESITA-6344); Allow stays on top, as on the list.
+      <View style={styles.empty}>
         <Allow />
-      </ScrollView>
+        <EmptyState icon="bell" title={t("me.notifications.empty")} message={t("me.notifications.emptyLine")} />
+      </View>
     );
   }
   return (
@@ -113,5 +114,6 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   view: { minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   allow: { gap: space.sm },
+  empty: { flex: 1, padding: space.lg, backgroundColor: colors.paper },
   older: { textAlign: "center", paddingVertical: space.lg },
 });

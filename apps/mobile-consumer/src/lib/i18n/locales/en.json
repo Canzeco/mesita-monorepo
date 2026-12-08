@@ -642,7 +642,10 @@
       "people_one": "{{count}} person",
       "people_other": "{{count}} people",
       "checkConnection": "Check your connection and try again.",
-      "latestOnly": "Showing your latest {{n}} reservations."
+      "latestOnly": "Showing your latest {{n}} reservations.",
+      "emptyUpcomingLine": "Book a table and it shows up here.",
+      "emptyPastLine": "Places you've reserved show up here.",
+      "findPlace": "Find a place"
     },
     "note": {
       "retryAt": "Mesita calls the place again {{when}}.",
@@ -966,7 +969,8 @@
         "unresolved": "The place didn't confirm your table yet.",
         "place_cancelled": "The place cancelled your table.",
         "other": "The place updated your reservation."
-      }
+      },
+      "emptyLine": "Reservations, payments and gifts show up here."
     },
     "photoSource": "Add a profile photo"
   },
@@ -1180,7 +1184,14 @@
       "gifts": "No gifts yet",
       "refunds": "No refunds",
       "visits": "No visits yet",
-      "vouchers": "No vouchers yet"
+      "vouchers": "No vouchers yet",
+      "vouchersLine": "Vouchers you buy at a place land here.",
+      "visitsLine": "Every meal you pay with Mesita lands here.",
+      "giftsLine": "Gifts you send or get land here.",
+      "refundsLine": "Money a place gives back lands here.",
+      "vouchersAction": "Find a place",
+      "visitsAction": "Pay",
+      "giftsAction": "Send Gift"
     },
     "moved": "It may have moved since the list loaded.",
     "days": "{{n}} days",
