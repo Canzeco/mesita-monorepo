@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   head: { height: 56, flexDirection: "row", alignItems: "center", paddingLeft: space.lg },
   title: { flex: 1 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  search: { minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
+  search: { letterSpacing: 0, minHeight: 48, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md, color: colors.ink, marginHorizontal: space.lg, marginBottom: space.md },
   banner: { backgroundColor: colors.testBanner, paddingHorizontal: space.lg, paddingVertical: space.md },
   // 12px off the sides, between cards and inside a card (MESITA-5249).
   list: { padding: space.md, gap: space.md },

@@ -77,7 +77,7 @@ export function ReportPersonScreen({
 const styles = StyleSheet.create({
   page: { padding: space.lg, gap: space.sm },
   row: { paddingVertical: space.sm },
-  field: {
+  field: { letterSpacing: 0,
     minHeight: 80,
     padding: space.md,
     borderRadius: 12,

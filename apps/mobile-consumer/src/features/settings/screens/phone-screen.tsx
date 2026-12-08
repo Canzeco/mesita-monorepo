@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   pair: { flexDirection: "row", gap: space.md },
   half: { flex: 1 },
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.fill },
-  input: { ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
+  input: { letterSpacing: 0, ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
   verify: { gap: space.md },
   code: { ...type.title, height: 56, borderRadius: radius.lg, backgroundColor: colors.fill, textAlign: "center", letterSpacing: 8, color: colors.ink },
 });

@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   line: { marginTop: 8 },
   answers: { marginTop: 32, gap: 24 },
   field: { gap: 8 },
-  underline: {
+  underline: { letterSpacing: 0,
     color: colors.onPhoto,
     paddingVertical: 8,
     borderBottomWidth: 1,
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.onPhotoLine,
   },
-  handleInput: { flex: 1, color: colors.onPhoto, padding: 0 },
+  handleInput: { letterSpacing: 0, flex: 1, color: colors.onPhoto, padding: 0 },
   error: { marginTop: 24, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: colors.onboardError },
   controls: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16, gap: 8 },
   buttons: { flexDirection: "row", alignItems: "center", gap: 12 },

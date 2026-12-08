@@ -162,7 +162,7 @@ function PhoneStep({
 const styles = StyleSheet.create({
   // The web's pill: 56px, fully round, no line by the code (MESITA-5298).
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.paper },
-  input: { ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
+  input: { letterSpacing: 0, ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
   label: { color: colors.onPhotoSoft, marginBottom: -4 },
   other: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
 });

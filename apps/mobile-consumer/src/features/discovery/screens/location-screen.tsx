@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.xl,
   },
-  input: { ...type.small, flex: 1, color: colors.ink },
+  input: { letterSpacing: 0, ...type.small, flex: 1, color: colors.ink },
   row: {
     minHeight: 64,
     flexDirection: "row",

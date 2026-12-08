@@ -209,5 +209,5 @@ const styles = StyleSheet.create({
   pill: { width: "22%", minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.paper },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   step: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.paper },
-  field: { height: 44, paddingHorizontal: space.md, borderRadius: 12, backgroundColor: colors.paper, color: colors.ink, ...type.body },
+  field: { letterSpacing: 0, height: 44, paddingHorizontal: space.md, borderRadius: 12, backgroundColor: colors.paper, color: colors.ink, ...type.body },
 });

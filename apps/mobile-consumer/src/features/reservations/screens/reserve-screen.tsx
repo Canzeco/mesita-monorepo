@@ -1016,7 +1016,7 @@ const styles = StyleSheet.create({
   window: { gap: 6, marginTop: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderColor: colors.border },
   notify: { flexDirection: "row", gap: 6, padding: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 12 },
   notifyChoice: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8 },
-  field: {
+  field: { letterSpacing: 0,
     height: 44,
     paddingHorizontal: space.md,
     borderRadius: 12,

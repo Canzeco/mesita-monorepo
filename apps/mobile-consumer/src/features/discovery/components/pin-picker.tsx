@@ -253,5 +253,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.xs, marginTop: -space.xs },
   chip: { height: 32, paddingHorizontal: space.sm, justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radius.full, backgroundColor: colors.paper },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  input: { height: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, color: colors.ink },
+  input: { letterSpacing: 0, height: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: space.sm, color: colors.ink },
 });
