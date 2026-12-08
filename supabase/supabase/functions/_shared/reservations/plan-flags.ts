@@ -2,10 +2,10 @@
 // "No reservations left" notice or the Pro offer, so it never blocks or
 // upsells a guest the server would treat differently:
 //
-//   cap_lifted   the admin testing switch app_config.reservations_config
-//                .unlimitedReservations is on. consumer-reservation-create
-//                reads the same key (its "Monthly reservation cap" block);
-//                change the two together. plan-flags.test.ts pins both reads.
+//   cap_lifted   always false: the admin switch that lifted the cap is
+//                retired (MESITA-6329). Kept on the wire so shipped phone
+//                builds, which need the field to trust the flags, still read
+//                them.
 //   cap_override the guest has an operator cap (readCapOverride, exactly
 //                what monthlyReservationCap enforces), so Pro would not
 //                change their cap and must not be offered.
@@ -33,11 +33,10 @@ export function planFlags(
 ): PlanFlags | null {
   if (configReadFailed) return null;
   const cfg = reservationsConfig as {
-    unlimitedReservations?: unknown;
     testCall?: { enabled?: unknown };
   } | null | undefined;
   return {
-    cap_lifted: cfg?.unlimitedReservations === true,
+    cap_lifted: false,
     cap_override: readCapOverride(row?.reservation_cap_override) !== null,
     // Both testing modes set enabled; Production turns it off.
     test_call: cfg?.testCall?.enabled === true,

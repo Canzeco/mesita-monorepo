@@ -90,7 +90,6 @@ export function ReservationsConfigClient({
   const goesLive =
     callMode(cfg.testCall) === "production" &&
     callMode(saved.testCall) !== "production";
-  const liftsCap = cfg.unlimitedReservations && !saved.unlimitedReservations;
   const resumes = !cfg.limits.killSwitch && saved.limits.killSwitch;
   const [asking, setAsking] = useState(false);
 
@@ -107,7 +106,7 @@ export function ReservationsConfigClient({
 
   const save = () => {
     if (blocked) return;
-    if (goesLive || liftsCap || resumes) return setAsking(true);
+    if (goesLive || resumes) return setAsking(true);
     write();
   };
 
@@ -139,9 +138,7 @@ export function ReservationsConfigClient({
         title={
           goesLive
             ? "Call real businesses?"
-            : liftsCap
-              ? "Lift the monthly cap?"
-              : "Resume reservation calls?"
+            : "Resume reservation calls?"
         }
         confirmLabel="Save"
         busy={pending}
@@ -161,12 +158,6 @@ export function ReservationsConfigClient({
             {resumes ? (
               <li>
                 Calls resume: every call that waited goes out within a minute.
-              </li>
-            ) : null}
-            {liftsCap ? (
-              <li>
-                No monthly cap: every guest can book past it, and each booking
-                is a real call.
               </li>
             ) : null}
           </ul>

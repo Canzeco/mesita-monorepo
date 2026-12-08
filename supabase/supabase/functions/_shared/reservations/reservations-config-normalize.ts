@@ -12,7 +12,6 @@ import {
 type ReservationsConfig = {
   testCall: TestCall;
   /** Testing escape hatch: ignore the monthly reservation cap (reservation-cap.ts). */
-  unlimitedReservations: boolean;
   /** Abuse/cost guards — every unit of abuse here is a metered phone call. */
   limits: {
     reschedulesPerTicketPerDay: number;
@@ -30,7 +29,8 @@ type ReservationsConfig = {
 // a one-channel list nothing reads), `attempts` (the tries are
 // `retry.maxAttempts` since MESITA-5563) and `testCall.consumerNumber` (the
 // retired Playground's guest line). MESITA-2424 retired `respectAdminOverride`
-// with the enrichment stage that read it. A deployed admin build may still post
+// with the enrichment stage that read it. MESITA-6329 retired
+// `unlimitedReservations` (the monthly cap always applies). A deployed admin build may still post
 // any of them with a whole-blob save, so they are ACCEPTED and dropped — never
 // validated, never written back.
 
@@ -92,13 +92,6 @@ export function normalizeConfig(
     }
     testCall = { enabled: t.enabled, number, target };
   }
-
-  // unlimitedReservations — optional, defaults OFF so an older admin build that
-  // omits the field can never silently switch the cap off. Testing-only knob.
-  if (c.unlimitedReservations !== undefined && typeof c.unlimitedReservations !== "boolean") {
-    return { ok: false, error: "config.unlimitedReservations must be a boolean" };
-  }
-  const unlimitedReservations = c.unlimitedReservations === true;
 
   // limits — optional (older admin builds omit it → seeds), strict when sent.
   let limits = { ...LIMITS_SEED };
@@ -168,7 +161,6 @@ export function normalizeConfig(
     ok: true,
     value: {
       testCall,
-      unlimitedReservations,
       limits,
       reminder,
       retry,
