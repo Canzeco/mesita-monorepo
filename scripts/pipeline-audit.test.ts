@@ -299,6 +299,14 @@ Deno.test("bot PR runs and a gate job, Vercel or a cancelled run never count aga
   assertEquals(codes(r), []);
 });
 
+Deno.test("a cancelled duplicate beside a passing run of the same name is not merged-without (MESITA-6411)", async () => {
+  const w = world();
+  // The open-then-ready pair: the newer run of each required name cancelled, the older one passed.
+  for (const m of w.merges) for (const name of REQUIRED) m.runs.push(check(900 + REQUIRED.indexOf(name), name, "cancelled"));
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r), []);
+});
+
 Deno.test("the sweep never judges its own workflow", async () => {
   const io = ioFor(world());
   await audit(io, {});
@@ -314,7 +322,9 @@ const CASES: [string, (w: World) => void, string][] = [
   // A name with `·`: a branch file decoded byte by byte would match no ruleset name and owe nothing.
   ["a merge whose lane check never reported", (w) => (w.merges[1].runs = w.merges[1].runs.filter((c) => !c.name.startsWith("web-admin"))), "PA-MERGED-WITHOUT:web-admin · lint · typecheck · test · build"],
   ["a merge whose required check's latest run failed", (w) => w.merges[0].runs.push(check(99, "PR closes its issue", "failure")), "PA-MERGED-WITHOUT:PR closes its issue"],
-  ["a commit on main with no PR", (w) => (w.merges[1].pr = null), "PA-NO-PR:ff84fcf"],
+  // MESITA-6411: with no run beside it, a cancelled run is still a miss.
+  ["a merge whose required check only ever ran cancelled", (w) => (w.merges[1].runs = [...w.merges[1].runs.filter((c) => c.name !== "deno check"), check(98, "deno check", "cancelled")]), "PA-MERGED-WITHOUT:deno check"],
+  ["a commit on main with no PR",(w) => (w.merges[1].pr = null), "PA-NO-PR:ff84fcf"],
   ["a workflow red on main", (w) => w.workflows["web.yml"].main.splice(1, 0, run("failure", "User", "push")), "PA-RED-MAIN:web"],
   // MESITA-5656: every push of a wave cancelled the one before, and nothing finished after.
   ["a nightly workflow with only cancelled runs on main for a day", (w) => (w.workflows["supabase.yml"].main[2] = run("success", "User", "schedule", "2026-10-17")), "PA-STALE-MAIN:supabase"],
