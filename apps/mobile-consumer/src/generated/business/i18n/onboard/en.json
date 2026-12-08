@@ -5,10 +5,10 @@
     "stripe": "Next: connect Stripe, so your place can take payments.",
     "account": "Next: sign the Credit Account.",
     "line": "Next: request your first credit line.",
-    "review": "Mesita is reviewing your credit line request. There is nothing to do until it answers.",
+    "review": "Mesita is reviewing your credit line request. This page switches to your offers as soon as it is approved.",
     "rejected": "Mesita didn't approve your last request. You can send another.",
     "unknown": "Couldn't check where your place stands. Reload the page.",
-    "done": "Your credit line is approved. Turn on the offers you want guests to buy."
+    "done": "Your credit line is approved. Opening your offers…"
   },
   "stripe": {
     "open": "Your own Stripe account, where voucher sales land. Nothing else opens until it can take payments.",
@@ -16,13 +16,13 @@
     "unknown": "Couldn't check Stripe. Reload the page."
   },
   "account": {
-    "open": "Your agreement with Mesita to run credits. You sign it once per place.",
+    "open": "Your agreement with Mesita to sell credit: the credit guests buy is your debt to them, honoured on their visits. You sign it once per place.",
     "done": "Your agreement with Mesita to run credits is signed.",
     "locked": "Opens when Stripe can take payments.",
     "unknown": "Couldn't check this step. Reload the page."
   },
   "line": {
-    "open": "Pick a size: it is how much credit guests can hold here. Mesita reviews each request.",
+    "open": "A credit line is the most credit your guests can hold at your place at once. It protects them and you: sales pause when it is full. Lines come in fixed sizes; pick one, answer a few questions and sign. Mesita reviews each request.",
     "done": "Mesita approved your credit line.",
     "locked": "Opens when the Credit Account is signed.",
     "lockedBoth": "Opens when Stripe can take payments and the Credit Account is signed.",
@@ -30,10 +30,35 @@
     "rejected": "Mesita didn't approve your last request. You can send another.",
     "unknown": "Couldn't check this step. Reload the page."
   },
-  "completeTitle": "You're set up",
   "stripeExpired": "The Stripe setup link expired. Open it again.",
   "stripeChecking": "Stripe is still checking your details. Reload this page in a moment.",
   "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
-  "loadFailed": "Onboard didn't load.",
-  "loadFailedHint": "Try again. If it keeps failing, your steps are safe: nothing changed."
+  "how": {
+    "eyebrow": "Buy Credits",
+    "title": "Guests pay you before they come, and come back to spend it",
+    "lead": "Three steps and your place sells prepaid credit on Mesita. Until then guests see \"No offers\" here and the bonus doesn't exist at your place.",
+    "buy": {
+      "title": "Guests prepay and get a bonus",
+      "body": "A guest buys credit for your place in the Mesita app and gets more than they paid. The money reaches your Stripe account at the sale; the guest spends the credit on a visit, in person."
+    },
+    "vouchers": {
+      "title": "Three vouchers, the same at every place",
+      "body": "Mesita sets the prices and the bonuses. You only switch each voucher on or off.",
+      "line": "Guest pays {{pays}} · gets {{gets}}"
+    },
+    "wait": {
+      "title_one": "The bonus lands {{count}} hour later",
+      "title_other": "The bonus lands {{count}} hours later",
+      "titleLater": "The bonus lands later",
+      "body": "What the guest paid is ready at once; the bonus comes later. A guest who prepays before coming arrives with the bonus. A guest who buys at the table pays that bill with what they paid, and keeps the bonus: a reason to come back."
+    },
+    "fee": {
+      "title": "Mesita's fee: {{pct}}",
+      "body": "On the price of each voucher, never on the bonus. Card processing is Stripe's, separate."
+    },
+    "refund": {
+      "title": "Credits are not refundable",
+      "body": "A guest's credit is spent at your place, never paid back in cash. Credit never expires."
+    }
+  }
 }

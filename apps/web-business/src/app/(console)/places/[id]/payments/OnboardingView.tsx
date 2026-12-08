@@ -1,56 +1,57 @@
 "use client";
 
-// Onboard (MESITA-5597, Genesis A1; Pato 2026-12-04, point 33): the three
-// steps before a place sells credits, on one screen, strictly in order:
-//   1 Connect Stripe            the Stripe row of Offers (payments/StripeRow)
-//   2 Open the Credit Account   the Agreement row and its Sign dialog of the
-//                               Payments page (payments/AgreementRow)
-//   3 Request a credit line     the Credit line row and its request dialog
-//                               (payments/CreditLineRow, CreditLineRequestDialog)
-// The rows are the same components Offers and Credit draw, not copies.
+// Payments' first view (MESITA-6353, Pato 2026-12-08: "a short, persuasive
+// sequence of steps built to get the owner through onboarding"): what a place
+// that is not onboarded sees on Payments, and nothing else. It replaced the
+// Onboard page (MESITA-5597), whose three steps it keeps.
+//   How it works   what Buy Credits is, the three vouchers (the server's
+//                  catalog: price, bonus, credit), why the bonus waits
+//                  (`bonus_after_sec`), Mesita's fee (`fee_bps`, else today's
+//                  fee from the request catalog) and that credits are not
+//                  refundable. Every number is read, never typed here.
+//   1 Connect Stripe            ./StripeRow
+//   2 Open the Credit Account   ./AgreementRow and its Sign dialog
+//   3 Request a credit line     ./CreditLineRow and ./CreditLineRequestDialog
+// The rows are the same components the management view draws, not copies.
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // business-place-get derives (`onboardSteps`), and the server repeats each
-// lock when the step is tried (MESITA-5577: no signature before Stripe takes
-// payments, no request before the signature); its refusal is shown as it
-// says it. A step the server could not read is "unknown": it offers nothing.
-// Step 3 reads Waiting on Mesita while a request waits, and shows Mesita's
-// reason after a rejection, with Request to send another. An approved line
-// marks the page done.
-// After a signature the page asks the server again (router.refresh) for the
-// onboarding state; it never opens the next step by its own guess.
+// lock when the step is tried (MESITA-5577); its refusal is shown as it says
+// it. A step the server could not read is "unknown": it offers nothing.
+// After a signature the page asks the server again (router.refresh); it never
+// opens the next step by its own guess.
+// THE SWITCH: the last step is Mesita's approval, made in Admin. While a
+// request waits, the page reads the lines again when the owner comes back to
+// the tab and once a minute while it is in view; when a line is approved it
+// calls router.refresh(), and Payments (./page) draws the management view in
+// place of this one, with no reload.
 //
-// THE LOOK (MESITA-5770, the design pass): one path. A progress strip on top
-// shows the three steps with their state and says the one next action; the
-// step that asks for something now wears an ink border; a locked step is one
-// quiet line saying what opens it. Each step's state is a status box in the
-// ticket catalog's colours (green done, blue to do, amber waiting on Mesita,
-// red not approved, grey locked or unread). Explanations read in the owner's
-// language (useT, the `onboard` catalog keys); step names, status words and
-// buttons stay English, the console's rule (MESITA-5825).
+// THE LOOK (MESITA-5770): one path. A progress strip shows the three steps
+// and says the one next action; the step that asks for something now wears
+// an ink border; a locked step is one quiet line saying what opens it.
+// Explanations read in the owner's language (the `onboard` catalog keys);
+// product names, status words and buttons stay English (MESITA-5825).
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { CheckIcon, InfoIcon, LockIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckIcon, ClockIcon, CoinsIcon, InfoIcon, LockIcon, PercentIcon, ProhibitIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import type { Icon } from "@phosphor-icons/react";
 import { Card } from "@/components/shell/Page";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { openStripe, StripeRow } from "../payments/StripeRow";
-import { CreditLineRow, useCreditLines } from "../payments/CreditLineRow";
-import { CreditLineRequestDialog } from "../payments/CreditLineRequestDialog";
-import { ACTION, MARK, ROWS } from "../payments/rows";
-import { AgreementDialog, AgreementRow, useAgreement } from "../payments/AgreementRow";
-import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { openStripe, StripeRow } from "./StripeRow";
+import { CreditLineRow, useCreditLines } from "./CreditLineRow";
+import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
+import { MARK, ROWS } from "./rows";
+import { AgreementDialog, AgreementRow, useAgreement } from "./AgreementRow";
+import { bpsPct, creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { placeTabHref } from "@/lib/routes";
 import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
-import type { CreditDecision } from "@/lib/credit-lines";
-import { CreditDecisionNotice } from "../payments/CreditDecisionNotice";
+import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { useLanguage, useT } from "@/i18n/useT";
 
 const SECTION = "flex scroll-mt-24 flex-col overflow-hidden p-0 sm:p-0";
@@ -183,20 +184,102 @@ function StepHead({ n, title, line, status }: { n: number; title: string; line: 
   );
 }
 
-export function OnboardPanel({
+/** One point of How it works: a mark, a title and what it means. */
+function Point({ mark: Mark, title, children }: { mark: Icon; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-4 px-5 py-4 text-sm sm:px-6">
+      <span className={cn(MARK, "text-foreground")} aria-hidden>
+        <Mark size={20} weight="bold" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h3 className="font-sans text-base font-semibold">{title}</h3>
+        <div className="text-muted-foreground text-pretty">{children}</div>
+      </div>
+    </li>
+  );
+}
+
+/** The three vouchers (MESITA-5134), as the server's catalog prices them in
+ *  the place's currency. A voucher the catalog lacks is left out. */
+const VOUCHERS = [
+  { key: "voucher_200", name: "Small" },
+  { key: "voucher_1000", name: "Medium" },
+  { key: "voucher_5000", name: "Big" },
+] as const;
+
+/** HOW IT WORKS (MESITA-6353): why a place wants this, before what it asks.
+ *  Every number is the server's: the catalog lines, their bonus wait and the
+ *  fee. A number the server did not send is not said. */
+function HowItWorks({ initial }: { initial: PlacePayments }) {
+  const t = useT();
+  const currency = initial.currency ?? "MXN";
+  const lines = VOUCHERS.flatMap((v) => {
+    const line = initial.catalog[v.key];
+    return line && line.price_cents > 0 ? [{ ...v, line, bps: Math.round((line.bonus_cents * 10000) / line.price_cents) }] : [];
+  });
+  const waitSec = lines.find((l) => l.line.bonus_after_sec != null)?.line.bonus_after_sec ?? null;
+  const hours = waitSec != null ? Math.max(1, Math.round(waitSec / 3600)) : null;
+  const feeBps = initial.fee_bps ?? initial.credit_line_catalog?.fee.fee_bps ?? null;
+  return (
+    <Card className={SECTION} data-onboard-how>
+      <header className="px-5 py-4 sm:px-6">
+        <p className="type-eyebrow text-muted-foreground">{t("onboard.how.eyebrow")}</p>
+        <h2 className="mt-1 font-sans text-lg font-semibold text-pretty">{t("onboard.how.title")}</h2>
+        <p className="text-muted-foreground mt-1 text-sm text-pretty">{t("onboard.how.lead")}</p>
+      </header>
+      <ol className="divide-border border-border divide-y border-t">
+        <Point mark={CoinsIcon} title={t("onboard.how.buy.title")}>
+          <p>{t("onboard.how.buy.body")}</p>
+        </Point>
+        {lines.length > 0 ? (
+          <Point mark={TicketIcon} title={t("onboard.how.vouchers.title")}>
+            <p>{t("onboard.how.vouchers.body")}</p>
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" data-onboard-vouchers>
+              {lines.map((l) => (
+                <li key={l.key} className="border-border text-foreground flex flex-col gap-0.5 rounded-xl border px-3 py-2">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="font-semibold">{l.name}</span>
+                    <span className="text-lg font-bold tabular-nums">+{bpsPct(l.bps)}</span>
+                  </span>
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {t("onboard.how.vouchers.line", { pays: moneyLabel(l.line.price_cents, currency), gets: moneyLabel(l.line.credit_cents, currency) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Point>
+        ) : null}
+        <Point mark={ClockIcon} title={hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater")}>
+          <p>{t("onboard.how.wait.body")}</p>
+        </Point>
+        {feeBps != null ? (
+          <Point mark={PercentIcon} title={t("onboard.how.fee.title", { pct: bpsPct(feeBps) })}>
+            <p>{t("onboard.how.fee.body")}</p>
+          </Point>
+        ) : null}
+        <Point mark={ProhibitIcon} title={t("onboard.how.refund.title")}>
+          <p>{t("onboard.how.refund.body")}</p>
+        </Point>
+      </ol>
+    </Card>
+  );
+}
+
+/** While a request waits on Mesita, ask again when the owner comes back to
+ *  the tab, and once a minute while it is in view (MESITA-6353). */
+const WATCH_MS = 60_000;
+
+export function OnboardingView({
   placeId,
   onboarding,
   initial,
   back,
-  decision = null,
 }: {
   placeId: string;
   /** The server's onboarding state; fresh after each router.refresh(). */
   onboarding: OnboardingState;
   initial: PlacePayments;
   back: "return" | "refresh" | null;
-  /** MESITA-5737: Mesita's unread decision on a request, shown on top. */
-  decision?: CreditDecision | null;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -229,7 +312,7 @@ export function OnboardPanel({
   async function stripe() {
     setOpening(true);
     setError(null);
-    const r = await openStripe(placeId, account, "onboard");
+    const r = await openStripe(placeId, account, "payments");
     if (!r.ok) {
       setOpening(false);
       return setError(r.error);
@@ -257,6 +340,30 @@ export function OnboardPanel({
   });
 
   const live = lines.some((l) => l.state === "live");
+  const waiting = lines.some((l) => l.state === "pending");
+  // THE SWITCH (MESITA-6353): Mesita approves in Admin, so the answer comes
+  // from elsewhere. While a request waits, read the lines again on focus and
+  // once a minute in view; a live line means the place is onboarded, and the
+  // server's next read of the page draws the management view.
+  useEffect(() => {
+    if (!waiting) return;
+    const check = () => {
+      if (document.visibilityState === "visible") void refetch();
+    };
+    const timer = window.setInterval(check, WATCH_MS);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+    // refetch is this render's; the effect only needs to run while one waits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
+  useEffect(() => {
+    if (live) router.refresh();
+  }, [live, router]);
   const room = creditLimit?.limit_cents != null && live ? headline(creditLimit.limit_cents, creditLimit.outstanding_cents) : null;
   const flow = useCreditLines({ placeId, lines, catalog, refetch, onPageError: setError });
   // The row's case reads the server's two steps, never this page's Stripe or
@@ -288,7 +395,6 @@ export function OnboardPanel({
 
   return (
     <>
-      {decision ? <CreditDecisionNotice placeId={placeId} decision={decision} /> : null}
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
       {!canEdit ? (
         <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-2xl px-5 py-3 text-sm sm:px-6" data-onboard-owner-only>
@@ -297,19 +403,9 @@ export function OnboardPanel({
         </p>
       ) : null}
 
-      <Progress steps={steps} current={current} />
+      <HowItWorks initial={initial} />
 
-      {steps.complete ? (
-        <Card className="flex flex-wrap items-center gap-4">
-          <div className="min-w-0 flex-1 text-sm" data-onboard-complete>
-            <p className="text-base font-semibold">{t("onboard.completeTitle")}</p>
-            <p className="text-muted-foreground">{t("onboard.next.done")}</p>
-          </div>
-          <Link href={placeTabHref(placeId, "payments")} className={ACTION}>
-            Open Payments
-          </Link>
-        </Card>
-      ) : null}
+      <Progress steps={steps} current={current} />
 
       <Card className={section("stripe")}>
         <div id="onboard-step-1" className="scroll-mt-24">

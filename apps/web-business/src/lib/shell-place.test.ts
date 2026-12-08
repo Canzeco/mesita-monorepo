@@ -5,7 +5,7 @@
 // go on that load, and come back only on a newer answer from the layout.
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/shell-place-check", () => ({ shellPlaceStatus: async () => "open", shellPlaceOnboarded: async () => true }));
+vi.mock("@/lib/shell-place-check", () => ({ shellPlaceStatus: async () => "open" }));
 
 import { markOnboarded, markStripeReady, nameShellPlace, needsOnboarding, needsStripeConnect } from "./shell-place";
 import { onboardGateHref, placeTabFromPathname } from "./routes";
