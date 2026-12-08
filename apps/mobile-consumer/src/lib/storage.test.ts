@@ -59,3 +59,17 @@ test("a value written before native sealing still reads, and the next write seal
   expect(raw.get("old")!.startsWith("g1:")).toBe(true);
   expect(await secret.get("old")).toBe("fresh");
 });
+
+// MESITA-6328: the first launch made the key; every later one read it back
+// from the Keychain and failed to import it, so nothing sealed or opened.
+test("a later launch, with the key already in the Keychain, seals and opens", async () => {
+  let relaunched: typeof secret = secret;
+  let keychain: typeof SecureStore = SecureStore;
+  jest.isolateModules(() => {
+    relaunched = jest.requireActual<typeof import("@/lib/storage")>("@/lib/storage").secret;
+    keychain = jest.requireMock<typeof SecureStore>("expo-secure-store");
+  });
+  await keychain.setItemAsync("mesita.storage.key", "ab".repeat(32));
+  await relaunched.set("s", "second launch");
+  expect(await relaunched.get("s")).toBe("second launch");
+});
