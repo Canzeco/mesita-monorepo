@@ -517,7 +517,7 @@ export function PaymentsPanel({
       ) : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-[calc(var(--bar-h,0px)_+_1rem)] z-40")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>
           {error}
         </p>
       ) : null}

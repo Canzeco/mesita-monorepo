@@ -43,7 +43,7 @@ export function PlaceSaveBar() {
 
   return (
     <div
-      className="pointer-events-none sticky inset-x-0 bottom-[var(--bar-h,0px)] z-40 flex justify-center px-4 pb-4 sm:pb-6"
+      className="pointer-events-none sticky inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-4 sm:pb-6"
       // The bar sits above the home indicator on a phone; without this it
       // overlaps the gesture area and the last card underneath it.
       style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}

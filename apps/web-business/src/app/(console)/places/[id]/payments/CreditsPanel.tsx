@@ -176,7 +176,7 @@ export function CreditsPanel({
       <SignedAgreementDialog contract={contract} open={viewing} onClose={() => setViewing(false)} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-[calc(var(--bar-h,0px)_+_1rem)] z-40 text-sm break-words shadow-sm")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm break-words shadow-sm")}>
           {error}
         </p>
       ) : null}

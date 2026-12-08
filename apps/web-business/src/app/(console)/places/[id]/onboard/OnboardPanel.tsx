@@ -356,7 +356,7 @@ export function OnboardPanel({
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />
       {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
       {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-[calc(var(--bar-h,0px)_+_1rem)] z-40 text-sm")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>
           {error}
         </p>
       ) : null}

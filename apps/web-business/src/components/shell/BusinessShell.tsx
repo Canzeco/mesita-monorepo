@@ -36,12 +36,12 @@
 // staff see the real name of any place they open. From lg the side menu is
 // the only menu (MESITA-3119: no tab row beside it).
 //
-// Below lg (MESITA-6321, Pato 2026-12-07: managers work on their phone): no
-// side menu. A bottom bar of four sections, Place · Monitor · Manage ·
-// Account, and on top the current place's name over the open section's pages
-// as text tabs that scroll sideways, the open one underlined (style A of the
-// three mock-ups). Monitor and Manage reopen the page last used in them this
-// visit. The rows are the same `menu()` rows the side menu draws.
+// Below lg (MESITA-6327, Pato 2026-12-07, reversing MESITA-6321's bottom
+// bar: managers work on their phone): a top bar of the menu button, the open
+// page's name and the place's photo; the button slides this same side menu in
+// from the left over the page, behind a dim scrim. A row, the scrim or Esc
+// closes it, and so does any navigation. No icon strip: the page has the
+// whole width. The button wears a row's dot, so its news still shows.
 //
 // The brand (MESITA-5673, Docs › Design §B): the near-black is Mesita
 // Business's action colour, so it is never the rail's own fill for an owner
@@ -51,27 +51,28 @@
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
-import {
-  ChartLineUpIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-  StorefrontIcon,
-  UserCircleIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { ListIcon, PlusIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
-import { ACCOUNT, ADD_PLACE, PLACES, placeIdFromPathname, placeTabHref, type PlaceTab } from "@/lib/routes";
+import {
+  ACCOUNT,
+  ADD_PLACE,
+  PLACES,
+  placeIdFromPathname,
+  placeTabFromPathname,
+  placeTabHref,
+  type PlaceTab,
+} from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
-/** The rail is drawn from lg only (MESITA-6321). */
-const WIDE_INLINE = "hidden lg:inline";
-const WIDE_FLEX = "hidden lg:flex";
+/** The side menu's id, for the phone menu button's aria-controls. */
+const MENU_ID = "business-menu";
 
 export type ShellPlace = {
   id: string;
@@ -185,8 +186,7 @@ function menu(
  *  place (MESITA-6273). Both rows share one 28px leading slot and one text
  *  column, so the avatar and the plus line up, and so do the name and
  *  "Add a place". No shadow: nothing else in the rail has one. */
-const CARD_ROW =
-  "flex items-center justify-center gap-3 px-1.5 transition-colors focus-visible:-outline-offset-2 lg:justify-start lg:px-2.5";
+const CARD_ROW = "flex items-center gap-3 px-2.5 transition-colors focus-visible:-outline-offset-2";
 
 function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
   return (
@@ -206,7 +206,7 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
             <StorefrontIcon size={18} aria-hidden />
           </span>
         )}
-        <span className={cn("min-w-0 flex-1 flex-col", WIDE_FLEX)}>
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm leading-tight font-semibold">{s.name}</span>
           <span className="text-muted-foreground truncate text-xs leading-tight">{s.role ?? "Places"}</span>
         </span>
@@ -224,7 +224,7 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
         <span className="flex size-7 shrink-0 items-center justify-center">
           <PlusIcon size={18} weight={add.active ? "bold" : "regular"} aria-hidden />
         </span>
-        <span className={cn("min-w-0 flex-1 truncate", WIDE_INLINE)}>{add.label}</span>
+        <span className="min-w-0 flex-1 truncate">{add.label}</span>
       </Link>
     </div>
   );
@@ -232,10 +232,10 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
 
 /** A group's title; one style for Place, Monitor and Manage. */
 function GroupLabel({ label }: { label: string }) {
-  return <p className={cn("text-muted-foreground h-7 items-center px-3 text-xs font-semibold", WIDE_FLEX)}>{label}</p>;
+  return <p className="text-muted-foreground flex h-7 items-center px-3 text-xs font-semibold">{label}</p>;
 }
 
-/** A labelled group of rows; below lg only the rows' icons show. */
+/** A labelled group of rows. */
 function Group({ label, rows }: { label: string; rows: Row[] }) {
   return (
     <div role="group" aria-label={label} className="mt-5 flex flex-col gap-0.5">
@@ -248,8 +248,7 @@ function Group({ label, rows }: { label: string; rows: Row[] }) {
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on
  *  sizes"): 40px tall, the same inset as the labels and the switcher, a
  *  20px icon slot. */
-const ROW =
-  "flex h-10 items-center justify-center gap-3 rounded-lg px-1.5 text-sm transition-colors lg:justify-start lg:px-3";
+const ROW = "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors";
 
 function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
@@ -259,13 +258,8 @@ function RailRow({ row }: { row: Row }) {
         {/* Solid on the open page (Pato, MESITA-3235). */}
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
-      <span className={cn("min-w-0 flex-1 truncate", WIDE_INLINE)}>{row.label}</span>
-      {row.dot ? (
-        <span
-          className="bg-muted-foreground/60 absolute top-2 right-2 size-1.5 rounded-full lg:static lg:shrink-0"
-          aria-hidden
-        />
-      ) : null}
+      <span className="min-w-0 flex-1 truncate">{row.label}</span>
+      {row.dot ? <span className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
   if (!row.href) {
@@ -287,10 +281,8 @@ function RailRow({ row }: { row: Row }) {
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
       aria-label={row.dot ? `${row.label}: ${row.dot}` : row.label}
       aria-current={row.active ? "page" : undefined}
-      // Below lg the rail is icons only (w-16); the label returns at lg.
       className={cn(
         ROW,
-        row.dot && "relative",
         row.active ? "bg-muted text-foreground font-medium" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
       )}
     >
@@ -299,123 +291,56 @@ function RailRow({ row }: { row: Row }) {
   );
 }
 
-type Section = "place" | "monitor" | "manage" | "account";
-
-/** The page last opened in Monitor and in Manage this visit (MESITA-6321): a
- *  bottom bar tap returns there. A module value, written after each
- *  navigation, never read by the server's render. */
-const lastTab: { monitor?: string; manage?: string } = {};
-
-/** A section's bar target: its remembered page if this place still shows it,
- *  else its first row; null while there is no place. */
-function sectionHref(rows: Row[], remembered: string | undefined): string | null {
-  return (rows.find((r) => r.key === remembered) ?? rows[0])?.href ?? null;
-}
-
-/** Below lg: the place's name, then the open section's pages as text tabs in
- *  one row that scrolls sideways (MESITA-6321, style A). */
-function PhoneTop({ name, photo, role, rows }: { name: string; photo: string | null; role: string | null; rows: Row[] | null }) {
-  const strip = useRef<HTMLDivElement>(null);
-  const activeKey = rows?.find((r) => r.active)?.key ?? null;
-  // The open page's tab scrolls into view, without moving the page.
-  useEffect(() => {
-    const box = strip.current;
-    const tab = box?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!box || !tab) return;
-    const left = tab.offsetLeft - box.offsetLeft;
-    const right = left + tab.offsetWidth;
-    if (left < box.scrollLeft || right > box.scrollLeft + box.clientWidth) box.scrollLeft = left - 24;
-  }, [activeKey]);
+/** Below lg (MESITA-6327): the menu button, the open page's name, and the
+ *  current place's photo, which opens /places to switch place. */
+function PhoneTop({
+  title,
+  s,
+  open,
+  dot,
+  onOpen,
+  button,
+}: {
+  title: string;
+  s: Switcher;
+  open: boolean;
+  /** A row's news (Connect Stripe, a credit decision), or null. */
+  dot: string | null;
+  onOpen: () => void;
+  button: React.RefObject<HTMLButtonElement | null>;
+}) {
   return (
     <header className="border-border bg-card sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] lg:hidden">
-      <div className="flex h-12 items-center gap-2.5 px-4">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} alt="" className="size-7 shrink-0 rounded-md object-cover" />
-        ) : (
-          <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
-            <StorefrontIcon size={18} aria-hidden />
-          </span>
-        )}
-        <span className="min-w-0 flex-1 truncate text-sm leading-tight font-semibold">{name}</span>
-        {role ? <span className="text-muted-foreground shrink-0 text-xs">{role}</span> : null}
-      </div>
-      {rows ? (
-        <div
-          ref={strip}
-          role="navigation"
-          aria-label="Pages"
-          className="-mb-px flex gap-1 overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      <div className="flex h-13 items-center gap-1 pr-4 pl-1">
+        <button
+          ref={button}
+          type="button"
+          onClick={onOpen}
+          aria-expanded={open}
+          aria-controls={MENU_ID}
+          aria-label={dot ? `Open menu: ${dot}` : "Open menu"}
+          className="text-foreground hover:bg-muted relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:-outline-offset-2"
         >
-          {rows.map((r) =>
-            r.href ? (
-              <Link
-                key={r.key}
-                href={r.href}
-                aria-current={r.active ? "page" : undefined}
-                aria-label={r.dot ? `${r.label}: ${r.dot}` : undefined}
-                className={cn(
-                  "flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pt-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
-                  r.active ? "border-foreground text-foreground font-semibold" : "text-muted-foreground hover:text-foreground border-transparent",
-                )}
-              >
-                {r.label}
-                {r.dot ? <span className="bg-muted-foreground/60 size-1.5 rounded-full" aria-hidden /> : null}
-              </Link>
-            ) : (
-              <span
-                key={r.key}
-                aria-disabled
-                className="text-muted-foreground shrink-0 border-b-2 border-transparent px-2.5 pt-2 pb-2.5 text-sm whitespace-nowrap opacity-40"
-              >
-                {r.label}
-              </span>
-            ),
-          )}
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
-type BarItem = { key: Section; label: string; icon: Icon; href: string | null; active: boolean; dot: boolean };
-
-/** Below lg: the four sections at the foot (MESITA-6321), flat, icon over
- *  label, the open one solid and near-black, as the rail draws its rows. */
-function PhoneBar({ items }: { items: BarItem[] }) {
-  return (
-    <nav
-      aria-label="Sections"
-      className="border-border bg-card fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
-    >
-      {items.map((it) => {
-        const ItemIcon = it.icon;
-        const inner = (
-          <>
-            <span className="relative">
-              <ItemIcon size={24} weight={it.active ? "fill" : "regular"} aria-hidden />
-              {it.dot ? <span className="bg-muted-foreground/70 absolute -top-0.5 -right-1.5 size-1.5 rounded-full" aria-hidden /> : null}
+          <ListIcon size={24} aria-hidden />
+          {dot ? <span className="bg-muted-foreground/60 absolute top-2.5 right-2 size-1.5 rounded-full" aria-hidden /> : null}
+        </button>
+        <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
+        <Link
+          href={s.href}
+          aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
+          className="shrink-0 rounded-md focus-visible:outline-offset-2"
+        >
+          {s.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.photo} alt="" className="size-7 rounded-md object-cover" />
+          ) : (
+            <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-md">
+              <StorefrontIcon size={18} aria-hidden />
             </span>
-            {it.label}
-          </>
-        );
-        const cls = "flex h-16 flex-col items-center justify-center gap-1 type-label leading-none";
-        return it.href ? (
-          <Link
-            key={it.key}
-            href={it.href}
-            aria-current={it.active ? "page" : undefined}
-            className={cn(cls, it.active ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground font-medium")}
-          >
-            {inner}
-          </Link>
-        ) : (
-          <span key={it.key} aria-disabled title={`${it.label}: choose a place first`} className={cn(cls, "text-muted-foreground font-medium opacity-40")}>
-            {inner}
-          </span>
-        );
-      })}
-    </nav>
+          )}
+        </Link>
+      </div>
+    </header>
   );
 }
 
@@ -456,55 +381,84 @@ export function BusinessShell({
     creditDecisionDot(placeId),
   );
 
-  // Below lg (MESITA-6321): which of the four sections this page is in. Card
-  // payments (/money) is reached from Monitor's pages; any other place page
-  // not in a list (Reviews, Onboard's steps) sits under Manage.
-  const onMonitor = place.monitor.some((r) => r.active) || (!!placeId && pathname.startsWith(placeTabHref(placeId, "money")));
-  const section: Section | null =
-    switcher.active || add.active
-      ? "place"
-      : account.active
-        ? "account"
-        : onMonitor
-          ? "monitor"
-          : placeId && pathname.startsWith(`${PLACES}/`)
-            ? "manage"
-            : null;
-  const activeKey = (section === "monitor" ? place.monitor : section === "manage" ? place.manage : []).find((r) => r.active)?.key;
+  // Below lg (MESITA-6327): the menu is open on the page it was opened on, so
+  // any navigation (a row, Back) closes it with no effect to run.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const close = () => setOpenOn(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
+
   useEffect(() => {
-    if ((section === "monitor" || section === "manage") && activeKey) lastTab[section] = activeKey;
-  }, [section, activeKey]);
-  const bar: BarItem[] = [
-    { key: "place", label: "Place", icon: StorefrontIcon, href: PLACES, active: section === "place", dot: false },
-    {
-      key: "monitor",
-      label: "Monitor",
-      icon: ChartLineUpIcon,
-      href: sectionHref(place.monitor, lastTab.monitor),
-      active: section === "monitor",
-      dot: place.monitor.some((r) => r.dot),
-    },
-    {
-      key: "manage",
-      label: "Manage",
-      icon: SlidersHorizontalIcon,
-      href: sectionHref(place.manage, lastTab.manage),
-      active: section === "manage",
-      dot: place.manage.some((r) => r.dot),
-    },
-    { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: section === "account", dot: false },
-  ];
+    if (open) {
+      wasOpen.current = true;
+      // Focus moves in: to the open page's row, else the menu itself.
+      (drawer.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? drawer.current)?.focus();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setOpenOn(null);
+      };
+      // From lg the rail is always there: a widened window drops the drawer.
+      const wide = window.matchMedia("(min-width: 64rem)");
+      const onWide = () => {
+        if (wide.matches) setOpenOn(null);
+      };
+      const root = document.documentElement;
+      const overflow = root.style.overflow;
+      root.style.overflow = "hidden";
+      document.addEventListener("keydown", onKey);
+      wide.addEventListener("change", onWide);
+      return () => {
+        root.style.overflow = overflow;
+        document.removeEventListener("keydown", onKey);
+        wide.removeEventListener("change", onWide);
+      };
+    }
+    // Focus returns to the button once it closes, never on the first frame.
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      button.current?.focus();
+    }
+  }, [open]);
+
+  // The top bar's title: the open page's name. General's pages read their own
+  // name; a page with no row (Card payments, Reviews) its URL's, else the place.
+  const tab = placeTabFromPathname(pathname, flags);
+  const title =
+    switcher.active || add.active
+      ? "Places"
+      : account.active
+        ? "Account"
+        : tab
+          ? PLACE_TAB_META[tab].label
+          : placeId && pathname.startsWith(`${PLACES}/`)
+            ? switcher.name
+            : "Mesita";
+  const dot = [...place.manage, ...place.monitor].find((r) => r.dot)?.dot ?? null;
 
   return (
-    // --bar-h: the phone bar's height, so a page's sticky foot (save bar,
-    // alerts) sits above it; 0 from lg, where there is no bar.
-    <div className="min-h-dvh [--bar-h:calc(4rem_+_env(safe-area-inset-bottom))] lg:[--bar-h:0px]">
+    <div className="min-h-dvh">
       {/* Dark for Mesita staff only (Pato, MESITA-3297); owners and editors
           keep the light rail (MESITA-3116). `.staff-rail` swaps the tokens, so
-          every row below is drawn the same way in both. From lg only. */}
+          every row below is drawn the same way in both. From lg the fixed
+          rail; below lg the same menu as a drawer that slides in from the
+          left (MESITA-6327), out of sight and out of the Tab order when
+          closed. */}
       <aside
+        id={MENU_ID}
+        ref={drawer}
+        tabIndex={-1}
+        aria-label="Menu"
+        // A tap on any link (a row, the word) closes the drawer, even one to
+        // the page already open.
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) close();
+        }}
         className={cn(
-          "border-border bg-card text-foreground fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r px-3 pt-5 pb-3 lg:flex",
+          "border-border bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
+          "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
+          "lg:visible lg:z-30 lg:w-60 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
+          open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
           isSuperAdmin && "staff-rail",
         )}
       >
@@ -542,21 +496,26 @@ export function BusinessShell({
         </nav>
       </aside>
 
-      <PhoneTop
-        name={switcher.name}
-        photo={switcher.photo}
-        role={switcher.role}
-        rows={section === "monitor" ? place.monitor : section === "manage" ? place.manage : null}
+      {/* The scrim: a tap on it closes the drawer. */}
+      <div
+        aria-hidden
+        onClick={close}
+        className={cn(
+          "fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 motion-reduce:transition-none lg:hidden",
+          open ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
       />
 
-      <div className="lg:pl-60">
-        {/* The pages read the open tab with the server's flags (MESITA-5661). */}
-        <main className="mx-auto w-full px-4 pt-5 pb-[calc(var(--bar-h)_+_2.5rem)] sm:px-6 sm:pt-8 lg:px-8 lg:pb-10">
-          <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
-        </main>
+      {/* While the drawer is open, the page behind it takes no focus. */}
+      <div inert={open}>
+        <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
+        <div className="lg:pl-60">
+          {/* The pages read the open tab with the server's flags (MESITA-5661). */}
+          <main className="mx-auto w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:px-8">
+            <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
+          </main>
+        </div>
       </div>
-
-      <PhoneBar items={bar} />
     </div>
   );
 }
