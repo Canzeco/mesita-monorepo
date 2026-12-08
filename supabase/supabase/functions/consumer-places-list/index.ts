@@ -33,10 +33,10 @@
 // the inorganic batch per weave; 0 = no ads; a place shows once). A Pro or Max pin in an ad slot carries
 // `ad: true`; every pin in an ad slot counts
 // against `map.placesShown`; ties break by id. EVERY ready place in the box is
-// ranked (MESITA-2950): the read walks the scoring columns by id, page after
-// page (`selectMapPool`, the Catalog's two passes from MESITA-2921), then
-// reads only the kept places' cards, so a wide ring never ranks an
-// id-ordered 1000-row slice.
+// ranked (MESITA-2950): one SQL call, `map_rank_lanes` (`selectMapPool`,
+// MESITA-6206; it walked 10,000 rows by id before), ranks the box, then only
+// the kept places' cards are read, so a wide ring never ranks an id-ordered
+// slice.
 // The Map shows the top `map.placesShown` as cards; the ranked places after
 // them, up to `map.dotsShown` in all, come back as `dots` — id, lat, lng,
 // no card read — the small "zoom in here" marks (MESITA-3980). The family chip gates; the guest

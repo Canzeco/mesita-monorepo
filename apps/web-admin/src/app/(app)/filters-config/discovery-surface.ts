@@ -285,7 +285,7 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
       "Closed places never show (Discovery › General's active check). Mesita rows must be ready.",
       "No reviews minimum (MESITA-2721) and no Google floor (MESITA-3086); the guest has no reviews filter (MESITA-2417).",
       "The screen radius is at least 0.05 km and has no ceiling (MESITA-2918): however far out the guest zooms, the search is the ring they see. No visible map yet uses a fixed 15 km instead (the current-location radius knob retired in MESITA-3086).",
-      "Mesita's read ranks every ready place in the radius box (up to 10,000) and the Map shows the best Map places shown by score (MESITA-2950).",
+      "Mesita's read ranks every ready place in the radius box in one SQL call, map_rank_lanes, with no row cap (MESITA-6206), and the Map reads cards only for the best Map places shown (MESITA-2950).",
     ],
     callers: ["Map (the Search tab)"],
     live: true,

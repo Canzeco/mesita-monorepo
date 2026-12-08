@@ -15,7 +15,6 @@ import {
 } from "./discovery-surface.ts";
 import {
   CATALOG_SCAN_PAGE,
-  CATALOG_SCAN_PAGES_MAX,
   SCREEN_RADIUS_KM_MIN,
 } from "./area-pipeline.ts";
 
@@ -186,16 +185,15 @@ Deno.test("Area: no Territory anywhere in the model; the rules' numbers are the 
   assertEquals(model.toLowerCase().includes("territory\""), false);
   assertEquals(DISCOVERY_GATES.map((g) => g.key), ["family", "radius"]);
   const rules = DISCOVERY_PIPELINES.find((p) => p.key === "map")!.rules.join(" ");
-  const fmt = (n: number) => n.toLocaleString("en-US");
   const facts = [
     "the Map calls no Google",
     `at least ${SCREEN_RADIUS_KM_MIN} km and has no ceiling`,
-    // The Map walks the box like the Catalog walks the catalog (MESITA-2950).
-    `every ready place in the radius box (up to ${fmt(CATALOG_SCAN_PAGES_MAX * CATALOG_SCAN_PAGE)})`,
+    // The Map ranks its box in SQL, no row cap (MESITA-6206).
+    "every ready place in the radius box in one SQL call, map_rank_lanes, with no row cap",
   ];
   for (const f of facts) assert(rules.includes(f), f);
   // Home ranks every place in SQL, no cap, and gets the whole order
-  // (MESITA-3057, MESITA-3059); the Map's walk page is PostgREST's max_rows.
+  // (MESITA-3057, MESITA-3059); Chat's walk page is PostgREST's max_rows.
   const catalog = DISCOVERY_PIPELINES.find((p) => p.key === "catalog")!.rules.join(" ");
   assert(catalog.includes("no row cap"));
   assertEquals(catalog.includes("up to 10,000"), false);

@@ -3,7 +3,7 @@
 // a load may mint is the per-IP Nearby ledger, behind
 // `consumeNearbyGoogleQuota`, which meters a billed Google call. The RPCs
 // allowed are `catalog_rank_lanes`
-// (MESITA-4454), `discovery_growth_bases` (MESITA-4514) and `deep_knn`
+// (MESITA-4454), `map_rank_lanes` (MESITA-6206), `discovery_growth_bases` (MESITA-4514) and `deep_knn`
 // (MESITA-2330), STABLE functions: Postgres refuses a write inside them.
 import { assertEquals } from "jsr:@std/assert@1";
 
@@ -24,6 +24,7 @@ for (const file of FILES) {
   Deno.test(`read-only: ${file} writes no rows`, async () => {
     const src = (await Deno.readTextFile(new URL(file, import.meta.url)))
       .replaceAll('.rpc("catalog_rank_lanes",', "")
+      .replaceAll('.rpc("map_rank_lanes",', "")
       .replaceAll('.rpc("discovery_growth_bases",', "")
       .replaceAll('.rpc("deep_knn",', "");
     for (const write of [".insert(", ".update(", ".upsert(", ".delete(", ".rpc("]) {

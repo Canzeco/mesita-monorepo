@@ -132,13 +132,15 @@ export async function listMapPlaces(
   const radiusKm = screenKm ?? NO_SCREEN_RADIUS_KM;
   const requestId = crypto.randomUUID();
   // Popularity × the Premier factor; the radius only gates (MESITA-2909).
-  // Every ready place in the box is ranked, then the kept cards are read
-  // (MESITA-2950).
+  // Every ready place in the box is ranked in SQL (map_rank_lanes,
+  // MESITA-6206), then only the kept cards are read (MESITA-2950).
+  const db = admin ?? supabase;
   let area: Awaited<ReturnType<typeof selectMapPool<PoolRow>>>;
   try {
     area = await selectMapPool<PoolRow>({
       // The cards embed EF-only tables (MESITA-6247): the service role, guest-visible places only.
-      read: (columns) => readPlaces(admin ?? supabase, columns, { guestVisible: true }) as unknown as PoolBuilder,
+      read: (columns) => readPlaces(db, columns, { guestVisible: true }) as unknown as PoolBuilder,
+      rankMap: (args) => db.rpc("map_rank_lanes", args),
       cfg,
       center,
       radiusKm,
@@ -173,8 +175,7 @@ export async function listMapPlaces(
     ? area.places.slice(0, clampIntRange(body.limit, 1, MAX_LIMIT))
     : area.places;
   // One line, because every failure mode is a WRONG SET rather than an
-  // error: `scanCapped` means the box held more than the walk reads, and
-  // past it the cut is by id again.
+  // error: `missing` counts kept ids whose card did not come back.
   console.log(JSON.stringify({
     fn: "consumer-places-list",
     requestId,
@@ -184,7 +185,6 @@ export async function listMapPlaces(
     radius: screenKm === null ? "fallback" : "screen",
     radiusKm,
     ...area.summary,
-    lastId: area.summary.scanCapped ? area.lastId : undefined,
     returned: places.length,
     dots: area.dots.length,
   }));
