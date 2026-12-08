@@ -1330,8 +1330,7 @@
     },
     "gone": "Este lugar ya no está",
     "offers": {
-      "onePerGuest": "Solo uno por persona",
-      "howItWorks": "1. Paga. 2. Recibe lo que pagaste como créditos, al momento. 3. Espera {{wait}}. 4. Recibe tu bono. Welcome es solo uno por lugar, tu primera vez aquí. Small, Medium y Big los puedes comprar otra vez, mientras el lugar tenga crédito por vender. Para gastar tu crédito, abre Pay y muestra tu QR a tu mesero: paga cualquier cuenta en este lugar, nunca la propina, y nunca vence. También puedes enviarlo a un amigo como regalo."
+      "onePerGuest": "Solo uno por persona"
     },
     "mapsLabel": "Abrir {{place}} en Google Maps",
     "creditsLabel": "{{amount}}. Abre tu Loyalty Card.",
@@ -1344,7 +1343,9 @@
       "inlineFailed": "No pudimos mostrar el menú aquí."
     },
     "contact": {
-      "none": "Aún no hay datos de contacto."
+      "none": "Aún no hay datos de contacto.",
+      "whatsappSub": "Escribe por WhatsApp",
+      "instagramSub": "Envía un mensaje directo"
     },
     "report": {
       "thanks": "Gracias por avisarnos"
@@ -1357,7 +1358,6 @@
     },
     "spoken": {
       "reserve": "Reservar una mesa",
-      "reserveFrom": "Reservar una mesa, desde {{day}} {{time}}",
       "reserveOff": "Reservar, apagado: este lugar no ofrece reservaciones",
       "offersOff": "Offers, apagado: este lugar no tiene ofertas",
       "offersLoading": "Offers, cargando",
@@ -1367,7 +1367,11 @@
       "reserveAt": "Reservar en {{place}}",
       "wordsAt": "{{words}} en {{place}}",
       "yourTable": "Tu mesa aquí: {{state}}, {{when}}. Abre Reservar para cambiarla o cancelarla.",
-      "tableAt": "{{label}} en {{place}}, {{when}}. Cámbiala o cancélala."
+      "tableAt": "{{label}} en {{place}}, {{when}}. Cámbiala o cancélala.",
+      "directions": "Cómo llegar en Google Maps",
+      "upgrade": "Upgrade de este lugar",
+      "reserveFrom_one": "Reservar una mesa: {{count}} horario, desde {{day}} {{time}}",
+      "reserveFrom_other": "Reservar una mesa: {{count}} horarios, desde {{day}} {{time}}"
     },
     "maps": {
       "title": "¿Abrir Google Maps?",
@@ -1383,6 +1387,14 @@
       "title": "Haz Claim de este negocio",
       "sub": "¿Este lugar es tuyo? Adminístralo en Mesita",
       "cancel": "Cancelar"
+    },
+    "stat": {
+      "reviews": "{{value}} reseñas en {{channel}}",
+      "followers": "{{value}} seguidores en {{channel}}",
+      "none": "{{channel}}, {{why}}",
+      "notConnected": "sin conectar",
+      "noCount": "sin cifra aún",
+      "noReviews": "sin reseñas aún"
     }
   },
   "partners": {

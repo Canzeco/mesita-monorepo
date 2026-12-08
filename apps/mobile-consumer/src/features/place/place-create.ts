@@ -30,6 +30,9 @@ export type PlaceCreatePricing = {
   price_cents: number;
   options: PlaceCreateOption[] | null;
   no_refund: unknown;
+  /** MESITA-6375: Admin › Pricing sets some country's own price, so a read
+   *  without a place names no price that holds for every row. */
+  varies_by_country: boolean;
 };
 
 const cents = z.number().int().nonnegative();
@@ -57,7 +60,13 @@ export async function getPlaceCreatePricing(signal?: AbortSignal, googlePlaceId?
   const answer = await callEdge(
     "consumer-place-create-get",
     googlePlaceId ? { google_place_id: googlePlaceId } : {},
-    z.object({ paid: z.boolean(), price_cents: z.number().catch(0), options: z.unknown().optional(), no_refund: z.unknown().optional() }),
+    z.object({
+      paid: z.boolean(),
+      price_cents: z.number().catch(0),
+      options: z.unknown().optional(),
+      no_refund: z.unknown().optional(),
+      varies_by_country: z.boolean().catch(false),
+    }),
     { signal },
   );
   return {
@@ -65,6 +74,7 @@ export async function getPlaceCreatePricing(signal?: AbortSignal, googlePlaceId?
     price_cents: answer.price_cents,
     options: answer.paid ? readOptions(answer.options) : null,
     no_refund: answer.no_refund ?? null,
+    varies_by_country: answer.varies_by_country,
   };
 }
 

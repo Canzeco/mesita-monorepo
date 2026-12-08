@@ -76,9 +76,11 @@ function Card({
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
-  // MESITA-6354: this place's own price (per country); the list's until it lands.
+  // MESITA-6354: this place's own price (per country); the list's until it
+  // lands, unless prices vary by country (MESITA-6375): then no price shows,
+  // and Pay waits, until the place's own arrives.
   const own = useAddPricing(target.gid);
-  const pricing = own ?? listPricing;
+  const pricing = own ?? (listPricing?.varies_by_country ? null : listPricing);
   const options = pricing?.paid ? pricing.options : null;
   const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
   const picked = options ? (options.find((o) => o.plan === (plan ?? defaultPlan(options))) ?? null) : null;

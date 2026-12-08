@@ -24,14 +24,14 @@ export function EmptyScreen({ icon, title, line, items }: { icon: IconName; titl
 }
 
 /** The Menu tab: the web's Soon screen (soon-screen.tsx), the open book and
- *  "Smart Menu", what it will do, then Coming soon. A place with stored menus
- *  lists them in one white card, a row opens that file. */
-export function MenuTab({ place, onMenu, onOpen }: { place: PlaceDetail; onMenu: () => void; onOpen: (index: number) => void }) {
+ *  "Smart Menu", what it will do, then Coming soon. Like the web's, a tap
+ *  does nothing (MESITA-6373). A place with stored menus lists them in one
+ *  white card, a row opens that file. */
+export function MenuTab({ place, onOpen }: { place: PlaceDetail; onOpen: (index: number) => void }) {
   const pt = usePlaceT();
   if (!place.products.menu.length) {
     return (
-      <Pressable accessibilityRole="button" onPress={onMenu}>
-        <EmptyScreen
+      <EmptyScreen
           icon="book-open"
           title="Smart Menu"
           items={[
@@ -41,7 +41,6 @@ export function MenuTab({ place, onMenu, onOpen }: { place: PlaceDetail; onMenu:
             <Text key="soon" role="prose" tone="muted" style={[styles.center, styles.gap]}>{pt("soonComing")}</Text>,
           ]}
         />
-      </Pressable>
     );
   }
   return (

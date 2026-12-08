@@ -16,3 +16,16 @@
 | Overview, Social, Menu | `box.tsx`, `popular-times.tsx`, `location-hours.tsx`, `empty-screen.tsx` | card titles tracking tight, "Busiest" muted then the range in semibold, the map's green box while it loads; Social's failed read is centred with a fitted button, a failed later page says "Couldn't load more." and Show more retries |
 
 Kept apart on purpose: the dots menu (Claim this business) stays a bottom sheet; the phone has no live new-posts bar on Social; the phone's Menu tab lists stored menus in one card. A grey fill stands in for the web's grayscale filter. The phone's place read never sends `distance_km`, so the distance comes from the guest's point. `ten-minute-clock.ts` is mirrored, not generated, because `sync-shared` refuses modules that import react. A hold that turns into a drag cancels the tap, as React Native's Pressable does.
+
+**Place screen, phone to web (MESITA-6373, 2026-12-08).** The third parity pass, read against `vouchers.tsx` at 17325246f and the rest of `packages/place-profile`:
+
+| Phone (`features/place/screens/`) | Web (`packages/place-profile`) | What matches |
+|---|---|---|
+| `offers-screen.tsx` rows | `PrepaySection` | the size and its bonus pill, the credit as the one big number, "You pay … · +… bonus in 3 h", the rule or the lock's word; a 24pt pick circle in a 48pt column, a 2pt ink ring when picked; sold out last and faded |
+| `offers-how.tsx` | `PrepayHowItWorks` | "How it works" under the rows opens a window: an offer selector (the middle one first), the in-person box, the steps with the picked offer's numbers, the wait from the server's `bonus_after_sec` |
+| pay bar | the sticky pay bar | green "Pay X · Get Y" (`pay-pick.ts`, tested: the button and the checkout name one offer), or solid grey "Select an offer"; the fine print centred under it: never expire, then no refund and the invoice |
+| `place-contact.tsx` | `PlaceContactSheet` | WhatsApp, Call, Instagram, Website first with the web's sub-lines; every row through the place's one link opener; the empty card bordered |
+| top bar, skeleton, facts | `PlaceTopBar`, `skeleton.tsx` | the name left-aligned; the skeleton's band, sticky row, inert tabs and six cards; counts read aloud with their reason |
+| Overview, Links, tiles | `overview`, `channel-icons.ts`, `maps-link.ts` (generated) | the distance shows when known; Instagram and Facebook are the web's filled logos; Maps opens `buildDirectionsUrl` |
+
+Kept apart on purpose: Contact keeps Facebook, OpenTable, Uber Eats and Google Maps after the web's four rows; the Offers bar has no saved-card line and no paying state (the phone's Pay opens the buy screen, where the payment happens); a Maps destination with no point and no address is the place's name alone; the theme reuses `instagramLink` and `facebookLink` for the logos. Parity is kept by hand; a token-parity script is a backlog issue.

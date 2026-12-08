@@ -52,6 +52,8 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
   const purchases: Record<string, unknown>[] = [];
   const admin = {
     rpc: (name: string) => {
+      // MESITA-6375: the purchase gate reads the place's country strictly.
+      if (name === "place_country") return Promise.resolve({ data: null, error: null });
       assertEquals(name, "premier_refill_check");
       return Promise.resolve({
         data: {
@@ -68,6 +70,13 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
       let inserted: Record<string, unknown> | null = null;
       let updating = false;
       const answer = () => {
+        // MESITA-6375: the purchase gate needs the Admin › Pricing row.
+        if (table === "platform_prices") {
+          return {
+            data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "t", updated_by: "migration" },
+            error: null,
+          };
+        }
         if (table === "place_members") {
           return opts.seatsError
             ? { data: null, error: { message: opts.seatsError } }
@@ -105,7 +114,7 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
       };
       c.single = () => Promise.resolve(answer());
       c.maybeSingle = () =>
-        Promise.resolve(inserted ? answer() : { data: null, error: null });
+        Promise.resolve(inserted || table === "platform_prices" ? answer() : { data: null, error: null });
       c.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) =>
         Promise.resolve(answer()).then(ok, no);
       return c;

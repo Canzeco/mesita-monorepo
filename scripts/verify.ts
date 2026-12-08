@@ -103,7 +103,8 @@ export const LANES: Lane[] = [
     name: "instruction files in sync",
     workflow: "rules.yml",
     filter: "rules",
-    steps: task("test:rules", "test:worktree", "test:redeye", "sync-rules:check"),
+    // token-parity reports the phone/web place-screen drift; it fails nothing yet (MESITA-6385).
+    steps: task("test:rules", "test:worktree", "test:redeye", "sync-rules:check", "token-parity"),
     // Each suite under scripts/ runs with its own permissions, declared in deno.json.
     tests: { root: "scripts/", cwd: ".", cmd: ["deno", "task", "test:scripts"], files: "whole" },
   },

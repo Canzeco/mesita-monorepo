@@ -9,16 +9,18 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CoinsIcon, GlobeIcon, LockSimpleIcon, StorefrontIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
-import { Button, Chip, ConfirmDialog, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
+import { Button, Chip, ConfirmDialog, Notice, SectionCard, Table, TBody, Td, TextField, Th, THead, Tr } from "@/components/admin-ui";
 import { savePlatformPrice, saveVoucher } from "./actions";
 import {
   bonusCents,
   centsText,
+  countryChanges,
   countryName,
   type CountryPrices,
   pctText,
   type PlatformKey,
   type Pricing,
+  premierOrderBroken,
   PRICED_VOUCHERS,
   type PricedVoucher,
   toBps,
@@ -264,11 +266,23 @@ function VoucherBox({
         error={error}
         title={`Change the ${name} voucher?`}
         body={
-          <p className="text-sm">
-            {currencies.map((c) => (nextPrices[c] !== null ? moneyLabel(nextPrices[c] as number, c) : "—")).join(" · ")}
-            {nextBonus !== null ? `, +${pctText(nextBonus)}% bonus` : ""}. Every place that sells {name} sells it at this price from the next
-            purchase; vouchers already bought keep theirs.
-          </p>
+          <div className="space-y-2 text-sm">
+            <ul className="list-disc pl-5 tabular-nums">
+              {currencies
+                .filter((c) => nextPrices[c] !== null && nextPrices[c] !== (saved.prices[c]?.[voucher] ?? null))
+                .map((c) => (
+                  <li key={c}>
+                    {c.toUpperCase()} price: {moneyLabel(saved.prices[c]?.[voucher] ?? 0, c)} → {moneyLabel(nextPrices[c] as number, c)}
+                  </li>
+                ))}
+              {nextBonus !== null && nextBonus !== saved.bonus_bps[voucher] ? (
+                <li>
+                  Bonus: {pctText(saved.bonus_bps[voucher])}% → {pctText(nextBonus)}%
+                </li>
+              ) : null}
+            </ul>
+            <p>Every place that sells {name} sells it at this price from the next purchase; vouchers already bought keep theirs.</p>
+          </div>
         }
         confirmLabel={`Save ${name}`}
         onConfirm={save}
@@ -326,12 +340,18 @@ function CountryBox({
     out.default = d;
     for (const r of rows) {
       const cc = toCountry(r.country);
-      if (!cc) return { problem: `"${r.country}" is not a two-letter country code, like MX or US.` };
+      if (!cc) return { problem: `"${r.country}" is not a country code. Use a two-letter code like MX or US.` };
       if (cc in out) return { problem: `${cc} is listed twice.` };
       const v = toCents(r.price);
       if (v === null) return { problem: `Write the ${cc} price as a number, like 10 or 9.99.` };
       if (v < min || v > max) return { problem: `Each price must be between ${moneyLabel(min, "usd")} and ${moneyLabel(max, "usd")}.` };
       out[cc] = v;
+    }
+    // MESITA-6375: Pro under Max in every country, judged with the other
+    // box's saved prices (the server judges it again).
+    if (k === "premier_pro_cents" || k === "premier_max_cents") {
+      const order = premierOrderBroken(k === "premier_pro_cents" ? out : saved.premier_pro_cents, k === "premier_max_cents" ? out : saved.premier_max_cents);
+      if (order) return { problem: order };
     }
     return { prices: out };
   })();
@@ -358,6 +378,11 @@ function CountryBox({
 
   return (
     <SectionCard icon={icon} title={title} subtitle={subtitle}>
+      {k === "place_create_cents" ? (
+        <Notice tone="info" className="mt-4">
+          Older phone app builds show the price for every other country on their list. Stripe always shows the place&apos;s own country price before the guest pays.
+        </Notice>
+      ) : null}
       <Table className="mt-4">
         <THead>
           <Tr>
@@ -464,14 +489,14 @@ function CountryBox({
         title={`Change: ${title.toLowerCase()}?`}
         body={
           built.prices ? (
-            <p className="text-sm">
-              {Object.keys(built.prices)
-                .filter((x) => x !== "default")
-                .map((x) => `${countryName(x)} ${moneyLabel(built.prices![x], "usd")}`)
-                .concat(`every other country ${moneyLabel(built.prices.default, "usd")}`)
-                .join(" · ")}
-              . The next checkout charges this; one already started keeps its own.
-            </p>
+            <div className="space-y-2 text-sm">
+              <ul className="list-disc pl-5 tabular-nums">
+                {countryChanges(saved[k], built.prices, (c) => moneyLabel(c, "usd"), countryName).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <p>The next checkout charges this; one already started keeps its own.</p>
+            </div>
           ) : (
             <p className="text-sm">{built.problem}</p>
           )

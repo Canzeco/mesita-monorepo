@@ -141,7 +141,8 @@ const styles = StyleSheet.create({
   failed: { padding: space.xl, gap: space.lg, alignItems: "center" },
   centerText: { textAlign: "center" },
   hug: { alignSelf: "center" },
-  moreFailed: { textAlign: "center", paddingTop: space.md },
+  // "Couldn't load more." 12pt above and below (MESITA-6373).
+  moreFailed: { textAlign: "center", paddingVertical: space.md },
   busy: { opacity: disabledOpacity },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
   rule: { borderTopWidth: 1, borderColor: colors.border },
