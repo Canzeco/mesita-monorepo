@@ -495,7 +495,9 @@
       "aiBuilds": "Adicione e uma IA monta o perfil",
       "notYet": "Ainda não está no Mesita?",
       "cta": "Adicionar um lugar",
-      "manage": "Adicione e gerencie o perfil dele. Com Upgrade ele aparece mais no feed."
+      "title": "Tem um café, bar ou restaurante?",
+      "line": "Adicione e ele fica no Mesita para sempre. Já está aqui? Faça o Claim e apareça mais acima no feed.",
+      "upgrade": "Faça Upgrade do seu lugar"
     },
     "pin": {
       "adjust": "Mova o mapa para ajustar o pino",

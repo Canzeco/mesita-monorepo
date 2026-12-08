@@ -493,7 +493,9 @@
       "aiBuilds": "Add it, and an AI builds its profile",
       "notYet": "Not on Mesita yet?",
       "cta": "Add a place",
-      "manage": "Add it and manage its profile. Upgrade it to show up more in the feed."
+      "title": "Run a café, bar or restaurant?",
+      "line": "Add it and it stays listed for good. Already here? Claim it and show up higher in the feed.",
+      "upgrade": "Upgrade your place"
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",

@@ -41,45 +41,84 @@ export function promoFor(ordinal: number): HomePromo {
   return ordinal % 2 === 0 ? "add" : "referrals";
 }
 
-/** The black card that closes each Home batch (MESITA-6300, Pato
- *  2026-12-07: "make the black box the height of the place"): as tall as a
- *  place card, a square photo beside an info half, so 2:1. */
+/** The black card that closes each Home batch (MESITA-6300). Referrals is
+ *  one tap, as tall as a place card (2:1). Add a place (MESITA-6349, Pato's
+ *  pick of design A) speaks to whoever runs a place and offers both doors:
+ *  "Add a place" (the Add screen) and "Upgrade your place" (claim first), so
+ *  it grows past 2:1 to hold two full-width buttons. */
 export function HomePromoCard({
   kind,
   onPress,
+  onUpgrade,
 }: {
   kind: HomePromo;
   onPress: () => void;
+  onUpgrade?: () => void;
 }) {
   const t = useT();
-  const add = kind === "add";
+  if (kind === "add") {
+    return (
+      <View style={[styles.promo, styles.promoAdd]} testID="home-add-place">
+        <View style={styles.words}>
+          <Text style={styles.title}>{t("home.addPlace.title")}</Text>
+          <Text style={styles.sub}>{t("home.addPlace.line")}</Text>
+        </View>
+        <View style={styles.buttons}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("home.addPlace.cta")}
+            onPress={onPress}
+            testID="home-add-place-add"
+          >
+            {({ pressed }) => (
+              <View style={[styles.wide, styles.wideSolid, pressed && styles.pressed]}>
+                <Icon strokeWidth={2.2} name="plus" size={18} color={colors.ink} />
+                <Text role="label">{t("home.addPlace.cta")}</Text>
+              </View>
+            )}
+          </Pressable>
+          {onUpgrade ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("home.addPlace.upgrade")}
+              onPress={onUpgrade}
+              testID="home-add-place-upgrade"
+            >
+              {({ pressed }) => (
+                <View style={[styles.wide, styles.wideOutline, pressed && styles.pressed]}>
+                  <Icon strokeWidth={2.2} name="arrow-up" size={18} color={colors.onInk} />
+                  <Text role="label" tone="onInk">
+                    {t("home.addPlace.upgrade")}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={add ? "Add a place to Mesita" : "Open Referrals"}
+      accessibilityLabel="Open Referrals"
       onPress={onPress}
       style={styles.promo}
-      testID={add ? "home-add-place" : "home-referrals"}
+      testID="home-referrals"
     >
       {({ pressed }) => (
         <>
           <View style={styles.words}>
             <Text style={styles.title} numberOfLines={2}>
-              {add ? t("home.addPlace.notYet") : t("home.referrals.title")}
+              {t("home.referrals.title")}
             </Text>
             <Text style={styles.sub} numberOfLines={3}>
-              {add ? t("home.addPlace.manage") : t("home.referrals.line")}
+              {t("home.referrals.line")}
             </Text>
           </View>
           <View style={[styles.cta, styles.ctaStart, pressed && styles.pressed]}>
-            <Icon
-              strokeWidth={2}
-              name={add ? "zap" : "hand-coins"}
-              size={16}
-              color={colors.ink}
-              fill={add}
-            />
-            <Text role="label">{add ? t("home.addPlace.cta") : t("home.referrals.cta")}</Text>
+            <Icon strokeWidth={2} name="hand-coins" size={16} color={colors.ink} />
+            <Text role="label">{t("home.referrals.cta")}</Text>
           </View>
         </>
       )}
@@ -125,7 +164,20 @@ const styles = StyleSheet.create({
     borderRadius: radius["2xl"],
     backgroundColor: colors.ink,
   },
+  // The Add card sizes to its words and two buttons, not to 2:1.
+  promoAdd: { aspectRatio: undefined, justifyContent: "flex-start", gap: 20 },
   words: { gap: 4 },
+  buttons: { gap: 10 },
+  wide: {
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: radius.full,
+  },
+  wideSolid: { backgroundColor: colors.paper },
+  wideOutline: { borderWidth: 1, borderColor: colors.onInkLine },
   title: { ...text.lg, fontWeight: weight.semibold, color: colors.paper },
   sub: { ...text.sm, color: colors.paper, opacity: 0.7 },
 });
