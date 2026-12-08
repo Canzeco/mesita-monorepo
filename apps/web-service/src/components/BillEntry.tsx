@@ -26,7 +26,7 @@ const REARM_MS = 700;
 const TIP_PCTS = [10, 15, 20] as const;
 
 // GUEST (MESITA-5271, on every checkout since MESITA-5727): "Is this your
-// guest?" is a step of its own; a read without guest_check leaves it out.
+// guest?" is a step of its own; the step bar shows it when `guest` is set.
 export const WAITER_STEPS = ["Bill", "Payment", "Receipt"] as const;
 export const WAITER_STEPS_WITH_GUEST = ["Guest", "Bill", "Payment", "Receipt"] as const;
 export type WaiterStep = (typeof WAITER_STEPS_WITH_GUEST)[number];

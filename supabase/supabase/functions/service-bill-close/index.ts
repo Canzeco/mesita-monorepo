@@ -10,10 +10,11 @@
 //              the reason the waiter picked and a short note (MESITA-5777)
 //
 // Body: { bill_id, place_id, staff_token, action: receive | unreceive | cancel,
-//         version? (receive), reason? note? (cancel) }
+//         version? (receive), reason + note? (cancel) }
 //   reason: not_same_person | wrong_amount | guest_left | technical_problem |
-//           guest_asked | other; none stores waiter_cancelled
-//   note:   plain text, trimmed, at most 140 characters; only with a reason
+//           guest_asked | other; required on a cancel (MESITA-5828), none
+//           answers 400 "Pick a reason to cancel"
+//   note:   plain text, trimmed, at most 140 characters
 // Response: { ok: true, outcome: paid | ready | undone | cancelled |
 //             already | confirming }
 //   400 bad_request · 403 scan_needed · 404 gone (also another place's bill) ·

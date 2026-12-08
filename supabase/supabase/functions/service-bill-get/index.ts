@@ -8,7 +8,7 @@
 // Response: { ok: true, bill: { id, state, version, currency, bill_cents, tip_cents,
 //             credit_cents, outside_bill_cents, outside_cents,
 //             expires_at, deadline_at, test_mode, waiter_ready, took_cents, left_by, ended_by },
-//             place: { id, name }, guest_photo, guest_name, guest_check, server_time }
+//             place: { id, name }, guest_photo, guest_name, server_time }
 //   deadline_at / ended_by (MESITA-5236): the ticket's 10-minute clock and who ended it.
 //   bill.topic (MESITA-5740): the bill's public Realtime topic
 //   bill:<channel_key> while the bill runs and the flag bill_realtime is on,
@@ -17,9 +17,10 @@
 //   the ticket catalog (in_progress | completed | cancelled) and, on a
 //   cancelled one, why (the catalog's VISIT_CANCEL_REASONS key); else null.
 //   `state` stays the handshake's step.
-//   guest_check (MESITA-5727): always true. Every checkout asks the waiter "Is
+//   guest_photo, guest_name (MESITA-5727): every checkout asks the waiter "Is
 //   this your guest?" with the guest's photo and first name before the bill;
-//   no place switch decides it any more. The age and sex are not sent.
+//   no place switch decides it (the switch is dropped, MESITA-5828). The age
+//   and sex are not sent.
 //   away (MESITA-5940): { away: true } with the key is the waiter's screen
 //   leaving (a locked phone) with the bill live: the waiter is stamped seen and
 //   their silence excused for the lock allowance (pay_bill_away). Answers
@@ -70,8 +71,6 @@ serveJson("service-bill-get", async (req) => {
       place: { id: bill.place_id, name: placeRes.place?.name ?? null },
       guest_photo: typeof photo === "string" && photo.startsWith("https://") ? photo : null,
       guest_name: g?.first_name?.trim() || null,
-      // MESITA-5727: on every checkout; the photo and the first name are all it shows.
-      guest_check: true,
     });
   } catch (err) {
     return failWithRequestId("service-bill-get", "Couldn't read the bill. Try again.", err);
