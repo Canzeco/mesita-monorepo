@@ -1338,6 +1338,8 @@
     "comingSoon": "Coming soon"
   },
   "signIn": {
+    "providerUnfinished": "Sign-in didn't finish. Try again, or use another way.",
+    "appleNoAccount": "This device has no Apple ID signed in. Sign in to iCloud in Settings, or use another way.",
     "phoneLabel": "Phone number",
     "otp": {
       "generic": "Something went wrong. Try again.",

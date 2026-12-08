@@ -1347,6 +1347,8 @@
     "comingSoon": "Em breve"
   },
   "signIn": {
+    "providerUnfinished": "O login não foi concluído. Tente de novo ou use outra opção.",
+    "appleNoAccount": "Este aparelho não tem um Apple ID conectado. Entre no iCloud em Ajustes ou use outra opção.",
     "phoneLabel": "Número de telefone",
     "otp": {
       "generic": "Algo deu errado. Tente de novo.",

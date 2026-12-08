@@ -1347,6 +1347,8 @@
     "comingSoon": "Muy pronto"
   },
   "signIn": {
+    "providerUnfinished": "No se completó el inicio de sesión. Intenta de nuevo o usa otra opción.",
+    "appleNoAccount": "Este dispositivo no tiene un Apple ID con sesión iniciada. Inicia sesión en iCloud en Ajustes o usa otra opción.",
     "phoneLabel": "Número de teléfono",
     "otp": {
       "generic": "Algo salió mal. Inténtalo de nuevo.",

@@ -1,5 +1,6 @@
 import { Host, Picker } from "@expo/ui";
 import { useT } from "@/lib/i18n/useT";
+import { report } from "@/lib/report";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -42,7 +43,12 @@ export function PhoneScreen({ onSent, onClose }: Props) {
       (err: Error) => err,
     );
     setLeaving(null);
-    if (outcome instanceof Error) setError(authMessage(outcome));
+    if (outcome instanceof Error) {
+      // Every failure is logged with its provider: the generic line alone
+      // hid the cause (MESITA-6312).
+      report(outcome, { name: `signin_${provider}` });
+      setError(providerMessage(outcome, t));
+    }
   };
 
   if (way === "phone") {
@@ -82,6 +88,16 @@ export function PhoneScreen({ onSent, onClose }: Props) {
       />
     </CoverPage>
   );
+}
+
+/** Why Apple or Google did not sign in (MESITA-6312). Supabase's own
+ *  refusals keep their lines; Apple's ERR_REQUEST_UNKNOWN is iOS with no
+ *  Apple ID signed in (every fresh simulator); anything else on the phone is
+ *  the web's "didn't finish". */
+function providerMessage(err: Error & { code?: string; status?: number }, t: ReturnType<typeof useT>): string {
+  if (err.name.startsWith("Auth") || typeof err.status === "number") return authMessage(err);
+  if (err.code === "ERR_REQUEST_UNKNOWN") return t("signIn.appleNoAccount");
+  return t("signIn.providerUnfinished");
 }
 
 function PhoneStep({
