@@ -162,3 +162,10 @@ Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed;
   }
   assertEquals(threw, true);
 });
+
+Deno.test("country list (MESITA-6375): Admin › Pricing's twin lists the same countries", async () => {
+  const src = await Deno.readTextFile(new URL("../../../../../apps/web-admin/src/app/(app)/pricing/pricing-rules.ts", import.meta.url));
+  const block = src.slice(src.indexOf("export const COUNTRY_CODES"), src.indexOf(".split(\" \")"));
+  const codes = [...block.matchAll(/\b[A-Z]{2}\b/g)].map((m) => m[0]);
+  assertEquals(codes, [...COUNTRY_CODES]);
+});
