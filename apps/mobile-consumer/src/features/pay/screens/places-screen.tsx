@@ -105,7 +105,7 @@ export function PlacesSheet({
         autoCorrect={false}
       />
       <View style={styles.banner}>
-        <Text role="small" style={{ color: colors.testBannerInk }}>{t(door === "prepay" ? "pay.pick.tipBuy" : "pay.pick.tipPay")}</Text>
+        <Text role="small" style={{ color: colors.testBannerInk }}>{t("pay.pick.tip")}</Text>
       </View>
       {failed ? (
         <View style={styles.note}>
