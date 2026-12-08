@@ -3,7 +3,7 @@
 -- nothing owed still takes both taps, releases free the credit.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(69);
+select plan(66);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a4823'), ('00000000-0000-4000-8000-0000000b4823'), ('00000000-0000-4000-8000-0000000f4823');
@@ -162,11 +162,12 @@ insert into public.pay_bills (consumer_id, place_id, livemode, currency, status,
 select '00000000-0000-4000-8000-0000000a4823', '00000000-0000-4000-8000-000000014823', true, 'mxn', 'cancelled', repeat('0', 64), now() from generate_series(1, 300);
 select is((public.pay_bill_open(repeat('e', 63) || '1', null, '00000000-0000-4000-8000-000000014823', 'mxn', false, repeat('9', 64))->>'code'), 'too_many', 'a place opens 300 bills an hour at most');
 
--- ── The bill as it is typed (MESITA-4883): display only ──
-select is((public.pay_code_draft(repeat('e', 63) || '1', 50000, 5000, 'tip')->>'ok'), 'true', 'a holder of the live QR writes the draft');
-select is((select draft_bill_cents from public.pay_codes where consumer_id = '00000000-0000-4000-8000-0000000b4823'), 50000, 'on that guest''s row');
-select is((public.pay_code_draft(repeat('0', 64), 1, 0, 'bill')->>'code'), 'code_gone', 'an unknown QR writes nothing');
-select ok(not has_function_privilege('anon', 'public.pay_code_draft(text, integer, integer, text, timestamptz)', 'execute'), 'clients never call it');
+-- ── The bill as it is typed (MESITA-4883) travels as a Realtime event; the
+-- draft columns and pay_code_draft are gone (MESITA-6421) ──
+select ok(to_regprocedure('public.pay_code_draft(text, integer, integer, text, timestamptz)') is null
+          and not exists (select 1 from information_schema.columns where table_schema = 'public'
+                             and table_name = 'pay_codes' and column_name like 'draft\_%'),
+          'no typed draft is stored');
 
 -- ── The tip has a waiter (MESITA-4871) ──
 insert into public.consumers (id) select id from auth.users where id = '00000000-0000-4000-8000-0000000f4823';

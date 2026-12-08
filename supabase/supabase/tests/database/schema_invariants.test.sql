@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(184);
+select plan(185);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -286,7 +286,7 @@ select ok(
 
 select is_empty(
   $$select c from unnest(array['pay_cards', 'loyalty_cards', 'cash_payments', 'prepayments', 'stripe_payments',
-                               'guest_check', 'voucher_200', 'voucher_1000', 'voucher_5000', 'voucher_welcome']) c
+                               'voucher_200', 'voucher_1000', 'voucher_5000', 'voucher_welcome']) c
      where has_column_privilege('anon', 'public.place_settings', c, 'SELECT')
         or has_column_privilege('authenticated', 'public.place_settings', c, 'SELECT')$$,
   'the payment switches on place_settings stay EF-only'
@@ -1624,6 +1624,17 @@ select is_empty(
                                          ('place_payment_accounts', 'fee_customer_id'), ('wallet_payments', 'fee_billed_cents'),
                                          ('wallet_purchases', 'fee_billed_cents'))$$,
   'no fee hold, fee customer or billed fee column survives (MESITA-5423)'
+);
+
+select is_empty(
+  $$select table_name || '.' || column_name from information_schema.columns
+     where table_schema = 'public'
+       and (table_name, column_name) in (('pay_codes', 'draft_bill_cents'), ('pay_codes', 'draft_tip_cents'),
+                                         ('pay_codes', 'draft_step'), ('pay_codes', 'draft_at'),
+                                         ('place_settings', 'guest_check'))
+    union all
+    select 'pay_code_draft' where to_regprocedure('public.pay_code_draft(text, integer, integer, text, timestamptz)') is not null$$,
+  'Pay Bill''s typed draft and the per-place guest check are gone (MESITA-6421)'
 );
 
 -- MESITA-6215: premier_tier is the level (boost_tier dropped, MESITA-6420).

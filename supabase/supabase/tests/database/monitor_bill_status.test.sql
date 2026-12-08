@@ -34,7 +34,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(70);
+select plan(73);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000015613', 'mesita-5613-monitor', 'active', 'generating', 'MXN', 'Bill Status Probe');
@@ -234,6 +234,10 @@ select is(pg_temp.end_with('waiter', 'other', '   '), 'ended|cancelled|other|nul
 select is(pg_temp.end_with('waiter', 'bogus'), 'bad_request|sent|null|null', 'a reason outside the list is refused and the bill runs on');
 select is(pg_temp.end_with('waiter', 'wrong_amount', repeat('x', 141)), 'bad_request|sent|null|null', 'a note over 140 characters is refused and the bill runs on');
 select is(pg_temp.end_with('waiter', 'wrong_amount', repeat('x', 140)), 'ended|cancelled|wrong_amount|' || repeat('x', 140), 'a note of 140 characters is stored');
+-- MESITA-6421: only the waiter sends a reason, and only one of their six.
+select is(pg_temp.end_with('guest', 'wrong_amount'), 'bad_request|sent|null|null', 'a guest''s ✕ carrying a reason is refused and the bill runs on');
+select is(pg_temp.end_with('timer', 'other', p_late => true), 'bad_request|sent|null|null', 'the clock carrying a reason is refused');
+select is(pg_temp.end_with('waiter', 'timed_out'), 'bad_request|sent|null|null', 'a waiter sending a system reason is refused');
 
 -- The guest's "not my bill" stores not_my_bill (pay_bill_decline).
 create function pg_temp.not_mine() returns text language plpgsql as $$
