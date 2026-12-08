@@ -21,20 +21,22 @@ import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity } from "../access/queries";
+import { useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
+import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
 import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage, type VoucherLine } from "../payments/api";
 import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
 // MANAGE › PAYMENTS, PART I (web-business payments/PaymentsPanel, StripeRow,
 // VoucherSplit): one column, the web's order: the test band, Stripe, Buy
 // Credits (Small · Medium · Big, each its switch and "?"), Pay Bill and the
-// cash waiting for Received. A switch saves at once, one key a call; the
-// decisions are ../payments/rules (saveSwitch, afterReceive). Credit (the
-// agreement and the lines) and the not-onboarded steps are Payments II.
+// cash waiting for Received; Credit (../payments/credit-box) sits between
+// Stripe and Buy Credits, with Mesita's unread decision above all. A switch
+// saves at once, one key a call; the decisions are ../payments/rules
+// (saveSwitch, afterReceive) and ../payments/credit.
 
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
@@ -91,10 +93,12 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const key = ["business", "payments", guestId, placeId, lng];
   const read = useQuery({ queryKey: key, queryFn: ({ signal }) => getPayments(placeId, lng, signal) });
   const said = useErrorCopy(read.error);
+  const decision = useFramePlace(placeId).data?.creditDecision ?? null;
   const meta = TAB_META.payments;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
+      {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {read.isPending ? (
         <>
           <Skeleton style={styles.boneTop} />
@@ -134,6 +138,8 @@ function Panel({
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [split, setSplit] = useState<{ name: string; line: VoucherLine } | null>(null);
+  // Credit opens itself while the setup is unfinished at load, as on web.
+  const [creditOpen, setCreditOpen] = useState(() => !creditSetupDone(data.contract, data.lines));
   const { settings, account, canEdit, currency } = data;
   const pending = !canEdit || busy !== null;
   const patch = (fn: (d: PlacePayments) => PlacePayments) => client.setQueryData<PlacePayments>(queryKey, (d) => (d ? fn(d) : d));
@@ -269,6 +275,17 @@ function Panel({
           </Pressable>
         </View>
       </View>
+
+      <CreditBox
+        input={{ placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog }}
+        open={creditOpen}
+        onToggle={() => setCreditOpen((o) => !o)}
+        refetch={async () => (await refetch()) !== null}
+        onError={setError}
+        onStripe={() => void stripe()}
+        t={t}
+        lng={lng}
+      />
 
       <View style={styles.card}>
         <Head icon="coins" title="Buy Credits" line={t("offers.buyCreditsAbout")} note={blocked} right={<StatusBox status={{ label: t("offers.countOn", { on: vouchersOn, total: OFFER_KEYS.length }), tone: "grey" }} />} />

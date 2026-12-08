@@ -48,7 +48,14 @@ const placeSchema = z.object({
   can_sell: z.boolean().nullish().catch(null),
   onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
   credit_decision: z
-    .object({ line_id: z.string(), decision: z.enum(["approved", "rejected"]) })
+    .object({
+      line_id: z.string(),
+      decision: z.enum(["approved", "rejected"]),
+      usd_cents: z.number().nullish().catch(null),
+      local_cents: z.number().catch(0),
+      currency: z.string().catch("MXN"),
+      note: z.string().nullish().catch(null),
+    })
     .nullish()
     .catch(null),
 });
@@ -60,8 +67,11 @@ export type FramePlace = {
   role: "owner" | "editor" | "superadmin";
   connectStripe: boolean;
   onboarded: boolean;
-  creditDecision: { lineId: string; decision: "approved" | "rejected" } | null;
+  creditDecision: CreditDecision | null;
 };
+
+/** The newest credit line decision nobody who runs the place has read yet. */
+export type CreditDecision = { lineId: string; decision: "approved" | "rejected"; usdCents: number | null; localCents: number; currency: string; note: string | null };
 
 /** business-place-get, read for the frame: whoever runs the place and Mesita
  *  staff; anyone else is a 404 (EdgeError). */
@@ -75,6 +85,15 @@ export async function getFramePlace(placeId: string, signal?: AbortSignal): Prom
     role: r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor",
     connectStripe: r.can_sell === false,
     onboarded: r.onboarding?.ever_approved_line !== false,
-    creditDecision: r.credit_decision ? { lineId: r.credit_decision.line_id, decision: r.credit_decision.decision } : null,
+    creditDecision: r.credit_decision
+      ? {
+          lineId: r.credit_decision.line_id,
+          decision: r.credit_decision.decision,
+          usdCents: r.credit_decision.usd_cents ?? null,
+          localCents: r.credit_decision.local_cents,
+          currency: r.credit_decision.currency.toUpperCase(),
+          note: r.credit_decision.note?.trim() ? r.credit_decision.note : null,
+        }
+      : null,
   };
 }
