@@ -75,6 +75,7 @@ Each replaces its `ComingScreen` and mirrors the web parts named. Monitor's shar
 - Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
+- Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
 
 ### The kit (MESITA-6350)
 

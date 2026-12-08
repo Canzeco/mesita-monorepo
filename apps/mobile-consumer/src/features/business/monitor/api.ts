@@ -175,19 +175,28 @@ export const giftsAnalytics = z.object({
 const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 const placePayments = z.object({
   test_mode: z.boolean().catch(false),
-  account: z.object({ charges_enabled: z.boolean().catch(false), livemode: z.boolean().catch(false) }).catch({ charges_enabled: false, livemode: false }),
+  account: z
+    .object({ state: z.string().catch("none"), charges_enabled: z.boolean().catch(false), livemode: z.boolean().catch(false) })
+    .catch({ state: "none", charges_enabled: false, livemode: false }),
   settings: z.record(z.string(), z.unknown()).catch({}),
   vouchers_on_sale: z.boolean().nullish().catch(null),
 });
 
-/** Guests can buy a voucher now (web offers-state vouchersLive): the
- *  server's Prepay flag, else Accept Prepayments on with one voucher on. */
-export async function vouchersLive(placeId: string): Promise<boolean> {
+export type PaymentsState = { hasAccount: boolean; takesCards: boolean; vouchersLive: boolean };
+
+/** What Monitor needs from business-payments-get (web offers-state): an
+ *  account at all, one that takes cards in the server's mode, and whether
+ *  guests can buy a voucher now (the server's Prepay flag, else Accept
+ *  Prepayments on with one voucher on). */
+export async function paymentsState(placeId: string): Promise<PaymentsState> {
   const p = await callBusiness("business-payments-get", { place_id: placeId }, placePayments);
-  if (typeof p.vouchers_on_sale === "boolean") return p.vouchers_on_sale;
   const s = p.settings;
   const takesCards = p.account.charges_enabled && p.account.livemode === !p.test_mode;
-  return Boolean(s.prepayments && s.stripe_payments && takesCards) && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
+  const vouchersLive =
+    typeof p.vouchers_on_sale === "boolean"
+      ? p.vouchers_on_sale
+      : Boolean(s.prepayments && s.stripe_payments && takesCards) && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
+  return { hasAccount: p.account.state !== "none", takesCards, vouchersLive };
 }
 
 const viewsAnalytics = z.object({
@@ -236,4 +245,44 @@ export async function listViewsLog(placeId: string, customer: string | null, bef
     { place_id: placeId, ...(before ? { before } : {}), ...(customer ? { customer } : {}) },
     viewsLog,
   );
+}
+
+const payout = z.object({
+  id: z.string(),
+  amount_cents: z.number().catch(0),
+  currency: z.string(),
+  status: z.string().catch("pending"),
+  arrival_date: z.string().nullish().catch(null).transform((v) => v ?? null),
+  created: z.string().nullish().catch(null).transform((v) => v ?? null),
+  bank: z.string().nullish().catch(null).transform((v) => v ?? null),
+  failure_message: z.string().nullish().catch(null).transform((v) => v ?? null),
+});
+export type Payout = z.infer<typeof payout>;
+const totals = z.array(currencyTotal).catch([]);
+const payoutsAnalytics = z.object({
+  available: totals,
+  pending: totals,
+  in_transit: totals,
+  paid: totals,
+  payouts: z.number().catch(0),
+  paid7d: totals,
+  paid30d: totals,
+  failed: z.number().catch(0),
+});
+const payoutsAnswer = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("ok"), payouts: z.array(payout).catch([]), next: z.string().nullish().catch(null), analytics: payoutsAnalytics.nullish().catch(null) }),
+  z.object({ state: z.literal("no_account") }),
+  z.object({ state: z.literal("stripe_error") }),
+]);
+export type PayoutsAnswer = z.infer<typeof payoutsAnswer>;
+
+/** business-place-payouts-get: payouts to the place's bank, live from Stripe, 10 a page. */
+export async function getPayouts(placeId: string, before?: string | null): Promise<PayoutsAnswer> {
+  return callBusiness("business-place-payouts-get", { place_id: placeId, ...(before ? { before } : {}) }, payoutsAnswer);
+}
+
+/** business-payment-dashboard-open: a one-time Stripe Express dashboard link. */
+export async function openPaymentDashboard(placeId: string): Promise<string> {
+  const r = await callBusiness("business-payment-dashboard-open", { place_id: placeId }, z.object({ url: z.string().url() }));
+  return r.url;
 }

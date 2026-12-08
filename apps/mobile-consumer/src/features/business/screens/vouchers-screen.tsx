@@ -12,7 +12,7 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { colors, radius, space } from "@/theme";
 
-import { vouchersAnalytics, vouchersLive } from "../monitor/api";
+import { paymentsState, vouchersAnalytics } from "../monitor/api";
 import { cents, count, monitorHref, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
@@ -28,8 +28,8 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
   const { t, lng, first, rows, open, timezone } = m;
   const router = useRouter();
   const { guestId } = useSession();
-  const live = useQuery({ queryKey: ["business", "vouchers-live", guestId, placeId], queryFn: () => vouchersLive(placeId) });
-  const off = live.data === false;
+  const live = useQuery({ queryKey: ["business", "payments-state", guestId, placeId], queryFn: () => paymentsState(placeId) });
+  const off = live.data?.vouchersLive === false;
   const toPayments = () => router.push(monitorHref(placeId, "payments") as Href);
   const a = !m.filtered && first ? vouchersAnalytics.safeParse(first.analytics) : null;
   const columns: Column<MonitorRow>[] = [
