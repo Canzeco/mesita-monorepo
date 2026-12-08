@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { InstagramMark } from "@/components/instagram-mark";
 import { Skeleton } from "@/components/skeleton";
@@ -137,7 +138,7 @@ export function PersonScreen({
           <>
             <View style={styles.grid}>
               {tiles.length === 0 && !more ? (
-                <Text role="body" tone="muted">{tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")}</Text>
+                <EmptyState icon={tab === "viewed" ? "eye" : "heart"} title={tab === "viewed" ? t("home.social.emptyViews") : t("home.social.emptyLikes")} />
               ) : (
                 tiles.map((item) => (
                   <Pressable key={item.placeId} accessibilityRole="button" accessibilityLabel={item.placeName} onPress={() => onOpenPlace(item.placeId)} style={{ width: tile, height: tile }}>

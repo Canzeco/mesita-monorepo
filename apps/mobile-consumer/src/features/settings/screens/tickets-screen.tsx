@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { Fragment, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { SegmentedBar } from "@/components/segmented-bar";
 import { Skeleton } from "@/components/skeleton";
@@ -20,9 +21,9 @@ import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, vouch
 import { useT } from "@/lib/i18n/useT";
 
 const TABS = [
-  { id: "vouchers", label: "Vouchers", empty: "tickets.empty.vouchers", action: "Find a place" },
-  { id: "visits", label: "Visits", empty: "tickets.empty.visits", action: "Pay" },
-  { id: "gifts", label: "Gifts", empty: "tickets.empty.gifts", action: "Send Gift" },
+  { id: "vouchers", label: "Vouchers", icon: "ticket", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
+  { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
+  { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
 ] as const;
 
 export type TicketsTab = (typeof TABS)[number]["id"];
@@ -103,15 +104,14 @@ export function TicketsScreen({
       <SegmentedBar segments={TAB_SEGMENTS} value={tab} onPick={setTab} />
       {query.isPending || (tab === "visits" && visits.isSuccess && !visitsReady) ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
-      {ready && rows.length === 0 ? (
-        <ScrollView contentContainerStyle={styles.page}>
-          <Text role="body">{emptyTab ? t(emptyTab.empty) : null}</Text>
-          {emptyTab ? (
-            <Pressable accessibilityRole="button" onPress={() => onEmpty(tab)}>
-              <Text role="label">{emptyTab.action}</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
+      {ready && rows.length === 0 && emptyTab ? (
+        // Liked's empty page (MESITA-6344), with the tab's one way to fill it.
+        <EmptyState
+          icon={emptyTab.icon}
+          title={t(emptyTab.empty)}
+          message={t(emptyTab.line)}
+          action={{ label: t(emptyTab.action), onPress: () => onEmpty(tab) }}
+        />
       ) : null}
       {tab === "visits" && visitsReady && visitRows.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>

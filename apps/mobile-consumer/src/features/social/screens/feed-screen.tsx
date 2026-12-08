@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
@@ -255,12 +256,7 @@ export function FeedScreen({
           }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reread} tintColor={colors.muted} />}
           ListHeaderComponent={<Strip busy={busy} held={held} onPress={reread} />}
-          ListEmptyComponent={
-            <View style={styles.pad}>
-              <Text role="heading">{t("home.social.emptyTitle")}</Text>
-              <Text role="body" tone="muted">{t("home.social.emptyLine")}</Text>
-            </View>
-          }
+          ListEmptyComponent={<EmptyState icon="users" title={t("home.social.emptyTitle")} message={t("home.social.emptyLine")} />}
           renderItem={({ item }) => <Row item={item} onPerson={() => onOpen(item)} onPlace={() => onOpenPlace(item.placeId)} />}
           ListFooterComponent={
             query.hasNextPage ? (

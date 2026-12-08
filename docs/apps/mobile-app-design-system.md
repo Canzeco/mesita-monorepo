@@ -55,7 +55,7 @@
 | State | What the guest sees | Owner |
 | --- | --- | --- |
 | First load | A skeleton of the screen; never a full-screen spinner. A spinner lives only inside a pressed button | `Skeleton` |
-| Empty | One line of what belongs here and one action (Home with no places nearby: change location; no reservations: find a place) | `EmptyState` |
+| Empty | Like Liked (MESITA-6344): icon square, title, one line, one action at most, on white | `EmptyState` |
 | Error on first read | What failed and Try again | `ErrorState` |
 | Offline on first read | "No connection", Try again | `ErrorState`, offline variant |
 | Offline with persisted data | The data, captioned "Last updated" with its time; a money button still tries, and says "No connection" if the try fails | The screen |
