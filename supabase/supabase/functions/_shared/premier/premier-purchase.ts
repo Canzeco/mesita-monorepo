@@ -150,9 +150,11 @@ export async function refillOffer(
   placeId: string,
   tier: RefillTier,
   check: RefillCheck,
+  packIn?: Record<1 | 2, number>,
 ): Promise<{ ok: true; offer: RefillOffer } | { ok: false; code: string }> {
-  // MESITA-6354: the place's own country's prices.
-  const pack = await premierPackCents(admin, placeId);
+  // MESITA-6354: the place's own country's prices. A charge door passes the
+  // pack it read strictly (MESITA-6375); a door that shows reads it here.
+  const pack = packIn ?? await premierPackCents(admin, placeId);
   if (check.kind !== "upgrade") return { ok: true, offer: packOffer(tier, check, pack) };
   const { data, error } = await admin.rpc("premier_upgrade_quote", {
     p_place_id: placeId,

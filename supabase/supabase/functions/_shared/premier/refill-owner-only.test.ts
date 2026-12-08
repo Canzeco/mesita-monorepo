@@ -44,11 +44,13 @@ const user = (id: string) => ({ id, email: null, emailLower: null, phone: null }
 /** place_members answers its unrevoked seats (the query's own filter),
  *  premier_refill_purchases keeps what is inserted, everything else is empty.
  *  `duringCheck` runs while premier_refill_check is in flight. */
-function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: string } = {}) {
+function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: string; prices?: "missing" | "error"; countryError?: boolean } = {}) {
   const purchases: Record<string, unknown>[] = [];
   const stripeCalls: string[] = [];
   const admin = {
     rpc: async (name: string) => {
+      // MESITA-6375: a charge door reads the place's country strictly.
+      if (name === "place_country") return opts.countryError ? { data: null, error: { message: "boom" } } : { data: null, error: null };
       assertEquals(name, "premier_refill_check");
       await Promise.resolve();
       opts.duringCheck?.();
@@ -58,6 +60,10 @@ function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: str
       let inserted: Record<string, unknown> | null = null;
       let updating = false;
       const answer = () => {
+        // MESITA-6375: a charge door needs the Admin › Pricing row.
+        if (table === "platform_prices" && opts.prices === "error") return { data: null, error: { message: "boom" } };
+        if (table === "platform_prices" && opts.prices === "missing") return { data: null, error: null };
+        if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (table === "place_members") {
           return opts.seatsError
             ? { data: null, error: { message: opts.seatsError } }
@@ -77,7 +83,7 @@ function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: str
         return c;
       };
       c.single = () => Promise.resolve(answer());
-      c.maybeSingle = () => Promise.resolve(inserted ? answer() : { data: null, error: null });
+      c.maybeSingle = () => Promise.resolve(inserted || table === "platform_prices" ? answer() : { data: null, error: null });
       c.then = (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(answer()).then(ok, no);
       return c;
     },
@@ -212,4 +218,21 @@ Deno.test("get: the owner, and anyone on an unclaimed place, see the packs for s
     assertEquals(body.owner, "none");
     assertEquals(body.packs.map((p) => p.available), [true, true]);
   }
+});
+
+Deno.test("start (money, MESITA-6375): prices or the place's country that cannot be read answer a retryable 503, open no row and call no Stripe", async () => {
+  for (const opts of [{ prices: "error" as const }, { prices: "missing" as const }, { countryError: true }]) {
+    const w = world([], opts);
+    const { status, body } = await start(w, GUEST);
+    assertEquals([status, body.code], [503, "prices_unavailable"], JSON.stringify(opts));
+    assertEquals(body.error, "Prices could not be read. Try again in a moment.");
+    assertEquals(w.purchases.length, 0);
+    assertEquals(w.stripeCalls, []);
+  }
+});
+
+Deno.test("get (MESITA-6375): a door that only shows prices still reads the seed when the row is missing", async () => {
+  const w = world([], { prices: "missing", countryError: true });
+  const res = await readRefill({ admin: w.admin, user: user(GUEST) }, { placeId: PLACE, sessionId: null });
+  assertEquals(res.status, 200);
 });

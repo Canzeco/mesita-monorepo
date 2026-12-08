@@ -35,7 +35,7 @@
 // partner_codes_off and nothing opens (MESITA-5894), so the guest never pays
 // the list price behind a discounted button.
 
-import { premierPackCents } from "../pricing/platform-prices.ts";
+import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
@@ -224,13 +224,25 @@ export async function startRefill(
   if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
   const code = partner.status === "ok" ? partner.code : null;
 
+  // MESITA-6354/6375: the place's own country's prices (Admin › Pricing),
+  // read strictly, once: a failed read of the prices or of the place's
+  // country opens nothing (never the seed's or the default's price).
+  let pack: Record<1 | 2, number>;
+  let country: string | null;
+  try {
+    ({ pack, country } = await premierPackForCharge(admin, start.placeId));
+  } catch (err) {
+    console.error(`[${door}] prices_unavailable`, JSON.stringify({ place_id: start.placeId, error: err instanceof Error ? err.message : String(err) }));
+    return json(PRICES_UNREADABLE, 503);
+  }
+
   let offer: RefillOffer | undefined;
   let resumedFields: (twin: OpenRow) => Record<string, unknown> = () => ({});
   if (plans) {
     // One open purchase per place, any tier (MESITA-5893): an earlier one is
     // resumed, waited for, or cleared when it ended. A resumed start answers
     // what a new one would: the notice of this plan and the row's own price.
-    const priced = await refillOffer(admin, start.placeId, start.tier, check);
+    const priced = await refillOffer(admin, start.placeId, start.tier, check, pack);
     const notice = priced.ok ? (upgradeNotice(priced.offer) ?? refillNotice(check, start.tier)) : refillNotice(check, start.tier);
     resumedFields = (twin: OpenRow) => ({ ...(notice ? { notice } : {}), ...resumedPartnerFields(twin, partner) });
     const nowMs = Date.now();
@@ -243,9 +255,16 @@ export async function startRefill(
   }
 
   // 10% off what the server named, the whole payment (MESITA-5752).
-  // MESITA-6354: the place's own country's prices (Admin › Pricing).
-  const pack = await premierPackCents(admin, start.placeId);
   const price = partnerPrice(offer ? offer.amount_cents : pack[start.tier], code);
+  // MESITA-6375: the country the purchase was priced in, and what it charges.
+  console.log(`[${door}] priced`, JSON.stringify({
+    place_id: start.placeId,
+    country,
+    tier: start.tier,
+    kind: offer?.kind ?? "pack",
+    list_cents: price.list_cents,
+    charge_cents: price.charge_cents,
+  }));
   if (code && price.charge_cents < (MIN_CHARGE_CENTS[PREMIER_CURRENCY] ?? 0)) {
     return json({ ok: false, code: "below_minimum", error: "This amount is below Stripe's minimum charge." });
   }
