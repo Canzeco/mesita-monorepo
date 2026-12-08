@@ -80,6 +80,10 @@ export const colors = {
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
    *  the Premier pill's edge and seal. */
   offerBox: "#141414",
+  /** Me's identity card (MESITA-6332, Pato picked "Ink card"): the VIP
+   *  black, and the empty photo one step lighter so the initial has a ground. */
+  meHero: "#141414",
+  meHeroAvatar: "#2a2a2a",
   /** Search's card: white at 95% (the web's bg-card/95; its blur is not drawn). */
   paperGlass: "rgba(255, 255, 255, 0.95)",
   /** The web's bg-border/60: Search's grey Save and Share. */

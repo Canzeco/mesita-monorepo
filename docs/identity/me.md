@@ -2,7 +2,7 @@
 
 Class (Regular or VIP) was deleted on 2026-12-03 (MESITA-5446). Every Class chip, crown, Class sheet, `/me/class` page, Class tile and Become VIP or Leave VIP control in this section is history.
 
-**Me's grid today: ten cells in five pairs** (MESITA-6331, Pato 2026-12-07: "it must be this. Profile. Plan. / Instagram. Phone. / Notifications. Tickets. / Liked. Settings. / Referrals. Businesses."). This wins over every older grid order, tile list and full-width row on this page. The phone's Me screen (`ME_TILES` in `me-screen.tsx`), under the photo, name and Instagram line, shows these cells in this order, every one half width:
+**Me's grid today: ten cells in five pairs** (MESITA-6331, Pato 2026-12-07: "it must be this. Profile. Plan. / Instagram. Phone. / Notifications. Tickets. / Liked. Settings. / Referrals. Businesses."). This wins over every older grid order, tile list and full-width row on this page. The phone's Me screen (`ME_TILES` in `me-screen.tsx`), under the ink card (MESITA-6332), shows these cells in this order, every one half width:
 
 - Profile · Plan
 - Instagram · Phone
