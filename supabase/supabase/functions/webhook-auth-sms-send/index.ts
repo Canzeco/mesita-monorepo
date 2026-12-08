@@ -12,10 +12,11 @@
 // webhook-twilio-sms-status.
 //
 // Caller: Supabase Auth only, signed with SEND_SMS_HOOK_SECRET (Standard
-// Webhooks). Body: { user: { phone, phone_change }, sms: { otp, sms_type } }.
-// A phone being added or changed (MESITA-5295: a Google or email guest
-// verifying a number) is sms_type "phone_change": the code goes to the NEW
-// number, user.phone_change; user.phone is the old one, or blank.
+// Webhooks). Body: { user: { phone, new_phone, ... }, sms: { otp, phone } }.
+// sms.phone is the number the code goes to (MESITA-6413): on a phone being
+// added or changed (MESITA-5295: a Google or email guest verifying a number,
+// PUT /user) it is the NEW number, also user.new_phone; user.phone is the old
+// one, or blank. Auth sends no sms_type (hookTargetPhone).
 // Response: always 200: {} | { error: { http_code, message } } — Auth shows the message.
 // MESITA-5758: every code first takes a slot of sign_in_codes_per_phone_hour
 // for the number it goes to (Admin › Limits); refused, no SMS and a 429
@@ -60,8 +61,8 @@ serveJson("webhook-auth-sms-send", async (req) => {
   if (!(await verifyHookSignature(secret, req.headers, raw))) return hookError(401, "Bad hook signature");
 
   let payload: {
-    user?: { phone?: unknown; phone_change?: unknown };
-    sms?: { otp?: unknown; sms_type?: unknown };
+    user?: { phone?: unknown; new_phone?: unknown; phone_change?: unknown };
+    sms?: { otp?: unknown; phone?: unknown; sms_type?: unknown };
   };
   try {
     payload = JSON.parse(raw);
