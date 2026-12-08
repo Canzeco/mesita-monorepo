@@ -16,15 +16,20 @@ export async function SettingsSection({ id }: { id: string }) {
   const manage = await getManagePlace(id);
   if (!manage) notFound();
 
+  // Siblings, not one box (MESITA-6313): each card is its own tile in
+  // General's two-column masonry. #settings (where /settings redirects) is the
+  // Place card.
   return (
-    <div className="flex flex-col gap-4">
-      <PlaceCard
-        listed={manage.place.listed !== false}
-        staff={manage.role === "superadmin"}
-        manager={manage.manager ? { role: manage.manager.role, method: manage.manager.method } : null}
-      />
+    <>
+      <div id="settings" className="scroll-mt-4">
+        <PlaceCard
+          listed={manage.place.listed !== false}
+          staff={manage.role === "superadmin"}
+          manager={manage.manager ? { role: manage.manager.role, method: manage.manager.method } : null}
+        />
+      </div>
       <TeamCard placeId={id} />
       {manage.role !== "superadmin" ? <LeavePlace placeId={id} owner={manage.manager?.role !== "editor"} /> : null}
-    </div>
+    </>
   );
 }
