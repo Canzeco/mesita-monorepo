@@ -11,7 +11,7 @@ import { VOUCHER_SIZES, type VoucherSize } from "./package-rules";
 // and Big voucher sales (no Welcome in the MVP, MESITA-6212: a Welcome column
 // shows only for a week that holds an old Welcome sale), per place and in total, by week —
 // how the team learns whether the fixed package (Admin › Offers'
-// CashbackDefaultsCard, above) is the right one. Server-grouped by
+// Admin › Pricing) is the right one. Server-grouped by
 // admin-voucher-sales-get; nothing here computes a total.
 //
 // THE VOUCHER TICKET (MESITA-5603, Genesis M table "Voucher ticket —

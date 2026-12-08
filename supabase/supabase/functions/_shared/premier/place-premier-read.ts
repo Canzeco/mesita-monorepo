@@ -26,6 +26,7 @@
 // (REFILL_PACK_*, what consumer-premier-refill-get quotes with the flag off).
 // Business shows them read-only; a place is never billed (MESITA-5423).
 
+import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
@@ -138,7 +139,7 @@ export async function readPlacePremier(
       impressions: typeof row?.impressions === "number" ? row.impressions : 0,
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
-    catalog: premierCatalog(),
+    catalog: premierCatalog(await premierPackCents(admin, placeId)),
   };
   if (!plans) return json(base);
 
@@ -177,11 +178,11 @@ export async function readPlacePremier(
 }
 
 /** Pro and Max as a guest buys them: list price, period, currency. Pure. */
-export function premierCatalog(): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
+export function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
   return ([1, 2] as RefillTier[]).map((tier) => ({
     tier,
     days: REFILL_PACK_DAYS,
-    price_cents: REFILL_PACK_CENTS[tier],
+    price_cents: pack[tier],
     currency: PREMIER_CURRENCY,
   }));
 }

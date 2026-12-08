@@ -9,6 +9,7 @@
 // purchase per place, any tier) every pack reads available: false with code
 // in_progress, the word the start would answer.
 
+import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 
@@ -21,7 +22,6 @@ import {
   checkRefill,
   PURCHASE_COLUMNS,
   purchaseLine,
-  REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
   type RefillCheck,
   type RefillOffer,
@@ -238,6 +238,8 @@ export async function quotePacks(
   /** Someone else's Checkout for the place is open (othersCheckoutOpen). */
   busy: boolean = false,
 ): Promise<PackQuote[]> {
+  // MESITA-6354: the place's own country's prices.
+  const pack = await premierPackCents(admin, placeId);
   const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
     ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
     : [{}, {}];
@@ -249,7 +251,7 @@ export async function quotePacks(
     return {
       tier,
       days: offer ? offer.days : REFILL_PACK_DAYS,
-      price_cents: offer ? offer.amount_cents : REFILL_PACK_CENTS[tier],
+      price_cents: offer ? offer.amount_cents : pack[tier],
       currency: PREMIER_CURRENCY,
       ...(offer ? { kind: offer.kind, ends_at: offer.ends_at } : {}),
       available: ok && mayBuy && !busy,

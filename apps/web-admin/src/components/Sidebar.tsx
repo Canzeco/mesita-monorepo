@@ -27,6 +27,7 @@ import {
 import { FILTERS_PARENT } from "@/app/(app)/filters-config/nav";
 import { RESERVATIONS_PARENT } from "@/app/(app)/reservations-config/nav";
 import { PAYMENTS_PARENT } from "@/app/(app)/payments-config/nav";
+import { PRICING_PARENT } from "@/app/(app)/pricing/nav";
 import { MODELS_PARENT } from "@/app/(app)/models-config/nav";
 import { isNavActive } from "@/lib/nav-active";
 import { FOCUS_RING_ON_DARK_CLASS } from "@/components/admin-ui";
@@ -127,6 +128,8 @@ export const CONFIGURATIONS_NAV: NavItem[] = [
   RESERVATIONS_PARENT,
   // Offers: the editable money and offers configuration (MESITA-3918).
   PAYMENTS_PARENT,
+  // Pricing: every price on the platform, set by hand (MESITA-6354).
+  PRICING_PARENT,
 ];
 
 // Activity — platform observability (MESITA-2745): logs. Feedback left

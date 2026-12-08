@@ -6,7 +6,6 @@ import {
   Sparkles,
   Users,
   Star,
-  DollarSign,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
@@ -36,13 +35,10 @@ import {
 } from "./blocks";
 import { SectionStrip, type CrenupView } from "./SectionStrip";
 import {
-  CREATE_PRICE_CENTS_MAX,
-  CREATE_PRICE_CENTS_MIN,
   CREATE_STARTS_PER_IP_HOUR_MAX,
   CREATE_STARTS_PER_IP_HOUR_MIN,
   changedPayload,
   clampFunnel,
-  priceCentsFromDollars,
   type CrenupSettings,
 } from "./crenup-guards";
 import { MODELS_PARENT } from "../models-config/nav";
@@ -256,18 +252,6 @@ export function CrenupClient({
                 />
                 <Fields>
                   <NumberField
-                    icon={<DollarSign className="text-muted-foreground h-4 w-4" />}
-                    label="Price to add a place · US$"
-                    value={settings.consumerCreatePriceCents / 100}
-                    min={CREATE_PRICE_CENTS_MIN / 100}
-                    max={CREATE_PRICE_CENTS_MAX / 100}
-                    decimals
-                    onChange={(v) =>
-                      patch({ consumerCreatePriceCents: priceCentsFromDollars(v) })
-                    }
-                    disabled={off}
-                  />
-                  <NumberField
                     icon={<Timer className="text-muted-foreground h-4 w-4" />}
                     label="Starts per hour per IP"
                     value={settings.consumerCreateStartsPerIpHour}
@@ -278,7 +262,8 @@ export function CrenupClient({
                   />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
-                  The price is what a guest pays at checkout, in US dollars.
+                  The price to add a place is set per country on{" "}
+                  <a href="/pricing" className="underline underline-offset-2">Pricing</a>.
                   Starts per hour caps how many checkouts one IP may open.
                 </p>
                 <Fields>

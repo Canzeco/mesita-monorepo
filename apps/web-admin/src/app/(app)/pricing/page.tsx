@@ -1,0 +1,26 @@
+import { Notice, PageContainer, PageHeader } from "@/components/admin-ui";
+import { getPricing } from "./actions";
+import { PricingClient } from "./PricingClient";
+
+// ADMIN › PRICING (MESITA-6354, Pato, 2026-12-08: "one page where Pato sets
+// every price on the platform by hand"). Eight boxes: the three vouchers
+// (price per currency, bonus percent), Mesita's fee (5 %, locked), the price
+// to add a place, Premier Pro and Premier Max (per country), and the credit
+// line sizes. Every number comes from admin-pricing-get; a save goes through
+// admin-pricing-save and is the price at the next read everywhere: the
+// guest's Offers screen, the Business console, the add-a-place checkout and
+// the Premier shop.
+export const dynamic = "force-dynamic";
+
+export default async function PricingPage() {
+  const res = await getPricing();
+  return (
+    <PageContainer className="flex flex-col gap-6 sm:gap-8">
+      <PageHeader
+        title="Pricing"
+        description="Every price on Mesita, set by hand. A save is the price everywhere at the next read; a purchase already started keeps its own."
+      />
+      {res.ok ? <PricingClient initial={res.pricing} /> : <Notice>Couldn&apos;t load the prices: {res.error}</Notice>}
+    </PageContainer>
+  );
+}

@@ -92,6 +92,19 @@ export type LocationAnchorResult =
 // The pick closes the Autocomplete session (MESITA-6225): Google bills a
 // session once, as Autocomplete requests plus the Details call that carries
 // the same `sessionToken`. Without it every keystroke and the pick bill apart.
+/** A place's country (ISO alpha-2, upper case) from its Google address
+ *  (MESITA-6354: the add is priced in it), or null when Google cannot say. */
+export async function fetchPlaceCountry(placeId: string, apiKey: string): Promise<string | null> {
+  try {
+    const r = await googleFetch(`${GOOGLE_PLACES_DETAILS_BASE}/${encodeURIComponent(placeId)}`, { apiKey, fieldMask: "addressComponents" });
+    if (!r.ok) return null;
+    const d = (await r.json()) as { addressComponents?: { shortText?: string; types?: string[] }[] };
+    return d.addressComponents?.find((c) => c.types?.includes("country"))?.shortText?.toUpperCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchLocationAnchor(
   placeId: string,
   apiKey: string,
@@ -157,6 +170,9 @@ export type PlacePreview = {
   /** Google's types, for the add verdict (MESITA-4681); the dialog never shows them. */
   primaryType: string | null;
   types: string[];
+  /** MESITA-6354: the place's country (ISO alpha-2, upper case), from its
+   *  address: the add is priced in it (Admin › Pricing). */
+  country?: string | null;
 };
 
 export type PlacePreviewResult =
@@ -174,6 +190,7 @@ const PREVIEW_FIELD_MASK = [
   "userRatingCount",
   "photos",
   "googleMapsUri",
+  "addressComponents",
 ].join(",");
 
 export async function fetchPlacePreview(
@@ -198,6 +215,7 @@ export async function fetchPlacePreview(
       rating?: number;
       userRatingCount?: number;
       googleMapsUri?: string;
+      addressComponents?: { shortText?: string; types?: string[] }[];
       photos?: {
         name?: string;
         authorAttributions?: { displayName?: string }[];
@@ -236,6 +254,7 @@ export async function fetchPlacePreview(
         mapsUrl: d.googleMapsUri ?? null,
         primaryType: d.primaryType ?? null,
         types: Array.isArray(d.types) ? d.types : [],
+        country: d.addressComponents?.find((c) => c.types?.includes("country"))?.shortText?.toUpperCase() ?? null,
       },
     };
   } catch (err) {
