@@ -1325,8 +1325,7 @@
     },
     "social": {
       "loadFailed": "Não foi possível carregar a atividade deste lugar.",
-      "loadMoreFailed": "Não foi possível carregar mais.",
-      "none": "Ninguém viu nem curtiu este lugar ainda."
+      "loadMoreFailed": "Não foi possível carregar mais."
     },
     "gone": "Este lugar não existe mais",
     "offers": {

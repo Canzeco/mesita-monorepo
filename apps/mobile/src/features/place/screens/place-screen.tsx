@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -28,7 +29,7 @@ import { getPlaceDetail, isMesitaPlaceId } from "../api";
 import { openBusinessClaim } from "../business-url";
 import { mergeMoney } from "../money-merge";
 import { usePlaceMoney, useRecordView } from "../queries";
-import { MenuTab } from "./menu-panel";
+import { EmptyScreen, MenuTab } from "./menu-panel";
 import { OfferRow } from "./offer-row";
 import { Overview } from "./overview";
 import { Reviews } from "./reviews";
@@ -102,6 +103,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
 
 export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
+  const pt = usePlaceT();
   const openLink = usePlaceLink();
   const [tab, setTab] = useState<Tab>("Overview");
   const [photo, setPhoto] = useState(0);
@@ -119,6 +121,8 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
   // today), else from the guest's point; no number, no chip.
   const distance = place.distance_km > 0 ? place.distance_km : kmBetween(center, place);
   const stats = profileChannelStats(place);
+  // A Google-only profile the Enricher is building (the web's `creating`).
+  const building = place.is_enriching && !place.is_enriched;
   // The slug when it has one, and the guest's share code (share-place.ts).
   const share = () => onShare({ id: place.id, slug: place.slug || null, name: place.name });
   // Directions in Google Maps, the web's own link (lib/maps-link.ts,
@@ -236,7 +240,11 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
           </View>
         </View>
         <View style={styles.tabBody}>
-          {tab === "Overview" ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
+          {/* While the Enricher builds a Google-only profile, Overview is the
+              web's one "No overview yet" screen, never boxes of what Mesita
+              does not hold yet (PlaceDetailBody.tsx, MESITA-2685, 6392). */}
+          {tab === "Overview" && building ? <EmptyScreen icon="store" title={pt("noOverviewTitle")} line={pt("noOverviewLine")} /> : null}
+          {tab === "Overview" && !building ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
           {tab === "Reviews" ? <Reviews place={place} /> : null}
           {tab === "Social" ? <Social placeId={place.id} /> : null}
           {tab === "Menu" ? <MenuTab place={place} onOpen={onOpenMenu} /> : null}
