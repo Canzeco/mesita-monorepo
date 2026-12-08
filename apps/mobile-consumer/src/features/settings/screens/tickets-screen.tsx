@@ -5,7 +5,6 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { EmptyState } from "@/components/empty-state";
 import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
