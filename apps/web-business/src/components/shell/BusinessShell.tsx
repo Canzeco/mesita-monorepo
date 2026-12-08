@@ -355,7 +355,7 @@ function PhoneTop({ name, photo, role, rows }: { name: string; photo: string | n
                 aria-current={r.active ? "page" : undefined}
                 aria-label={r.dot ? `${r.label}: ${r.dot}` : undefined}
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pt-2 pb-2.5 text-[15px] whitespace-nowrap transition-colors",
+                  "flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pt-2 pb-2.5 text-sm whitespace-nowrap transition-colors",
                   r.active ? "border-foreground text-foreground font-semibold" : "text-muted-foreground hover:text-foreground border-transparent",
                 )}
               >
@@ -366,7 +366,7 @@ function PhoneTop({ name, photo, role, rows }: { name: string; photo: string | n
               <span
                 key={r.key}
                 aria-disabled
-                className="text-muted-foreground shrink-0 border-b-2 border-transparent px-2.5 pt-2 pb-2.5 text-[15px] whitespace-nowrap opacity-40"
+                className="text-muted-foreground shrink-0 border-b-2 border-transparent px-2.5 pt-2 pb-2.5 text-sm whitespace-nowrap opacity-40"
               >
                 {r.label}
               </span>
@@ -399,7 +399,7 @@ function PhoneBar({ items }: { items: BarItem[] }) {
             {it.label}
           </>
         );
-        const cls = "flex h-16 flex-col items-center justify-center gap-1 text-[11px] leading-none";
+        const cls = "flex h-16 flex-col items-center justify-center gap-1 type-label leading-none";
         return it.href ? (
           <Link
             key={it.key}
