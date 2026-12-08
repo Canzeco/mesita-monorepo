@@ -16,19 +16,11 @@
   "guest": {
     "title": "Is this your guest?",
     "anon": "A Mesita guest",
-    "noPhoto": "No photo, ask their name",
-    "codeAsk": "Type your waiter code",
-    "checking": "Checking…",
-    "noCodes": "This place has no waiter codes yet. Ask the owner to create them.",
-    "wrongRetry": "Wrong code. Try again.",
-    "wrong_one": "Wrong code. 1 try left.",
-    "wrong_other": "Wrong code. {{count}} tries left.",
-    "waiter": "Waiter: {{name}}"
+    "noPhoto": "No photo, ask their name"
   },
   "ended": {
     "title": "Bill ended",
     "notGuest": "You said this is not your guest. Nothing was sent.",
-    "locked": "Too many wrong codes. Nothing was sent.",
     "plain": "Nothing was sent.",
     "scanQr": "Scan your guest's QR.",
     "nothingCharged": "Nothing was charged. The guest's credits are untouched.",
@@ -134,11 +126,6 @@
     "quote_changed": "The bill changed. Check it again.",
     "too_many_open": "You have another bill open. Finish it first.",
     "already_final": "This bill is no longer open",
-    "code_needed": "Type your waiter code first",
-    "no_codes": "This place has no waiter codes yet. Ask the owner to create them.",
-    "wrong_code": "That code didn't work. Check it and try again.",
-    "wrong_code_limit": "Too many wrong codes. This bill ended.",
-    "not_available": "Waiter codes are not on yet",
     "refused": "That did not go through. Try again."
   },
   "home": {

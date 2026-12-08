@@ -3,15 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { amountText, moneyLabel, moneyParts, readAmount } from "@mesita/place-profile/lib/money";
 import type { TFunction } from "i18next";
-import { amountParts, CODE_DIGITS, type Key, padAfter, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
+import { amountParts, type Key, percentTip, pressAmount, tipFor } from "@/lib/waiter-pad";
 import { EN_T } from "@/i18n/config";
 import { useT } from "@/i18n/I18nProvider";
 
 // THE WAITER'S FOUR STEPS, one thing per screen, on keys drawn in the page
 // (MESITA-4871). The scan of the guest's QR opens the bill (MESITA-5464).
 //
-//   Guest    whose QR it is, on every checkout (MESITA-5727), and the
-//            waiter's code on the same screen where codes are on (MESITA-5793)
+//   Guest    whose QR it is, on every checkout (MESITA-5727)
 //   Bill     the bill, before tip; then the tip, 10 · 15 · 20% · Other, nothing is no tip; Send bill
 //   Payment  the handshake: this tap and the guest's Pay, in any order
 //   Receipt  what was paid
@@ -45,14 +44,11 @@ export function TimerOutcome({ label, tone }: { label: string; tone: "amber" | "
 /** Where the waiter is; a picture, not buttons. ONE STRIP AT THE TOP (Pato,
  *  MESITA-5290: "the counter must be on top of the progress bar"): the
  *  ticket's counter, then the step bar under it. */
-export function WaiterSteps({ at, onBack, busy, end, guest = false, timer, waiter }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode; waiter?: string | null }) {
-  const t = useT();
+export function WaiterSteps({ at, onBack, busy, end, guest = false, timer }: { at: WaiterStep; onBack?: () => void; busy?: boolean; end?: React.ReactNode; guest?: boolean; timer?: React.ReactNode }) {
   const steps: readonly WaiterStep[] = guest ? WAITER_STEPS_WITH_GUEST : WAITER_STEPS;
   return (
     <div className="wp-strip">
     {timer ? <div className="wp-clock">{timer}</div> : null}
-    {/* The code's name, small, from the amount on (MESITA-5793). */}
-    {waiter ? <p className="wp-waiter">{t("guest.waiter", { name: waiter })}</p> : null}
     <div className="wp-head">
       {onBack ? (
         <button type="button" className="wp-back" aria-label="Back" disabled={busy} onClick={onBack}>
@@ -141,26 +137,14 @@ const Alert = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-/** The step of the waiter's code on the guest screen (MESITA-5773's
- *  code_step): needed shows the pad, no_codes says why the checkout cannot
- *  go on, off (and done) the one Yes. */
-export type GuestCodeStep = "off" | "needed" | "done" | "no_codes";
-
-/** ONE SCREEN AFTER THE SCAN (MESITA-5793): whose QR it is, and who the
- *  waiter is. With waiter codes on, a right code is the confirmation: the
- *  single act that says "this is my guest, and I am this waiter"; the pad
- *  sends it at the last digit. Off, one "Yes, this is my guest". The code
- *  lives only in this screen's state: never stored. */
+/** ONE SCREEN AFTER THE SCAN (MESITA-5793): whose QR it is. "Yes, this is
+ *  my guest" opens the amount; "Not this guest" ends the checkout. No
+ *  waiter code (MESITA-6304): the scan is the waiter's key. */
 export function GuestCheck({
   name,
   photo,
-  codeStep,
-  checking,
   closing,
   error,
-  clear,
-  shake,
-  onCode,
   onYes,
   onNo,
   timer,
@@ -169,19 +153,9 @@ export function GuestCheck({
 }: {
   name: string | null;
   photo: string | null;
-  codeStep: GuestCodeStep;
-  /** A code is being checked. */
-  checking: boolean;
   /** "Not this guest" is being sent. */
   closing: boolean;
   error: string | null;
-  /** Any change clears the pad: a wrong code, or one that did not reach Mesita. */
-  clear: number;
-  /** The last clear was a wrong code: the dots shake. */
-  shake: boolean;
-  /** The full code; false when the page could not take it now (another call
-   *  in flight), and the pad clears. */
-  onCode: (code: string) => boolean;
   onYes: () => void;
   onNo: () => void;
   timer?: React.ReactNode;
@@ -190,66 +164,28 @@ export function GuestCheck({
   top?: React.ReactNode;
 }) {
   const t = useT();
-  const [code, setCode] = useState("");
-  const [seen, setSeen] = useState(clear);
-  // A wrong or lost code clears the pad (state adjusted while rendering, not in an effect).
-  if (seen !== clear) {
-    setSeen(clear);
-    setCode("");
-  }
-  const busy = checking || closing;
-  const pad = codeStep === "needed";
-  const press = (k: Key) => {
-    if (busy) return;
-    setCode(padAfter(code, k, onCode));
-  };
   return (
-    <main className="wp" data-bill="guest" data-code={codeStep}>
+    <main className="wp" data-bill="guest">
       <WaiterSteps at="Guest" end={cancel} guest timer={timer} />
       {top}
       <div className="wp-body">
         <h1 className="wp-title">{t("guest.title")}</h1>
-        <span className={pad ? "wp-face wp-face-sm" : "wp-face"} aria-hidden>
+        <span className="wp-face" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo ? <img src={photo} alt="" /> : (name ?? "?").slice(0, 1).toUpperCase()}
         </span>
         <p className="wp-name">{name ?? t("guest.anon")}</p>
         {photo ? null : <p className="wp-line">{t("guest.noPhoto")}</p>}
-        {pad ? (
-          <>
-            <p className="wp-line">{checking ? t("guest.checking") : t("guest.codeAsk")}</p>
-            {/* The digits typed, as dots: the code is never shown. */}
-            <div key={clear} className={shake ? "wp-dots wp-shake" : "wp-dots"} role="status" aria-label={`${code.length} / ${CODE_DIGITS}`}>
-              {Array.from({ length: CODE_DIGITS }, (_, i) => (
-                <i key={i} className={i < code.length ? "wp-dot-on" : undefined} />
-              ))}
-            </div>
-          </>
-        ) : null}
-        {codeStep === "no_codes" ? (
-          <p className="proof-status warn" role="alert">
-            {t("guest.noCodes")}
-          </p>
-        ) : null}
         <Alert text={error} />
       </div>
-      {pad ? (
-        <>
-          <Keypad onKey={press} onEnter={() => undefined} />
-          <button type="button" className="wp-no" disabled={busy} onClick={onNo}>
-            {closing ? "Closing…" : "Not this guest"}
-          </button>
-        </>
-      ) : codeStep === "no_codes" ? null : (
-        <div className="wp-actions wp-half">
-          <button type="button" className="wp-no" disabled={busy} onClick={onNo}>
-            {closing ? "Closing…" : "Not this guest"}
-          </button>
-          <button type="button" className="wp-go wp-yes" disabled={busy} onClick={onYes}>
-            Yes, this is my guest
-          </button>
-        </div>
-      )}
+      <div className="wp-actions wp-half">
+        <button type="button" className="wp-no" disabled={closing} onClick={onNo}>
+          {closing ? "Closing…" : "Not this guest"}
+        </button>
+        <button type="button" className="wp-go wp-yes" disabled={closing} onClick={onYes}>
+          Yes, this is my guest
+        </button>
+      </div>
     </main>
   );
 }
@@ -290,11 +226,9 @@ export type BillEntryProps = {
   cancel?: React.ReactNode;
   /** MESITA-5271: the place asks "Is this your guest?", so the bar names it. */
   guest?: boolean;
-  /** MESITA-5793: the waiter's code name, small in the strip. */
-  waiter?: string | null;
 };
 
-export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest, waiter }: BillEntryProps) {
+export function BillEntry({ currency, start, busy, error, top, onTyping, onSend, onLeave, timer, cancel, guest }: BillEntryProps) {
   const t = useT();
   const [step, setStep] = useState(0);
   const [bill, setBill] = useState(start?.bill ? amountText(start.bill) : "");
@@ -331,7 +265,7 @@ export function BillEntry({ currency, start, busy, error, top, onTyping, onSend,
 
   return (
     <main className="wp" data-bill="type" data-step={step === 0 ? "bill" : "tip"}>
-      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} waiter={waiter} />
+      <WaiterSteps at="Bill" busy={busy} onBack={step > 0 ? () => setStep(0) : onLeave} end={cancel} guest={guest} timer={timer} />
       {top}
       <div className="wp-body">
         <h1 className="wp-title">{step === 0 ? t("entry.billAsk") : t("entry.tipAsk")}</h1>

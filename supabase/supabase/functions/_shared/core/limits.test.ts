@@ -28,6 +28,8 @@ Deno.test("the key list is the seed: every key has a row, every seeded row has a
     for (const block of sql.matchAll(/insert into public\.app_limits \(key, max, window_seconds\) values([\s\S]*?);/g)) {
       for (const row of block[1].matchAll(/\('([a-z0-9_]+)',/g)) seeded.add(row[1]);
     }
+    // A limit removed later (MESITA-6304) leaves by its own delete.
+    for (const gone of sql.matchAll(/delete from public\.app_limits where key = '([a-z0-9_]+)'/g)) seeded.delete(gone[1]);
   }
   assertEquals([...seeded].sort(), [...LIMIT_KEYS].sort());
   assert(isLimitKey("voucher_buys_per_guest_day"));

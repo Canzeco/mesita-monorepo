@@ -24,11 +24,6 @@ export function refusalText(r: { code?: string; error: string }, t: TFunction = 
   return t(`refusal.${r.code}`, { defaultValue: r.error });
 }
 
-/** A wrong waiter code, with the tries left when the server gives them. */
-export function wrongCodeText(left: number | null, t: TFunction = EN_T): string {
-  return left === null ? t("guest.wrongRetry") : t("guest.wrong", { count: left });
-}
-
 /** Seconds as m:ss. */
 export function mmss(secs: number): string {
   return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;

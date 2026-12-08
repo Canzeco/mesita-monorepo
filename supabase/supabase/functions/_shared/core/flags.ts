@@ -92,15 +92,6 @@ export const FLAGS = {
     reader:
       "consumer-pay-code-get and service-bill-get (_shared/bills/pay-bill.ts liveBillTopic): the bill's topic only when on; internal.pay_bills_announce in the database (internal.bill_realtime_on()): publishes only when on (MESITA-5740)",
   },
-  // Spec E1 point 3, E2 step 2 (MESITA-5773): the waiter types their code
-  // during the checkout. Off, no code is asked and the four service doors
-  // answer as before. Switched on by the table's close-out issue (MESITA-5831)
-  // once every place with Pay Bill on holds a code.
-  waiter_codes: {
-    about: "Pay Bill: the waiter types their waiter code on each bill before it is sent; too many wrong codes end the checkout.",
-    reader:
-      "service-bill-code (_shared/bills/pay-bill.ts billCodeDoor): off, 404 not_available, after the scan token; service-bill-get (readBillCode): code_step off | needed | done | no_codes and the waiter's name; service-bill-send (billCodeRefusal): on, a bill with no code is refused code_needed; the flag unread, refused 503 code_unchecked (MESITA-5773, MESITA-5933); pay_bill_send in the database (internal.waiter_codes_on()): on, a bill with no code of its own place is refused code_needed under the bill's lock, and a failed flag read aborts the send (MESITA-5949)",
-  },
   // Spec C4 and G point 7: no Instagram account is verified in Genesis. The
   // DM proof stays built behind this switch for the day it comes back.
   instagram_verification: {
@@ -142,14 +133,4 @@ export async function readFlags(admin: SupabaseClient): Promise<FlagStates> {
 /** Whether one flag is on, read now. An unknown name reads as off. */
 export async function flagOn(admin: SupabaseClient, name: FlagName): Promise<boolean> {
   return (await readFlags(admin))[name] === true;
-}
-
-/** Whether one flag is on, read now, for a gate that must fail closed
- *  (MESITA-5933): a failed read throws instead of reading as off, so a flag
- *  that guards money (waiter_codes on service-bill-send) is never skipped
- *  because app_config could not be read. A missing row still reads as off. */
-export async function flagOnOrThrow(admin: SupabaseClient, name: FlagName): Promise<boolean> {
-  const { data, error } = await readStored(admin);
-  if (error) throw new Error(`app_config: ${error.message}`);
-  return flagsFrom(data?.feature_flags)[name] === true;
 }

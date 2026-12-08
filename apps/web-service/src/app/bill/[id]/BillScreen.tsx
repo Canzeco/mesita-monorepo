@@ -350,7 +350,7 @@ export function BillScreen({ billId }: { billId: string }) {
     // RECEIPT.
     return (
       <main className="wp" data-bill="paid">
-        <WaiterSteps at="Receipt" guest={read.guest_check === true} waiter={read.bill.waiter_name ?? null} timer={<TimerOutcome label="Paid" tone="green" />} />
+        <WaiterSteps at="Receipt" guest={read.guest_check === true} timer={<TimerOutcome label="Paid" tone="green" />} />
         {band}
         {ticket("green", "Paid", m(total), [
           ...detailLines,
@@ -447,7 +447,7 @@ export function BillScreen({ billId }: { billId: string }) {
         <WaiterSteps
           at="Payment"
           end={confirming ? null : cancelX}
-          guest={read.guest_check === true} waiter={read.bill.waiter_name ?? null}
+          guest={read.guest_check === true}
           timer={confirming ? <TimerOutcome label="Confirming…" tone="amber" /> : timer}
         />
         {band}
@@ -591,7 +591,7 @@ export function BillScreen({ billId }: { billId: string }) {
       onLeave={editing ? () => setEditing(false) : undefined}
       timer={timer}
       cancel={cancelX}
-      guest={read.guest_check === true} waiter={read.bill.waiter_name ?? null}
+      guest={read.guest_check === true}
     />
     {confirm}
     </>

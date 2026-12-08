@@ -38,24 +38,3 @@ export function amountParts(text: string): { typed: string; ghost: string } {
   };
 }
 
-/** The waiter's code (MESITA-5773): exactly this many digits, the server's
- *  WAITER_CODE_DIGITS. */
-export const CODE_DIGITS = 4;
-
-/** The code after one key: digits only, never more than CODE_DIGITS; the dot
- *  types nothing. Full is when it is sent. */
-export function pressCode(text: string, key: Key): string {
-  if (key === "back") return text.slice(0, -1);
-  if (key === "." || text.length >= CODE_DIGITS) return text;
-  return text + key;
-}
-
-/** The pad after one key, with the send at the last digit (MESITA-5938).
- *  `send` answers whether the code went out: a code the page could not take
- *  (another call in flight) clears the pad, so it never sticks full with
- *  nothing sent and every digit after it dead. */
-export function padAfter(text: string, key: Key, send: (code: string) => boolean): string {
-  const next = pressCode(text, key);
-  if (next.length !== CODE_DIGITS || next === text) return next;
-  return send(next) ? next : "";
-}

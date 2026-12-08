@@ -192,8 +192,7 @@ select results_eq(
     ('share_opens_per_caller_hour',              120,    3600, true),
     ('sign_in_codes_per_day',                    2000,   86400, true),
     ('sign_in_codes_per_phone_hour',                5,    3600, true),
-    ('voucher_buys_per_guest_day',                 10,   86400, true),
-    ('waiter_code_wrong_tries_per_checkout',        5,   86400, true)$$,
+    ('voucher_buys_per_guest_day',                 10,   86400, true)$$,
   'the starting set is seeded, each limit on'
 );
 select throws_ok(

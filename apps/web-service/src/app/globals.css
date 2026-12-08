@@ -562,60 +562,6 @@ button.wp-no {
   color: #171717;
 }
 
-/* ONE SCREEN, GUEST AND CODE (MESITA-5793): a smaller face so the pad fits
-   a 375 × 667 screen; four dots for the digits, never the digits. */
-.wp-face.wp-face-sm {
-  width: min(112px, 15dvh);
-  margin-top: 8px;
-  font-size: 44px;
-}
-
-[data-code="needed"] .wp-name {
-  margin-top: 6px;
-  font-size: 22px;
-}
-
-.wp-dots {
-  display: flex;
-  gap: 14px;
-  margin-top: 10px;
-}
-
-.wp-dots i {
-  width: 14px;
-  height: 14px;
-  border: 2px solid #171717;
-  border-radius: 999px;
-}
-
-.wp-dots i.wp-dot-on {
-  background: #171717;
-}
-
-.wp-dots.wp-shake {
-  animation: wp-shake 360ms ease-in-out;
-}
-
-@keyframes wp-shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-8px); }
-  40%, 80% { transform: translateX(8px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wp-dots.wp-shake {
-    animation: none;
-  }
-
-}
-
-.wp-waiter {
-  margin: 0;
-  color: #737373;
-  font-size: 13px;
-  text-align: center;
-}
-
 /* The ticket (MESITA-4886): the guest's own, on the waiter's screen. */
 .tk {
   flex-shrink: 0;

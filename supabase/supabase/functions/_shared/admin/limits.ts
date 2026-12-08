@@ -37,7 +37,6 @@ const SOURCE = "admin-limit-set";
 export const LIMIT_CEILINGS: Record<LimitKey, number> = {
   voucher_buys_per_guest_day: 1000,
   pay_bill_checkouts_per_guest_hour: 1000,
-  waiter_code_wrong_tries_per_checkout: 100,
   sign_in_codes_per_phone_hour: 100,
   sign_in_codes_per_day: 100000,
   partner_code_checks_per_session: 1000,
