@@ -15,6 +15,7 @@ const identitySchema = z.object({
         photo: z.string().nullish().catch(null),
         state: z.string().catch(""),
         role: z.enum(["owner", "editor"]).nullish().catch(null),
+        decision_note: z.string().nullish().catch(null),
         onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
       }),
     )

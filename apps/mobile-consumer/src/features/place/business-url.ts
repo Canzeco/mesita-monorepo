@@ -2,9 +2,6 @@ import { router, type Href } from "expo-router";
 
 import { rememberTarget } from "@/features/auth";
 
-/** Where the Business app lives on the web (the web's lib/business-url.ts). */
-const BUSINESS_URL = "https://business.mesita.ai";
-
 /** "Is this your business?" (the place's three dots, Upgrade's owner box)
  *  opens Claim on the app's own Business side (A2 §13). Signed out, sign-in
  *  comes back to it. */

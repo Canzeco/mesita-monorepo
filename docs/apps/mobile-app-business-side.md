@@ -65,6 +65,10 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 - Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); the app has no associated domains yet, so such links arrive only through the `mesita://` scheme.
 - "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
 
+### Places and Account (MESITA-6356)
+
+Both read `business-identity-get`. Places: Selected over Yours, the web's `PlacesBoard`; Select remembers the menu's place. Account: the email, Sign out (the whole app), and Language while `business_language` is on, which sets the app's one language (Settings' row).
+
 ### The kit (MESITA-6350)
 
 `src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them all for `pnpm shot`, in dev and simulator builds only. Home's "Upgrade your place" opens `/business/add` in the app.
@@ -74,13 +78,7 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 ```txt
 src/features/business/
   access/     the door, the identity read, last side and place, the menu model, the place channel
-  places/     Places, Add a place, Claim (call · code · manual)
-  monitor/    Customers, Views, Visits, Vouchers, Gifts, Card payments, Payouts, Export
-  profile/    the editor's boxes, the save bar, Preview, the pickers, the photo viewer, Reviews
-  premier/    the plan, the tiers, the referral code, the upgrade table
-  payments/   Stripe, Credit, Buy Credits, Pay Bill, Onboard and their sheets
-  general/    Reservations, Place, Team, Leave place, All products, Account
-  admin/      Verification, revoke, special actions, the read-only cards
+  places/  monitor/  profile/  premier/  payments/  general/  admin/   one per menu group
 ```
 
 - Each has a feature's shape (section 5). `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
