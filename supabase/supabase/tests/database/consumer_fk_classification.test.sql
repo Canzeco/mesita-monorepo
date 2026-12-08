@@ -34,6 +34,7 @@ select is(
     'consumer_stripe_customers.consumer_id',
     'consumer_suspensions.consumer_id',
     'consumers.id',
+    'funnel_events.user_id',
     'partners.consumer_id',
     'pay_bills.consumer_id',
     'pay_codes.consumer_id',

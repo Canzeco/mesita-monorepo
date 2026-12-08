@@ -98,6 +98,7 @@ export const SCRUBBED = [["place_verification_requests", "consumer_id"]] as cons
 export const NULLED = [
   ["consumer_analytics_events", "consumer_id"],
   ["place_open_events", "consumer_id"],
+  ["funnel_events", "user_id"],
 ] as const;
 
 /** Foreign keys that stay as they are, and why. */

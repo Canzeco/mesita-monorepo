@@ -78,6 +78,7 @@ import {
   type StartPartnerCode,
 } from "../partners/code.ts";
 import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
+import { type AddStep, recordStep, supabaseFunnel } from "./add-funnel.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -205,10 +206,12 @@ export type PlaceCreateRow = {
   partner_code?: string | null;
   list_amount_cents?: number | null;
   discount_cents?: number;
+  /** MESITA-6390: the add flow (funnel_events.flow_id) this payment belongs to. */
+  funnel_flow_id?: string | null;
 };
 
 export const ROW_COLUMNS =
-  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents";
+  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
 export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
@@ -256,6 +259,9 @@ export interface PlaceCreateDb {
    *  code, as the row now stands (commissionStep: record, transfer or void).
    *  Never throws. Absent (the tests' stores): no commission. */
   partnerCommission?(stripe: StripeCall, row: PlaceCreateRow): Promise<void>;
+  /** MESITA-6390: ties a payment row to its add flow, once (a row that has
+   *  one keeps it). Absent (the tests' stores): no funnel. */
+  setFlow?(id: string, flowId: string): Promise<void>;
 }
 
 export type OpenArgs = {
@@ -277,7 +283,15 @@ export type OpenArgs = {
 
 const TABLE = "place_creation_payments";
 
+/** The add-funnel step a move to this status writes (MESITA-6390). */
+export const FUNNEL_STEP_ON: Partial<Record<PlaceCreateStatus, AddStep>> = {
+  paid: "add_paid",
+  created: "place_added",
+  expired: "add_abandoned",
+};
+
 export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
+  const funnel = supabaseFunnel(admin);
   return {
     async get(id) {
       const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq("id", id).maybeSingle();
@@ -298,7 +312,20 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
       if (where.plan_grant_attempts !== undefined) q = q.eq("plan_grant_attempts", where.plan_grant_attempts);
       const { data, error } = await q.select(ROW_COLUMNS);
       if (error) throw new Error(`place_create_move(${where.status}→${patch.status ?? where.status}): ${error.message}`);
-      return ((data ?? []) as PlaceCreateRow[])[0] ?? null;
+      const moved = ((data ?? []) as PlaceCreateRow[])[0] ?? null;
+      // MESITA-6390: a move that matched writes its funnel step, once per
+      // flow (a replay writes nothing); never fails the move.
+      const step = patch.status && patch.status !== where.status ? FUNNEL_STEP_ON[patch.status] : undefined;
+      if (moved?.funnel_flow_id && step) {
+        await recordStep(funnel, {
+          flowId: moved.funnel_flow_id,
+          userId: moved.consumer_id,
+          step,
+          placeId: moved.place_id,
+          door: "consumer",
+        });
+      }
+      return moved;
     },
     async due(status, livemode, limit, claimedBefore) {
       let q = admin.from(TABLE).select(ROW_COLUMNS).eq("status", status).eq("livemode", livemode);
@@ -360,6 +387,10 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
     },
     async partnerCommission(stripe, row) {
       await commissionStep(admin, stripe, fromPlaceCreate(row));
+    },
+    async setFlow(id, flowId) {
+      const { error } = await admin.from(TABLE).update({ funnel_flow_id: flowId }).eq("id", id).is("funnel_flow_id", null);
+      if (error) throw new Error(`place_create_set_flow: ${error.message}`);
     },
   };
 }

@@ -20,6 +20,10 @@
 //         partner's code: 10% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
 //         Flag off: a sent code is refused with partner_codes_off, nothing opens.
+//       flow_id?: string  (MESITA-6390) the add flow the pricing read minted;
+//         an opened Checkout writes checkout_started on it, or on a fresh
+//         flow when it is absent or another user's, and the payment row
+//         keeps that flow (add_paid · place_added · add_abandoned follow).
 // Response (HTTP 200 unless noted; 401 sign_in, 400 invalid, as consumer-place-create):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
@@ -72,5 +76,6 @@ serveJson("consumer-place-create-start", async (req) => {
     returnUrl,
     plan,
     partnerCode: body.partner_code,
+    flowId: body.flow_id,
   });
 });
