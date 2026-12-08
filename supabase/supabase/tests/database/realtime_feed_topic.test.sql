@@ -112,7 +112,7 @@ select ok(
   'the real send wrote it into today''s partition'
 );
 
-update public.place_activity set lat = 19.4, lng = -99.1
+update public.place_activity set quiet = false
  where consumer_id = '00000000-0000-4000-8000-00000000a798' and kind = 'saved';
 select is(pg_temp.heard(), 1::bigint, 'an update that shows nothing new announces nothing');
 
