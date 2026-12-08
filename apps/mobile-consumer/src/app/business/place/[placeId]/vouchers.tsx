@@ -1,12 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { TAB_META } from "@/features/business";
-import { ComingScreen } from "@/features/business/screens/coming-screen";
+import { VouchersScreen } from "@/features/business/screens/vouchers-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
-  const { placeId } = useLocalSearchParams<{ placeId: string }>();
-  const meta = TAB_META["vouchers"];
-  return <ComingScreen title={meta.label} line={`tabs.${meta.line}`} webPath={`/places/${encodeURIComponent(placeId)}/vouchers`} />;
+  const { placeId, id, customer } = useLocalSearchParams<{ placeId: string; id?: string; customer?: string }>();
+  return <VouchersScreen placeId={placeId} id={id} customer={customer} />;
 }

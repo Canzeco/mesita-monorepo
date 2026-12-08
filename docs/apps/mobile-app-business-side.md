@@ -67,12 +67,13 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 ### Pages built
 
-Each replaces its `ComingScreen`, mirroring the web components named:
+Each replaces its `ComingScreen`, mirroring the web parts named:
 
 - Places, Account (MESITA-6356): `PlacesBoard`, `AccountCard`, `LanguageRow`; Language sets the app's one language.
 - Add a place, Claim (MESITA-6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`; dialogs are full-screen sheets.
 - Customers (MESITA-6359): `CustomersList` (phone rows), `CustomersAnalyticsCard`; `monitor/` holds `MonitorPage` (header, bones, owner-only, errors) and `lib/monitor.ts`'s formats. Export and live refresh: MESITA-6360.
 - Visits, Card payments (MESITA-6362): `VisitRows` and `VisitBreakdown` (phone rows, Paid with, the visit sheet), the `payments` table; `useMonitorList` carries every kind's filter, Older and `rowActions`.
+- Vouchers, Gifts (MESITA-6364): the tables, `voucherTicket`'s sheet (two split bars, the fields, the refund and invoice lines), the off frame from `business-payments-get`.
 
 ### The kit (MESITA-6350)
 
@@ -89,7 +90,7 @@ src/features/business/
 - Each has a feature's shape (section 5). `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
 - `lib/edge.ts` has `callBusiness` (MESITA-6338), the same path as `callEdge` (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names, without the anonymous gate. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state. `_shared/guards/ef-caller-acl.test.ts` lets `mobile-consumer` call `business-*` beside `web-business`.
 - Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
-- **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's pure rule files (Monitor's columns, money and dates, voucher names, credit lines and the questionnaire, the offers state and switch, onboarding, the profile patches, the live merge) join when the page that needs them is built. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
+- **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
 - Admin's Deep Update and enrichment read are `admin-*` doors (MESITA-5981); Admin is built last, and that page decides whether the law names them or they get `business-*` twins.
 
 ## Where the phone's control differs
