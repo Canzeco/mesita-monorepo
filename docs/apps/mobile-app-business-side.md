@@ -77,9 +77,10 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
-- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
+- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft, the patch rule and its test. Preview opens the guest place screen.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
-- Payments (6381, 6382, 6386): `PaymentsPanel` with `VoucherSplit`, `CreditsPanel` and `CreditDecisionNotice` (`payments/credit-box.tsx`); `payments/rules.ts` and `payments/credit.ts` port the money rules. Not onboarded: `OnboardingView` (`payments/onboarding-view.tsx`).
+- Payments (6381, 6382, 6386): `PaymentsPanel` with `VoucherSplit`, `CreditsPanel` and `CreditDecisionNotice` (`payments/credit-box.tsx`); `rules.ts`, `credit.ts` port the money rules. Not onboarded: `OnboardingView` (`payments/onboarding-view.tsx`).
+- General (6377): `ReservationsPanel`, `PlaceCard`, `TeamCard`, `LeavePlace`.
 
 ### The kit (MESITA-6350)
 
