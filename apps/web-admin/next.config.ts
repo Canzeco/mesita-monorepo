@@ -16,18 +16,22 @@ function packageAlias(name: string): string {
   return `./${relative}`;
 }
 
-// Security headers on every response (MESITA-5970). The console is never
-// framed. The full policy is report-only until a follow-up issue enforces it:
-// Supabase (auth, Edge Functions, Realtime), photos from any HTTPS host, and
-// the place profile's Google Maps embed.
-const CSP_REPORT_ONLY = [
+// Security headers on every response (MESITA-5970), the full policy enforced
+// since MESITA-6059. The console is never framed. Origins: Supabase (auth,
+// Edge Functions, Realtime), photos from any HTTPS host, the place profile's
+// Google Maps embed, and the Maps JavaScript API on Manage multiple's map
+// (Google's published CSP list: scripts, tiles, fonts and a blob: worker).
+// Scripts keep 'unsafe-inline': Next's inline bootstrap needs it without
+// per-request nonces, and nonces would make every page dynamic.
+const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-  "frame-src https://maps.google.com https://www.google.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:",
+  "frame-src https://*.google.com",
+  "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -35,12 +39,11 @@ const CSP_REPORT_ONLY = [
 ].join("; ");
 
 const SECURITY_HEADERS = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Content-Security-Policy", value: CSP },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
-  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
 ];
 
 const nextConfig: NextConfig = {
