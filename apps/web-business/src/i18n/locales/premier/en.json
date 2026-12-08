@@ -41,5 +41,34 @@
     "guest": "Bought by a guest",
     "owner": "Bought by the owner"
   },
-  "catalogNote": "Guests buy it for this place in the Mesita app."
+  "catalogNote": "Guests buy it for this place in the Mesita app.",
+  "yourPlan": "Your plan: {{plan}}",
+  "free": "Free",
+  "currentPlan": "Current plan",
+  "recommended": "Recommended",
+  "always": "always",
+  "oneYear": "One card payment. Nothing renews by itself.",
+  "freeNote": "Every place on Mesita",
+  "feat": {
+    "free": {
+      "1": "Listed on Home, Search and the Map",
+      "2": "Ranked on its own merits"
+    },
+    "pro": {
+      "1": "Everything in Free",
+      "2": "Ad slots on Home and the Map, marked Ad",
+      "3": "Premier 2X mark after the name",
+      "4": "Yellow pin on the Map"
+    },
+    "max": {
+      "1": "Everything in Pro",
+      "2": "Top ad slots on Home and the Map, marked Ad",
+      "3": "Premier 5X mark after the name",
+      "4": "Runs before any Pro days"
+    }
+  },
+  "featNo": {
+    "1": "No ad slots",
+    "2": "No Premier mark"
+  }
 }

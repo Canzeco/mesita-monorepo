@@ -1,18 +1,18 @@
 "use client";
 
-// Premier. One full-width card says each thing once:
-//   · the level guests see now (Pro or Max, the Premier seal), or none;
-//   · how often an ad slot showed the place and how often a guest opened it;
-//   · the Upgrade days, running and queued: a table from `sm`, one stacked
-//     row each below it, so nothing scrolls sideways at 375 px.
+// Premier, a plan page (MESITA-6297): a top card with the plan running now
+// (Free, Pro or Max, the Premier seal) and the ad counts; then Free · Pro ·
+// Max side by side, full width from `lg` (stacked below), each with its
+// price, what it gives and its button, the current plan marked; then the
+// Upgrade days, running and queued: a table from `sm`, one stacked row each
+// below it, so nothing scrolls sideways at 375 px.
 // Pro and Max are paid visibility; guests see them marked Ad (package law).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
 // owner manages the plan here: the plan running now and its end date, then
-// one card per plan the read offers (Buy Pro, Buy Max, Upgrade to Max for the
-// difference with the same end date, Renew), each with the server's amount in
-// its currency (moneyLabel) and its period. The cards sit side by side from
-// `sm` and stack on a phone (MESITA-5792). A button goes to Stripe Checkout
+// the plan cards carry the read's offer (Buy Pro, Buy Max, Upgrade to Max for
+// the difference with the same end date, Renew), each with the server's
+// amount in its currency (moneyLabel) and its period. A button goes to Stripe Checkout
 // through business-premier-start; on return (`?refill=`) the page polls the
 // read until the purchase settles. An editor reads the plan and the counts
 // and no button. Off, the page reads as before: read-only, guests upgrade the
@@ -28,9 +28,8 @@
 // again. The field starts empty on every visit: nothing remembers the last
 // code.
 //
-// Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") draws
-// Pro and Max read-only under the level: the name, what each gives, the
-// price and period a guest pays in the Mesita app. No button: a place is
+// Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") prices
+// the same Pro and Max cards, which say guests buy them in the Mesita app. No button: a place is
 // never billed (MESITA-5423).
 //
 // Every level, date, amount and count is the server's (business-premier-get).
@@ -209,77 +208,55 @@ export function PremierPanel({
   const shown = data.ads.impressions;
   const opened = data.ads.taps;
   const shop = data.shop;
+  const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
 
+  // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
+  // subscription tier you can get"): the running plan on top, then Free · Pro
+  // · Max side by side, full width, the current one marked, then the Upgrades.
   return (
-    <div className="flex flex-col gap-3">
-      <Card className="overflow-hidden p-0 sm:p-0">
-        <div className="px-5 py-5 sm:px-6">
+    <div className="flex flex-col gap-4">
+      <Card className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
           <h2 className="font-display flex flex-wrap items-center gap-x-2 gap-y-1.5 text-2xl font-semibold tracking-tight">
-            <span className="min-w-0 break-words">
-              {level > 0 ? `${LEVEL_NAME[level]} · ${visibility(t, level)}` : visibility(t, 0)}
-            </span>
+            <span className="min-w-0 break-words">{t("premier.yourPlan", { plan: planName })}</span>
             {level > 0 ? <Seal /> : null}
           </h2>
-          {shop ? (
-            <p className="mt-1.5 text-sm">
-              {shop.plan ? (
-                <span className="font-semibold">
-                  {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, undefined, language) })}
-                </span>
-              ) : (
-                <span className="font-semibold">{t("premier.noPlan")}</span>
-              )}{" "}
-              <span className="text-muted-foreground">{t("premier.aboutPlans")}</span>
-            </p>
-          ) : (
-            <p className="text-muted-foreground mt-1.5 text-sm">{t("premier.aboutGuests")}</p>
-          )}
-          {level > 0 || shown > 0 || opened > 0 ? (
-            <dl className="mt-4 grid max-w-sm grid-cols-2 gap-3">
-              <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
-                <dt className="text-muted-foreground text-xs">{t("premier.shown")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{shown.toLocaleString("en-US")}</dd>
-              </div>
-              <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
-                <dt className="text-muted-foreground text-xs">{t("premier.opened")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums">{opened.toLocaleString("en-US")}</dd>
-              </div>
-            </dl>
-          ) : null}
+          <p className="mt-1.5 text-sm">
+            {shop?.plan ? (
+              <span className="font-semibold">
+                {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, undefined, language) })}{" "}
+              </span>
+            ) : null}
+            <span className="text-muted-foreground">{shop ? t("premier.aboutPlans") : t("premier.aboutGuests")}</span>
+          </p>
         </div>
-
-        {!shop && data.catalog.length > 0 ? (
-          <div className="border-border border-t px-5 py-4 sm:px-6">
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {data.catalog.map((c) => (
-                <li key={c.tier} className="border-border flex flex-col rounded-2xl border p-4">
-                  <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[c.tier]}</p>
-                  <p className="text-muted-foreground text-sm">{visibility(t, c.tier)}</p>
-                  <p className="font-display mt-3 text-3xl font-semibold tracking-tight tabular-nums">
-                    {moneyLabel(c.price_cents, c.currency)}
-                  </p>
-                  <p className="text-muted-foreground text-sm">
-                    {c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground mt-3 text-sm">{t("premier.catalogNote")}</p>
-          </div>
+        {level > 0 || shown > 0 || opened > 0 ? (
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+              <dt className="text-muted-foreground text-xs">{t("premier.shown")}</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{shown.toLocaleString("en-US")}</dd>
+            </div>
+            <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+              <dt className="text-muted-foreground text-xs">{t("premier.opened")}</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{opened.toLocaleString("en-US")}</dd>
+            </div>
+          </dl>
         ) : null}
+      </Card>
 
-        {shop ? (
-          <PlanActions
-            placeId={placeId}
-            shop={shop}
-            editor={data.role === "editor"}
-            polling={polling}
-            gaveUp={gaveUp}
-          />
-        ) : null}
+      <PlanTiers
+        placeId={placeId}
+        level={level}
+        catalog={data.catalog}
+        shop={shop}
+        editor={data.role === "editor"}
+        polling={polling}
+        gaveUp={gaveUp}
+      />
 
+      <Card className="overflow-hidden p-0 sm:p-0">
         {data.upgrades.length > 0 ? (
-          <div className="border-border border-t">
+          <>
             {/* A phone: one stacked row per Upgrade, nothing scrolls sideways. */}
             <ul className="divide-border divide-y sm:hidden">
               {data.upgrades.map((u) => (
@@ -319,9 +296,9 @@ export function PremierPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </>
         ) : (
-          <p className="text-muted-foreground border-border border-t px-5 py-4 text-sm sm:px-6">
+          <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
             {shop ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
           </p>
         )}
@@ -330,17 +307,37 @@ export function PremierPanel({
   );
 }
 
-/** The owner's plan cards, or the editor's one line; the purchase just
- *  returned from Checkout; the no-refunds line under the plans. */
-function PlanActions({
+/** What each plan gives, as checklist rows: [key, included]. */
+const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
+  free: [
+    ["premier.feat.free.1", true],
+    ["premier.feat.free.2", true],
+    ["premier.featNo.1", false],
+    ["premier.featNo.2", false],
+  ],
+  pro: [1, 2, 3, 4].map((n) => [`premier.feat.pro.${n}`, true]),
+  max: [1, 2, 3, 4].map((n) => [`premier.feat.max.${n}`, true]),
+};
+
+/** The three plans side by side: Free, Pro (recommended), Max (the dark
+ *  card). Prices come from the owner's shop when it is open
+ *  (`genesis_premier_plans`), else from the catalog; a plan the server
+ *  offers gets its button, a refused one its reason, and without a shop the
+ *  catalog's line says who buys it. The purchase just back from Checkout,
+ *  the Partner code and the no-refunds line sit with the plans. */
+function PlanTiers({
   placeId,
+  level,
+  catalog,
   shop,
   editor,
   polling,
   gaveUp,
 }: {
   placeId: string;
-  shop: PremierShop;
+  level: 0 | 1 | 2;
+  catalog: PlacePremier["catalog"];
+  shop: PremierShop | null;
   editor: boolean;
   polling: boolean;
   gaveUp: boolean;
@@ -384,15 +381,12 @@ function PlanActions({
     };
   }, [placeId, typed, t]);
 
+  const packs = shop?.packs ?? [];
   // A reader the server refuses every plan as owner_only (an editor, or a
   // seat that may not buy) reads one line and no button.
-  const ownerOnly = editor || (shop.packs.length > 0 && shop.packs.every((p) => p.code === "owner_only"));
-  const offered = shop.packs.filter((p) => p.available);
-  const refused = shop.packs.filter((p) => !p.available && p.code && p.code !== "owner_only" && p.code !== "downgrade" && REFUSED.has(p.code));
-  // Pro then Max, whichever the server offers or refuses.
-  const plans = [...offered, ...refused].sort((a, b) => a.tier - b.tier);
-
-  const showCode = shop.partner_codes && offered.length > 0;
+  const ownerOnly = Boolean(shop) && (editor || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
+  const offered = packs.filter((p) => p.available);
+  const showCode = Boolean(shop?.partner_codes) && offered.length > 0 && !ownerOnly;
   const withCode = showCode && codeState.kind === "ok";
   // A typed code that is unchecked or wrong never reaches Stripe.
   const codeBlocks = showCode && typed !== "" && codeState.kind !== "ok";
@@ -417,91 +411,221 @@ function PlanActions({
     setError(res.code && REFUSED.has(res.code) ? t(`premier.refused.${res.code}`) : res.error);
   }
 
-  const purchase = shop.purchase;
+  const purchase = shop?.purchase;
   // The configured no-refunds line in the reader's language; English when the
   // catalog has no Spanish twin or the reader is in another language.
-  const noRefund = shop.no_refund ? (language === "es-MX" && shop.no_refund.es ? shop.no_refund.es : shop.no_refund.en) : "";
+  const noRefund = shop?.no_refund ? (language === "es-MX" && shop.no_refund.es ? shop.no_refund.es : shop.no_refund.en) : "";
+  const currency = packs[0]?.currency ?? catalog[0]?.currency ?? "USD";
+
+  /** The tier's call to action: Buy / Upgrade / Renew, a refusal, the lock,
+   *  the catalog's line, or the Current plan mark. */
+  function action(tier: 1 | 2, current: boolean, dark: boolean) {
+    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
+    if (pack?.available && !ownerOnly) {
+      const { action: words } = packLabel(t, pack, language);
+      return (
+        <button
+          type="button"
+          onClick={() => buy(pack.tier)}
+          disabled={busy !== null || polling || codeBlocks}
+          className={cn(
+            CTA_BUTTON_CLASS,
+            "h-11 w-full justify-center disabled:opacity-60",
+            dark && "bg-[#E9C46A] text-neutral-950",
+          )}
+        >
+          {busy === pack.tier ? "Opening checkout…" : words}
+        </button>
+      );
+    }
+    if (current) return <CurrentMark dark={dark} />;
+    if (ownerOnly) {
+      return (
+        <p className={cn("flex items-start gap-2 text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>
+          <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
+          <span>{t("premier.ownerOnly")}</span>
+        </p>
+      );
+    }
+    if (pack?.code) return <p className={cn("text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>{t(`premier.refused.${pack.code}`)}</p>;
+    return <p className={cn("text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>{t("premier.catalogNote")}</p>;
+  }
+
+  /** The tier's price: the shop's pack (the code's price when one applies), else the catalog. */
+  function price(tier: 1 | 2): { cents: number; was: number | null; period: string; until: string | null } | null {
+    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier);
+    if (pack) {
+      const { period, until } = packLabel(t, pack, language);
+      const coded = withCode && typeof pack.with_code_cents === "number";
+      return { cents: coded ? (pack.with_code_cents as number) : pack.price_cents, was: coded ? pack.price_cents : null, period, until };
+    }
+    const c = catalog.find((x) => x.tier === tier);
+    if (!c) return null;
+    return { cents: c.price_cents, was: null, period: c.days >= 365 && c.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: c.days }), until: null };
+  }
 
   return (
-    <div className="border-border border-t px-5 py-4 sm:px-6">
+    <div className="flex flex-col gap-4">
       {purchase ? (
-        <p className="bg-muted/60 mb-4 rounded-xl px-3.5 py-2.5 text-sm font-medium" role="status" aria-live="polite">
+        <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm font-medium" role="status" aria-live="polite">
           {purchase.line}
           {polling ? ` · ${t("premier.checking")}` : null}
           {gaveUp ? ` · ${t("premier.gaveUp")}` : null}
         </p>
       ) : purchase === null ? (
-        <p className="text-muted-foreground bg-muted/60 mb-4 rounded-xl px-3.5 py-2.5 text-sm" role="status">
+        <p className="text-muted-foreground bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm" role="status">
           {t("premier.notYours")}
         </p>
       ) : null}
 
-      {ownerOnly ? (
-        <p className="text-muted-foreground flex items-start gap-2 text-sm">
-          <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
-          <span>{t("premier.ownerOnly")}</span>
-        </p>
-      ) : (
-        <>
-          {showCode ? (
-            <PartnerCodeField
-              value={typed}
-              state={codeState}
-              disabled={busy !== null || polling}
-              onChange={onType}
+      <ul className="grid items-stretch gap-4 lg:grid-cols-3">
+        <Tier
+          name={t("premier.free")}
+          blurb={visibility(t, 0)}
+          amount={moneyLabel(0, currency)}
+          period={t("premier.always")}
+          note={t("premier.freeNote")}
+          features={FEATURES.free}
+          cta={level === 0 ? <CurrentMark /> : null}
+        />
+        {([1, 2] as const).map((tier) => {
+          const p = price(tier);
+          const dark = tier === 2;
+          return (
+            <Tier
+              key={tier}
+              name={LEVEL_NAME[tier]}
+              badge={tier === 1 ? "2X" : "5X"}
+              flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
+              blurb={visibility(t, tier)}
+              amount={p ? moneyLabel(p.cents, currency) : "—"}
+              was={p?.was != null ? moneyLabel(p.was, currency) : null}
+              period={p?.period ?? ""}
+              note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+              features={FEATURES[tier === 1 ? "pro" : "max"]}
+              tone={tier === 1 ? "pro" : "max"}
+              current={level === tier}
+              cta={action(tier, level === tier, dark)}
             />
+          );
+        })}
+      </ul>
+
+      {showCode || error || noRefund ? (
+        <div className="flex flex-col gap-2">
+          {showCode ? (
+            <PartnerCodeField value={typed} state={codeState} disabled={busy !== null || polling} onChange={onType} />
           ) : null}
-          {plans.length > 0 ? (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {plans.map((p) => {
-                const tier = levelOf(p.tier);
-                if (!p.available) {
-                  return (
-                    <li key={`${p.tier}-${p.kind ?? "new"}-${p.available}`} className="border-border flex flex-col rounded-2xl border p-4">
-                      <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[p.tier]}</p>
-                      <p className="text-muted-foreground text-sm">{visibility(t, tier)}</p>
-                      <p className="text-muted-foreground mt-3 text-sm">{t(`premier.refused.${p.code}`)}</p>
-                    </li>
-                  );
-                }
-                const { action, period, until } = packLabel(t, p, language);
-                const coded = withCode && typeof p.with_code_cents === "number";
-                return (
-                  <li key={`${p.tier}-${p.kind ?? "new"}-${p.available}`} className="border-border flex flex-col rounded-2xl border p-4">
-                    <p className="font-display text-lg font-semibold">Premier {LEVEL_NAME[p.tier]}</p>
-                    <p className="text-muted-foreground text-sm">{visibility(t, tier)}</p>
-                    <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-display text-3xl font-semibold tracking-tight tabular-nums">
-                        {moneyLabel(coded ? (p.with_code_cents as number) : p.price_cents, p.currency)}
-                      </span>
-                      {coded ? (
-                        <span className="text-muted-foreground text-sm tabular-nums line-through">
-                          {moneyLabel(p.price_cents, p.currency)}
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="text-muted-foreground text-sm">{period}</p>
-                    {until ? (
-                      <p className="text-muted-foreground text-sm tabular-nums">{t("premier.until", { date: until })}</p>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => buy(p.tier)}
-                      disabled={busy !== null || polling || codeBlocks}
-                      className={cn(CTA_BUTTON_CLASS, "mt-4 h-11 w-full justify-center disabled:opacity-60")}
-                    >
-                      {busy === p.tier ? "Opening checkout…" : action}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-          {error ? <p className={`${ERROR_BOX_CLASS} mt-3`} role="alert">{error}</p> : null}
-          {noRefund ? <p className="text-muted-foreground mt-3 text-xs">{noRefund}</p> : null}
-        </>
-      )}
+          {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
+          {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function CurrentMark({ dark = false }: { dark?: boolean }) {
+  const t = useT();
+  return (
+    <span
+      className={cn(
+        "flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold",
+        dark ? "bg-white/10 text-neutral-200" : "bg-muted text-muted-foreground",
+      )}
+    >
+      {t("premier.currentPlan")}
+    </span>
+  );
+}
+
+/** One plan's card: name and multiplier, the price large, what it gives. */
+function Tier({
+  name,
+  badge,
+  flag,
+  blurb,
+  amount,
+  was,
+  period,
+  note,
+  features,
+  tone,
+  current,
+  cta,
+}: {
+  name: string;
+  badge?: string;
+  flag?: string | null;
+  blurb: string;
+  amount: string;
+  was?: string | null;
+  period: string;
+  note: string;
+  features: [string, boolean][];
+  tone?: "pro" | "max";
+  current?: boolean;
+  cta: React.ReactNode;
+}) {
+  const t = useT();
+  const dark = tone === "max";
+  const muted = dark ? "text-neutral-400" : "text-muted-foreground";
+  return (
+    <li
+      className={cn(
+        "relative flex flex-col gap-5 rounded-3xl border p-6 sm:p-7",
+        dark ? "border-neutral-950 bg-neutral-950 text-neutral-50" : "border-border bg-card",
+        tone === "pro" && "border-foreground border-2 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.45)]",
+        current && !dark && tone !== "pro" && "ring-foreground/15 ring-2",
+      )}
+    >
+      {flag ? (
+        <span className="absolute -top-3 left-6 rounded-full border border-neutral-950 bg-[#E9C46A] px-3 py-1 text-xs font-semibold text-neutral-950">
+          {flag}
+        </span>
+      ) : null}
+      <div>
+        <p className="font-display flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          {name}
+          {badge ? (
+            <span
+              className={cn(
+                "rounded-lg px-2 py-1 font-sans text-xs font-extrabold",
+                dark ? "bg-[#F4212E] text-white" : "bg-[#E9C46A] text-neutral-950",
+              )}
+            >
+              {badge}
+            </span>
+          ) : null}
+        </p>
+        <p className={cn("text-sm", muted)}>{blurb}</p>
+      </div>
+      <div>
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-display text-5xl font-semibold tracking-tight tabular-nums">{amount}</span>
+          {was ? <span className={cn("text-sm tabular-nums line-through", muted)}>{was}</span> : null}
+          <span className={cn("text-sm", muted)}>{period}</span>
+        </p>
+        <p className={cn("mt-1 text-sm", muted)}>{note}</p>
+      </div>
+      {/* An empty slot keeps the checklists level across the three cards. */}
+      <div className="min-h-11">{cta}</div>
+      <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
+        {features.map(([key, on]) => (
+          <li key={key} className={cn("flex items-start gap-2.5", !on && muted)}>
+            <span
+              aria-hidden
+              className={cn(
+                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold",
+                !on ? "bg-muted text-muted-foreground" : dark ? "bg-white/10 [color:#E9C46A]" : "bg-status-green text-status-green-foreground",
+              )}
+            >
+              {on ? "✓" : "–"}
+            </span>
+            <span>{t(key)}</span>
+          </li>
+        ))}
+      </ul>
+    </li>
   );
 }
 
