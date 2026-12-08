@@ -433,7 +433,17 @@ const styles = StyleSheet.create({
   /** The web's w-28 label column. */
   rowLabel: { width: 112 },
   rowValue: { flex: 1 },
-  rowInput: { ...type.strong, flex: 1, height: "100%", color: colors.ink, padding: 0 },
+  /** No lineHeight: on iOS a TextInput's lineHeight pushes the text below
+   *  the label's middle. */
+  rowInput: {
+    fontFamily: type.strong.fontFamily,
+    fontSize: type.strong.fontSize,
+    fontWeight: type.strong.fontWeight,
+    flex: 1,
+    height: "100%",
+    color: colors.ink,
+    padding: 0,
+  },
   save: {
     height: 48,
     flexDirection: "row",
