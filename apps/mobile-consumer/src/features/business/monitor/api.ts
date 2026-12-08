@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { callBusiness, EdgeError } from "@/lib/edge";
 
+import type { MonitorKind, MonitorLink, MonitorRow } from "./model";
+
 // Monitor's reads (web-business lib/business-api.ts). A list that does not
 // name its currency is refused, as on the web: no screen guesses one.
 
@@ -68,5 +70,73 @@ export async function listCustomers(placeId: string, customer: string | null, be
 export class CurrencyMissing extends Error {
   constructor() {
     super("currency_missing");
+  }
+}
+
+const LINK_KINDS = ["visit", "payment", "voucher", "credit"] as const;
+const monitorLink = z.object({ kind: z.string(), id: z.string() });
+const monitorRow = z.object({
+  id: z.string(),
+  at: z.string(),
+  rank: z.number().catch(0),
+  customer: z.string().nullish().catch(null).transform((v) => v ?? null),
+  other_customer: z.string().nullish().catch(null).transform((v) => v ?? null),
+  guest: z.string().nullish().catch(null).transform((v) => v ?? null),
+  other: z.string().nullish().catch(null).transform((v) => v ?? null),
+  face,
+  other_face: face,
+  currency: named,
+  payload: z.record(z.string(), z.unknown()).catch({}),
+  links: z
+    .array(monitorLink)
+    .catch([])
+    .transform((ls) => ls.filter((l): l is MonitorLink => (LINK_KINDS as readonly string[]).includes(l.kind))),
+});
+
+const monitorCursor = z.object({ rank: z.number(), at: z.string(), id: z.string() }).nullish().catch(null);
+export type MonitorCursor = z.infer<typeof monitorCursor>;
+
+const monitorPage = z.object({
+  test_mode: z.boolean().catch(false),
+  timezone: z.string().catch("America/Mexico_City"),
+  currency: named,
+  rows: z.array(monitorRow).catch([]),
+  next: monitorCursor,
+  analytics: z.record(z.string(), z.unknown()).nullish().catch(null),
+});
+export type MonitorPageData = z.infer<typeof monitorPage> & { rows: MonitorRow[] };
+
+/** The Visits page's nine figures (web MonitorAnalytics, kind visits). */
+export const visitsAnalytics = z.object({
+  visits: z.number(),
+  open: z.number(),
+  guests: z.number(),
+  returning: z.number(),
+  visits7d: z.number(),
+  visits30d: z.number(),
+  billed_cents: z.number(),
+  average_bill_cents: z.number(),
+  tips_cents: z.number(),
+});
+
+export type MonitorFilter = { id: string | null; customer: string | null };
+
+/** business-place-monitor-list: one kind's rows, newest first, 50 a page. */
+export async function listMonitor(placeId: string, kind: MonitorKind, filter: MonitorFilter, before?: MonitorCursor): Promise<MonitorPageData> {
+  try {
+    return await callBusiness(
+      "business-place-monitor-list",
+      {
+        place_id: placeId,
+        kind,
+        ...(filter.customer ? { customer: filter.customer } : {}),
+        ...(filter.id ? { id: filter.id } : {}),
+        ...(before ? { before } : {}),
+      },
+      monitorPage,
+    );
+  } catch (e) {
+    if (e instanceof EdgeError && e.code === "unreadable_answer") throw new CurrencyMissing();
+    throw e;
   }
 }
