@@ -151,9 +151,7 @@ export function PayScreen({
                 onGift={() => router.push({ pathname: "/wallet/place/[id]/send", params: { id: row.placeId } })}
               />
             ))
-          ) : credits.isError || credits.isPending ? null : (
-            <BoxRow icon="search" title="Find a place" onPress={() => openList("prepay")} />
-          )}
+          ) : null}
           {credits.isError ? (
             <View style={styles.failed}>
               <Text role="label">{t("pay.wallet.creditsFailed")}</Text>
@@ -165,6 +163,8 @@ export function PayScreen({
           ) : credits.isPending ? (
             <View style={[styles.box, styles.bone]} />
           ) : (
+            // ONE ROW, NO "Find a place" (Pato, MESITA-6339: "find a place and add
+            // loyalty card is wrong / Just leave one"): its explainer ends in Find a place.
             <BoxRow icon="plus" title="Add Loyalty Card" onPress={() => setAddCard(true)} />
           )}
       </Section>
