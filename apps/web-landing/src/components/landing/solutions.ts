@@ -21,7 +21,7 @@ export type Solution = {
 export const GUEST_SOLUTIONS: Solution[] = [
   {
     name: "Global Discovery",
-    body: "Decide where to go out. Mesita keeps a catalog of every restaurant, café and bar in the city, built from public sources and kept up to date, so a place is there whether or not it has signed up. Browse what is near or popular, narrow by the kind of place you want, look at the map or search by name. Every place has the same profile: photos, hours, prices, reviews from around the web, and what guests nearby are viewing and liking. Places that pay to rank higher are always labeled Ad.",
+    body: "Decide where to go out. Mesita keeps a catalog of every restaurant, café and bar in the city, built from public sources and kept up to date, so a place is there whether or not it has signed up. Browse what is near or popular, narrow by the kind of place you want, look at the map or search by name. Every place has the same profile: photos, hours, prices, reviews from around the web, and what guests nearby are viewing and liking. Places that pay to show up higher are always labeled Promoted.",
   },
   {
     name: "Reservations Agent",
@@ -43,7 +43,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
 export const PLACE_SOLUTIONS: Solution[] = [
   {
     name: "More Customers",
-    body: "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier ranks it higher, always labeled Ad. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift.",
+    body: "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier shows it higher, always labeled Promoted. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift.",
   },
   {
     name: "Prepaid Sales",
@@ -58,7 +58,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Premier",
-    body: "The paid plan that ranks the place higher, always marked Ad: Pro at US$99 a year doubles the place’s score and Max at US$999 a year multiplies it by five. Premier only orders; guests still see the place only when it matches what they asked for.",
+    body: "The paid plan that shows the place higher on Home and the Map, always marked Promoted: with Pro at US$99 a year it shows up higher, and with Max at US$999 a year it shows up highest. Premier only orders; guests still see the place only when it matches what they asked for.",
   },
   {
     name: "Reservations",
