@@ -560,6 +560,8 @@
       "time": "Time",
       "usedCap": "You've used your {{cap}} reservations this month.",
       "willUpdate": "We'll update this reservation once the place answers.",
+      "prepayBefore": "Prepay now, your +{{pct}}% bonus is ready before you arrive.",
+      "prepayNextVisit": "Prepay now: pay with credit tonight, your +{{pct}}% bonus is ready for your next visit.",
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
       "needName": "Add the first and last name the table is under.",

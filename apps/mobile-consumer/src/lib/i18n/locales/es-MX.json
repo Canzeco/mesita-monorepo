@@ -563,6 +563,8 @@
       "time": "Hora",
       "usedCap": "Ya usaste tus {{cap}} reservas de este mes.",
       "willUpdate": "Actualizaremos esta reserva cuando el lugar responda.",
+      "prepayBefore": "Prepay ahora y tu bono de +{{pct}}% estará listo antes de que llegues.",
+      "prepayNextVisit": "Prepay ahora: paga con crédito esta noche y tu bono de +{{pct}}% estará listo para tu próxima visita.",
       "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
       "limitReached": "Llegaste al límite de reservas de este mes.",
       "needName": "Agrega el nombre y apellido de la reserva.",
