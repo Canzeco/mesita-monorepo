@@ -49,6 +49,7 @@ import {
   PLATFORM_PRICE_MIN_CENTS,
   type PlatformPriceKey,
   type PlatformPrices,
+  premierOrderBroken,
   readPlatformPrices,
 } from "./platform-prices.ts";
 
@@ -211,6 +212,13 @@ export function mergePlatformInput(
     if (broken) return { ok: false, error: broken, field: k };
     next[k] = { ...(body[k] as CountryPrices) };
     changed.push(k);
+  }
+  // MESITA-6375: Pro under Max in every country, judged on the merged pair
+  // whenever either side changes (an unchanged stored pair never blocks a
+  // save of the add-a-place price).
+  if (changed.includes("premier_pro_cents") || changed.includes("premier_max_cents")) {
+    const order = premierOrderBroken(next.premier_pro_cents, next.premier_max_cents);
+    if (order) return { ok: false, error: order, field: changed.includes("premier_max_cents") ? "premier_max_cents" : "premier_pro_cents" };
   }
   return { ok: true, prices: next, changed };
 }

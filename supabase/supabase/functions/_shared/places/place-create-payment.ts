@@ -1451,6 +1451,16 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(priceForCountry(prices.place_create_cents, country), plan, premierPackCentsFor(prices, country));
   const price = partnerPrice(parts.totalCents, input.code);
+  // MESITA-6375: the country the add was priced in, and what it charges.
+  logEvent("place_create_priced", {
+    consumer_id: input.consumerId,
+    google_place_id: input.googlePlaceId,
+    country,
+    plan,
+    place_cents: parts.placeCents,
+    plan_cents: parts.planCents,
+    charge_cents: price.charge_cents,
+  });
   const [placeCharge, planCharge] = discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
   if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
     return refuse("below_minimum", "This amount is below Stripe's minimum charge.");

@@ -12,7 +12,7 @@ import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
 import { fetchPlaceCountry, fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
-import { premierPackCentsFor, priceForCountry, readPlatformPrices } from "../pricing/platform-prices.ts";
+import { premierPackCentsFor, PRICES_UNREADABLE, priceForCountry, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import {
@@ -38,7 +38,16 @@ export async function startPlaceCreateCheckout(
   if (address === "unknown") {
     return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
   }
-  const [config, plansOn, { prices }] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans"), readPlatformPrices(admin)]);
+  // MESITA-6375: the door that charges reads Admin › Pricing strictly; a
+  // failed read or a missing row opens nothing (never the seed's price).
+  let prices: Awaited<ReturnType<typeof readPlatformPricesForCharge>>["prices"];
+  try {
+    ({ prices } = await readPlatformPricesForCharge(admin));
+  } catch (err) {
+    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ consumer_id: user.id, error: err instanceof Error ? err.message : String(err) }));
+    return json(PRICES_UNREADABLE, 503);
+  }
+  const [config, plansOn] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans")]);
   const key = boostStripeKey();
   const stripe = key ? stripeClient(key) : null;
   const livemode = boostLivemode();
@@ -103,6 +112,9 @@ export async function placeCreatePricing(admin: SupabaseClient, googlePlaceId?: 
     price_cents: placeCents,
     currency: PLACE_CREATE_CURRENCY,
     country,
+    // MESITA-6375: true once Admin › Pricing sets any country's own price,
+    // so a list that has not asked about one place shows no single price.
+    varies_by_country: Object.keys(prices.place_create_cents).some((k) => k !== "default"),
     no_refund: noRefund,
   };
   if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices, country));

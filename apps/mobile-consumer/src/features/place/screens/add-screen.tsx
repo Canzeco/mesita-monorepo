@@ -45,7 +45,10 @@ export function AddPlaceScreen({
   const pricing = useAddPricing();
   const [refused, setRefused] = useState<{ priceCents: number | null } | null>(null);
   const paid = pricing?.paid === true || refused !== null;
-  const priceCents = pricing?.paid ? pricing.price_cents : (refused?.priceCents ?? null);
+  // MESITA-6375: when the price is set per country the list names none (a
+  // row is any country); the paid card reads the place's own.
+  const varies = pricing?.varies_by_country === true;
+  const priceCents = varies ? null : pricing?.paid ? pricing.price_cents : (refused?.priceCents ?? null);
   const [paying, setPaying] = useState<PaidAddTarget | null>(null);
   // THE LOOKUP (MESITA-5994): waits LOOKUP_REST_MS after the last letter, and
   // only the newest question's answer lands, so a slow early answer never
