@@ -722,6 +722,7 @@
       "dmOff": "A verificação por DM está desligada agora. Seu usuário foi salvo.",
       "photoNotSaved": "Não foi possível salvar sua escolha de foto. Tente de novo, ou Skip e escolha em Me › Instagram.",
       "useButton": "Usar minha foto do Instagram",
+      "photoTitle": "Foto",
       "usePhoto": "Usar foto",
       "cancel": "Cancelar",
       "acknowledge": "@{{handle}} é minha própria conta do Instagram, e concordo que a Mesita use a foto de perfil dela como minha foto.",
@@ -871,6 +872,7 @@
       "thisMonthLabel": "Este mês",
       "yourPlan": "{{title}}, seu plano",
       "current": "{{title}} · Atual",
+      "currentMark": "Atual",
       "soonLine": "{{perk}} · Em breve",
       "soon": {
         "prepay": "Melhores tarifas de voucher",

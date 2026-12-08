@@ -151,7 +151,7 @@ export function PlanScreen({
     ) : null;
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView style={styles.white} contentContainerStyle={styles.page}>
       <UsageCard view={view} locale={locale} />
       <FreeLine current={view.plan === "free"} />
       <MesitaOneCard view={view}>{action}</MesitaOneCard>
@@ -188,7 +188,11 @@ function UsageCard({ view, locale }: { view: GuestPlanView; locale: string }) {
     <View style={styles.card}>
       <View style={styles.row}>
         <Text role="label">{usedLine(view.used, view.cap)}</Text>
-        {full ? <Text role="caption" tone="danger">{t("me.plan.reachedLabel")}</Text> : null}
+        {full ? (
+          <View style={styles.reached}>
+            <Text role="meta" tone="danger">{t("me.plan.reachedLabel")}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: view.cap, now: Math.min(view.used, view.cap) }}>
         <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
@@ -216,7 +220,14 @@ function FreeLine({ current }: { current: boolean }) {
         <Icon name="ticket" size={20} color={colors.muted} />
       </View>
       <View style={styles.words}>
-        <Text role="heading">{current ? t("me.plan.current", { title: "Free" }) : "Free"}</Text>
+        <View style={styles.titleRow}>
+          <Text role="heading">Free</Text>
+          {current ? (
+            <View style={styles.currentPill}>
+              <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
+            </View>
+          ) : null}
+        </View>
         <Text role="small" tone="muted">{t("me.plan.reservationsPerMonth", { count: FREE_RESERVATIONS_PER_MONTH })}</Text>
       </View>
       <Text role="heading">{moneyLabel(0, "USD")}</Text>
@@ -226,14 +237,19 @@ function FreeLine({ current }: { current: boolean }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { padding: space.lg, gap: space.md },
+  // White, as every web Me page was (MESITA-4000).
+  white: { flex: 1, backgroundColor: colors.paper },
+  page: { padding: space.lg, gap: space.lg },
   card: { padding: space.lg, borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], backgroundColor: colors.paper, gap: space.sm },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
   words: { flex: 1 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.fill, overflow: "hidden" },
-  fillBar: { height: 6, backgroundColor: colors.ink },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.fill, overflow: "hidden" },
+  fillBar: { height: 8, borderRadius: 4, backgroundColor: colors.ink },
   fillFull: { backgroundColor: colors.danger },
-  freeLine: { flexDirection: "row", alignItems: "center", gap: space.md },
+  freeLine: { flexDirection: "row", alignItems: "center", gap: space.md, padding: 14 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  currentPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.ink },
+  reached: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.dangerSoft },
   mark: { width: 40, height: 40, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   action: { gap: space.sm },
   renews: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },

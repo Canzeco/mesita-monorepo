@@ -239,7 +239,8 @@ export const DOC_OVERSIZE: Record<string, number> = {
   "docs/discovery/premier.md": 4162,
   "docs/discovery/the-model.md": 2561,
   "docs/identity/README.md": 3423,
-  "docs/identity/me.md": 2954,
+  // +305: the five Me pages rebuilt to the web's last look (MESITA-6345).
+  "docs/identity/me.md": 3279,
   "docs/identity/what-the-guest-has.md": 4677,
   "docs/reservations/guest-side.md": 4273,
   "docs/reservations/reservation-calls.md": 3419,

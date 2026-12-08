@@ -57,7 +57,16 @@ export function PhoneScreen() {
   const profile = useMyProfile().data;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      {profile ? <PhoneCard profile={profile} /> : <Skeleton style={styles.loading} />}
+      {profile ? (
+        <PhoneCard profile={profile} />
+      ) : (
+        <View style={[styles.card, styles.row]}>
+          <View style={styles.stacked}>
+            <Text role="small" tone="muted">Phone</Text>
+            <Skeleton style={styles.loading} />
+          </View>
+        </View>
+      )}
       <Text role="caption" tone="muted" style={styles.line}>{t(LINE)}</Text>
     </ScrollView>
   );
@@ -114,15 +123,19 @@ function PhoneCard({ profile }: { profile: Profile }) {
         onPress={tap}
         style={({ pressed }) => [styles.row, pressed && pressedStyle]}
       >
-        <Text role="small" tone="muted" style={styles.label}>Phone</Text>
-        {phone ? (
-          <View style={styles.value}>
-            <Text role="strong" numberOfLines={1} style={styles.number}>{phone}</Text>
-            <PhonePill verified={verified} />
-          </View>
-        ) : (
-          <Text tone="muted" style={styles.value}>Add</Text>
-        )}
+        {/* STACKED (the web's last PhoneCard, MESITA-6267): the label over
+            the value, so the number gets the card's whole width. */}
+        <View style={styles.stacked}>
+          <Text role="small" tone="muted">Phone</Text>
+          {phone ? (
+            <View style={styles.value}>
+              <Text role="strong" numberOfLines={1} style={styles.number}>{phone}</Text>
+              {verified ? <PhonePill verified /> : null}
+            </View>
+          ) : (
+            <Text tone="muted">Add</Text>
+          )}
+        </View>
         <View style={mode !== "view" ? styles.turned : null}>
           <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.muted} />
         </View>
@@ -133,10 +146,10 @@ function PhoneCard({ profile }: { profile: Profile }) {
           {!verified ? <Button label="Verify" pill onPress={() => setMode("verify")} /> : null}
           <View style={styles.pair}>
             <View style={styles.half}>
-              <Button label="Change" kind="secondary" pill onPress={() => setMode("edit")} />
+              <Button label="Change" kind="grey" pill onPress={() => setMode("edit")} />
             </View>
             <View style={styles.half}>
-              <Button label="Remove" kind="secondary" pill busy={busy} onPress={() => void write(null).then((ok) => ok && close())} />
+              <Button label="Remove" kind="grey" pill busy={busy} onPress={() => void write(null).then((ok) => ok && close())} />
             </View>
           </View>
         </View>
@@ -163,7 +176,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
             />
           </View>
           <Button label="Save" pill busy={busy} disabled={!typed.trim()} onPress={() => void saveNew()} />
-          <Button label="Cancel" kind="secondary" pill disabled={busy} onPress={close} />
+          <Button label="Cancel" kind="grey" pill disabled={busy} onPress={close} />
         </View>
       ) : null}
 
@@ -182,7 +195,8 @@ function PhoneCard({ profile }: { profile: Profile }) {
   );
 }
 
-/** The web's pill: green Verified, amber Not verified. */
+/** The web's pill: green Verified; Not verified wears none (the web's last
+ *  PhoneCard). */
 function PhonePill({ verified }: { verified: boolean }) {
   return <StatusBox status={verified ? { label: "Verified", tone: "green" } : { label: "Not verified", tone: "amber" }} />;
 }
@@ -291,14 +305,15 @@ function PhoneVerify({ phone, onDone }: { phone: string; onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.page },
+  // White, as every web Me page was (MESITA-4000).
+  page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: space.lg, gap: space.md },
-  loading: { height: 56, borderRadius: radius["2xl"] },
+  loading: { height: 16, width: 128, borderRadius: radius.base },
   line: { paddingHorizontal: space.xs },
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
-  label: { width: 112 },
-  value: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  stacked: { flex: 1, minWidth: 0, gap: 2 },
+  value: { minWidth: 0, flexDirection: "row", alignItems: "center", gap: space.sm },
   number: { flexShrink: 1 },
   turned: { transform: [{ rotate: "90deg" }] },
   panel: { padding: space.lg, gap: space.md, borderTopWidth: 1, borderTopColor: colors.border },

@@ -10,7 +10,8 @@ type Props = {
   label: string;
   icon?: IconName;
   onPress: () => void;
-  kind?: "primary" | "secondary" | "quiet" | "danger";
+  /** grey: the web's quiet bg-muted button (Me pages' Change, Remove, Cancel). */
+  kind?: "primary" | "secondary" | "grey" | "quiet" | "danger";
   busy?: boolean;
   disabled?: boolean;
   /** The web's default Button: 44 tall, fully round, px 24 (EmptyState's action). */
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
   pill: { minHeight: 44, paddingHorizontal: 24, borderRadius: radius.full },
   primary: { backgroundColor: colors.ink },
   secondary: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
+  grey: { backgroundColor: colors.fill },
   quiet: { backgroundColor: "transparent" },
   danger: { backgroundColor: colors.danger },
 });
