@@ -471,7 +471,9 @@
     },
     "addPlace": {
       "aiBuilds": "Adicione e uma IA monta o perfil",
-      "notYet": "Ainda não está no Mesita?"
+      "notYet": "Ainda não está no Mesita?",
+      "cta": "Adicionar um lugar",
+      "manage": "Adicione e gerencie o perfil dele. Com Upgrade ele aparece mais no feed."
     },
     "pin": {
       "adjust": "Mova o mapa para ajustar o pino",
@@ -481,6 +483,11 @@
       "deniedTitle": "A localização está desligada",
       "noAddress": "Sem endereço aqui",
       "openSettings": "Abrir Ajustes"
+    },
+    "referrals": {
+      "title": "Ganhe 30% com Referrals",
+      "line": "Adicione ou indique um lugar e ganhe 30% do que ele paga à Mesita.",
+      "cta": "Referrals"
     }
   },
   "notifications": {

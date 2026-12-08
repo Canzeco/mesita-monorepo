@@ -27,7 +27,7 @@ import {
 } from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
-import { AddPlaceRow } from "../components/add-place-row";
+import { HomePromoCard, promoFor, type HomePromo } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
 import {
@@ -60,6 +60,8 @@ type Nav = {
   onWelcome: () => void;
   /** Add a place, leaning to the active location (the web's /search/add?lat&lng). */
   onAdd: (at: Point | null) => void;
+  /** Me › Referrals, from the card closing every other batch (MESITA-6300). */
+  onReferrals: () => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
   /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
@@ -324,6 +326,8 @@ function Body({
   // map, never two scans of the order per row.
   const extraData = [isSaved, rank, props.tables];
   const rounds = roundsOf(rank);
+  const promos =
+    rank && state.kind === "places" ? promosOf(rank, rounds, state.places, props.more) : NO_PROMOS;
   if (state.kind === "loading") return <RowsSkeleton />;
   if (state.kind === "social") return <>{props.social}</>;
   if (state.kind === "error") {
@@ -435,12 +439,16 @@ function Body({
                 : undefined
             }
           />
-          {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
+          {/* A BLACK CARD CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
             web's CatalogRails): after every page of ranked places, before
-            the next loads, and after the last row once nothing is left. */}
-          {rank && closesBatch(rank, rounds, state.places, index, props.more) ? (
+            the next loads, and after the last row once nothing is left.
+            It alternates Add a place · Referrals (MESITA-6300). */}
+          {promos.has(index) ? (
             <View style={styles.addRow}>
-              <AddPlaceRow tall onPress={props.onAddPlace} />
+              <HomePromoCard
+                kind={promos.get(index)!}
+                onPress={promos.get(index) === "add" ? props.onAddPlace : props.onReferrals}
+              />
             </View>
           ) : null}
         </>
@@ -487,6 +495,23 @@ function roundsOf(rank: CatalogRank | null): Map<string, number> {
     if (round !== null && !rounds.has(id)) rounds.set(id, round);
   });
   return rounds;
+}
+
+const NO_PROMOS: ReadonlyMap<number, HomePromo> = new Map();
+
+/** Each batch-closing row's card (MESITA-6300): the first batch Add a
+ *  place, the next Referrals, and so on, so two in a row never match. */
+function promosOf(
+  rank: CatalogRank,
+  rounds: ReadonlyMap<string, number>,
+  places: readonly CatalogPlace[],
+  more: boolean,
+): Map<number, HomePromo> {
+  const promos = new Map<number, HomePromo>();
+  for (let i = 0; i < places.length; i++) {
+    if (closesBatch(rank, rounds, places, i, more)) promos.set(i, promoFor(promos.size));
+  }
+  return promos;
 }
 
 /** Whether row `i` closes a batch round (MESITA-5429, the web's
