@@ -65,11 +65,11 @@
       "turn_model": "turn_v3",
       "turn_timeout": 7,
       "turn_eagerness": "normal",
-      "silence_end_call_timeout": 40,
+      "silence_end_call_timeout": 30,
       "initial_wait_time": 3
     },
     "conversation": {
-      "max_duration_seconds": 600,
+      "max_duration_seconds": 360,
       "client_events": [
         "audio",
         "interruption",

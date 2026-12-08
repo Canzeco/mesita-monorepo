@@ -88,6 +88,9 @@ export type CallCost = {
   usdPerCredit: number | null;
   usdPerMinute: number | null;
   priceSource: "invoice" | "list" | null;
+  /** This period's ElevenLabs credits not yet used; null when unknown, absent
+   *  from a server older than this field (MESITA-6303). */
+  creditsLeft?: number | null;
 };
 
 /** What a minute of a reservation call costs on ElevenLabs, from the

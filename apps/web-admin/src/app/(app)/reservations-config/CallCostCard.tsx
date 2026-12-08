@@ -73,9 +73,13 @@ export async function CallCostCard() {
   const perCallUsd =
     c.usdPerMinute != null && c.avgCallSeconds != null ? (c.usdPerMinute * c.avgCallSeconds) / 60 : null;
   const usdHint = (n: number | null) => (rate != null && n != null ? `${usd(n)} · ` : "");
+  // What the period cost in all (MESITA-6303): the calls' credits at the
+  // plan's price. A capped read lists the newest calls only, so it is a floor.
+  const spentUsd = c.usdPerCredit != null ? c.credits * c.usdPerCredit : null;
+  const creditsLeft = typeof c.creditsLeft === "number" ? c.creditsLeft : null;
   return (
     <CallCostShell>
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Stat label="Per minute" value={money(c.usdPerMinute, rate)} hint={`${usdHint(c.usdPerMinute)}${priceHint}`} />
         <Stat
           label="Per call"
@@ -86,6 +90,16 @@ export async function CallCostCard() {
           label="Calls"
           value={c.calls.toLocaleString("en-US")}
           hint={`${Math.round(c.minutes).toLocaleString("en-US")} min in all${c.truncated ? " · newest only" : ""}`}
+        />
+        <Stat
+          label={`Last ${c.days} days`}
+          value={spentUsd != null ? `${c.truncated ? "≥ " : ""}${money(spentUsd, rate)}` : "—"}
+          hint={c.truncated ? "At least: newest calls only" : rate != null && spentUsd != null ? usd(spentUsd) : undefined}
+        />
+        <Stat
+          label="Credits left"
+          value={creditsLeft != null ? creditsLeft.toLocaleString("en-US") : "—"}
+          hint="Calls stop when they run out, unless auto top-up is on in ElevenLabs"
         />
         <Stat
           label="Credits per minute"

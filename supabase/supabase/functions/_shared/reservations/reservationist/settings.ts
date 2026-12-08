@@ -55,9 +55,10 @@ export const TURN = {
   turn_model: "turn_v3",
   turn_timeout: 7,
   turn_eagerness: "normal",
-  // A dead line hangs up after 40 s of silence instead of running to the
-  // 600 s cap (metered minutes).
-  silence_end_call_timeout: 40,
+  // A dead line hangs up after 30 s of silence instead of running to the
+  // 360 s cap (metered minutes; MESITA-6303, Pato: no long call may run up
+  // a scary invoice).
+  silence_end_call_timeout: 30,
 };
 
 /**
@@ -77,8 +78,10 @@ export const LANGUAGE_PRESETS: Record<string, unknown> = {
   en: { overrides: { agent: { language: "en" } } },
 };
 
+// Every call ends at 6 minutes (MESITA-6303). Real calls average under a
+// minute (35 calls, ~54 s, Sep–Dec 2026), so this never cuts a booking short.
 export const CONVERSATION = {
-  max_duration_seconds: 600,
+  max_duration_seconds: 360,
   client_events: [
     "audio",
     "interruption",

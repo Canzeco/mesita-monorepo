@@ -7,12 +7,13 @@
 //
 // MINIMAL PAGE (Pato, 2026-08-21: "make this much simpler by far … simple and
 // clean UI minimalist few words"; 2026-10-10, MESITA-2122: "remove stupid
-// stuff"). TWO boxes: Testing, and Retries (the retry protocol's two numbers,
-// MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs on a
+// stuff"). THREE boxes: Calls (the stop switch, MESITA-6303), Testing, and
+// Retries (the retry protocol's two numbers, MESITA-5563). Needs attention moved to Logs (MESITA-4293: no logs on a
 // Configurations page). No Calls card, no fleet strip, no workflow diagram.
 //
-// STOP RENDERING, NEVER STOP CARRYING: `limits` (kill switch + daily caps)
-// and `reminder` have no controls — the Edge Functions still read them at
+// STOP RENDERING, NEVER STOP CARRYING: `limits.killSwitch` is the Calls
+// card's switch (MESITA-6303); the rest of `limits` (daily caps) and
+// `reminder` have no controls — the Edge Functions still read them at
 // their seeds — and save spreads the whole object so they survive a write.
 //
 // WHOLE-BLOB save; `dirty` gates on loadError so a failed read can never
@@ -21,6 +22,7 @@
 // A SAVE THAT RINGS REAL BUSINESSES ASKS FIRST (MESITA-6007): turning
 // Production on, or turning the monthly cap off, compared with the saved
 // config, opens a confirm naming what changes; any other save goes at once.
+// Resuming stopped calls asks too: the parked calls ring within a minute.
 
 import { useMemo, useState } from "react";
 import { ConfirmDialog, FaqCard, Notice } from "@/components/admin-ui";
@@ -35,6 +37,7 @@ import {
 } from "./catalog";
 import { reservationsFaqs } from "./faqs";
 import { RetriesCard } from "./RetriesCard";
+import { StopCard } from "./StopCard";
 import { TestingCard } from "./TestingCard";
 
 export function ReservationsConfigClient({
@@ -88,6 +91,7 @@ export function ReservationsConfigClient({
     callMode(cfg.testCall) === "production" &&
     callMode(saved.testCall) !== "production";
   const liftsCap = cfg.unlimitedReservations && !saved.unlimitedReservations;
+  const resumes = !cfg.limits.killSwitch && saved.limits.killSwitch;
   const [asking, setAsking] = useState(false);
 
   const write = () => {
@@ -103,12 +107,13 @@ export function ReservationsConfigClient({
 
   const save = () => {
     if (blocked) return;
-    if (goesLive || liftsCap) return setAsking(true);
+    if (goesLive || liftsCap || resumes) return setAsking(true);
     write();
   };
 
   return (
     <div className="flex flex-col gap-4">
+      <StopCard cfg={cfg} pending={pending} patch={patch} />
       <TestingCard
         cfg={cfg}
         live={loadBlocked ? null : saved}
@@ -131,7 +136,13 @@ export function ReservationsConfigClient({
       <ConfirmDialog
         open={asking}
         danger
-        title={goesLive ? "Call real businesses?" : "Lift the monthly cap?"}
+        title={
+          goesLive
+            ? "Call real businesses?"
+            : liftsCap
+              ? "Lift the monthly cap?"
+              : "Resume reservation calls?"
+        }
         confirmLabel="Save"
         busy={pending}
         onCancel={() => setAsking(false)}
@@ -145,6 +156,11 @@ export function ReservationsConfigClient({
               <li>
                 Production: the agent calls the real business for every
                 reservation, not a test phone.
+              </li>
+            ) : null}
+            {resumes ? (
+              <li>
+                Calls resume: every call that waited goes out within a minute.
               </li>
             ) : null}
             {liftsCap ? (
