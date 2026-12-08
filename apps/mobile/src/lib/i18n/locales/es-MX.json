@@ -74,7 +74,8 @@
       "amount_required": "Escribe un monto para enviar.",
       "insufficient": "Eso es más de lo que puedes enviar aquí.",
       "not_live": "El envío de crédito aún no está abierto.",
-      "too_many_open": "Tienes 10 links esperando aquí. Recupera uno primero."
+      "too_many_open": "Tienes {{max}} links esperando aquí. Recupera uno primero.",
+      "too_many_open_any": "Tienes demasiados links esperando aquí. Recupera uno primero."
     },
     "guest": {
       "paidWaiter": "Pagado al mesero",

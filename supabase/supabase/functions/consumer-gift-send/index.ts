@@ -20,7 +20,7 @@
 //   <its host>/g/<token> since MESITA-4390 (a 6-character key; a key any
 //   gift ever had is refused, code_taken, and drawn again here).
 //   400 amount_required | above_cap · 401 sign_in · 404 gone ·
-//   409 not_live | insufficient (spendable_cents) | too_many_open | taken ·
+//   409 not_live | insufficient (spendable_cents) | too_many_open (max_open) | taken ·
 //   500 with request_id
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
