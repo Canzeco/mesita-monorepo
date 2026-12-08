@@ -94,9 +94,9 @@ src/features/business/
 
 - `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides. A rename is an object graph (CI, EAS, docs, rules) with no user gain.
 - `decision:` the full mirror includes Card payments, Onboard, All products and Admin.
-- `decision:` the door links Google rather than relaxing `google_only`.
+- `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
-- **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **off** (`enable_manual_linking = false` in `config.toml`): the door's link step waits on Pato. Linking a phone identity to a staff Google account would also end its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
+- **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **on** (Pato 2026-12-07, MESITA-6343): `enable_manual_linking = true` in `config.toml` and the cloud's Authentication › Allow manual linking. Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Order of work
 
