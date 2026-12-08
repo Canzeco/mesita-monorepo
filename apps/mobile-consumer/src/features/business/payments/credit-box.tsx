@@ -89,6 +89,7 @@ export function CreditBox({
   onStripe,
   t,
   lng,
+  part,
 }: {
   input: CreditInput;
   open: boolean;
@@ -100,6 +101,9 @@ export function CreditBox({
   onStripe: () => void;
   t: BusinessT;
   lng: string;
+  /** Onboard's step 2 or 3 (web OnboardingView): that one row and its
+   *  sheets, under the step's own header; the whole disclosure otherwise. */
+  part?: "agreement" | "line";
 }) {
   const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
   const [openedAt] = useState(() => Date.now());
@@ -180,7 +184,8 @@ export function CreditBox({
   const date = contract.signed_at && (contract.signed || resign) ? fullDay(contract.signed_at, lng) : null;
 
   return (
-    <View style={styles.card}>
+    <View style={part ? styles.part : styles.card}>
+      {part ? null : (
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.head}>
         <View style={styles.mark}>
           <Icon name="badge-percent" size={22} />
@@ -198,15 +203,19 @@ export function CreditBox({
           <Icon name="chevron-down" size={18} color={colors.muted} />
         </View>
       </Pressable>
+      )}
 
-      {open ? (
+      {open || part ? (
         <>
+          {part ? null : (
           <Text role="small" tone="muted">
             {t("credit.cardAbout")}
           </Text>
+          )}
 
           {/* The Agreement row. */}
-          <View style={styles.row}>
+          {part === "line" ? null : (
+          <View style={part ? styles.rowBare : styles.row}>
             <View style={styles.rowHead}>
               <View style={styles.smallMark}>
                 <Icon name="pen-line" size={18} />
@@ -238,8 +247,11 @@ export function CreditBox({
             </View>
           </View>
 
+          )}
+
           {/* The Credit line row. */}
-          <View style={styles.row}>
+          {part === "agreement" ? null : (
+          <View style={part ? styles.rowBare : styles.row}>
             <View style={styles.rowHead}>
               <View style={styles.smallMark}>
                 <Icon name="badge-dollar-sign" size={18} />
@@ -295,6 +307,10 @@ export function CreditBox({
             </View>
           </View>
 
+          )}
+
+          {part ? null : (
+          <>
           <LinesTable lines={lines} t={t} lng={lng} />
 
           <Text role="caption" tone="muted" style={styles.foot}>
@@ -305,6 +321,8 @@ export function CreditBox({
               {t("credit.ownerOnly")}
             </Text>
           ) : null}
+          </>
+          )}
         </>
       ) : null}
 
@@ -847,6 +865,8 @@ const styles = StyleSheet.create({
   smallMark: { width: 36, height: 36, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   flex: { flex: 1, minWidth: 0 },
   flip: { transform: [{ rotate: "180deg" }] },
+  part: { gap: space.lg },
+  rowBare: { gap: space.md },
   row: { gap: space.md, paddingTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   rowHead: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },

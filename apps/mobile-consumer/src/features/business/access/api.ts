@@ -46,7 +46,16 @@ const placeSchema = z.object({
   }),
   role: z.string().nullish().catch(null),
   can_sell: z.boolean().nullish().catch(null),
-  onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
+  onboarding: z
+    .object({
+      stripe_ready: z.boolean().nullable().catch(null),
+      credit_account_signed: z.boolean().nullable().catch(null),
+      has_approved_line: z.boolean().nullable().catch(null),
+      ever_approved_line: z.boolean().nullable().catch(null),
+    })
+    .partial()
+    .nullish()
+    .catch(null),
   credit_decision: z
     .object({
       line_id: z.string(),
@@ -67,6 +76,8 @@ export type FramePlace = {
   role: "owner" | "editor" | "superadmin";
   connectStripe: boolean;
   onboarded: boolean;
+  /** The three Payments steps; each null when its read failed. */
+  onboarding: { stripe_ready: boolean | null; credit_account_signed: boolean | null; has_approved_line: boolean | null; ever_approved_line: boolean | null };
   creditDecision: CreditDecision | null;
 };
 
@@ -85,6 +96,12 @@ export async function getFramePlace(placeId: string, signal?: AbortSignal): Prom
     role: r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor",
     connectStripe: r.can_sell === false,
     onboarded: r.onboarding?.ever_approved_line !== false,
+    onboarding: {
+      stripe_ready: r.onboarding?.stripe_ready ?? null,
+      credit_account_signed: r.onboarding?.credit_account_signed ?? null,
+      has_approved_line: r.onboarding?.has_approved_line ?? null,
+      ever_approved_line: r.onboarding?.ever_approved_line ?? null,
+    },
     creditDecision: r.credit_decision
       ? {
           lineId: r.credit_decision.line_id,
