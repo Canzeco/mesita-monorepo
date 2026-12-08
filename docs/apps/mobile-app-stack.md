@@ -30,6 +30,7 @@ Every row is the tool Expo itself ships or documents. Versions are whatever `npx
 | Calendar | `expo-calendar` (add a reservation) |  |
 | Push | `expo-notifications` |  |
 | Haptics | `expo-haptics` |  |
+| Files, share sheet | `expo-file-system`, `expo-sharing` (Monitor's Export, MESITA-6360) | Native: a build made before them draws no Export button, never crashes; phones get it with the next native build (MESITA-6409). No `expo-sharing` config plugin: it only adds the share-into-the-app extension |
 | Fonts | Inter through the `expo-font` config plugin (embedded at build time) | Pato: one font family, Inter |
 | Updates | `expo-updates` with Expo Update (the service named EAS Update until 2026), runtime version by fingerprint | Same-day fixes without a store review |
 | Builds | Expo Build and Expo Submit through the `eas` CLI, development builds (`expo-dev-client`). Never Expo Go | Apple Pay, maps, push and links do not run in Expo Go |
