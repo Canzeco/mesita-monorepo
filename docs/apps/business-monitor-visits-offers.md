@@ -2,6 +2,8 @@
 
 **This wins over older Business lines about the Monitor rail, the Visits table and the Offers (Payments) page.**
 
+> **History in part (checked 2026-12-07, MESITA-6334).** Stories are gone (MESITA-4766); the off state says "Turn on in Payments"; a Visit opens a row modal, not an expanding row.
+
 - **Monitor** is always Customers · Views · Visits · Vouchers · **Stories** · Gifts · Payouts, for every place. **Stories** (`/places/<id>/stories`, Instagram mark) lists every Instagram Story at the place newest first: When · Status (Pending · Rejected · Credited) · Reason · Credit · ID, with Export; read through `business-place-monitor-list` kind `stories` (`place_monitor_list`, migration `20261123130000_monitor_stories.sql`). A poster with no Mesita account shows as their @handle. In Credits, a story row reads "Instagram Story credited".
 - **Off states**: a section whose capability is off shows the list's empty frame, one centred line and one **Turn on in Offers** button to that box: Vouchers "Prepaid vouchers are off" (or "… until Mesita's invoice is paid") → `#prepaid-vouchers`; Stories "Credits Account is off" → `#credits-account` or "Story rewards are off" → `#instagram-stories`; Payouts "Stripe isn't connected" → `#stripe-account`. Past rows stay visible with a quiet one-line note. One rule for on/off lives in `lib/offers-state.ts`, shared with the Offers page.
 - **Visits** are rows that open (`VisitRows.tsx`), not a table: closed = guest, time, status, total (and "\$X in credit" when credit paid part); open = Bill, Tip, Card, Cash, Credit, Cashback earned, Total, the ticket, the waiter, the visit id and a chip to the guest. A `?id=` link opens its visit already expanded. Filters, Older, the analytics card and the CSV export are unchanged.

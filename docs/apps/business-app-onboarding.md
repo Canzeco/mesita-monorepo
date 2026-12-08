@@ -2,6 +2,8 @@
 
 How a place owner gets from the sign-in page to a guest buying credit at the place, as `apps/web-business` and its Edge Functions stand on `main`. Read from the code. Stops 1 to 5, from sign-in to the claim, follow the MESITA-5769 design.
 
+> **Stops 7 to 10 lag the code (checked 2026-12-07, MESITA-6334).** Offers and Credit are one Payments page since MESITA-6275 (`/credits` opens Payments at Credit); Buy Credits has three tiles, Small · Medium · Big; the menu is B2's side menu, not an icon rail.
+
 The path has ten stops. Two of them wait on a person at Mesita (a claim checked by hand, a credit line request) and one waits on Stripe. Stops 1 to 5 show one strip of three steps, Sign in · Find your place · Prove it's yours (`components/claim/OnboardingSteps.tsx`), with the current step marked. Each screen names its next action, and every waiting state says what Mesita does. Every sentence on these screens comes from the business catalogs (en, es-MX, pt-BR). Buttons, menu words and box titles stay in English. After the claim, Set up payments leads to the money steps.
 
 ## 1. The landing and sign-in
