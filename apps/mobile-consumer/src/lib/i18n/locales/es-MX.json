@@ -1114,10 +1114,9 @@
         "verdict": "Este lugar no se puede agregar a Mesita.",
         "too_many_open": "Tienes algunos pagos abiertos. Termina uno, o espera 30 minutos, y vuelve a intentarlo.",
         "slow_down": "Demasiados intentos desde esta red. Inténtalo en una hora.",
-        "create_quota_exceeded": "Llegaste al límite diario para agregar lugares nuevos. Inténtalo mañana.",
+        "create_quota_exceeded": "Ya viste el máximo de lugares nuevos permitido hoy. Inténtalo mañana.",
         "invalid": "No pudimos iniciar este pago. Inténtalo de nuevo.",
         "stripe_unavailable": "Los pagos no están disponibles ahora. Inténtalo pronto.",
-        "limit_unavailable": "No pudimos iniciar este pago. Inténtalo pronto.",
         "network": "No pudimos conectar con Mesita. Revisa tu conexión e inténtalo de nuevo.",
         "plans_off": "Los planes no están a la venta con un lugar nuevo ahora. Cierra esto y vuelve a intentarlo.",
         "partner_code_unavailable": "No pudimos revisar el código. Inténtalo de nuevo."

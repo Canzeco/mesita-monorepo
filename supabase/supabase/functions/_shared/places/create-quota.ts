@@ -4,11 +4,11 @@
 // THE DAILY ADD LIMIT (MESITA-5764, Genesis M3). How many places one account
 // may start adding in a day is the limit `places_added_per_account_day`
 // (public.app_limits, Pato's to edit in Security › Limits; a change applies
-// at the next take, no deploy). Every door that adds a place takes one slot
-// through limit_take (_shared/core/limits.ts) before anything is spent:
+// at the next take, no deploy). The two free doors take one slot through
+// limit_take (_shared/core/limits.ts) before anything is spent; the paid add
+// (consumer-place-create-start) takes none: the guest pays for each place, so
+// any number a day is fine (MESITA-6299, Pato).
 //
-//   consumer-place-create-start  the paid add, before Stripe is asked
-//                                (place-create-payment.ts, startPlaceCreate)
 //   consumer-place-create        the free add, before Google is asked
 //                                (create-place-gates.ts, consumerCreateGate)
 //   business-place-create        Business › Add and claim, before Google
@@ -18,8 +18,7 @@
 // category Mesita does not list, permanently closed; createMinimalPlace's
 // 422s) adds nothing, so the free and Business doors give that add's own
 // slot back (giveBackDailyAddSlot, by the add's ref): three refused tries
-// never lock an account out for a day. The paid door takes its slot only for
-// a fresh row, and a verdict there refunds through the payment's own path.
+// never lock an account out for a day.
 //
 // The subject is the auth user's id, so the Consumer App and the Business
 // Console share one count. A refusal is a hit row in app_limit_hits (the
@@ -44,7 +43,7 @@ import { MONTH_SLOT_CALLER, monthStartMexicoCity } from "./consumer-create-verdi
 
 export const PLACES_ADDED_LIMIT = "places_added_per_account_day" as const;
 
-/** The refusal every add door answers past the daily limit. */
+/** The refusal the free and Business doors answer past the daily limit. */
 export const DAILY_ADD_REFUSAL = {
   code: "create_quota_exceeded",
   error: "You've reached the daily limit for adding new places. Try again tomorrow.",
