@@ -560,7 +560,13 @@ verdict() {
     return 1
   fi
   if [ -n "$bissue" ] && [ "$bissue" != "$issue" ]; then
-    say "CLAIM MISMATCH: $top is claimed by $issue but sits on $branch — one code issue = one branch = one worktree, never a branch switch inside a claimed workspace (I-3) — git switch the $issue branch, or deno task worktree add $bissue <slug> for a second workspace"
+    # This hook refuses every write here, the switch back included, so the cure it names must run
+    # outside the refused shell (MESITA-6410).
+    if [ "$top" = "$main" ]; then
+      say "CLAIM MISMATCH: cloud clone $top is claimed by $issue but sits on $branch — one code issue = one branch = one workspace, never a branch switch inside a claimed workspace (I-3); this hook now refuses every write here, the switch back included — start a new session for $bissue; $issue stays claimed here until it lands and deno task worktree leave $issue clears it"
+    else
+      say "CLAIM MISMATCH: $top is claimed by $issue but sits on $branch — one code issue = one branch = one worktree, never a branch switch inside a claimed workspace (I-3); this hook now refuses every write here, the switch back included — deno task worktree add $bissue <slug> files $bissue its own workspace (work there by its absolute path, or in a new session); this one stays refused until it is back on the $issue branch, a switch that has to run outside this hook"
+    fi
     return 1
   fi
   if [ "$top" = "$main" ]; then
