@@ -22,6 +22,7 @@ import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { type PurchaseRow, PURCHASE_COLUMNS, type RefundResult, refundPurchase } from "./money-admin.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { readPlaces } from "../places/place-read.ts";
 
 export type ClosurePurchase = {
   id: string;
@@ -147,7 +148,7 @@ export async function closureRefund(admin: SupabaseClient, actor: string, placeI
   if (!key) return json({ ok: false, code: "not_configured", error: "Stripe is not configured" }, 503);
   const livemode = paymentsLivemode();
 
-  const { data: place, error: pErr } = await admin.from("places").select("id, currency, closed_at").eq("id", placeId).maybeSingle();
+  const { data: place, error: pErr } = await readPlaces(admin, "id, currency, closed_at").eq("id", placeId).maybeSingle();
   if (pErr) return json({ ok: false, error: `places: ${pErr.message}` }, 500);
   if (!place) return json({ ok: false, code: "not_found", error: "No such place" }, 404);
   if (!place.closed_at) {
