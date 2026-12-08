@@ -1,6 +1,6 @@
 # The Pay tab: grey ground, one white box (MESITA-6339, 2026-12-07)
 
-**This wins over every older line about the look of the phone app's Pay tab.** Pato, with a screenshot of the tab: "loyalty card and payment method must be same box design / check last web consumer design / buy credits green / pay bill blue / background body gray / payment method white / loyalty cards white". The design is the last web guest Pay page (`PayPage.tsx` before MESITA-6289, its MESITA-6257 and MESITA-6212 lines), drawn in `apps/mobile-consumer/src/features/pay/screens/pay-screen.tsx`.
+**This wins over every older line about the look of the phone app's Pay tab.** Pato, with a screenshot of the tab: "loyalty card and payment method must be same box design / check last web consumer design / buy credits green / pay bill blue / background body gray / payment method white / loyalty cards white". The design is the last web guest Pay page (`PayPage.tsx` before MESITA-6289, its MESITA-6257 and MESITA-6212 lines), drawn in `apps/mobile/src/features/pay/screens/pay-screen.tsx`.
 
 - **The ground is grey** (`colors.page`, the web's `--page`, #f2f2f2). The header band (wordmark and the Tickets pill) stays white, with a hairline under it.
 - **The tiles keep their colours:** Buy Credits green (`colors.prepay`), Pay Bill blue (`colors.payBill`), two squares side by side.

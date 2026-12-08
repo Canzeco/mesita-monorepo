@@ -22,11 +22,16 @@ export type AgentSecretName = typeof AGENT_SECRET[keyof typeof AGENT_SECRET];
  * each agent-* function live is one that reads Vault before the plain-text
  * copies leave app_config: a function still on older code would refuse every
  * call once they are gone. Add one whenever the door changes where the
- * secret is read from.
+ * secret is read from, or a tool the fleet pushes needs code the live
+ * functions do not have yet.
  *   1 (no `door` answered)  app_config.agents_config.toolSecret
  *   2                       Vault, agents_tool_secret
+ *   3                       Vault; agent-caller-identify takes expect "call"
+ *                           (inbound_call_take, MESITA-6305): an older one
+ *                           reads it as no expect and 404s an unknown
+ *                           number, which a3 would hear as over the cap
  */
-export const AGENT_TOOL_DOOR_VERSION = 2;
+export const AGENT_TOOL_DOOR_VERSION = 3;
 
 /** `secret` is "" when Vault holds none under that name. */
 export type AgentSecretRead =

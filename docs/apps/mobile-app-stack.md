@@ -36,7 +36,7 @@ Every row is the tool Expo itself ships or documents. Versions are whatever `npx
 | Crash reports | `@sentry/react-native` with its Expo plugin | Pinned by SDK 58; the account exists. Expo Observe's own crash reporting is still in preview |
 | Lint, format | `expo lint` (ESLint 9 flat config; `eslint-plugin-react` 7.37 crashes on ESLint 10) + Prettier (installed, not enforced) | Template default |
 | Tests | `jest-expo` for logic; Maestro flows for sign-in and pay, run by Expo Workflows | Expo's documented pair |
-| Package manager | pnpm, own install root in `apps/mobile-consumer`, pnpm's default isolated linker | Repo law: no root workspace. The app imports nothing from outside its folder, so Metro needs no monorepo setup |
+| Package manager | pnpm, own install root in `apps/mobile`, pnpm's default isolated linker | Repo law: no root workspace. The app imports nothing from outside its folder, so Metro needs no monorepo setup |
 | Minimum OS | iOS 16.4, Android 7 (SDK 58's floor) |  |
 
 Left out on purpose: Redux, Zustand, MobX (React state + TanStack Query cover it), NativeWind, Tamagui, gluestack, React Native Paper, `@rn-primitives`, an i18n library, a Realtime library of its own (the guest's topic is Supabase Realtime, under 7. Data), a GraphQL client, a form library, Storybook.

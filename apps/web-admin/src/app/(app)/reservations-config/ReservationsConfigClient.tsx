@@ -37,19 +37,23 @@ import {
 } from "./catalog";
 import { reservationsFaqs } from "./faqs";
 import { RetriesCard } from "./RetriesCard";
-import { StopCard } from "./StopCard";
+import { type InboundCap, StopCard } from "./StopCard";
 import { TestingCard } from "./TestingCard";
 
 export function ReservationsConfigClient({
   initialConfig,
   initialUpdatedAt,
   loadError,
+  inboundCap,
   children,
 }: {
   initialConfig: ReservationsConfig;
   /** The row's stamp at load: the save sends it back (MESITA-5979). */
   initialUpdatedAt: string | null;
   loadError: string | null;
+  /** The inbound line's daily cap per caller number (MESITA-6305); null
+   *  when the limits could not be read. */
+  inboundCap: InboundCap | null;
   /** Call cost, a server card that streams in between Save and the FAQs. */
   children?: React.ReactNode;
 }) {
@@ -112,7 +116,7 @@ export function ReservationsConfigClient({
 
   return (
     <div className="flex flex-col gap-4">
-      <StopCard cfg={cfg} pending={pending} patch={patch} />
+      <StopCard cfg={cfg} pending={pending} patch={patch} inboundCap={inboundCap} />
       <TestingCard
         cfg={cfg}
         live={loadBlocked ? null : saved}

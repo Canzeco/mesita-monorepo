@@ -1,6 +1,6 @@
 # 13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)
 
-Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile-consumer` becomes one app with two sides, **Mesita** (the guest's) and **Mesita Business** (a place's). A person switches inside the app; nothing reinstalls and no browser opens. business.mesita.ai (B2) keeps working until the phone reaches parity; retiring it is a later issue.
+Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile` becomes one app with two sides, **Mesita** (the guest's) and **Mesita Business** (a place's). A person switches inside the app; nothing reinstalls and no browser opens. business.mesita.ai (B2) keeps working until the phone reaches parity; retiring it is a later issue.
 
 ## The mirror rule
 
@@ -112,13 +112,13 @@ src/features/business/
 | `<input type=time>`, `<select>` | the system time picker; a picker sheet |
 | Google Maps iframe | a still map of the pin; a tap opens Maps |
 | Stripe by `window.location`, `?stripe=` and `?refill=` returns | the in-app browser (`openCheckout`, `openWebFlow`) with the same return params |
-| `beforeunload` and the history trap on Profile | the discard alert on Back, Switch to Mesita, switching place and Sign out; changing menu page keeps the draft |
+| `beforeunload` and the history trap on Profile | the discard question on Back, Switch to Mesita, another place and Sign out (`profile/leave.ts`) |
 | CSV download | the same file, handed to the share sheet |
 | `router.refresh`, the new-build watcher | refetching the page; the app's own update flow, which never interrupts a task |
 
 ## Decisions
 
-- `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides.
+- `decision:` the folder stays `apps/mobile`; its package law names both sides.
 - `decision:` the mirror includes Card payments, All products and Admin.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.

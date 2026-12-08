@@ -13,6 +13,7 @@ export const TOOL_NAMES = [
   "a1_report_outcome",
   "a2_confirm_reservation",
   "a2_cancel_reservation",
+  "inbound_call_take",
   "inbound_identify_place",
   "inbound_identify_guest",
   "a3_cancel_reservation",
@@ -115,6 +116,19 @@ const SPECS: ToolSpec[] = [
       reference_code: REFERENCE_CODE_BOUND,
       run_id: RUN_ID,
       reason: REASON,
+    }),
+  },
+  // a3's very first step (MESITA-6305): one slot of the caller's daily cap.
+  // The result routes: success on to identify_place, failure to the capped
+  // step (one line, then hang up). Same Edge Function, expect "call".
+  {
+    name: "inbound_call_take",
+    ef: "agent-caller-identify",
+    description:
+      "Primer paso de toda llamada entrante: cuenta la llamada en el límite diario del número que llama. Si el número ya llegó al límite de hoy, falla y regresa say: la frase que dices tal cual antes de colgar. No pidas ningún dato antes.",
+    schema: body("Contar la llamada en el límite diario del número que llama.", ["caller_phone", "expect"], {
+      caller_phone: CALLER_PHONE,
+      expect: { type: "string", constant_value: "call" },
     }),
   },
   // One Edge Function, two tools: each sends a constant `expect`, so the

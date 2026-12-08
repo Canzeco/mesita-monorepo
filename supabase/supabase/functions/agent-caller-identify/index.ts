@@ -23,6 +23,12 @@
 // unknown lane (the old verify functions answered 200 for an unknown caller,
 // so that lane never ran).
 //
+// expect "call" (MESITA-6305) is a3's very first step, inbound_call_take:
+// it identifies nobody, it takes one slot of the caller's daily cap
+// (inbound_calls_per_caller_day, _shared/reservations/inbound-cap.ts).
+// 200 lets the call on to inbound_identify_place; 429 { kind: "capped",
+// say } sends it to the capped step, which says one line and hangs up.
+//
 // Matching is by the last 10 digits (+52 / +521 / bare compare equal), and a
 // place's stored number may carry spaces (placesByCallerLine).
 // Replaces eleven-a3-verify-caller and eleven-a4-verify-caller.
@@ -35,17 +41,22 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAgentRequest } from "../_shared/core/request.ts";
 import { phoneTail } from "../_shared/reservations/agent-tools.ts";
 import { identifyCaller } from "../_shared/reservations/inbound-caller.ts";
+import { takeInboundCall } from "../_shared/reservations/inbound-cap.ts";
 
 serveJson("agent-caller-identify", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin } = ctx;
+  const { admin, env } = ctx;
 
   const bodyRes = await readJson<{ caller_phone?: unknown; expect?: unknown }>(req);
   if (!bodyRes.ok) return bodyRes.response;
   const body = bodyRes.body;
   const expect = body.expect === "place" || body.expect === "guest" ? body.expect : null;
   const tail = phoneTail(body.caller_phone);
+  if (body.expect === "call") {
+    const answer = await takeInboundCall(admin, env.serviceKey, tail);
+    return json(answer.body, answer.status);
+  }
   if (tail.length < 10) {
     return json({ ok: false, kind: "unknown", reason: "caller number unavailable" }, 404);
   }

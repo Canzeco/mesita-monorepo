@@ -1,6 +1,6 @@
 import { useNavigation, usePathname, useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { BackHandler, StyleSheet, View } from "react-native";
 
 import { SideMenu, type MenuItem } from "@/components/side-menu";
 import { Spinner } from "@/components/spinner";
@@ -12,6 +12,9 @@ import { useProviders } from "../access/google";
 import { GOOGLE, PLACES, menuOf, newsOf, placeIdOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { forgetPlace, useLastPlace, writeSide } from "../access/side";
+import { useBusinessT } from "../access/words";
+import { getDraft } from "../profile/draft";
+import { guardLeave } from "../profile/leave";
 
 // THE BUSINESS FRAME (A2 §13, the web's BusinessShell on a phone): the door,
 // then the top bar over the page and the side menu. It covers the guest
@@ -44,12 +47,15 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
   }, [door, onGoogle, router, refetchIdentity]);
 
   // Back to the guest side, where it was left.
-  const switchToMesita = () => {
+  const leaveSide = () => {
     if (navigation.canGoBack()) navigation.goBack();
     else router.replace("/");
   };
 
   const data = identity.data;
+  const t = useBusinessT(data?.flags.business_language === true);
+  // A Profile draft asks before it is dropped (MESITA-6369).
+  const switchToMesita = () => guardLeave(t, leaveSide);
   const isStaff = data?.isSuperAdmin ?? false;
   const owned = (data?.places ?? []).filter((p) => p.state === "owner");
   const last = useLastPlace();
@@ -83,6 +89,19 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
 
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
+
+  // Android Back off a place whose Profile holds a draft asks first; Discard
+  // then takes the back it stood in for. The open menu's Modal takes Back.
+  const onPlace = placeIdOf(pathname);
+  useEffect(() => {
+    if (!onPlace) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!getDraft(onPlace)) return false;
+      guardLeave(t, () => (router.canGoBack() ? router.back() : leaveSide()), [onPlace]);
+      return true;
+    });
+    return () => sub.remove();
+  });
   const go = (href: string | null) => (href ? () => router.replace(href as Href) : null);
   const item = (row: MenuRow): MenuItem => ({ ...row, onPress: go(row.href) });
 
