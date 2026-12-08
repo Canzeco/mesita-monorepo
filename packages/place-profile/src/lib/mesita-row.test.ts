@@ -60,23 +60,37 @@ describe("mesitaRowState", () => {
   });
 });
 
-// The place screen's Offers box (MESITA-5120): one offer a slide, what you
-// do over what you get, with the place's real prices and bonuses.
+// The place screen's Offers box (MESITA-6374): one still slide, "Prepay up
+// to" over the best bonus the guest can buy here. Money-facing: a Sold out
+// voucher never sets the number, so the box never promises a bonus the
+// place cannot sell.
 describe("rowOfferSlides", () => {
-  it("reads every voucher on sale, the preview's first, never a cashback slide (MESITA-5145, MESITA-5163)", () => {
-    const slides = mesitaRowState({
-      money: {
-        ...BASE,
-        sell: ["voucher_1000", "voucher_200"],
-        catalog: {
-          voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
-          voucher_1000: { price_cents: 100000, bonus_cents: 40000, credit_cents: 140000, available_after_sec: 3600 },
-        },
-        cashback: { welcome_bps: 1000, returning_bps: 500, line: "returning" },
-      },
-    }).offers.slides;
-    expect(slides.map((s) => `${s.lead} / ${s.pillShort}`)).toEqual(["Prepay MX$1,000 / +40% Bonus", "Prepay MX$200 / +10% Bonus"]);
-    expect(slides.map((s) => s.voucher ?? null)).toEqual(["voucher_1000", "voucher_200"]);
+  const CATALOG: PlaceMoney["catalog"] = {
+    voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 3600 },
+    voucher_1000: { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 3600 },
+    voucher_5000: { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 3600 },
+  };
+  const row = (money: Partial<PlaceMoney>) => mesitaRowState({ money: { ...BASE, catalog: CATALOG, ...money } }).offers.slides;
+  const ALL: PlaceMoney["sell"] = ["voucher_200", "voucher_1000", "voucher_5000"];
+  const MAX = { max_qty: 0 };
+
+  it("is the highest bonus on sale that is not Sold out, and opens on it", () => {
+    const slides = row({ sell: ALL, stock: { voucher_5000: { state: "sold_out", ...MAX } } });
+    expect(slides).toHaveLength(1);
+    expect(`${slides[0]?.lead} / ${slides[0]?.pill}`).toBe("Prepay up to / +15% Bonus");
+    expect(slides[0]?.voucher).toBe("voucher_1000");
+    expect(row({ sell: ALL })[0]).toMatchObject({ pill: "+50% Bonus", voucher: "voucher_5000" });
+  });
+
+  it("falls back to the best on sale when every voucher is Sold out", () => {
+    const out = { voucher_200: { state: "sold_out" as const, ...MAX }, voucher_1000: { state: "sold_out" as const, ...MAX }, voucher_5000: { state: "sold_out" as const, ...MAX } };
+    expect(row({ sell: ALL, stock: out })[0]).toMatchObject({ pill: "+50% Bonus", voucher: "voucher_5000" });
+  });
+
+  it("never counts a voucher the place does not sell, nor one without a catalog line", () => {
+    expect(row({ sell: ["voucher_200", "voucher_1000"] })[0]).toMatchObject({ pill: "+15% Bonus", voucher: "voucher_1000" });
+    expect(row({ sell: ALL, catalog: { voucher_200: CATALOG.voucher_200 } })[0]).toMatchObject({ pill: "+10% Bonus", voucher: "voucher_200" });
+    expect(row({ sell: [] })).toEqual([]);
   });
 });
 
@@ -121,11 +135,8 @@ describe("the Prepay preview", () => {
     expect(previewVoucherOf({ sell: all, preview_order: null })).toBe("voucher_1000");
   });
 
-  it("shows every voucher at its catalog price, the preview's first, Big at MX$10,000", () => {
-    expect(slides({ sell: ["voucher_200", "voucher_1000", "voucher_5000"] })).toEqual(["Prepay MX$1,000 / +15% Bonus", "Prepay MX$100 / +10% Bonus", "Prepay MX$10,000 / +50% Bonus"]);
-    expect(slides({ sell: ["voucher_5000"] })).toEqual(["Prepay MX$10,000 / +50% Bonus"]);
-    // Welcome never shows, even when the server sells it (MESITA-6212).
-    expect(slides({ sell: ["voucher_welcome", "voucher_1000"] })).toEqual(["Prepay MX$1,000 / +15% Bonus"]);
+  it("never lets Welcome set the Offers box, even when the server sells it (MESITA-6212)", () => {
+    expect(slides({ sell: ["voucher_welcome", "voucher_1000"] })).toEqual(["Prepay up to / +15% Bonus"]);
   });
 
   it("shows no voucher without a catalog line (no price from a key name)", () => {
