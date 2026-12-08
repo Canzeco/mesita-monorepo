@@ -1,12 +1,13 @@
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 
-import { TAB_META } from "@/features/business";
-import { ComingScreen } from "@/features/business/screens/coming-screen";
+import { placeHref } from "@/features/business";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+// No Onboard page since MESITA-6371 (the web's MESITA-6353): Payments shows
+// the onboarding steps until the place is onboarded. This address stays for
+// old links and opens Payments.
 export default function Route() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
-  const meta = TAB_META["onboard"];
-  return <ComingScreen title={meta.label} line={`tabs.${meta.line}`} webPath={`/places/${encodeURIComponent(placeId)}/onboard`} />;
+  return <Redirect href={placeHref(placeId, "payments") as Href} />;
 }
