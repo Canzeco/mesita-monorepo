@@ -12,7 +12,7 @@ export const ROUTE_GROUPS = {
   // Categories and Location are Home's own windows. Reserve, Bookings, a
   // person and the Wallet are a member's: a tap asks first (useMemberPush),
   // a link goes to sign-in and comes back.
-  everyone: ["(tabs)", "categories", "location", "open", "place"],
+  everyone: ["(tabs)", "categories", "location", "place"],
   anonymousOnly: ["sign-in", "welcome"],
   membersOnly: ["reserve", "reservations", "social", "wallet"],
 } as const satisfies Record<string, readonly string[]>;
@@ -52,7 +52,7 @@ export const ME_PAGES: readonly string[] = [
  *  instagram stays — it's the live Instagram-claim screen, not VIP (its
  *  route file was named vip-instagram until MESITA-5400, to match the
  *  web's live /me/instagram). */
-const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/open$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
+const PATHS = [/^\/$/, /^\/search$/, /^\/bookings$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
 export function isAppPath(path: string): boolean {
   const bare = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");

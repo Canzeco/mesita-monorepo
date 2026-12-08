@@ -15,7 +15,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { colors, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { GIFT_STEP_KEYS, giftFrom, giftOutcome, giftSentence, giftStep, giftWhen as when, readyIn, takeBackGift, type Gift } from "../gift";
+import { GIFT_REFUSAL, GIFT_STEP_KEYS, giftFrom, giftOutcome, giftSentence, giftStep, giftWhen as when, readyIn, takeBackGift, type Gift } from "../gift";
 import { useLocale, useT } from "@/lib/i18n/useT";
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -29,6 +29,7 @@ function Line({ label, value }: { label: string; value: string }) {
 
 function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
   const t = useT();
+  const router = useRouter();
   const locale = useLocale();
   const amount = moneyLabel(gift.amountCents, gift.currency);
   const from = gift.sender.you ? t("tickets.gift.you") : gift.sender.name || t("tickets.gift.someone");
@@ -39,7 +40,14 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
       {/* The row's one status, word and colour, from the catalog (MESITA-5580).
           A hold on the credit is a fact on the Received panel, never a status. */}
       <View style={styles.status}><StatusBox status={gift.state} /></View>
-      <Text role="small" tone="muted">{gift.place}</Text>
+      {/* The place opens its Loyalty Card (the web's GiftPage, MESITA-6292). */}
+      <Pressable
+        accessibilityRole="link"
+        disabled={!gift.placeId}
+        onPress={() => router.push({ pathname: "/wallet/place/[id]", params: { id: gift.placeId } })}
+      >
+        <Text role="small" tone="muted">{`${gift.place} ›`}</Text>
+      </Pressable>
       {step === 0 ? (
         <View style={styles.panel}>
           {/* "Sent" and "Received" are the gift's ticket statuses, glossary
@@ -84,13 +92,6 @@ function Body({ gift, step, now }: { gift: Gift; step: number; now: number }) {
   );
 }
 
-// Catalog keys (MESITA-5833), the web's pay.giftRefusal.
-const REFUSAL: Record<string, string> = {
-  claimed: "pay.giftRefusal.claimed",
-  taken_back: "pay.giftRefusal.taken_back",
-  gone: "pay.giftRefusal.gone",
-};
-
 /** One gift ticket: Send, Receive and Receipt, and taking a sent gift back. */
 export function GiftScreen({ id }: { id: string }) {
   const t = useT();
@@ -124,7 +125,7 @@ export function GiftScreen({ id }: { id: string }) {
             })
             .catch((err: unknown) => {
               const code = err instanceof EdgeError ? err.code : "";
-              setSaid(t(REFUSAL[code] ?? "pay.send.takeBackFailed"));
+              setSaid(t(GIFT_REFUSAL[code] ?? "pay.send.takeBackFailed"));
               void query.refetch();
             })
             .finally(() => setBusy(false));

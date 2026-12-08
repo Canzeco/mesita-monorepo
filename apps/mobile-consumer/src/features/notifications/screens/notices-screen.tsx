@@ -51,6 +51,8 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else if ("payCode" in view) router.push("/pay/code");
   // A paid bill (MESITA-5809): its visit's ticket, as on the web.
   else if ("visitId" in view) router.push({ pathname: "/me/visit", params: { id: view.visitId } });
+  // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
+  else if ("visits" in view) router.push({ pathname: "/me/tickets", params: { tab: "visits" } });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 

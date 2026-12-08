@@ -33,7 +33,7 @@ function say(key: string, values: Record<string, string | number>): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true } | { visitId: string };
+export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true } | { visitId: string } | { visits: true };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -49,8 +49,9 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   }
   if (kind === "bill_paid") {
     // MESITA-5809: it opens the visit's ticket (the visit is the bill).
+    // Without one, Tickets › Visits (the web's notification-row, MESITA-6292).
     const visitId = routeId(payload, "key");
-    return visitId ? { visitId } : null;
+    return visitId ? { visitId } : { visits: true };
   }
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   if (kind === "ticket_ended") return { payCode: true };

@@ -14,6 +14,7 @@ import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { getPlaceDetail } from "../api";
+import { businessClaimHref } from "../business-url";
 import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-code";
 import {
   currentPlan,
@@ -44,7 +45,6 @@ import { PartnerCodeField } from "../components/partner-code-field";
 // @/lib/web-return): the page reads it every 2.5 s for up to 20 s and says
 // only the server's line, then drops the session so it is never settled twice.
 
-const BUSINESS_URL = "https://business.mesita.ai";
 const MESITA_PHONE = "+52 000 000 0000";
 
 const boostKey = (placeId: string) => ["premier", placeId] as const;
@@ -387,7 +387,7 @@ function OwnerBox({ placeId, owner }: { placeId: string; owner: PlaceBoost["owne
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => void openExternal(`${BUSINESS_URL}/claim/${encodeURIComponent(placeId)}`)}
+      onPress={() => void openExternal(businessClaimHref(placeId))}
       style={({ pressed }) => [styles.card, styles.owner, pressed && pressedStyle]}
     >
       {body}

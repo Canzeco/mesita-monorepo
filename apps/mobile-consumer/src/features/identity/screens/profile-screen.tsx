@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Host, Picker } from "@expo/ui";
-import { router } from "expo-router";
 
 import { Button } from "@/components/button";
 import { Field, FieldError } from "@/components/field";
@@ -13,7 +12,7 @@ import { Text } from "@/components/text";
 import { setMyProfile, useMyProfile } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import { saveSocialLevel } from "../api";
 import { useAvatarUpload } from "../avatar";
@@ -22,12 +21,16 @@ import { useSaveDetails } from "../queries";
 import { useT } from "@/lib/i18n/useT";
 
 // `sub` is a catalog key (MESITA-5833), the web's me.privacy.<level>; the
-// level's name stays English.
+// level's name stays English. TWO CHOICES (the web's MESITA-6264, ported
+// MESITA-6292): Private or Public; a stored "instagram" level reads as
+// Public, and "instagram" is never written.
 const LEVELS = [
   { level: "private" as const, title: "Private", sub: "me.privacy.private" },
   { level: "public" as const, title: "Public", sub: "me.privacy.public" },
-  { level: "instagram" as const, title: "Public + Instagram", sub: "me.privacy.instagram" },
 ];
+
+/** The choice a stored level shows as. */
+const choiceOf = (level: string | null | undefined) => (level === "instagram" ? "public" : level);
 
 /** First name, last name, sex, and year of birth. The same fields as the web. */
 export function ProfileScreen() {
@@ -50,6 +53,7 @@ export function ProfileScreen() {
   const set = (key: keyof Draft) => (value: string) => setTyped((current) => ({ ...current, [key]: value }));
   const { details, errors } = checkDraft(draft);
   const dirty = Object.keys(typed).length > 0;
+  const minor = profile?.socialLock === "minor";
   useEffect(() => {
     if (savedUntil <= Date.now()) return;
     const timer = setTimeout(() => setNow(Date.now()), savedUntil - Date.now());
@@ -104,17 +108,22 @@ export function ProfileScreen() {
       </View>
       <View style={styles.field}>
         <Text role="tag" tone="muted">{t("me.profile.field.birthYear")}</Text>
-        <View style={styles.year}>
-          <Text role="small" tone={draft.birthYear ? "ink" : "muted"}>{draft.birthYear || t("me.profile.year")}</Text>
-          <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />
-          <View style={styles.picker}>
-            <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
-              <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
-                <Picker.Item label="Year" value="" />
-                {birthYears().map((year) => <Picker.Item key={year} label={year} value={year} />)}
-              </Picker>
-            </Host>
-          </View>
+        {/* A minor's year is what keeps them Private (the web's
+            EditProfileSheet, MESITA-4850; ported MESITA-6292): it cannot
+            be changed here, so no picker sits over it. */}
+        <View style={[styles.year, minor && styles.locked]} accessibilityState={{ disabled: minor }}>
+          <Text role="small" tone={draft.birthYear && !minor ? "ink" : "muted"}>{draft.birthYear || t("me.profile.year")}</Text>
+          {minor ? null : <Icon strokeWidth={2.25} name="chevron-down" size={16} color={colors.muted} />}
+          {minor ? null : (
+            <View style={styles.picker}>
+              <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
+                <Picker selectedValue={draft.birthYear} onValueChange={set("birthYear")} accessibilityLabel={t("me.profile.field.birthYear")}>
+                  <Picker.Item label="Year" value="" />
+                  {birthYears().map((year) => <Picker.Item key={year} label={year} value={year} />)}
+                </Picker>
+              </Host>
+            </View>
+          )}
         </View>
         <Text role="note" tone="muted">{t("me.profile.ageNote")}</Text>
         {errors?.birthYear ? <FieldError>{errors.birthYear}</FieldError> : null}
@@ -122,7 +131,7 @@ export function ProfileScreen() {
       {profile?.socialLevel ? (
         <Pressable accessibilityRole="button" onPress={() => setPrivacyOpen(true)} style={styles.privacy}>
           <Text role="tag" tone="muted">{t("me.profile.field.privacy")}</Text>
-          <Text role="label">{LEVELS.find((row) => row.level === (privacy.isPending ? privacy.variables : profile.socialLevel))?.title}</Text>
+          <Text role="label">{LEVELS.find((row) => row.level === choiceOf(privacy.isPending ? privacy.variables : profile.socialLevel))?.title}</Text>
         </Pressable>
       ) : null}
       {privacy.error ? (
@@ -140,16 +149,14 @@ export function ProfileScreen() {
           <Pressable
             key={row.level}
             accessibilityRole="radio"
-            accessibilityState={{ checked: profile?.socialLevel === row.level }}
+            accessibilityState={{ checked: choiceOf(profile?.socialLevel) === row.level }}
             onPress={() => {
               setPrivacyOpen(false);
-              // No handle yet: add it first, on Me › Instagram (the web's rule).
-              if (row.level === "instagram" && !profile?.instagramHandle) router.push("/me/instagram");
-              else if (row.level !== profile?.socialLevel) privacy.mutate(row.level);
+              if (row.level !== choiceOf(profile?.socialLevel)) privacy.mutate(row.level);
             }}
           >
             <Text role="label">{row.title}</Text>
-            <Text role="small" tone="muted">{row.level === "instagram" && !profile?.instagramHandle ? `${t("me.privacy.instagramFirst")} ${t(row.sub)}` : t(row.sub)}</Text>
+            <Text role="small" tone="muted">{t(row.sub)}</Text>
           </Pressable>
         ))}
         <Button label="Close" kind="secondary" onPress={() => setPrivacyOpen(false)} />
@@ -211,6 +218,7 @@ const styles = StyleSheet.create({
   chip: { flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, backgroundColor: colors.paper },
   chipOn: { backgroundColor: colors.ink },
   year: { minHeight: 44, borderRadius: radius.xl, backgroundColor: colors.paper, paddingHorizontal: space.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  locked: { opacity: disabledOpacity },
   picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
   host: { flex: 1 },
   privacy: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

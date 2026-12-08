@@ -14,6 +14,7 @@ import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { EdgeError } from "@/lib/edge";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import {
@@ -54,6 +55,9 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The server's "insufficient" refusal also offers Buy Credits (MESITA-6292,
+  // the web's SendCredit `short`): the balance moved since the read.
+  const [short, setShort] = useState(false);
   const [packed, setPacked] = useState<Packed | null>(null);
   const card = live ?? packed?.card ?? null;
   const [fresh, setFresh] = useState(false);
@@ -102,6 +106,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     if (!attempt.current || attempt.current.cents !== cents) attempt.current = { id: Crypto.randomUUID(), cents };
     setBusy(true);
     setError(null);
+    setShort(false);
     try {
       const r = await sendCredit({ placeId, amountCents: cents, requestId: attempt.current.id });
       attempt.current = null;
@@ -114,6 +119,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
       }
     } catch (err) {
       if (isRefusal(err)) attempt.current = null;
+      setShort(err instanceof EdgeError && err.code === "insufficient");
       setError(giftRefusal(err, t("pay.send.failed"), currency));
     } finally {
       setBusy(false);
@@ -226,7 +232,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
     <Screen
       footer={
         <>
-          {over && buy ? <Button label="Buy Credits" kind="secondary" onPress={buy} /> : null}
+          {(over || short) && buy ? <Button label="Buy Credits" kind="secondary" onPress={buy} /> : null}
           <Button label={busy ? "Packing…" : cents > 0 ? `Pack ${moneyLabel(cents, currency)}` : "Pack"} busy={busy} disabled={over || cents <= 0} onPress={() => void pack()} />
           <Text role="caption" tone="muted" style={styles.center}>{t("pay.send.intoCard")}</Text>
         </>
@@ -245,6 +251,7 @@ export function SendGiftScreen({ placeId }: { placeId: string }) {
           onKey={(key) => {
             setAmount((t) => pressKey(t, key));
             setError(null);
+            setShort(false);
           }}
         />
       </View>

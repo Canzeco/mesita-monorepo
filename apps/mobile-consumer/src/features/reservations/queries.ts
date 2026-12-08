@@ -48,7 +48,10 @@ export function usePlaceTables(placeId: string) {
       !live && (q.state.data ?? []).some((r) => r.placeId === placeId && awaitingPlace(r, Date.now())) ? BOOKING_POLL_MS : false,
   });
   const rows = useMemo(() => (query.data ?? []).filter((r) => r.placeId === placeId), [query.data, placeId]);
-  return { rows, query };
+  // The first read is still out (the web's `checking`, MESITA-6292): Reserve
+  // waits, so a live table here is never missed. A disabled read (signed
+  // out) is not loading.
+  return { rows, query, loading: query.isLoading };
 }
 
 /** A live table as a card or the place screen shows it. */

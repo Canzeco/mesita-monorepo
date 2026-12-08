@@ -1,5 +1,28 @@
-import { visitStatus, voucherLines } from "./hub";
+import { paymentTickets, refundsFrom, visitStatus, visitsWithPayments, voucherLines } from "./hub";
 import { visitNote } from "./visit";
+
+// MESITA-6292: one meal, one ticket, one refund per purchase (the web's walletRows).
+test("a payment that paid a visit is not a second row, and a refund is one row per purchase", () => {
+  const at = "2026-11-30T12:00:00.000Z";
+  const balance = {
+    place_id: "p1",
+    place: { id: "p1", name: "Casa" },
+    currency: "mxn",
+    entries: [
+      { id: "e1", kind: "spend", amount_cents: -2000, at, pending: false, payment_id: "pay1" },
+      { id: "e2", kind: "spend", amount_cents: -3000, at, pending: false, payment_id: "pay2" },
+      { id: "e3", kind: "reversal", amount_cents: -4000, at, pending: false, purchase_id: "u1", refunded_cents: 3500 },
+      { id: "e4", kind: "reversal", amount_cents: -1000, at, pending: false, purchase_id: "u1" },
+      { id: "e5", kind: "refund", amount_cents: 500, at, pending: false, payment_id: "pay2" },
+    ],
+  } as unknown as Parameters<typeof paymentTickets>[0]["balances"][number];
+  const payments = paymentTickets({ balances: [balance] });
+  const visit = { ...payments[0], id: "tab1", kind: "visit" as const, paymentId: null, paymentIds: ["pay1"] };
+  expect(visitsWithPayments([visit], payments, null).map((r) => r.id)).toEqual(["tab1", "p-pay2"]);
+  const refunds = refundsFrom({ balances: [balance] });
+  expect(refunds).toHaveLength(1);
+  expect(refunds[0].amount).toContain("35");
+});
 
 const at = "2026-11-30T12:00:00.000Z";
 const place = { place_id: "p1", place: { name: "Casa" }, currency: "mxn" };

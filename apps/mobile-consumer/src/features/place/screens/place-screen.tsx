@@ -22,7 +22,10 @@ import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import { toast } from "@/lib/toast";
 
-import { getPlaceDetail } from "../api";
+import { openExternal } from "@/lib/open-external";
+
+import { getPlaceDetail, isMesitaPlaceId } from "../api";
+import { businessClaimHref } from "../business-url";
 import { usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { Overview } from "./overview";
@@ -103,6 +106,8 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
   const [photo, setPhoto] = useState(0);
   const [drop, setDrop] = useState(false);
   const [off, setOff] = useState<"reserve" | "offers" | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const claimable = isMesitaPlaceId(place.id);
   const open = place.open_now;
   const when = open ? place.closes_at : place.opens_at;
   const price = formatPlacePriceChip({ priceRange: place.price_range, priceLevel: place.price_level, currency: place.currency });
@@ -139,13 +144,20 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
     <View style={styles.screen}>
       {/* THE TOP BAR, drawn, never the system's (MESITA-5102): 56pt, the
           name left-aligned next to the chevron (MESITA-5111). The dots
-          and their More sheet held only Report, which left (MESITA-6254). */}
+          open a small menu: Claim this business, Cancel (the web's
+          PlaceMoreMenu, MESITA-4621; Report left, MESITA-6254; back,
+          MESITA-6292). A Google-only place has nothing to claim: no dots. */}
       {/* Under the status bar, never behind it (MESITA-5435). */}
       <View style={[styles.top, { height: 56 + insets.top, paddingTop: insets.top }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
           <Icon strokeWidth={2.25} name="arrow-left" size={22} />
         </Pressable>
         <Text role="strong" numberOfLines={1} style={styles.topName}>{place.name}</Text>
+        {claimable ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.more", { place: place.name })} onPress={() => setMoreOpen(true)} style={styles.iconBtn} testID="place-more">
+            <Icon strokeWidth={2.25} name="more-horizontal" size={22} />
+          </Pressable>
+        ) : null}
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.content} stickyHeaderIndices={[1]} testID="place">
         {/* The white band on the grey page (MESITA-5111): identity, facts,
@@ -284,7 +296,45 @@ export function PlaceView({ place, center = null, onMenu, onOpenMenu, onContact,
         }}
       />
       <OffSheet kind={off} onClose={() => setOff(null)} />
+      <MoreSheet open={moreOpen} placeId={place.id} onClose={() => setMoreOpen(false)} />
     </View>
+  );
+}
+
+/** The dots' menu (the web's PlaceMoreMenu, MESITA-4621; MESITA-6292):
+ *  Claim this business opens Mesita Business's claim page, Cancel closes. */
+function MoreSheet({ open, placeId, onClose }: { open: boolean; placeId: string; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+      {/* THE SCRIM BEHIND THE CARD (MESITA-5994): a tap outside closes. */}
+      <View style={styles.sheetScrim}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.cancel")} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={styles.sheetCard}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              onClose();
+              void openExternal(businessClaimHref(placeId));
+            }}
+            style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
+            testID="place-claim"
+          >
+            <View style={styles.sheetIcon}>
+              <Icon name="store" size={20} strokeWidth={2} />
+            </View>
+            <View style={styles.sheetWords}>
+              <Text role="strong">{t("place.claim.title")}</Text>
+              <Text role="small" tone="muted">{t("place.claim.sub")}</Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
+            <Text role="strong" tone="onInk">{t("place.claim.cancel")}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -483,5 +533,8 @@ const styles = StyleSheet.create({
   row: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border },
   sheetScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "flex-end", padding: space.lg },
   sheetCard: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
+  sheetRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.sm },
+  sheetIcon: { width: 36, height: 36, borderRadius: radius.full, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  sheetWords: { flex: 1, minWidth: 0 },
   sheetClose: { minHeight: 48, borderRadius: 24, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.sm },
 });

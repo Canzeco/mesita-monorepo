@@ -99,16 +99,15 @@ export function giftWhen(iso: string, lng: string | null | undefined): string {
   return `${day} · ${time}`;
 }
 
-/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language
- *  (MESITA-5951, the web's gift-ticket.ts readyIn twin). */
-export function readyIn(iso: string, now = Date.now()): string {
-  const left = Math.max(Date.parse(iso) - now, 0);
-  const minute = 60_000;
-  const hour = 60 * minute;
-  if (left < hour) return i18n.t("tickets.minutes", { n: Math.max(Math.ceil(left / minute), 1) });
-  if (left < 48 * hour) return i18n.t("tickets.hours", { n: Math.round(left / hour) });
-  return i18n.t("tickets.days", { n: Math.round(left / (24 * hour)) });
-}
+export { readyIn } from "./hub";
+
+/** A refused Take back, as catalog keys (MESITA-5833), the web's
+ *  pay.giftRefusal; anything else reads pay.send.takeBackFailed. */
+export const GIFT_REFUSAL: Record<string, string> = {
+  claimed: "pay.giftRefusal.claimed",
+  taken_back: "pay.giftRefusal.taken_back",
+  gone: "pay.giftRefusal.gone",
+};
 
 export function takeBackGift(id: string): Promise<{ amountCents: number; currency: string }> {
   return callEdge(

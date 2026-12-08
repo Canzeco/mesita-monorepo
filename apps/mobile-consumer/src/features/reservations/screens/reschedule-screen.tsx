@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
@@ -11,7 +11,7 @@ import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-tim
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, space } from "@/theme";
+import { colors, maxFontSizeMultiplier, space, type } from "@/theme";
 
 import { rescheduleChanges, updateReservation } from "../api";
 import { canRescheduleNow } from "../notes";
@@ -24,7 +24,7 @@ import { whenLine } from "../when";
 export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => void }) {
   const t = useT();
   const [now] = useState(() => Date.now());
-  const [picked, setPicked] = useState<{ date: string; time: string; party: string } | null>(null);
+  const [picked, setPicked] = useState<{ date: string; time: string; party: string; notes: string } | null>(null);
   // A catalog key (MESITA-5833), read on screen.
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,8 +48,11 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
   const date = picked?.date ?? seededDate;
   const time = picked?.time ?? seededTime;
   const party = picked?.party ?? (row?.party ? String(row.party) : "2");
-  const choose = (next: Partial<{ date: string; time: string; party: string }>) =>
-    setPicked({ date, time, party, ...next });
+  // The note moves with the table (the web's chooseReschedule, MESITA-6292):
+  // seeded from the booking, sent only when it changed.
+  const notes = picked?.notes ?? row?.notes ?? "";
+  const choose = (next: Partial<{ date: string; time: string; party: string; notes: string }>) =>
+    setPicked({ date, time, party, notes, ...next });
   // ONE GRID (MESITA-5378, the web's: "don't separate hours in lunch and
   // dinner"), in clock order.
   const times = openSlots(date, hours, tz);
@@ -63,7 +66,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
     }
     // ONLY WHAT CHANGED (the web's rescheduleChanges): an untouched table
     // sends nothing, and the button waits.
-    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party }, { reservedAt: placeInstantIso(date, time, tz), party: size }) : null;
+    const changes = row ? rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: placeInstantIso(date, time, tz), party: size, notes }) : null;
     if (!changes) return;
     setBusy(true);
     try {
@@ -94,7 +97,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
       ? t("bookings.reserve.noTimesLeft")
       : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time });
   const place = row.placeName || t("bookings.reserve.thePlace");
-  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size }) === null;
+  const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes }) === null;
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text role="title">{t("bookings.reschedule.title")}</Text>
@@ -171,6 +174,16 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
           </Pressable>
         </View>
       </View>
+      <Text role="label">{t("bookings.reserve.note")}</Text>
+      <TextInput
+        value={notes}
+        onChangeText={(next) => choose({ notes: next })}
+        placeholder={t("bookings.reserve.notesPlaceholder")}
+        placeholderTextColor={colors.muted}
+        maxLength={500}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
+        style={styles.field}
+      />
       {error ? <Text role="small" tone="danger">{t(error)}</Text> : null}
       <Button label={label} onPress={() => void send()} busy={busy} disabled={!date || !time || unchanged} />
     </ScrollView>
@@ -196,4 +209,5 @@ const styles = StyleSheet.create({
   pill: { width: "22%", minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.paper },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   step: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.paper },
+  field: { height: 44, paddingHorizontal: space.md, borderRadius: 12, backgroundColor: colors.paper, color: colors.ink, ...type.body },
 });

@@ -58,7 +58,8 @@
       "writingTip": "Your waiter is writing the tip",
       "you": "You",
       "yourCredits": "Your credits",
-      "inCredits": "{{amount}} in credits"
+      "inCredits": "{{amount}} in credits",
+      "changed": "The bill changed. Your waiter took {{took}}; now it is {{now}}."
     },
     "giftRefusal": {
       "claimed": "Someone already took this credit.",
@@ -206,13 +207,17 @@
       "loadFailed": "Couldn't load the places",
       "noOffers": "No offers",
       "searchPlace": "Search a place",
-      "tip": "Tip: Buy credits before paying bill to get bonus."
+      "tip": "Tip: Buy credits before paying bill to get bonus.",
+      "turnOnLocation": "Turn on location to see places near you",
+      "noneNearby": "No Mesita place near you",
+      "noMatch": "No place matches “{{query}}”"
     },
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
     "pending": {
       "yourBill": "Your bill",
-      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}",
+      "waitingWaiter": "Waiting for the waiter"
     },
     "row": {
       "sendGift": "Send a gift from {{place}}",
@@ -554,7 +559,15 @@
       "checking": "Checking…",
       "getMore": "Get more reservations",
       "notNow": "Not now",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "agentCalls": "Our AI agent will call this place to request the table.",
+      "callMeBack": "Call me back at",
+      "phoneHint": "Add a phone if you want us to call you back. Without one, answers come in the app.",
+      "phoneFormat": "Write the phone with + and its country code, e.g. +52 81 1234 5678.",
+      "checkingReservations": "Checking your reservations…",
+      "leftPill": "{{left}} of {{cap}} left",
+      "noneLeft": "None left",
+      "noneLeftOn": "None left · {{date}}"
     },
     "detail": {
       "notOnAccount": "That reservation is not on this account.",
@@ -614,7 +627,8 @@
       "synced": "Synced",
       "syncedNow": "Synced just now",
       "syncedAgo": "Synced {{ago}} ago",
-      "openFailed": "Couldn't open {{app}}."
+      "openFailed": "Couldn't open {{app}}.",
+      "calendarsLink": "Calendars"
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. We'll stop calling and let the place know. You can always book again.",
@@ -878,7 +892,8 @@
       "signOutAsk": "Sign out?",
       "contactSub": "Talk to a person",
       "integrationsSub": "Calendar",
-      "refundsSub": "Money returned to you"
+      "refundsSub": "Money returned to you",
+      "shareSub": "Send Mesita to a friend"
     },
     "refunds": {
       "loadFailed": "Couldn't load your refunds",
@@ -977,7 +992,6 @@
       "line": "Too many of your tickets were closed. Your credits are safe.",
       "deleteBody": "This can't be undone."
     },
-    "openInBrowser": "This page opens in the browser",
     "openFailed": {
       "title": "Couldn't open the link",
       "line": "Nothing on this phone could open it. Try again later."
@@ -1127,7 +1141,8 @@
       "purchase": "Purchase",
       "availableSoon": "available soon",
       "availableIn": "available in {{time}}",
-      "left": "Left at {{place}}: {{amount}}"
+      "left": "Left at {{place}}: {{amount}}",
+      "copyNumber": "Copy the purchase number"
     },
     "gift": {
       "you": "You",
@@ -1158,7 +1173,13 @@
       "when": "When",
       "youSent": "You sent {{amount}}",
       "youTook": "You took {{amount}} from {{name}}.",
-      "youTookBack": "You took it back. {{amount}} is in your balance again."
+      "youTookBack": "You took it back. {{amount}} is in your balance again.",
+      "toName": "To {{name}}",
+      "sent": "Sent",
+      "readyIn": "Ready in {{time}}",
+      "giftSent": "Gift sent",
+      "giftFrom": "Gift from {{name}}",
+      "giftTo": "Gift to {{name}}"
     },
     "empty": {
       "gifts": "No gifts yet",
@@ -1171,7 +1192,12 @@
     "minutes": "{{n}} min",
     "hours": "{{n}} hr",
     "row": {
-      "waitingBill": "Waiting for the bill"
+      "waitingBill": "Waiting for the bill",
+      "takenBack": "Credit taken back · {{amount}}",
+      "givenBack": "Credit given back · {{amount}}",
+      "pending": "pending",
+      "bonusAmount": "{{amount}} bonus",
+      "bonusWhen": "Bonus {{when}}"
     },
     "step": {
       "open": "Waiting for the bill.",
@@ -1191,7 +1217,25 @@
       "total": "Total",
       "typedBy": "Bill typed by",
       "waiterSuggested": "The waiter suggested {{amount}}",
-      "waitingSignature": "Waiting for the waiter's signature."
+      "waitingSignature": "Waiting for the waiter's signature.",
+      "notCharged": "Not charged",
+      "charging": "Charging",
+      "waitingCash": "Waiting for the cash",
+      "failed": "Didn't go through",
+      "copyNumber": "Copy the visit number",
+      "billPlusTip": "{{bill}} bill + {{tip}} tip",
+      "billPlusTipWaiter": "{{bill}} bill + {{tip}} tip · paid to the waiter",
+      "opened": "Opened",
+      "billed": "Billed",
+      "billedByWaiter": "Billed by the waiter",
+      "chose": "You chose how to pay",
+      "partStarted": "{{name}} payment started",
+      "partPaid": "{{name}} paid",
+      "partFailed": "{{name}} payment failed",
+      "confirmedByWaiter": "Confirmed by the waiter",
+      "discount": "Discount",
+      "youPaid": "You paid",
+      "waitHour": "Wait 1 hour"
     },
     "entry": {
       "prepay": "Prepaid",
@@ -1204,7 +1248,16 @@
     },
     "backToTickets": "Back to Tickets",
     "loadMore": "Load more",
-    "loadingMore": "Loading more"
+    "loadingMore": "Loading more",
+    "lands": {
+      "soon": "soon",
+      "at": "at {{time}}",
+      "on": "on {{date}}"
+    },
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy",
+    "paymentsFailed": "Couldn't load your payments. Visits shows your tables only.",
+    "loadMoreFailed": "Couldn't load more. Try again."
   },
   "place": {
     "photos": {
@@ -1264,6 +1317,12 @@
     "saved": {
       "added": "Liked {{place}}",
       "removed": "Removed {{place}} from Liked"
+    },
+    "claim": {
+      "more": "{{place}}: more options",
+      "title": "Claim this business",
+      "sub": "Is this place yours? Manage it on Mesita",
+      "cancel": "Cancel"
     }
   },
   "partners": {

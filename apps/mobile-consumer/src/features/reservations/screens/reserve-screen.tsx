@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useNavigation } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -14,12 +14,14 @@ import { getPlaceDetail } from "@/features/place";
 import { pad, placeInstantIso, slotMinutes } from "@/generated/shared/lib/place-time";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
+import { trackEvent } from "@/lib/track";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import {
   ALREADY_RESERVED_CODE,
   ALREADY_RESERVED_MESSAGE,
+  callbackNumber,
   createReservation,
   getPlan,
   RESERVATION_LIMIT_CODE,
@@ -30,6 +32,7 @@ import {
 } from "../api";
 import { MAX_PARTY } from "../party";
 import { MesitaOneCard, UpgradeAction } from "../components/mesita-one-card";
+import { reservationNote } from "../notes";
 import { startPlan } from "../plan";
 import { blocked, capApplies, left, offerPro, resetDay, returnOutcome } from "../reserve-plan";
 import { buildDateOptions, openSlots, parseHoursTable, resolveSlot, WEEK_HEAD } from "../slots";
@@ -87,12 +90,15 @@ function ReserveNav({
   placeName,
   placePhoto,
   onBack,
+  aside,
 }: {
   steps: readonly Step[];
   at: number;
   placeName: string;
   placePhoto: string | null | undefined;
   onBack: () => void;
+  /** The reservations-left pill (the web's ReserveStepNav aside). */
+  aside?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const t = useT();
@@ -110,6 +116,7 @@ function ReserveNav({
         </Pressable>
         {placePhoto ? <Image source={placePhoto} style={styles.navPhoto} contentFit="cover" /> : <View style={styles.navPhoto} />}
         <Text role="heading" numberOfLines={1} style={styles.navTitle}>{placeName}</Text>
+        {aside}
       </View>
       <View style={styles.navSteps}>
         <View style={styles.navBars} accessible accessibilityRole="progressbar" accessibilityLabel={t("pay.strip.stepOf", { n: at + 1, count: String(steps.length), name: t(STEP_LABEL[step]) })}>
@@ -178,6 +185,11 @@ export function ReserveScreen({
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
   const [windowMinutes, setWindowMinutes] = useState<ReserveWindow>(30);
+  // CALL ME BACK AT (MESITA-5295, ported by MESITA-6292): the profile's
+  // number, editable for this request only. Empty = no call to the guest;
+  // both answers come in the app. Kept on this screen, never in the route.
+  const [phone, setPhone] = useState("");
+  const phoneSeeded = useRef(false);
   const [now] = useState(() => Date.now());
   const place = useQuery({
     queryKey: ["place-detail", draft.placeId],
@@ -189,7 +201,11 @@ export function ReserveScreen({
   // screen's own write of it.
   // "YOUR TABLES HERE" (the web's ReservePageBody): the guest's upcoming
   // tables at this place, read again every 10 s while one waits on the place.
-  const mine = usePlaceTables(draft.placeId).rows;
+  const tables = usePlaceTables(draft.placeId);
+  const mine = tables.rows;
+  // The guest's tables are still being read (the web's `checking`,
+  // MESITA-6292): Next and Reserve wait with "Checking your reservations…".
+  const checking = tables.loading;
   const existing = useMemo(() => mine.find((r) => isLive(r, now)) ?? null, [mine, now]);
   const awaitingChoice = existing !== null;
   // THE RESERVATION CAP (MESITA-4393/5383): fails open while the plan is
@@ -207,7 +223,7 @@ export function ReserveScreen({
     enabled: member,
   });
   const planView = plan.data ?? null;
-  const capApplied = capApplies({ view: planView, checking: member && plan.isPending, hasLiveTable: awaitingChoice });
+  const capApplied = capApplies({ view: planView, checking: checking || (member && plan.isPending), hasLiveTable: awaitingChoice });
   const isBlocked = capApplied && blocked(planView);
   const offer = capApplied && offerPro(planView);
   const outcome = plan.isPending
@@ -240,6 +256,23 @@ export function ReserveScreen({
   useEffect(() => {
     if (profile && !draft.firstName && profile.firstName) onChange({ ...draft, firstName: profile.firstName, lastName: profile.lastName ?? "" });
   }, [profile, draft, onChange]);
+
+  // The profile's number seeds the field once; a typed one wins.
+  useEffect(() => {
+    if (!profile || phoneSeeded.current) return;
+    phoneSeeded.current = true;
+    setPhone((typed) => typed || (profile.phone ?? "").trim());
+  }, [profile]);
+
+  // MESITA-6292: the web's reserve funnel events (consumer-event-track's
+  // allowlist): Details seen, and the Mesita One step shown.
+  useEffect(() => {
+    if (showPro || step !== "you") return;
+    trackEvent("reserve_you_view", { blocked: isBlocked });
+  }, [showPro, isBlocked, step]);
+  useEffect(() => {
+    if (showPro) trackEvent("reserve_pro_shown");
+  }, [showPro]);
 
   useEffect(() => {
     if (place.isPending) return;
@@ -276,7 +309,7 @@ export function ReserveScreen({
       onSignIn();
       return;
     }
-    if (awaitingChoice) return;
+    if (awaitingChoice || checking) return;
     const party = Number(draft.party);
     if (!draft.date || !draft.time || !Number.isInteger(party) || party < 1 || party > MAX_PARTY) {
       setError("bookings.reserve.needWhen");
@@ -284,6 +317,11 @@ export function ReserveScreen({
     }
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
       setError("bookings.reserve.needName");
+      return;
+    }
+    const callbackPhone = callbackNumber(phone);
+    if (callbackPhone === null) {
+      setError("bookings.reserve.phoneFormat");
       return;
     }
     setBusy(true);
@@ -298,9 +336,11 @@ export function ReserveScreen({
         firstName: draft.firstName,
         lastName: draft.lastName,
         requestId: draft.requestId,
-        onConfirm,
-        onReject,
+        // No number, no call to the guest: both answers in the app.
+        onConfirm: callbackPhone ? onConfirm : "app",
+        onReject: callbackPhone ? onReject : "app",
         windowMinutes,
+        callbackPhone,
       });
       setDoneId(id);
       setDoneLeft(capApplied && planView ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null);
@@ -336,7 +376,7 @@ export function ReserveScreen({
   // The party in the guest's language (MESITA-5954): "2 personas".
   const partyWords = t("bookings.reserve.party", { count: party });
   const whenLabel = `${dayLabel ? `${dayLabel} ` : ""}${draft.time || "—"} · ${partyWords}`;
-  const nextBlocked = step === "when" && !draft.time;
+  const nextBlocked = step === "when" && (checking || !draft.time);
   const next = () => {
     if (!nextBlocked) setStepAt(at + 1);
   };
@@ -371,7 +411,26 @@ export function ReserveScreen({
   };
   // "Next" is the button's word and stays English; what it carries reads in
   // the guest's language.
-  const nextLabel = !draft.time ? t("bookings.reserve.noTimesLeft") : `Next · ${whenLabel}`;
+  const nextLabel = checking
+    ? t("bookings.reserve.checkingReservations")
+    : !draft.time
+      ? t("bookings.reserve.noTimesLeft")
+      : `Next · ${whenLabel}`;
+  // The call is the product (the web's promisesACall, MESITA-4474/4671 D4):
+  // said once, above the button that sends the request; not on the Mesita
+  // One step, Your table, the test step, or in a month already full.
+  const promisesACall = !showPro && last && step !== "table" && step !== "test" && !(!busy && (offer || isBlocked));
+  // THE RESERVATIONS-LEFT PILL (the web's ReserveLeftPill, MESITA-4671 D3):
+  // only once the count is read and the cap applies. At none, a tap opens
+  // the Mesita One step when it would help; else it says when more come.
+  const leftPill = capApplied && planView ? (
+    <LeftPill
+      left={left(planView)}
+      cap={planView.cap}
+      resetsOn={resetDay(undefined, locale)}
+      onNoneLeft={offer && !showPro ? () => setProOpen(true) : undefined}
+    />
+  ) : null;
 
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block,
   // in the deleted web guest app, MESITA-6289): Place/When/People,
@@ -381,6 +440,10 @@ export function ReserveScreen({
   // from).
   if (done) {
     const placeName = place.data?.name ?? "";
+    // The place is closed (the web's parked note, MESITA-3626): the re-read
+    // row waits until it opens, so the line says when Mesita calls.
+    const doneRow = mine.find((r) => r.id === doneId);
+    const parked = doneRow?.attemptsState === "scheduled" ? reservationNote(doneRow, tables.query.dataUpdatedAt) : null;
     const photo = place.data?.photos?.[0] ?? null;
     const rows: { label: string; value: ReactNode }[] = [
       {
@@ -409,9 +472,11 @@ export function ReserveScreen({
             <View style={[styles.doneLine, styles.doneLineBorder, styles.doneStatus]}>
               <View style={styles.doneDot} />
               <Text role="strong" style={styles.doneStatusText}>
-                {testCall
-                  ? t("bookings.reserve.callsTest", { place: placeName })
-                  : t("bookings.reserve.callsPlace", { place: placeName })}
+                {parked
+                  ? t(parked.key, parked.values ?? {})
+                  : planView?.test_call === true
+                    ? t("bookings.reserve.callsTest", { place: placeName })
+                    : t("bookings.reserve.callsPlace", { place: placeName })}
               </Text>
             </View>
           </View>
@@ -430,7 +495,7 @@ export function ReserveScreen({
 
   return (
     <View style={styles.screen}>
-      <ReserveNav steps={steps} at={at} placeName={place.data?.name ?? ""} placePhoto={place.data?.photos?.[0] ?? null} onBack={back} />
+      <ReserveNav steps={steps} at={at} placeName={place.data?.name ?? ""} placePhoto={place.data?.photos?.[0] ?? null} onBack={back} aside={leftPill} />
       <ScrollView contentContainerStyle={styles.page} testID="reserve">
         {mine.length > 0 && !showPro ? <YoursHere rows={mine} now={now} onOpen={onOpenReservation} /> : null}
         {showPro && planView ? (
@@ -441,7 +506,10 @@ export function ReserveScreen({
             pending={proPending}
             checkFailed={proCheckFailed}
             retrying={plan.isFetching}
-            onUpgrade={() => void upgrade()}
+            onUpgrade={() => {
+              trackEvent("reserve_upgrade_tap");
+              void upgrade();
+            }}
             onRetry={() => void plan.refetch()}
             onNotNow={() => {
               setProOpen(false);
@@ -461,6 +529,11 @@ export function ReserveScreen({
           </View>
         ) : (
           <>
+            {step === "when" && proPaid ? (
+              <View style={styles.oneBanner}>
+                <Text role="strong" tone="statusGreenInk">{t("bookings.reserve.onMesitaOne")}</Text>
+              </View>
+            ) : null}
             {step === "when" && (
           <>
             {/* A MONTH CALENDAR (MESITA-5378, the web's: Pato, 2026-12-01, "A · Month"):
@@ -560,9 +633,27 @@ export function ReserveScreen({
           <>
             <Field label={t("bookings.reserve.firstName")} value={draft.firstName} placeholder={t("bookings.reserve.firstName")} onChangeText={(firstName) => set({ firstName })} />
             <Field label={t("bookings.reserve.lastName")} value={draft.lastName} placeholder={t("bookings.reserve.lastName")} onChangeText={(lastName) => set({ lastName })} />
-            <Text role="label">{t("bookings.reserve.howTell")}</Text>
-            <NotifyRow label={t("bookings.reserve.tellConfirmed")} value={onConfirm} onChange={setOnConfirm} />
-            <NotifyRow label={t("bookings.reserve.tellNotPossible")} value={onReject} onChange={setOnReject} />
+            {/* CALL ME BACK AT (MESITA-5295): the profile's number, editable
+                for this request. Empty sends it with no call to the guest. */}
+            <Field
+              label={t("bookings.reserve.callMeBack")}
+              value={phone}
+              placeholder="+52 81 1234 5678"
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              maxLength={24}
+            />
+            {!phone.trim() ? <Text role="body" tone="muted">{t("bookings.reserve.phoneHint")}</Text> : null}
+            {/* How we tell you only with a number to call (the web's 716-723). */}
+            {phone.trim() ? (
+              <>
+                <Text role="label">{t("bookings.reserve.howTell")}</Text>
+                <NotifyRow label={t("bookings.reserve.tellConfirmed")} value={onConfirm} onChange={setOnConfirm} />
+                <NotifyRow label={t("bookings.reserve.tellNotPossible")} value={onReject} onChange={setOnReject} />
+              </>
+            ) : null}
           </>
         )}
 
@@ -600,6 +691,7 @@ export function ReserveScreen({
         <View style={styles.footer}>
           {proPaid && last ? <Text role="strong" tone="good" style={styles.footerError}>{t("bookings.reserve.onMesitaOne")}</Text> : null}
           {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{t(error)}</Text> : null}
+          {promisesACall ? <Text role="body" tone="muted" style={styles.footerError}>{t("bookings.reserve.agentCalls")}</Text> : null}
           {error === RESERVATION_LIMIT_MESSAGE && last ? (
             <Pressable accessibilityRole="button" onPress={onSeePlan} style={styles.seePlan}>
               <Text role="label" tone="ink" style={styles.seePlanLink}>See your plan</Text>
@@ -616,9 +708,9 @@ export function ReserveScreen({
             <PressableButton label={t("bookings.reserve.noneLeftMonth")} disabled onPress={() => undefined} />
           ) : last ? (
             <PressableButton
-              label={submitLabel(busy, member, draft, partyWords, dayLabel, t)}
+              label={checking ? t("bookings.reserve.checkingReservations") : submitLabel(busy, member, draft, partyWords, dayLabel, t)}
               busy={busy}
-              disabled={member && !draft.time}
+              disabled={member && (checking || !draft.time)}
               onPress={() => void send()}
             />
           ) : (
@@ -826,7 +918,34 @@ function NotifyRow({
   );
 }
 
-function Field({ label, ...props }: { label: string; value: string; placeholder: string; onChangeText: (value: string) => void }) {
+/** The header's "N of M left" (the web's ReserveLeftPill): grey with some
+ *  left; at none, a red "None left" that opens the Mesita One step when it
+ *  would help, else "None left · Jan 1". */
+function LeftPill({ left: count, cap, resetsOn, onNoneLeft }: { left: number; cap: number; resetsOn: string; onNoneLeft?: () => void }) {
+  const t = useT();
+  if (count > 0) {
+    return (
+      <View style={styles.leftPill} accessibilityLiveRegion="polite">
+        <Icon name="calendar-days" size={16} color={colors.muted} />
+        <Text role="label" numberOfLines={1}>{t("bookings.reserve.leftPill", { left: count, cap })}</Text>
+      </View>
+    );
+  }
+  if (onNoneLeft) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={t("bookings.reserve.getMore")} onPress={onNoneLeft} style={({ pressed }) => [styles.leftPill, styles.leftPillNone, pressed && pressedStyle]}>
+        <Text role="label" tone="reserve" numberOfLines={1}>{t("bookings.reserve.noneLeft")}</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={[styles.leftPill, styles.leftPillNone]} accessibilityLiveRegion="polite">
+      <Text role="label" tone="reserve" numberOfLines={1}>{t("bookings.reserve.noneLeftOn", { date: resetsOn })}</Text>
+    </View>
+  );
+}
+
+function Field({ label, ...props }: { label: string; value: string; placeholder: string; onChangeText: (value: string) => void } & Pick<TextInputProps, "keyboardType" | "autoComplete" | "textContentType" | "maxLength">) {
   return (
     <>
       <Text role="label">{label}</Text>
@@ -921,5 +1040,9 @@ const styles = StyleSheet.create({
   seePlan: { alignSelf: "center", minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: space.md },
   seePlanLink: { textDecorationLine: "underline" },
   pro: { gap: space.md },
+  leftPill: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.fill, flexShrink: 0 },
+  leftPillNone: { backgroundColor: colors.dangerSoft },
+  // "You're on Mesita One." atop When (the web's emerald note).
+  oneBanner: { borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.statusGreen },
   proChecking: { gap: space.sm },
 });
