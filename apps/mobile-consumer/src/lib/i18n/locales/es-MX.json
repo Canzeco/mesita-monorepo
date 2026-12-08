@@ -1241,7 +1241,7 @@
       "partStarted": "Pago con {{name}} iniciado",
       "partPaid": "{{name}} pagado",
       "partFailed": "El pago con {{name}} falló",
-      "confirmedByWaiter": "Confirmado por el mesero",
+      "confirmedByWaiter": "Confirmed por el mesero",
       "discount": "Descuento",
       "youPaid": "Pagaste",
       "waitHour": "Espera 1 hora"
@@ -1329,7 +1329,7 @@
     },
     "claim": {
       "more": "{{place}}: más opciones",
-      "title": "Reclamar este negocio",
+      "title": "Haz Claim de este negocio",
       "sub": "¿Este lugar es tuyo? Adminístralo en Mesita",
       "cancel": "Cancelar"
     }

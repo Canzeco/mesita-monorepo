@@ -1241,7 +1241,7 @@
       "partStarted": "Pagamento com {{name}} iniciado",
       "partPaid": "{{name}} pago",
       "partFailed": "O pagamento com {{name}} falhou",
-      "confirmedByWaiter": "Confirmado pelo garçom",
+      "confirmedByWaiter": "Confirmed pelo garçom",
       "discount": "Desconto",
       "youPaid": "Você pagou",
       "waitHour": "Espere 1 hora"
@@ -1329,7 +1329,7 @@
     },
     "claim": {
       "more": "{{place}}: mais opções",
-      "title": "Reivindicar este negócio",
+      "title": "Faça o Claim deste negócio",
       "sub": "Este lugar é seu? Gerencie no Mesita",
       "cancel": "Cancelar"
     }
