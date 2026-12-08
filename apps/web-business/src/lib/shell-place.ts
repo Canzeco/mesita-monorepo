@@ -9,10 +9,10 @@
 // "you change what is the currently selected place"), and the pick is
 // remembered on this browser, so the menu keeps it after a reload.
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { placeIdFromPathname } from "@/lib/routes";
-import { shellPlaceOnboarded, shellPlaceStatus } from "@/lib/shell-place-check";
+import { shellPlaceStatus } from "@/lib/shell-place-check";
 
 export type NamedPlace = { id: string; name: string | null; photo: string | null };
 
@@ -203,38 +203,6 @@ export function markOnboarded(id: string, onboarded: boolean) {
   // A fresh object, so the menu's snapshot changes and it draws again.
   if (current) current = { ...current };
   for (const fn of listeners) fn();
-}
-
-/** Places whose gate the menu is asking about again, so a re-render asks once. */
-const rechecking = new Set<string>();
-
-/** The menu's answer to `needsOnboarding` (MESITA-5865), drawn again when an
- *  answer lands. The server render and the first frame use the console
- *  layout's `served` answer, so a not-onboarded place never flashes Offers
- *  and Credit. While `gate` is on and the answer is "not yet", every later
- *  navigation (a new `pathname`) asks the server again: an approval shows on
- *  the next navigation of any kind. The load itself is not asked about: the
- *  layouts have just answered for it. */
-export function useNeedsOnboarding(placeId: string | null, served: boolean | undefined, gate: boolean, pathname: string): boolean {
-  const needs = useSyncExternalStore(
-    subscribe,
-    () => needsOnboarding(placeId, served),
-    () => !!placeId && served === false,
-  );
-  const seenPath = useRef(pathname);
-  useEffect(() => {
-    if (seenPath.current === pathname) return;
-    seenPath.current = pathname;
-    if (!gate || !needs || !placeId || rechecking.has(placeId)) return;
-    rechecking.add(placeId);
-    shellPlaceOnboarded(placeId)
-      .then((onboarded) => {
-        if (onboarded !== null) markOnboarded(placeId, onboarded);
-      })
-      .catch(() => {})
-      .finally(() => rechecking.delete(placeId));
-  }, [pathname, gate, needs, placeId]);
-  return needs;
 }
 
 /** What the place layout read from the server: the place it names, whether
