@@ -305,17 +305,6 @@
       "plusTip": "{{bill}} + {{tip}} de propina"
     }
   },
-  "welcome": {
-    "unlocks": "Completa estos tres para desbloquear el voucher Welcome en cada lugar.",
-    "phone": "Verifica tu teléfono",
-    "instagram": "Agrega tu Instagram",
-    "photo": "Agrega una foto de perfil",
-    "done": "Listo",
-    "todo": "Pendiente",
-    "left": "{{count}} por completar",
-    "complete": "completo",
-    "errorTitle": "No pudimos cargar tu lista"
-  },
   "settings": {
     "language": "Idioma",
     "deviceLanguage": "Idioma del dispositivo",
@@ -341,7 +330,6 @@
     "errorTitle": "No pudimos cargar Referrals",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
-    "hubSummary": "Gana 30% de comisión",
     "opening": "Abre pronto",
     "example": "Un lugar compra Max ({{price}}) con tu código: paga {{pays}} y tú ganas {{earn}}.",
     "checkFailed": "No pudimos revisar si Referrals ya abrió.",
@@ -684,7 +672,8 @@
       "unseen_one": "{{count}} sin ver",
       "unseen_other": "{{count}} sin ver",
       "open_one": "{{count}} abierto",
-      "open_other": "{{count}} abiertos"
+      "open_other": "{{count}} abiertos",
+      "opensBusiness": "abre la app de Business"
     },
     "saved": {
       "loadFailed": "No pudimos cargar los lugares que te gustan",
@@ -988,7 +977,8 @@
         "place_cancelled": "El lugar canceló tu mesa.",
         "other": "El lugar actualizó tu reservación."
       }
-    }
+    },
+    "photoSource": "Agrega una foto de perfil"
   },
   "app": {
     "error": {

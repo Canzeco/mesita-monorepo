@@ -8,7 +8,6 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 const TITLE: Record<string, string> = {
   profile: "Profile",
   phone: "Phone",
-  welcome: "Welcome",
   partners: "Referrals",
   reservations: "Reservations",
   notifications: "Notifications",
