@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
 
-import { CoverNote, GreenButton } from "../components/cover-controls";
+import { CoverNote, ActionButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { authMessage, CODE_LENGTH, RESEND_SECONDS } from "../model";
 import { sendCode, verifyCode } from "../session";
@@ -101,7 +101,7 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
       </View>
       <CoverNote>{t("signIn.sent", { digits: CODE_LENGTH })}</CoverNote>
       {error ? <CoverNote error>{error}</CoverNote> : null}
-      <GreenButton
+      <ActionButton
         label="Verify"
         busy={busy}
         disabled={code.length !== CODE_LENGTH}

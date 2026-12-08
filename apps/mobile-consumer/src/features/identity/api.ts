@@ -16,7 +16,6 @@ export async function saveMyDetails(details: Details): Promise<Profile> {
       ...(details.lastName === undefined ? {} : { last_name: details.lastName }),
       sex: details.sex,
       birth_year: details.birthYear,
-      ...(details.birthday === undefined ? {} : { birthday: details.birthday }),
     },
     z.object({ consumer: consumerSchema }),
     { mutation: true },

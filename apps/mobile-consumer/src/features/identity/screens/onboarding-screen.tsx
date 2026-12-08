@@ -1,32 +1,32 @@
 import { useEffect, useState } from "react";
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
-import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { Picker } from "@expo/ui/community/picker";
 import Animated, { Easing, FadeInDown, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useKeyboardHeight } from "@/components/use-keyboard-height";
-import { GreenButton, signOut, useAuthMetadata, useMyProfile } from "@/features/auth";
+import { ActionButton, signOut, useAuthMetadata, useMyProfile } from "@/features/auth";
 import { normalizeInstagramHandle } from "@/generated/shared/lib/instagram-handle";
 import { errorCopy } from "@/lib/error-copy";
 import { isOutcomeUnknown } from "@/lib/reconcile";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, type } from "@/theme";
 
-import { checkSignUp, googleFirstNameOf, isoDay, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
+import { birthYears, checkSignUp, googleFirstNameOf, MIN_AGE, SEXES, signUpDraftOf, type Sex, type SignUpDraft } from "../model";
 import { InstagramNotSaved, useCreateAccount, type InstagramChoice } from "../queries";
-import { useLocale, useT } from "@/lib/i18n/useT";
-import { dateTag } from "@/lib/i18n/date-tag";
+import { useT } from "@/lib/i18n/useT";
 
 // FOUR STEPS, FOUR PAGES (Pato, 2026-12-06, MESITA-6256), the web's
-// OnboardForm: Name (first only) · Sex · Birthday · Instagram, one question per
+// OnboardForm: Name (first only) · Sex · Year of birth · Instagram, one question per
 // screen, in MESITA-5299's Typeform shell: a thin progress line, a number
 // badge, a big title, one grey line, underline answers, A/B/C rows for sex,
 // the next step rising in from below and ‹ Back beside the button. A tap on
-// a sex row picks it and moves on (no green button there). The birthday is
-// picked (MESITA-6277, the web's MESITA-6276: an iOS spinner under the
-// line; Android's date dialog on a tap) and saved as birthday and
-// birth_year (model.ts checkSignUp). No last
+// a sex row picks it and moves on (no button there). Only the YEAR of birth
+// is asked (Pato, 2026-12-07, MESITA-6333: "don't ask month nor day"): one
+// wheel of years, never one under 14 (iOS's SwiftUI wheel, Android's picker),
+// saved as birth_year (model.ts checkSignUp). The ground is Mesita pink and
+// the button white (MESITA-6333: "not black and green"). No last
 // name (the booking asks it) and no phone step. Nothing is sent until Create
 // account; then the details, then the handle (queries.ts createAccount). If
 // the handle fails the account exists: "Try again" or "Skip", no Back
@@ -53,7 +53,7 @@ const INSTAGRAM_FAILED = "me.onboarding.instagramFailed";
 const INSTAGRAM_LATER = "me.onboarding.instagramLater";
 const COUNT = STEPS.length;
 const SEX_STEP = 1;
-const BIRTHDAY_STEP = 2;
+const YEAR_STEP = 2;
 
 const MOTION = { duration: 400, easing: Easing.bezier(0.215, 0.61, 0.355, 1) };
 
@@ -111,7 +111,7 @@ export function OnboardingScreen() {
   function stepError(): string | null {
     if (step === 0 && errors?.firstName) return errors.firstName;
     if (step === SEX_STEP && errors?.sex) return errors.sex;
-    if (step === BIRTHDAY_STEP && errors?.birthday) return errors.birthday;
+    if (step === YEAR_STEP && errors?.birthYear) return errors.birthYear;
     if (step === COUNT - 1 && typedHandle && !handle) return t("me.onboarding.notAHandle");
     return null;
   }
@@ -136,7 +136,7 @@ export function OnboardingScreen() {
     if (step < COUNT - 1) return go(step + 1);
     if (!details) {
       // A field emptied after its step: go back to it.
-      return go(errors?.firstName ? 0 : errors?.sex ? SEX_STEP : BIRTHDAY_STEP);
+      return go(errors?.firstName ? 0 : errors?.sex ? SEX_STEP : YEAR_STEP);
     }
     create.mutate(
       { details, instagram: choice },
@@ -152,12 +152,12 @@ export function OnboardingScreen() {
   /** A tap on a sex row picks it and moves on, as on the web. */
   function pickSex(sex: Sex) {
     set("sex")(sex);
-    go(BIRTHDAY_STEP);
+    go(YEAR_STEP);
   }
 
   const meta = STEPS[step];
   const label = phase === "a1" ? "Try again" : step === COUNT - 1 ? "Create account" : "Next";
-  // The sex step has no green button: a row is the answer and the way on.
+  // The sex step has no button: a row is the answer and the way on.
   const showPrimary = phase === "a1" || step !== SEX_STEP;
   const bottom = keyboard > 0 ? keyboard : insets.bottom;
 
@@ -229,12 +229,12 @@ export function OnboardingScreen() {
               </View>
             ) : null}
 
-            {step === BIRTHDAY_STEP ? (
-              <BirthdayField
+            {step === YEAR_STEP ? (
+              <YearField
                 label={t("me.onboarding.ageLabel")}
-                placeholder={t("me.onboarding.birthdayPick")}
-                value={draft.birthday}
-                onChange={set("birthday")}
+                placeholder={t("me.onboarding.yearPick")}
+                value={draft.birthYear}
+                onChange={set("birthYear")}
               />
             ) : null}
 
@@ -299,7 +299,7 @@ export function OnboardingScreen() {
           ) : null}
           {showPrimary ? (
             <View style={styles.primary}>
-              <GreenButton label={label} busy={busy} onPress={next} testID="onboard-next" />
+              <ActionButton label={label} busy={busy} onPress={next} testID="onboard-next" onPink />
             </View>
           ) : null}
         </View>
@@ -327,58 +327,37 @@ export function OnboardingScreen() {
   );
 }
 
-/** A Typeform answer: a label, no box, a line under it that lights on focus. */
-/** The birthday: the chosen date on the line; iOS keeps a dark spinner
- *  under it, Android opens its date dialog on a tap. Untouched, nothing is
- *  chosen (the spinner starts on 1 Jan 2000). */
-function BirthdayField(props: { label: string; placeholder: string; value: string; onChange: (iso: string) => void }) {
+/** The year of birth: the chosen year on the line, one wheel of years
+ *  under it. Untouched, nothing is chosen (the wheel rests on 2000), so
+ *  Next asks for a pick rather than guessing an age. */
+function YearField(props: { label: string; placeholder: string; value: string; onChange: (year: string) => void }) {
   const { label, placeholder, value, onChange } = props;
-  const tag = dateTag(useLocale());
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const picked = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
-  const start = picked ?? new Date(2000, 0, 1);
-  const today = new Date();
-  const oldest = new Date(1900, 0, 1);
-  const onPick = (e: DateTimePickerEvent, d?: Date) => {
-    if (e.type === "set" && d) onChange(isoDay(d));
-  };
-  const ios = Platform.OS === "ios";
-  const shown = picked ? picked.toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric" }) : placeholder;
+  const years = birthYears();
+  const picked = years.includes(value) ? value : null;
   return (
     <View style={styles.field}>
       <Text role="label" tone="onInkSoft">
         {label}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${shown}`}
-        disabled={ios}
-        onPress={() =>
-          DateTimePickerAndroid.open({ value: start, mode: "date", maximumDate: today, minimumDate: oldest, onChange: onPick })
-        }
-        style={({ pressed }) => [styles.underline, pressed && pressedStyle]}
-        testID="birthday"
-      >
+      <View accessibilityLabel={`${label}: ${picked ?? placeholder}`} style={styles.underline} testID="birth-year">
         <Text role="answer" tone={picked ? "onPhoto" : "onPhotoLine"}>
-          {shown}
+          {picked ?? placeholder}
         </Text>
-      </Pressable>
-      {ios ? (
-        <DateTimePicker
-          value={start}
-          mode="date"
-          display="spinner"
-          themeVariant="dark"
-          locale={tag}
-          maximumDate={today}
-          minimumDate={oldest}
-          onChange={onPick}
-        />
-      ) : null}
+      </View>
+      <Picker
+        selectedValue={picked ?? "2000"}
+        onValueChange={(year) => onChange(String(year))}
+        style={styles.wheel}
+      >
+        {years.map((year) => (
+          <Picker.Item key={year} label={year} value={year} color={colors.onPhoto} />
+        ))}
+      </Picker>
     </View>
   );
 }
 
+/** A Typeform answer: a label, no box, a line under it that lights on focus. */
 function Underline({ label, ...input }: TextInputProps & { label: string }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -425,6 +404,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.onPhotoLine,
   },
   underlineOn: { borderBottomWidth: 2, borderBottomColor: colors.onPhoto },
+  wheel: { height: 216 },
   rows: { gap: 8 },
   row: {
     height: 56,

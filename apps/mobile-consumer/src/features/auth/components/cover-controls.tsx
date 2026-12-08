@@ -15,18 +15,30 @@ type ButtonProps = {
   lastUsed?: boolean;
 };
 
-/** The small pill at a sign-in button's right edge (the web's LastUsedTag).
- *  "Last used" stays English, as the web's. */
+/** "Last used" (MESITA-5334), a small white pill notched on the button's
+ *  top edge at the right (MESITA-6333, Pato: "that last used tag looks like
+ *  shit"): inside the button it ran into a centred label like "Continue with
+ *  Google". The words stay English, as the web's. */
 function LastUsedTag() {
   return (
-    <View style={styles.tag} testID="last-used">
-      <Text role="caption" tone="onPhoto">Last used</Text>
+    <View style={styles.tag} testID="last-used" pointerEvents="none">
+      <Text role="caption" tone="ink">Last used</Text>
     </View>
   );
 }
 
-/** The phone's green button. */
-export function GreenButton({ label, busy = false, disabled = false, onPress, testID, lastUsed = false }: ButtonProps) {
+/** Sign-up's action button (MESITA-6333: Mesita pink, never green). On the
+ *  sign-in photo it is pink with white words; on onboarding's pink ground
+ *  (`onPink`) it turns over: white with pink words. */
+export function ActionButton({
+  label,
+  busy = false,
+  disabled = false,
+  onPress,
+  testID,
+  lastUsed = false,
+  onPink = false,
+}: ButtonProps & { onPink?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,12 +47,12 @@ export function GreenButton({ label, busy = false, disabled = false, onPress, te
       disabled={busy || disabled}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.green, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
+      style={({ pressed }) => [styles.action, onPink && styles.actionOnPink, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
     >
       {busy ? (
-        <Spinner onInk />
+        <Spinner onInk={!onPink} />
       ) : (
-        <Text role="strong" tone="onPhoto">
+        <Text role="strong" tone={onPink ? "signUp" : "onPhoto"}>
           {label}
         </Text>
       )}
@@ -50,7 +62,7 @@ export function GreenButton({ label, busy = false, disabled = false, onPress, te
 }
 
 /** Continue with Apple or Google (MESITA-5405): the web's outlined pill on
- *  the photo, the same 56px as the green button. */
+ *  the photo, the same 56px as the action button. */
 export function OutlineButton({
   label,
   icon,
@@ -91,7 +103,8 @@ export function CoverNote({ children, error = false }: { children: string; error
 
 const styles = StyleSheet.create({
   // 56px and fully round, as the web (MESITA-5298).
-  green: { height: 56, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.phone },
+  action: { height: 56, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.signUp },
+  actionOnPink: { backgroundColor: colors.onPhoto },
   outline: {
     height: 56,
     flexDirection: "row",
@@ -105,12 +118,15 @@ const styles = StyleSheet.create({
   outlinePressed: { backgroundColor: colors.onPhotoTint },
   note: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.lg, backgroundColor: colors.onPhotoFill },
   error: { backgroundColor: colors.paper },
+  // Centred on the top border: half above it, half over the pill's edge.
   tag: {
     position: "absolute",
-    right: 16,
+    top: -10,
+    right: 24,
+    height: 20,
+    justifyContent: "center",
     paddingHorizontal: 8,
-    paddingVertical: 2,
     borderRadius: radius.full,
-    backgroundColor: colors.onPhotoFill,
+    backgroundColor: colors.onPhoto,
   },
 });
