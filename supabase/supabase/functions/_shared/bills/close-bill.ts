@@ -15,19 +15,21 @@ import { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason 
  *  catalog's, the same list the waiter's page offers (MESITA-5808). */
 export { WAITER_CANCEL_NOTE_MAX, WAITER_CANCEL_REASONS, type WaiterCancelReason };
 
-/** A cancel's `reason` and `note`, read from the body (MESITA-5777). Both are
- *  optional: a cancel with neither stores waiter_cancelled. The note is plain
- *  text: trimmed, every run of whitespace (line breaks too) one space, any
- *  other control character refused; blank is none, and it needs a reason.
- *  Pure. */
+/** A cancel's `reason` and `note`, read from the body (MESITA-5777). The
+ *  reason is required (MESITA-5828): one of the catalog's six, so every
+ *  waiter's cancel is on record with why; the waiter's page always sends one
+ *  (MESITA-5808). The note is optional plain text: trimmed, every run of
+ *  whitespace (line breaks too) one space, any other control character
+ *  refused; blank is none. Pure. */
 export function cancelWhy(
   body: Record<string, unknown>,
-): { ok: true; reason: WaiterCancelReason | null; note: string | null } | { ok: false; error: string } {
+): { ok: true; reason: WaiterCancelReason; note: string | null } | { ok: false; error: string } {
   const rawReason = body.reason ?? null;
-  if (rawReason !== null && !(WAITER_CANCEL_REASONS as readonly unknown[]).includes(rawReason)) {
+  if (rawReason === null) return { ok: false, error: "Pick a reason to cancel" };
+  if (!(WAITER_CANCEL_REASONS as readonly unknown[]).includes(rawReason)) {
     return { ok: false, error: "That is not a reason to cancel" };
   }
-  const reason = rawReason as WaiterCancelReason | null;
+  const reason = rawReason as WaiterCancelReason;
   const rawNote = body.note ?? null;
   if (rawNote !== null && typeof rawNote !== "string") return { ok: false, error: "The note must be text" };
   const note = rawNote === null ? null : rawNote.replace(/\s+/g, " ").trim() || null;
@@ -37,7 +39,6 @@ export function cancelWhy(
   // Characters are code points, as pay_bills.cancel_note's char_length and
   // the waiter's field count them (MESITA-5938).
   if ([...note].length > WAITER_CANCEL_NOTE_MAX) return { ok: false, error: `Keep the note under ${WAITER_CANCEL_NOTE_MAX} characters` };
-  if (reason === null) return { ok: false, error: "Pick a reason for the note" };
   return { ok: true, reason, note };
 }
 
@@ -72,9 +73,9 @@ export async function closeBillAction(
     return json({ ok: true, outcome: r.outcome });
   }
 
-  // Cancel: the waiter's ✕, with the reason they picked and a note
-  // (MESITA-5777), stored in the statement that ends the bill. A bad reason
-  // or note ends nothing. No card pays a bill (MESITA-4708): no Stripe here.
+  // Cancel: the waiter's ✕, with the reason they picked (required since
+  // MESITA-5828) and a note (MESITA-5777), stored in the statement that ends
+  // the bill. A missing or bad reason, or a bad note, ends nothing. No card pays a bill (MESITA-4708): no Stripe here.
   const why = cancelWhy(body);
   if (!why.ok) {
     log("bad_request");
@@ -84,8 +85,9 @@ export async function closeBillAction(
   const r: Record<string, unknown> = out.ok ? { ok: true } : { ok: false, code: out.code, tab_id: out.tabId ?? null };
   log(r.ok === true ? "cancelled" : r.code);
   if (r.ok !== true) {
-    // pay_bill_end refused the reason or the note: nothing ended.
-    if (r.code === "bad_request") return json({ ok: false, code: "bad_request", error: "That is not a reason to cancel" }, 400);
+    // pay_bill_end refused the call (a reason, a note or the caller it does
+    // not take; cancelWhy already passed both): nothing ended.
+    if (r.code === "bad_request") return json({ ok: false, code: "bad_request", error: "Mesita refused this cancel. Nothing changed." }, 400);
     const refusal = billRefusal(r);
     return json(refusal.body, refusal.status);
   }

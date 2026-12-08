@@ -26,7 +26,7 @@ import { awayBill, type CancelWhy, closeBill, getBill, keepBillDraft, keepBillSt
 // waiter's heartbeat). No topic, or the join failing: the same 5 s read
 // alone (MESITA-5824 took out the 250 ms typing loop and the 500 ms read).
 
-type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; guestCheck: boolean; testMode: boolean };
+type Found = { billId: string; staff: Staff; version: number; currency: string; name: string | null; photo: string | null; testMode: boolean };
 /** Why this page's own ended screen shows: "Not this guest", too many wrong codes, or a plain cancel. */
 type EndedWhy = "not_guest" | "plain";
 
@@ -177,14 +177,9 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
     setBusy(null);
     // A bill already sent, accepted or over: its own screen, never typed again.
     if (now.bill.state !== "open") return go(opened.bill_id, staff);
-    const guestCheck = now.guest_check === true;
-    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, guestCheck, testMode: now.bill.test_mode === true });
-    if (guestCheck) {
-      setView("guest");
-    } else {
-      setStart(readBillDraft(opened.bill_id));
-      setView("type");
-    }
+    // MESITA-5727/5828: every checkout asks "Is this your guest?" first.
+    setFound({ billId: opened.bill_id, staff, version: now.bill.version, currency: now.bill.currency, name: now.guest_name ?? null, photo: now.guest_photo, testMode: now.bill.test_mode === true });
+    setView("guest");
   }, [token, go, t]);
   const begun = useRef(false);
   useEffect(() => {
@@ -349,7 +344,7 @@ export default function ScanPage({ params }: { params: Promise<{ token: string }
         top={top}
         timer={timer}
         cancel={cancelX}
-        guest={found?.guestCheck === true}
+        guest
       />
       {confirm}
     </>

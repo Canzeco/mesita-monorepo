@@ -12,7 +12,7 @@
 //             bill: { id, state, version, currency, bill_cents, tip_cents,
 //                     quote, expires_at, attempt_id, tab_id, test_mode,
 //                     place: { id, name, photo_url } } | null,
-//             typing: { bill_cents, tip_cents, step } | null,
+//             typing: null,
 //             server_time }
 //   bill.left_by (MESITA-5230): guest | waiter, the side that left mid-handshake.
 //   bill.deadline_at, bill.ended_by (MESITA-5236): the ticket's clock (also
@@ -25,7 +25,8 @@
 //   cancelled one, why (not_my_bill | guest_cancelled | waiter_cancelled |
 //   timed_out | guest_disconnected | waiter_disconnected | closed); else null.
 //   `state` stays the handshake's step.
-//   typing (MESITA-4883): what the waiter is typing now, before a bill is sent.
+//   typing: always null (MESITA-5828), kept for the apps that read it; the
+//   waiter's digits travel only as the bill topic's `typing` event (MESITA-5812).
 //   checkout_limit (MESITA-5762): true when a waiter's scan was refused in the
 //   last two minutes for this guest's hourly checkout limit and no bill runs.
 //   away (MESITA-5940): { away: true, bill_id } is the screen leaving (a

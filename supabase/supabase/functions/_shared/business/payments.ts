@@ -50,8 +50,7 @@ export const PAYMENT_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
-  // MESITA-5727: "Is this your guest?" is on every checkout, so `guest_check`
-  // is no switch: no door can write it (its column is dropped by MESITA-5828).
+  // MESITA-5727/5828: "Is this your guest?" is on every checkout; no switch.
 ] as const;
 export type PaymentKey = (typeof PAYMENT_KEYS)[number];
 

@@ -50,9 +50,7 @@ export type Bill = {
 };
 
 /** `server_time`: the server's clock at the read, for the ticket's timer. */
-export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; server_time?: string;
-  /** MESITA-5727: every checkout asks "Is this your guest?" (always true). */
-  guest_check?: boolean };
+export type BillRead = { bill: Bill; place: { id: string; name: string | null }; guest_photo: string | null; guest_name?: string | null; server_time?: string };
 
 export type Refused = { refused: true; code: string; error: string };
 

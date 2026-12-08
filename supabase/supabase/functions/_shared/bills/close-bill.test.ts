@@ -92,10 +92,13 @@ Deno.test("MESITA-5777: the waiter's six reasons are catalog keys, and no system
 });
 
 Deno.test("MESITA-5777: a note is plain text, trimmed, at most 140 characters, and needs a reason", () => {
-  assertEquals(cancelWhy({}), { ok: true, reason: null, note: null });
+  // MESITA-5828: the reason is required.
+  assertEquals(cancelWhy({}), { ok: false, error: "Pick a reason to cancel" });
+  assertEquals(cancelWhy({ reason: null }), { ok: false, error: "Pick a reason to cancel" });
   assertEquals(cancelWhy({ reason: "other", note: "  Left\n\tthe  table  " }), { ok: true, reason: "other", note: "Left the table" });
   assertEquals(cancelWhy({ reason: "other", note: "   " }), { ok: true, reason: "other", note: null });
-  assertEquals(cancelWhy({ note: "   " }), { ok: true, reason: null, note: null });
+  assertEquals(cancelWhy({ reason: "guest_left" }), { ok: true, reason: "guest_left", note: null });
+  assertEquals(cancelWhy({ note: "   " }).ok, false);
   assertEquals(cancelWhy({ reason: "other", note: "é".repeat(140) }).ok, true);
   assertEquals(cancelWhy({ reason: "other", note: "é".repeat(141) }).ok, false);
   // MESITA-5938: code points, as the waiter's field counts: 140 emoji are 280 UTF-16 units.
@@ -121,12 +124,21 @@ Deno.test("MESITA-5777: a cancel with a reason and a note stores both; both read
   }
 });
 
-Deno.test("MESITA-5777: a cancel with no reason still ends the bill and stores waiter_cancelled", async () => {
+Deno.test("MESITA-5828: a waiter's cancel with no reason is refused with a sentence and ends nothing (data loss)", async () => {
+  for (const extra of [{}, { reason: null }, { reason: "" }]) {
+    const { db, calls, admin } = fakeDb();
+    const r = await cancel(admin, extra);
+    assertEquals([r.status, r.body.code], [400, "bad_request"]);
+    assertEquals(typeof r.body.error === "string" && (r.body.error as string).length > 0, true);
+    assertEquals(calls.length, 0);
+    assertEquals([db.status, db.ended_by, db.cancel_reason], ["sent", null, null]);
+  }
+  // With a reason it is stored with the ending.
   const { db, calls, admin } = fakeDb();
-  const r = await cancel(admin);
+  const r = await cancel(admin, { reason: "guest_asked" });
   assertEquals([r.status, r.body.outcome], [200, "cancelled"]);
-  assertEquals(["p_reason" in calls[0].args, "p_note" in calls[0].args], [false, false]);
-  assertEquals([db.status, db.cancel_reason, db.cancel_note], ["cancelled", "waiter_cancelled", null]);
+  assertEquals([calls[0].args.p_reason, "p_note" in calls[0].args], ["guest_asked", false]);
+  assertEquals([db.status, db.cancel_reason, db.cancel_note], ["cancelled", "guest_asked", null]);
 });
 
 Deno.test("MESITA-5777: a reason outside the six, a long note, or a note alone answers 400 and the bill stays live", async () => {

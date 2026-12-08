@@ -10,7 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
-import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, readTyping, seeBill, tellGuest } from "./pay-bill.ts";
+import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillView, hashPayCode, liveBillTopic, mintPayCode, readBill, readGuestActiveBill, seeBill, tellGuest } from "./pay-bill.ts";
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
@@ -161,15 +161,17 @@ export async function readGuestPayCode(
     };
   }
   const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";
-  const typing = waiting ? await readTyping(admin, user.id, nowMs) : null;
   // MESITA-5762: a waiter's scan was refused for this guest's hourly checkout
   // limit in the last two minutes, and no bill runs: the QR screen says so.
   // Only a hint: a failed read answers false and never fails the poll.
-  const checkoutLimit = waiting && !typing && bill?.state !== "open"
+  const checkoutLimit = waiting && bill?.state !== "open"
     ? await limitHitSince(admin, "pay_bill_checkouts_per_guest_hour", limitSubjectId(user.id), new Date(nowMs - CHECKOUT_LIMIT_SHOWN_MS).toISOString()).catch((e) => {
       console.error("consumer-pay-code-get: checkout_limit read failed", e);
       return false;
     })
     : false;
-  return json({ ok: true, code, bill, typing, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
+  // `typing` stays null for the apps that still read it: the waiter's digits
+  // travel only as the bill topic's `typing` event (MESITA-5812); the typed
+  // draft the read once carried is gone (MESITA-5828).
+  return json({ ok: true, code, bill, typing: null, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
 }

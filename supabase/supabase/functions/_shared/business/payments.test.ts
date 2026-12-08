@@ -129,8 +129,6 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   assertEquals(settingsFromRow({ admin_vouchers_off: true }).admin_vouchers_off, true);
   assertEquals(settingsFromRow({ admin_pay_off: "yes" } as Record<string, unknown>).admin_pay_off, false);
   assertEquals(isPaymentKey("admin_vouchers_off") || isPaymentKey("admin_pay_off"), false);
-  // MESITA-5727: no door can write guest_check (business-payment-set answers 400 unknown_switch).
-  assertEquals(isPaymentKey("guest_check"), false);
   assertEquals(off.stripe_payments, true);
   assertEquals(settingsFromRow({ stripe_payments: false }).stripe_payments, false);
   // Mesita Prepayments (MESITA-3597) reads off with no row and from anything but true.
