@@ -51,7 +51,7 @@
   "freeNote": "Todo lugar en Mesita",
   "feat": {
     "free": {
-      "1": "Aparece en Home, Búsqueda y el Mapa",
+      "1": "Aparece en Home, Search y el Mapa",
       "2": "Se ordena por sus propios méritos"
     },
     "pro": {
