@@ -5,51 +5,81 @@ import { Text } from "@/components/text";
 import { colors, radius, text, weight } from "@/theme";
 import { useT } from "@/lib/i18n/useT";
 
-/** The web's HomeAddPlaceRow (MESITA-5257): one slim black row between
- *  Home's batches of places; it left the Categories window (MESITA-5240).
- *  It always opens the app's own Add screen (MESITA-5885). */
-/** `tall`: Home's between-batches card, half a place card: 4:1 (MESITA-5269, MESITA-5286). */
-export function AddPlaceRow({
-  onPress,
-  tall = false,
-}: {
-  onPress: () => void;
-  tall?: boolean;
-}) {
+/** The slim black row in Search's results panel (MESITA-5257). It always
+ *  opens the app's own Add screen (MESITA-5885). */
+export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Add a place to Mesita"
       onPress={onPress}
-      style={tall ? styles.tall : styles.add}
-      testID="home-add-place"
+      style={styles.add}
+      testID="add-place-row"
     >
       {({ pressed }) => (
         <>
-          {tall ? (
-            <View style={styles.words}>
-              <Text style={styles.tallLine} numberOfLines={1}>
-                {t("home.addPlace.notYet")}
-              </Text>
-              <Text style={styles.sub} numberOfLines={2}>
-                {t("home.addPlace.aiBuilds")}
-              </Text>
-            </View>
-          ) : (
-            <Text style={styles.line} numberOfLines={1}>
-              {t("home.addPlace.notYet")}
-            </Text>
-          )}
+          <Text style={styles.line} numberOfLines={1}>
+            {t("home.addPlace.notYet")}
+          </Text>
           <View style={[styles.cta, pressed && styles.pressed]}>
+            <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
+            <Text role="label">{t("home.addPlace.cta")}</Text>
+          </View>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** Which card closes a Home batch (MESITA-6300): Add a place, then
+ *  Referrals, then Add a place again, so two in a row never match. */
+export type HomePromo = "add" | "referrals";
+
+/** The promo for the batch at `ordinal` (0 = the first batch). */
+export function promoFor(ordinal: number): HomePromo {
+  return ordinal % 2 === 0 ? "add" : "referrals";
+}
+
+/** The black card that closes each Home batch (MESITA-6300, Pato
+ *  2026-12-07: "make the black box the height of the place"): as tall as a
+ *  place card, a square photo beside an info half, so 2:1. */
+export function HomePromoCard({
+  kind,
+  onPress,
+}: {
+  kind: HomePromo;
+  onPress: () => void;
+}) {
+  const t = useT();
+  const add = kind === "add";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={add ? "Add a place to Mesita" : "Open Referrals"}
+      onPress={onPress}
+      style={styles.promo}
+      testID={add ? "home-add-place" : "home-referrals"}
+    >
+      {({ pressed }) => (
+        <>
+          <View style={styles.words}>
+            <Text style={styles.title} numberOfLines={2}>
+              {add ? t("home.addPlace.notYet") : t("home.referrals.title")}
+            </Text>
+            <Text style={styles.sub} numberOfLines={3}>
+              {add ? t("home.addPlace.manage") : t("home.referrals.line")}
+            </Text>
+          </View>
+          <View style={[styles.cta, styles.ctaStart, pressed && styles.pressed]}>
             <Icon
               strokeWidth={2}
-              name="zap"
+              name={add ? "zap" : "hand-coins"}
               size={16}
               color={colors.ink}
-              fill
+              fill={add}
             />
-            <Text role="label">Add a place</Text>
+            <Text role="label">{add ? t("home.addPlace.cta") : t("home.referrals.cta")}</Text>
           </View>
         </>
       )}
@@ -85,20 +115,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: colors.paper,
   },
+  ctaStart: { alignSelf: "flex-start" },
   pressed: { transform: [{ scale: 0.96 }] },
-  // The web's aspect-[4/1] rounded-2xl pl-5 pr-3: words left, the pill right.
-  tall: {
-    aspectRatio: 4,
-    flexDirection: "row",
-    alignItems: "center",
+  // A place card's height: words on top, the pill at the bottom.
+  promo: {
+    aspectRatio: 2,
     justifyContent: "space-between",
-    gap: 12,
-    paddingLeft: 20,
-    paddingRight: 12,
+    padding: 20,
     borderRadius: radius["2xl"],
     backgroundColor: colors.ink,
   },
-  words: { flexShrink: 1, gap: 2 },
-  tallLine: { ...text.base, fontWeight: weight.semibold, color: colors.paper },
+  words: { gap: 4 },
+  title: { ...text.lg, fontWeight: weight.semibold, color: colors.paper },
   sub: { ...text.sm, color: colors.paper, opacity: 0.7 },
 });

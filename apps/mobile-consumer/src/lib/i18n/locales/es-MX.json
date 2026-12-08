@@ -471,7 +471,9 @@
     },
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
-      "notYet": "¿Aún no está en Mesita?"
+      "notYet": "¿Aún no está en Mesita?",
+      "cta": "Agregar un lugar",
+      "manage": "Agrégalo y administra su perfil. Mejóralo para aparecer más en el feed."
     },
     "pin": {
       "adjust": "Mueve el mapa para ajustar el pin",
@@ -481,6 +483,11 @@
       "deniedTitle": "La ubicación está apagada",
       "noAddress": "Sin dirección aquí",
       "openSettings": "Abrir Configuración"
+    },
+    "referrals": {
+      "title": "Gana 30% con Referidos",
+      "line": "Agrega o recomienda un lugar y gana el 30% de lo que paga a Mesita.",
+      "cta": "Referidos"
     }
   },
   "notifications": {

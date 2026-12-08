@@ -469,7 +469,9 @@
     },
     "addPlace": {
       "aiBuilds": "Add it, and an AI builds its profile",
-      "notYet": "Not on Mesita yet?"
+      "notYet": "Not on Mesita yet?",
+      "cta": "Add a place",
+      "manage": "Add it and manage its profile. Upgrade it to show up more in the feed."
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",
@@ -479,6 +481,11 @@
       "deniedTitle": "Location is off",
       "noAddress": "No address here",
       "openSettings": "Open Settings"
+    },
+    "referrals": {
+      "title": "Earn 30% with Referrals",
+      "line": "Add or refer a place, and earn 30% of what it pays Mesita.",
+      "cta": "Referrals"
     }
   },
   "notifications": {
