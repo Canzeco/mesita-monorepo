@@ -735,6 +735,8 @@
       "enterFirst": "Enter your first name.",
       "enterLast": "Enter your last name.",
       "chooseOne": "Choose one.",
+      "choose": "Choose",
+      "done": "Done",
       "enterYear": "Enter the year you were born.",
       "ageNote": "It confirms you're old enough for Mesita. On a public profile, guests see your age.",
       "field": {

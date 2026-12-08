@@ -739,6 +739,8 @@
       "enterFirst": "Digite seu nome.",
       "enterLast": "Digite seu sobrenome.",
       "chooseOne": "Escolha uma opção.",
+      "choose": "Escolher",
+      "done": "Pronto",
       "enterYear": "Digite o ano em que você nasceu.",
       "ageNote": "Confirma que você tem idade para o Mesita. Em um perfil público, os outros veem sua idade.",
       "field": {
