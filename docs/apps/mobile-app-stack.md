@@ -5,6 +5,7 @@ Every row is the tool Expo itself ships or documents. Versions are whatever `npx
 | Job | Tool | Why this one |
 | --- | --- | --- |
 | Framework | Expo SDK 58, React Native New Architecture, Hermes, React Compiler on | Current SDK; the template's defaults |
+| Embedded pages | `react-native-webview`, for PDF and Drive menus only (MESITA-6293), https only | Expo's supported web view; a native module, so it reaches guests with a store build |
 | Language | TypeScript strict, `@/*` → `src/*` | Template default |
 | Routing | Expo Router: file-based routes in `src/app`, typed routes on | Expo's router |
 | Tab bar | Mesita's own bar, `src/components/tab-bar.tsx`, on Expo Router's JavaScript `Tabs`, copied from the web's `BottomNav.tsx` (MESITA-5102) | Drawn, so it can wear the web's look (Pato, 2026-11-28): Home · Search · Pay · Bookings · Me, signed out Home · Search · Sign |

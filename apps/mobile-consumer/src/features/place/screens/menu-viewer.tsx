@@ -2,7 +2,8 @@ import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useT } from "@/lib/i18n/useT";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { WebView } from "react-native-webview";
 
 import { Text } from "@/components/text";
 import { drivePreviewUrl } from "@/generated/shared/lib/menu-url";
@@ -22,6 +23,16 @@ const IMAGE_HEIGHT = 480;
 function inAppUrl(menu: Menu): string | null {
   const url = menu.kind === "drive" ? drivePreviewUrl(menu.url) : menu.url.trim();
   return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+/** What the in-app frame loads for a menu (MESITA-6293, the web's PdfPane
+ *  and its Drive /preview frame). A Drive menu is its /preview page on both
+ *  phones. A PDF is the file itself on iPhone, whose web view draws PDFs;
+ *  Android's web view cannot, so there it goes through Google's embedded
+ *  viewer. Pure. */
+export function frameUrl(menu: Pick<Menu, "kind">, url: string, os: string): string {
+  if (menu.kind === "drive" || os === "ios") return url;
+  return `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(url)}`;
 }
 
 /** The phone's in-app browser over Mesita; where it cannot open, outside. */
@@ -46,6 +57,7 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
   const [zoom, setZoom] = useState(1);
   const [failed, setFailed] = useState(false);
   const [stageWidth, setStageWidth] = useState(0);
+  const [frameFailed, setFrameFailed] = useState(false);
   const nutrition = nutritionLine(menu.nutrition);
   const zoomable = menu.kind === "image" && !failed;
   const inApp = menu.kind === "image" ? null : inAppUrl(menu);
@@ -83,12 +95,36 @@ export function MenuViewer({ menu, placeName }: { menu: Menu; placeName: string 
             />
           </ScrollView>
         </ScrollView>
+      ) : inApp && !frameFailed ? (
+        // A PDF OR A DRIVE MENU, DRAWN IN THE SCREEN (MESITA-6293, the web's
+        // PdfPane and its Drive /preview frame): pinch to zoom, scroll the
+        // pages. The frame stays on https; a link inside it opens outside.
+        <View style={styles.fill}>
+          <WebView
+            source={{ uri: frameUrl(menu, inApp, Platform.OS) }}
+            style={styles.fill}
+            originWhitelist={["https://*"]}
+            startInLoadingState
+            renderLoading={() => (
+              <View style={styles.loading} accessibilityLabel={t("place.menu.inlineLoading")}>
+                <ActivityIndicator color={colors.muted} />
+              </View>
+            )}
+            onShouldStartLoadWithRequest={(req) => /^https:\/\//i.test(req.url)}
+            setSupportMultipleWindows={false}
+            onError={() => setFrameFailed(true)}
+            onHttpError={() => setFrameFailed(true)}
+          />
+          <View style={styles.caveat}>
+            <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
+          </View>
+        </View>
       ) : inApp ? (
-        // A PDF OR A DRIVE MENU, READ IN THE APP (the web's PdfPane and its
-        // Drive /preview frame): the phone's own in-app browser shows it over
-        // Mesita and Done comes back here. A Drive link with no preview (a
-        // folder, a share page) and anything not https is never opened in it.
+        // THE FRAME COULD NOT DRAW IT: the phone's own in-app browser shows it
+        // over Mesita and Done comes back here. A Drive link with no preview
+        // (a folder, a share page) and anything not https is never opened in it.
         <View style={styles.missing}>
+          <Text role="body" tone="muted">{t("place.menu.inlineFailed")}</Text>
           <Text role="body" tone="muted">{t("place.menu.pricesDiffer")}</Text>
           <Pressable accessibilityRole="button" onPress={() => void viewInApp(inApp)} style={styles.view}>
             <Text role="strong" tone="onInk">View menu</Text>
@@ -130,6 +166,7 @@ const styles = StyleSheet.create({
   open: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
   stage: { flexGrow: 1, justifyContent: "center", padding: space.md },
   stageRow: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
+  loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: colors.page },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.md, padding: space.lg },
   view: { minHeight: 48, borderRadius: 24, paddingHorizontal: space.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   caveat: { paddingHorizontal: space.md, paddingTop: space.sm, backgroundColor: colors.paper },
