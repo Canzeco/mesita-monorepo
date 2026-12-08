@@ -16,6 +16,8 @@ import { colors, space } from "@/theme";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { listCustomers, type CustomerRow } from "../monitor/api";
+import { ExportButton } from "../monitor/export-button";
+import { useLiveRefresh } from "../monitor/live";
 import { count, customerLabel, customerParam, customerListHref, monitorHref, money, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 
@@ -35,6 +37,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
     initialPageParam: null as Parameters<typeof listCustomers>[2],
     getNextPageParam: (last) => last.next ?? undefined,
   });
+  const fresh = useLiveRefresh(placeId, list.data, () => list.refetch(), (d) => d?.pages.flatMap((p) => p.rows.map((r) => r.customer)) ?? []);
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -49,6 +52,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
     <MonitorPage
       tab="customers"
       t={t}
+      action={<ExportButton placeId={placeId} kind="customers" filter={{ id: customer, customer: null }} name="customers" />}
       pending={list.isPending}
       error={list.error}
       refreshing={list.isRefetching && !list.isFetchingNextPage}
@@ -88,7 +92,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             {rows.length === 0 ? (
               <MonitorEmpty text={customer ? t("customers.guestEmpty") : t("customers.empty")} />
             ) : (
-              rows.map((c, i) => <CustomerItem key={c.customer} c={c} first={i === 0} timezone={tz} lng={lng} onOpen={() => setOpenKey(c.customer)} />)
+              rows.map((c, i) => <CustomerItem key={c.customer} c={c} first={i === 0} fresh={fresh.has(c.customer)} timezone={tz} lng={lng} onOpen={() => setOpenKey(c.customer)} />)
             )}
             {list.hasNextPage || list.isFetchNextPageError ? (
               <OlderButton
@@ -132,10 +136,10 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
 }
 
 /** One guest (the web's phone row): face · who and when · their credit, then what they did. */
-function CustomerItem({ c, first, timezone, lng, onOpen }: { c: CustomerRow; first: boolean; timezone: string; lng: string; onOpen: () => void }) {
+function CustomerItem({ c, first, fresh, timezone, lng, onOpen }: { c: CustomerRow; first: boolean; fresh: boolean; timezone: string; lng: string; onOpen: () => void }) {
   const did = [c.saved ? "Liked" : null, `Visits ${c.visits}`, `Vouchers ${c.vouchers}`, `Spent ${money(c.spent_cents, c.currency)}`].filter(Boolean).join(" · ");
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, fresh && styles.fresh, pressed && styles.pressed]}>
       <GuestAvatar photo={c.face?.avatar_url ?? null} instagram={c.face?.instagram ?? false} size={32} />
       <View style={styles.flex}>
         <Text role="label" numberOfLines={1}>
@@ -166,6 +170,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 44 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.fillSoft },
+  /** A guest the place's channel just brought in (MESITA-6360). */
+  fresh: { backgroundColor: colors.freshRow },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   credit: { alignItems: "flex-end" },
 });

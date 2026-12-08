@@ -4,7 +4,10 @@ Part of [13. Two sides](mobile-app-business-side.md): what each Business page on
 
 ## Pages built
 
-Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `MonitorPage`, `useMonitorList` (filters, Older, links), a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
+Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `MonitorPage`, `useMonitorList` (filters, Older, links, Export, live refresh), a cited port of `lib/monitor.ts`.
+
+- **Export** (6360): `ExportButton` top right of Customers, Views, Visits, Vouchers, Gifts and Card payments (not Payouts, as on the web). `monitor/export.ts` is the web's `ExportButton` + `monitor-columns.ts` for the file: every page with the screen's filter, up to 5,000 rows, `no_analytics`, Guest name · Customer no. first, the web's columns in English, ISO-8601 dates in the place's time, BOM, formula-safe cells, `mesita-<name>-YYYY-MM-DD.csv`. The phone writes it to the cache and opens the share sheet. The native modules are optional: a build without them draws no button.
+- **Live refresh** (6360): `monitor/live.ts` `useLiveRefresh` on Customers, Visits, Vouchers, Gifts and Card payments (not Views and Payouts, as on the web). `useLivePlace` in `lib/realtime` joins `place:<id>` while the list is focused, the app is in front and the `realtime` flag is on; a burst of events re-reads the loaded pages once after 600 ms; rows a re-read added are tinted `colors.freshRow` for 4 s. Back on the page or in front, one re-read.
 
 - Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`. Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, full-screen sheets.
 - Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.

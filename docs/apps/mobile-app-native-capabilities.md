@@ -11,3 +11,4 @@
 | Calendar | `reservations` | Add to the system calendar |
 | Links | root | Scheme `mesita://` and universal links on `mesita.ai`; the association files are a `web-landing` change (it serves mesita.ai since MESITA-6289) in the Store release 1 issue |
 | Haptics | `components` | On confirmations and errors, inside `Button` and the money screens |
+| Files and share sheet | `features/business` | Monitor's Export writes the CSV to the cache (`expo-file-system`) and opens the system share sheet (`expo-sharing`); the button is drawn only when both native modules are in the build |
