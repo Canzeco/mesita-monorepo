@@ -10,7 +10,11 @@ import { Icon } from "./icon";
  *  (MESITA-5306): a black ✓ verified on Mesita, a grey ? not (MESITA-5341:
  *  "use different sign for X when not verified … unverified gray?"). Tapping it explains it, verified or not. Social's
  *  feed rows show no mark; it lives where the handle is the subject. */
-export function InstagramMark({ verified, size = "sm" }: { verified: boolean; size?: "sm" | "md" }) {
+export function InstagramMark({ verified, size = "sm", onDark = false }: { verified: boolean; size?: "sm" | "md"; onDark?: boolean }) {
+  // On a black ground (Me's ink card, MESITA-6332) verified flips to a white
+  // circle with an ink ✓, so it does not vanish; not verified stays grey.
+  const fill = verified ? (onDark ? colors.onInk : colors.instagramVerified) : colors.instagramNotVerified;
+  const glyph = verified && onDark ? colors.ink : colors.onInk;
   const box = size === "md" ? 20 : 14;
   const words = useWords();
   const label = verified ? words.verifiedOnMesita : words.notVerifiedOnMesita;
@@ -24,11 +28,11 @@ export function InstagramMark({ verified, size = "sm" }: { verified: boolean; si
       style={[
         styles.box,
         { width: box, height: box, borderRadius: box / 2 },
-        { backgroundColor: verified ? colors.instagramVerified : colors.instagramNotVerified },
+        { backgroundColor: fill },
       ]}
     >
       {verified ? (
-        <Icon name="check" size={size === "md" ? 12 : 10} strokeWidth={3.5} color={colors.onInk} />
+        <Icon name="check" size={size === "md" ? 12 : 10} strokeWidth={3.5} color={glyph} />
       ) : (
         // The web's question mark, at the ✓'s stroke.
         <Svg width={size === "md" ? 12 : 10} height={size === "md" ? 12 : 10} viewBox="0 0 24 24" fill="none" stroke={colors.onInk} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round">
