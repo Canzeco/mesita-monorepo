@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -13,6 +14,7 @@ import { ago } from "@/lib/when";
 import { colors, disabledOpacity, pressedSoft, radius, space, weight } from "@/theme";
 
 import { listPlaceActivity, type PlaceActivity } from "../api";
+import { EmptyScreen } from "./menu-panel";
 
 /** The web's home.social.blocked lines, title then description, as one
  *  sentence pair (MESITA-5833). */
@@ -28,6 +30,7 @@ const VERB = { saved: "liked", viewed: "viewed" } as const;
 /** Who viewed and liked this place. The links live on Contact. */
 export function Social({ placeId }: { placeId: string }) {
   const t = useT();
+  const pt = usePlaceT();
   const [now] = useState(() => Date.now());
   const query = useInfiniteQuery({
     queryKey: ["place-activity", placeId],
@@ -56,12 +59,10 @@ export function Social({ placeId }: { placeId: string }) {
     );
   }
   const items = query.data.pages.flatMap((page) => page.items);
+  // Nobody yet: the web's empty Activity screen (PlaceDetailBody.tsx), the
+  // people glyph over "No activity here", the catalog's words (MESITA-6392).
   if (items.length === 0) {
-    return (
-      <View style={styles.card}>
-        <Text role="small" tone="muted" style={styles.center}>{t("place.social.none")}</Text>
-      </View>
-    );
+    return <EmptyScreen icon="users" title={pt("noActivityTitle")} line={pt("noActivityLine")} />;
   }
   // The web's PlaceSocialList: the face, the name bold, "liked this place",
   // a clock and how long ago under it; a hairline between rows.

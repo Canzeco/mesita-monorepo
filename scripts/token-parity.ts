@@ -39,10 +39,6 @@ const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 export const ALLOWED: Record<string, string> = {
   "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
-  "word:web-only:noOverviewTitle": "the phone's place screen has no empty Overview state; whether it should is MESITA-6392",
-  "word:web-only:noOverviewLine": "the phone's place screen has no empty Overview state; whether it should is MESITA-6392",
-  "word:web-only:noActivityTitle": "the phone's place screen has no empty Activity state; whether it should is MESITA-6392",
-  "word:web-only:noActivityLine": "the phone's place screen has no empty Activity state; whether it should is MESITA-6392",
   "word:web-only:createFailedTitle": "the web's create-failed panel; the phone's Add flow says it on its own done screen (add-done-screen.tsx)",
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
