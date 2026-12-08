@@ -209,6 +209,25 @@ export async function readClosureStatement(placeId: string): Promise<Result<{ st
   };
 }
 
+export type ClosureRefund = { refunded_cents: number; cancelled_cents: number; currency: string };
+
+/**
+ * Step 5 of the closure checklist (MESITA-6355) through
+ * admin-place-closure-refund: at a closed place, one guest's unspent paid
+ * money back to their card and the bonus cancelled. A refusal after part of
+ * it went through names refunded_cents in its sentence.
+ */
+export async function refundClosureGuest(placeId: string, consumerId: string): Promise<Result<ClosureRefund>> {
+  const r = await efInvoke<Partial<ClosureRefund>>("admin-place-closure-refund", { place_id: placeId, consumer_id: consumerId });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code };
+  return {
+    ok: true,
+    refunded_cents: Number(r.data.refunded_cents ?? 0),
+    cancelled_cents: Number(r.data.cancelled_cents ?? 0),
+    currency: String(r.data.currency ?? "").toUpperCase(),
+  };
+}
+
 export async function grantCreditLine(placeId: string, localCents: number, note: string): Promise<Result<LimitMove>> {
   const r = await efInvoke<LimitMove>("admin-credit-line-grant", { place_id: placeId, local_cents: localCents, note });
   return r.ok ? { ok: true, ...r.data } : { ok: false, error: r.error, code: r.code };
