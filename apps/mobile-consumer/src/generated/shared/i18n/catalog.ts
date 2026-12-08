@@ -97,6 +97,11 @@ export type PlaceProfileCatalogKey =
   | "inPersonTitle"
   | "inPersonText"
   | "creditsFooter"
+  // THE CREDITS ROW (MESITA-6380): the guest's spendable credit here as a
+  // reason to come back, and a pending bonus with the time it lands.
+  | "creditsHere"
+  | "creditsBonusAt"
+  | "creditsBonusSoon"
   | "ruleBuyTitle"
   | "ruleBuyText"
   | "ruleBonusTitle"
@@ -237,6 +242,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     inPersonText:
       "Credits are for visits at the place, and you pay with them only in the Mesita app: open Pay Bill and show your QR to your waiter. They don't work in Uber Eats, DoorDash, Rappi or any other delivery app.",
     creditsFooter: "Credits work only here, in person, with the Mesita app, and never expire.",
+    creditsHere: "You have {amount} here",
+    creditsBonusAt: "+{amount} bonus ready at {time}",
+    creditsBonusSoon: "+{amount} bonus on its way",
     ruleBuyTitle: "Buy credits",
     ruleBuyText: "Pick an offer and pay. What you pay is yours to use right away.",
     ruleBonusTitle: "Get your bonus",
@@ -377,6 +385,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     inPersonText:
       "Los créditos son para visitas en el lugar, y solo pagas con ellos en la app de Mesita: abre Pay Bill y muestra tu QR a tu mesero. No funcionan en Uber Eats, DoorDash, Rappi ni en ninguna otra app de entregas.",
     creditsFooter: "Los créditos solo funcionan aquí, en persona, con la app de Mesita, y nunca vencen.",
+    creditsHere: "Tienes {amount} aquí",
+    creditsBonusAt: "+{amount} de bono listo a las {time}",
+    creditsBonusSoon: "+{amount} de bono en camino",
     ruleBuyTitle: "Compra créditos",
     ruleBuyText: "Elige una oferta y paga. Lo que pagas es tuyo para usarlo de inmediato.",
     ruleBonusTitle: "Recibe tu bono",
@@ -517,6 +528,9 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     inPersonText:
       "Os créditos são para visitas no lugar, e você paga com eles só no app Mesita: abra Pay Bill e mostre seu QR ao garçom. Eles não funcionam no Uber Eats, DoorDash, Rappi nem em nenhum outro app de delivery.",
     creditsFooter: "Os créditos só funcionam aqui, pessoalmente, com o app Mesita, e nunca expiram.",
+    creditsHere: "Você tem {amount} aqui",
+    creditsBonusAt: "+{amount} de bônus pronto às {time}",
+    creditsBonusSoon: "+{amount} de bônus a caminho",
     ruleBuyTitle: "Compre créditos",
     ruleBuyText: "Escolha uma oferta e pague. O que você paga já é seu para usar na hora.",
     ruleBonusTitle: "Receba seu bônus",
