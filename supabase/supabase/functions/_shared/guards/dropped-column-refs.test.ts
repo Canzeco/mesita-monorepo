@@ -281,6 +281,14 @@ const WAITER_CODE_STEP_TWO_DROPPED_COLUMNS = {
   pay_bills: ["waiter_code_id", "code_tries"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-6421 (MESITA-5828 step 2) — Pay Bill's leftovers:
+ *  20270128171300_pay_bill_leftovers_drop.sql. The typed draft travels as a
+ *  Realtime event; every checkout asks "Is this your guest?". */
+const PAY_BILL_LEFTOVERS_DROPPED_COLUMNS = {
+  pay_codes: ["draft_bill_cents", "draft_tip_cents", "draft_step", "draft_at"],
+  place_settings: ["guest_check"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** MESITA-5452 — one bill row: 20261204140000_bills_contract.sql drops the
  *  links to the copies pay_bills absorbed. */
 const BILLS_MERGE_DROPPED_COLUMNS = {
@@ -324,6 +332,7 @@ for (
     VIP_SPLIT_DROPPED_COLUMNS,
     WAITER_CODE_DROPPED_COLUMNS,
     WAITER_CODE_STEP_TWO_DROPPED_COLUMNS,
+    PAY_BILL_LEFTOVERS_DROPPED_COLUMNS,
     BILLS_MERGE_DROPPED_COLUMNS,
     CONSUMER_INSTAGRAM_DROPPED_COLUMNS,
   ]

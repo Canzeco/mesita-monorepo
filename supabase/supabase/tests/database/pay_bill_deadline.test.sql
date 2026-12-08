@@ -4,7 +4,7 @@
 -- with it; nothing confirms past the clock; only the service role calls it.
 begin;
 create extension if not exists pgtap with schema public;
-select plan(43);
+select plan(41);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5236');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -19,8 +19,6 @@ values ('00000000-0000-4000-8000-000000015236', 'acct_test_5236', false, true);
 -- MESITA-5452 merges guest_pay_attempts and pay_tabs into pay_bills) ──
 create function pg_temp.code(p_consumer uuid, p_hash text) returns jsonb language sql as $$
   select public.pay_code_set(p_consumer, p_hash); $$;
-create function pg_temp.draft(p_hash text, p_step text, p_now timestamptz) returns jsonb language sql as $$
-  select public.pay_code_draft(p_hash, 0, 0, p_step, p_now); $$;
 -- Until when an accepted bill holds the guest's credit.
 create function pg_temp.held_until(p_bill uuid) returns timestamptz language sql as $$
   select w.expires_at from public.wallet_payments w where w.bill_id = p_bill; $$;
@@ -146,19 +144,16 @@ select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter
 select is((public.pay_bill_seen((select (b).id from s where k = 'turn'), 'waiter', 180, now() + interval '7 minutes 30 seconds')->>'left'), 'guest',
   'three silent minutes after Send end it');
 
--- MESITA-5290: the ten minutes run from the scan, not from the code.
+-- MESITA-5290: the ten minutes run from the scan, which opens the bill
+-- (MESITA-6421: no typed draft moves it earlier).
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000005e5236');
 insert into public.consumers (id, first_name) values ('00000000-0000-4000-8000-0000005e5236', 'Guest');
 select pg_temp.code('00000000-0000-4000-8000-0000005e5236', repeat(md5('scan5290'), 2));
-select is((pg_temp.draft(repeat(md5('scan5290'), 2), 'code', now() - interval '10 seconds')->>'deadline_at')::timestamptz,
-  now() - interval '10 seconds' + interval '10 minutes', 'the scan starts the clock');
-select is((pg_temp.draft(repeat(md5('scan5290'), 2), 'code', now() - interval '2 seconds')->>'deadline_at')::timestamptz,
-  now() - interval '10 seconds' + interval '10 minutes', 'a heartbeat keeps it');
 -- Opened in its own statement: a query cannot see rows its own function call inserts.
 insert into r select 'scan', public.pay_bill_open(repeat(md5('scan5290'), 2), null,
   '00000000-0000-4000-8000-000000015236', 'mxn', false, repeat('d', 64));
 select is((select deadline_at from public.pay_bills where id = (select (v->>'bill_id')::uuid from r where k = 'scan')),
-  now() - interval '10 seconds' + interval '10 minutes', 'the code opens a ticket on the scan''s clock');
+  now() + interval '10 minutes', 'the scan opens a ticket with ten minutes');
 
 -- ── The sweep never ends a paid bill or one whose payment is going through (MESITA-5720) ──
 -- The one-minute job ends as the timer and as a silent side; both are refused.
