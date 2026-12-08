@@ -1,4 +1,3 @@
-import { Host, Picker } from "@expo/ui";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -10,6 +9,7 @@ import { Text } from "@/components/text";
 import {
   authMessage,
   COUNTRIES,
+  CountryChip,
   countryOf,
   RESEND_SECONDS,
   sendPhoneChange,
@@ -145,22 +145,7 @@ function PhoneCard({ profile }: { profile: Profile }) {
       {mode === "edit" ? (
         <View style={styles.panel}>
           <View style={styles.field}>
-            <View style={styles.country}>
-              <Text>{country.flag}</Text>
-              <Text role="strong">{`+${country.dial}`}</Text>
-              <Icon strokeWidth={2.25} name="chevron-down" size={12} color={colors.muted} />
-              {/* The system's own list, opened by a tap anywhere on the chip. */}
-              <View style={styles.picker}>
-                <Host style={styles.host} colorScheme="light" seedColor={colors.ink}>
-                  <Picker selectedValue={code} onValueChange={setCode} accessibilityLabel="Country dial code">
-                    {COUNTRIES.map(([value]) => {
-                      const c = countryOf(value);
-                      return <Picker.Item key={value} label={`${c.flag} +${c.dial} ${c.name}`} value={value} />;
-                    })}
-                  </Picker>
-                </Host>
-              </View>
-            </View>
+            <CountryChip code={code} onChange={setCode} />
             <TextInput
               accessibilityLabel={t("signIn.phoneLabel")}
               value={typed}
@@ -320,9 +305,6 @@ const styles = StyleSheet.create({
   pair: { flexDirection: "row", gap: space.md },
   half: { flex: 1 },
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.fill },
-  country: { flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 20, paddingRight: 8 },
-  picker: { ...StyleSheet.absoluteFill, overflow: "hidden", opacity: 0.02 },
-  host: { flex: 1 },
   input: { ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },
   verify: { gap: space.md },
   code: { ...type.title, height: 56, borderRadius: radius.lg, backgroundColor: colors.fill, textAlign: "center", letterSpacing: 8, color: colors.ink },

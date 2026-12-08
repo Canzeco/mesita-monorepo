@@ -1340,6 +1340,9 @@
     "providerUnfinished": "Sign-in didn't finish. Try again, or use another way.",
     "appleNoAccount": "This device has no Apple ID signed in. Sign in to iCloud in Settings, or use another way.",
     "phoneLabel": "Phone number",
+    "country": "Country",
+    "countryCode": "Country code +{{dial}}, {{name}}. Change",
+    "countryClose": "Close",
     "otp": {
       "generic": "Something went wrong. Try again.",
       "sendFailed": "We couldn't send the code. Check the number and try again.",
