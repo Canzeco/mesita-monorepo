@@ -1,11 +1,12 @@
 "use client";
 
-// Credit, the second card of Payments (MESITA-6275, Pato 2026-12-06: "Merge
-// Offers and Credit into one page called Payments"; its own page from
+// Credit, the second card of Payments (MESITA-6275; its own page from
 // MESITA-5460): the Agreement row, the Credit line row (the eight cases of
-// `creditLineCase`), the lines table, the request dialog. PaymentsPanel draws
-// it under Stripe and owns the test band; a change here tells it (`onChange`)
-// so the offers' pause and counts move too. Anchors:
+// `creditLineCase`), the lines table, the request dialog. A disclosure since
+// MESITA-6298 (Pato: "is okay if credits is drop list"): the header says the
+// state in one line and a StatusBox; PaymentsPanel owns whether it is open
+// and the test band. A change here tells it (`onChange`) so the offers'
+// pause and counts move too. Anchors:
 //   #loyalty-cards-agreement · signed at an older terms version reads
 //                              unsigned, "A new version is ready to sign"
 //                              "View agreement" opens the text as signed,
@@ -13,18 +14,18 @@
 //   #credit-lines            · the limit is the sum of the live lines;
 //                              a rejected last request shows Mesita's reason
 // The owner and Mesita staff sign and request; the server refuses anyone else.
-// MESITA-5802 (design pass): each row leads with its mark tile and says its
-// state in a status box; the sentences read from the console catalogs.
 
 import { useState } from "react";
-import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
+import { CaretDownIcon, GaugeIcon } from "@phosphor-icons/react/dist/ssr";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { Card } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
-import { AgreementDialog, AgreementRow, SignedAgreementDialog, useAgreement } from "./AgreementRow";
-import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
-import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
+import { AgreementDialog, AgreementRow, needsResign, SignedAgreementDialog, useAgreement } from "./AgreementRow";
+import { creditLineCase, headline, money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { stripeTakesCards } from "@/lib/offers-state";
 import { day } from "@/lib/format";
@@ -37,10 +38,15 @@ const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t
 export function CreditsPanel({
   placeId,
   initial,
+  open,
+  onToggle,
   onChange,
 }: {
   placeId: string;
   initial: PlacePayments;
+  /** The body shows (PaymentsPanel decides: open while setup is unfinished). */
+  open: boolean;
+  onToggle: () => void;
   /** The server snapshot moved (a signature, a line): Payments refetches. */
   onChange?: () => void;
 }) {
@@ -103,27 +109,67 @@ export function CreditsPanel({
     },
   });
 
+  // The header's one line and one status, from what this card already holds.
+  const resign = needsResign(contract);
+  const pending = lines.some((l) => l.state === "pending");
+  const summary = [
+    contract.signed ? t("offers.agreementSigned") : resign ? t("offers.agreementNew") : t("offers.agreementUnsigned"),
+    room
+      ? room.over
+        ? t("offers.creditOver", { amount: money(room.cents, currency) })
+        : t("offers.creditLeft", { amount: money(room.cents, currency) })
+      : live
+        ? null
+        : pending
+          ? t("offers.creditWaiting")
+          : t("offers.creditNone"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const status: { label: string; color: StatusColor } = !contract.signed
+    ? resign
+      ? { label: "New version", color: "amber" }
+      : { label: "Not signed", color: "grey" }
+    : live
+      ? { label: "Live", color: "green" }
+      : pending
+        ? { label: "Pending", color: "amber" }
+        : { label: "No line", color: "grey" };
+
   return (
     <>
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
-        {/* A header again since MESITA-6275: the page title says Payments. */}
-        <header className="border-border flex items-center gap-4 border-b px-5 py-4 text-sm sm:px-6">
-          <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
-            <GaugeIcon size={22} weight="bold" aria-hidden />
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-sans text-base font-semibold">Credit</h2>
-            <p className="text-muted-foreground">{t("credit.cardAbout")}</p>
-          </div>
-        </header>
-        <ul className="divide-border divide-y">
-          <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
-          <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
-        </ul>
-        <CreditLinesTable lines={lines} />
-        <footer className={FOOT}>
-          <p>{t("credit.honored")}</p>
-        </footer>
+        <h2 className="font-sans text-base">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="credits-body"
+            onClick={onToggle}
+            className={cn("hover:bg-muted/40 flex w-full items-center gap-4 px-5 py-4 text-left text-sm sm:px-6", FOCUS_RING_CLASS)}
+            data-credit-toggle
+          >
+            <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
+              <GaugeIcon size={22} weight="bold" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold">Credit</span>
+              <span className="text-muted-foreground block break-words">{summary}</span>
+            </span>
+            <StatusBox label={status.label} color={status.color} />
+            <CaretDownIcon size={18} weight="bold" aria-hidden className={cn("text-muted-foreground shrink-0 transition-transform", open && "rotate-180")} />
+          </button>
+        </h2>
+        <div id="credits-body" hidden={!open} className="border-border border-t">
+          <p className="text-muted-foreground px-5 pt-3 text-sm sm:px-6">{t("credit.cardAbout")}</p>
+          <ul className="divide-border divide-y">
+            <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
+            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
+          </ul>
+          <CreditLinesTable lines={lines} />
+          <footer className={FOOT}>
+            <p>{t("credit.honored")}</p>
+          </footer>
+        </div>
       </Card>
 
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />

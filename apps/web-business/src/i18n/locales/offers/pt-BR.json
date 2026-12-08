@@ -73,5 +73,6 @@
   "markReceived": "Marcar {{amount}} como recebido?",
   "loadError": "Payments não carregou.",
   "stripeOtherMode": "Sua conta Stripe é de teste e não recebe pagamentos reais. Conecte sua conta real para vender ofertas.",
-  "bonusLabel": "Bônus"
+  "bonusLabel": "Bônus",
+  "countOn": "{{on}} de {{total}} ativadas"
 }

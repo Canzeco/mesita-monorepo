@@ -43,7 +43,7 @@ export default async function PaymentsPage({
   const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
   if (gate && onboarded === false) redirect(onboardGateHref(id, "onboard", stripe));
   return (
-    // NOT THAT WIDE (Pato, 2026-11-23, MESITA-4756): one centred column.
+    // One full-width column (MESITA-6298).
     <div className="flex flex-col gap-4 pb-8">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
