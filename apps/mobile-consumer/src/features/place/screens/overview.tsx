@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
+import { familyPicture } from "@/components/family-pictures";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
@@ -295,11 +296,17 @@ function Tags({ place }: { place: PlaceDetail }) {
   return (
     <Box title="Tags">
       <View style={styles.tags}>
-        {place.families.map((row) => (
-          <View key={row.key} style={styles.tag}>
-            <Text role="caption">{`${row.emoji} ${row.label}`.trim()}</Text>
-          </View>
-        ))}
+        {/* A family wears its bundled picture, the chips' own, never the
+            emoji as text: iOS drew one of those as "?" (MESITA-6322). */}
+        {place.families.map((row) => {
+          const picture = familyPicture(row.key);
+          return (
+            <View key={row.key} style={[styles.tag, styles.familyTag]}>
+              {picture ? <Image source={picture} style={styles.familyPicture} contentFit="contain" accessible={false} /> : null}
+              <Text role="caption">{row.label}</Text>
+            </View>
+          );
+        })}
         {tags.map((tag) => (
           <View key={tag.slug} style={styles.tag}>
             <Text role="caption">{tag.label}</Text>
@@ -366,6 +373,8 @@ const styles = StyleSheet.create({
   bar: { flex: 1, borderRadius: 99, backgroundColor: colors.ink },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   tag: { backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  familyTag: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  familyPicture: { width: 14, height: 14 },
   // The web's 2-column channel grid (tags-links-meta.tsx's ChannelChips; MESITA-5111).
   links: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   linkChip: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 44, minWidth: "47%", flexGrow: 1, borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.md },
