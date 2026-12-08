@@ -122,7 +122,7 @@ export function packageRuleBroken(p: PackageRates): string | null {
   for (const f of ["welcome_bonus_bps", "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps"] as const) {
     if (p[f] < 0 || p[f] > PACKAGE_BONUS_MAX_BPS) return `${names[f]} must be between 0% and ${pctText(PACKAGE_BONUS_MAX_BPS)}.`;
   }
-  if (p.returning_bps >= p.small_bonus_bps) return `Cashback must be below Small's bonus (${pctText(p.small_bonus_bps)}).`;
+  // MESITA-6354: cashback is gone, so Small's bonus no longer has to exceed it.
   if (p.welcome_bonus_bps < p.small_bonus_bps) return `Welcome's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
   if (p.medium_bonus_bps < p.small_bonus_bps) return `Medium's bonus must be at least Small's (${pctText(p.small_bonus_bps)}).`;
   if (p.big_bonus_bps < p.medium_bonus_bps) return `Big's bonus must be at least Medium's (${pctText(p.medium_bonus_bps)}).`;
@@ -206,7 +206,7 @@ export async function readCashbackDefaults(admin: SupabaseClient): Promise<Cashb
 // shape (which several screens receive whole) does not change.
 
 /** The price columns of the package row. */
-export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult";
+export const VOUCHER_PRICE_COLUMNS = "voucher_base_cents, welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult, voucher_prices_cents";
 
 /** The package row's price columns. A failed read THROWS (a buy never falls
  *  back to a price the configuration replaced), except the one case where
