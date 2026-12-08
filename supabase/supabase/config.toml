@@ -697,6 +697,11 @@ verify_jwt = true
 [functions.admin-place-closure-statement-get]
 verify_jwt = true
 
+# MESITA-6355: at a closed place, staff refund one guest's unspent paid money
+# to the card and cancel the bonus. super_admins only.
+[functions.admin-place-closure-refund]
+verify_jwt = true
+
 # MESITA-5906: Mesita reopens a closed place (the closure cleared; the two
 # switches stay off until Admin turns them on). super_admins only.
 [functions.admin-place-reopen]
