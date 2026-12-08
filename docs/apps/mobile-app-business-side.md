@@ -76,7 +76,8 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
-- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen, the saved profile guests see.
+- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
+- Premier (6372): `PremierPanel` without Buy, Upgrade, Renew or the Referral code; the web's "not available" line instead.
 
 ### The kit (MESITA-6350)
 
@@ -115,11 +116,11 @@ src/features/business/
 ## Decisions
 
 - `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides.
-- `decision:` the full mirror includes Card payments, Onboard, All products and Admin.
+- `decision:` the mirror includes Card payments, Onboard, All products and Admin.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
 - **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **on** (Pato 2026-12-07, MESITA-6343): `enable_manual_linking = true` in `config.toml` and the cloud's Authentication › Allow manual linking. Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Order of work
 
-One issue and PR per page or part ("Pages built" above), then a parity walk against the web and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
+One issue and PR per page ("Pages built"), then a parity walk and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
