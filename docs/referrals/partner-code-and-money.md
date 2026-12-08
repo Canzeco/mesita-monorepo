@@ -1,4 +1,4 @@
-# The partner's code and money
+# The referrer's code and money
 
 **`consumer-partner-code-create`** takes `{}` (anything sent is ignored). Any guest may call it: it makes them a partner on the way (`ensurePartner`), and Stripe need not be started. It inserts a drawn code with no lookup first; only a 23505 (the code is taken) draws again, up to 5 times (`CREATE_TRIES`), then it answers `busy`. A 23P01 is read again and never retried.
 

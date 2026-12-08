@@ -9,7 +9,7 @@ const TITLE: Record<string, string> = {
   profile: "Profile",
   phone: "Phone",
   welcome: "Welcome",
-  partners: "Partners",
+  partners: "Referrals",
   reservations: "Reservations",
   notifications: "Notifications",
   tickets: "Tickets",

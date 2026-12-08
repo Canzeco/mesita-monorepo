@@ -336,15 +336,15 @@
     "yourCode": "Your code",
     "copy": "Copy",
     "copied": "Copied",
-    "offTitle": "Partners opens soon",
+    "offTitle": "Referrals opens soon",
     "offLine": "Come back here to join the program.",
-    "errorTitle": "Couldn't load Partners",
+    "errorTitle": "Couldn't load Referrals",
     "errorLine": "Check your connection and try again.",
     "retry": "Try again",
     "hubSummary": "Earn 30% commission",
     "opening": "Opening soon",
     "example": "A place buys Max ({{price}}) with your code: it pays {{pays}} and you earn {{earn}}.",
-    "checkFailed": "Couldn't check if Partners is open.",
+    "checkFailed": "Couldn't check if Referrals is open.",
     "stripeBody": "Connect Stripe so Mesita can send you your 30%.",
     "stripeReadyBody": "Stripe is ready to receive your commissions.",
     "stripeNone": "Not started",
@@ -354,9 +354,9 @@
     "continueStripe": "Continue on Stripe",
     "stripeFailed": "Stripe couldn't open the setup right now. Try again in a minute.",
     "stripeOff": "Stripe isn't available right now. Try again later.",
-    "deactivated": "This account is no longer in the Partners program.",
-    "leftTitle": "You're no longer a partner",
-    "leftBody": "This account left the Partners program, so your code no longer works at checkout. Your purchases and payouts stay here.",
+    "deactivated": "This account is no longer in the Referrals program.",
+    "leftTitle": "You've left Referrals",
+    "leftBody": "This account left the Referrals program, so your code no longer works at checkout. Your purchases and payouts stay here.",
     "codeBody": "Places that enter your code pay 10% less, and you earn 30% of what they pay.",
     "testMode": "Test mode: these are Stripe test payments, not real money.",
     "earned": "Your commissions",
@@ -1453,7 +1453,7 @@
       "noneLine": "Claim it in Mesita Business to edit its page, reviews and plan."
     },
     "partnerCode": {
-      "label": "Partner code (optional)",
+      "label": "Referral code (optional)",
       "checking": "Checking the code…",
       "off": "{{pct}}% off",
       "failed": "Couldn't check this code. Try again.",
@@ -1462,7 +1462,7 @@
         "expired": "This code has expired",
         "own_code": "You can't use your own code",
         "limit": "Too many codes tried. Try again later",
-        "partner_codes_off": "Partner codes aren't available right now. Remove the code to pay the full price"
+        "partner_codes_off": "Referral codes aren't available right now. Remove the code to pay the full price"
       }
     },
     "stillConfirming": "Still confirming your payment. Check back in a minute."
