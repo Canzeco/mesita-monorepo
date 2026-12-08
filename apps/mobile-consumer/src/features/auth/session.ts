@@ -20,6 +20,9 @@ import i18n from "@/lib/i18n/config";
 
 const STORAGE_MS = 5000;
 
+/** A phone sign-in Auth took whose second step failed (MESITA-6318). */
+let unfinished: { guestId: string; phone: string } | null = null;
+
 /** The session is the guest's: their reads come back, and an unregister an
  *  earlier sign-out could not send is retried, ahead of this guest's own
  *  registration (MESITA-5987). */
@@ -76,6 +79,7 @@ export function hear(refusal: Refusal): void {
 
 async function leave(notice: string | null): Promise<void> {
   const { guestId } = getSession();
+  unfinished = null;
   setSession({ guestId: null, suspended: null, onboarded: true, notice });
   settleTarget(false);
   await forgetReads(guestId);
@@ -136,12 +140,15 @@ export async function verifyPhoneChange(phone: string, token: string) {
   return (await supabase.auth.verifyOtp({ phone, token, type: "phone_change" })).error;
 }
 
-/** Check the code, then make the guest's row. The session exists as soon as
- *  the code is right, so a failed second step never undoes the sign-in. */
+/** Check the code, then make the guest's row. A code is spent once it is
+ *  right, so after a failed second step Verify runs that step again for the
+ *  same number instead of the code (MESITA-6318). */
 export async function verifyCode(phone: string, token: string) {
+  if (unfinished?.phone === phone) return finish(unfinished.guestId, "phone", phone);
+  unfinished = null;
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
   if (error) return error;
-  return finish(data.user?.id ?? null, "phone");
+  return finish(data.user?.id ?? null, "phone", phone);
 }
 
 /** What a provider sign-in ends in: signed in (null), the guest closed the
@@ -195,20 +202,27 @@ export async function signInWithGoogle(): Promise<ProviderOutcome> {
 }
 
 /** Every way in ends here: make the guest's row, then adopt the session.
- *  The way it came in by is this install's "Last used" from now on. */
-async function finish(guestId: string | null, way: SignWay) {
+ *  The way it came in by is this install's "Last used" from now on. A failed
+ *  second step is the sign-in's error, reported, never a signed-in app with
+ *  no account behind it (MESITA-6318: the app went on signed out, silently). */
+async function finish(guestId: string | null, way: SignWay, phone?: string) {
   if (!guestId) return new Error("token");
   await rememberSignWay(way);
   // The share link this install opened goes with the first sign-in the
   // server takes, then is gone (MESITA-5060).
   const share = await readShareClaim();
-  const signedIn = await recordSignIn(share).catch((err) => {
-    report(err);
-    return null;
-  });
-  if (signedIn && share) await clearShareClaim();
+  let signedIn: { onboarded: boolean };
+  try {
+    signedIn = await recordSignIn(share);
+  } catch (err) {
+    report(err, { name: "sign_in_record", way });
+    if (phone) unfinished = { guestId, phone };
+    return err instanceof Error ? err : new Error("sign_in");
+  }
+  unfinished = null;
+  if (share) await clearShareClaim();
   settleTarget(true);
-  setSession({ notice: null, onboarded: signedIn?.onboarded ?? true });
+  setSession({ notice: null, onboarded: signedIn.onboarded });
   await adopt(guestId);
   return null;
 }

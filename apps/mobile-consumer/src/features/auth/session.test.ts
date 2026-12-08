@@ -184,14 +184,18 @@ test("a storage that does not answer opens as a visitor in five seconds, and a l
   expect(getSession().guestId).toBe("g1");
 });
 
-test("a right code signs in even when the second step fails, and asks for no onboarding on a failed read", async () => {
-  jest.spyOn(supabase.auth, "verifyOtp").mockResolvedValue({ data: { user: { id: "g1" }, session: null }, error: null } as never);
+// MESITA-6318: a failed second step left the app signed in with no account.
+test("a right code whose second step fails is an error, and Verify retries that step, not the spent code", async () => {
+  const verify = jest
+    .spyOn(supabase.auth, "verifyOtp")
+    .mockResolvedValue({ data: { user: { id: "g1" }, session: null }, error: null } as never);
   call.mockRejectedValueOnce(
     new EdgeError({ fn: "f", kind: "network", retry: "safe", code: "network", status: null, message: "", body: {}, requestId: null }),
   );
-  expect(await verifyCode("+52", "123456")).toBeNull();
-  expect(getSession()).toMatchObject({ guestId: "g1", onboarded: true });
+  expect(await verifyCode("+52", "123456")).toBeInstanceOf(EdgeError);
+  expect(getSession().guestId).toBeNull();
   call.mockResolvedValueOnce({ onboarded: false });
-  await verifyCode("+52", "123456");
-  expect(getSession().onboarded).toBe(false);
+  expect(await verifyCode("+52", "123456")).toBeNull();
+  expect(verify).toHaveBeenCalledTimes(1);
+  expect(getSession()).toMatchObject({ guestId: "g1", onboarded: false });
 });
