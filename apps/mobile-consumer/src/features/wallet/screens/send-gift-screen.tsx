@@ -10,6 +10,7 @@ import { AmountKeypad, pressKey } from "@/components/amount-keypad";
 import { Button } from "@/components/button";
 import { InstagramChannelMark, MessagesChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { ErrorState } from "@/components/error-state";
+import { GiftCardFace } from "@/components/gift-card-face";
 import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
@@ -297,14 +298,7 @@ function PackedGift({
         </>
       }
     >
-      <View style={styles.giftCard} accessibilityRole="image" accessibilityLabel={t("pay.gift.cardLabel", { amount, place: card.name })}>
-        <View style={styles.cardTop}>
-          <Mark card={card} size={28} />
-          <Text role="label" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
-          <Icon name="gift" size={20} color={colors.onInk} />
-        </View>
-        <Text role="cover" tone="onInk">{amount}</Text>
-      </View>
+      <GiftCardFace name={card.name} photo={card.photo} amount={amount} accessibilityLabel={t("pay.gift.cardLabel", { amount, place: card.name })} />
       <Text role="title" style={styles.center}>{t(packed.reopened ? "pay.send.toOneFriend" : "pay.send.packed")}</Text>
       <Text role="small" tone="muted" style={styles.center}>{t("pay.send.firstGetsIt")}</Text>
       <View style={styles.channels}>
@@ -347,8 +341,6 @@ const styles = StyleSheet.create({
   pill: { borderRadius: radius.full, paddingHorizontal: space.lg, paddingVertical: space.sm },
   pillInk: { backgroundColor: colors.ink },
   pillQuiet: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
-  giftCard: { alignSelf: "center", width: "80%", aspectRatio: 1.586, borderRadius: radius["2xl"], backgroundColor: colors.brand, padding: space.lg, justifyContent: "space-between", marginTop: space.lg },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: space.sm },
   channels: { flexDirection: "row", justifyContent: "space-between", marginTop: space.md },
   channel: { flex: 1, alignItems: "center", gap: space.sm },
   channelFace: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },

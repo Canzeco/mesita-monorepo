@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
+import { SegmentedBar } from "@/components/segmented-bar";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -26,6 +27,9 @@ const TABS = [
 
 export type TicketsTab = (typeof TABS)[number]["id"];
 type Tab = TicketsTab;
+
+/** TABS, shaped for the shared SegmentedBar (its `key`, not `id`). */
+const TAB_SEGMENTS = TABS.map((row) => ({ key: row.id, label: row.label }));
 
 /** The tab a link names, else Visits. */
 export function ticketsTab(value: unknown): Tab {
@@ -96,14 +100,7 @@ export function TicketsScreen({
   };
   return (
     <View style={styles.fill}>
-      <View style={styles.tabs}>
-        {TABS.map((row) => (
-          <Pressable key={row.id} accessibilityRole="tab" accessibilityState={{ selected: tab === row.id }} onPress={() => setTab(row.id)} style={styles.tab}>
-            <Text role="label" tone={tab === row.id ? "ink" : "muted"}>{row.label}</Text>
-            {tab === row.id ? <View style={styles.line} /> : null}
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedBar segments={TAB_SEGMENTS} value={tab} onPick={setTab} />
       {query.isPending || (tab === "visits" && visits.isSuccess && !visitsReady) ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
       {ready && rows.length === 0 ? (
@@ -119,18 +116,23 @@ export function TicketsScreen({
       {tab === "visits" && visitsReady && visitRows.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           {payments.isError ? <Text role="small" tone="muted">{t("tickets.paymentsFailed")}</Text> : null}
-          {visitRows.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => openVisitRow(row)} style={styles.visit}>
-              {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
-              <View style={styles.words}>
-                <Text role="label">{row.place}</Text>
-                {row.headline ? <Text role="body">{row.headline}</Text> : null}
-                {row.line ? <Text role="small" tone="muted">{row.line}</Text> : null}
-              </View>
-              {/* ONE STATUS BOX AT THE RIGHT ON EVERY TICKET (MESITA-5279). */}
-              <StatusBox status={row.state} />
-            </Pressable>
-          ))}
+          <View style={styles.card}>
+            {visitRows.map((row, i) => (
+              <Fragment key={row.id}>
+                {i > 0 ? <View style={styles.divider} /> : null}
+                <Pressable accessibilityRole="button" onPress={() => openVisitRow(row)} style={styles.visit}>
+                  {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
+                  <View style={styles.words}>
+                    <Text role="label">{row.place}</Text>
+                    {row.headline ? <Text role="body">{row.headline}</Text> : null}
+                    {row.line ? <Text role="small" tone="muted">{row.line}</Text> : null}
+                  </View>
+                  {/* ONE STATUS BOX AT THE RIGHT ON EVERY TICKET (MESITA-5279). */}
+                  <StatusBox status={row.state} />
+                </Pressable>
+              </Fragment>
+            ))}
+          </View>
           {visits.hasNextPage ? (
             <Pressable
               accessibilityRole="button"
@@ -146,22 +148,32 @@ export function TicketsScreen({
       ) : null}
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
-          {gifts.data.map((row) => (
-            <GiftRow key={row.id} row={row} onOpen={() => onGift(row.id)} />
-          ))}
+          <View style={styles.card}>
+            {gifts.data.map((row, i) => (
+              <Fragment key={row.id}>
+                {i > 0 ? <View style={styles.divider} /> : null}
+                <GiftRow row={row} onOpen={() => onGift(row.id)} />
+              </Fragment>
+            ))}
+          </View>
         </ScrollView>
       ) : null}
       {tab === "vouchers" && vouchers.isSuccess && vouchers.data.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
-          {vouchers.data.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)} style={styles.visit}>
-              <View style={styles.words}>
-                <Text role="label">{row.place}</Text>
-                <Text role="small" tone="muted">{row.line}</Text>
-              </View>
-              <StatusBox status={row.state} />
-            </Pressable>
-          ))}
+          <View style={styles.card}>
+            {vouchers.data.map((row, i) => (
+              <Fragment key={row.id}>
+                {i > 0 ? <View style={styles.divider} /> : null}
+                <Pressable accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)} style={styles.visit}>
+                  <View style={styles.words}>
+                    <Text role="label">{row.place}</Text>
+                    <Text role="small" tone="muted">{row.line}</Text>
+                  </View>
+                  <StatusBox status={row.state} />
+                </Pressable>
+              </Fragment>
+            ))}
+          </View>
         </ScrollView>
       ) : null}
     </View>
@@ -227,11 +239,12 @@ function GiftRow({ row, onOpen }: { row: GiftLine; onOpen: () => void }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
-  tabs: { flexDirection: "row", backgroundColor: colors.paper },
-  tab: { flex: 1, alignItems: "center", paddingVertical: space.md, gap: space.xs },
-  line: { height: 2, alignSelf: "stretch", backgroundColor: colors.ad },
   page: { padding: space.lg, gap: space.md },
-  visit: { flexDirection: "row", alignItems: "center", gap: space.md },
+  // One white card of rows, split by a hairline — "the way a bank lists its
+  // movements" (web's ActivityRow, MESITA-3770: never a loose list).
+  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  divider: { height: 1, backgroundColor: colors.border, opacity: 0.6 },
+  visit: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
   more: { minHeight: 44, alignItems: "center", justifyContent: "center" },

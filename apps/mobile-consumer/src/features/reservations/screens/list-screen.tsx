@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
+import type { IconName } from "@/components/icon";
+import { SegmentedBar } from "@/components/segmented-bar";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, text } from "@/theme";
+import { colors, text } from "@/theme";
 
 import type { Reservation } from "../api";
 import { RESERVATIONS_PAGE, useReservationHalf } from "../queries";
@@ -109,29 +110,7 @@ const SEGMENTS: readonly { key: BookingsTab; label: string; icon: IconName }[] =
  *  the others, not a pushed page (MESITA-5201). `half` null: loading,
  *  nothing chosen. The web's BookingsBar. */
 function BookingsBar({ half, onPick }: { half: BookingsTab | null; onPick: (half: BookingsTab) => void }) {
-  return (
-    <View style={styles.bar} accessibilityRole="tablist">
-      {SEGMENTS.map((s) => {
-        const on = half === s.key;
-        return (
-          <Pressable
-            key={s.key}
-            accessibilityRole="tab"
-            accessibilityLabel={s.label}
-            accessibilityState={{ selected: on }}
-            onPress={() => onPick(s.key)}
-            testID={`bookings-${s.key}`}
-            style={({ pressed }) => [styles.segment, on ? styles.on : styles.off, pressed && styles.pressed]}
-          >
-            <Icon name={s.icon} size={18} strokeWidth={2.25} color={on ? colors.onInk : colors.muted} />
-            <Text role="label" tone={on ? "onInk" : "muted"} numberOfLines={1} style={styles.label}>
-              {s.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <SegmentedBar segments={SEGMENTS} value={half} onPick={onPick} />;
 }
 
 const styles = StyleSheet.create({
@@ -140,20 +119,4 @@ const styles = StyleSheet.create({
   row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 16 },
   // The web's text-xl semibold.
   word: { marginLeft: "auto", ...text.xl },
-  bar: { flexDirection: "row", gap: 8, padding: 8, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
-  segment: {
-    flex: 1,
-    height: 36,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: radius.xl,
-  },
-  on: { backgroundColor: colors.ink, borderColor: colors.ink },
-  off: { backgroundColor: colors.paper, borderColor: colors.border },
-  label: { flexShrink: 1 },
-  pressed: { transform: [{ scale: 0.97 }] },
 });

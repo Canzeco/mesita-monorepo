@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -189,6 +190,23 @@ function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (
         accessibilityLabel={`${t("pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
         style={styles.card}
       >
+        {/* The web's bank-card gradient + diagonal sheen (PlaceCredit.tsx,
+         *  MESITA-4353): pink-500 to pink-800, a soft light band across it. */}
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="loyaltyCardFill" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={colors.cardGradientStart} />
+              <Stop offset="1" stopColor={colors.cardGradientEnd} />
+            </LinearGradient>
+            <LinearGradient id="loyaltyCardSheen" x1="0" y1="0" x2="1" y2="0.47">
+              <Stop offset="0.35" stopColor={colors.onInk} stopOpacity={0} />
+              <Stop offset="0.5" stopColor={colors.onInk} stopOpacity={0.14} />
+              <Stop offset="0.65" stopColor={colors.onInk} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#loyaltyCardFill)" />
+          <Rect width="100%" height="100%" fill="url(#loyaltyCardSheen)" />
+        </Svg>
         <View style={styles.cardTop}>
           <View style={styles.cardPlace}>
             <Mark card={card} size={28} />
@@ -371,7 +389,7 @@ const styles = StyleSheet.create({
     width: "80%",
     aspectRatio: 1.586,
     borderRadius: radius["2xl"],
-    backgroundColor: colors.brand,
+    overflow: "hidden",
     padding: space.lg,
     justifyContent: "space-between",
   },

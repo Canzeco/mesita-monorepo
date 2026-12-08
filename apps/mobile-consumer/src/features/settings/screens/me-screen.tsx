@@ -13,10 +13,16 @@ import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { openExternal } from "@/lib/open-external";
+import { colors, pressedStyle, radius, shadow, space } from "@/theme";
 
 import { listTickets } from "../hub";
 import { welcomeMissing } from "../welcome";
+
+/** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103,
+ *  mirrored locally as place/business-url.ts): Referrals' row opens a
+ *  shortcut to it too. */
+const BUSINESS_URL = "https://business.mesita.ai";
 
 export type MeState =
   | { kind: "anonymous" }
@@ -62,8 +68,9 @@ const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" 
 
 /** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
  *  across both columns, under the pair that holds Instagram, always shown
- *  (MESITA-6268). "Partners" stays English. */
-export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "mePartners.hubSummary" };
+ *  (MESITA-6268). User-facing name is "Referrals" since MESITA-6295
+ *  (2026-12-07); the key, route and internals stay "partners". */
+export const PARTNERS: Tile = { key: "onPartners", label: "Referrals", icon: "hand-coins", summary: "mePartners.hubSummary" };
 
 /** The grid in the order this guest sees; with Partners, the row sits
  *  after Instagram's pair so every other row stays a pair (the web's
@@ -244,6 +251,16 @@ export function MeView({
                   <View style={styles.doneBadge} testID="welcome-complete">
                     <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} />
                   </View>
+                ) : tile.key === "onPartners" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Business"
+                    onPress={() => void openExternal(BUSINESS_URL)}
+                    style={({ pressed }) => [styles.businessButton, pressed && pressedStyle]}
+                  >
+                    <Text role="caption" tone="muted">Business</Text>
+                    <Icon strokeWidth={2.25} name="arrow-up-right" size={14} color={colors.muted} />
+                  </Pressable>
                 ) : null}
               </Pressable>
             ))}
@@ -321,6 +338,7 @@ const styles = StyleSheet.create({
     borderRadius: radius["2xl"],
     borderWidth: 1,
     borderColor: colors.border,
+    boxShadow: shadow.rest,
     flexDirection: "row",
     alignItems: "center",
     gap: space.sm,
@@ -347,5 +365,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 5,
+  },
+  /** Referrals' shortcut to the Business app: a quiet grey outbound button
+   *  (the project's own rule for a door out of the app), not a tile badge. */
+  businessButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 28,
+    borderRadius: radius.lg,
+    backgroundColor: colors.fill,
+    paddingHorizontal: space.sm,
   },
 });

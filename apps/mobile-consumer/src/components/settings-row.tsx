@@ -1,27 +1,38 @@
-import type { ReactNode } from "react";
+import { Children, Fragment, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-/** A labelled group, the web Settings panel: a white box and its heading inside. */
+/** A labelled group, the web Settings panel: a white box, bordered (not
+ *  shadowed, the web's PANEL_CLASS), its heading inside, rows split by a
+ *  hairline (the web's RowDivider). */
 export function SettingsGroup({ title, children }: { title?: string; children: ReactNode }) {
+  const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.group}>
       {title ? <Text role="strong">{title}</Text> : null}
-      {children}
+      {rows.map((row, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <View style={styles.divider} /> : null}
+          {row}
+        </Fragment>
+      ))}
     </View>
   );
 }
 
-/** One Settings row: icon chip, label, optional line under it, a chevron when it opens something. */
+/** One Settings row: icon chip, label, optional line under it, a chevron
+ *  when it opens something here, an outbound arrow when it leaves the app
+ *  (the web's SettingsLinkRow, MESITA-3793: never a chevron for that). */
 export function SettingsRow({
   icon,
   mark,
   label,
   sub,
   badge,
+  external,
   onPress,
 }: {
   icon: IconName;
@@ -31,6 +42,8 @@ export function SettingsRow({
   label: string;
   sub?: string;
   badge?: string;
+  /** This row opens a URL outside the app: trailing arrow, not a chevron. */
+  external?: boolean;
   onPress?: () => void;
 }) {
   const body = (
@@ -45,7 +58,9 @@ export function SettingsRow({
         </View>
         {sub ? <Text role="caption" tone="muted" numberOfLines={1}>{sub}</Text> : null}
       </View>
-      {onPress ? <Icon strokeWidth={2.25} name="chevron-right" size={16} color={colors.muted} /> : null}
+      {onPress ? (
+        <Icon strokeWidth={2.25} name={external ? "arrow-up-right" : "chevron-right"} size={16} color={colors.muted} />
+      ) : null}
     </>
   );
   if (!onPress) return <View style={styles.row}>{body}</View>;
@@ -57,7 +72,8 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
-  group: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
+  group: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  divider: { height: 1, backgroundColor: colors.border, opacity: 0.6, marginHorizontal: -space.lg },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 44 },
   chip: { width: 36, height: 36, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, gap: 2 },
