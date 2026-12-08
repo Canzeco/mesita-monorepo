@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
@@ -21,12 +21,14 @@ import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
-import { useBusinessIdentity, useFramePlace } from "../access/queries";
+import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
+import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
+import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
 import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage, type VoucherLine } from "../payments/api";
 import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
@@ -37,6 +39,10 @@ import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWh
 // Stripe and Buy Credits, with Mesita's unread decision above all. A switch
 // saves at once, one key a call; the decisions are ../payments/rules
 // (saveSwitch, afterReceive) and ../payments/credit.
+// TWO VIEWS (web payments/page, MESITA-6353): a place whose first credit
+// line was never approved sees the onboarding view instead (How it works,
+// Progress, the three steps holding the same Stripe, Agreement and Credit
+// line rows); one-way, and an unread step counts as onboarded.
 
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
@@ -93,7 +99,9 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const key = ["business", "payments", guestId, placeId, lng];
   const read = useQuery({ queryKey: key, queryFn: ({ signal }) => getPayments(placeId, lng, signal) });
   const said = useErrorCopy(read.error);
-  const decision = useFramePlace(placeId).data?.creditDecision ?? null;
+  const frame = useFramePlace(placeId).data;
+  const decision = frame?.creditDecision ?? null;
+  const onboarding = frame?.onboarding ?? null;
   const meta = TAB_META.payments;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
@@ -108,7 +116,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
       ) : !read.data ? (
         <ErrorState title={t("offers.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
       ) : (
-        <Panel placeId={placeId} data={read.data} queryKey={key} refetch={async () => {
+        <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
         }} t={t} lng={lng} />
@@ -120,6 +128,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
 function Panel({
   placeId,
   data,
+  onboarding,
   queryKey,
   refetch,
   t,
@@ -127,6 +136,8 @@ function Panel({
 }: {
   placeId: string;
   data: PlacePayments;
+  /** The frame's onboarding read; null until it lands (the management view). */
+  onboarding: OnboardingState | null;
   queryKey: unknown[];
   refetch: () => Promise<PlacePayments | null>;
   t: BusinessT;
@@ -226,15 +237,27 @@ function Panel({
     ]);
   }
 
+  const { guestId } = useSession();
+  const onboardingView = onboarding !== null && !placeOnboarded(onboarding);
+  // THE SWITCH (web OnboardingView): Mesita approves in Admin, so while a
+  // request waits the page reads again once a minute; a live line reads the
+  // frame again, whose onboarding state then draws the management view.
+  useEffect(() => {
+    if (!onboardingView || !pendingLine) return;
+    const timer = setInterval(() => void refetch(), 60_000);
+    return () => clearInterval(timer);
+  }, [onboardingView, pendingLine, refetch]);
+  useEffect(() => {
+    if (onboardingView && live) void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
+  }, [onboardingView, live, client, guestId, placeId]);
+
   const copy = accountCopy(account);
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
   const stripeLine = t(copy.line, { count: copy.count });
   const blocked = modulesOn ? null : !takesCards ? t("offers.needStripe") : t("offers.needAgreement");
 
-  return (
-    <>
-      {data.testMode ? (
+  const testBand = data.testMode ? (
         <View style={styles.testBand} accessibilityRole="alert">
           <Text role="label" tone="testBannerInk">
             {TEST_BAND_TEXT}
@@ -243,9 +266,9 @@ function Panel({
             {t("offers.testBand")}
           </Text>
         </View>
-      ) : null}
-
-      <View style={styles.card}>
+      ) : null;
+  const stripeRow = (
+    <>
         <View style={styles.head}>
           <View style={[styles.mark, { backgroundColor: colors.stripe }]}>
             <Icon name="badge-dollar-sign" size={22} color={colors.onBusiness} />
@@ -274,10 +297,77 @@ function Panel({
             {ready && busy !== "stripe" ? <Icon name="external-link" size={16} color={colors.onBusiness} /> : null}
           </Pressable>
         </View>
+    </>
+  );
+  const notices = (
+    <>
+      {checking && !error ? (
+        <Text role="small" tone="muted">
+          {t("onboard.stripeChecking")}
+        </Text>
+      ) : null}
+      {error ? (
+        <View style={styles.error} accessibilityRole="alert">
+          <Text role="small" tone="danger">
+            {error}
+          </Text>
+        </View>
+      ) : null}
+    </>
+  );
+  const creditInput = { placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
+
+  if (onboardingView && onboarding) {
+    const steps = onboardSteps(onboarding, data.lines);
+    const current = currentStep(steps);
+    const stripeLine = steps.stripe === "done" ? t("onboard.stripe.done") : steps.stripe === "unknown" ? t("onboard.stripe.unknown") : t("onboard.stripe.open");
+    const accountLine = steps.account === "done" || steps.account === "locked" || steps.account === "unknown" ? t(`onboard.account.${steps.account}`) : t("onboard.account.open");
+    const lineLine = steps.line === "locked" ? t(onboarding.stripe_ready === true ? "onboard.line.locked" : "onboard.line.lockedBoth") : t(`onboard.line.${steps.line}`);
+    const credit = (part: "agreement" | "line") => (
+      <CreditBox input={creditInput} part={part} open onToggle={() => undefined} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />
+    );
+    return (
+      <>
+        {testBand}
+        {!canEdit ? (
+          <View style={styles.ownerOnly}>
+            <Icon name="info" size={18} color={colors.muted} />
+            <Text role="small" tone="muted" style={styles.flex}>
+              {t("onboard.ownerOnly")}
+            </Text>
+          </View>
+        ) : null}
+        <HowItWorks data={data} t={t} />
+        <Progress steps={steps} current={current} t={t} />
+        <StepCard n={1} title={STEPS[0].title} line={stripeLine} status={steps.stripe} current={current === "stripe"}>
+          {stripeRow}
+        </StepCard>
+        <StepCard n={2} title={STEPS[1].title} line={accountLine} status={steps.account} current={current === "account"}>
+          {steps.account === "locked" || steps.account === "unknown" ? null : credit("agreement")}
+        </StepCard>
+        <StepCard n={3} title={STEPS[2].title} line={lineLine} status={steps.line} current={current === "line"}>
+          {steps.line === "locked" || steps.line === "unknown" ? null : credit("line")}
+          {steps.line === "rejected" ? (
+            <View style={styles.rejected}>
+              <Text role="small">{steps.rejection ? t("credit.decisionReason", { reason: steps.rejection }) : t("credit.decisionNoReason")}</Text>
+            </View>
+          ) : null}
+        </StepCard>
+        {notices}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {testBand}
+
+      <View style={styles.card}>
+        {stripeRow}
       </View>
 
       <CreditBox
-        input={{ placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog }}
+        input={creditInput}
         open={creditOpen}
         onToggle={() => setCreditOpen((o) => !o)}
         refetch={async () => (await refetch()) !== null}
@@ -398,18 +488,7 @@ function Panel({
         </Text>
       </View>
 
-      {checking && !error ? (
-        <Text role="small" tone="muted">
-          {t("onboard.stripeChecking")}
-        </Text>
-      ) : null}
-      {error ? (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text role="small" tone="danger">
-            {error}
-          </Text>
-        </View>
-      ) : null}
+      {notices}
       {!canEdit ? (
         <Text role="small" tone="muted">
           {t("offers.readOnly")}
@@ -534,6 +613,8 @@ function Split({ name, line, feeBps, currency, t, onClose }: { name: string; lin
 }
 
 const styles = StyleSheet.create({
+  ownerOnly: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: 20, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.fill },
+  rejected: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.statusRed },
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   boneTop: { height: 120, borderRadius: radius["2xl"] },
