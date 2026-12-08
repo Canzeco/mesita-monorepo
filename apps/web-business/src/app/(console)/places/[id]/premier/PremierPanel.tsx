@@ -496,7 +496,7 @@ function PlanTiers({
               key={tier}
               name={LEVEL_NAME[tier]}
               badge={tier === 1 ? "2X" : "5X"}
-              flag={tier === 1 && level === 0 ? t("premier.recommended") : null}
+              flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
               blurb={visibility(t, tier)}
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
@@ -607,7 +607,8 @@ function Tier({
         </p>
         <p className={cn("mt-1 text-sm", muted)}>{note}</p>
       </div>
-      <div>{cta}</div>
+      {/* An empty slot keeps the checklists level across the three cards. */}
+      <div className="min-h-11">{cta}</div>
       <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
         {features.map(([key, on]) => (
           <li key={key} className={cn("flex items-start gap-2.5", !on && muted)}>
