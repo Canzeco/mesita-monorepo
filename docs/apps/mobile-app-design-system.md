@@ -45,7 +45,7 @@
 
 - Every header is Mesita's (`headerOptions.header` in `src/components/header.tsx`), copied from the web's `ScreenHeader`: a 44pt bordered back square with ChevronLeft, a centred 20pt title, a right slot. Screens only name their title (the place, "Reservation", "Wallet"); no large titles. A modal task has ✕ on the left on both platforms, as the web places it.
 - Search has no native search bar; it draws the web's.
-- A text field states its own `letterSpacing`, 0 unless it is spaced on purpose. iOS reuses a text field's native view, and a field that leaves spacing unset keeps the last one's: after the sign-in code (`type.code`, spaced 9), Search's bar showed "S e a r c h   p l a c e s" (MESITA-6335). Search's field and the shared `Field` set 0.
+- Inputs set `letterSpacing: 0` (iOS reuses views, MESITA-6335).
 - The bottom bar is Mesita's (`src/components/tab-bar.tsx`), copied from the web's `BottomNav.tsx`: Home · Search · Pay · Bookings · Me, signed out Home · Search · Sign, in the web's lucide icons. The lit item is an ink circle with a 32×4 bar on top. Me wears the guest's photo and the web's count bubble, which counts notices this device has not shown and clears when Notifications opens. Pay's code and receipt hide the bar, as on the web, and so does an open keyboard. Tapping the current tab again does what the system does.
 - No toasts. A brief confirmation is the control's own text changing ("Saved", "Copied") with a haptic; a destructive yes or no is a system alert.
 - Haptics: success when a task finishes, warning on a refusal, selection on a chip.
