@@ -1314,6 +1314,7 @@
     },
     "social": {
       "loadFailed": "Couldn't load this place's activity.",
+      "loadMoreFailed": "Couldn't load more.",
       "none": "No one has viewed or liked this place yet."
     },
     "gone": "This place is gone",
@@ -1348,6 +1349,7 @@
       "reserveFrom": "Reserve a table, from {{day}} {{time}}",
       "reserveOff": "Reserve, off: this place doesn't offer reservations",
       "offersOff": "Offers, off: this place has no offers",
+      "offersLoading": "Offers, loading",
       "open": "Open {{place}}",
       "favorite": "Add {{place}} to favorites",
       "unfavorite": "Remove {{place}} from favorites",

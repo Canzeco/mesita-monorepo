@@ -1323,6 +1323,7 @@
     },
     "social": {
       "loadFailed": "Não foi possível carregar a atividade deste lugar.",
+      "loadMoreFailed": "Não foi possível carregar mais.",
       "none": "Ninguém viu nem curtiu este lugar ainda."
     },
     "gone": "Este lugar não existe mais",
@@ -1357,6 +1358,7 @@
       "reserveFrom": "Reservar uma mesa, a partir de {{day}} {{time}}",
       "reserveOff": "Reservar, desligado: este lugar não oferece reservas",
       "offersOff": "Offers, desligado: este lugar não tem ofertas",
+      "offersLoading": "Ofertas, carregando",
       "open": "Abrir {{place}}",
       "favorite": "Adicionar {{place}} aos favoritos",
       "unfavorite": "Remover {{place}} dos favoritos",

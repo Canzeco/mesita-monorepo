@@ -34,6 +34,12 @@ export const colors = {
   dangerSoft: "rgba(230, 0, 12, 0.1)",
   /** The Premier gold (the web's --premier): the Premier pill's fill. */
   premierGold: WEB_COLORS.premier,
+  /** Ink and edge on the Premier gold chip (the web's --premier-foreground). */
+  premierInk: WEB_COLORS.premierForeground,
+  /** The place screen's Enriching chip (the web's bg-emerald-600, MESITA-6357). */
+  enriching: "#009966",
+  /** The map's box while the tiles load (the web's #cdeec4, MESITA-6357). */
+  mapLoading: "#cdeec4",
   /** The handle's mark (MESITA-5296, 5341): a white ✓ on black verified,
    *  a white ? on grey (the web's neutral-400) not verified. */
   instagramVerified: "#000000",
@@ -380,6 +386,14 @@ export const type = {
   quote: { ...text.sm, lineHeight: 14 * leading.snug, fontWeight: weight.normal },
   /** The one big number a card may show (PLACE_FIGURE_CLASS): 24px, one line. */
   figure: { ...text["2xl"], lineHeight: 24, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
+  /** The place screen's top bar name (PlaceDetailTitle: text-base bold
+   *  tracking-tight, MESITA-6357). */
+  barTitle: { ...text.base, fontWeight: weight.bold, letterSpacing: -0.4 },
+  /** A card's title on the place screen (tracking-tight). */
+  cardTitle: { ...text.lg, fontWeight: weight.semibold, letterSpacing: -0.4 },
+  /** The small caps over a Reserve/Offers value (text-[0.625rem] bold
+   *  tracking-wider uppercase opacity-75, MESITA-6357). */
+  tileKicker: { fontFamily, fontSize: 10, lineHeight: 14, fontWeight: weight.bold, letterSpacing: 0.5, textTransform: "uppercase", opacity: 0.75 },
   /** The Reserve/Offers box's value (text-sm font-bold). */
   rowValue: { ...text.sm, lineHeight: 14 * leading.tight, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
@@ -415,6 +429,8 @@ export const shadow = {
 
 /** A pressed control shrinks a touch, as the web's active:scale-[0.98]. */
 export const pressedStyle = { transform: [{ scale: 0.98 }] } as const;
+/** The place screen's tiles and rows press softer (the web's active:scale-[0.99]). */
+export const pressedSoft = { transform: [{ scale: 0.99 }] } as const;
 /** A control that is off (the web button's disabled:opacity-60). */
 export const disabledOpacity = 0.6;
 
