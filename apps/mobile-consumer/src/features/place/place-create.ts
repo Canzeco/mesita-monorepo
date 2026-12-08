@@ -51,10 +51,12 @@ export function readOptions(raw: unknown): PlaceCreateOption[] | null {
   return out;
 }
 
-export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
+/** MESITA-6354: with `googlePlaceId`, the prices in that place's country
+ *  (Admin › Pricing sets them per country); without, every other country's. */
+export async function getPlaceCreatePricing(signal?: AbortSignal, googlePlaceId?: string | null): Promise<PlaceCreatePricing> {
   const answer = await callEdge(
     "consumer-place-create-get",
-    {},
+    googlePlaceId ? { google_place_id: googlePlaceId } : {},
     z.object({ paid: z.boolean(), price_cents: z.number().catch(0), options: z.unknown().optional(), no_refund: z.unknown().optional() }),
     { signal },
   );

@@ -11,6 +11,7 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { createPlace } from "../api";
 import { usePartnerCode } from "../partner-code";
+import { useAddPricing } from "../queries";
 import {
   defaultPlan,
   placeCreatePrice,
@@ -61,7 +62,7 @@ export function PaidAddCard({
 
 function Card({
   target,
-  pricing,
+  pricing: listPricing,
   priceCents,
   onClose,
   onOpen,
@@ -75,6 +76,9 @@ function Card({
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
+  // MESITA-6354: this place's own price (per country); the list's until it lands.
+  const own = useAddPricing(target.gid);
+  const pricing = own ?? listPricing;
   const options = pricing?.paid ? pricing.options : null;
   const [plan, setPlan] = useState<PlaceCreatePlan | null>(null);
   const picked = options ? (options.find((o) => o.plan === (plan ?? defaultPlan(options))) ?? null) : null;
