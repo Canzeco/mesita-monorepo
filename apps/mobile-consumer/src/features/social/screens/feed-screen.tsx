@@ -15,9 +15,8 @@ import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging"
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { useLiveFeed } from "@/lib/realtime";
-import { flagEmoji, placeCountry } from "@/lib/place-country";
 import { ago } from "@/lib/when";
-import { colors, radius, space, type as typeRoles } from "@/theme";
+import { colors, radius, space } from "@/theme";
 
 import { listFeed, type FeedItem, type FeedPage } from "../api";
 import { countsAsNew } from "../new-posts";
@@ -105,20 +104,6 @@ function Strip({ busy, held, onPress }: { busy: boolean; held: number; onPress: 
   );
 }
 
-/** The place's country as a flag bubble on the thumbnail's bottom-left, in
- *  the web's shape (MESITA-4711 → MESITA-5390): a 20px ink circle, ringed in
- *  paper, overlapping the corner. No known country → nothing. `address`
- *  comes straight off the EF payload (`place.address`, PLACE_CARD_COLUMNS). */
-function CountryFlag({ address }: { address: string | null }) {
-  const country = placeCountry(address ?? null);
-  if (!country) return null;
-  return (
-    <View style={styles.flag}>
-      <Text style={styles.flagEmoji}>{flagEmoji(country)}</Text>
-    </View>
-  );
-}
-
 function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void; onPlace: () => void }) {
   const t = useT();
   const sentence = t(`home.social.row.${item.kind === "saved" ? "saved" : "viewed"}`, { who: WHO, place: PLACE });
@@ -151,7 +136,7 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
           </View>
         </View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace} style={styles.thumbWrap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={item.placeName} onPress={onPlace}>
         {item.photo ? (
           <Image source={item.photo} style={styles.thumb} contentFit="cover" />
         ) : (
@@ -159,7 +144,6 @@ function Row({ item, onPerson, onPlace }: { item: FeedItem; onPerson: () => void
             <Text role="label">{item.placeName.slice(0, 1)}</Text>
           </View>
         )}
-        <CountryFlag address={item.address} />
       </Pressable>
     </View>
   );
@@ -253,7 +237,11 @@ export function FeedScreen({
       {query.data && !blocked ? (
         <FlashList
           data={items}
-          keyExtractor={(item) => `${item.placeId}-${item.kind}-${item.at}-${item.name}`}
+          // The row's place in the list is part of its key (MESITA-6337): signed
+          // out every time is rounded to the day and every name is "Guest", so
+          // two views of one place the same day are otherwise one key, and
+          // FlashList draws them on one slot and leaves the rest blank.
+          keyExtractor={(item, index) => `${index}-${item.placeId}-${item.kind}-${item.at}-${item.name}`}
           contentContainerStyle={styles.list}
           scrollEventThrottle={100}
           onScroll={(e) => {
@@ -328,7 +316,6 @@ const styles = StyleSheet.create({
   quiet: { flexDirection: "row", alignItems: "center", gap: 4 },
   face: { width: 44, height: 44 },
   faceFill: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  thumbWrap: { position: "relative" },
   thumb: {
     width: 48,
     height: 48,
@@ -338,22 +325,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
   },
-  /** The web's MARK_CLASS (SocialFeed.tsx): a 20px ringed bubble, here on
-   *  the thumbnail's bottom-left corner (-bottom-1 -left-1). */
-  flag: {
-    position: "absolute",
-    bottom: -4,
-    left: -4,
-    width: 20,
-    height: 20,
-    borderRadius: radius.full,
-    backgroundColor: colors.ink,
-    borderWidth: 2,
-    borderColor: colors.paper,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flagEmoji: { ...typeRoles.meta },
   switch: {
     flexDirection: "row",
     gap: space.lg,
