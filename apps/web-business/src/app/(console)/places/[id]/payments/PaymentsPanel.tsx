@@ -222,7 +222,8 @@ export function PaymentsPanel({
    *  `tone` paints the mark tile in an action colour; grey otherwise. */
   const head = (Mark: Icon, title: string, opts: { line?: React.ReactNode; control?: React.ReactNode; id?: string; state?: string; tone?: string } = {}) => (
     <header id={opts.id} data-place-state={opts.state} className="flex scroll-mt-24 flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 text-sm sm:flex-nowrap sm:px-6">
-      <div className={cn("flex items-center gap-4", TEXT)}>
+      {/* A phone: the title takes the whole row, the control wraps under it. */}
+      <div className={cn("flex basis-full items-center gap-4 sm:basis-auto", TEXT)}>
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", opts.tone ?? "bg-muted text-foreground")}>
           <Mark size={22} weight={opts.tone ? "fill" : "bold"} aria-hidden />
         </span>
