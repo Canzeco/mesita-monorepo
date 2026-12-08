@@ -796,7 +796,7 @@ function PinName({ pin, selected }: { pin: Pin; selected: boolean }) {
     >
       <View style={[styles.nameBox, { width, height: 16 }]} pointerEvents="none">
         {HALO.map(([x, y]) => (
-          <Text key={`${x}${y}`} numberOfLines={1} style={[styles.pinName, styles.halo, ink, { left: LABEL_LEFT + x, top: y, width: labelWidth(title) }]}>
+          <Text key={`${x}${y}`} numberOfLines={1} style={[styles.pinName, ink, styles.halo, { left: LABEL_LEFT + x, top: y, width: labelWidth(title) }]}>
             {title}
           </Text>
         ))}
