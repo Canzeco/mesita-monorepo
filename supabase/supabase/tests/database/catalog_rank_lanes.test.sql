@@ -35,9 +35,9 @@ update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_
 update public.places set family_keys = array['coffee'], lat = 26.120, lng = -100.30, business_status = 'OPERATIONAL' where id = '00000000-0000-4000-8000-000000445406';
 update public.place_google set google_name = 'Lanes F', google_stars_overall = 4.6, google_review_count = 300 where place_id = '00000000-0000-4000-8000-000000445406';
 update public.place_enrichment set enrichment_sources = '{}'::jsonb where place_id = '00000000-0000-4000-8000-000000445406';
-update public.places set boost_tier = 1
+update public.places set premier_tier = 1
  where id in ('00000000-0000-4000-8000-000000445404', '00000000-0000-4000-8000-000000445406');
-update public.places set boost_tier = 2 where id = '00000000-0000-4000-8000-000000445405';
+update public.places set premier_tier = 2 where id = '00000000-0000-4000-8000-000000445405';
 -- The seed's places leave the ranked set, so counts are the fixture's own.
 update public.places set content_status = 'generating'
  where id::text not like '00000000-0000-4000-8000-0000004454%';

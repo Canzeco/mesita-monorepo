@@ -66,7 +66,7 @@ select ok(
     where place_id = '00000000-0000-4000-8000-000000316800' and request_id = 'purchase:00000000-0000-4000-8000-0000000b3168'),
   'one purchase row of Refill days, keyed by the purchase'
 );
-select is((select boost_tier from public.places where id = '00000000-0000-4000-8000-000000316800'), 2::smallint,
+select is((select premier_tier from public.places where id = '00000000-0000-4000-8000-000000316800'), 2::smallint,
   'the place is Premier 5X at once');
 select is(premier_refill_settle('00000000-0000-4000-8000-0000000b3168', 'pi_test_3168_a') ->> 'replayed', 'true',
   'settling again answers granted, replayed');
@@ -158,7 +158,7 @@ select ok(
   (select count(*) = 2 and min(tier) = 2 and max(ends_at) = now() + interval '665 days'
           and count(*) filter (where request_id like 'purchase:%') = 0
      from public.place_manual_premier where place_id = '00000000-0000-4000-8000-000000316803')
-  and (select boost_tier = 2 from public.places where id = '00000000-0000-4000-8000-000000316803'),
+  and (select premier_tier = 2 from public.places where id = '00000000-0000-4000-8000-000000316803'),
   'the place is Max until the instant it was Pro until, and no pack was added'
 );
 select is(premier_refill_settle('00000000-0000-4000-8000-0000000d3168', 'pi_test_3168_d') ->> 'replayed', 'true',

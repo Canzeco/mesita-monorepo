@@ -644,12 +644,14 @@ export const PLACE_COLUMN_TABLE: Record<PlaceColumn, PlaceTable> = {
   payments_enabled: "place_settings",
 };
 
-/** The three place columns renamed in the database (MESITA-5450 4d). Code and
- *  the JSON the apps read keep the old names; the door and the reader map them. */
+/** The place columns renamed in the database (MESITA-5450 4d; Premier's
+ *  level, MESITA-6215). Code and the JSON the apps read keep the old names;
+ *  the door and the reader map them. */
 export const PLACE_DB_COLUMN: Readonly<Record<string, string>> = {
   state: "status",
   content_state: "content_status",
   business_state: "business_status",
+  boost_tier: "premier_tier",
 };
 
 /** A column's name in the database. */

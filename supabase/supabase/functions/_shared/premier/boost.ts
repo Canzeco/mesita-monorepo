@@ -3,12 +3,13 @@
 //
 // A place has no subscription and no invoice from Mesita (MESITA-5423): each
 // purchase is one Stripe Checkout payment on Mesita's own account, with no
-// automatic renewal. Its level, places.boost_tier (0 none, 1 Pro, 2 Max),
+// automatic renewal. Its level, places.premier_tier (0 none, 1 Pro, 2 Max;
+// read as `boost_tier`, its wire name, through readPlaces),
 // comes only from Upgrade days in place_manual_premier: bought for the place
 // (`_shared/premier/premier-purchase.ts`, source `purchase`) by a guest while
 // nobody owns it, or by its owner in the app or, behind genesis_premier_plans,
 // in the Business Console (business-premier-start, MESITA-5733); or given by
-// Mesita (source `admin`). place_boost_recompute keeps boost_tier in step.
+// Mesita (source `admin`). place_premier_recompute keeps premier_tier in step.
 //
 //   place_manual_premier    the Upgrade days, running and queued
 //   consumer_stripe_customers       one Stripe customer per buyer (every Premier checkout)
