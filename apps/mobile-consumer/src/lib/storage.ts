@@ -23,7 +23,9 @@ let key: Promise<Key> | null = null;
 async function loadKey(): Promise<Key> {
   const stored = await SecureStore.getItemAsync(KEY_NAME);
   let bytes: Uint8Array;
-  if (stored) bytes = aes.utils.hex.toBytes(stored);
+  // aes-js hands back a plain array, which the native import refuses: every
+  // launch after the first failed every read and write (MESITA-6328).
+  if (stored) bytes = Uint8Array.from(aes.utils.hex.toBytes(stored));
   else {
     bytes = Crypto.getRandomValues(new Uint8Array(32));
     await SecureStore.setItemAsync(KEY_NAME, aes.utils.hex.fromBytes(bytes), {

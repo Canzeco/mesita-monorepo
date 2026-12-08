@@ -36,7 +36,14 @@ jest.mock("expo-crypto", () => {
   return {
     getRandomValues: (a: Uint8Array) => node.webcrypto.getRandomValues(a),
     randomUUID: () => node.randomUUID(),
-    AESEncryptionKey: { import: async (bytes: Uint8Array) => ({ bytes: Buffer.from(bytes) }) },
+    // Like the native module: bytes or a string, never a plain array
+    // (MESITA-6328: "cannot be cast to type Either<Data, String>").
+    AESEncryptionKey: {
+      import: async (bytes: Uint8Array) => {
+        if (!(bytes instanceof Uint8Array)) throw new Error("ERR_ARGUMENT_CAST: Type must be either: Data or String");
+        return { bytes: Buffer.from(bytes) };
+      },
+    },
     AESSealedData: { fromCombined: (combined: string | Uint8Array) => ({ combined: bytesOf(combined) }) },
     aesEncryptAsync: async (plaintext: Uint8Array, key: { bytes: Buffer }) => {
       const iv = node.randomBytes(12);
