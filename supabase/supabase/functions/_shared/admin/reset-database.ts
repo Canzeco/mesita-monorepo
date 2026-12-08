@@ -14,13 +14,20 @@ import { purgeStorageObjects } from "./storage-purge.ts";
 // (its open_rows CTE plus each public table with a livemode column).
 // consumers owns the consumer-avatars files: an avatar uploaded after the wipe
 // would otherwise be purged under its live row (MESITA-6229).
-const FILE_OWNER_TABLES = ["places", "place_media_assets", "consumers"] as const;
+const FILE_OWNER_TABLES = [
+  "places",
+  "place_media_assets",
+  "consumers",
+] as const;
 
 // admin_reset_database()'s open_rows CTE, filter for filter (livemode only).
 const OPEN_MONEY: { table: string; statuses: string[] }[] = [
   { table: "wallet_payments", statuses: ["opening", "open", "needs_review"] },
   { table: "wallet_purchases", statuses: ["opening", "open", "needs_review"] },
-  { table: "premier_refill_purchases", statuses: ["open", "paid", "refund_needed"] },
+  {
+    table: "premier_refill_purchases",
+    statuses: ["open", "paid", "refund_needed"],
+  },
   { table: "pay_bills", statuses: ["accepted"] },
 ];
 
@@ -64,7 +71,9 @@ type StorageOnlyCheck =
  * the wipe empties that owns files or money. Fails closed: a read error
  * refuses rather than purging blind.
  */
-async function checkStorageOnlyAllowed(admin: SupabaseClient): Promise<StorageOnlyCheck> {
+async function checkStorageOnlyAllowed(
+  admin: SupabaseClient,
+): Promise<StorageOnlyCheck> {
   const openMoney: { table: string; id: string; status: string }[] = [];
   let openMoneyCount = 0;
   for (const m of OPEN_MONEY) {
@@ -75,17 +84,38 @@ async function checkStorageOnlyAllowed(admin: SupabaseClient): Promise<StorageOn
       .in("status", m.statuses)
       .order("created_at", { ascending: false })
       .limit(50);
-    if (error) return { ok: false, status: 500, error: `reset_check_failed: ${m.table}: ${error.message}` };
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        error: `reset_check_failed: ${m.table}: ${error.message}`,
+      };
+    }
     openMoneyCount += count ?? 0;
     for (const r of (data ?? []) as { id: unknown; status: unknown }[]) {
-      if (openMoney.length < 50) openMoney.push({ table: m.table, id: String(r.id), status: String(r.status) });
+      if (openMoney.length < 50) {
+        openMoney.push({
+          table: m.table,
+          id: String(r.id),
+          status: String(r.status),
+        });
+      }
     }
   }
 
   const livemodeRows: { table: string; id: string }[] = [];
   for (const table of LIVEMODE_TABLES) {
-    const { data, error } = await admin.from(table).select("*").eq("livemode", true).limit(5);
-    if (error) return { ok: false, status: 500, error: `reset_check_failed: ${table}: ${error.message}` };
+    const { data, error } = await admin.from(table).select("*").eq(
+      "livemode",
+      true,
+    ).limit(5);
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        error: `reset_check_failed: ${table}: ${error.message}`,
+      };
+    }
     for (const j of (data ?? []) as Record<string, unknown>[]) {
       const id = j.stripe_account_id ?? j.stripe_customer ?? j.id ?? "?";
       livemodeRows.push({ table, id: String(id) });
@@ -94,12 +124,23 @@ async function checkStorageOnlyAllowed(admin: SupabaseClient): Promise<StorageOn
 
   const rowsLeft: { table: string; count: number }[] = [];
   for (const table of STORAGE_ONLY_EMPTY_TABLES) {
-    const { count, error } = await admin.from(table).select("*", { count: "exact", head: true });
-    if (error) return { ok: false, status: 500, error: `reset_check_failed: ${table}: ${error.message}` };
+    const { count, error } = await admin.from(table).select("*", {
+      count: "exact",
+      head: true,
+    });
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        error: `reset_check_failed: ${table}: ${error.message}`,
+      };
+    }
     if ((count ?? 0) > 0) rowsLeft.push({ table, count: count ?? 0 });
   }
 
-  if (openMoneyCount === 0 && livemodeRows.length === 0 && rowsLeft.length === 0) return { ok: true };
+  if (
+    openMoneyCount === 0 && livemodeRows.length === 0 && rowsLeft.length === 0
+  ) return { ok: true };
   return {
     ok: false,
     status: 409,
@@ -135,9 +176,14 @@ async function recordResetHistory(
       storage_only: storageOnly,
       result,
     });
-    if (error) console.error("[admin-database-reset] history insert:", error.message);
+    if (error) {
+      console.error("[admin-database-reset] history insert:", error.message);
+    }
   } catch (err) {
-    console.error("[admin-database-reset] history insert threw:", err instanceof Error ? err.message : err);
+    console.error(
+      "[admin-database-reset] history insert threw:",
+      err instanceof Error ? err.message : err,
+    );
   }
 }
 
@@ -146,9 +192,14 @@ export async function resetDatabase(
   input: { storageOnly: boolean; actor: ResetActor },
 ): Promise<Response> {
   const { actor, storageOnly } = input;
-  console.log(`[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly}`);
+  console.log(
+    `[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly}`,
+  );
   let result: Record<string, unknown> = {};
-  const outcome = (o: string) => console.log(`[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly} outcome=${o}`);
+  const outcome = (o: string) =>
+    console.log(
+      `[admin-database-reset] actor=${actor.id} email=${actor.email} storageOnly=${storageOnly} outcome=${o}`,
+    );
   if (storageOnly) {
     // --- A continuation: files only, and only after a finished wipe. ---
     // Never re-runs the wipe (that would delete anything the operator created
@@ -156,11 +207,14 @@ export async function resetDatabase(
     const check = await checkStorageOnlyAllowed(admin);
     if (!check.ok) {
       outcome(check.status === 500 ? "check_failed" : "refused");
-      if (check.status === 500) return json({ ok: false, error: check.error }, 500);
+      if (check.status === 500) {
+        return json({ ok: false, error: check.error }, 500);
+      }
       return json({
         ok: false,
         code: "reset_refused",
-        error: "Reset refused: files only runs after a finished wipe, and rows that use files or money are still there.",
+        error:
+          "Reset refused: files only runs after a finished wipe, and rows that use files or money are still there.",
         result: check.result,
       }, 409);
     }

@@ -11,7 +11,10 @@ const ACTOR = { id: "u-admin", email: "ops@example.com" };
 type Row = Record<string, unknown>;
 
 // Tables as arrays of rows; from(t) answers the filters the check uses.
-function fakeClient(tables: Record<string, Row[]>, opts: { failTable?: string } = {}) {
+function fakeClient(
+  tables: Record<string, Row[]>,
+  opts: { failTable?: string } = {},
+) {
   const calls = { wipe: 0, remove: 0, list: 0 };
   const history: Row[] = [];
   let objects = [{ bucket_id: "place-images", name: "images/a.jpg" }];
@@ -45,10 +48,20 @@ function fakeClient(tables: Record<string, Row[]>, opts: { failTable?: string } 
       },
       then(resolve: (v: unknown) => void) {
         if (opts.failTable === table) {
-          return resolve({ data: null, count: null, error: { message: "relation does not exist" } });
+          return resolve({
+            data: null,
+            count: null,
+            error: { message: "relation does not exist" },
+          });
         }
-        const rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
-        resolve({ data: head ? null : rows.slice(0, limit), count: rows.length, error: null });
+        const rows = (tables[table] ?? []).filter((r) =>
+          filters.every((f) => f(r))
+        );
+        resolve({
+          data: head ? null : rows.slice(0, limit),
+          count: rows.length,
+          error: null,
+        });
       },
     };
     return q;
@@ -60,7 +73,9 @@ function fakeClient(tables: Record<string, Row[]>, opts: { failTable?: string } 
         calls.wipe++;
         return Promise.resolve({ data: { ok: true }, error: null });
       }
-      if (fn === "admin_reset_storage_count") return Promise.resolve({ data: objects.length, error: null });
+      if (fn === "admin_reset_storage_count") {
+        return Promise.resolve({ data: objects.length, error: null });
+      }
       calls.list++;
       return Promise.resolve({ data: objects, error: null });
     },
@@ -77,11 +92,19 @@ function fakeClient(tables: Record<string, Row[]>, opts: { failTable?: string } 
       },
     },
   };
-  return { client: client as unknown as SupabaseClient, calls, history, objects: () => objects };
+  return {
+    client: client as unknown as SupabaseClient,
+    calls,
+    history,
+    objects: () => objects,
+  };
 }
 
 Deno.test("storageOnly: live places still use the files → 409, nothing purged, no wipe", async () => {
-  const { client, calls, objects } = fakeClient({ places: [{ id: "p1" }], place_media_assets: [{ id: "m1" }] });
+  const { client, calls, objects } = fakeClient({
+    places: [{ id: "p1" }],
+    place_media_assets: [{ id: "m1" }],
+  });
   const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
   const body = await res.json();
   assertEquals(res.status, 409);
@@ -94,13 +117,21 @@ Deno.test("storageOnly: live places still use the files → 409, nothing purged,
 Deno.test("storageOnly: open live money refuses with the SQL function's reasons", async () => {
   const { client, calls } = fakeClient({
     wallet_payments: [{ id: "w1", status: "open", livemode: true }],
-    place_payment_accounts: [{ id: "a1", stripe_account_id: "acct_live", livemode: true }],
+    place_payment_accounts: [{
+      id: "a1",
+      stripe_account_id: "acct_live",
+      livemode: true,
+    }],
   });
   const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
   const body = await res.json();
   assertEquals(res.status, 409);
   assertEquals(body.result.refused, ["open_money", "livemode", "rows_left"]);
-  assertEquals(body.result.open_money, [{ table: "wallet_payments", id: "w1", status: "open" }]);
+  assertEquals(body.result.open_money, [{
+    table: "wallet_payments",
+    id: "w1",
+    status: "open",
+  }]);
   assertEquals(body.result.livemode_rows, [
     { table: "place_payment_accounts", id: "acct_live" },
     { table: "wallet_payments", id: "w1" },
@@ -109,10 +140,15 @@ Deno.test("storageOnly: open live money refuses with the SQL function's reasons"
 });
 
 Deno.test("storageOnly: test-mode money left after a wipe still refuses (rows left)", async () => {
-  const { client, calls } = fakeClient({ wallet_entries: [{ id: "e1", livemode: false }] });
+  const { client, calls } = fakeClient({
+    wallet_entries: [{ id: "e1", livemode: false }],
+  });
   const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
   assertEquals(res.status, 409);
-  assertEquals((await res.json()).result.rows_left, [{ table: "wallet_entries", count: 1 }]);
+  assertEquals((await res.json()).result.rows_left, [{
+    table: "wallet_entries",
+    count: 1,
+  }]);
   assertEquals(calls.remove, 0);
 });
 
@@ -120,7 +156,10 @@ Deno.test("storageOnly: a consumer (avatar owner) created after the wipe refuses
   const { client, calls, objects } = fakeClient({ consumers: [{ id: "c1" }] });
   const res = await resetDatabase(client, { storageOnly: true, actor: ACTOR });
   assertEquals(res.status, 409);
-  assertEquals((await res.json()).result.rows_left, [{ table: "consumers", count: 1 }]);
+  assertEquals((await res.json()).result.rows_left, [{
+    table: "consumers",
+    count: 1,
+  }]);
   assertEquals(calls, { wipe: 0, remove: 0, list: 0 });
   assertEquals(objects().length, 1);
 });
