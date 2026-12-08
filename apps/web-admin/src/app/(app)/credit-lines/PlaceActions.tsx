@@ -18,6 +18,11 @@
 // cannot be turned on (the server refuses place_closed) until Reopen, behind a
 // confirm with a required note, calls admin-place-reopen: the closure is
 // cleared and both switches stay off; Admin turns each back on afterwards.
+//
+// Refund (MESITA-6355, step 5 of the closure checklist): on a closed place's
+// statement, each guest row with a Refund button, behind a confirm. It calls
+// admin-place-closure-refund: the guest's unspent paid money back to the card,
+// the bonus cancelled. The statement reads again after it.
 
 import { useEffect, useState } from "react";
 import { Button, ConfirmDialog, EmptyState, Notice, Spinner, Switch, TBody, THead, Table, Td, TextAreaField, Th, Tr } from "@/components/admin-ui";
@@ -25,6 +30,7 @@ import { formatDateTime, formatShortDate, money } from "@/lib/format";
 import {
   closePlace,
   readClosureStatement,
+  refundClosureGuest,
   reopenPlace,
   setPlaceOffer,
   type ClosureStatement,
@@ -173,6 +179,11 @@ function downloadCsv(s: ClosureStatement) {
  */
 export function PlaceStatement({ placeId }: { placeId: string }) {
   const [state, setState] = useState<{ statement: ClosureStatement } | { error: string } | null>(null);
+  const [reads, setReads] = useState(0);
+  const [refunding, setRefunding] = useState<StatementGuest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -180,7 +191,22 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
       if (live) setState(r.ok ? { statement: r.statement } : { error: r.error });
     });
     return () => { live = false; };
-  }, [placeId]);
+  }, [placeId, reads]);
+
+  const refund = async () => {
+    if (!refunding?.consumer_id || !state || "error" in state) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const r = await refundClosureGuest(placeId, refunding.consumer_id);
+      if (!r.ok) return setError(r.error);
+      setDone(closureRefundDoneText(guestName(refunding), r.refunded_cents, r.cancelled_cents, state.statement.currency));
+      setRefunding(null);
+      setReads((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (!state) return <Spinner label="Reading the statement" />;
   if ("error" in state) return <Notice>{`Couldn't read the statement: ${state.error}`}</Notice>;
@@ -205,6 +231,7 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
             <Tr>
               <Th>Guest</Th>
               <Th numeric>Balance</Th>
+              {s.closed_at ? <Th>Refund</Th> : null}
             </Tr>
           </THead>
           <TBody>
@@ -215,6 +242,13 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
                   <div>{money(g.balance_cents, s.currency)}</div>
                   {g.open_gift_cents ? <div className="text-muted-foreground text-xs">{`${money(g.open_gift_cents, s.currency)} in open gifts`}</div> : null}
                 </Td>
+                {s.closed_at ? (
+                  <Td>
+                    {g.consumer_id && g.ledger_cents > 0 ? (
+                      <Button tone="secondary" size="sm" onClick={() => { setError(null); setDone(null); setRefunding(g); }}>Refund</Button>
+                    ) : null}
+                  </Td>
+                ) : null}
               </Tr>
             ))}
           </TBody>
@@ -230,8 +264,29 @@ export function PlaceStatement({ placeId }: { placeId: string }) {
         <span>Total outstanding</span>
         <span className="tabular-nums">{money(s.outstanding_cents, s.currency)}</span>
       </div>
+      {done ? <Notice>{done}</Notice> : null}
+      <ConfirmDialog
+        open={refunding !== null}
+        busy={busy}
+        error={error}
+        danger
+        title={refunding ? `Refund ${guestName(refunding)}?` : ""}
+        body={<p className="text-sm">{CLOSURE_REFUND_DOES}</p>}
+        confirmLabel="Refund"
+        onConfirm={refund}
+        onCancel={() => setRefunding(null)}
+      />
     </div>
   );
+}
+
+/** What the closure Refund does, as its confirm says it (MESITA-6355). */
+export const CLOSURE_REFUND_DOES =
+  "The money this guest paid and has not spent goes back to their card. The bonus is cancelled, not paid. Their credit from their own purchases here ends at zero.";
+
+/** The line after a closure refund: what went to the card and what was cancelled. */
+export function closureRefundDoneText(name: string, refundedCents: number, cancelledCents: number, currency: string): string {
+  return `${name}: ${money(refundedCents, currency)} back to the card, ${money(cancelledCents, currency)} of bonus cancelled.`;
 }
 
 /**
