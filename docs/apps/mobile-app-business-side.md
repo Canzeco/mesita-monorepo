@@ -62,12 +62,12 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 - The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
 - Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
 - Words: `src/generated/business/i18n/index.ts`, generated beside the catalogs, loads them as the `business` namespace (`access/words.ts`), English unless `business_language` is on.
-- Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); the app has no associated domains yet, so such links arrive only through the `mesita://` scheme.
+- Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); without associated domains, only through `mesita://`.
 - "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
 
 ### Pages built
 
-Each replaces its `ComingScreen` and mirrors the web parts named. Monitor's shared parts live in `monitor/`: `MonitorPage` (header, bones, owner-only, errors), `useMonitorList` (filters, Older, links) and a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
+Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `MonitorPage` (header, bones, owner-only, errors), `useMonitorList` (filters, Older, links) and a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
 
 - Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`.
 - Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, as full-screen sheets.
@@ -76,7 +76,7 @@ Each replaces its `ComingScreen` and mirrors the web parts named. Monitor's shar
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
-- Profile I (6368): `PlaceSection`'s Basics, Location, Hours, Links and `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test.
+- Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen, the saved profile guests see.
 
 ### The kit (MESITA-6350)
 
@@ -91,7 +91,7 @@ src/features/business/
 ```
 
 - Each has a feature's shape (section 5). `business` is last in `FEATURES` (`lint/layers.mjs`, MESITA-6338), so no guest feature may import it. A whole `business-*` Edge Function name in a string is refused outside `features/business`, and a `consumer-*` one inside it; `lint/fixture/` holds the wrong cases.
-- `lib/edge.ts` has `callBusiness` (MESITA-6338), the same path as `callEdge` (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names, without the anonymous gate. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state. `_shared/guards/ef-caller-acl.test.ts` lets `mobile-consumer` call `business-*` beside `web-business`.
+- `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state. `_shared/guards/ef-caller-acl.test.ts` lets `mobile-consumer` call `business-*` beside `web-business`.
 - Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
 - **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
 - Admin's Deep Update and enrichment read are `admin-*` doors (MESITA-5981); Admin is built last, and that page decides whether the law names them or they get `business-*` twins.

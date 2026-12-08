@@ -19,8 +19,8 @@ export function weekdayName(day: Day, lng: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** The Basics fields an operator may own; Reset hands one back to Enrich. */
-export type OperatorField = "name" | "description" | "tags" | "family_keys";
+/** The fields an operator may own; Reset hands one back to Enrich. */
+export type OperatorField = "name" | "description" | "tags" | "family_keys" | "photos";
 
 export type ChannelKey =
   | "website_url"
@@ -93,6 +93,10 @@ export type Form = {
   phone: string;
   channels: Record<ChannelKey, string>;
   hours: Record<Day, DayHours>;
+  /** The gallery, cover first (web PhotosCard). */
+  photos: string[];
+  /** The profile picture the place picked; null follows the cover (web ProfilePictureCard). */
+  picture: string | null;
 };
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "undefined") : []);
@@ -108,28 +112,47 @@ export function placeToForm(v: ProfilePlace): Form {
   }
   const channels = {} as Record<ChannelKey, string>;
   for (const c of CHANNELS) channels[c.key] = v[c.key] ?? "";
-  return { name: v.name ?? "", description: v.description ?? "", tags: strings(v.tags), family_keys: strings(v.family_keys), phone: v.phone ?? "", channels, hours };
+  return {
+    name: v.name ?? "",
+    description: v.description ?? "",
+    tags: strings(v.tags),
+    family_keys: strings(v.family_keys),
+    phone: v.phone ?? "",
+    channels,
+    hours,
+    photos: strings(v.photos).filter((u) => u.trim() !== ""),
+    picture: typeof v.profile_photo_pick === "string" && v.profile_photo_pick ? v.profile_photo_pick : null,
+  };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Which of the page's boxes hold unsaved edits. */
-export function dirtyBoxes(form: Form, saved: Form): { basics: boolean; time: boolean; channels: boolean } {
+export function dirtyBoxes(form: Form, saved: Form): { basics: boolean; time: boolean; channels: boolean; photos: boolean; picture: boolean } {
   return {
     basics: !same([form.name, form.description, form.tags, form.family_keys], [saved.name, saved.description, saved.tags, saved.family_keys]),
     time: !same(form.hours, saved.hours),
     channels: !same([form.channels, form.phone], [saved.channels, saved.phone]),
+    photos: !same(form.photos, saved.photos),
+    picture: form.picture !== saved.picture,
   };
+}
+
+/** The save bar's names, in the web's order (dirtySections.ts). */
+export function dirtyNames(form: Form, saved: Form): string[] {
+  const d = dirtyBoxes(form, saved);
+  return [d.basics || d.time || d.channels ? "Place" : null, d.photos ? "Photos" : null, d.picture ? "Profile picture" : null].filter((x): x is string => x !== null);
 }
 
 export type PatchResult = { kind: "clean" } | { kind: "invalid"; day: Day } | { kind: "patch"; patch: Record<string, unknown> & { id: string } };
 
 /** The one patch (web PlaceSection boxToPatch, joined): Basics sends only
  *  its changed keys, trimmed to the limits; Hours and Links send their box
- *  whole once touched; a day with half a shift blocks the save. */
+ *  whole once touched; Photos sends the gallery and Profile picture the
+ *  pick (null follows the cover); a day with half a shift blocks the save. */
 export function buildPatch(id: string, form: Form, saved: Form, limits: FieldLimits): PatchResult {
   const dirty = dirtyBoxes(form, saved);
-  if (!dirty.basics && !dirty.time && !dirty.channels) return { kind: "clean" };
+  if (!Object.values(dirty).some(Boolean)) return { kind: "clean" };
   const nz = (s: string) => (s.trim() ? s.trim() : null);
   const patch: Record<string, unknown> & { id: string } = { id };
   if (dirty.time) {
@@ -155,6 +178,8 @@ export function buildPatch(id: string, form: Form, saved: Form, limits: FieldLim
     patch.phone = nz(form.phone);
     for (const c of EDITABLE) patch[c.key] = nz(form.channels[c.key]);
   }
+  if (dirty.photos) patch.photos = form.photos.slice(0, limits.photosMax);
+  if (dirty.picture) patch.profile_photo = form.picture;
   return { kind: "patch", patch };
 }
 
