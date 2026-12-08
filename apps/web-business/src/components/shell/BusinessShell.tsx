@@ -20,6 +20,8 @@
 //     the first frame and one-way (MESITA-5865)
 //   …
 //   Account   — at the foot: one row to /account (email, sign-out live there)
+//   ⇄ Switch to Mesita — under it, a quiet grey button to the guest app
+//            (MESITA-6330)
 //
 // The place's pages sit in two labelled groups (Pato: "if you use boxes it's
 // clearer to understand"). No colour (Pato, MESITA-3148, reversing
@@ -55,7 +57,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
-import { ListIcon, PlusIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowUpRightIcon,
+  ArrowsLeftRightIcon,
+  ListIcon,
+  PlusIcon,
+  StorefrontIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
@@ -73,6 +82,9 @@ import { cn } from "@/lib/utils";
 
 /** The side menu's id, for the phone menu button's aria-controls. */
 const MENU_ID = "business-menu";
+
+/** The guest app, the one web-landing calls CONSUMER_URL (MESITA-6330). */
+const CONSUMER_URL = "https://mesita.ai";
 
 export type ShellPlace = {
   id: string;
@@ -489,9 +501,22 @@ export function BusinessShell({
             <Group label="Monitor" rows={place.monitor} />
             <Group label="Manage" rows={place.manage} />
           </div>
-          {/* Account sits at the foot (Pato, MESITA-3136). */}
-          <div className="border-border mt-2 shrink-0 border-t pt-2">
+          {/* Account sits at the foot (Pato, MESITA-3136); under it, Switch
+              to Mesita (MESITA-6330, Pato: "a button so switch to consumer
+              app"): a quiet grey button, as links that leave the app are
+              drawn, in the same tab since it is a switch. */}
+          <div className="border-border mt-2 flex shrink-0 flex-col gap-1.5 border-t pt-2">
             <RailRow row={account} />
+            <a
+              href={CONSUMER_URL}
+              className="bg-muted text-foreground hover:bg-foreground/10 flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
+            >
+              <span className="flex w-5 shrink-0 justify-center">
+                <ArrowsLeftRightIcon size={20} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1 truncate">Switch to Mesita</span>
+              <ArrowUpRightIcon size={16} className="text-muted-foreground shrink-0" aria-hidden />
+            </a>
           </div>
         </nav>
       </aside>
