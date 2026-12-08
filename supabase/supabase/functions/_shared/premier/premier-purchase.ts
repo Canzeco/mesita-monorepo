@@ -60,7 +60,7 @@ export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 99_00, 2: 999_
  *  Mesita Pro, tier 2 Mesita Max. */
 export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" : "Mesita Pro");
 /** What the plan gives, in the guest's words (MESITA-3906). */
-export const refillPerk = (tier: number): string => (tier === 2 ? "Max visibility boost" : "High visibility boost");
+export const refillPerk = (tier: number): string => (tier === 2 ? "The most visibility" : "More visibility");
 
 /** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752). */
 export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown };
