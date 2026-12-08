@@ -28,10 +28,12 @@ export function CoverPage({ children, footer, onClose, aboveBar = false, headlin
   const t = useT();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  // The Sign tab sits above the bar. A raised keyboard replaces that inset:
-  // the bar's padding must not wipe the keyboard's, or the button stays covered.
-  const rest = aboveBar && Platform.OS === "ios" ? insets.bottom : 0;
-  const above = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : rest;
+  // The Sign tab sits above the bar as a sibling, not an overlay: the tab
+  // bar already reserves its own bottom inset, so this screen adds none —
+  // doing so doubled the gap between the photo and the bar (MESITA-6295
+  // follow-up). A raised keyboard still needs clearing, so the button stays
+  // visible above it.
+  const above = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : 0;
   // The form ends the page: with the keyboard up, its field and button show.
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
