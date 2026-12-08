@@ -92,15 +92,15 @@ begin
   -- both read "nobody started".
   perform pg_advisory_xact_lock(hashtextextended('funnel_step:' || p_funnel || ':' || p_flow_id::text, 0));
 
-  select true, bool_or(e.user_id is distinct from p_user_id)
+  select count(*) > 0, coalesce(bool_or(e.user_id is distinct from p_user_id), false)
     into v_any, v_other
     from public.funnel_events e
    where e.funnel = p_funnel and e.flow_id = p_flow_id;
 
-  if coalesce(v_other, false) then
+  if v_other then
     return jsonb_build_object('ok', false, 'code', 'not_yours');
   end if;
-  if v_any is null and p_step <> v_first then
+  if not v_any and p_step <> v_first then
     return jsonb_build_object('ok', false, 'code', 'unknown_flow');
   end if;
 
