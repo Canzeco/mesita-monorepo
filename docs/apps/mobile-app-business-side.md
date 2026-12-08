@@ -79,6 +79,7 @@ Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `Mo
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
+- All products (6376): `ProductCatalog` as one bordered card of rows per section, "Available now" (Profile, Premier, Payments, Reservations; each opens its page, Reservations opens General as on the web) apart from "Coming" (ten rows, no tap, a grey `StatusBox`). Words are `all.*`, product names English; it reads nothing from the server. The web's Phosphor glyphs with no lucide twin here stand in: Marketing Agent `sparkles`, Orders `receipt-text`, Terminal `card`, POS `layout-grid`. General's **All products** pill lands with General (MESITA-6377).
 
 ### The kit (MESITA-6350)
 
