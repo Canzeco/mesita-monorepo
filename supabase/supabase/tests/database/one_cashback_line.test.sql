@@ -1,11 +1,12 @@
 
 -- MESITA-5124 — one Cashback line: every paid bill here earns the place's one
 -- rate (returning_bps), a guest's first bill like every later one, read by
--- pay_bill_quote and the cashback granted when a bill is paid. welcome_bps holds 0 and accepts
--- only 0 (two lines, Welcome and Returning, from MESITA-5072; VIP is deleted,
--- MESITA-5455). The Welcome offer is the Welcome voucher. MESITA-5134:
--- the rate is the package's (cashback_defaults) for every place; the place
--- columns are parked, wide CHECKs only, never read.
+-- pay_bill_quote and the cashback granted when a bill is paid. Welcome has no
+-- rate column (two lines, Welcome and Returning, from MESITA-5072; VIP is
+-- deleted, MESITA-5455; both welcome_bps columns dropped, MESITA-6195 and
+-- MESITA-6208): place_cashback_rates answers it as 0. The Welcome offer is
+-- the Welcome voucher. MESITA-5134: the rate is the package's
+-- (cashback_defaults) for every place.
 
 begin;
 
