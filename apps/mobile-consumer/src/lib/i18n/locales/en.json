@@ -1321,8 +1321,7 @@
     },
     "gone": "This place is gone",
     "offers": {
-      "onePerGuest": "Only one per guest",
-      "howItWorks": "1. Pay. 2. Get what you paid as credits, right away. 3. Wait {{wait}}. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift."
+      "onePerGuest": "Only one per guest"
     },
     "mapsLabel": "Open {{place}} in Google Maps",
     "creditsLabel": "{{amount}}. Opens your Loyalty Card.",
@@ -1335,7 +1334,9 @@
       "inlineFailed": "Couldn't show the menu here."
     },
     "contact": {
-      "none": "No contact details yet."
+      "none": "No contact details yet.",
+      "whatsappSub": "Chat on WhatsApp",
+      "instagramSub": "Send a direct message"
     },
     "report": {
       "thanks": "Thanks for letting us know"
@@ -1348,7 +1349,6 @@
     },
     "spoken": {
       "reserve": "Reserve a table",
-      "reserveFrom": "Reserve a table, from {{day}} {{time}}",
       "reserveOff": "Reserve, off: this place doesn't offer reservations",
       "offersOff": "Offers, off: this place has no offers",
       "offersLoading": "Offers, loading",
@@ -1358,7 +1358,11 @@
       "reserveAt": "Reserve at {{place}}",
       "wordsAt": "{{words}} at {{place}}",
       "yourTable": "Your table here: {{state}}, {{when}}. Opens Reserve to change or cancel it.",
-      "tableAt": "{{label}} at {{place}}, {{when}}. Change or cancel it."
+      "tableAt": "{{label}} at {{place}}, {{when}}. Change or cancel it.",
+      "directions": "Directions in Google Maps",
+      "upgrade": "Upgrade this place",
+      "reserveFrom_one": "Reserve a table: {{count}} time, from {{day}} {{time}}",
+      "reserveFrom_other": "Reserve a table: {{count}} times, from {{day}} {{time}}"
     },
     "maps": {
       "title": "Open Google Maps?",
@@ -1374,6 +1378,14 @@
       "title": "Claim this business",
       "sub": "Is this place yours? Manage it on Mesita",
       "cancel": "Cancel"
+    },
+    "stat": {
+      "reviews": "{{value}} {{channel}} reviews",
+      "followers": "{{value}} {{channel}} followers",
+      "none": "{{channel}}, {{why}}",
+      "notConnected": "not connected",
+      "noCount": "no count yet",
+      "noReviews": "no reviews yet"
     }
   },
   "partners": {

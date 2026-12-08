@@ -9,9 +9,9 @@ import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatReviewDate } from "@/generated/shared/lib/review-date";
 import { colors, radius, space } from "@/theme";
-import { openExternal } from "@/lib/open-external";
 
 import { EmptyScreen } from "./menu-panel";
+import { usePlaceLink } from "./place-link";
 
 const PAGE = 5;
 const LONG = 220;
@@ -127,9 +127,12 @@ function Quote({ first, rating, date, text }: { first: boolean; rating: number; 
   );
 }
 
+/** Leave a review: Google opens through the place's ask-first link, as
+ *  every other link here (MESITA-6373). */
 function Leave({ url }: { url: string }) {
+  const openLink = usePlaceLink();
   return (
-    <Pressable accessibilityRole="link" onPress={() => void openExternal(url)} style={({ pressed }) => [styles.leave, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="link" onPress={() => openLink(url)} style={({ pressed }) => [styles.leave, pressed && styles.pressed]}>
       <GoogleTile />
       <Text role="label">Leave a review on Google</Text>
     </Pressable>
@@ -140,7 +143,7 @@ const styles = StyleSheet.create({
   box: { paddingBottom: space.lg },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 16 },
   privacy: { flex: 1 },
-  sort: { flexDirection: "row", alignItems: "center", gap: 2, paddingLeft: space.md },
+  sort: { flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: space.md },
   card: { marginTop: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   rule: { borderTopWidth: 1, borderColor: colors.border },
   review: { gap: space.sm, padding: space.lg },

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n/useT";
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { InstagramChannelMark, WhatsAppChannelMark } from "@/components/channel-marks";
 import { ErrorState } from "@/components/error-state";
@@ -9,10 +9,10 @@ import { SettingsGroup, SettingsRow } from "@/components/settings-row";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, space } from "@/theme";
-import { openExternal } from "@/lib/open-external";
+import { colors, radius, space } from "@/theme";
 
 import { getPlaceDetail } from "../api";
+import { usePlaceLink } from "./place-link";
 
 function hostOf(url: string): string {
   try {
@@ -78,9 +78,13 @@ type ContactRow = {
   url: string | null;
 };
 
-/** WhatsApp, Call, Instagram, Website, then Report. */
+/** WhatsApp, Call, Instagram, Website (the web's four, in its order, with
+ *  its sub-lines, MESITA-6373), then the phone's extra rows: Facebook,
+ *  OpenTable, Uber Eats, Google Maps. Every row opens through the place's
+ *  one link opener. */
 export function PlaceContact({ id }: { id: string }) {
   const t = useT();
+  const openLink = usePlaceLink();
   const query = useQuery({ queryKey: ["place-detail", id], queryFn: ({ signal }) => getPlaceDetail(id, signal) });
   const copy = useErrorCopy(query.error);
   if (query.isPending) return <Skeleton style={styles.fill} />;
@@ -92,10 +96,10 @@ export function PlaceContact({ id }: { id: string }) {
   const uberEats = place.reservations.uber_eats_url;
   const mapsUrl = place.reviews_maps.google_maps_url;
   const candidates: (ContactRow | null)[] = [
-    place.phone ? { key: "phone", icon: "phone", label: "Phone", sub: place.phone, url: telLink(place.phone) } : null,
+    channels.whatsapp_url ? { key: "wa", icon: "message", mark: <WhatsAppChannelMark />, label: "WhatsApp", sub: t("place.contact.whatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) } : null,
+    place.phone ? { key: "phone", icon: "phone", label: "Call", sub: place.phone, url: telLink(place.phone) } : null,
+    channels.instagram_url ? { key: "ig", icon: "instagram", mark: <InstagramChannelMark />, label: "Instagram", sub: t("place.contact.instagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) } : null,
     channels.website_url ? { key: "web", icon: "globe", label: "Website", sub: hostOf(channels.website_url), url: safeLink(channels.website_url) } : null,
-    channels.whatsapp_url ? { key: "wa", icon: "message", mark: <WhatsAppChannelMark />, label: "WhatsApp", sub: null, url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) } : null,
-    channels.instagram_url ? { key: "ig", icon: "instagram", mark: <InstagramChannelMark />, label: "Instagram", sub: null, url: safeLink(channels.instagram_url, ["instagram.com"]) } : null,
     channels.facebook_url ? { key: "fb", icon: "facebook", label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) } : null,
     openTable ? { key: "ot", icon: "calendar", label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) } : null,
     uberEats ? { key: "eats", icon: "navigation", label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) } : null,
@@ -107,11 +111,13 @@ export function PlaceContact({ id }: { id: string }) {
       {rows.length ? (
         <SettingsGroup>
           {rows.map((row) => (
-            <SettingsRow key={row.key} icon={row.icon} mark={row.mark} label={row.label} sub={row.sub ?? undefined} onPress={() => void openExternal(row.url)} />
+            <SettingsRow key={row.key} icon={row.icon} mark={row.mark} label={row.label} sub={row.sub ?? undefined} onPress={() => openLink(row.url)} />
           ))}
         </SettingsGroup>
       ) : (
-        <Text role="body" tone="muted">{t("place.contact.none")}</Text>
+        <View style={styles.none}>
+          <Text role="body" tone="muted" style={styles.center}>{t("place.contact.none")}</Text>
+        </View>
       )}
     </ScrollView>
   );
@@ -120,4 +126,7 @@ export function PlaceContact({ id }: { id: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   page: { padding: space.lg, gap: space.md },
+  // The web's empty card: bordered, rounded-2xl, 24pt tall padding.
+  none: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, borderRadius: radius["2xl"], paddingHorizontal: space.lg, paddingVertical: space.xl },
+  center: { textAlign: "center" },
 });

@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
 import { TEN_MIN, useMotionPrefs, useTenMinuteClock } from "@/lib/ten-minute-clock";
-import { colors, pressedSoft, radius, space, tileHeight } from "@/theme";
+import { colors, pressedSoft, radius, shadow, space, tileHeight } from "@/theme";
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
 import { creditsRow } from "@/generated/shared/lib/credits-row";
 import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
@@ -135,7 +135,7 @@ export function OfferRow({
           ) : row.reserve.works ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={times.length > 0 ? t("place.spoken.reserveFrom", { day: times[0].lead, time: times[0].pill }) : t("place.spoken.reserve")}
+              accessibilityLabel={times.length > 0 ? t("place.spoken.reserveFrom", { count: times.length, day: times[0].lead, time: times[0].pill }) : t("place.spoken.reserve")}
               onPress={onReserve}
               style={({ pressed }) => [styles.tile, pressed && pressedSoft]}
             >
@@ -209,7 +209,9 @@ function OffTile({ icon, word, label, onPress, words = "Off" }: { icon: IconName
  *  long press would fire its own action instead of the tap. */
 function OffersTile({ name, slides, tick, still, onPress }: { name: string; slides: OfferSlide[]; tick: number; still: boolean; onPress: () => void }) {
   const [held, setHeld] = useState<number | null>(null);
-  const live = slides.length > 1 && !still ? Math.floor((tick + 1) / TICKS_PER_CHANGE) % slides.length : 0;
+  // Holding still, the first slide with a section (the web's useOfferSlide
+  // under reduced motion, MESITA-6373), else the first.
+  const live = still ? Math.max(0, slides.findIndex((s) => s.section !== null)) : slides.length > 1 ? Math.floor((tick + 1) / TICKS_PER_CHANGE) % slides.length : 0;
   const index = held ?? live;
   return (
     <Pressable
@@ -298,7 +300,7 @@ function OffSheet({ kind, line, onClose }: { kind: Off | null; line?: string; on
         <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View accessibilityViewIsModal accessibilityLabel={`${title}: ${text}`} style={styles.card}>
           <Text role="heading">{title}</Text>
-          <Text role="body" tone="muted">{text}</Text>
+          <Text role="sheetBody" tone="muted">{text}</Text>
           <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.close, pressed && pressedSoft]}>
             <Text role="label" tone="onInk">Close</Text>
           </Pressable>
@@ -329,6 +331,6 @@ const styles = StyleSheet.create({
   dotBox: { height: 18, justifyContent: "center" },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onInk },
   scrim: { flex: 1, backgroundColor: colors.menuScrim, alignItems: "center", justifyContent: "center", padding: space.xl },
-  card: { width: "100%", maxWidth: 384, backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: 20, gap: space.md },
+  card: { width: "100%", maxWidth: 384, backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: 20, gap: space.md, boxShadow: shadow.xl },
   close: { height: 44, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.md },
 });

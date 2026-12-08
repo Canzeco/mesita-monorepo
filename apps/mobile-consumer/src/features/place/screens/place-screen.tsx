@@ -14,7 +14,8 @@ import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLiveOpenState } from "@/lib/ten-minute-clock";
-import { colors, pressedSoft, pressedStyle, radius, space, tileHeight } from "@/theme";
+import { barSidePad, colors, pressedSoft, pressedStyle, radius, space, tileHeight, type as textRoles } from "@/theme";
+import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatCompactCount, formatDistanceKm, formatRating } from "@/generated/shared/lib/format";
@@ -35,7 +36,6 @@ import { PlaceLinkProvider, usePlaceLink } from "./place-link";
 import { Social } from "./social";
 
 type Nav = {
-  onMenu: () => void;
   onOpenMenu: (index: number) => void;
   onContact: () => void;
   onReserve: () => void;
@@ -100,7 +100,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-export function PlaceView({ place, center = null, moneyLoading = false, onMenu, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const openLink = usePlaceLink();
   const [tab, setTab] = useState<Tab>("Overview");
@@ -119,14 +119,12 @@ export function PlaceView({ place, center = null, moneyLoading = false, onMenu, 
   // today), else from the guest's point; no number, no chip.
   const distance = place.distance_km > 0 ? place.distance_km : kmBetween(center, place);
   const stats = profileChannelStats(place);
-  const hasPoint = place.lat != null && place.lng != null;
   // The slug when it has one, and the guest's share code (share-place.ts).
   const share = () => onShare({ id: place.id, slug: place.slug || null, name: place.name });
-  // Google Maps asks first (MESITA-4448, place-link.tsx).
-  const maps = () => {
-    if (place.lat == null || place.lng == null) return;
-    openLink(`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`);
-  };
+  // Directions in Google Maps, the web's own link (lib/maps-link.ts,
+  // generated): the point, else the name and address (MESITA-6373). It
+  // asks first (MESITA-4448, place-link.tsx).
+  const maps = () => openLink(buildDirectionsUrl(place));
   // A like says so (the web's toast); a signed-out tap opened Sign, nothing liked.
   const like = () => {
     if (onSave()) toast(t("place.saved.added", { place: place.name }));
@@ -142,7 +140,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onMenu, 
       <TopBar title={place.name} onBack={onBack}>
         {claimable ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("place.claim.more", { place: place.name })} onPress={() => setMoreOpen(true)} style={styles.iconBtn} testID="place-more">
-            <Icon strokeWidth={2.25} name="more-horizontal" size={22} />
+            <Icon strokeWidth={2.25} name="more-horizontal" size={24} />
           </Pressable>
         ) : null}
       </TopBar>
@@ -209,13 +207,13 @@ export function PlaceView({ place, center = null, moneyLoading = false, onMenu, 
             {/* Liked is a red heart with a white outline on the grey tile
                 (MESITA-2635, MESITA-4408), never a red tile. */}
             <Black label={saved ? "Liked" : "Like"} icon="heart" liked={saved} onPress={() => (saved ? setDrop(true) : like())} />
-            {/* The folded map, the web's (MESITA-2669): always drawn, off
-                (faded, does nothing) without a point. */}
-            <Black label="Maps" icon="map" onPress={hasPoint ? maps : undefined} />
+            {/* The folded map, the web's (MESITA-2669): always live, the
+                directions to the place (ProfileActions.tsx, MESITA-6373). */}
+            <Black label="Maps" spoken={t("place.spoken.directions")} icon="map" onPress={maps} />
             {/* WhatsApp's own mark when the place has WhatsApp, else the phone. */}
             <Black label="Contact" icon="phone" whatsapp={Boolean(place.channels.whatsapp_url)} onPress={onContact} />
             <Black label="Share" icon="share-2" onPress={share} />
-            {onUpgrade && place.can_upgrade !== false ? <Black label="Upgrade" icon="rocket" onPress={onUpgrade} /> : null}
+            {onUpgrade && place.can_upgrade !== false ? <Black label="Upgrade" spoken={t("place.spoken.upgrade")} icon="rocket" onPress={onUpgrade} /> : null}
           </View>
         </View>
         {/* PINNED (web: PlaceDetailBody.tsx's PLACE_STICKY_BLOCK_CLASS,
@@ -238,10 +236,10 @@ export function PlaceView({ place, center = null, moneyLoading = false, onMenu, 
           </View>
         </View>
         <View style={styles.tabBody}>
-          {tab === "Overview" ? <Overview place={shown} photo={photo} onPhoto={setPhoto} /> : null}
+          {tab === "Overview" ? <Overview place={shown} distance={distance} photo={photo} onPhoto={setPhoto} /> : null}
           {tab === "Reviews" ? <Reviews place={place} /> : null}
           {tab === "Social" ? <Social placeId={place.id} /> : null}
-          {tab === "Menu" ? <MenuTab place={place} onMenu={onMenu} onOpen={onOpenMenu} /> : null}
+          {tab === "Menu" ? <MenuTab place={place} onOpen={onOpenMenu} /> : null}
         </View>
       </ScrollView>
       <RemoveSaved
@@ -257,47 +255,156 @@ export function PlaceView({ place, center = null, moneyLoading = false, onMenu, 
   );
 }
 
-/** The drawn top bar (PlaceTopBar.tsx): 56pt under the status bar, no
- *  hairline, the chevron, the name 16pt bold tight beside it. */
-function TopBar({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
+/** The drawn top bar (PlaceTopBar.tsx): 56pt under the status bar, 6pt
+ *  sides, no hairline, the chevron, the name 16pt bold tight beside it.
+ *  `loading`: a 16×160 bone where the name goes (PlaceDetailTitle's
+ *  skeleton). */
+function TopBar({ title, onBack, loading = false, children }: { title: string; onBack: () => void; loading?: boolean; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.top, { height: 56 + insets.top, paddingTop: insets.top }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
         <Icon strokeWidth={2.25} name="chevron-left" size={24} />
       </Pressable>
-      <Text role="barTitle" numberOfLines={1} style={styles.topName}>{title}</Text>
+      {loading ? (
+        <View style={styles.topName}>
+          <Skeleton style={styles.boneTitle} />
+        </View>
+      ) : (
+        <Text role="barTitle" numberOfLines={1} style={styles.topName}>{title}</Text>
+      )}
       {children}
     </View>
   );
 }
 
-/** While the place loads: the bar with a working Back, then still bones in
- *  the page's shape (the photo and counts, one row of facts, the tiles, the
- *  row). */
+/** While the place loads, block for block the web's skeleton.tsx: the bar
+ *  (a working Back, a bone for the name), the white band (the photo; per
+ *  count a 24pt mark over a 16×48 number; five facts 144/80/128/96/64 wide;
+ *  the five 52pt tiles), the pinned row (two tiles) over the real tab strip,
+ *  inert with Overview selected, then Overview's cards: Photos,
+ *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {
   return (
     <View style={styles.screen}>
-      <TopBar title="" onBack={onBack} />
-      <View style={styles.band}>
-        <View style={styles.identity}>
-          <Skeleton style={styles.boneAvatar} />
-          <View style={styles.stats}>
-            <Skeleton style={styles.boneStat} />
-            <Skeleton style={styles.boneStat} />
-            <Skeleton style={styles.boneStat} />
+      <TopBar title="" loading onBack={onBack} />
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content} accessibilityLabel="Loading place">
+        <View style={styles.band} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.identity}>
+            <Skeleton style={styles.boneAvatar} />
+            <View style={styles.stats}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={styles.stat}>
+                  <Skeleton style={styles.boneMark} />
+                  <View style={styles.statLine}>
+                    <Skeleton style={styles.boneNumber} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={styles.facts}>
+            {BONE_FACTS.map((width) => (
+              <Skeleton key={width} style={[styles.boneFact, { width }]} />
+            ))}
+          </View>
+          <View style={styles.actions}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} style={styles.boneTile} />
+            ))}
           </View>
         </View>
-        <View style={styles.facts}>
-          <Skeleton style={styles.boneFact} />
-          <Skeleton style={styles.boneFact} />
-          <Skeleton style={styles.boneFact} />
+        <View style={styles.sticky} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={[styles.stickyRow, styles.boneRow]}>
+            <Skeleton style={styles.boneTile} />
+            <Skeleton style={styles.boneTile} />
+          </View>
+          {/* The strip itself, inert: no taps, Overview selected. */}
+          <View style={styles.tabs}>
+            {TABS.map((name) => (
+              <View key={name} accessibilityState={{ disabled: true }} style={styles.tab}>
+                <Text role={name === "Overview" ? "chipBold" : "chip"} tone={name === "Overview" ? "tabActive" : "muted"} style={styles.tabLabel}>{name}</Text>
+                {name === "Overview" ? <View style={styles.tabLine} /> : null}
+              </View>
+            ))}
+          </View>
         </View>
-        <Skeleton style={styles.boneTiles} />
+        <View style={styles.tabBody} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <BoneCard title={64}>
+            <Skeleton style={styles.boneSquare} />
+          </BoneCard>
+          <BoneCard title={112}>
+            <BoneLines widths={["100%", "100%", "100%", "66%"]} />
+          </BoneCard>
+          <BoneCard title={80} meta>
+            <Skeleton style={styles.boneMap} />
+            <BoneLines widths={["100%", "50%"]} />
+            <View style={styles.bonePair}>
+              <Skeleton style={styles.boneButton} />
+              <Skeleton style={styles.boneButton} />
+            </View>
+          </BoneCard>
+          <BoneCard title={64}>
+            <View style={styles.boneHours}>
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <View key={i} style={[styles.boneHoursRow, i > 0 && styles.boneHoursRule, i === 0 && styles.boneFirst, i === 6 && styles.boneLast]}>
+                  <Skeleton style={styles.boneDay} />
+                  <Skeleton style={styles.boneRange} />
+                </View>
+              ))}
+            </View>
+          </BoneCard>
+          <BoneCard title={48}>
+            <View style={styles.bonePair}>
+              <Skeleton style={styles.boneButton} />
+              <Skeleton style={styles.boneButton} />
+            </View>
+            <View style={styles.bonePair}>
+              <Skeleton style={styles.boneButton} />
+              <Skeleton style={styles.boneButton} />
+            </View>
+          </BoneCard>
+          <BoneCard title={96}>
+            <View style={styles.facts}>
+              {BONE_TAGS.map((width) => (
+                <Skeleton key={width} style={[styles.boneFact, { width }]} />
+              ))}
+            </View>
+          </BoneCard>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The facts' usual widths (category · price · hours · zone · distance)
+ *  and the tags' (skeleton.tsx: w-36 w-20 w-32 w-24 w-16; w-20 w-24 w-16 w-28). */
+const BONE_FACTS = [144, 80, 128, 96, 64];
+const BONE_TAGS = [80, 96, 64, 112];
+
+/** A Box while it loads: the 16pt title bone on its 24pt line, and at the
+ *  far end Location's 12pt distance bone. */
+function BoneCard({ title, meta = false, children }: { title: number; meta?: boolean; children: ReactNode }) {
+  return (
+    <View style={styles.boneCard}>
+      <View style={styles.boneHead}>
+        <Skeleton style={[styles.boneHeadTitle, { width: title }]} />
+        {meta ? <Skeleton style={styles.boneMeta} /> : null}
       </View>
-      <View style={[styles.sticky, styles.stickyRow, styles.boneRowWrap]}>
-        <Skeleton style={styles.boneTiles} />
-      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Lines of prose not yet here: a 12pt bar on each of the prose's lines. */
+function BoneLines({ widths }: { widths: `${number}%`[] }) {
+  return (
+    <View>
+      {widths.map((width, i) => (
+        <View key={i} style={styles.boneLine}>
+          <Skeleton style={[styles.boneBar, { width }]} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -355,10 +462,17 @@ function kmBetween(center: { lat: number; lng: number } | null, place: PlaceDeta
  *  (MESITA-3447). No number: the mark fades and the line is a muted "-"; a
  *  screen reader hears why. */
 function Stat({ stat }: { stat: ChannelStat }) {
+  const t = useT();
   const none = stat.mention === true;
   const unit = stat.key === "google" ? "user-star" : "users";
+  // The web's ProfileStat aria-label: "8.6K Google reviews", "115K
+  // Instagram followers"; no number, "Google, not connected" (MESITA-6373).
+  const why = stat.spoken === "not connected" ? "place.stat.notConnected" : stat.spoken === "no reviews" ? "place.stat.noReviews" : "place.stat.noCount";
+  const spoken = none
+    ? t("place.stat.none", { channel: stat.name, why: t(why) })
+    : t(stat.key === "google" ? "place.stat.reviews" : "place.stat.followers", { value: stat.value, channel: stat.label });
   return (
-    <View accessible accessibilityLabel={`${stat.label}: ${stat.spoken ?? stat.value}`} style={styles.stat}>
+    <View accessible accessibilityLabel={spoken} style={styles.stat}>
       {stat.key === "google" ? <GoogleTile faded={none} /> : stat.key === "instagram" ? <InstagramTile faded={none} /> : <FacebookTile faded={none} />}
       <View style={styles.statLine}>
         <Icon name={unit} size={16} strokeWidth={2.5} color={none ? colors.muted : colors.ink} />
@@ -380,12 +494,12 @@ function Fact({ icon, iconColor, label, narrow = false }: { icon: IconName; icon
 }
 
 /** A grey tile. Without `onPress` it is off: faded, and a tap does nothing. */
-function Black({ label, icon, liked = false, whatsapp = false, onPress }: { label: string; icon: "heart" | "map" | "phone" | "share-2" | "rocket"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
+function Black({ label, spoken, icon, liked = false, whatsapp = false, onPress }: { label: string; spoken?: string; icon: "heart" | "map" | "phone" | "share-2" | "rocket"; liked?: boolean; whatsapp?: boolean; onPress?: () => void }) {
   const off = !onPress;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={icon === "heart" ? { selected: liked } : off ? { disabled: true } : undefined}
       disabled={off}
       onPress={onPress}
@@ -423,9 +537,9 @@ const styles = StyleSheet.create({
   gone: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl },
   content: { paddingBottom: space.lg },
   // The drawn top bar, the web's 56pt (PlaceTopBar.tsx h-14; MESITA-5111).
-  top: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.sm, height: 56, backgroundColor: colors.paper },
+  top: { flexDirection: "row", alignItems: "center", gap: space.xs, paddingHorizontal: barSidePad, height: 56, backgroundColor: colors.paper },
   // Left-aligned, next to the chevron (PlaceDetailTitle.tsx; MESITA-5111).
-  topName: { flex: 1, textAlign: "left", marginLeft: space.xs },
+  topName: { flex: 1, textAlign: "left" },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   // The white band (PROFILE_SUMMARY_BAND_CLASS: p-4 pb-2, 16pt between
   // its groups).
@@ -455,12 +569,31 @@ const styles = StyleSheet.create({
   // The web's 52pt dark-grey tile (ProfileActions.tsx h-13 rounded-lg).
   black: { flex: 1, minWidth: 0, backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4 },
   blackOff: { opacity: 0.5 },
-  // The loading bones, in the page's own sizes.
+  // The loading bones, in the page's own sizes (skeleton.tsx).
+  boneTitle: { width: 160, height: 16 },
   boneAvatar: { width: 88, height: 88, borderRadius: 44 },
-  boneStat: { flex: 1, height: 54 },
-  boneFact: { width: 96, height: 30 },
-  boneTiles: { height: tileHeight },
-  boneRowWrap: { paddingTop: 0 },
+  boneMark: { width: 24, height: 24 },
+  boneNumber: { width: 48, height: 16 },
+  boneFact: { height: 30 },
+  boneTile: { flex: 1, height: tileHeight },
+  boneRow: { flexDirection: "row" },
+  boneCard: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, padding: space.lg, gap: space.md },
+  boneHead: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
+  boneHeadTitle: { height: 16 },
+  boneMeta: { width: 40, height: 12 },
+  boneSquare: { width: "100%", aspectRatio: 1 },
+  boneMap: { height: 144, backgroundColor: colors.mapLoading },
+  boneLine: { height: textRoles.prose.lineHeight, justifyContent: "center" },
+  boneBar: { height: 12 },
+  bonePair: { flexDirection: "row", gap: space.sm },
+  boneButton: { flex: 1, height: 44 },
+  boneHours: { backgroundColor: colors.fill, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md },
+  boneHoursRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.sm },
+  boneHoursRule: { borderTopWidth: 1, borderColor: colors.border },
+  boneFirst: { paddingTop: 0 },
+  boneLast: { paddingBottom: 0 },
+  boneDay: { width: 80, height: 12 },
+  boneRange: { width: 96, height: 12 },
   // The strip (tabs.tsx): four equal columns inside 4pt sides, a hairline
   // under; the selected one bold blue over a 3pt underline its full width.
   tabs: { flexDirection: "row", backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 4 },
