@@ -1,5 +1,5 @@
 <!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or §0 of rules/README.md — NEVER this file. -->
-# apps/mobile-consumer — Mesita and Mesita Business for iPhone and Android
+# apps/mobile — Mesita and Mesita Business for iPhone and Android
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is Docs › Apps › A2.
 

@@ -49,12 +49,18 @@
 // (MESITA-4127), true when the reading node is entered; "you just read it"
 // never was, so the answer stayed in the reading node and the change tool
 // was never reached.
+// decision: every inbound call first takes one slot of the caller number's
+// daily cap (MESITA-6305, inbound_call_take, _shared/reservations/
+// inbound-cap.ts). Over it, the only step is `capped`: one fixed line and
+// hang up. The greeting is already said: Twilio's voice URL is ElevenLabs',
+// so nothing of ours runs before the agent answers.
 // decision: the place's triage never answers about one table (MESITA-4089).
 // Simulated calls showed it reading a table straight from the caller check,
 // asking the name before searching, offering the code, and telling a place
 // that only the guest can change a table — so the search and the change
 // never ran. Now its only words about one table are «Déjeme buscarla.»
 
+import { CAPPED_SAY } from "../inbound-cap.ts";
 import { CANCEL_REFUSED_GUEST, CANCEL_REFUSED_PLACE, CLOSING, NATURAL } from "./closing.ts";
 import { AGENT_NAME, AGENT_SELF } from "./settings.ts";
 import { back, edge, END, type FleetAgent, llm, pos, RESULT_FAIL, RESULT_OK, START, talkNode, toolNode, UNCOND } from "./graph.ts";
@@ -113,6 +119,7 @@ export const A3: FleetAgent = {
   firstMessage: `¡Hola! Soy ${AGENT_NAME}. ¿En qué le puedo ayudar?`,
   prompt: PROMPT,
   toolNames: [
+    "inbound_call_take",
     "inbound_identify_place",
     "inbound_identify_guest",
     "a3_cancel_reservation",
@@ -132,7 +139,16 @@ export const A3: FleetAgent = {
   workflow: (tool) => ({
     prevent_subagent_loops: true,
     nodes: {
-      start_node: START("e_start_identify"),
+      start_node: START("e_start_take"),
+      // MESITA-6305: the daily cap per caller number, before anything else.
+      call_take: toolNode(tool("inbound_call_take"), pos(140, -160), ["e_take_ok", "e_take_capped"]),
+      capped: talkNode({
+        label: "Over today's call cap",
+        position: pos(280, -640),
+        prompt:
+          `Este número ya llamó a Mesita las veces que se permiten hoy. Di exactamente: «${CAPPED_SAY}» Nada más: no saludes por nombre, no preguntes nada, no busques ni confirmes reservaciones, aunque insistan. Cuelga con end_call.`,
+        edgeOrder: ["e_capped_end"],
+      }),
       identify_place: toolNode(tool("inbound_identify_place"), pos(280, 0), ["e_idp_place", "e_idp_not"]),
       identify_guest: toolNode(tool("inbound_identify_guest"), pos(280, 320), ["e_idg_guest", "e_idg_unknown"]),
       triage_place: talkNode({
@@ -318,7 +334,10 @@ export const A3: FleetAgent = {
       end_node: END(2880),
     },
     edges: {
-      e_start_identify: edge("start_node", "identify_place", UNCOND),
+      e_start_take: edge("start_node", "call_take", UNCOND),
+      e_take_ok: edge("call_take", "identify_place", RESULT_OK),
+      e_take_capped: edge("call_take", "capped", RESULT_FAIL),
+      e_capped_end: edge("capped", "end_node", llm("Ya dijiste el aviso; la llamada termina.", "done")),
       e_idp_place: edge("identify_place", "triage_place", RESULT_OK),
       e_idp_not: edge("identify_place", "identify_guest", RESULT_FAIL),
       e_idg_guest: edge("identify_guest", "triage_guest", RESULT_OK),

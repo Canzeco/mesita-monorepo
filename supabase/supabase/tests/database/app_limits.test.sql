@@ -184,6 +184,7 @@ select results_eq(
     ('ask_turns_per_member_day'::text,             60,   86400, true),
     ('credit_requests_per_place_month'::text,       3, 2592000, true),
     ('google_suggests_per_caller_hour',           600,    3600, true),
+    ('inbound_calls_per_caller_day',                5,   86400, true),
     ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
     ('premier_ad_records_per_caller_day',         400,   86400, true),

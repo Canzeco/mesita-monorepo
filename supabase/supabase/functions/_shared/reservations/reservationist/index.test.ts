@@ -152,3 +152,26 @@ Deno.test("GUARDRAILS: every retry runs blocking (ElevenLabs refuses retry in st
     if (g.trigger_action.type === "retry") assertEquals(g.execution_mode, "blocking");
   }
 });
+
+Deno.test("a3: every inbound call takes the daily cap first, and a refused call can only say its line and end (MESITA-6305)", () => {
+  const wf = fleetWorkflows(ids()).a3;
+  const out = (src: string) => Object.values(wf.edges).filter((e) => e.source === src);
+  // The start goes nowhere but the take.
+  assertEquals(out("start_node").map((e) => e.target), ["call_take"]);
+  assertEquals((wf.nodes.call_take.tools as Array<{ tool_id: string }>).map((t) => t.tool_id), ["tool_inbound_call_take"]);
+  // The take's success is the only way into the identify steps.
+  const take = out("call_take");
+  assertEquals(take.map((e) => [e.target, (e.forward_condition as { successful?: boolean }).successful]).sort(), [
+    ["capped", false],
+    ["identify_place", true],
+  ]);
+  const intoIdentify = Object.values(wf.edges).filter((e) => e.target === "identify_place");
+  assertEquals(intoIdentify.map((e) => e.source), ["call_take"]);
+  // The capped step calls no tool, says the fixed line, and only ends.
+  assertEquals(wf.nodes.capped.type, "override_agent");
+  const cfg = wf.nodes.capped.conversation_config as { agent: { prompt: { tool_ids: string[] } } };
+  assertEquals(cfg.agent.prompt.tool_ids, []);
+  assert(String(wf.nodes.capped.additional_prompt).includes("Por hoy ya no puedo atender más llamadas"));
+  assertEquals(out("capped").map((e) => e.target), ["end_node"]);
+  assert(!Object.values(wf.edges).some((e) => e.target === "capped" && e.source !== "call_take"));
+});

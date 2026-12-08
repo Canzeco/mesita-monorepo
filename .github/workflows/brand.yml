@@ -9,7 +9,7 @@ on:
       - "apps/*/src/app/icon.svg"
       - "apps/*/src/components/brand/**"
       - "apps/*/public/brand/**"
-      - "apps/mobile-consumer/src/generated/brand.ts"
+      - "apps/mobile/src/generated/brand.ts"
       - "scripts/sync-brand.ts"
       - "scripts/sync-brand.test.ts"
       - "scripts/brand-check.ts"
@@ -55,7 +55,7 @@ jobs:
               - 'apps/*/src/app/icon.svg'
               - 'apps/*/src/components/brand/**'
               - 'apps/*/public/brand/**'
-              - 'apps/mobile-consumer/src/generated/brand.ts'
+              - 'apps/mobile/src/generated/brand.ts'
               - 'scripts/sync-brand.ts'
               - 'scripts/sync-brand.test.ts'
               - 'scripts/brand-check.ts'

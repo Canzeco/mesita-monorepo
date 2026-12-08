@@ -35,7 +35,7 @@ export function isPushLocale(value: unknown): value is PushLocale {
 
 /** A phone's language tag ("es-AR", "pt_PT", "en") as a catalog's code, by
  *  its base language: es-* is es-MX, pt-* is pt-BR, en-* is en. The app's
- *  twin is apps/mobile-consumer/src/lib/i18n/language.ts deviceLanguage.
+ *  twin is apps/mobile/src/lib/i18n/language.ts deviceLanguage.
  *  Null for any other language, and for anything that is not a short tag. */
 export function pushLocaleOf(tag: unknown): PushLocale | null {
   if (typeof tag !== "string" || tag.length > 35) return null;

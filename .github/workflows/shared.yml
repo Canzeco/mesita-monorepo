@@ -22,7 +22,7 @@ on:
       - "supabase/supabase/functions/_shared/tickets/catalog.ts"
       - "supabase/supabase/functions/_shared/core/money-label.ts"
       - "packages/place-profile/src/**"
-      - "apps/mobile-consumer/src/generated/**"
+      - "apps/mobile/src/generated/**"
       - "apps/web-business/src/i18n/locales/**"
       - "scripts/sync-shared.ts"
       - "scripts/vocabulary-ratchet.ts"
@@ -58,7 +58,7 @@ jobs:
               - 'supabase/supabase/functions/_shared/tickets/catalog.ts'
               - 'supabase/supabase/functions/_shared/core/money-label.ts'
               - 'packages/place-profile/src/**'
-              - 'apps/mobile-consumer/src/generated/**'
+              - 'apps/mobile/src/generated/**'
               - 'apps/web-business/src/i18n/locales/**'
               - 'scripts/sync-shared.ts'
               - 'scripts/vocabulary-ratchet.ts'

@@ -72,9 +72,9 @@ export const LANES: Lane[] = [
     name: "mobile · lint · typecheck · test",
     workflow: "mobile.yml",
     filter: "mobile",
-    steps: [pnpmInstall("apps/mobile-consumer"), ...pnpm("apps/mobile-consumer", "lint", "typecheck", "test")],
+    steps: [pnpmInstall("apps/mobile"), ...pnpm("apps/mobile", "lint", "typecheck", "test")],
     // Its test script chains two runners, so a file argument would reach the wrong one.
-    tests: { root: "apps/mobile-consumer/", cwd: "apps/mobile-consumer", cmd: ["pnpm", "run", "test"], files: "whole" },
+    tests: { root: "apps/mobile/", cwd: "apps/mobile", cmd: ["pnpm", "run", "test"], files: "whole" },
   },
   {
     name: "deno lint · test",

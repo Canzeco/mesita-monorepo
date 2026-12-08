@@ -2,7 +2,7 @@
 export const DEFAULT_CURRENCY = "MXN";
 
 // ── Amounts a person types and reads (MESITA-3304) ──────────────────────────
-// The guest app's Pay (mobile-consumer) and the proof page (web-service) share these, so
+// The guest app's Pay (mobile) and the proof page (web-service) share these, so
 // the two screens never disagree on a peso. Typed amounts are read on the
 // digits: no float ever touches a cent.
 
