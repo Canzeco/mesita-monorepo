@@ -13,7 +13,9 @@ export function PlaceScroll({ children, staff = false }: { children: React.React
   const onProfile = tab === "profile";
   // ADMIN IS WIDE TOO (Pato, 2026-11-30, MESITA-5337: "use the whole page.
   // those 3 columns look like shit"): its masonry spans the page.
-  const wide = onProfile || tab === "admin" || (tab !== null && MONITOR_TABS.includes(tab));
+  // GENERAL IS WIDE TOO (Pato, 2026-12-07, MESITA-6301: the centred column
+  // left a gap under the title; he chose full width).
+  const wide = onProfile || tab === "admin" || tab === "general" || (tab !== null && MONITOR_TABS.includes(tab));
   // No overflow here: the window scrolls. An overflow box with no height never
   // scrolls, and the sticky save bars inside stuck to it (MESITA-4922).
   return (

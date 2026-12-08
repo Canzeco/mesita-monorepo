@@ -1,6 +1,6 @@
 {
   "reservationsAbout": "Los clientes piden una mesa en Mesita; el agente de IA de Mesita llama a tu teléfono para reservarla.",
-  "reservationsOffAbout": "Apagado: aquí los clientes no pueden pedir una mesa.",
+  "reservationsOffAbout": "Aquí los clientes no pueden pedir una mesa.",
   "phoneAbout": "El número al que llama Mesita para reservar.",
   "phoneOwn": "Tu propio número.",
   "phoneGoogle": "El número de Google.",
@@ -14,7 +14,8 @@
   "method_other": "te verificaron",
   "teamAbout": "Los editores cambian el perfil. El dueño además maneja el equipo.",
   "teamNobody": "Nadie es dueño de este lugar en Mesita todavía.",
-  "teamNoEditors": "Aún no hay editores.",
+  "teamNoEditors": "Aún no hay.",
+  "teamEditorsCount": "{{n}} en el equipo, invitaciones incluidas.",
   "teamInvited": "Invitado el {{date}} · entra cuando inicie sesión con Google",
   "teamLoadFailed": "El equipo no cargó.",
   "teamError_already_invited": "Ese correo ya está invitado.",

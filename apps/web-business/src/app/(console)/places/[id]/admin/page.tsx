@@ -1,11 +1,10 @@
-import { ArrowRightIcon, SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
+import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { notFound, redirect } from "next/navigation";
 import { placeTabHref } from "@/lib/routes";
 import { getManagePlace } from "@/lib/place-view";
 import { listVerifications } from "@/lib/business-api";
-import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { SectionCard } from "@/components/ui/manage";
+import { TeamCard } from "@/components/team/TeamCard";
 import { VerificationQueue } from "@/components/admin/VerificationQueue";
 import { LoadFailed } from "@/components/shell/Page";
 import { TagBox } from "@/components/place-manage/VoucherBadge";
@@ -35,7 +34,7 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
     // columns"): Verification is a card among the others.
     <AdminCards>
       {/* Verification only (MESITA-3157, Pato: "a box called Verification"):
-          the owner, editors and Revoke are Settings' Team. The design pass
+          the owner, editors and the owner's Revoke are the Team card below (MESITA-6301). The design pass
           (MESITA-5807): the same SectionCard as the cards around it, a count
           of what waits, and a failed read as an alert. */}
       <SectionCard
@@ -47,13 +46,6 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
         }
       >
         <div className="mt-4 flex min-w-0 flex-col gap-3">
-          <Link
-            href={placeTabHref(id, "settings")}
-            className={`inline-flex min-h-11 w-fit items-center gap-1 rounded-md text-sm font-semibold underline underline-offset-4 ${FOCUS_RING_CLASS}`}
-          >
-            Who runs it is in Settings
-            <ArrowRightIcon size={14} aria-hidden />
-          </Link>
           {queue.ok ? (
             <VerificationQueue pending={queue.data.pending} />
           ) : (
@@ -61,6 +53,9 @@ export default async function AdminPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
       </SectionCard>
+      {/* Who runs the place, with the staff-only Revoke on the owner
+          (MESITA-6301, Pato: Revoke leaves General for Admin). */}
+      <TeamCard placeId={id} revokeOwner />
     </AdminCards>
   );
 }

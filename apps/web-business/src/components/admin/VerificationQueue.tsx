@@ -136,7 +136,7 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
           asking ? (
             <>
               <span className="text-foreground font-semibold">{asking.name}</span> ({asking.role}) is verified for{" "}
-              <span className="text-foreground font-semibold">{asking.place_name ?? "this place"}</span> and can manage it. Settings › Team can revoke it later.
+              <span className="text-foreground font-semibold">{asking.place_name ?? "this place"}</span> and can manage it. Admin › Team can revoke it later.
             </>
           ) : null
         }

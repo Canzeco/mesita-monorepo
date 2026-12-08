@@ -20,6 +20,7 @@ export async function SettingsSection({ id }: { id: string }) {
     <div className="flex flex-col gap-4">
       <PlaceCard
         listed={manage.place.listed !== false}
+        staff={manage.role === "superadmin"}
         manager={manage.manager ? { role: manage.manager.role, method: manage.manager.method } : null}
       />
       <TeamCard placeId={id} />

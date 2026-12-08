@@ -1,6 +1,6 @@
 {
   "reservationsAbout": "Guests ask for a table on Mesita; Mesita's AI agent calls your phone to book it.",
-  "reservationsOffAbout": "Off: guests can't ask for a table here.",
+  "reservationsOffAbout": "Guests can't ask for a table here.",
   "phoneAbout": "The number Mesita calls to book.",
   "phoneOwn": "Your own number.",
   "phoneGoogle": "Google's number.",
@@ -14,7 +14,8 @@
   "method_other": "you were verified",
   "teamAbout": "Editors change the profile. The owner also runs the team.",
   "teamNobody": "Nobody owns this place on Mesita yet.",
-  "teamNoEditors": "No editors yet.",
+  "teamNoEditors": "None yet.",
+  "teamEditorsCount": "{{n}} on the team, invites included.",
   "teamInvited": "Invited {{date}} · joins when they sign in with Google",
   "teamLoadFailed": "The team didn't load.",
   "teamError_already_invited": "That email is already invited.",
