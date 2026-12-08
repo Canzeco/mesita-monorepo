@@ -29,8 +29,8 @@ export default function Route() {
   const memberPush = useMemberPush();
   const requireAccount = useRequireAccount();
   const on = saved.data?.ids.includes(placeId) ?? false;
-  const go = (page: "menu" | "contact" | "offers") =>
-    page === "menu" || page === "contact"
+  const go = (page: "contact" | "offers") =>
+    page === "contact"
       ? router.push({ pathname: `/place/[id]/${page}`, params: { id: placeId } })
       : memberPush(`/place/${encodeURIComponent(placeId)}/${page}`);
   return (
@@ -51,7 +51,6 @@ export default function Route() {
       // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
       // Offers goes (MESITA-5142).
       onCredits={() => (member ? router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } }) : go("offers"))}
-      onMenu={() => go("menu")}
       onOpenMenu={(index) => router.push({ pathname: "/place/[id]/menu", params: { id: placeId, index: String(index) } })}
       onContact={() => go("contact")}
       onBack={() => router.back()}

@@ -7,23 +7,24 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { checkoutLines, CREDITS_FOOTER, IN_PERSON } from "@/generated/shared/lib/credits-help";
+import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
-import { ALWAYS_SHOWN, bonusAfterSec, bonusWaitSpan, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherCatalogLine, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { trackEvent } from "@/lib/track";
-import { colors, disabledOpacity, pressedStyle, radius, space, text, toneFill, tracking, weight } from "@/theme";
+import { colors, pressedStyle, radius, soldOutOpacity, space, text, toneFill, tracking, weight } from "@/theme";
 
 import { getPlaceDetail } from "../api";
 import { paidPurchases, paidSinceCheckout } from "../paid-purchases";
+import { payPick } from "../pay-pick";
+import { HowItWorks } from "./offers-how";
 
 const NAME: Record<VoucherKey, string> = {
   voucher_welcome: "Welcome Bonus",
@@ -176,7 +177,7 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const legal = checkoutLines(moneyBox?.checkout_copy, locale);
   const sell = moneyBox?.sell ?? [];
   const currency = moneyBox?.currency ?? "mxn";
-  const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
+  const creditLine = placeCreditWords(moneyBox?.place_credit, currency, locale, place?.name);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
   const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
@@ -185,23 +186,33 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   // the cheapest that can.
   const opener = (["voucher_1000", "voucher_200", "voucher_5000"] as const).find(buyable) ?? null;
   const want = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
-  const selected = want && buyable(want) ? want : null;
-  const chosen = selected ? moneyBox?.catalog[selected] : undefined;
-  // HOW IT WORKS (the web's four steps, MESITA-5254): step 3 is the server's
-  // own wait (bonus_after_sec, MESITA-5994), of the picked offer, else the
-  // first one on sale; never a typed "3 hours".
-  const waitLine = chosen ?? sell.map((key) => moneyBox?.catalog[key]).find((line) => line != null);
-  const howItWorks = t("place.offers.howItWorks", { wait: bonusWaitSpan(bonusAfterSec(waitLine), locale) });
+  // The button's words and the checkout's key are one pick (MESITA-6373).
+  const pick = payPick(want, moneyBox?.catalog, currency, buyable);
+  const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable);
+  const dim = moneyBox?.test_mode !== true;
+  const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))];
+  // Sold-out packs go last (the web's `ordered`).
+  const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
+  const ordered = [...keys].sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));
   const buy = () => {
-    if (!selected) return;
-    const path = `/wallet/place/${id}/buy?voucher=${selected}&name=${encodeURIComponent(NAME[selected])}`;
+    if (!pick) return;
+    const key = pick.key;
+    const path = `/wallet/place/${id}/buy?voucher=${key}&name=${encodeURIComponent(NAME[key])}`;
     if (!requireAccount(path)) return;
     paidAtCheckout.current = paidPurchases.last(id);
     // Measured (MESITA-4375, the web's offer_sheet_opened): the buy step opened.
     // Whether a card is saved is the buy screen's to know; it is not sent here.
-    trackEvent("offer_sheet_opened", { place_id: id, voucher: selected });
-    router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: selected, name: NAME[selected] } });
+    trackEvent("offer_sheet_opened", { place_id: id, voucher: key });
+    router.push({ pathname: "/wallet/place/[id]/buy", params: { id, voucher: key, name: NAME[key] } });
   };
+  // THE FINE PRINT (the web's `fine`): never expire, then no refund and the
+  // invoice, centred under the button (or under the list with no bar).
+  const fine = (
+    <View style={styles.fine} testID="offers-legal">
+      <Text role="caption" tone="muted" style={styles.center}>{creditsHelp(locale).footer}</Text>
+      <Text role="caption" tone="muted" style={styles.center}>{`${legal.noRefund} ${legal.invoice}`}</Text>
+    </View>
+  );
   return (
     <View style={styles.screen}>
       <Header onBack={back} place={place} moneyBox={moneyBox} />
@@ -210,105 +221,107 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
         <View style={styles.failed} accessibilityRole="alert" testID="offers-failed">
           <Text role="small" style={styles.failedText}>{copy.offline ? copy.message : pt("offersLoadFailed")}</Text>
           <Pressable accessibilityRole="button" onPress={() => void query.refetch()} hitSlop={8}>
-            <Text role="strong" style={styles.link}>{pt("retry")}</Text>
+            <Text role="label" style={styles.link}>{pt("retry")}</Text>
           </Pressable>
         </View>
       ) : null}
       {moneyBox?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
-      {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, the web's):
-          "MX$4,000 of MX$6,000 credits available" above the rows; no line
-          when the read carries no amounts. */}
+      {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, MESITA-6219 D5,
+          the web's): "Taquería Orinoco has MX$14,664 left to sell". */}
       {creditLine ? <Text style={styles.credit} testID="offers-place-credit">{creditLine}</Text> : null}
-      {/* ROWS (MESITA-5584, the web's): one column in the server's order.
-          Left, the offer's colour with its name and "+N%". Middle, "Pay
-          MX$1,000 · Get MX$1,150" and under it "MX$1,000 now · +MX$150 in
-          3 h". Right, the pick mark. THE FOUR, ALWAYS (Pato, 2026-12-02,
-          MESITA-5439): one the guest can't buy keeps its row, grey, with its
-          word and a lock, and can't be picked. Two columns of tiles before
-          (MESITA-5360). */}
+      {/* ROWS (MESITA-6219 D2, the web's vouchers.tsx): the size and its
+          "+15%" tag, then the credit, the row's one big number, then the
+          price said once, then the rule or the lock's word. Right, the pick
+          circle or the lock. THE FOUR, ALWAYS (MESITA-5439); sold out last,
+          faded. */}
       <View style={styles.list} testID="offers-list">
-        {[...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))].map((key) => {
+        {ordered.map((key) => {
           const line = moneyBox?.catalog[key];
-          const words = line ? prepayRowWords(line, currency) : null;
+          const words = line ? prepayRowWords(line, currency, locale) : null;
           const fill = toneFill(OFFERS_PAGE_TONE[key]);
-          const stock = stockWord(moneyBox, key);
-          const lock = offerLockWord(moneyBox, key);
-          const blocked = lock !== null;
-          const on = selected === key;
-          const left = blocked ? { bg: colors.bone, ink: colors.muted } : fill;
+          const out = soldOut(key);
+          const can = !failed && buyable(key);
+          const blocked = !failed && !can;
+          const lock = blocked && !out ? (offerLockWord(moneyBox, key, locale) ?? "") : "";
+          const on = pick?.key === key;
+          const label = out ? `${SHORT[key]}, sold out` : blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.credit}, ${words.paid}` : SHORT[key];
           return (
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={blocked ? `${SHORT[key]}, ${lock}` : words ? `${SHORT[key]}, ${words.title}` : SHORT[key]}
-              accessibilityState={{ disabled: blocked || !line, selected: on }}
-              disabled={blocked || !line}
+              accessibilityLabel={label}
+              accessibilityState={{ disabled: !can, selected: on }}
+              disabled={!can}
               onPress={() => {
                 setPicked(key);
                 paidAtCheckout.current = undefined;
               }}
-              style={({ pressed }) => [styles.row, on && styles.rowOn, blocked && !moneyBox?.test_mode && styles.rowOff, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.row, on && styles.rowOn, (out || (blocked && dim)) && styles.rowOff, pressed && can && pressedStyle]}
               testID={`voucher-${key}`}
             >
-              <View style={[styles.rowLeft, { backgroundColor: left.bg }]}>
-                <Text style={[styles.name, { color: left.ink }]} numberOfLines={1}>{SHORT[key]}</Text>
-                <Text style={[styles.bonusWords, { color: left.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
-              </View>
               <View style={styles.rowBody}>
-                <Text style={[styles.deal, blocked && styles.dealOff]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {words ? words.title : UNREAD}
-                </Text>
-                {/* Now and in 3 h, on every voucher before the purchase (B5). */}
-                {words ? <Text style={styles.foot}>{words.split}</Text> : null}
-                {blocked ? (
-                  <Text style={[styles.foot, styles.few]}>{lock}</Text>
-                ) : (
-                  <>
-                    {RULE[key] ? <Text style={styles.foot}>{t(RULE[key])}</Text> : null}
-                    {stock ? <Text style={styles.foot}>{stock}</Text> : null}
-                  </>
-                )}
-              </View>
-              {/* The pick circle only on a row a tap can pick (MESITA-5650,
-                  the web's): a row with no price yet draws no mark. */}
-              <View style={styles.rowMark}>
-                {blocked ? (
-                  lock === "Sold out" ? null : <Icon name="lock" size={16} strokeWidth={2.5} color={colors.muted} />
-                ) : line ? (
-                  <View style={[styles.radio, on && styles.radioOn]}>
-                    {on ? <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} /> : null}
+                <View style={styles.rowHead}>
+                  <Text role="label" tone={blocked ? "muted" : "ink"}>{SHORT[key]}</Text>
+                  {out ? (
+                    <View style={[styles.pill, styles.pillOff]}>
+                      <Text role="label" tone="muted">Sold out</Text>
+                    </View>
+                  ) : (
+                    <View style={[styles.pill, blocked ? styles.pillOff : { backgroundColor: fill.bg }]}>
+                      <Text role="label" style={[styles.tabular, { color: blocked ? colors.muted : fill.ink }]}>{line ? bonusTag(line) : UNREAD}</Text>
+                    </View>
+                  )}
+                </View>
+                <Text role="figure" tone={blocked ? "muted" : "ink"} style={styles.credits}>{words ? words.credit : UNREAD}</Text>
+                {words ? (
+                  // Two halves that never break inside (the web's).
+                  <View style={styles.paid}>
+                    {words.paid.split(" · ").map((part, i, all) => (
+                      <Text key={i} role="small" tone="muted" style={styles.tabular}>{`${part}${i < all.length - 1 ? " ·" : ""}`}</Text>
+                    ))}
                   </View>
+                ) : null}
+                {blocked && !out ? (
+                  <Text role="label">{lock.replace(/\.$/, "")}</Text>
+                ) : !blocked && RULE[key] ? (
+                  <Text role="small" tone="muted">{t(RULE[key])}</Text>
+                ) : null}
+              </View>
+              <View style={styles.rowMark}>
+                {can ? (
+                  <View style={[styles.radio, on && styles.radioOn]}>
+                    {on ? <Icon name="check" size={14} strokeWidth={3.5} color={colors.paper} /> : null}
+                  </View>
+                ) : blocked && !out ? (
+                  <Icon name="lock" size={16} strokeWidth={2.5} color={colors.muted} />
                 ) : null}
               </View>
             </Pressable>
           );
         })}
       </View>
-      {/* IN PERSON ONLY, ITS OWN BOX (MESITA-5302), above the steps. */}
-      <View style={styles.inPerson} testID="offers-in-person">
-        <Text role="strong">{IN_PERSON.title}</Text>
-        <Text role="small">{IN_PERSON.text}</Text>
-      </View>
-      <Text role="caption" tone="muted">{howItWorks}</Text>
-      <Text role="caption" tone="muted">{CREDITS_FOOTER}</Text>
-      {/* NOT REFUNDABLE, INVOICE FROM THE PLACE (Genesis B6, MESITA-5655),
-          the web's: Admin › Offers' wording, in the guest's language. */}
-      <View testID="offers-legal">
-        <Text role="caption" tone="muted">{legal.noRefund}</Text>
-        <Text role="caption" tone="muted">{legal.invoice}</Text>
-      </View>
+      {moneyBox ? <HowItWorks offers={keys.map((key) => ({ key, short: SHORT[key] }))} catalog={moneyBox.catalog} currency={currency} /> : null}
+      {failed ? fine : null}
       </ScrollView>
-      {/* ONE BUTTON (MESITA-5584): nothing picked, it waits; a row picked,
-          it reads that row's pay and get amounts and opens the checkout. */}
-      <View style={[styles.footer, { paddingBottom: space.lg + insets.bottom }]}>
-        <Button
-          label={chosen ? prepayRowWords(chosen, currency).title : "Select an offer"}
-          disabled={!chosen}
-          onPress={buy}
-          testID="offers-pay"
-        />
-      </View>
+      {/* THE PAY BAR, ONE BUTTON (MESITA-5584, the web's): green with the
+          pick's two amounts; solid grey "Select an offer" when nothing can
+          be bought. No bar on a failed read: the fine print stays under the
+          list. */}
+      {failed ? null : (
+        <View style={[styles.footer, { paddingBottom: Math.max(space.md, insets.bottom) }]}>
+          {pick && anyBuyable ? (
+            <Pressable accessibilityRole="button" onPress={buy} style={({ pressed }) => [styles.payButton, pressed && pressedStyle]} testID="offers-pay">
+              <Text role="strong" tone="onPay" style={styles.tabular}>{pt("payGet", { pay: pick.pay, get: pick.get })}</Text>
+            </Pressable>
+          ) : (
+            <View accessibilityRole="button" accessibilityState={{ disabled: true }} style={[styles.payButton, styles.payOff]} testID="offers-pay">
+              <Text role="strong" tone="muted">{pt("selectOffer")}</Text>
+            </View>
+          )}
+          {fine}
+        </View>
+      )}
     </View>
   );
 }
@@ -317,7 +330,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.fill },
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
-  facts: { gap: space.xs },
   // ONE BLACK HEADER (MESITA-5113, the web's bg-foreground row): Back, the
   // place's photo, its name over the guest's credits here, and an "Offers"
   // pill at the right, drawn, never the system's (MESITA-5102).
@@ -329,26 +341,28 @@ const styles = StyleSheet.create({
   topPending: { opacity: 0.7, flexShrink: 1 },
   headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
   credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
-  // A row per offer, one column (MESITA-5584): the colour block, the words,
-  // the pick mark. The picked row wears an ink edge.
+  // A row per offer, one column (MESITA-6219, the web's): white, 2xl, a
+  // 2pt ink ring when picked, faded when sold out or locked.
   list: { gap: space.sm },
-  row: { flexDirection: "row", alignItems: "stretch", gap: 10, minHeight: 64, backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 3, borderColor: colors.paper, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "stretch", minHeight: 64, backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 2, borderColor: colors.paper, overflow: "hidden" },
   rowOn: { borderColor: colors.ink },
-  rowOff: { opacity: disabledOpacity },
-  rowLeft: { width: 72, justifyContent: "center", gap: 2, paddingHorizontal: space.sm },
-  name: { ...text.xs, fontWeight: weight.bold },
-  bonusWords: { ...text.lg, lineHeight: text.lg.fontSize, fontWeight: weight.bold, letterSpacing: text.lg.fontSize * tracking.tight, fontVariant: ["tabular-nums"] },
-  rowBody: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2, paddingVertical: space.sm },
-  deal: { ...text.sm, fontWeight: weight.bold, letterSpacing: text.sm.fontSize * tracking.tight, color: colors.ink, fontVariant: ["tabular-nums"] },
-  dealOff: { color: colors.muted },
-  foot: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"] },
-  few: { fontWeight: weight.bold, color: colors.ink },
+  rowOff: { opacity: soldOutOpacity },
+  rowBody: { flex: 1, minWidth: 0, justifyContent: "center", gap: 4, paddingVertical: space.md, paddingLeft: space.lg },
+  rowHead: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  pill: { borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 2 },
+  pillOff: { backgroundColor: colors.inkTenth },
+  tabular: { fontVariant: ["tabular-nums"] },
+  credits: { ...text["2xl"], lineHeight: text["2xl"].fontSize * 1.25, fontWeight: weight.bold, letterSpacing: text["2xl"].fontSize * tracking.tight },
+  paid: { flexDirection: "row", flexWrap: "wrap", columnGap: 4 },
   link: { textDecorationLine: "underline" },
-  rowMark: { width: 28, alignItems: "flex-start", justifyContent: "center" },
-  radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  rowMark: { width: 48, alignItems: "center", justifyContent: "center" },
+  radio: { width: 24, height: 24, borderRadius: radius.full, borderWidth: 2, borderColor: colors.inkRing, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
-  footer: { padding: space.lg, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
+  footer: { gap: 4, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
+  payButton: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.pay },
+  payOff: { backgroundColor: colors.inkTenth },
+  fine: { paddingTop: 4 },
+  center: { textAlign: "center" },
   failed: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
   failedText: { flex: 1 },
-  inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
 });

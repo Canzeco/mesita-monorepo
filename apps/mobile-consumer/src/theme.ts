@@ -98,6 +98,11 @@ export const colors = {
   buttonGrey: "rgba(219, 219, 219, 0.6)",
   /** The selected Search card's inner ring (ring-primary/30). */
   inkRing: "rgba(23, 23, 23, 0.3)",
+  /** Ink at 10%: the Offers page's grey "Select an offer" button and a
+   *  locked or sold-out row's pill (bg-foreground/10, MESITA-6373). */
+  inkTenth: "rgba(23, 23, 23, 0.1)",
+  /** Green-50: How Prepay works' scene panels (MESITA-6373). */
+  greenTint: "#f0fdf4",
   /** The hairline under Search's band (border-fact-price/30). */
   priceLine: "rgba(0, 130, 54, 0.3)",
   /** Paper at 70% on ink (the Add card's second line). */
@@ -246,9 +251,10 @@ export const colors = {
   mapLabelOn: "#1a1a1a",
   mapLabelOff: "#3f3f3f",
 
-  /** The place screen's selected tab (tabs.tsx): the web's Tailwind
-   *  blue-600, both the label and the 3px underline (MESITA-5111). */
-  tabActive: "#2563eb",
+  /** The place screen's selected tab (tabs.tsx): the web's Tailwind v4
+   *  blue-600, both the label and the 3px underline (MESITA-5111,
+   *  MESITA-6373; v3's #2563eb before). */
+  tabActive: "#155dfc",
   /** Instagram's and Facebook's brand-coloured tile on the place screen's
    *  stat row (BrandLogos.tsx); Google draws its own four colours already
    *  (the "google" icon's tones) (MESITA-5111). */
@@ -376,6 +382,9 @@ export const type = {
   /** A ticket's status box: the web's text-xs semibold. */
   status: { ...text.xs, fontWeight: weight.semibold },
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
+  /** The photos' "n / m" (text-xs leading-none font-semibold): a 12pt
+   *  line, so its pill is 16pt (MESITA-6373). */
+  counter: { fontFamily, fontSize: 12, lineHeight: 12, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
   /** The place screen's 13px step (MESITA-6346): the facts' and tags'
    *  outlined chips and the tab strip (bold when selected). */
   chip: { fontFamily, fontSize: 13, lineHeight: 19.5, fontWeight: weight.semibold },
@@ -399,6 +408,8 @@ export const type = {
   /** The Reserve/Offers box's value (text-sm font-bold). */
   rowValue: { ...text.sm, lineHeight: 14 * leading.tight, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  /** The Off sheet's line (OffTileSheet.tsx text-base leading-snug). */
+  sheetBody: { ...text.base, lineHeight: 16 * leading.snug, fontWeight: weight.normal },
   /** The word Mesita. */
   wordmark: { ...BRAND_TYPE.wordmark, fontSize: 30, lineHeight: 30, letterSpacing: -0.9 },
   /** The cover's wordmark: text-2xl leading-none tracking-[-0.03em]. */
@@ -427,7 +438,16 @@ export const shadow = {
   rest: "0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px -10px rgba(0, 0, 0, 0.2)",
   /** Search's ring: a thin dark outline and a soft glow (the web's RING_CLASS). */
   ring: "0 0 0 1px rgba(0, 0, 0, 0.18), inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 6px rgba(0, 0, 0, 0.12)",
+  /** Tailwind's shadow-xl: the Off sheet's card (MESITA-6373). */
+  xl: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+  /** The photo counter's and dots' lift (image-carousel-chrome.tsx:
+   *  shadow-[0_1px_4px_rgba(0,0,0,0.5)], MESITA-6373). */
+  onPhoto: "0 1px 4px rgba(0, 0, 0, 0.5)",
 } as const;
+
+/** The place screen's top bar sides (PlaceTopBar.tsx px-1.5): the chevron's
+ *  24pt glyph lands on the column's 16pt edge (MESITA-6373). */
+export const barSidePad = 6;
 
 /** A pressed control shrinks a touch, as the web's active:scale-[0.98]. */
 export const pressedStyle = { transform: [{ scale: 0.98 }] } as const;
@@ -435,6 +455,8 @@ export const pressedStyle = { transform: [{ scale: 0.98 }] } as const;
 export const pressedSoft = { transform: [{ scale: 0.99 }] } as const;
 /** A control that is off (the web button's disabled:opacity-60). */
 export const disabledOpacity = 0.6;
+/** A sold-out or dimmed offer row (the web's opacity-50, MESITA-6373). */
+export const soldOutOpacity = 0.5;
 
 /** The web's ring spinner: side and ring width per size, one turn a second. */
 export const spinner = { sm: { side: 16, ring: 2 }, md: { side: 24, ring: 2 }, lg: { side: 32, ring: 3 }, turnMs: 1000 } as const;
