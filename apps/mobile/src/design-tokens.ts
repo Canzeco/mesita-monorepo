@@ -46,14 +46,16 @@ export const WEB_COLORS = {
   secondaryForeground: "#ffffff",
 } as const;
 
-// The corner-radius scale, in points. "base" (4) and "full" (the
-// universal pill) are set in theme.ts.
+// The corner-radius scale, in points: the web hosts' (`--radius: 0.875rem`,
+// apps/web-business/src/app/globals.css), so sm is 14 - 4, md 14 - 2, lg 14,
+// xl 14 + 4, 2xl 14 + 8, 3xl 14 + 12 (MESITA-6391). "base" (4) and "full"
+// (the universal pill) are set in theme.ts.
 export const WEB_RADII = {
-  "sm": 5,
-  "md": 6,
-  "lg": 8,
-  "xl": 10,
-  "2xl": 12,
-  "3xl": 14,
+  "sm": 10,
+  "md": 12,
+  "lg": 14,
+  "xl": 18,
+  "2xl": 22,
+  "3xl": 26,
   "panel": 24,
 } as const;
