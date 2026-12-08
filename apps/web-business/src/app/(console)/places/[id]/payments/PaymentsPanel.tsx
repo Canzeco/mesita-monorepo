@@ -247,10 +247,10 @@ export function PaymentsPanel({
       {text}
     </a>
   );
-  /** On or Off in the console's StatusBox (MESITA-6298), green with its dot while on. */
+  /** On or Off in the console's StatusBox (MESITA-6298): grey either way, the dot says it is on (MESITA-6323). */
   const stateWord = (on: boolean, saving: boolean) => (
     <span aria-live="polite" className="shrink-0">
-      <StatusBox label={saving ? t("offers.saving") : on ? t("offers.on") : t("offers.off")} color={on ? "green" : "grey"} dot={on && !saving} />
+      <StatusBox label={saving ? t("offers.saving") : on ? t("offers.on") : t("offers.off")} color="grey" dot={on && !saving} />
     </span>
   );
   const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
