@@ -2,13 +2,13 @@ import { z } from "zod";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
 
-import { moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
 import { consumerSchema, type Profile } from "@/features/auth";
 import { cardExpired } from "@/lib/card";
-import { entryKeyOf, type WalletRead } from "@/features/wallet";
+import { entryKeyOf, type WalletBalance, type WalletEntry, type WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 import type { AppLanguage } from "@/lib/i18n/language";
 
@@ -26,17 +26,34 @@ export type Refund = { id: string; place: string; amount: string; when: string; 
 
 const money = (cents: number | null, currency: string) => (cents == null ? null : moneyLabel(cents, currency));
 
-/** Money the server says went back to the card, from the one wallet read. */
+/** What a purchase's refund sent back to the card (the web's backToCard):
+ *  the server's figure, else (an older server) the credit taken. */
+export function backToCard(reversals: { amount_cents: number; refunded_cents?: number | null }[]): number {
+  const told = reversals.find((row) => row.refunded_cents != null)?.refunded_cents;
+  return told ?? Math.abs(reversals.reduce((n, row) => n + row.amount_cents, 0));
+}
+
+/** Settings › Refunds, from the one wallet read (the web's walletRows
+ *  refunds, MESITA-3855/4010; ported MESITA-6292): one row per purchase
+ *  refunded, its reversals with no payment id grouped by purchase, the money
+ *  that went back to the card. Credit given back or taken back on a bill
+ *  belongs to that payment, never here. */
 export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
   const rows: Refund[] = [];
   for (const balance of answer.balances) {
+    const seen = new Set<string>();
     balance.entries.forEach((entry, index) => {
-      if (entry.kind !== "reversal" && entry.kind !== "refund") return;
-      const cents = entry.refunded_cents ?? Math.abs(entry.amount_cents);
+      if (entry.kind !== "reversal" || entry.payment_id) return;
+      const pid = entry.purchase_id;
+      if (pid) {
+        if (seen.has(pid)) return;
+        seen.add(pid);
+      }
+      const all = pid ? balance.entries.filter((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === pid) : [entry];
       rows.push({
         id: entry.id ?? `${balance.place?.name ?? "place"}-${entry.at}-${index}`,
         place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
-        amount: money(cents, balance.currency) ?? "",
+        amount: money(backToCard(all), balance.currency) ?? "",
         when: entry.at,
         placeId: balance.place_id || balance.place?.id || "",
         entryKey: entryKeyOf(entry),
@@ -46,7 +63,37 @@ export function refundsFrom(answer: Pick<WalletRead, "balances">): Refund[] {
   return rows;
 }
 
-export type Ticket = { id: string; place: string; photo: string | null; mark: string; headline: string; amount: string | null; state: CatalogTicketStatus<"visit"> };
+/** One row of Tickets › Visits: a visit (`kind` "visit", its id the tab's),
+ *  or a wallet payment that paid no visit (`kind` "payment", MESITA-6292,
+ *  the web's paymentRow), which opens its receipt (`paymentId`), else its
+ *  place's Loyalty Card. `at` orders the list; `paymentIds` are a visit's
+ *  parts, so its payments are never a second row (one meal, one ticket). */
+export type Ticket = {
+  id: string;
+  kind: "visit" | "payment";
+  place: string;
+  placeId: string;
+  photo: string | null;
+  mark: string;
+  headline: string;
+  /** One quiet line under the headline; empty when nothing. */
+  line: string;
+  amount: string | null;
+  state: CatalogTicketStatus<"visit">;
+  at: string | null;
+  paymentId: string | null;
+  paymentIds: string[];
+};
+
+/** A visit is a ticket once money moved (the web's isTicketVisit,
+ *  MESITA-3997): Completed, and signed when the guest paid it themselves;
+ *  a waiter's bill still open too. A cancelled or expired bill, and the
+ *  guest's own bill waiting for the signature, are not tickets. */
+export function isTicketVisit(v: { ticket_status?: string | null; state?: string | null; origin?: string | null; verified_at?: string | null }): boolean {
+  const key = visitStatus(v).key;
+  if (key === "completed") return v.origin !== "guest" || !!v.verified_at;
+  return key === "in_progress" && v.origin !== "guest";
+}
 
 /** A visit's one status, from the catalog (MESITA-5580), the web's
  *  visitStatus: the server's `ticket_status`, else the catalog's mapper on
@@ -119,12 +166,17 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
           z.object({
             tab_id: z.string(),
             created_at: z.string().nullish().catch(null),
+            paid_at: z.string().nullish().catch(null),
             ticket_status: z.string().nullish().catch(null),
             state: z.string().nullish().catch(null),
+            origin: z.string().nullish().catch(null),
+            verified_at: z.string().nullish().catch(null),
             currency: z.string().catch("mxn"),
             bill_cents: z.number().nullish().catch(null),
             tip_cents: z.number().nullish().catch(null),
+            part_payment_ids: z.array(z.string()).catch([]),
             place: z.object({
+              id: z.string().nullish().catch(null),
               name: z.string().nullish().catch(null),
               photo_url: z.string().nullish().catch(null),
             }).nullish().catch(null),
@@ -134,11 +186,13 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
     }),
     { signal },
   ).then((answer) => {
+    // The cursor is the oldest visit the server sent, shown or not.
     const oldest = answer.visits.reduce<string | null>(
       (min, row) => (row.created_at && (min === null || row.created_at < min) ? row.created_at : min),
       null,
     );
-    const tickets = answer.visits.map((row) => {
+    // Only a visit that is a ticket shows (the web's isTicketVisit, MESITA-6292).
+    const tickets = answer.visits.filter(isTicketVisit).map((row): Ticket => {
       const tip = row.tip_cents ?? 0;
       const total = row.bill_cents == null ? null : (row.bill_cents + tip);
       // Open and the label are one read of the catalog status (MESITA-5642):
@@ -148,16 +202,101 @@ export function listTicketsPage(before: string | null, signal?: AbortSignal): Pr
       const mark = open ? state.label : "";
       return {
         id: row.tab_id,
+        kind: "visit",
         place: row.place?.name ?? i18n.t("pay.code.aPlace"),
+        placeId: row.place?.id ?? "",
         photo: row.place?.photo_url ?? null,
         mark,
         state,
         headline: total == null ? (open ? i18n.t("tickets.row.waitingBill") : "") : (money(total, row.currency) ?? ""),
+        line: "",
         amount: money(row.bill_cents ?? null, row.currency),
+        at: row.paid_at ?? row.created_at ?? null,
+        paymentId: null,
+        paymentIds: row.part_payment_ids,
       };
     });
     return { tickets, next: answer.truncated && oldest ? oldest : null };
   });
+}
+
+type PayEntry = Pick<WalletEntry, "kind" | "amount_cents" | "at" | "pending">;
+
+/** One wallet payment as a Visits row (the web's paymentRow, MESITA-4001):
+ *  credits spent read "−MX$X"; with no spend line it reads "Payment", no
+ *  sign. Credit taken back or given back on it is words on its line. A
+ *  payment is a paid bill: Completed. */
+function paymentTicket(
+  key: string,
+  balance: Pick<WalletBalance, "place_id" | "place" | "currency">,
+  group: PayEntry[],
+  paymentId: string | null,
+): Ticket {
+  const cur = balance.currency;
+  const total = (kind: string) => Math.abs(group.filter((e) => e.kind === kind).reduce((n, e) => n + e.amount_cents, 0));
+  const credits = total("spend");
+  const takenBack = total("reversal");
+  const givenBack = total("refund");
+  const spent = credits > 0;
+  return {
+    id: key,
+    kind: "payment",
+    place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
+    placeId: balance.place_id || balance.place?.id || "",
+    photo: balance.place?.photo ?? null,
+    mark: "",
+    state: catalogStatus("visit", "completed"),
+    headline: spent ? `−${money(credits, cur)}` : i18n.t("pay.strip.payment"),
+    line: [
+      spent ? "Credits" : null,
+      takenBack > 0 ? i18n.t("tickets.row.takenBack", { amount: `−${money(takenBack, cur)}` }) : null,
+      givenBack > 0 ? i18n.t("tickets.row.givenBack", { amount: `+${money(givenBack, cur)}` }) : null,
+      group.some((e) => e.pending) ? i18n.t("tickets.row.pending") : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    amount: spent ? money(credits, cur) : null,
+    at: group.map((e) => e.at).sort()[0] ?? null,
+    paymentId,
+    paymentIds: paymentId ? [paymentId] : [],
+  };
+}
+
+/** Every wallet payment, one row each (the web's walletRows payments): a
+ *  payment's spends, reversals and refunds grouped by its id; a spend from
+ *  before payments had ids is its own row with no receipt. */
+export function paymentTickets(answer: Pick<WalletRead, "balances">): Ticket[] {
+  const out: Ticket[] = [];
+  for (const balance of answer.balances) {
+    const byPayment = new Map<string, PayEntry[]>();
+    balance.entries.forEach((e, i) => {
+      if (e.payment_id && (e.kind === "spend" || e.kind === "reversal" || e.kind === "refund")) {
+        byPayment.set(e.payment_id, [...(byPayment.get(e.payment_id) ?? []), e]);
+        return;
+      }
+      if (e.kind === "spend") out.push(paymentTicket(`p-${balance.place_id}-${e.at}-${i}`, balance, [e], null));
+    });
+    for (const [id, group] of byPayment) out.push(paymentTicket(`p-${id}`, balance, group, id));
+  }
+  return out;
+}
+
+/** Tickets › Visits (the web's MeLists, MESITA-6292): the visits, then every
+ *  payment that paid none of them. While older visits are unread (`cutoff`,
+ *  the oldest visit held), nothing older shows, so a fetched page never
+ *  lands among rows already on screen. In progress first, soonest first;
+ *  then the rest, newest first. */
+export function visitsWithPayments(visits: Ticket[], payments: Ticket[], cutoff: string | null): Ticket[] {
+  const paid = new Set(visits.flatMap((v) => v.paymentIds));
+  const cut = cutoff ? Date.parse(cutoff) : null;
+  const rows = [
+    ...visits,
+    ...payments.filter((p) => !(p.paymentId && paid.has(p.paymentId)) && (cut === null || !p.at || Date.parse(p.at) >= cut)),
+  ];
+  const t = (r: Ticket) => (r.at ? Date.parse(r.at) : 0);
+  const open = rows.filter((r) => r.state.key === "in_progress").sort((a, b) => t(a) - t(b));
+  const rest = rows.filter((r) => r.state.key !== "in_progress").sort((a, b) => t(b) - t(a));
+  return [...open, ...rest];
 }
 
 /** The newest page of visits: Me's open-ticket count. */
@@ -267,7 +406,24 @@ export type WalletLine = { id: string; place: string; placeId: string; entryKey:
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
+type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
+
+/** When a held bonus turns spendable, in the guest's own clock (the web's
+ *  landsWhen, MESITA-5229): "at 18:40" today, "on Dec 2" later, "soon"
+ *  when the read has no time or it has passed. */
+export function landsWhen(at: string | null | undefined, now: Date = new Date()): string {
+  const d = at ? new Date(at) : null;
+  if (!d || Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return i18n.t("tickets.lands.soon");
+  if (d.toDateString() === now.toDateString()) return i18n.t("tickets.lands.at", { time: timeOfDay(d) });
+  return i18n.t("tickets.lands.on", { date: d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" }) });
+}
+
+/** A voucher's bonus on its line (the web's bonusWords, MESITA-6292):
+ *  "+MX$200 bonus", or while it is still on hold "+MX$200 bonus at 18:40". */
+function bonusWords(bonus: LineEntry, cur: string, refunded: boolean): string {
+  const amount = i18n.t("tickets.row.bonusAmount", { amount: `+${money(bonus.amount_cents, cur)}` });
+  return bonus.pending && !refunded ? `${amount} ${landsWhen(bonus.available_at)}` : amount;
+}
 type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: LineEntry[] };
 
 /** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
@@ -298,14 +454,17 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
       const refunded =
         !!entry.purchase_id &&
         balance.entries.some((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === entry.purchase_id);
-      const words = [money(Math.abs(entry.amount_cents), cur), bonus ? `+${money(bonus.amount_cents, cur)} bonus` : null]
+      const words = [money(Math.abs(entry.amount_cents), cur), bonus ? bonusWords(bonus, cur, refunded) : null]
         .filter(Boolean)
         .join(" · ");
       out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
     });
     bonuses.forEach((entry, index) => {
       if (used.has(entry)) return;
-      const words = [money(entry.amount_cents, cur), i18n.t("tickets.entry.bonus")].join(" · ");
+      const words = [
+        money(entry.amount_cents, cur),
+        entry.pending ? i18n.t("tickets.row.bonusWhen", { when: landsWhen(entry.available_at) }) : i18n.t("tickets.entry.bonus"),
+      ].join(" · ");
       out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded: false, pending: false, bonusPending: entry.pending })));
     });
   }
@@ -317,21 +476,52 @@ export function voucherTickets(answer: Pick<WalletRead, "balances">): WalletLine
   return voucherLines(answer.balances);
 }
 
-/** Tickets › Gifts, from the one wallet read. */
-export function giftTickets(answer: Pick<WalletRead, "gifts">): WalletLine[] {
-  return answer.gifts.map((gift) => ({
-    id: gift.gift_id,
-    place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
-    placeId: "",
-    entryKey: "",
-    line: [
-      gift.role === "sender" ? "Sent" : i18n.t("tickets.gift.fromName", { name: gift.sender?.name || i18n.t("tickets.gift.someone") }),
-      money(gift.amount_cents, gift.currency) ?? "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    state: giftStatus(gift),
-  }));
+/** One row of Tickets › Gifts: the place, who it is with, the signed
+ *  amount, and whether a Take back pill sits on it (a waiting gift the
+ *  guest sent, the web's GiftTicketRow, MESITA-4324). */
+export type GiftLine = WalletLine & { amount: string; takeBack: boolean };
+
+type GiftRow = WalletRead["gifts"][number];
+
+/** Who the gift is with, from where the guest stands (the web's whoLine):
+ *  "From Ana", "Waiting for a friend", "To Ana", or "Sent" with nobody. */
+export function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): string {
+  const sender = g.sender ?? { name: i18n.t("tickets.gift.someone"), you: false };
+  if (!sender.you) return i18n.t("tickets.gift.fromName", { name: sender.name || i18n.t("tickets.gift.someone") });
+  if (g.status === "open") return i18n.t("pay.send.waitingFriend");
+  return g.recipient && g.status === "claimed" ? i18n.t("tickets.gift.toName", { name: g.recipient.name }) : i18n.t("tickets.gift.sent");
+}
+
+/** Tickets › Gifts, from the one wallet read (the web's GiftTickets,
+ *  MESITA-6292): waiting gifts first, each part in the read's order; the
+ *  line says who, and a received credit still on hold "Ready in 1 hr". */
+export function giftTickets(answer: Pick<WalletRead, "gifts">, now: number = Date.now()): GiftLine[] {
+  const ordered = [...answer.gifts.filter((g) => g.status === "open"), ...answer.gifts.filter((g) => g.status !== "open")];
+  return ordered.map((gift) => {
+    const holdAt = gift.entry?.kind === "gift_in" ? gift.entry.available_at : null;
+    const hold = holdAt && Date.parse(holdAt) > now ? holdAt : null;
+    const you = gift.sender?.you === true;
+    const sign = gift.status !== "claimed" ? "" : you ? "−" : gift.recipient?.you ? "+" : "";
+    return {
+      id: gift.gift_id,
+      place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
+      placeId: gift.place_id,
+      entryKey: "",
+      line: [giftWho(gift), hold ? i18n.t("tickets.gift.readyIn", { time: readyIn(hold, now) }) : null].filter(Boolean).join(" · "),
+      amount: `${sign}${money(gift.amount_cents, gift.currency) ?? ""}`,
+      takeBack: gift.status === "open" && you,
+      state: giftStatus(gift),
+    };
+  });
+}
+
+/** How long until `iso`: "5 min", "1 hr", "3 days", in the phone's language (MESITA-5951, the web's gift-ticket.ts readyIn twin). */
+export function readyIn(iso: string, now: number = Date.now()): string {
+  const left = Math.max(Date.parse(iso) - now, 0);
+  const hour = 3_600_000;
+  if (left < hour) return i18n.t("tickets.minutes", { n: Math.max(Math.ceil(left / 60_000), 1) });
+  if (left < 48 * hour) return i18n.t("tickets.hours", { n: Math.round(left / hour) });
+  return i18n.t("tickets.days", { n: Math.round(left / (24 * hour)) });
 }
 
 export type InstagramChannel = { channel: "dm"; account: string; link: string } | { channel: "off" };

@@ -58,7 +58,8 @@
       "writingTip": "Tu mesero está escribiendo la propina",
       "you": "Tú",
       "yourCredits": "Tus créditos",
-      "inCredits": "{{amount}} en créditos"
+      "inCredits": "{{amount}} en créditos",
+      "changed": "La cuenta cambió. Tu mesero recibió {{took}}; ahora es {{now}}."
     },
     "giftRefusal": {
       "claimed": "Alguien ya tomó este crédito.",
@@ -206,13 +207,17 @@
       "loadFailed": "No pudimos cargar los lugares",
       "noOffers": "Sin ofertas",
       "searchPlace": "Busca un lugar",
-      "tip": "Consejo: compra créditos antes de pagar la cuenta para ganar bono."
+      "tip": "Consejo: compra créditos antes de pagar la cuenta para ganar bono.",
+      "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
+      "noneNearby": "No hay lugares de Mesita cerca de ti",
+      "noMatch": "Ningún lugar coincide con “{{query}}”"
     },
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
     "pending": {
       "yourBill": "Tu cuenta",
-      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}"
+      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}",
+      "waitingWaiter": "Esperando al mesero"
     },
     "row": {
       "sendGift": "Envía un regalo de {{place}}",
@@ -557,7 +562,15 @@
       "checking": "Revisando…",
       "getMore": "Obtén más reservaciones",
       "notNow": "Ahora no",
-      "tryAgain": "Intentar de nuevo"
+      "tryAgain": "Intentar de nuevo",
+      "agentCalls": "Nuestro agente de IA llamará a este lugar para pedir la mesa.",
+      "callMeBack": "Llámame al",
+      "phoneHint": "Agrega un teléfono si quieres que te llamemos. Sin él, las respuestas llegan a la app.",
+      "phoneFormat": "Escribe el teléfono con + y su código de país, p. ej. +52 81 1234 5678.",
+      "checkingReservations": "Revisando tus reservaciones…",
+      "leftPill": "Te quedan {{left}} de {{cap}}",
+      "noneLeft": "No te quedan",
+      "noneLeftOn": "No te quedan · {{date}}"
     },
     "detail": {
       "notOnAccount": "Esa reserva no está en esta cuenta.",
@@ -617,7 +630,8 @@
       "synced": "Sincronizado",
       "syncedNow": "Sincronizado hace un momento",
       "syncedAgo": "Sincronizado hace {{ago}}",
-      "openFailed": "No pudimos abrir {{app}}."
+      "openFailed": "No pudimos abrir {{app}}.",
+      "calendarsLink": "Calendarios"
     },
     "actions": {
       "cancelBody": "{{place}} · {{when}}. Dejaremos de llamar y le avisaremos al lugar. Siempre puedes reservar de nuevo.",
@@ -885,7 +899,8 @@
       "signOutAsk": "¿Cerrar sesión?",
       "contactSub": "Habla con una persona",
       "integrationsSub": "Calendario",
-      "refundsSub": "Dinero que te devolvieron"
+      "refundsSub": "Dinero que te devolvieron",
+      "shareSub": "Envía Mesita a un amigo"
     },
     "refunds": {
       "loadFailed": "No pudimos cargar tus reembolsos",
@@ -986,7 +1001,6 @@
       "line": "Se cerraron demasiados de tus tickets. Tus créditos están a salvo.",
       "deleteBody": "Esto no se puede deshacer."
     },
-    "openInBrowser": "Esta página se abre en el navegador",
     "openFailed": {
       "title": "No se pudo abrir el enlace",
       "line": "Nada en este teléfono pudo abrirlo. Inténtalo más tarde."
@@ -1136,7 +1150,8 @@
       "purchase": "Compra",
       "availableSoon": "disponible pronto",
       "availableIn": "disponible en {{time}}",
-      "left": "Queda en {{place}}: {{amount}}"
+      "left": "Queda en {{place}}: {{amount}}",
+      "copyNumber": "Copiar el número de compra"
     },
     "gift": {
       "you": "Tú",
@@ -1167,7 +1182,13 @@
       "when": "Cuándo",
       "youSent": "Enviaste {{amount}}",
       "youTook": "Tomaste {{amount}} de {{name}}.",
-      "youTookBack": "Lo recuperaste. {{amount}} está de nuevo en tu saldo."
+      "youTookBack": "Lo recuperaste. {{amount}} está de nuevo en tu saldo.",
+      "toName": "Para {{name}}",
+      "sent": "Sent",
+      "readyIn": "Disponible en {{time}}",
+      "giftSent": "Regalo enviado",
+      "giftFrom": "Regalo de {{name}}",
+      "giftTo": "Regalo para {{name}}"
     },
     "empty": {
       "gifts": "Aún no hay regalos",
@@ -1180,7 +1201,12 @@
     "minutes": "{{n}} min",
     "hours": "{{n}} h",
     "row": {
-      "waitingBill": "Esperando la cuenta"
+      "waitingBill": "Esperando la cuenta",
+      "takenBack": "Crédito retirado · {{amount}}",
+      "givenBack": "Crédito devuelto · {{amount}}",
+      "pending": "pendiente",
+      "bonusAmount": "{{amount}} de bono",
+      "bonusWhen": "Bono {{when}}"
     },
     "step": {
       "open": "Esperando la cuenta.",
@@ -1200,7 +1226,25 @@
       "total": "Total",
       "typedBy": "Cuenta escrita por",
       "waiterSuggested": "El mesero sugirió {{amount}}",
-      "waitingSignature": "Esperando la firma del mesero."
+      "waitingSignature": "Esperando la firma del mesero.",
+      "notCharged": "Sin cobro",
+      "charging": "Cobrando",
+      "waitingCash": "Esperando el efectivo",
+      "failed": "No se completó",
+      "copyNumber": "Copiar el número de visita",
+      "billPlusTip": "{{bill}} de cuenta + {{tip}} de propina",
+      "billPlusTipWaiter": "{{bill}} de cuenta + {{tip}} de propina · pagado al mesero",
+      "opened": "Abierta",
+      "billed": "Cuenta enviada",
+      "billedByWaiter": "El mesero envió la cuenta",
+      "chose": "Elegiste cómo pagar",
+      "partStarted": "Pago con {{name}} iniciado",
+      "partPaid": "{{name}} pagado",
+      "partFailed": "El pago con {{name}} falló",
+      "confirmedByWaiter": "Confirmed por el mesero",
+      "discount": "Descuento",
+      "youPaid": "Pagaste",
+      "waitHour": "Espera 1 hora"
     },
     "entry": {
       "prepay": "Prepagado",
@@ -1213,7 +1257,16 @@
     },
     "backToTickets": "Volver a Tickets",
     "loadMore": "Cargar más",
-    "loadingMore": "Cargando más"
+    "loadingMore": "Cargando más",
+    "lands": {
+      "soon": "pronto",
+      "at": "a las {{time}}",
+      "on": "el {{date}}"
+    },
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar",
+    "paymentsFailed": "No pudimos cargar tus pagos. Visits muestra solo tus mesas.",
+    "loadMoreFailed": "No pudimos cargar más. Inténtalo de nuevo."
   },
   "place": {
     "photos": {
@@ -1273,6 +1326,12 @@
     "saved": {
       "added": "Te gusta {{place}}",
       "removed": "{{place}} se quitó de Liked"
+    },
+    "claim": {
+      "more": "{{place}}: más opciones",
+      "title": "Haz Claim de este negocio",
+      "sub": "¿Este lugar es tuyo? Adminístralo en Mesita",
+      "cancel": "Cancelar"
     }
   },
   "partners": {

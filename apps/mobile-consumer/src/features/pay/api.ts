@@ -5,7 +5,7 @@ import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
-import type { WalletRead } from "@/features/wallet";
+import { shownBalances, type WalletRead } from "@/features/wallet";
 
 import { defaultCardId, readLastCard } from "./last-card";
 import type { MethodCard } from "./method";
@@ -134,9 +134,10 @@ export function creditsFrom(answer: WalletRead): Credit[] {
 }
 
 /** Pay's credit rows and whether a purchase is still being confirmed
- *  (`settling`, the web's WalletSection line). */
+ *  (`settling`, the web's WalletSection line). Only the cards that show, in
+ *  the web's order (shownBalances, MESITA-6292). */
 export function payWalletFrom(answer: WalletRead): { credits: Credit[]; settling: boolean } {
-  return { credits: creditsFrom(answer), settling: answer.settling === true };
+  return { credits: creditsFrom({ ...answer, balances: shownBalances(answer.balances) }), settling: answer.settling === true };
 }
 
 // ── Pay's Payment Method card (MESITA-6212, the web's PayMethodCard) ────────

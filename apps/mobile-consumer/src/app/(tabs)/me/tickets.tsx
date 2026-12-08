@@ -12,6 +12,8 @@ export default function Route() {
     <TicketsScreen
       initialTab={ticketsTab(tab)}
       onVisit={(id) => router.push({ pathname: "/me/visit", params: { id } })}
+      onReceipt={(id) => router.push({ pathname: "/pay/receipt", params: { id } })}
+      onPlace={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onGift={(id) => router.push({ pathname: "/me/gift", params: { id } })}
       onVoucher={(placeId, entry) => router.push({ pathname: "/me/credit", params: { placeId, entry } })}
       onEmpty={(tab) => {

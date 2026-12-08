@@ -1,17 +1,21 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { walletQuery } from "@/features/wallet";
+import { WALLET_KEY, walletQuery } from "@/features/wallet";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, radius, space } from "@/theme";
+import { toast } from "@/lib/toast";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { giftTickets, listTicketsPage, voucherTickets } from "../hub";
+import { GIFT_REFUSAL, takeBackGift } from "../gift";
+import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
 const TABS = [
@@ -32,12 +36,18 @@ export function ticketsTab(value: unknown): Tab {
 /** Visits, Vouchers, and Gifts, the web Tickets tabs. */
 export function TicketsScreen({
   onVisit,
+  onReceipt,
+  onPlace,
   onGift,
   onVoucher,
   onEmpty,
   initialTab = "visits",
 }: {
   onVisit: (id: string) => void;
+  /** A payment that paid no visit opens its receipt (MESITA-6292). */
+  onReceipt: (paymentId: string) => void;
+  /** A payment from before payments had ids: its place's Loyalty Card. */
+  onPlace: (placeId: string) => void;
   onGift: (id: string) => void;
   onVoucher: (placeId: string, entryKey: string) => void;
   onEmpty: (tab: Tab) => void;
@@ -60,14 +70,30 @@ export function TicketsScreen({
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next,
   });
-  const visitRows = visits.data?.pages.flatMap((page) => page.tickets) ?? [];
-  // Vouchers and Gifts: the one wallet read, each through its own select.
+  // Vouchers, Gifts and the payments on Visits: the one wallet read, each
+  // through its own select.
   const vouchers = useQuery(walletQuery(voucherTickets));
   const gifts = useQuery(walletQuery(giftTickets));
+  const payments = useQuery(walletQuery(paymentTickets));
+  // ONE MEAL, ONE TICKET (the web's MeLists, MESITA-6292): a payment that
+  // paid a visit is written on it; every other payment is a row beside them.
+  // While older visits are unread, nothing older than the oldest held shows.
+  const pages = visits.data?.pages ?? [];
+  const cutoff = visits.hasNextPage ? (pages.at(-1)?.next ?? null) : null;
+  const visitRows = visitsWithPayments(pages.flatMap((page) => page.tickets), payments.data ?? [], cutoff);
+  // Visits waits for the wallet too, so its payments never pop in late; a
+  // failed wallet read still shows the visits, with a line saying so.
+  const visitsReady = visits.isSuccess && !payments.isPending;
   const query = tab === "visits" ? visits : tab === "vouchers" ? vouchers : gifts;
+  const ready = tab === "visits" ? visitsReady : query.isSuccess;
   const rows = tab === "visits" ? visitRows : tab === "vouchers" ? (vouchers.data ?? []) : (gifts.data ?? []);
   const copy = useErrorCopy(query.error);
   const emptyTab = TABS.find((row) => row.id === tab);
+  const openVisitRow = (row: Ticket) => {
+    if (row.kind === "visit") onVisit(row.id);
+    else if (row.paymentId) onReceipt(row.paymentId);
+    else if (row.placeId) onPlace(row.placeId);
+  };
   return (
     <View style={styles.fill}>
       <View style={styles.tabs}>
@@ -78,9 +104,9 @@ export function TicketsScreen({
           </Pressable>
         ))}
       </View>
-      {query.isPending ? <Skeleton style={styles.fill} /> : null}
+      {query.isPending || (tab === "visits" && visits.isSuccess && !visitsReady) ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
-      {query.isSuccess && rows.length === 0 ? (
+      {ready && rows.length === 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           <Text role="body">{emptyTab ? t(emptyTab.empty) : null}</Text>
           {emptyTab ? (
@@ -90,14 +116,16 @@ export function TicketsScreen({
           ) : null}
         </ScrollView>
       ) : null}
-      {tab === "visits" && visits.isSuccess && visitRows.length > 0 ? (
+      {tab === "visits" && visitsReady && visitRows.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
+          {payments.isError ? <Text role="small" tone="muted">{t("tickets.paymentsFailed")}</Text> : null}
           {visitRows.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => onVisit(row.id)} style={styles.visit}>
+            <Pressable key={row.id} accessibilityRole="button" onPress={() => openVisitRow(row)} style={styles.visit}>
               {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
               <View style={styles.words}>
                 <Text role="label">{row.place}</Text>
                 {row.headline ? <Text role="body">{row.headline}</Text> : null}
+                {row.line ? <Text role="small" tone="muted">{row.line}</Text> : null}
               </View>
               {/* ONE STATUS BOX AT THE RIGHT ON EVERY TICKET (MESITA-5279). */}
               <StatusBox status={row.state} />
@@ -119,13 +147,7 @@ export function TicketsScreen({
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
         <ScrollView contentContainerStyle={styles.page}>
           {gifts.data.map((row) => (
-            <Pressable key={row.id} accessibilityRole="button" onPress={() => onGift(row.id)} style={styles.visit}>
-              <View style={styles.words}>
-                <Text role="label">{row.place}</Text>
-                <Text role="small" tone="muted">{row.line}</Text>
-              </View>
-              <StatusBox status={row.state} />
-            </Pressable>
+            <GiftRow key={row.id} row={row} onOpen={() => onGift(row.id)} />
           ))}
         </ScrollView>
       ) : null}
@@ -146,6 +168,63 @@ export function TicketsScreen({
   );
 }
 
+/** One gift (the web's GiftTicketRow): the place, who it is with, the
+ *  signed amount and its status; a waiting gift the guest sent keeps its
+ *  Take back pill under them (MESITA-4324). The pill is the row's sibling,
+ *  never inside its button. */
+function GiftRow({ row, onOpen }: { row: GiftLine; onOpen: () => void }) {
+  const t = useT();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const takeBack = () => {
+    Alert.alert(t("tickets.gift.takeBackAmount", { amount: row.amount }), t("tickets.gift.takeBackBody", { place: row.place }), [
+      { text: "Keep it open", style: "cancel" },
+      {
+        text: "Take it back",
+        onPress: () => {
+          setBusy(true);
+          void takeBackGift(row.id)
+            .then((back) => toast(t("pay.send.backInBalance", { amount: moneyLabel(back.amountCents, back.currency) })))
+            .catch((err: unknown) => {
+              const code = err instanceof EdgeError ? err.code : "";
+              toast(t(GIFT_REFUSAL[code] ?? "pay.send.takeBackFailed"));
+            })
+            .finally(() => {
+              setBusy(false);
+              void client.invalidateQueries({ queryKey: WALLET_KEY });
+            });
+        },
+      },
+    ]);
+  };
+  return (
+    <View style={styles.visit}>
+      <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.giftOpen, pressed && pressedStyle]}>
+        <View style={styles.words}>
+          <Text role="label">{row.place}</Text>
+          <Text role="small" tone="muted">{row.line}</Text>
+        </View>
+      </Pressable>
+      <View style={styles.giftSide}>
+        <Text role="label">{row.amount}</Text>
+        <StatusBox status={row.state} />
+        {row.takeBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Take back ${row.amount}`}
+            accessibilityState={{ busy }}
+            disabled={busy}
+            onPress={takeBack}
+            style={({ pressed }) => [styles.pill, pressed && pressedStyle]}
+          >
+            <Text role="caption">Take back</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   tabs: { flexDirection: "row", backgroundColor: colors.paper },
@@ -156,4 +235,7 @@ const styles = StyleSheet.create({
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
   more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  giftOpen: { flex: 1, minHeight: 44, justifyContent: "center" },
+  giftSide: { alignItems: "flex-end", gap: space.xs },
+  pill: { minHeight: 32, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
 });

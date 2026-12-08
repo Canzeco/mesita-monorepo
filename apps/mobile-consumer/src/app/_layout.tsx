@@ -47,7 +47,6 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   categories: WINDOW,
   location: WINDOW,
   welcome: WINDOW,
-  open: { title: "Mesita" },
   "sign-in": { headerShown: false, presentation: "modal", statusBarStyle: "light" },
   update: { headerShown: false },
   suspended: { headerShown: false },

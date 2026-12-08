@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
-import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
@@ -168,14 +167,10 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
       </View>
     );
   }
-  if (query.isError) {
-    return (
-      <View style={styles.screen}>
-        <Header onBack={back} />
-        <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />
-      </View>
-    );
-  }
+  // A FAILED READ KEEPS THE FOUR ROWS (MESITA-5439, MESITA-6154, the web's
+  // vouchers.tsx; MESITA-6292): one line with Retry above them, never a
+  // whole-screen error. The rows wait unread and can't be picked.
+  const failed = query.isError;
   const place = query.data;
   const moneyBox = place?.money;
   const legal = checkoutLines(moneyBox?.checkout_copy, locale);
@@ -183,9 +178,14 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const currency = moneyBox?.currency ?? "mxn";
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
-  const want = picked !== undefined ? picked : asked;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
-  const selected = want && offerLockWord(moneyBox, want) === null && moneyBox?.catalog[want] ? want : null;
+  const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
+  // A PACK IS PICKED ON OPEN (MESITA-6219, D7, the web's vouchers.tsx;
+  // MESITA-6292): the asked one, else Medium when it can be bought, else
+  // the cheapest that can.
+  const opener = (["voucher_1000", "voucher_200", "voucher_5000"] as const).find(buyable) ?? null;
+  const want = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
+  const selected = want && buyable(want) ? want : null;
   const chosen = selected ? moneyBox?.catalog[selected] : undefined;
   // HOW IT WORKS (the web's four steps, MESITA-5254): step 3 is the server's
   // own wait (bonus_after_sec, MESITA-5994), of the picked offer, else the
@@ -206,6 +206,14 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
     <View style={styles.screen}>
       <Header onBack={back} place={place} moneyBox={moneyBox} />
       <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+      {failed ? (
+        <View style={styles.failed} accessibilityRole="alert" testID="offers-failed">
+          <Text role="small" style={styles.failedText}>{copy.offline ? copy.message : pt("offersLoadFailed")}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void query.refetch()} hitSlop={8}>
+            <Text role="strong" style={styles.link}>{pt("retry")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {moneyBox?.test_mode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       {moneyBox?.vouchers_on_sale === false && moneyBox?.vouchers_paused === "limit" ? <Text role="strong">{pt("soldOutAll")}</Text> : null}
       {/* THE PLACE'S CREDIT, ONE THIN LINE (MESITA-5599, the web's):
@@ -340,5 +348,7 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   footer: { padding: space.lg, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
+  failed: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
+  failedText: { flex: 1 },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.paper, borderRadius: radius["2xl"] },
 });

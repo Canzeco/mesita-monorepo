@@ -44,6 +44,8 @@ const balanceSchema = z.object({
       name: z.string().nullish().catch(null),
       photo: z.string().nullish().catch(null),
       timezone: z.string().nullish().catch(null),
+      /** The green Mesita Pay mark (MESITA-3514): a $0 card still shows. */
+      mesita_pay: z.boolean().nullish().catch(null),
     })
     .nullish()
     .catch(null),
@@ -55,6 +57,8 @@ const balanceSchema = z.object({
   offers: z.object({ sell: z.array(z.string()).catch([]) }).nullish().catch(null),
   entries: z.array(entrySchema).catch([]),
   pinned: z.boolean().optional().catch(undefined),
+  /** The balance's newest movement (or when it was pinned): Pay's order. */
+  last_at: z.string().optional().catch(undefined),
 });
 export type WalletBalance = z.infer<typeof balanceSchema>;
 
@@ -109,6 +113,20 @@ export function readWallet(signal?: AbortSignal): Promise<WalletRead> {
   return callEdge("consumer-wallet-get", {}, walletSchema, { signal });
 }
 
+// WHICH CARDS SHOW, IN WHAT ORDER (MESITA-6292, the web's use-wallet.ts
+// `credits`): money held always shows; a $0 balance only when the guest
+// pinned it or the place takes Mesita Pay. Money first, then the $0 cards,
+// each part newest movement first. Pay's Loyalty Cards and Send Gift's picker.
+function hasMoney(b: WalletBalance): boolean {
+  return b.available_cents > 0 || b.pending_cents > 0;
+}
+const newestFirst = (a: WalletBalance, b: WalletBalance) => (b.last_at ?? "").localeCompare(a.last_at ?? "");
+
+export function shownBalances(balances: WalletBalance[]): WalletBalance[] {
+  const shown = balances.filter((b) => hasMoney(b) || b.pinned === true || b.place?.mesita_pay === true);
+  return [...shown.filter(hasMoney).sort(newestFirst), ...shown.filter((b) => !hasMoney(b)).sort(newestFirst)];
+}
+
 /** The one wallet query; each screen passes its own `select`. */
 export function walletQuery<T>(select: (read: WalletRead) => T) {
   return {
@@ -135,7 +153,7 @@ export type LoyaltyCard = {
   entries: WalletEntry[];
 };
 
-export type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[] };
+export type Wallet = { canSend: boolean; settling: boolean; cards: LoyaltyCard[]; sentLinks: SentLink[]; gifts: WalletGift[] };
 
 /** How often a wallet with a purchase still confirming is read again (the
  *  web's SETTLING_RETRY_MS); the guest's live channel usually beats it. */
@@ -147,6 +165,7 @@ export function toWallet(answer: WalletRead): Wallet {
     canSend: answer.can_send,
     settling: answer.settling === true,
     sentLinks: answer.sent_links,
+    gifts: answer.gifts,
     cards: answer.balances.map((b) => ({
       placeId: b.place_id,
       name: b.place?.name ?? "A Mesita place",
@@ -342,4 +361,34 @@ export function availableIn(iso: string | null | undefined, now: number): string
 export function entryDate(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric", year: "numeric" });
+}
+
+// ── A place's visits (MESITA-6292, the web's TicketsBoard on the card) ───────
+
+const visitSchema = z.object({
+  tab_id: z.string(),
+  place: z
+    .object({ id: z.string().nullish().catch(null), name: z.string().nullish().catch(null), photo_url: z.string().nullish().catch(null) })
+    .nullish()
+    .catch(null),
+  ticket_status: z.string().nullish().catch(null),
+  state: z.string().nullish().catch(null),
+  currency: z.string().catch("mxn"),
+  bill_cents: z.number().nullish().catch(null),
+  tip_cents: z.number().nullish().catch(null),
+  created_at: z.string().catch(""),
+  paid_at: z.string().nullish().catch(null),
+  part_payment_ids: z.array(z.string()).catch([]),
+});
+export type GuestVisit = z.infer<typeof visitSchema>;
+
+/** The guest's paid visits, newest 50 (consumer-visits-list); `before` asks
+ *  for the 50 older than it (MESITA-4595). `truncated`: more are held. */
+export function listVisits(before: string | null, signal?: AbortSignal): Promise<{ visits: GuestVisit[]; truncated: boolean }> {
+  return callEdge(
+    "consumer-visits-list",
+    before ? { before } : {},
+    z.object({ visits: z.array(visitSchema).catch([]), truncated: z.boolean().catch(false) }),
+    { signal },
+  );
 }

@@ -83,7 +83,10 @@ export function CodeScreen({
   const endedHeading = useRef<ComponentRef<typeof View>>(null);
   const following = useRef<string | null>(initialBillId);
   // YOUR CREDITS UNDER THE QR (MESITA-5194): Pay Bill opens with no place.
-  const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal), enabled: placeId === "" });
+  // Opened from a place, the same read names its credits over the QR
+  // (MESITA-6292, the web's PayCodeScreen `here`).
+  const places = useQuery({ queryKey: ["pay-places", null, null], queryFn: ({ signal }) => listPayPlaces(null, signal) });
+  const here = placeId ? (places.data?.find((p) => p.place_id === placeId) ?? null) : null;
   const seen = useRef("");
   const alive = useRef(true);
   // Whose QR this phone keeps for no signal (the web's MESITA-6057).
@@ -398,12 +401,16 @@ export function CodeScreen({
       )}
       {stale && !over ? <Text role="small" tone="muted">{connectionLine(bill)}</Text> : null}
       {phase === "writing" && preview ? <Writing typing={preview} currency={bill?.currency ?? "mxn"} /> : null}
+      {phase === "qr" && here && (here.available_cents ?? 0) > 0 ? <CreditsHere place={here} /> : null}
       {phase === "qr" ? <Qr code={code} failed={failed && !code} open={bill?.state === "open"} onRetry={() => void mint()} /> : null}
       {phase === "qr" && read?.checkoutLimit && bill?.state !== "open" ? (
         <Text role="body" tone="danger" accessibilityLiveRegion="polite">{t("pay.checkoutLimit")}</Text>
       ) : null}
       {phase === "qr" && placeId === "" ? <YourCredits places={places.data ?? []} /> : null}
       {phase === "declined" && bill ? <Declined bill={bill} /> : null}
+      {/* A Prepay still running when the bill window ended stays on screen
+          (MESITA-6292, the web's `offerBox.locked` on Checkout ended). */}
+      {over && offer.processing ? offer.box : null}
       {over && bill ? <Over bill={bill} back={held.includes(bill.id)} heading={endedHeading} title={t("pay.checkoutEnded")} why={endedSentence(bill, locale)} /> : null}
       {phase === "confirming" || phase === "paid" ? <Text role="title">{phase === "paid" ? "Paid" : "Confirming…"}</Text> : null}
       {phase === "confirming" ? <Text role="small" tone="muted">{t(bill?.checking ? CHECKING_LINE : CONFIRMING_LINE)}</Text> : null}
@@ -412,6 +419,7 @@ export function CodeScreen({
       ) : null}
       {phase === "sent" ? offer.box : null}
       {phase === "sent" || phase === "accepted" ? <Handshake you={bill?.state === "accepted"} waiter={bill?.waiterReady === true} /> : null}
+      {(phase === "sent" || phase === "accepted") && bill ? <Changed bill={bill} /> : null}
       {phase === "accepted" && !stale ? <Text role="small" tone="muted">{t("pay.code.waitingWaiter")}</Text> : null}
       {phase === "sent" && bill && newTicket === bill.id ? <Text role="strong" accessibilityLiveRegion="polite">{t("pay.code.newTicket")}</Text> : null}
       {phase === "sent" && !stale ? (
@@ -544,6 +552,35 @@ function YourCredits({ places }: { places: PayPlace[] }) {
         ))}
       </View>
     </View>
+  );
+}
+
+/** THE CREDITS HERE (MESITA-6292, the web's `data-pay-code-from`): Pay Bill
+ *  opened from a place names it and what the guest holds there. */
+function CreditsHere({ place }: { place: PayPlace }) {
+  const t = useT();
+  return (
+    <View style={styles.here}>
+      <PlacePhoto place={place} size={40} />
+      <View style={styles.creditName}>
+        <Text role="strong" numberOfLines={1}>{place.name ?? t("pay.code.aPlace")}</Text>
+        <Text role="small" tone="muted" numberOfLines={1}>{t("pay.code.inCredits", { amount: moneyLabel(place.available_cents ?? 0, place.currency ?? "mxn") })}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** THE AMOUNT CHANGED (MESITA-6292, the web's handshake `changedLine`): what
+ *  the waiter took differs from what is owed now, until the waiter is ready. */
+function Changed({ bill }: { bill: GuestBill }) {
+  const t = useT();
+  const took = bill.tookCents;
+  const quote = bill.quote;
+  if (took === null || !quote || bill.waiterReady || took === quote.outsideCents) return null;
+  return (
+    <Text role="strong" tone="wait" accessibilityLiveRegion="polite" style={styles.clock}>
+      {t("pay.code.changed", { took: moneyLabel(took, bill.currency), now: moneyLabel(quote.outsideCents, bill.currency) })}
+    </Text>
   );
 }
 
@@ -692,6 +729,7 @@ const styles = StyleSheet.create({
   creditRow: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md },
   creditLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   creditName: { flex: 1 },
+  here: { flexDirection: "row", alignItems: "center", gap: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, paddingHorizontal: space.md, paddingVertical: space.sm },
   center: { gap: space.sm, alignItems: "center" },
   live: { backgroundColor: colors.payLow, overflow: "hidden", borderRadius: radius.panel, paddingHorizontal: space.md, paddingVertical: space.xs },
   qr: { marginTop: space.lg, backgroundColor: colors.paper, padding: space.md },

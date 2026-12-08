@@ -13,10 +13,12 @@ import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { toWallet, walletQuery } from "@/features/wallet";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, radius, space } from "@/theme";
+import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { getVisit, VISIT_READ_MS, visitPhase, type Visit } from "../visit";
+import { CopyId } from "../components/copy-id";
+import { readyIn } from "../gift";
+import { getVisit, partState, VISIT_READ_MS, visitPhase, visitTimeline, type Visit } from "../visit";
 import { useT } from "@/lib/i18n/useT";
 import { when } from "@/lib/when";
 
@@ -31,16 +33,48 @@ const PREPAY_NAME: Record<string, string> = {
 /** Past this long in Confirming the guest may leave (the web's MESITA-4524). */
 const CONFIRM_SLOW_MS = 20_000;
 
-function Line({ label, value, sub, icon }: { label: string; value: ReactNode; sub?: string | null; icon?: ReactNode }) {
-  return (
-    <View style={styles.line}>
+/** One line; `state` is a part's word under its value (grey when `grey`),
+ *  `onPress` makes it a link (a paid part's receipt), `trailing` sits after
+ *  the value (a copy button). */
+function Line({
+  label,
+  value,
+  sub,
+  icon,
+  state,
+  grey,
+  onPress,
+  trailing,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: string | null;
+  icon?: ReactNode;
+  state?: string | null;
+  grey?: boolean;
+  onPress?: () => void;
+  trailing?: ReactNode;
+}) {
+  const body = (
+    <>
       {icon}
       <View style={styles.words}>
         <Text role="small">{label}</Text>
         {sub ? <Text role="caption" tone="muted">{sub}</Text> : null}
       </View>
-      {typeof value === "string" ? <Text role="label">{value}</Text> : value}
-    </View>
+      <View style={styles.value}>
+        {typeof value === "string" ? <Text role="label">{onPress ? `${value} ›` : value}</Text> : value}
+        {state ? <Text role="caption" tone={grey ? "muted" : "ink"}>{state}</Text> : null}
+      </View>
+      {trailing}
+    </>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [styles.line, pressed && pressedStyle]}>
+      {body}
+    </Pressable>
+  ) : (
+    <View style={styles.line}>{body}</View>
   );
 }
 
@@ -53,13 +87,48 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** "ready in 58 min", "ready" once due (the web's readyWords). */
-function readyWords(back: NonNullable<Visit["back"]>, now: number, t: ReturnType<typeof useT>): string {
-  const at = back.availableAt ? Date.parse(back.availableAt) : Number.NaN;
-  if (!back.pending || !Number.isFinite(at)) return t("pay.guest.ready");
-  if (at <= now) return t("pay.guest.readySoon");
-  const min = Math.ceil((at - now) / 60_000);
-  return t("pay.guest.readyIn", { time: min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min` });
+/** A step that is done. */
+const DONE = <Icon name="circle-check" size={16} color={colors.good} />;
+
+/** Pay · Wait 1 hour · Get Cashback (the web's BackSteps, MESITA-4747;
+ *  ported MESITA-6292): only a bill accepted before cashback went off still
+ *  carries `back` (Mesita only processes prepayments since 2026-12-04). */
+function BackSteps({ back, paid, now }: { back: NonNullable<Visit["back"]>; paid: string; now: number }) {
+  const t = useT();
+  const waiting = back.pending && back.availableAt != null && Date.parse(back.availableAt) > now;
+  const amount = `+${moneyLabel(back.cents, back.currency)}`;
+  return (
+    <View style={styles.panel}>
+      <Line icon={<Icon name="badge-dollar-sign" size={16} />} label="Pay" value={paid} trailing={DONE} />
+      <Line
+        icon={<Icon name="clock" size={16} />}
+        label={t("tickets.visit.waitHour")}
+        sub={waiting && back.availableAt ? t("tickets.gift.readyIn", { time: readyIn(back.availableAt, now) }) : null}
+        value=""
+        trailing={waiting ? null : DONE}
+      />
+      <Line
+        icon={<Icon name="rotate-ccw" size={16} />}
+        label="Get Cashback"
+        value={<Text role="label" tone={waiting ? "ink" : "good"}>{amount}</Text>}
+        trailing={waiting ? null : DONE}
+      />
+    </View>
+  );
+}
+
+/** The timeline, its own box (the web's TimelinePanel). */
+function TimelinePanel({ visit }: { visit: Visit }) {
+  const t = useT();
+  const events = visitTimeline(visit);
+  if (events.length === 0) return null;
+  return (
+    <Panel title={t("tickets.credit.timeline")}>
+      {events.map((e, i) => (
+        <Line key={`${e.at}-${i}`} label={e.label} sub={when(e.at)} value={e.value ?? ""} />
+      ))}
+    </Panel>
+  );
 }
 
 /** One visit, the bill read by its id (the web's /wallet/bill/<id>,
@@ -128,6 +197,15 @@ export function VisitScreen({ id }: { id: string }) {
   const typedBy = visit.guestTyped ? null : t("tickets.visit.theWaiter");
   const tipValue = visit.tipCents > 0 ? visit.tip : t("tickets.visit.noTip");
   const m = (cents: number) => moneyLabel(cents, visit.currency);
+  // The read has no discount field: what the bill was, less what paid it.
+  const discount = paid && visit.billCents != null ? Math.max(0, visit.billCents - (visit.creditCents + visit.cashBillCents + visit.cardBillCents)) : 0;
+  // The newest part of each kind decides its method's state.
+  const cardPart = visit.parts.filter((p) => p.part === "card").at(-1);
+  const cashPart = visit.parts.filter((p) => p.part === "outside").at(-1);
+  const cardState = partState(cardPart, visit.guestTyped, paid);
+  // Cash with no part on a closed bill reads Not paid (an open bill never
+  // reaches this page: Pay Bill's QR screen holds it).
+  const cashState = cashPart ? partState(cashPart, visit.guestTyped, paid) : { words: "Not paid", grey: true };
   const leftLine =
     paid && left && visit.creditCents > 0
       ? `${t("tickets.credit.left", { place: visit.place, amount: m(Math.max(left.availableCents, 0)) })}${left.pendingCents > 0 ? ` · ${t("pay.row.pending", { amount: `+${m(left.pendingCents)}` })}` : ""}`
@@ -148,24 +226,50 @@ export function VisitScreen({ id }: { id: string }) {
         // NOT PAID: never "nothing was charged" on cash the guest may have handed over (MESITA-4524).
         <Text role="small" tone="muted">{visit.cashCents > 0 ? t("pay.guest.notConfirmed") : t("pay.guest.nothingPaid")}</Text>
       ) : null}
+      {/* HISTORY IS HISTORY (MESITA-5145): only a bill accepted before
+          cashback went off still shows its three steps. */}
+      {paid && visit.back ? <BackSteps back={visit.back} paid={visit.total} now={now} /> : null}
       {visit.bill ? (
         <Panel title={paid ? "Receipt" : t("tickets.visit.theBill")}>
           <Line label="Bill" value={visit.bill} />
           <Line label="Tip" value={tipValue} sub={visit.suggestedTip ? t("tickets.visit.waiterSuggested", { amount: visit.suggestedTip }) : null} />
-          <Line label={t("tickets.visit.total")} value={visit.total} />
+          <Line label={t("tickets.visit.total")} value={m((visit.billCents ?? 0) + visit.tipCents)} />
+          {/* THE RECEIPT ADDS UP (the web's MESITA-5215): a bill the credits
+              settled for less wears what came off, then what was paid. */}
+          {discount > 0 ? (
+            <>
+              <Line label={t("tickets.visit.discount")} value={`−${m(discount)}`} />
+              <Line label={t("tickets.visit.youPaid")} value={visit.total} />
+            </>
+          ) : null}
         </Panel>
       ) : null}
       {paid ? (
         <Panel title="Paid with">
           {visit.creditCents > 0 ? <Line label={t("pay.guest.paidCredits")} value={visit.credit} sub={t("tickets.visit.creditAt", { place: visit.place })} /> : null}
-          {visit.cardCents > 0 ? <Line label={t("tickets.visit.partCard")} value={visit.card} /> : null}
-          {visit.cashCents > 0 ? <Line label={t("pay.code.cashOrCard")} value={visit.cash} sub={t("pay.guest.paidWaiter")} /> : null}
-          {visit.creditCents === 0 && visit.cardCents === 0 && visit.cashCents === 0 ? <Line label={t("tickets.visit.noMethod")} value="" /> : null}
-          {/* HISTORY IS HISTORY (MESITA-5145): only a bill accepted before
-              cashback went off still shows what it earned. */}
-          {visit.back ? (
-            <Line label={t("pay.guest.cashback", { when: readyWords(visit.back, now, t) })} value={`+${moneyLabel(visit.back.cents, visit.back.currency)}`} />
+          {/* Each method's state when it is not simply Paid; a paid part
+              opens its receipt (the web's VisitSummary, MESITA-6292). */}
+          {visit.cardCents > 0 || cardPart ? (
+            <Line
+              label={t("tickets.visit.partCard")}
+              value={visit.card}
+              sub={t("tickets.visit.billPlusTip", { bill: m(visit.cardBillCents), tip: m(visit.cardTipCents) })}
+              state={cardState.words}
+              grey={cardState.grey}
+              onPress={cardPart?.paidAt ? () => router.push({ pathname: "/pay/receipt", params: { id: cardPart.id } }) : undefined}
+            />
           ) : null}
+          {visit.cashCents > 0 || cashPart ? (
+            <Line
+              label={t("pay.code.cashOrCard")}
+              value={visit.cash}
+              sub={t("tickets.visit.billPlusTipWaiter", { bill: m(visit.cashBillCents), tip: m(visit.cashTipCents) })}
+              state={cashState.words}
+              grey={cashState.grey}
+              onPress={cashPart?.paidAt ? () => router.push({ pathname: "/pay/receipt", params: { id: cashPart.id } }) : undefined}
+            />
+          ) : null}
+          {visit.creditCents === 0 && visit.cardCents === 0 && visit.cashCents === 0 && !cardPart && !cashPart ? <Line label={t("tickets.visit.noMethod")} value="" /> : null}
           {leftLine ? <Text role="small" tone="muted">{leftLine}</Text> : null}
           {visit.verified ? (
             <Line
@@ -195,8 +299,15 @@ export function VisitScreen({ id }: { id: string }) {
       <Panel title={t("tickets.gift.details")}>
         {visit.bill && typedBy ? <Line label={t("tickets.visit.typedBy")} value={typedBy} /> : null}
         {visit.ticket ? <Line label="Ticket" value={`#${visit.ticket}`} /> : null}
-        <Line label={t("tickets.visit.number")} value={visit.id.slice(0, 8).toUpperCase()} />
+        <Line
+          label={t("tickets.visit.number")}
+          value={visit.id.slice(0, 8).toUpperCase()}
+          trailing={<CopyId id={visit.id} label={t("tickets.visit.copyNumber")} />}
+        />
       </Panel>
+      {/* The split panel is not drawn: consumer-bill-get's `tab.table` is
+          always null since split bills went (MESITA-5456). */}
+      <TimelinePanel visit={visit} />
       {/* A ticket that did not pay is done: a new one, the QR again (MESITA-4524). */}
       {ended && visit.placeId ? (
         <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: "/pay/code", params: { placeId: visit.placeId! } })} style={styles.action}>
@@ -223,6 +334,7 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.md, gap: space.sm },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md },
   words: { flex: 1, gap: 2 },
+  value: { alignItems: "flex-end", gap: 2 },
   prepay: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius["2xl"], backgroundColor: colors.bonusLow },
   action: { minHeight: 48, borderRadius: radius.lg, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
 });

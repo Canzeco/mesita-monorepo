@@ -9,6 +9,7 @@ import { CREDITS_FAQS } from "@/generated/shared/lib/credits-help";
 import { CONTRACT } from "@/lib/build";
 import { colors, pressedStyle, space } from "@/theme";
 
+import { useSignInAccount } from "../account";
 import { LanguageRow } from "../components/language-row";
 import { useT } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
@@ -22,12 +23,19 @@ export type SettingsNav = {
   onContact: () => void;
   /** The Phone row opens the Phone page (MESITA-6289). */
   onPhone?: () => void;
+  /** Share Mesita and Delete account (MESITA-6292). */
+  onShare?: () => void;
+  onDelete?: () => void;
 };
 
 /** The web Settings page: Integrations, Account, Help, FAQs, Legal, then Sign out. */
 export function SettingsScreen({ nav }: { nav: SettingsNav }) {
   const t = useT();
-  const phone = useMyProfile().data?.phone;
+  const profile = useMyProfile().data;
+  const phone = profile?.phone?.trim() || null;
+  // No phone: the row says how the guest signs in, Google or Email, with
+  // the address (the web's PhoneRow, MESITA-6292).
+  const account = useSignInAccount(!!profile && !phone);
   const askSignOut = () =>
     Alert.alert(t("me.settings.signOutAsk"), undefined, [
       { text: "Cancel", style: "cancel" },
@@ -39,13 +47,19 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
         <SettingsRow icon="plug" label="Integrations" sub={t("me.settings.integrationsSub")} onPress={nav.onIntegrations} />
       </SettingsGroup>
       <SettingsGroup title="Account">
-        <SettingsRow icon="phone" label="Phone" sub={phone?.trim() || t("me.phone.notSet")} onPress={nav.onPhone} />
+        {account && !phone ? (
+          <SettingsRow icon="mail" label={account.via} sub={account.email} onPress={nav.onPhone} />
+        ) : (
+          <SettingsRow icon="phone" label="Phone" sub={phone || t("me.phone.notSet")} onPress={nav.onPhone} />
+        )}
         {/* Language (MESITA-5827): only while guest_language is on. */}
         <LanguageRow />
         <SettingsRow icon="coins" label="Refunds" sub={t("me.settings.refundsSub")} onPress={nav.onRefunds} />
       </SettingsGroup>
       <SettingsGroup title="Help">
         <SettingsRow icon="message" label="Contact" sub={t("me.settings.contactSub")} onPress={nav.onContact} />
+        {/* Share Mesita (MESITA-6292): its page existed with no way in. */}
+        {nav.onShare ? <SettingsRow icon="send" label="Share Mesita" sub={t("me.settings.shareSub")} onPress={nav.onShare} /> : null}
       </SettingsGroup>
       {/* FAQs (MESITA-5302): the web's questions; a tap opens the answer. */}
       <SettingsGroup title="FAQs">
@@ -63,6 +77,14 @@ export function SettingsScreen({ nav }: { nav: SettingsNav }) {
           <Text role="label">Sign out</Text>
         </Pressable>
       </SettingsGroup>
+      {/* DELETE ACCOUNT, NEAR SIGN OUT (MESITA-6292): the web dropped it
+          (MESITA-3468), but an app that makes accounts must let them be
+          deleted in the app (App Store 5.1.1(v)); its page asks first. */}
+      {nav.onDelete ? (
+        <Pressable accessibilityRole="button" testID="delete-account" onPress={nav.onDelete} style={({ pressed }) => [styles.signOut, pressed && pressedStyle]}>
+          <Text role="small" tone="muted">Delete account</Text>
+        </Pressable>
+      ) : null}
       <Text role="caption" tone="muted" style={styles.version}>{`Mesita · ${CONTRACT}`}</Text>
     </ScrollView>
   );

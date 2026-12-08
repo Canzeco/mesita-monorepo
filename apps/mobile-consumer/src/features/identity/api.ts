@@ -24,8 +24,9 @@ export async function saveMyDetails(details: Details): Promise<Profile> {
   return answer.consumer;
 }
 
-/** Private, Public or Public + Instagram. The server refuses a locked account. */
-export async function saveSocialLevel(level: "private" | "public" | "instagram"): Promise<Profile> {
+/** Private or Public (MESITA-6264; "instagram" is never written, MESITA-6292).
+ *  The server refuses a locked account. */
+export async function saveSocialLevel(level: "private" | "public"): Promise<Profile> {
   const answer = await callEdge(
     "consumer-profile-update",
     { social_level: level },

@@ -13,6 +13,8 @@ export default function Route() {
         onRefunds: () => router.push("/me/refunds"),
         onContact: () => router.push("/me/contact"),
         onPhone: () => router.push("/me/phone"),
+        onShare: () => router.push("/me/share"),
+        onDelete: () => router.push("/me/delete"),
       }}
     />
   );

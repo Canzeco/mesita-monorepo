@@ -12,7 +12,6 @@ import { ErrorState } from "@/components/error-state";
 import { setSession } from "@/features/auth";
 import { CodeScreen } from "@/features/auth/screens/code-screen";
 import { queryClient } from "@/lib/query";
-import { pageUrl } from "@/features/auth/screens/open-screen";
 import { PhoneScreen } from "@/features/auth/screens/phone-screen";
 import { SuspendedScreen } from "@/features/auth/screens/suspended-screen";
 import { WelcomeScreen } from "@/features/auth/screens/welcome-screen";
@@ -104,11 +103,4 @@ test("the update screen never loops", async () => {
   (Updates.fetchUpdateAsync as jest.Mock).mockRejectedValueOnce(new Error("offline"));
   expect(await applyUpdate()).toBe("failed");
   expect(await applyUpdate()).toBe("reloading");
-});
-
-test("the browser opens mesita.ai and nothing else", () => {
-  expect(pageUrl("/place/1?a=2")).toBe("https://mesita.ai/place/1?a=2");
-  for (const page of ["//evil.test", "https://evil.test", "@evil.test", ".evil.test", "/\\evil.test"]) {
-    expect(new URL(pageUrl(page)).origin).toBe("https://mesita.ai");
-  }
 });

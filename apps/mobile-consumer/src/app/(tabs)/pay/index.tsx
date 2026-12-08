@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef } from "react";
 
 import { useGate, useSignInHref } from "@/features/auth";
+import { legacyPayTarget } from "@/features/pay";
 import { PayScreen } from "@/features/pay/screens/pay-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -10,7 +12,18 @@ export default function Route() {
   const { member } = useGate();
   const signInHref = useSignInHref();
   // The web's /wallet?tab=prepay|pay (MESITA-5197): the list that tile opens.
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const { tab, gift, place, payment } = useLocalSearchParams<{ tab?: string; gift?: string; place?: string; payment?: string }>();
+  // The old addresses (MESITA-6292, the web's legacy redirects): ?gift,
+  // ?place, ?payment and a bill's ?tab open their screen over Pay, once.
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    const target = legacyPayTarget({ tab, gift, place, payment });
+    const key = JSON.stringify({ tab, gift, place, payment });
+    if (!target || handled.current === key) return;
+    handled.current = key;
+    router.setParams({ gift: undefined, place: undefined, payment: undefined, tab: undefined });
+    router.push(target);
+  }, [router, tab, gift, place, payment]);
   return (
     <PayScreen
       signedIn={member}

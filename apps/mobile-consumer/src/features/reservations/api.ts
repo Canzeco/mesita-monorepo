@@ -193,7 +193,21 @@ export type ReserveInput = {
   onConfirm: ReserveNotify;
   onReject: ReserveNotify;
   windowMinutes: ReserveWindow;
+  /** The callback number (MESITA-5295, ported by MESITA-6292): "+52…", or
+   *  "" for none — then the server answers both in the app. */
+  callbackPhone: string;
 };
+
+/** MESITA-5295 (the web's callbackNumber): the typed callback number as
+ *  "+52…", "" for none, or null when it isn't a whole international number
+ *  (a + and 8 to 15 digits). */
+export function callbackNumber(raw: string): string | null {
+  const typed = raw.trim();
+  if (!typed) return "";
+  const digits = typed.replace(/\D/g, "");
+  if (!typed.startsWith("+") || digits.length < 8 || digits.length > 15) return null;
+  return `+${digits}`;
+}
 
 export async function createReservation(input: ReserveInput): Promise<string> {
   const notes = input.notes.trim();
@@ -209,6 +223,7 @@ export async function createReservation(input: ReserveInput): Promise<string> {
       consumer_notify: input.onReject,
       confirm_notify: input.onConfirm,
       time_window_minutes: input.windowMinutes,
+      consumer_phone: input.callbackPhone,
       ...(notes ? { notes } : {}),
     },
     z.object({ reservation: z.object({ id: z.string() }) }),
@@ -218,18 +233,19 @@ export async function createReservation(input: ReserveInput): Promise<string> {
 }
 
 /** What a reschedule moves: only what the guest changed (the web's
- *  rescheduleChanges). */
-export type RescheduleChanges = { reservedAt?: string; partySize?: number };
+ *  rescheduleChanges; the note since MESITA-6292). */
+export type RescheduleChanges = { reservedAt?: string; partySize?: number; notes?: string };
 
 /** The fields that differ from the booked table, or null when nothing does
- *  (the button waits, nothing is sent). */
+ *  (the button waits, nothing is sent). A note counts once trimmed. */
 export function rescheduleChanges(
-  booked: { reservedAt: string; party: number | null },
-  picked: { reservedAt: string | null; party: number },
+  booked: { reservedAt: string; party: number | null; notes?: string | null },
+  picked: { reservedAt: string | null; party: number; notes?: string },
 ): RescheduleChanges | null {
   const patch: RescheduleChanges = {};
   if (picked.reservedAt && Date.parse(picked.reservedAt) !== Date.parse(booked.reservedAt)) patch.reservedAt = picked.reservedAt;
   if (picked.party !== booked.party) patch.partySize = picked.party;
+  if (picked.notes !== undefined && picked.notes.trim() !== (booked.notes ?? "").trim()) patch.notes = picked.notes;
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
@@ -240,6 +256,7 @@ export async function updateReservation(id: string, changes: RescheduleChanges):
       reservation_id: id,
       ...(changes.reservedAt ? { reserved_at: changes.reservedAt } : {}),
       ...(typeof changes.partySize === "number" ? { party_size: changes.partySize } : {}),
+      ...(changes.notes !== undefined ? { notes: changes.notes } : {}),
     },
     z.object({}),
     { mutation: true },

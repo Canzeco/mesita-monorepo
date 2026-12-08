@@ -4,3 +4,4 @@ export type { GuestBill } from "./visit";
 export { acceptsCredits } from "./places";
 export type { PayPlace } from "./places";
 export { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "./last-card";
+export { legacyPayTarget } from "./legacy-address";

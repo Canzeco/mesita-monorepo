@@ -183,6 +183,7 @@ export function ReservationScreen({
   onList,
   onPlace,
   onBookAgain,
+  onCalendars,
 }: {
   id: string;
   onReschedule: () => void;
@@ -191,6 +192,8 @@ export function ReservationScreen({
   onPlace: (placeId: string) => void;
   /** Book again: the place's Reserve screen. */
   onBookAgain: (placeId: string) => void;
+  /** Keep in your calendar's "Calendars": Bookings › Calendar. */
+  onCalendars: () => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -316,7 +319,7 @@ export function ReservationScreen({
         <Button label={actionBusy ? "Confirming…" : "Got it — confirm in app"} busy={actionBusy} disabled={actionBusy} onPress={() => void confirmAck()} />
       ) : null}
       {/* Confirmed and still ahead only (MESITA-5308). */}
-      {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar /> : null}
+      {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar onCalendars={onCalendars} /> : null}
       {/* THE ACTIONS, ONE PANEL OF ROWS (MESITA-4115/5215, the web's
           reservation-actions.tsx): View place, Book again once it is over,
           Reschedule and Cancel while the table is still the guest's. */}

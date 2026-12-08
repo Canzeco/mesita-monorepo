@@ -1,0 +1,163 @@
+import type { TicketStatus } from "@/components/status-box";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
+import i18n from "@/lib/i18n/config";
+import { catalogStatus, statusFrom } from "@/lib/ticket-status";
+
+import { availableIn, entryDate, entryPath, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
+
+// THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard scoped to a
+// place on the Loyalty Card, MESITA-4279; rows from lib/ticket-rows.ts):
+// Vouchers · Visits · Gifts, one row per thing done here. A voucher carries
+// its bonus; a payment that paid a visit is written on that visit (one meal,
+// one ticket); a gift is the server's gift, sender to receiver. Every amount
+// is the server's; this file only groups and formats.
+
+export type PlaceTicketTab = "vouchers" | "visits" | "gifts";
+
+export type PlaceTicketRow = {
+  key: string;
+  /** What the row is (the web's SCOPED_TITLE): the place is the page's. */
+  title: string;
+  big: string;
+  sign: "+" | "−" | null;
+  line: string;
+  status: TicketStatus;
+  at: string;
+  /** Its own page, when it has one. */
+  path: string | null;
+  muted?: boolean;
+};
+
+const BOUGHT_KINDS = new Set(["prepay", "voucher"]);
+const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
+const newestFirst = (a: PlaceTicketRow, b: PlaceTicketRow) => b.at.localeCompare(a.at);
+
+/** A voucher's one status (the web's voucherStatus): the server's
+ *  `ticket_status`, else the catalog's mapper on what the lines say. */
+function voucherStatus(e: WalletEntry, refunded: boolean, bonus: WalletEntry | null, now: number): TicketStatus {
+  return statusFrom("voucher", e.ticket_status, () => {
+    const bonusAt = bonus?.pending ? new Date(Math.max(Date.parse(bonus.available_at ?? "") || 0, now + 60_000)).toISOString() : null;
+    const stored = refunded ? "refunded" : e.kind !== "bonus" && e.pending ? "open" : "paid";
+    return voucherTicketStatus({ status: stored, bonus_available_at: bonusAt }, now) ?? "completed";
+  });
+}
+
+function bonusWords(bonus: WalletEntry, currency: string, refunded: boolean, now: number): string {
+  const amount = i18n.t("tickets.row.bonusAmount", { amount: `+${moneyLabel(bonus.amount_cents, currency)}` });
+  return bonus.pending && !refunded ? `${amount} ${availableIn(bonus.available_at, now)}` : amount;
+}
+
+/** Vouchers: each purchase with its bonus, then any bonus with no purchase. */
+export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
+  const out: PlaceTicketRow[] = [];
+  const bonuses = card.entries.filter((e) => e.kind === "bonus");
+  const used = new Set<WalletEntry>();
+  card.entries.forEach((e, i) => {
+    if (!BOUGHT_KINDS.has(e.kind)) return;
+    // Its bonus: by purchase when both carry one, else the same instant.
+    const bonus = bonuses.find((x) => !used.has(x) && (e.purchase_id && x.purchase_id ? x.purchase_id === e.purchase_id : x.at === e.at)) ?? null;
+    if (bonus) used.add(bonus);
+    const refunded = !!e.purchase_id && card.entries.some((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === e.purchase_id);
+    out.push({
+      key: `b-${e.at}-${i}`,
+      title: "Voucher",
+      big: moneyLabel(e.amount_cents, card.currency),
+      sign: refunded ? null : "+",
+      line: join(bonus && bonusWords(bonus, card.currency, refunded, now), entryDate(e.at)),
+      status: voucherStatus(e, refunded, bonus, now),
+      at: e.at,
+      path: entryPath(card.placeId, e),
+    });
+  });
+  bonuses.forEach((e, i) => {
+    if (used.has(e)) return;
+    out.push({
+      key: `bo-${e.at}-${i}`,
+      title: "Bonus",
+      big: moneyLabel(e.amount_cents, card.currency),
+      sign: "+",
+      line: e.pending ? availableIn(e.available_at, now) : entryDate(e.at),
+      status: voucherStatus(e, false, e, now),
+      at: e.at,
+      path: entryPath(card.placeId, e),
+    });
+  });
+  return out.sort(newestFirst);
+}
+
+/** Visits: this place's visits, then each payment that paid none (the web's
+ *  paymentRow). `cutoff`: while older visits are unread, no payment older
+ *  than the oldest visit held shows. */
+export function visitRows(card: LoyaltyCard, visits: GuestVisit[], cutoff: number | null): PlaceTicketRow[] {
+  const out: PlaceTicketRow[] = visits.map((v) => {
+    const status = statusFrom("visit", v.ticket_status, () => visitTicketStatus({ status: v.state ?? "" }) ?? "in_progress");
+    const open = status.key === "in_progress";
+    const at = v.paid_at ?? v.created_at;
+    return {
+      key: `v-${v.tab_id}`,
+      title: "Visit",
+      big: v.bill_cents != null ? moneyLabel(v.bill_cents + (v.tip_cents ?? 0), v.currency) : i18n.t("tickets.row.waitingBill"),
+      sign: null,
+      line: entryDate(at),
+      status,
+      at,
+      // An open bill is the live pay screen; a paid one its summary.
+      path: open ? `/pay/code?billId=${encodeURIComponent(v.tab_id)}` : `/me/visit?id=${encodeURIComponent(v.tab_id)}`,
+    };
+  });
+  const onVisits = new Set(visits.flatMap((v) => v.part_payment_ids));
+  const byPayment = new Map<string, WalletEntry[]>();
+  const loose: WalletEntry[][] = [];
+  for (const e of card.entries) {
+    if (e.payment_id && (e.kind === "spend" || e.kind === "reversal" || e.kind === "refund")) {
+      byPayment.set(e.payment_id, [...(byPayment.get(e.payment_id) ?? []), e]);
+    } else if (e.kind === "spend") loose.push([e]);
+  }
+  const payment = (id: string | null, g: WalletEntry[], i: number): PlaceTicketRow => {
+    const spent = Math.abs(g.filter((e) => e.kind === "spend").reduce((n, e) => n + e.amount_cents, 0));
+    const at = g.map((e) => e.at).sort()[0] ?? "";
+    return {
+      key: id ? `p-${id}` : `p-${at}-${i}`,
+      title: "Payment",
+      big: spent > 0 ? moneyLabel(spent, card.currency) : i18n.t("pay.strip.payment"),
+      sign: spent > 0 ? "−" : null,
+      line: join(spent > 0 && "Credits", g.some((e) => e.pending) && i18n.t("tickets.row.pending"), entryDate(at)),
+      status: catalogStatus("visit", "completed"),
+      at,
+      path: id ? `/pay/receipt?id=${encodeURIComponent(id)}` : null,
+    };
+  };
+  const payments = [...[...byPayment].filter(([id]) => !onVisits.has(id)).map(([id, g], i) => payment(id, g, i)), ...loose.map((g, i) => payment(null, g, i))];
+  out.push(...payments.filter((r) => cutoff === null || !r.at || Date.parse(r.at) >= cutoff));
+  return out.sort(newestFirst);
+}
+
+function giftTitle(g: WalletGift): string {
+  const sender = g.sender ?? { name: i18n.t("tickets.gift.someone"), you: false };
+  if (!sender.you) return i18n.t("tickets.gift.giftFrom", { name: sender.name || i18n.t("tickets.gift.someone") });
+  if (g.status === "open") return i18n.t("pay.send.waitingFriend");
+  if (g.status === "claimed" && g.recipient) return i18n.t("tickets.gift.giftTo", { name: g.recipient.name || i18n.t("tickets.gift.aFriend") });
+  return i18n.t("tickets.gift.giftSent");
+}
+
+/** Gifts: waiting ones first, then the rest, each in the read's order
+ *  (newest first, the web's giftOrder); a row opens its gift ticket. */
+export function giftRows(gifts: WalletGift[]): PlaceTicketRow[] {
+  const ordered = [...gifts.filter((g) => g.status === "open"), ...gifts.filter((g) => g.status !== "open")];
+  return ordered.map((g) => {
+    const moved = g.claimed_at ?? g.taken_back_at ?? g.created_at;
+    const sign = g.status !== "claimed" ? null : g.sender?.you ? "−" : g.recipient?.you ? "+" : null;
+    return {
+      key: `g-${g.gift_id}`,
+      title: giftTitle(g),
+      big: moneyLabel(g.amount_cents, g.currency),
+      sign,
+      line: entryDate(moved),
+      status: statusFrom("gift", g.ticket_status, () => giftTicketStatus({ status: g.status }) ?? "sent"),
+      at: moved,
+      path: `/me/gift?id=${encodeURIComponent(g.gift_id)}`,
+      muted: g.status === "taken_back",
+    };
+  });
+}

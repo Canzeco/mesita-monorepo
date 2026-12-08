@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
@@ -14,7 +14,7 @@ import { CALENDARS_KEY, type Kind, loadCalendars, ROWS, subscribeUrl, synced } f
  *  that never updated, so a table moved from Monday to Friday stayed on
  *  Monday. A tap subscribes that calendar to the guest's feed, which only
  *  carries confirmed tables and follows every move and cancel on its own. */
-export function KeepInCalendar() {
+export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
   const t = useT();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
@@ -83,6 +83,11 @@ export function KeepInCalendar() {
             </View>
           ))}
           <Text role="caption" tone="muted">{t("bookings.calendar.updatesThere")}</Text>
+          {/* Once one is connected, the way to manage them (the web's
+              "Calendars" link, MESITA-6292): Bookings › Calendar. */}
+          <Pressable accessibilityRole="link" onPress={onCalendars} style={styles.link}>
+            <Text role="caption" tone="muted" style={styles.linkText}>{t("bookings.calendar.calendarsLink")}</Text>
+          </Pressable>
         </>
       ) : (
         <>
@@ -120,4 +125,6 @@ export function KeepInCalendar() {
 const styles = StyleSheet.create({
   box: { gap: space.sm, paddingVertical: space.sm },
   live: { gap: 2 },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  linkText: { textDecorationLine: "underline" },
 });

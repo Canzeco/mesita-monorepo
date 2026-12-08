@@ -38,6 +38,13 @@ import { colors, radius, space } from "@/theme";
 
 const PLAN_PATH = "/me/plan";
 
+// Each plan's reservations a month (the web's lib/plan-perks.ts, ported
+// MESITA-6292): pinned to RESERVATION_CAP_BY_PLAN in
+// supabase/functions/_shared/reservations/reservation-cap.ts — change them
+// together. consumer-plan-get sends only the guest's own cap.
+const FREE_RESERVATIONS_PER_MONTH = 3;
+const PRO_RESERVATIONS_PER_MONTH = 10;
+
 function usedLine(used: number, cap: number): string {
   return i18n.t(used > cap ? "me.plan.usedOver" : "me.plan.used", { used, cap });
 }
@@ -175,6 +182,8 @@ function UsageCard({ view, locale }: { view: GuestPlanView; locale: string }) {
   const t = useT();
   const full = view.used >= view.cap;
   const ratio = view.cap > 0 ? Math.min(view.used / view.cap, 1) : full ? 1 : 0;
+  // A Free guest at the cap: how many more Mesita One gives this month.
+  const proMore = view.plan === "free" && full ? PRO_RESERVATIONS_PER_MONTH - view.used : 0;
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -184,13 +193,21 @@ function UsageCard({ view, locale }: { view: GuestPlanView; locale: string }) {
       <View style={styles.track} accessible accessibilityRole="progressbar" accessibilityLabel={t("me.plan.thisMonthLabel")} accessibilityValue={{ min: 0, max: view.cap, now: Math.min(view.used, view.cap) }}>
         <View style={[styles.fillBar, { width: `${ratio * 100}%` }, full && styles.fillFull]} />
       </View>
-      <Text role="caption" tone="muted">{t("me.plan.resets", { date: resetDay(undefined, locale) })}</Text>
+      <Text role="caption" tone="muted">
+        {t("me.plan.resets", { date: resetDay(undefined, locale) })}
+        {proMore > 0 ? (
+          <>
+            {" · "}
+            <Text role="caption" tone="mesitaOne">{t("me.plan.proMore", { count: proMore })}</Text>
+          </>
+        ) : null}
+      </Text>
     </View>
   );
 }
 
-/** Free as one line: a ticket mark, the name, its price. Its cap is the
- *  server's only when Free is the guest's own plan. */
+/** Free as one line: a ticket mark, the name, its reservations per month
+ *  (the web's FreeLine), its price. */
 function FreeLine({ current }: { current: boolean }) {
   const t = useT();
   return (
@@ -200,6 +217,7 @@ function FreeLine({ current }: { current: boolean }) {
       </View>
       <View style={styles.words}>
         <Text role="heading">{current ? t("me.plan.current", { title: "Free" }) : "Free"}</Text>
+        <Text role="small" tone="muted">{t("me.plan.reservationsPerMonth", { count: FREE_RESERVATIONS_PER_MONTH })}</Text>
       </View>
       <Text role="heading">{moneyLabel(0, "USD")}</Text>
     </View>

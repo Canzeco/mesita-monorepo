@@ -11,18 +11,21 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { toWallet, walletQuery } from "../api";
+import { AddCardRow } from "../add-card";
+import { shownBalances, toWallet, walletQuery } from "../api";
 import { Mark } from "./loyalty-card-screen";
 import { useT } from "@/lib/i18n/useT";
 
 // SEND GIFT'S PICKER (the web's /wallet/send, SendGiftPage, and Me › Gift,
 // GiftModal; MESITA-5428): a banner saying the task, then the guest's Loyalty
-// Cards; a row opens that card's Send Gift page.
+// Cards; a row opens that card's Send Gift page. The empty list's Buy Credits
+// opens Pay's Buy Credits list (the web's payModalPath("prepay")).
 
 export function SendPickerScreen() {
   const t = useT();
   const router = useRouter();
-  const wallet = useQuery(walletQuery(toWallet));
+  // The cards Pay shows, in its order (MESITA-6292, the web's `credits`).
+  const wallet = useQuery(walletQuery((read) => toWallet({ ...read, balances: shownBalances(read.balances) })));
 
   let body;
   if (wallet.isError && !wallet.data) {
@@ -32,9 +35,11 @@ export function SendPickerScreen() {
   } else if (!wallet.data.canSend) {
     body = <EmptyState icon="gift" title={t("pay.wallet.sendingClosed")} />;
   } else if (wallet.data.cards.length === 0) {
-    body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay") }} />;
+    body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay?tab=prepay") }} />;
   } else {
-    body = wallet.data.cards.map((card) => (
+    // The list ends with Add Loyalty Card and its explainer (MESITA-6292,
+    // the web's WalletPickers, MESITA-4115).
+    body = [...wallet.data.cards.map((card) => (
       <Pressable
         key={card.placeId}
         accessibilityRole="button"
@@ -49,7 +54,7 @@ export function SendPickerScreen() {
         </View>
         <Icon name="chevron-right" size={16} color={colors.muted} />
       </Pressable>
-    ));
+    )), <AddCardRow key="add" />];
   }
 
   return (

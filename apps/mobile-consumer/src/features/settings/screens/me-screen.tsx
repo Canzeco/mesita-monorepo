@@ -106,7 +106,8 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
   const unseen = useUnseenCount(member);
-  // The same read as Tickets, by the same key: a box and its page share it.
+  // The newest page of visits; only a visit Tickets shows counts (the web's
+  // isTicketVisit, applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
   // PARTNERS ALWAYS SHOWS (the web's MESITA-6268): while the server's
   // genesis_partners is off its page explains the deal and says it opens soon.
@@ -189,9 +190,15 @@ export function MeView({
                 <Icon strokeWidth={2.25} name="camera" size={14} color={colors.onInk} />
               </View>
             </Pressable>
-            <View style={styles.nameBar}>
+            {/* The name's box opens Profile (the web's IdentityCard, MESITA-6292). */}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Profile: ${state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback")}`}
+              onPress={nav?.onProfile}
+              style={({ pressed }) => [styles.nameBar, pressed && pressedStyle]}
+            >
               <Text role="strong">{state.profile.firstName?.trim() || state.profile.fullName?.trim() || t("me.identity.memberFallback")}</Text>
-            </View>
+            </Pressable>
             {/* INSTAGRAM UNDER THE NAME (MESITA-5223), the web's line: the
                 guest's own handle or Connect Instagram; it opens Instagram. */}
             <Pressable

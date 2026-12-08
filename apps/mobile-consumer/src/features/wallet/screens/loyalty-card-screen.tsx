@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
@@ -19,9 +20,9 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 import {
   availableIn,
   canRemoveCard,
-  entryDate,
   entryLabel,
   entryPath,
+  listVisits,
   toWallet,
   walletQuery,
   giftAction,
@@ -29,12 +30,15 @@ import {
   SETTLING_READ_MS,
   WALLET_KEY,
   type LoyaltyCard,
+  type WalletGift,
 } from "../api";
+import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
 
 // A PLACE'S LOYALTY CARD (the web's /wallet/place/<id>, WalletPlaceScreen +
 // PlaceCredit, MESITA-5428). Top to bottom, as the web: the dark box with the
 // pink card and four round buttons (View Place · Buy Credits · Pay Bill ·
-// Send Gift), the held-credit line, Pending Bonuses, this place's history,
+// Send Gift), the held-credit line, Pending Bonuses, this place's tickets
+// (Vouchers · Visits · Gifts, MESITA-6292, the web's scoped TicketsBoard),
 // and Remove from Wallet for a pinned empty card. One read paints it: the
 // Wallet. No card here: back to Pay.
 
@@ -122,7 +126,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
       <Top card={card} canSend={wallet.data.canSend} go={(path) => router.push(path as Href)} />
       {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
       <Pending card={card} now={now} go={(path) => router.push(path as Href)} />
-      <History card={card} go={(path) => router.push(path as Href)} />
+      <Tickets card={card} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
       {canRemoveCard(card) ? (
         <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
           <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
@@ -242,37 +246,99 @@ function Pending({ card, now, go }: { card: LoyaltyCard; now: number; go: (path:
   );
 }
 
-function History({ card, go }: { card: LoyaltyCard; go: (path: string) => void }) {
+const TABS: { kind: PlaceTicketTab; label: string }[] = [
+  { kind: "vouchers", label: "Vouchers" },
+  { kind: "visits", label: "Visits" },
+  { kind: "gifts", label: "Gifts" },
+];
+
+/** THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard with a place,
+ *  MESITA-4279): Me › Tickets' three lists filtered to this place, Visits
+ *  first. Visits reads consumer-visits-list (newest 50, Load more for the
+ *  next 50, MESITA-4595) and keeps this place's; the rest is the wallet. */
+function Tickets({ card, gifts, now, go }: { card: LoyaltyCard; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
   const t = useT();
-  const settled = card.entries.filter((e) => !e.pending);
+  const [kind, setKind] = useState<PlaceTicketTab>("visits");
+  const visits = useInfiniteQuery({
+    queryKey: ["visits-list"],
+    queryFn: ({ pageParam, signal }) => listVisits(pageParam, signal),
+    initialPageParam: null as string | null,
+    // The next page: the visits before the oldest one held.
+    getNextPageParam: (last) => {
+      if (!last.truncated || last.visits.length === 0) return undefined;
+      return last.visits.reduce((min, v) => (v.created_at < min ? v.created_at : min), last.visits[0].created_at);
+    },
+  });
+  const all = visits.data?.pages.flatMap((p) => p.visits) ?? [];
+  const more = visits.hasNextPage;
+  // While older visits are unread, no payment older than the oldest held shows.
+  const cutoff = more && all.length > 0 ? Math.min(...all.map((v) => Date.parse(v.created_at))) : null;
+  const mine = all.filter((v) => v.place?.id === card.placeId);
+
+  let rows: PlaceTicketRow[] | null;
+  if (kind === "vouchers") rows = voucherRows(card, now);
+  else if (kind === "gifts") rows = giftRows(gifts);
+  else rows = visits.data ? visitRows(card, mine, cutoff) : null;
+
   return (
     <View style={styles.panel}>
-      <Text role="strong">Tickets</Text>
-      {settled.length === 0 ? (
-        <Text role="small" tone="muted">{t("pay.card.nothingYet")}</Text>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {TABS.map((tab) => (
+          <Pressable
+            key={tab.kind}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: kind === tab.kind }}
+            onPress={() => setKind(tab.kind)}
+            style={[styles.tab, kind === tab.kind && styles.tabOn]}
+          >
+            <Text role="label" tone={kind === tab.kind ? "onInk" : "ink"}>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {kind === "visits" && visits.isError && !visits.data ? (
+        <View style={styles.failed}>
+          <Text role="small" tone="muted">{t("pay.checkConnection")}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void visits.refetch()} style={styles.more}>
+            <Text role="label">{t("pay.checkoutRetry")}</Text>
+          </Pressable>
+        </View>
+      ) : rows === null ? (
+        <Skeleton style={styles.rowsBone} />
+      ) : rows.length === 0 ? (
+        <Text role="small" tone="muted">{t(`tickets.empty.${kind}`)}</Text>
       ) : (
-        settled.map((e, i) => {
-          const to = entryPath(card.placeId, e);
-          const sign = e.amount_cents < 0 ? "−" : "+";
-          return (
-            <Pressable
-              key={`${e.kind}-${e.at}-${i}`}
-              accessibilityRole={to ? "link" : undefined}
-              disabled={!to}
-              onPress={() => to && go(to)}
-              style={({ pressed }) => [styles.row, pressed && pressedStyle]}
-            >
-              <View style={styles.flex}>
-                <Text role="label">{entryLabel(e)}</Text>
-                <Text role="caption" tone="muted">{entryDate(e.at)}</Text>
-              </View>
-              <Text role="numeric">{`${sign}${moneyLabel(Math.abs(e.amount_cents), card.currency)}`}</Text>
-              {to ? <Icon name="chevron-right" size={16} color={colors.muted} /> : null}
-            </Pressable>
-          );
-        })
+        rows.map((row) => <TicketRow key={row.key} row={row} go={go} />)
       )}
+      {kind === "visits" && more ? (
+        <Pressable accessibilityRole="button" disabled={visits.isFetchingNextPage} onPress={() => void visits.fetchNextPage()} style={styles.more}>
+          <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
+        </Pressable>
+      ) : null}
+      {kind === "visits" && visits.isFetchNextPageError ? <Text role="small" tone="danger">{t("tickets.loadMoreFailed")}</Text> : null}
     </View>
+  );
+}
+
+function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => void }) {
+  const to = row.path;
+  return (
+    <Pressable
+      accessibilityRole={to ? "link" : undefined}
+      accessibilityLabel={`${row.title}, ${row.sign ?? ""}${row.big}, ${row.status.label}`}
+      disabled={!to}
+      onPress={() => to && go(to)}
+      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+    >
+      <View style={styles.flex}>
+        <Text role="label" tone={row.muted ? "muted" : "ink"}>{row.title}</Text>
+        {row.line ? <Text role="caption" tone="muted">{row.line}</Text> : null}
+      </View>
+      <View style={styles.rowEnd}>
+        <Text role="numeric" tone={row.muted ? "muted" : "ink"}>{`${row.sign ?? ""}${row.big}`}</Text>
+        <StatusBox status={row.status} />
+      </View>
+      {to ? <Icon name="chevron-right" size={16} color={colors.muted} /> : null}
+    </Pressable>
   );
 }
 
@@ -320,7 +386,14 @@ const styles = StyleSheet.create({
   mark: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
   pendingBox: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.statusBlue, borderRadius: radius.xl, padding: space.md },
-  row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 56, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  rowEnd: { alignItems: "flex-end", gap: 2 },
+  tabs: { flexDirection: "row", gap: space.xs },
+  tab: { flex: 1, minHeight: 40, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  tabOn: { backgroundColor: colors.ink },
+  more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
+  failed: { gap: space.xs },
+  rowsBone: { height: 112, borderRadius: radius.xl },
   remove: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
   howHead: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },

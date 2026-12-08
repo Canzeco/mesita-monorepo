@@ -8,8 +8,9 @@ import { RemoveSaved } from "@/components/remove-saved";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, space } from "@/theme";
 
+import { GenerateSheet, type GenerateTarget } from "../components/generate-sheet";
 import { Gap, listPadding } from "../components/list-gap";
-import { PlaceCard } from "../components/place-card";
+import { PlaceCard, type CardTable } from "../components/place-card";
 import type { CatalogPlace } from "../model";
 import { useSaved, useToggleSaved } from "../queries";
 import { useSharePlace } from "../share-place";
@@ -18,7 +19,9 @@ import { useT } from "@/lib/i18n/useT";
 // ME › SAVED, ITS OWN PAGE (the web's /me/saved, SavedPage, MESITA-5373;
 // mobile MESITA-5431). The same list Home's Saved filter drew: the hearts,
 // newest first, as Home's cards, with no rank, no ad and no score. Removing
-// asks first (MESITA-4676).
+// asks first (MESITA-4676). As on Home (the web's SavedPage, MESITA-6292):
+// a Google-only heart opens the Generate sheet, and a card with the guest's
+// live table there says so on its Reserve.
 
 type Nav = {
   onOpenPlace: (id: string) => void;
@@ -26,12 +29,17 @@ type Nav = {
   onOffers: (id: string) => void;
 };
 
-export function SavedScreen({ nav }: { nav: Nav }) {
+export function SavedScreen({ nav, tables }: { nav: Nav; tables?: ReadonlyMap<string, CardTable> }) {
   const t = useT();
   const saved = useSaved();
   const toggle = useToggleSaved();
   const share = useSharePlace();
   const [drop, setDrop] = useState<CatalogPlace | null>(null);
+  const [generate, setGenerate] = useState<GenerateTarget | null>(null);
+  const generateOf = (place: CatalogPlace) => {
+    const gid = place.googleId;
+    return gid ? () => setGenerate({ gid, name: place.name, address: null }) : undefined;
+  };
 
   let body;
   if (saved.isError && !saved.data) {
@@ -53,17 +61,20 @@ export function SavedScreen({ nav }: { nav: Nav }) {
         keyExtractor={(place) => place.id}
         contentContainerStyle={listPadding}
         ItemSeparatorComponent={Gap}
+        extraData={tables}
         refreshControl={<RefreshControl refreshing={saved.isRefetching} onRefresh={() => void saved.refetch()} />}
         renderItem={({ item }) => (
           <PlaceCard
             place={item}
             saved
             showScores={false}
+            table={tables?.get(item.id) ?? null}
             onOpen={() => nav.onOpenPlace(item.id)}
             onReserve={() => nav.onReserve(item.id)}
             onPrepay={() => nav.onOffers(item.id)}
             onSave={() => setDrop(item)}
             onShare={() => void share(item)}
+            onGenerate={item.googleOnly ? generateOf(item) : undefined}
           />
         )}
       />
@@ -80,6 +91,7 @@ export function SavedScreen({ nav }: { nav: Nav }) {
           setDrop(null);
         }}
       />
+      <GenerateSheet target={generate} onClose={() => setGenerate(null)} onOpen={nav.onOpenPlace} />
       {body}
     </View>
   );

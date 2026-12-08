@@ -15,6 +15,7 @@ export default function Route() {
       onList={() => router.navigate("/bookings")}
       onPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
       onBookAgain={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onCalendars={() => router.navigate({ pathname: "/bookings", params: { half: "calendar" } })}
     />
   );
 }

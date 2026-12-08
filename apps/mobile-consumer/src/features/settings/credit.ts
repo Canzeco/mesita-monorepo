@@ -2,7 +2,7 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { voucherParts } from "@/generated/shared/lib/offers";
 import { checkoutCopyFrom } from "@/generated/shared/lib/credits-help";
 import type { TicketStatus } from "@/components/status-box";
-import type { WalletEntry, WalletRead } from "@/features/wallet";
+import { entryKeyOf, type WalletEntry, type WalletRead } from "@/features/wallet";
 import { catalogStatus } from "@/lib/ticket-status";
 import { when } from "@/lib/when";
 
@@ -13,6 +13,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 type Entry = WalletEntry;
 
 const BOUGHT = new Set(["prepay", "voucher"]);
+const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 
 // The names that stay English (product and status words, Genesis L2) and the
 // ones that explain, read from the catalog in the guest's language
@@ -55,6 +56,15 @@ export type Credit = {
   pending: string | null;
   spendable: string;
   purchase: string | null;
+  /** The whole purchase id, for its copy button (MESITA-6292). */
+  purchaseId: string | null;
+  /** The place's own page, from the place's name (null: the place left). */
+  placeLinkId: string | null;
+  /** A gift line whose gift the read holds is that gift's page
+   *  (MESITA-4066): the ticket forwards there. */
+  giftId: string | null;
+  /** The refund of this purchase's own ticket key, for its link. */
+  refundKey: string | null;
   canPay: boolean;
   canGift: boolean;
   /** THE TWO PARTS (MESITA-5602), the web ticket's: what was paid, available
@@ -71,7 +81,7 @@ export type Credit = {
     refundedOn: string;
     amount: string;
     taken: string | null;
-    original: { when: string; value: string } | null;
+    original: { when: string; value: string; key: string } | null;
     purchase: string;
   } | null;
 };
@@ -142,6 +152,10 @@ export function creditFrom(wallet: WalletRead, placeId: string, entryKey: string
       pending: null,
       spendable: moneyLabel(balance.spendable_cents, currency),
       purchase: pid.slice(0, 8).toUpperCase(),
+      purchaseId: pid,
+      placeLinkId: balance.place?.id || null,
+      giftId: null,
+      refundKey: null,
       canPay: false,
       canGift: false,
       parts: null,
@@ -151,7 +165,7 @@ export function creditFrom(wallet: WalletRead, placeId: string, entryKey: string
         refundedOn: when(refund.at),
         amount: moneyLabel(refunded, currency),
         taken: taken !== refunded ? moneyLabel(taken, currency) : null,
-        original: original ? { when: when(original.at), value: moneyLabel(Math.abs(original.amount_cents), currency) } : null,
+        original: original ? { when: when(original.at), value: moneyLabel(Math.abs(original.amount_cents), currency), key: entryKeyOf(original) } : null,
         purchase: pid.slice(0, 8).toUpperCase(),
       },
     };
@@ -207,6 +221,10 @@ export function creditFrom(wallet: WalletRead, placeId: string, entryKey: string
     pending: balance.pending_cents > 0 ? moneyLabel(balance.pending_cents, currency) : null,
     spendable: moneyLabel(balance.spendable_cents, currency),
     purchase: entry.purchase_id ? entry.purchase_id.slice(0, 8).toUpperCase() : null,
+    purchaseId: entry.purchase_id ?? null,
+    placeLinkId: balance.place?.id || null,
+    giftId: GIFT_KINDS.has(entry.kind) && entry.gift_id && wallet.gifts.some((row) => row.gift_id === entry.gift_id) ? entry.gift_id : null,
+    refundKey: refund ? entryKeyOf(refund) : null,
     canPay: !given && balance.spendable_cents > 0,
     canGift: wallet.can_send && balance.spendable_cents > 0,
     parts: bought && bonus && !refund

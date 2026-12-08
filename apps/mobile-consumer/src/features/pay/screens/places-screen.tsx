@@ -103,6 +103,16 @@ export function PlacesSheet({
         style={styles.groundGrey}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => <PlaceCard place={item} door={door} onPick={onPick} onPay={onPay} />}
+        // NOTHING TO SHOW (MESITA-6292, the web's PayPick): a search that
+        // matched nothing says so; an empty list without a point asks for
+        // the location, with one says none is near.
+        ListEmptyComponent={
+          loading || failed || pages.isFetching ? undefined : (
+            <Text role="body" tone="muted" style={styles.empty}>
+              {q ? t("pay.pick.noMatch", { query: q }) : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
+            </Text>
+          )
+        }
       />
     </Sheet>
   );
@@ -252,4 +262,5 @@ const styles = StyleSheet.create({
   // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
   pay: { flex: 1, backgroundColor: colors.payBill },
   note: { padding: space.lg },
+  empty: { padding: space.sm },
 });

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -9,7 +9,7 @@ import { HEADER_CONTROL, HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useActiveLocation } from "@/features/discovery";
-import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
+import { AddCardDialog, SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { env } from "@/lib/env";
 import { useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space, text } from "@/theme";
@@ -168,7 +168,7 @@ export function PayScreen({
           )}
         </ScrollView>
       </View>
-      <AddCard open={addCard} onClose={() => setAddCard(false)} onFind={() => { setAddCard(false); router.push("/search"); }} />
+      <AddCardDialog open={addCard} onClose={() => setAddCard(false)} />
       <PlacesSheet
         door={door}
         open={open}
@@ -266,30 +266,6 @@ function PayMethodCard({ enabled, focused, onPress }: { enabled: boolean; focuse
   );
 }
 
-function AddCard({ open, onClose, onFind }: { open: boolean; onClose: () => void; onFind: () => void }) {
-  const t = useT();
-  return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.scrim}>
-        <View style={styles.dialog}>
-          <Text role="strong">{t("pay.addCard.title")}</Text>
-          <Text role="small" tone="muted">{t("pay.addCard.line")}</Text>
-          <Text role="label">{t("pay.home.buyAtPlace")}</Text>
-          <Text role="small" tone="muted">{t("pay.home.buyLine")}</Text>
-          <Text role="label">{t("pay.home.getGift")}</Text>
-          <Text role="small" tone="muted">{t("pay.addCard.giftLine")}</Text>
-          <Pressable accessibilityRole="button" onPress={onFind} style={styles.find}>
-            <Text role="label" tone="onInk">Find a place</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
-            <Text role="label" tone="muted">Close</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 /** The open bill's row (MESITA-4823). A screen reader hears what it shows
  *  (MESITA-5994): the place, the state and its clock, and the amount. */
 function PendingTicket({ place, line, amount, onPress }: { place: string; line: string; amount: string; onPress: () => void }) {
@@ -348,10 +324,6 @@ const styles = StyleSheet.create({
   creditName: { flex: 1 },
   giftBox: { width: 56, minHeight: 56, borderRadius: radius.xl, backgroundColor: colors.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
   failed: { padding: space.md, gap: space.xs },
-  scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "center", padding: space.lg },
-  dialog: { backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: space.lg, gap: space.sm },
-  find: { minHeight: 44, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  close: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   empty: { padding: space.lg },
   signedOut: { flex: 1, backgroundColor: colors.paper, padding: space.xl, gap: space.md, justifyContent: "center" },
   signIn: { backgroundColor: colors.ink, borderRadius: radius.lg, minHeight: 48, alignItems: "center", justifyContent: "center" },
