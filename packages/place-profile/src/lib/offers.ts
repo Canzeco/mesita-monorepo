@@ -6,7 +6,7 @@ import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
 import type { VoucherCatalogLine } from "../place-detail";
 import { placeProfileWord, type PlaceProfileCatalogKey } from "../i18n/catalog";
-import { DEFAULT_CURRENCY, moneyLabel, timeOfDay } from "./money";
+import { moneyLabel, timeOfDay } from "./money";
 
 /** One offer on the moving button (MESITA-3467). */
 export type OfferSlide = {
@@ -252,36 +252,35 @@ export function offersLabel(name: string, slides: OfferSlide[]): string {
   return `Offers at ${name}: ${slides.map((s) => s.spoken).join("; ")}`;
 }
 
-/** "MX$200", "MX$1,000": a price in the one money format (MESITA-5559). */
-function priceWords(cents: number, currency: string | undefined): string {
-  return moneyLabel(cents, currency ?? DEFAULT_CURRENCY);
-}
-
-/** THE PLACE SCREEN ROW'S OFFER WORDS: ONE OFFER A SLIDE (Pato, 2026-11-28,
- *  MESITA-5120: "Prepay MX$200 / 5% cashback … or pay y / 20% bonus. top
- *  (for pay or prepay x), bottom for (amount and type)"). Laid out like the
- *  Reserve box's TODAY / 15:00: the small caption says what you do (PAY,
- *  PREPAY MX$200), the big line what you get (5% Cashback, +10% Bonus).
- *  "Pay", not "Pay Bill" (Pato, 2026-11-28, MESITA-5134: "don't say pay
- *  bill here in offers, just say pay, its cleaner"; undoes MESITA-5128).
- *  Every voucher on sale, the preview's first (MESITA-5163). Cashback reads the
- *  rate of this guest's next bill when the server names its line, else the
- *  range of the lines that are on. A voucher's bonus and price are its catalog
- *  line's (no line, no slide). Home and Search keep offerSlides. */
+/** THE PLACE SCREEN ROW'S OFFER WORDS (MESITA-5120, one still slide since
+ *  MESITA-6374): laid out like the Reserve box's TODAY / 15:00, the small
+ *  caption says what you do (PREPAY UP TO), the big line what you get
+ *  (+15% Bonus). A voucher's bonus is its catalog line's (no line, no
+ *  slide). Home and Search keep offerSlides. */
 export function rowOfferSlides(
-  offers: (OfferInput & { catalog?: Partial<Record<string, Pick<VoucherCatalogLine, "price_cents" | "bonus_cents">>>; currency?: string }) | null | undefined,
+  offers:
+    | (OfferInput & {
+        catalog?: Partial<Record<string, Pick<VoucherCatalogLine, "price_cents" | "bonus_cents">>>;
+        currency?: string;
+        stock?: Partial<Record<string, { state: string }>> | null;
+      })
+    | null
+    | undefined,
 ): OfferSlide[] {
   if (!offers) return [];
-  const out: OfferSlide[] = [];
-  // No cashback slide (MESITA-5145): the Offers box shows Prepay slides only.
-  // EVERY VOUCHER, TURNING (Pato, 2026-11-29, MESITA-5163: "offers carousel
-  // should also be dancing … x / y / z"): each voucher on sale, a slide each,
-  // in the preview order (Admin › Offers, MESITA-5158; Welcome in Small's
-  // place), so the preview's leads. One voucher (MESITA-5134) before.
-  // PRICES ARE THE SERVER'S: a voucher shows only with its catalog line,
-  // never a price worked out from its key name (voucher_200 sells MX$100,
-  // voucher_5000 MX$10,000).
-  if (!prepayOnSale(offers)) return out;
+  // No cashback slide (MESITA-5145): the Offers box is Prepay only.
+  // ONE STILL SLIDE, THE BEST YOU CAN BUY HERE (Pato, 2026-12-08,
+  // MESITA-6374: every place has the same three vouchers, so the place
+  // screen does not compare offers, it says one number): "PREPAY UP TO"
+  // over "+N% Bonus". N is the highest bonus among vouchers on sale here
+  // that are not Sold out (a place on a US$1,000 line can never sell Big,
+  // so it reads +15%, never +50%); every one Sold out, the best on sale.
+  // Ties go to the preview order (Admin › Offers, MESITA-5158). The
+  // carousel, one voucher a slide (MESITA-5163), is gone. "Up to" sits in
+  // the caption, never the big line (MESITA-4709 keeps it out of pills).
+  // PRICES ARE THE SERVER'S: a voucher counts only with its catalog line,
+  // never a price worked out from its key name.
+  if (!prepayOnSale(offers)) return [];
   const sell = offers.sell.filter((k) => !RETIRED_VOUCHERS.includes(k));
   const vouchers = previewOrder(offers.preview_order)
     .filter((k) => sell.includes(k))
@@ -291,15 +290,19 @@ export function rowOfferSlides(
       // The same ROUNDED whole percent the list row's `voucher_pct` carries
       // (the server rounds it too, MESITA-6146): Home and the place screen
       // never read two different numbers for one voucher.
-      return [{ key, price: line.price_cents, pct: Math.round((line.bonus_cents / line.price_cents) * 100) }];
+      return [{ key, pct: Math.round((line.bonus_cents / line.price_cents) * 100), soldOut: offers.stock?.[key]?.state === "sold_out" }];
     })
     .filter((v) => v.pct > 0);
-  for (const v of vouchers) {
-    const lead = `Prepay ${priceWords(v.price, offers.currency)}`;
-    const words = `+${v.pct}% Bonus`;
-    out.push({ key: `prepay-${v.key}`, lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead}, ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: v.pct, voucher: v.key, boxWords: `Prepay ${words}` });
-  }
-  return out;
+  const best = bestVoucher(vouchers.filter((v) => !v.soldOut)) ?? bestVoucher(vouchers);
+  if (!best) return [];
+  const lead = "Prepay up to";
+  const words = `+${best.pct}% Bonus`;
+  return [{ key: "prepay-up-to", lead, pill: words, pillShort: words, short: "Prepay", spoken: `${lead} ${words.toLowerCase()}`, section: "prepayment", tone: GREEN, bonus: best.pct, voucher: best.key, boxWords: `Prepay ${words}` }];
+}
+
+/** The highest bonus; the first in the list on a tie. */
+function bestVoucher<T extends { pct: number }>(vs: T[]): T | null {
+  return vs.reduce<T | null>((b, v) => (b && b.pct >= v.pct ? b : v), null);
 }
 
 // ── PAID NOW, BONUS IN 3 HOURS (Pato, 2026-11-28, MESITA-5145) ─────────────
