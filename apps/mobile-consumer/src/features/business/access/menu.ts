@@ -16,7 +16,6 @@ export const PLACE_TABS = [
   "payouts",
   "profile",
   "premier",
-  "onboard",
   "payments",
   "general",
   "all",
@@ -35,7 +34,6 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
   profile: { label: "Profile", icon: "store", line: "profile" },
   premier: { label: "Premier", icon: "megaphone", line: "premier" },
-  onboard: { label: "Onboard", icon: "list-checks", line: "onboard" },
   payments: { label: "Payments", icon: "tag", line: "payments" },
   general: { label: "General", icon: "settings", line: "general" },
   all: { label: "All", icon: "circle-ellipsis", line: "all" },
@@ -87,8 +85,6 @@ export function menuOf(input: {
   isStaff: boolean;
   /** The place's Stripe account cannot charge yet (MESITA-3384). */
   connectStripe: boolean;
-  /** `genesis_onboard` is on and the place is not onboarded (MESITA-5683). */
-  onboarding: boolean;
   /** The unread credit line decision's words, or null (MESITA-5737). */
   creditDot: string | null;
 }): Menu {
@@ -120,7 +116,9 @@ export function menuOf(input: {
     manage: [
       tab("profile"),
       tab("premier"),
-      withDot(tab(input.onboarding ? "onboard" : "payments")),
+      // One Payments row, onboarded or not (MESITA-6371, the web's
+      // MESITA-6353): the page shows the steps until the place is onboarded.
+      withDot(tab("payments")),
       { ...tab("general"), active: placeId !== null && UNDER_GENERAL.some((k) => under(placeHref(placeId, k))) },
       ...(isStaff ? [tab("admin")] : []),
     ],

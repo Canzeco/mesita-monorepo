@@ -7,7 +7,6 @@ import { Spinner } from "@/components/spinner";
 import { TopBar } from "@/components/top-bar";
 import { colors } from "@/theme";
 
-import { onboarded } from "../access/api";
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
 import { GOOGLE, PLACES, menuOf, newsOf, placeIdOf, titleOf, type MenuRow } from "../access/menu";
@@ -72,7 +71,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
           role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" ? read.role : null),
         }
       : null;
-  const notOnboarded = read ? !read.onboarded : mine ? !onboarded(mine) : false;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
   const menu = menuOf({
     pathname,
@@ -80,7 +78,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
     place: current,
     isStaff,
     connectStripe: read?.connectStripe ?? false,
-    onboarding: data?.flags.genesis_onboard === true && notOnboarded,
     creditDot,
   });
 
