@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { PhoneCall } from "lucide-react";
 import { SectionCard, TextField } from "@/components/admin-ui";
-import { KnobState } from "@/components/admin-ui/config";
 import {
   RETRY_BOUNDS,
   type ReservationsConfig,
@@ -29,7 +28,7 @@ export function RetriesCard({
     <SectionCard
       icon={<PhoneCall />}
       title="Retries"
-      subtitle="A call now, one 5 minutes later, one 30 minutes after the place opens, then every 30 minutes while it is open."
+      subtitle="When the place does not answer, the agent calls again: 5 minutes later, then 30 minutes after the place opens, then every 30 minutes while it is open."
     >
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <RetryField
@@ -39,7 +38,7 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("maxAttempts")}
           unit="calls"
-          reason="internal-reservation-call-place stops after this many"
+          reason="The most calls one booking gets, the first one included. Then it stops trying."
         />
         <RetryField
           name="expireBeforeMinutes"
@@ -48,7 +47,7 @@ export function RetriesCard({
           disabled={pending}
           onChange={set("expireBeforeMinutes")}
           unit="min"
-          reason="cron-reservations-retry ends it as Expired and tells the guest"
+          reason="If the place has not confirmed this long before the table, the agent stops, the booking ends as Expired and the guest is told."
         />
       </div>
     </SectionCard>
@@ -115,11 +114,7 @@ function RetryField({
         error ? (
           <span className="text-warning">{error}</span>
         ) : (
-          // The reason names an Edge Function, one long word: it breaks
-          // inside the field at 375 px instead of widening the card.
-          <span className="min-w-0 break-words">
-            <KnobState kind="enforced" reason={reason} />
-          </span>
+          <span className="min-w-0 break-words">{reason}</span>
         )
       }
     />
