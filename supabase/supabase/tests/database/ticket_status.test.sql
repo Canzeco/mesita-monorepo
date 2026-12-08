@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(76);
+select plan(75);
 
 -- ── Nobody but the service role runs them ───────────────────────────────────
 select ok(
@@ -71,14 +71,13 @@ select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 
 select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'technical_problem'), 'technical_problem', 'stored: the waiter picked technical problem');
 select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'guest_asked'), 'guest_asked', 'stored: the waiter picked guest asked');
 select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'other'), 'other', 'stored: the waiter picked other');
-select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, 'wrong_code_limit'), 'wrong_code_limit', 'stored: too many wrong waiter codes');
 select is(public.ticket_visit_cancel_reason('cancelled', 'waiter', null, false, null), 'waiter_cancelled', 'stored: none, so derived');
 select is(public.ticket_visit_cancel_reason('expired', 'timer', null, false, 'no_such_reason'), 'timed_out', 'stored: a word that is not a key is derived over');
 select is(public.ticket_visit_cancel_reason('paid', null, null, false, 'wrong_amount'), null::text, 'stored: a paid visit carries none');
 
 -- The SQL list of reasons, one line, read by ticket-status-sql.test.ts and
 -- held to the catalog's VISIT_CANCEL_REASONS keys, in its order.
-select is(public.ticket_visit_cancel_reasons(), array['not_my_bill', 'guest_cancelled', 'waiter_cancelled', 'timed_out', 'guest_disconnected', 'waiter_disconnected', 'closed', 'not_same_person', 'wrong_amount', 'guest_left', 'technical_problem', 'guest_asked', 'other', 'wrong_code_limit']::text[], 'reasons: the catalog''s keys');
+select is(public.ticket_visit_cancel_reasons(), array['not_my_bill', 'guest_cancelled', 'waiter_cancelled', 'timed_out', 'guest_disconnected', 'waiter_disconnected', 'closed', 'not_same_person', 'wrong_amount', 'guest_left', 'technical_problem', 'guest_asked', 'other']::text[], 'reasons: the catalog''s keys');
 
 -- ── Voucher: wallet_purchases.status ────────────────────────────────────────
 -- Arguments: status, dispute_status, paid_at, when the bonus lands, now.

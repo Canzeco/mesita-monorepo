@@ -49,8 +49,7 @@
     "guest_left": "Guest left",
     "technical_problem": "Technical problem",
     "guest_asked": "Guest asked to cancel",
-    "other": "Other",
-    "wrong_code_limit": "Too many wrong waiter codes"
+    "other": "Other"
   },
   "cancel": {
     "label": "Cancel bill",

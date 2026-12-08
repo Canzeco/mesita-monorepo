@@ -1,8 +1,1 @@
-# The newest migration, on the one line below (MESITA-5840). A PR that adds a
-# migration writes its own file name there:
-#   cd supabase && deno task migration-versions --base origin/main --write
-# Every such PR changes that line, so when another migration lands first this
-# file conflicts and GitHub refuses the merge. Then: take main in, re-timestamp
-# your migration to a version later than the one main names here if it is not
-# later already, and put your file name on the line.
-20270126104000_waiter_codes_gone_step_one.sql
+20270126104100_waiter_codes_gone_step_two.sql
