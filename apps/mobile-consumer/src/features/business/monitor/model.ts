@@ -1,0 +1,211 @@
+// Monitor's words and formats (web-business lib/monitor.ts): the server
+// sends raw values, this says them. Money and ticket statuses come from the
+// generated place-profile modules, so they read exactly as on the web.
+
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { STATUS_COLORS, ticketStatus, VISIT_CANCEL_REASONS, voucherRefundedLabel, type StatusColor, type TicketType } from "@/generated/shared/lib/ticket-catalog";
+
+import type { BusinessT } from "../access/words";
+
+export type { StatusColor };
+export type CurrencyTotal = { currency: string; cents: number };
+export type Face = { avatar_url: string | null; instagram: boolean } | null;
+
+export const MONITOR_KINDS = ["visits", "vouchers", "gifts", "payments"] as const;
+export type MonitorKind = (typeof MONITOR_KINDS)[number];
+export type LinkKind = "visit" | "payment" | "voucher" | "credit";
+export type MonitorLink = { kind: LinkKind; id: string };
+
+/** "MX$1,200": the one money format, in the currency given. */
+export function money(cents: number, currency: string): string {
+  return moneyLabel(cents, currency);
+}
+
+/** A total per currency, one line each; a dash with none. */
+export function moneyLines(totals: readonly CurrencyTotal[] | null | undefined): string {
+  return totals?.length ? totals.map((t) => money(t.cents, t.currency)).join("\n") : "—";
+}
+
+/** "1,234": a count. */
+export function count(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+const ENGLISH_DATES = "en-GB";
+function dateLocale(lng: string | null | undefined): string {
+  if (!lng || lng === "en") return ENGLISH_DATES;
+  try {
+    new Intl.DateTimeFormat(lng);
+    return lng;
+  } catch {
+    return ENGLISH_DATES;
+  }
+}
+
+/** "21 Nov, 14:32"; the year only when it is not this year; a dash for a
+ *  stamp that does not parse. */
+export function when(iso: string, timezone: string, lng?: string | null): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const thisYear = new Date().toLocaleString(ENGLISH_DATES, { year: "numeric", timeZone: timezone });
+  const year = d.toLocaleString(ENGLISH_DATES, { year: "numeric", timeZone: timezone });
+  const dayPart = d.toLocaleString(dateLocale(lng), { day: "numeric", month: "short", timeZone: timezone });
+  const time = d.toLocaleString(ENGLISH_DATES, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: timezone });
+  return `${dayPart}${year === thisYear ? "" : ` ${year}`}, ${time}`;
+}
+
+/** "23 Nov". */
+export function day(iso: string, timezone: string, lng?: string | null): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(dateLocale(lng), { day: "numeric", month: "short", timeZone: timezone });
+}
+
+/** "2026-11-21T14:32:05-06:00": an instant in the place's own time, for CSV. */
+export function isoLocal(iso: string, timezone: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value]),
+  );
+  const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+  const offset = Math.round((Date.parse(`${local}Z`) - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+  const abs = Math.abs(offset);
+  return `${local}${offset < 0 ? "-" : "+"}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+}
+
+/** "#A1B2C3": the first six hex of an id. */
+export function shortId(id: string): string {
+  return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+}
+
+/** "Customer #A1B2C3": the first six of the per-place guest key. */
+export function customerLabel(customer: string): string {
+  return `Customer #${customer.slice(0, 6).toUpperCase()}`;
+}
+
+/** A raw value nobody mapped yet, in sentence case; never blank. */
+export function raw(v: unknown): string {
+  const s = String(v ?? "").replace(/_/g, " ").trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : "Unknown";
+}
+
+export type MonitorRow = {
+  id: string;
+  at: string;
+  rank: number;
+  customer: string | null;
+  other_customer: string | null;
+  guest: string | null;
+  other: string | null;
+  face?: Face;
+  other_face?: Face;
+  currency: string;
+  payload: Record<string, unknown>;
+  links: MonitorLink[];
+};
+
+const TICKET_TYPE: Partial<Record<MonitorKind, TicketType>> = { visits: "visit", vouchers: "voucher", gifts: "gift" };
+export type RowTicket = { label: string; color: StatusColor };
+
+/** The catalog's grey (green, amber, blue, grey, red): a status it does not hold. */
+const UNKNOWN_COLOR: StatusColor = STATUS_COLORS[3];
+
+/** A Visits, Vouchers or Gifts row's catalog status; a part refund says the part. */
+export function rowTicket(kind: MonitorKind, row: MonitorRow): RowTicket | null {
+  const type = TICKET_TYPE[kind];
+  if (!type) return null;
+  const p = row.payload;
+  const key = p.ticket_status;
+  const status = typeof key === "string" ? ticketStatus(type, key) : null;
+  if (!status) return { label: raw(key ?? p.status), color: UNKNOWN_COLOR };
+  if (type === "voucher" && status.key === "refunded") {
+    const cents = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    return { label: voucherRefundedLabel({ amount_cents: cents(p.amount_cents), refunded_cents: cents(p.refunded_cents) }, (c) => money(c, row.currency)), color: status.color };
+  }
+  return { label: status.label, color: status.color };
+}
+
+/** Why a visit ended Cancelled; null on any other visit. */
+export function cancelReason(row: MonitorRow, t: BusinessT): string | null {
+  const key = row.payload.cancel_reason;
+  if (typeof key !== "string") return null;
+  return Object.hasOwn(VISIT_CANCEL_REASONS, key) ? t(`monitor.reason.${key}`) : raw(key);
+}
+
+/** The waiter's note on a cancelled visit, as written. */
+export function cancelNote(row: MonitorRow, t: BusinessT): string | null {
+  const v = row.payload.cancel_note;
+  return cancelReason(row, t) && typeof v === "string" && v.trim() ? v.trim() : null;
+}
+
+const PAYMENT: Record<string, string> = {
+  opening: "Opening",
+  open: "Open",
+  paid: "Paid",
+  failed: "Failed",
+  expired: "Expired",
+  refunded: "Refunded",
+  partly_refunded: "Partly refunded",
+  needs_review: "Needs review",
+};
+const PAYOUT: Record<string, string> = { paid: "Paid", in_transit: "In transit", pending: "Pending", failed: "Failed", canceled: "Canceled" };
+
+export function payoutStatus(status: string): string {
+  return PAYOUT[status] ?? raw(status);
+}
+
+export function rowStatus(kind: MonitorKind, row: MonitorRow): string {
+  return rowTicket(kind, row)?.label ?? PAYMENT[String(row.payload.status)] ?? raw(row.payload.status);
+}
+
+/** A payment's Amount: the card part plus the tip. */
+export function paymentCents(row: MonitorRow): number {
+  const n = (k: string) => Number(row.payload[k] ?? 0);
+  return n("card_cents") + n("tip_cents");
+}
+
+const LINK_LABEL: Record<LinkKind, string> = { visit: "Visit", payment: "Payment", voucher: "Voucher", credit: "Credit" };
+export function linkLabel(link: MonitorLink): string {
+  return `${LINK_LABEL[link.kind]} ${shortId(link.id)}`;
+}
+
+function base(placeId: string): string {
+  return `/business/place/${encodeURIComponent(placeId)}`;
+}
+
+/** Where a related row lives: its page, filtered to that one row. */
+export function linkHref(placeId: string, link: MonitorLink): string {
+  const id = encodeURIComponent(link.id);
+  if (link.kind === "visit") return `${base(placeId)}/visits?id=${id}`;
+  if (link.kind === "payment") return `${base(placeId)}/card-payments?id=${id}`;
+  if (link.kind === "voucher") return `${base(placeId)}/vouchers?id=${id}`;
+  return `${base(placeId)}/vouchers`;
+}
+
+export function customerHref(placeId: string, customer: string): string {
+  return `${base(placeId)}/customers?id=${encodeURIComponent(customer)}`;
+}
+
+export type GuestPage = "views" | "visits" | "vouchers" | "gifts" | "card-payments";
+export function customerListHref(placeId: string, page: GuestPage, customer: string): string {
+  return `${base(placeId)}/${page}?customer=${encodeURIComponent(customer)}`;
+}
+
+export function monitorHref(placeId: string, page: string): string {
+  return `${base(placeId)}/${page}`;
+}
+
+/** A per-place guest key from a search param, or null. */
+export function customerParam(v: string | string[] | undefined): string | null {
+  const s = Array.isArray(v) ? v[0] : v;
+  return s && /^[0-9a-f]{32}$/.test(s) ? s : null;
+}
+
+/** A uuid from a search param, or null. */
+export function uuidParam(v: string | string[] | undefined): string | null {
+  const s = Array.isArray(v) ? v[0] : v;
+  return s && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) ? s : null;
+}

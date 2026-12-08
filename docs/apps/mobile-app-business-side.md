@@ -71,6 +71,7 @@ Each replaces its `ComingScreen`, mirroring the web components named:
 
 - Places, Account (MESITA-6356): `PlacesBoard`, `AccountCard`, `LanguageRow`; Language sets the app's one language.
 - Add a place, Claim (MESITA-6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`; dialogs are full-screen sheets.
+- Customers (MESITA-6359): `CustomersList` (phone rows), `CustomersAnalyticsCard`; `monitor/` holds `MonitorPage` (header, bones, owner-only, errors) and the formats of `lib/monitor.ts`, money and statuses from the generated place-profile modules. Export and live refresh: MESITA-6360.
 
 ### The kit (MESITA-6350)
 
