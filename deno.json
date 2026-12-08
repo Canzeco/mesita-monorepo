@@ -10,6 +10,7 @@
     "sync-rules:check": "deno run --allow-read --allow-run=git scripts/sync-rules.ts --check",
     "test:rules": "deno test --allow-read scripts/sync-rules.test.ts scripts/vocabulary-ratchet.test.ts scripts/pipeline-audit.test.ts scripts/sync-shared.test.ts scripts/verify.test.ts scripts/check-glossary.test.ts",
     "check-glossary": "deno run --allow-read scripts/check-glossary.ts",
+    "token-parity": "deno run --allow-read scripts/token-parity.ts",
     "deploy-watch": "deno run --allow-net=api.supabase.com,api.linear.app --allow-env=SUPABASE_ACCESS_TOKEN,LINEAR_API_KEY,GH_TOKEN --allow-run=git,gh scripts/deploy-watch.ts",
     "pipeline-audit": "deno run --allow-read --allow-run=git,gh,supabase --allow-env=VERCEL_TOKEN,LINEAR_API_KEY --allow-net=api.vercel.com,api.linear.app scripts/pipeline-audit.ts",
     "sync-brand": "deno run --allow-read --allow-write scripts/sync-brand.ts",
