@@ -312,8 +312,9 @@ async function checkRequired(io: Io): Promise<Omit<CheckResult, "check">> {
  * Each merge of the last week passed every required check it owed. A name is owed when the ruleset
  * requires it now AND the PR's own branch declared it in .github/required-checks.json. A branch
  * cut before a check existed never ran its job, even when it merged after main declared it, so a
- * check added later never fails an older PR. A miss means a bypass, or a check renamed under the
- * ruleset.
+ * check added later never fails an older PR. A name is judged by its newest run that was not
+ * cancelled; only when every run of it was cancelled does the cancel count. A miss means a bypass,
+ * or a check renamed under the ruleset.
  */
 async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
   const enforced = rulesetChecks(await gh(io, RULESET, NEEDS.ruleset));
@@ -333,7 +334,13 @@ async function checkMerged(io: Io): Promise<Omit<CheckResult, "check">> {
     if (owed.length === 0) continue;
     const runs = (await checkRunsOf(io, pr.head.sha)).filter((r) => r.app?.slug === "github-actions");
     for (const name of owed) {
-      const latest = runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
+      // Opening a PR and marking it ready fires each workflow twice, and the concurrency group
+      // cancels one of the two. A cancelled run is judged only when no run of that name finished
+      // otherwise (MESITA-6411): a cancelled duplicate beside a passing run is not a miss, and a
+      // later failure still beats an earlier pass.
+      const named = runs.filter((r) => r.name === name);
+      const finished = named.filter((r) => r.conclusion !== "cancelled");
+      const latest = (finished.length > 0 ? finished : named).sort((a, b) => b.id - a.id)[0];
       const verdict = !latest ? "missing" : PASSING.has(latest.conclusion ?? "") ? null : latest.conclusion ?? latest.status;
       if (verdict) misses.set(name, [...(misses.get(name) ?? []), `#${pr.number} ${verdict}`]);
     }
