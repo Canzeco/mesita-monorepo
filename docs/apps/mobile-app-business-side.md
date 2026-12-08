@@ -1,0 +1,103 @@
+# 13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)
+
+Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile-consumer` becomes one app with two sides, **Mesita** (the guest's) and **Mesita Business** (a place's). A person switches inside the app; nothing reinstalls and no browser opens. business.mesita.ai (B2) keeps working until the phone reaches parity; retiring it is a later issue.
+
+## The mirror rule
+
+The Business side is a **functional twin** of `apps/web-business`: the same pages, the same boxes in the same order, the same fields and limits, the same words, the same states, the same Edge Functions and the same role and flag rules. Only a control changes, where the web's cannot exist on a phone (table below). The look is this app's design system (section 9: Inter, grey, monochrome), not the web's Fraunces titles or radii. A Business page is built by reading the web page's code on the day, not this page or B2, which lag the code.
+
+## The two sides
+
+- The guest side stays as it is. Business is one root screen above the guest tabs, `/business`; the bottom bar is covered.
+- **Switch to Business** is a quiet grey button on Me, drawn like the Referrals tile's former "Business ↗", with the two-arrows icon: it pushes `/business`. With no place yet it opens Add a place.
+- **Switch to Mesita** ends the Business menu, under Account, as on the web (MESITA-6330): it closes `/business`, and the guest is where they left.
+- The app remembers the last side and the last place on the device; reopened on Business, it pushes `/business` over Home at launch. Swipe-back is off on the Business root.
+- The guest place screen's "Is this your business?" opens `/business/claim/<placeId>` in the app.
+
+## The door: who may enter
+
+- The server's rule does not change: a `business-*` door takes only an account with a Google identity (`isGoogleAccount` in `_shared/core/auth-super-admin.ts`, MESITA-3105); anything else gets 403 `google_only`.
+- A guest signed in with Google enters. A guest signed in with Apple or a phone number sees one screen, `business/google`: "Continue with Google" **links** Google to the same account (`supabase.auth.linkIdentity`), so one user holds both roles and switching sides never switches accounts. If that Google account is already another Mesita user, the screen says so and offers to sign in with it instead.
+- **Sign in as Business** is a plain line under Apple · Google · phone on sign-in: Google sign-in, landing on `/business`. Onboarding (name, sex, year) waits until that person opens the guest side.
+- A `google_only` answer from any call opens `business/google`. The door's rule is pure and has a test (auth).
+- Inside, `/business` follows the web's post-sign-in rule: exactly one place you own opens its Profile; otherwise Places. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
+
+## Routes
+
+```txt
+src/app/business/
+  _layout.tsx                the door and the Business stack
+  index.tsx                  one owned place → its Profile, else Places
+  google.tsx                 link Google
+  places.tsx · add.tsx · claim/[placeId].tsx · account.tsx
+  place/[placeId]/
+    _layout.tsx              top bar, side menu, the place read; "Not your place" on 404
+    index.tsx                → profile
+    customers · views · visits · vouchers · gifts · payouts     Monitor (the menu)
+    card-payments                                              Monitor (links only, the web's /money)
+    profile · premier · payments · onboard · general           Manage
+    all                                                        from General's All products
+    admin                                                      Mesita staff only
+```
+
+- A menu row replaces the page; Back never walks menu history.
+- A row's detail is the web's `?open=<id>`; filters are the web's `?id=` and `?customer=`; a web anchor (`#reviews`, `#credits-account`) is a `section` param that scrolls to and opens that box.
+- The web's redirects hold: reservations and settings open General at that section, credits opens Payments at Credit, reviews opens Profile at Reviews; Onboard and Payments redirect to each other by `genesis_onboard` and onboarding, as on the web.
+- A link to `business.mesita.ai/places/<id>/<tab>` opens `/business/place/<id>/<tab>` (`/money` → `card-payments`), through `+native-intent.tsx` (section 6, rule 9).
+
+## The frame
+
+The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawer:
+
+- **Top bar**, 52pt: the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
+- **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Onboard or Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
+- **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
+- Shared states: page-shaped bones while loading; "These didn't load." with Try again; the owner-only card on 403 `owner_only`; "Not your place" on 404, which forgets the remembered place. Every list pulls to refresh.
+
+## Code
+
+```txt
+src/features/business/
+  access/     the door, the identity read, last side and place, the menu model, the place channel
+  places/     Places, Add a place, Claim (call · code · manual)
+  monitor/    Customers, Views, Visits, Vouchers, Gifts, Card payments, Payouts, Export
+  profile/    the editor's boxes, the save bar, Preview, the pickers, the photo viewer, Reviews
+  premier/    the plan, the tiers, the referral code, the upgrade table
+  payments/   Stripe, Credit, Buy Credits, Pay Bill, Onboard and their sheets
+  general/    Reservations, Place, Team, Leave place, All products, Account
+  admin/      Verification, revoke, special actions, the read-only cards
+```
+
+- Each has a feature's shape (section 5) and joins `FEATURES` in `lint/layers.mjs` after the guest features. Three lint rules, each with its wrong fixture: a guest feature never imports `features/business`; a Business feature imports only `auth`, `identity`, `settings` and Business features above it; a `business-*` name appears only under `features/business` and a `consumer-*` name never does.
+- `lib/edge.ts` gains `callBusiness`, the same path as `callEdge` (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names, without the anonymous gate; `google_only` and `owner_only` are known refusals.
+- Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
+- **Words and rules are generated, never retyped.** `deno task sync-shared` reads a second root, `apps/web-business/src`, into `src/generated/business/`: the 21 catalogs (`i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) and the pure rule files (Monitor's columns, money and dates, voucher names, credit lines and the questionnaire, the offers state and switch, onboarding, the profile patches, the price levels, the live merge). A web file that is not pure is split there first. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
+- Admin's Deep Update and enrichment read are `admin-*` doors (MESITA-5981); Admin is built last, and that page decides whether the law names them or they get `business-*` twins.
+
+## Where the phone's control differs
+
+| Web | Phone |
+| --- | --- |
+| `<dialog>` modal | a bottom sheet or `Window`; a yes/no is a system alert with the same words |
+| Row modal | a detail sheet: face, title, badge, big figure, lines, actions, id |
+| Data table | a horizontally scrolling table with a sticky guest column; Customers, Visits and Payouts keep the web's phone rows |
+| Drag to reorder photos | the ← → buttons the web also has; Make cover always visible |
+| File input and canvas resize | the photo picker and image manipulator, same 2048 px, JPEG 0.85, 3.8 MB and count limits |
+| `<input type=time>`, `<select>` | the system time picker; a picker sheet |
+| Google Maps iframe | a still map of the pin; a tap opens Maps |
+| Stripe by `window.location`, `?stripe=` and `?refill=` returns | the in-app browser (`openCheckout`, `openWebFlow`) with the same return params |
+| `beforeunload` and the history trap on Profile | the discard alert on Back, Switch to Mesita, switching place and Sign out; changing menu page keeps the draft |
+| CSV download | the same file, handed to the share sheet |
+| `router.refresh`, the new-build watcher | refetching the page; the app's own update flow, which never interrupts a task |
+
+## Decisions
+
+- `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides. A rename is an object graph (CI, EAS, docs, rules) with no user gain.
+- `decision:` the full mirror includes Card payments, Onboard, All products and Admin.
+- `decision:` the door links Google rather than relaxing `google_only`.
+- **Open, Pato's:** Premier's Buy, Upgrade and Renew. Section 12 says the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Until Pato decides, the phone's Premier shows everything but those buttons, in their place the web's own non-buyer line.
+- **Checked in the plumbing issue:** that Supabase allows manual identity linking, and that `business-premier-start` and `business-payment-onboarding-start` accept the app's return page (`mesita.ai/app/return`) as `return_url`.
+
+## Order of work
+
+One issue, workspace and PR each: plumbing; the frame (routes, menu, door, switches, Sign in as Business, links); the shared components; Places and Account; Add a place and Claim; Monitor in four issues (Customers with the shared list, Visits with Card payments, Vouchers with Gifts, Views, Payouts); Profile in two; Premier; Payments in two (with Onboard); General with All products; Admin; then a parity walk page by page against the web and a separate issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).

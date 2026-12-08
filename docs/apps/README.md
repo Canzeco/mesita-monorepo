@@ -122,6 +122,7 @@ The phone Search map matches the web Search map (MESITA-5040, 2026-11-27). The m
   - [10. Native capabilities](mobile-app-native-capabilities.md)
   - [11. Environments, builds, release](mobile-app-environments-builds-release.md)
   - [12. What the stores let the phone app sell (read 2026-12-04, MESITA-5841)](mobile-app-store-rules.md)
+  - [13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)](mobile-app-business-side.md)
 - [A3. Languages](languages.md)
 - [B. The admin console](admin-console.md)
 - [B2. The Business app](business-app.md)
