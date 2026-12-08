@@ -739,6 +739,8 @@
       "enterFirst": "Escribe tu nombre.",
       "enterLast": "Escribe tu apellido.",
       "chooseOne": "Elige una opción.",
+      "choose": "Elegir",
+      "done": "Listo",
       "enterYear": "Escribe el año en que naciste.",
       "ageNote": "Confirma que tienes edad para Mesita. En un perfil público, los demás ven tu edad.",
       "field": {
