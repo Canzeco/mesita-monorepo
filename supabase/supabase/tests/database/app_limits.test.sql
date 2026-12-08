@@ -186,7 +186,6 @@ select results_eq(
     ('google_suggests_per_caller_hour',           600,    3600, true),
     ('partner_code_checks_per_session',            10,   86400, true),
     ('pay_bill_checkouts_per_guest_hour',          10,    3600, true),
-    ('places_added_per_account_day',                3,   86400, true),
     ('premier_ad_records_per_caller_day',         400,   86400, true),
     ('reverse_geocodes_per_caller_hour',          300,    3600, true),
     ('share_opens_per_caller_hour',              120,    3600, true),
