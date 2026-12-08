@@ -1,15 +1,15 @@
 // Admin › Pricing (MESITA-6354): the money rules the page saves through.
 //   - Voucher prices are typed per currency, Small ≤ Medium ≤ Big, inside
 //     Stripe's minimum and cap.
-//   - Place and Premier prices are US$ by country, with a default for every
-//     other country; a place's price is its country's, else the default.
+//   - Place and Premier prices are ONE US$ price each for every country
+//     (MESITA-6388); a save that gives a country its own price is refused.
 //   - The fee is locked: a save naming it writes nothing.
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { typedVoucherPricesFrom, voucherPricesRuleBroken } from "../wallet/money.ts";
 import {
-  COUNTRY_CODES,
   countryPricesRuleBroken,
+  PRICE_KEY_NOT_DEFAULT,
   PLATFORM_PRICE_SEED,
   platformPricesFrom,
   premierOrderBroken,
@@ -69,16 +69,19 @@ Deno.test("country prices: the country's own price, else every other country's",
   assertEquals(platformPricesFrom(null), PLATFORM_PRICE_SEED, "no row reads the seed");
 });
 
-Deno.test("country prices: each broken rule answers its own sentence; a save replaces the map whole", () => {
-  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, MX: 4900 }), null);
-  assertEquals(countryPricesRuleBroken("Premier Pro", { MX: 4900 }), "Premier Pro needs a price for every other country.");
-  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, mex: 4900 }), `Premier Pro: "mex" is not a two-letter country code.`);
-  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 99.5 }), "Premier Pro for every other country must be a whole number of cents.");
-  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, MX: 10 })?.startsWith("Premier Pro for MX must be between US$"), true);
-  assertEquals(countryPricesRuleBroken("Premier Pro", [9900]), "Premier Pro must be a list of prices.");
-  const saved = platformPricesFrom({ place_create_cents: { default: 1000, MX: 500 } });
+Deno.test("one price (money, MESITA-6388): a save is one price per product; a country of its own is refused", () => {
+  assertEquals(PLATFORM_PRICE_SEED, { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000 }, premier_max_cents: { default: 100000 } });
+  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000 }), null);
+  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000, MX: 4900 })?.code, PRICE_KEY_NOT_DEFAULT);
+  assertEquals(countryPricesRuleBroken("Premier Pro", { MX: 4900 })?.error, "Premier Pro needs a price.");
+  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 99.5 })?.error, "Premier Pro must be a whole number of cents.");
+  assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10 })?.error.startsWith("Premier Pro must be between US$"), true);
+  assertEquals(countryPricesRuleBroken("Premier Pro", [10000])?.code, "invalid_prices");
+  const saved = platformPricesFrom(null);
   const r = mergePlatformInput({ place_create_cents: { default: 1500 } }, saved);
   assertEquals(r.ok && [r.prices.place_create_cents, r.changed, r.prices.premier_pro_cents], [{ default: 1500 }, ["place_create_cents"], saved.premier_pro_cents]);
+  const country = mergePlatformInput({ premier_pro_cents: { default: 10000, MX: 4900 } }, saved);
+  assertEquals(country.ok ? null : [country.field, country.code], ["premier_pro_cents", PRICE_KEY_NOT_DEFAULT]);
   const bad = mergePlatformInput({ premier_max_cents: { default: 1 } }, saved);
   assertEquals(bad.ok ? null : bad.field, "premier_max_cents");
 });
@@ -100,28 +103,11 @@ Deno.test("save: the fee is locked, an empty save and a save with no stamp are r
   assertEquals(touched, 0);
 });
 
-Deno.test("country prices (MESITA-6375): only real countries, and no more entries than countries", () => {
-  assertEquals(COUNTRY_CODES.size, 250, "the 249 ISO 3166-1 codes plus XK");
-  for (const cc of ["MX", "US", "GB", "XK", "BR"]) assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, [cc]: 4900 }), null, cc);
-  for (const cc of ["ZZ", "UK", "EU", "AA", "QO"]) {
-    assertEquals(countryPricesRuleBroken("Premier Pro", { default: 9900, [cc]: 4900 }), `Premier Pro: "${cc}" is not a country.`, cc);
-  }
-  const many: Record<string, number> = { default: 9900 };
-  for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJ") many[a + b] = 9900;
-  assertEquals(countryPricesRuleBroken("Premier Pro", many), "Premier Pro can list at most 250 countries.");
-});
-
-Deno.test("Premier order (money, MESITA-6375): Pro must cost less than Max in every country, or the upgrade quote breaks", () => {
-  assertEquals(premierOrderBroken({ default: 9900 }, { default: 99900 }), null);
-  assertEquals(premierOrderBroken({ default: 9900 }, { default: 9900 }), "Premier Pro must cost less than Premier Max (every other country: Pro US$99.00, Max US$99.00).");
-  // A country only Max lists, priced at Pro's default: equal there.
-  assertEquals(premierOrderBroken({ default: 9900 }, { default: 99900, MX: 9900 })?.includes("(MX: Pro US$99.00, Max US$99.00)"), true);
-  // A country only Pro lists, above Max's default.
-  assertEquals(premierOrderBroken({ default: 9900, US: 120000 }, { default: 99900 })?.includes("(US:"), true);
-  assertEquals(premierOrderBroken({ default: 9900, MX: 4900 }, { default: 99900, MX: 49900 }), null);
-  const saved = platformPricesFrom(null);
-  const r = mergePlatformInput({ premier_max_cents: { default: 99900, MX: 9900 } }, saved);
-  assertEquals(r.ok ? null : [r.field, r.error.includes("(MX:")], ["premier_max_cents", true]);
+Deno.test("Premier order (money, MESITA-6375): Pro must cost less than Max, or the upgrade quote breaks", () => {
+  assertEquals(premierOrderBroken({ default: 10000 }, { default: 100000 }), null);
+  assertEquals(premierOrderBroken({ default: 10000 }, { default: 10000 }), "Premier Pro must cost less than Premier Max (Pro US$100.00, Max US$100.00).");
+  const r = mergePlatformInput({ premier_max_cents: { default: 5000 } }, platformPricesFrom(null));
+  assertEquals(r.ok ? null : r.field, "premier_max_cents");
   // An unchanged stored pair never blocks saving the add-a-place price.
   const odd = platformPricesFrom({ premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 9900 } });
   assertEquals(mergePlatformInput({ place_create_cents: { default: 1500 } }, odd).ok, true);
@@ -161,11 +147,4 @@ Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed;
     threw = true;
   }
   assertEquals(threw, true);
-});
-
-Deno.test("country list (MESITA-6375): Admin › Pricing's twin lists the same countries", async () => {
-  const src = await Deno.readTextFile(new URL("../../../../../apps/web-admin/src/app/(app)/pricing/pricing-rules.ts", import.meta.url));
-  const block = src.slice(src.indexOf("export const COUNTRY_CODES"), src.indexOf(".split(\" \")"));
-  const codes = [...block.matchAll(/\b[A-Z]{2}\b/g)].map((m) => m[0]);
-  assertEquals(codes, [...COUNTRY_CODES]);
 });
