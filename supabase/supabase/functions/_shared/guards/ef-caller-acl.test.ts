@@ -64,10 +64,14 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
  * in web-business, shown only to super-admins, calls two functions that
  * open through requireAdminRequest. Their name says the door (admin-*);
  * the card says the screen. Moving the card into web-admin removes both.
+ * The phone's Business › Admin is that page's twin and calls the same two
+ * (MESITA-6393); apps/mobile/CLAUDE.md names them, and no other admin door.
  */
 const GRANDFATHERED_VIOLATIONS = new Set<string>([
   "admin-place-enrichment-get:web-business",
   "admin-place-reviews-reload:web-business",
+  "admin-place-enrichment-get:mobile",
+  "admin-place-reviews-reload:mobile",
 ]);
 
 async function efActorPrefixes(): Promise<string[]> {
