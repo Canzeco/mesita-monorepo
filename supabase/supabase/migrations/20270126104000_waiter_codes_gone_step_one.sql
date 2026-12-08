@@ -5,13 +5,12 @@
 --   1. pay_bill_send loses its waiter-code gate (MESITA-5949). The flag
 --      waiter_codes was never switched on, so every send already took the
 --      path below: same signature, same answers.
---   2. internal.waiter_codes_on() goes with it; nothing else calls it.
---   3. The limit waiter_code_wrong_tries_per_checkout goes from Admin ›
+--   2. The limit waiter_code_wrong_tries_per_checkout goes from Admin ›
 --      Limits. Its hits go too (none were ever logged).
 --
 -- Step 2 (a follow-up issue, once this deploy is live) drops
--- place_waiter_codes, waiter_code_save / _check / _bills,
--- pay_bills.waiter_code_id and code_tries, Monitor's waiter_name and the
+-- internal.waiter_codes_on() (main's flags.ts still names it),
+-- place_waiter_codes, waiter_code_save / _check / _bills, pay_bills.waiter_code_id and code_tries, Monitor's waiter_name and the
 -- cancel reason wrong_code_limit: main's functions still read some of them
 -- until this PR deploys (contract-drops, MESITA-5427).
 --
@@ -71,8 +70,6 @@ begin
    where id = b.id returning * into b;
   return jsonb_build_object('ok', true, 'outcome', 'sent', 'version', b.version, 'expires_at', b.deadline_at, 'deadline_at', b.deadline_at);
 end $$;
-
-drop function if exists internal.waiter_codes_on();
 
 delete from public.app_limit_hits where key = 'waiter_code_wrong_tries_per_checkout';
 delete from public.app_limits where key = 'waiter_code_wrong_tries_per_checkout';

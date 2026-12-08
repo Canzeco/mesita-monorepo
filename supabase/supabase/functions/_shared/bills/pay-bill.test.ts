@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1";
 import { STORED_STATUSES, ticketStatuses, VISIT_CANCEL_REASONS } from "../tickets/catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { AWAY_SECONDS, BILL_POLL_SECONDS, GRACE_FLOOR_SECONDS, PAY_BILL_GRACE_DEFAULT, payBillGraceFrom, readPayBillGrace, SEEN_STAMP_SECONDS } from "../wallet/money-config.ts";

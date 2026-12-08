@@ -1,10 +1,10 @@
 // A visit's modal body (MESITA-5379; its own file since MESITA-5799, so a test
-// can render it): who handled the bill, then the bill's breakdown, every part
+// can render it): the bill's breakdown, every part
 // the server sent; a zero part reads "—", except Cashback earned, which has
 // no line on a visit that earned none (MESITA-6065). A cancelled visit says why, and the
 // waiter's note under the reason.
 
-import { cancelNote, cancelReason, money, waiterName, type MonitorRow } from "@/lib/monitor";
+import { cancelNote, cancelReason, money, type MonitorRow } from "@/lib/monitor";
 import { collectedCents } from "@/lib/monitor-columns";
 import { Line } from "./RowModal";
 import type { TFunction } from "i18next";
@@ -27,15 +27,10 @@ function Note({ note }: { note: string }) {
 /** `t` is the console's (useT in the modal); a test renders it in English. */
 export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFunction }) {
   const part = (k: string) => (n(row, k) > 0 ? money(n(row, k), row.currency) : "—");
-  // MESITA-5799: the waiter code that handled the bill; no line for a visit
-  // no code was entered on.
-  const waiter = waiterName(row);
-  const waiterLine = waiter ? <Line label="Waiter" value={waiter} /> : null;
   const cashbackLine = n(row, "cashback_cents") > 0 ? <Line label="Cashback earned" value={part("cashback_cents")} muted /> : null;
   if (isSplit(row)) {
     return (
       <dl className="flex flex-col">
-        {waiterLine}
         <Line label="Shares" value={String(n(row, "shares"))} />
         <Line label="Tip" value={part("tip_cents")} />
         {cashbackLine}
@@ -49,7 +44,6 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
     const note = cancelNote(row);
     return (
       <dl className="flex flex-col">
-        {waiterLine}
         <Line label="Why" value={why} />
         {note ? <Note note={note} /> : null}
         <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
@@ -60,7 +54,6 @@ export function VisitBreakdown({ row, t = EN_T }: { row: MonitorRow; t?: TFuncti
   }
   return (
     <dl className="flex flex-col">
-      {waiterLine}
       <Line label="Bill" value={billed ? money(n(row, "bill_cents"), row.currency) : "—"} />
       <Line label="Tip" value={part("tip_cents")} />
       {n(row, "card_cents") > 0 ? <Line label="Card" value={part("card_cents")} /> : null}

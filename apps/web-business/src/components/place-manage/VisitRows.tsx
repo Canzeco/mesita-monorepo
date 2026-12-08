@@ -1,11 +1,11 @@
 "use client";
 
 // Visits as rows (MESITA-4732, design review 2026-11-23: "Visits is rows, not
-// a table"). A row reads guest · status, then time · reason · waiter, the
+// a table"). A row reads guest · status, then time · reason, the
 // total on the right, and under them how the bill was paid: card, cash,
 // credit, each with its amount (design pass MESITA-5781); a click opens its
 // modal (MESITA-5379; it expanded in place before) with the bill's breakdown
-// (bill, tip, card, cash, credit, cashback), the ticket, the waiter and the
+// (bill, tip, card, cash, credit, cashback), the ticket and the
 // visit's id, and buttons to the guest and the rows it links to. Same data,
 // filters (?id=, ?customer=) and Older paging as every Monitor list; the
 // server names guests (masked).
@@ -19,7 +19,6 @@ import {
   rowTicket,
   shortId,
   when,
-  waiterName,
   type MonitorFilter,
   type MonitorPage,
   type MonitorRow,
@@ -105,10 +104,9 @@ function VisitRow({ row, timezone, onOpen, fresh }: { row: MonitorRow; timezone:
             <span className={cn("min-w-0 truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
             <VisitBadge status={status(row)} color={rowTicket("visits", row)?.color ?? "grey"} />
           </span>
-          {/* MESITA-5799: the waiter who handled it, when a code was entered;
-              a cancelled visit's reason reads first after the time. */}
+          {/* A cancelled visit's reason reads after the time. */}
           <span className="text-muted-foreground text-xs break-words sm:text-sm">
-            {[when(row.at, timezone, language), why, waiterName(row)].filter(Boolean).join(" · ")}
+            {[when(row.at, timezone, language), why].filter(Boolean).join(" · ")}
           </span>
         </span>
         <span

@@ -337,13 +337,6 @@ function filled(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
-/** Which waiter handled a visit (MESITA-5799): the name of the waiter code
- *  entered on the bill, as the code is named now (a disabled code too); null
- *  on a visit no code was entered on, every visit before waiter codes. */
-export function waiterName(row: MonitorRow): string | null {
-  return filled(row.payload.waiter_name);
-}
-
 /** The waiter's note on a cancelled visit (MESITA-5799), exactly as written;
  *  null on any other visit or with none. Free text from the waiter: a screen
  *  prints it as text, never as markup. */

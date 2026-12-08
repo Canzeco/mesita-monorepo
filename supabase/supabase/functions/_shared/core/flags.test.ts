@@ -3,7 +3,7 @@
 // Everything else is off, because an "on" by accident shows a half-built
 // feature in production, the only environment there is.
 
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { FLAG_NAMES, type FlagName, flagOn, FLAGS, flagsFrom, type FlagStates, readFlags } from "./flags.ts";
 
