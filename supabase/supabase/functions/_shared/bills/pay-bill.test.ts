@@ -450,7 +450,6 @@ Deno.test("MESITA-5543: a cancelled bill carries the reason the server already h
   assertEquals(billTicket({ ...acc, ending_at: before }, NOW), { ticket_status: "cancelled", cancel_reason: "closed" });
   // MESITA-5702: the reason the bill stored wins over who ended it.
   assertEquals(reason({ ended_by: "waiter", cancel_reason: "wrong_amount" }), "wrong_amount");
-  assertEquals(reason({ status: "expired", ended_by: "waiter", cancel_reason: "wrong_code_limit" }), "wrong_code_limit");
   assertEquals(reason({ ended_by: "waiter", cancel_reason: null }), "waiter_cancelled");
 });
 

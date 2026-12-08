@@ -45,8 +45,7 @@
     "guest_left": "O cliente foi embora",
     "technical_problem": "Problema técnico",
     "guest_asked": "O cliente pediu para cancelar",
-    "other": "Outro",
-    "wrong_code_limit": "Códigos de garçom errados demais"
+    "other": "Outro"
   },
   "notTakenYet": "ainda não resgatado",
   "split": {

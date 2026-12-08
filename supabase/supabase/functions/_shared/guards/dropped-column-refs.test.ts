@@ -275,6 +275,12 @@ const WAITER_CODE_DROPPED_COLUMNS = {
   pay_guest_codes: ["wrong_codes"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-6306 — the waiter codes' last schema:
+ *  20270126104100_waiter_codes_gone_step_two.sql. */
+const WAITER_CODE_STEP_TWO_DROPPED_COLUMNS = {
+  pay_bills: ["waiter_code_id", "code_tries"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** MESITA-5452 — one bill row: 20261204140000_bills_contract.sql drops the
  *  links to the copies pay_bills absorbed. */
 const BILLS_MERGE_DROPPED_COLUMNS = {
@@ -317,6 +323,7 @@ for (
     DISCOUNT_DROPPED_COLUMNS,
     VIP_SPLIT_DROPPED_COLUMNS,
     WAITER_CODE_DROPPED_COLUMNS,
+    WAITER_CODE_STEP_TWO_DROPPED_COLUMNS,
     BILLS_MERGE_DROPPED_COLUMNS,
     CONSUMER_INSTAGRAM_DROPPED_COLUMNS,
   ]

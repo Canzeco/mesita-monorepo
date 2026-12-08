@@ -193,8 +193,8 @@ export function visitTicketStatus(b: { status: string }): TicketStatusKey<"visit
  *     guest_left, technical_problem, guest_asked, other; with none picked,
  *     waiter_cancelled;
  *   - the system: timed_out (the clock), guest_disconnected and
- *     waiter_disconnected (a silent side), wrong_code_limit (too many wrong
- *     waiter codes), closed (no record of who). */
+ *     waiter_disconnected (a silent side), closed (no record of who).
+ *  MESITA-6306: wrong_code_limit left with waiter codes; no bill held it. */
 export const VISIT_CANCEL_REASONS = {
   not_my_bill: "Not the guest's bill",
   guest_cancelled: "Guest cancelled",
@@ -209,14 +209,13 @@ export const VISIT_CANCEL_REASONS = {
   technical_problem: "Technical problem",
   guest_asked: "Guest asked to cancel",
   other: "Other",
-  wrong_code_limit: "Too many wrong waiter codes",
 } as const;
 
 export type VisitCancelReason = keyof typeof VISIT_CANCEL_REASONS;
 
 /** The reasons a waiter picks when they cancel a checkout (MESITA-5777), in
  *  the order the waiter's page offers them (MESITA-5808). The system's
- *  reasons (timed_out, wrong_code_limit, …) are never the waiter's to send;
+ *  reasons (timed_out, guest_disconnected, …) are never the waiter's to send;
  *  service-bill-close refuses any other key. */
 export const WAITER_CANCEL_REASONS = [
   "not_same_person",
@@ -251,7 +250,6 @@ export const VISIT_CANCEL_GUEST = {
     technical_problem: "The waiter cancelled this visit because of a technical problem. Nothing was paid.",
     guest_asked: "The waiter cancelled this visit at your request. Nothing was paid.",
     other: "The waiter cancelled this visit. Nothing was paid.",
-    wrong_code_limit: "This visit ended after too many wrong waiter codes. Nothing was paid.",
   },
   es: {
     not_my_bill: "Dijiste que esta cuenta no era tuya. No se pagó nada.",
@@ -267,7 +265,6 @@ export const VISIT_CANCEL_GUEST = {
     technical_problem: "El mesero canceló esta visita por un problema técnico. No se pagó nada.",
     guest_asked: "El mesero canceló esta visita a petición tuya. No se pagó nada.",
     other: "El mesero canceló esta visita. No se pagó nada.",
-    wrong_code_limit: "Esta visita terminó tras demasiados códigos de mesero incorrectos. No se pagó nada.",
   },
   pt: {
     not_my_bill: "Você disse que esta conta não era sua. Nada foi pago.",
@@ -283,7 +280,6 @@ export const VISIT_CANCEL_GUEST = {
     technical_problem: "O garçom cancelou esta visita por um problema técnico. Nada foi pago.",
     guest_asked: "O garçom cancelou esta visita a seu pedido. Nada foi pago.",
     other: "O garçom cancelou esta visita. Nada foi pago.",
-    wrong_code_limit: "Esta visita terminou depois de muitos códigos de garçom errados. Nada foi pago.",
   },
 } as const satisfies Record<string, Record<VisitCancelReason, string>>;
 

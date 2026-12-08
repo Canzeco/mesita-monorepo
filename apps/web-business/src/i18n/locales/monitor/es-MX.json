@@ -45,8 +45,7 @@
     "guest_left": "El cliente se fue",
     "technical_problem": "Problema técnico",
     "guest_asked": "El cliente pidió cancelar",
-    "other": "Otro",
-    "wrong_code_limit": "Demasiados códigos de mesero incorrectos"
+    "other": "Otro"
   },
   "notTakenYet": "aún sin tomar",
   "split": {
