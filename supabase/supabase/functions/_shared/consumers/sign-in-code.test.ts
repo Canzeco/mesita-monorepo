@@ -158,6 +158,26 @@ Deno.test("a phone_change code counts against the NEW number", async () => {
   for (let i = 0; i < 5; i++) assertEquals((await deliverSignInCode("+528199999999", "123456", deps)).ok, true);
 });
 
+// MESITA-6413: the shapes Auth (GoTrue) really sends. sms carries otp and
+// phone, never sms_type; the pending number is user.new_phone.
+Deno.test("a guest adding a phone (blank user.phone) gets the code on the new number", () => {
+  const adding = { user: { phone: "", new_phone: "528125680835" }, sms: { otp: "123456", phone: "528125680835" } };
+  assertEquals(hookTargetPhone(adding), PHONE);
+  // Without sms.phone, new_phone alone still finds it.
+  assertEquals(hookTargetPhone({ user: { phone: "", new_phone: "528125680835" }, sms: { otp: "123456" } }), PHONE);
+});
+
+Deno.test("a guest changing a phone gets the code on the NEW number, not the old one", () => {
+  const changing = { user: { phone: "528199999999", new_phone: "528125680835" }, sms: { otp: "123456", phone: "528125680835" } };
+  assertEquals(hookTargetPhone(changing), PHONE);
+});
+
+Deno.test("a sign-in code goes to the account's number", () => {
+  assertEquals(hookTargetPhone({ user: { phone: "528125680835" }, sms: { otp: "123456", phone: "528125680835" } }), PHONE);
+  assertEquals(hookTargetPhone({ user: { phone: "528125680835" }, sms: { otp: "123456" } }), PHONE);
+  assertEquals(hookTargetPhone({ user: { phone: "" }, sms: { otp: "123456" } }), null);
+});
+
 Deno.test("each refusal logs one hit, and no number or code is in clear anywhere", async () => {
   const { limits, logs, deps } = harness();
   for (let i = 0; i < 7; i++) await deliverSignInCode(PHONE, "123456", deps);
