@@ -336,15 +336,15 @@
     "yourCode": "Tu código",
     "copy": "Copiar",
     "copied": "Copiado",
-    "offTitle": "Partners abre pronto",
+    "offTitle": "Referrals abre pronto",
     "offLine": "Vuelve aquí para unirte al programa.",
-    "errorTitle": "No pudimos cargar Partners",
+    "errorTitle": "No pudimos cargar Referrals",
     "errorLine": "Revisa tu conexión e inténtalo de nuevo.",
     "retry": "Reintentar",
     "hubSummary": "Gana 30% de comisión",
     "opening": "Abre pronto",
     "example": "Un lugar compra Max ({{price}}) con tu código: paga {{pays}} y tú ganas {{earn}}.",
-    "checkFailed": "No pudimos revisar si Partners ya abrió.",
+    "checkFailed": "No pudimos revisar si Referrals ya abrió.",
     "stripeBody": "Conecta Stripe para que Mesita te envíe tu 30%.",
     "stripeReadyBody": "Stripe está listo para recibir tus comisiones.",
     "stripeNone": "Sin empezar",
@@ -354,9 +354,9 @@
     "continueStripe": "Continuar en Stripe",
     "stripeFailed": "Stripe no pudo abrir la configuración ahora. Inténtalo en un minuto.",
     "stripeOff": "Stripe no está disponible ahora. Inténtalo más tarde.",
-    "deactivated": "Esta cuenta ya no está en el programa de Partners.",
-    "leftTitle": "Ya no eres partner",
-    "leftBody": "Esta cuenta salió del programa de Partners, así que tu código ya no funciona al pagar. Tus compras y pagos siguen aquí.",
+    "deactivated": "Esta cuenta ya no está en el programa Referrals.",
+    "leftTitle": "Saliste de Referrals",
+    "leftBody": "Esta cuenta salió del programa Referrals, así que tu código ya no funciona al pagar. Tus compras y pagos siguen aquí.",
     "codeBody": "Los lugares que escriben tu código pagan 10% menos, y tú ganas el 30% de lo que pagan.",
     "testMode": "Modo de prueba: son pagos de prueba de Stripe, no dinero real.",
     "earned": "Tus comisiones",
@@ -1114,10 +1114,9 @@
         "verdict": "Este lugar no se puede agregar a Mesita.",
         "too_many_open": "Tienes algunos pagos abiertos. Termina uno, o espera 30 minutos, y vuelve a intentarlo.",
         "slow_down": "Demasiados intentos desde esta red. Inténtalo en una hora.",
-        "create_quota_exceeded": "Llegaste al límite diario para agregar lugares nuevos. Inténtalo mañana.",
+        "create_quota_exceeded": "Ya viste el máximo de lugares nuevos permitido hoy. Inténtalo mañana.",
         "invalid": "No pudimos iniciar este pago. Inténtalo de nuevo.",
         "stripe_unavailable": "Los pagos no están disponibles ahora. Inténtalo pronto.",
-        "limit_unavailable": "No pudimos iniciar este pago. Inténtalo pronto.",
         "network": "No pudimos conectar con Mesita. Revisa tu conexión e inténtalo de nuevo.",
         "plans_off": "Los planes no están a la venta con un lugar nuevo ahora. Cierra esto y vuelve a intentarlo.",
         "partner_code_unavailable": "No pudimos revisar el código. Inténtalo de nuevo."
@@ -1463,7 +1462,7 @@
       "noneLine": "Haz Claim en Mesita Business para editar su página, reseñas y plan."
     },
     "partnerCode": {
-      "label": "Código de partner (opcional)",
+      "label": "Código de referido (opcional)",
       "checking": "Revisando el código…",
       "off": "{{pct}}% de descuento",
       "failed": "No se pudo revisar el código. Intenta de nuevo.",
@@ -1472,7 +1471,7 @@
         "expired": "Este código ya expiró",
         "own_code": "No puedes usar tu propio código",
         "limit": "Demasiados códigos probados. Intenta más tarde",
-        "partner_codes_off": "Los códigos de partner no están disponibles ahora. Quita el código para pagar el precio completo"
+        "partner_codes_off": "Los códigos de referido no están disponibles ahora. Quita el código para pagar el precio completo"
       }
     },
     "stillConfirming": "Seguimos confirmando tu pago. Vuelve a revisar en un minuto."

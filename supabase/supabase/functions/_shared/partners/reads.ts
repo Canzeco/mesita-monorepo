@@ -87,7 +87,7 @@ export function partnersNotAvailable(): Response {
   return json({
     ok: false,
     code: "not_available",
-    error: "Partners isn't available yet",
+    error: "Referrals isn't available yet",
   }, 404);
 }
 
@@ -398,7 +398,7 @@ export function notPartner(): Response {
   return json({
     ok: false,
     code: "not_partner",
-    error: "Connect Stripe first to join the Partners program",
+    error: "Connect Stripe first to join the Referrals program",
   }, 403);
 }
 

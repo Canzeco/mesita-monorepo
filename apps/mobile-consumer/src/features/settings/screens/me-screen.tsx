@@ -62,8 +62,8 @@ const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" 
 
 /** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
  *  across both columns, under the pair that holds Instagram, always shown
- *  (MESITA-6268). "Partners" stays English. */
-export const PARTNERS: Tile = { key: "onPartners", label: "Partners", icon: "hand-coins", summary: "mePartners.hubSummary" };
+ *  (MESITA-6268). Named Referrals since MESITA-6296; the name stays English. */
+export const PARTNERS: Tile = { key: "onPartners", label: "Referrals", icon: "hand-coins", summary: "mePartners.hubSummary" };
 
 /** The grid in the order this guest sees; with Partners, the row sits
  *  after Instagram's pair so every other row stays a pair (the web's

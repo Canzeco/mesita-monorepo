@@ -25,7 +25,7 @@ export async function businessCreateGate(
   }
 
   // The account's daily add limit (places_added_per_account_day), one count
-  // with the Consumer App's adds, taken BEFORE any Google spend.
+  // with the Consumer App's free adds, taken BEFORE any Google spend.
   const slot = await consumeDailyAddSlot(admin, user.id);
   if (!slot.ok) {
     if (slot.refused) await log({ outcome: "refused", code: "quota" });

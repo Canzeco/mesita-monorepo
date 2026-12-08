@@ -39,7 +39,6 @@ import {
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { addVerdict } from "./consumer-create-verdict.ts";
-import type { LimitTake } from "../core/limits.ts";
 import type { StartPartnerCode } from "../partners/code.ts";
 
 const T0 = Date.parse("2026-11-29T12:00:00Z");
@@ -315,33 +314,11 @@ const paidRow = (m: ReturnType<typeof memoryDb>, p: Partial<PlaceCreateRow> = {}
 
 const statusOf = (m: ReturnType<typeof memoryDb>, id: string): PlaceCreateStatus => m.rows.get(id)!.status;
 
-/** limit_take for places_added_per_account_day: one atomic count per
- *  account (the SQL function's row lock, here a synchronous read-and-write
- *  after the await), a hit per refusal, the number editable between takes. */
-function fakeDailyLimit(max = 1000) {
-  const limit = { max, takes: new Map<string, number>(), hits: [] as string[], asked: 0, fail: false };
-  const take = (account: string) => async (): Promise<LimitTake> => {
-    await new Promise((r) => setTimeout(r, 0));
-    limit.asked++;
-    if (limit.fail) return { status: "failed", error: "limit_take: down" };
-    const used = limit.takes.get(account) ?? 0;
-    if (used >= limit.max) {
-      limit.hits.push(account);
-      return { status: "refused", retryAt: new Date(T0 + 86_400_000).toISOString() };
-    }
-    limit.takes.set(account, used + 1);
-    return { status: "allowed" };
-  };
-  return { limit, take };
-}
-
 function startDeps(
   m: ReturnType<typeof memoryDb>,
   s: ReturnType<typeof fakeStripe>,
   places: PlaceDeps,
   over: Partial<StartDeps["config"]> = {},
-  daily: ReturnType<typeof fakeDailyLimit> = fakeDailyLimit(),
-  account = GUEST,
 ): StartDeps {
   return {
     db: m.db,
@@ -349,7 +326,6 @@ function startDeps(
     stripe: s.stripe,
     livemode: false,
     ensureCustomer: () => Promise.resolve("cus_1"),
-    takeAddSlot: daily.take(account),
     config: { createOnOpen: true, paid: true, priceCents: 100, startsPerIpHour: 10, plansOn: false, ...over },
     ipKey: "ip_a",
     nowMs: T0,
@@ -713,100 +689,25 @@ Deno.test("start: Stripe unavailable answers 503 and leaves no open row behind",
   assertEquals([...m.rows.values()].map((r) => r.status), ["expired"]);
 });
 
-// ═══ The daily add limit (MESITA-5764) ══════════════════════════════════
+// ═══ No daily cap on paid adds (MESITA-6299) ════════════════════════════
 
 const checkoutsOpened = (s: ReturnType<typeof fakeStripe>) =>
   s.calls.filter((c) => c.startsWith("POST checkout/sessions [")).length;
 
-Deno.test("daily limit at 2: the account's third place is refused before Stripe is asked, no row left open", async () => {
+Deno.test("a paid add takes no daily slot: one guest opens a Checkout for every place they start in a day", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
-  const daily = fakeDailyLimit(2);
-  for (const gid of ["g1", "g2"]) {
-    const ok = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: gid });
+  const gids = ["g1", "g2", "g3", "g4", "g5"];
+  for (const gid of gids) {
+    const ok = await startPlaceCreate(startDeps(m, s, p.places, { startsPerIpHour: 100 }), { ...START, googlePlaceId: gid });
     assertEquals(ok.body.ok, true, gid);
+    // Paid: the row leaves "open", so the ≤ 3 open cap never bites here.
+    m.rows.get(String(ok.body.row_id))!.status = "paid";
   }
-  assertEquals(checkoutsOpened(s), 2);
-  const third = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g3" });
-  assertEquals(third.status, 429, "every add door answers the daily limit with 429 (MESITA-5896)");
-  assertEquals(third.body.ok, false);
-  assertEquals(third.body.code, "create_quota_exceeded");
-  assertEquals(third.body.error, "You've reached the daily limit for adding new places. Try again tomorrow.");
-  assert(typeof third.body.retry_at === "string");
-  assertEquals(checkoutsOpened(s), 2, "Stripe is never asked for the refused add");
-  assertEquals(daily.limit.hits, [GUEST], "the refusal is one hit");
-  const open = [...m.rows.values()].filter((r) => r.status === "open");
-  assertEquals(open.map((r) => r.google_place_id).sort(), ["g1", "g2"]);
-  assertEquals(m.rows.get([...m.rows.keys()].find((k) => m.rows.get(k)!.google_place_id === "g3")!)!.status, "expired");
-});
-
-Deno.test("daily limit: two concurrent starts for the last slot open exactly one Checkout", async () => {
-  const m = memoryDb();
-  const s = fakeStripe();
-  const p = fakePlaces();
-  const daily = fakeDailyLimit(1);
-  const [a, b] = await Promise.all([
-    startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g1" }),
-    startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g2" }),
-  ]);
-  const answers = [a.body, b.body];
-  assertEquals(answers.filter((x) => x.ok === true).length, 1);
-  assertEquals(answers.filter((x) => x.code === "create_quota_exceeded").length, 1);
-  assertEquals(checkoutsOpened(s), 1);
-  assertEquals([...m.rows.values()].filter((r) => r.status === "open").length, 1);
-});
-
-Deno.test("daily limit: a second tap on the same open add takes no slot; another account has its own count", async () => {
-  const m = memoryDb();
-  const s = fakeStripe();
-  const p = fakePlaces();
-  const daily = fakeDailyLimit(1);
-  const first = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), START);
-  const again = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), START);
-  assertEquals(again.body.row_id, first.body.row_id);
-  assertEquals(daily.limit.takes.get(GUEST), 1);
-  assertEquals(daily.limit.hits.length, 0);
-  const other = await startPlaceCreate(startDeps(m, s, p.places, {}, daily, OTHER), { ...START, consumerId: OTHER, googlePlaceId: "g9" });
-  assertEquals(other.body.ok, true);
-});
-
-Deno.test("daily limit: a new number applies at the next start, with no redeploy", async () => {
-  const m = memoryDb();
-  const s = fakeStripe();
-  const p = fakePlaces();
-  const daily = fakeDailyLimit(1);
-  assertEquals((await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g1" })).body.ok, true);
-  assertEquals((await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g2" })).body.code, "create_quota_exceeded");
-  daily.limit.max = 2;
-  assertEquals((await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "g2" })).body.ok, true);
-});
-
-Deno.test("daily limit: a take that cannot be asked refuses the add (fail closed), no Checkout", async () => {
-  const m = memoryDb();
-  const s = fakeStripe();
-  const p = fakePlaces();
-  const daily = fakeDailyLimit(5);
-  daily.limit.fail = true;
-  const ans = await startPlaceCreate(startDeps(m, s, p.places, {}, daily), START);
-  assertEquals(ans.status, 503);
-  assertEquals(ans.body.code, "limit_unavailable");
-  assertEquals(checkoutsOpened(s), 0);
-  assertEquals([...m.rows.values()].map((r) => r.status), ["expired"]);
-});
-
-Deno.test("daily limit: a place Mesita holds, free mode and too_many_open take no slot", async () => {
-  const m = memoryDb();
-  const s = fakeStripe();
-  const p = fakePlaces();
-  const daily = fakeDailyLimit(10);
-  p.catalog.set("held", { id: "place_1", slug: "held", creation_payment_id: null });
-  await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: "held" });
-  await startPlaceCreate(startDeps(m, s, p.places, { paid: false }, daily), START);
-  for (const gid of ["g1", "g2", "g3", "g4"]) {
-    await startPlaceCreate(startDeps(m, s, p.places, {}, daily), { ...START, googlePlaceId: gid });
-  }
-  assertEquals(daily.limit.takes.get(GUEST), 3, "only the three fresh rows took a slot");
+  assertEquals(checkoutsOpened(s), gids.length);
+  const src = await Deno.readTextFile(new URL("./place-create-payment.ts", import.meta.url));
+  assert(!src.includes("create_quota_exceeded") && !src.includes("DAILY_ADD_REFUSAL"), "the paid door never answers the daily add limit");
 });
 
 // ═══ The free path's counts ═════════════════════════════════════════════
@@ -1187,13 +1088,11 @@ Deno.test("partner code (money): an unknown, expired or own code refuses the sta
     const m = memoryDb();
     const s = fakeStripe();
     const p = fakePlaces();
-    const daily = fakeDailyLimit();
-    const ans = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON, daily)), { ...START, plan: 1, partnerCode: typed });
+    const ans = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, plan: 1, partnerCode: typed });
     assertEquals([ans.status, ans.body.ok, ans.body.code], [200, false, word], typed);
     assert(typeof (ans.body.message as { es?: unknown }).es === "string");
     assertEquals(m.rows.size, 0, typed);
     assertEquals(checkoutsOpened(s), 0, typed);
-    assertEquals(daily.limit.asked, 0, "a refused code takes no daily slot");
   }
 });
 

@@ -1,6 +1,6 @@
 # Connecting Stripe
 
-A guest becomes a partner by generating a code or by connecting Stripe, both on Me › Partners; either one writes the `partners` row (`ensurePartner`; a guest with no `consumers` row answers 409 `no_profile`). The rules live in `_shared/partners/connect.ts`, the one module that writes `partners`. A partner only receives money, so the connected account is lighter than a place's:
+A guest becomes a partner by generating a code or by connecting Stripe, both on Me › Referrals; either one writes the `partners` row (`ensurePartner`; a guest with no `consumers` row answers 409 `no_profile`). The rules live in `_shared/partners/connect.ts`, the one module that writes `partners`. A partner only receives money, so the connected account is lighter than a place's:
 
 | Setting | Value | Why |
 | --- | --- | --- |

@@ -23,10 +23,9 @@
 // dispute made in Stripe stamps a paid or created row (stampFromStripe).
 //
 // Paid adds never write place_open_events or place_creation_attempts, so the
-// free path's monthly cap counts only free creates (M2). The account's daily
-// add limit (places_added_per_account_day, create-quota.ts) is one count
-// across every door: a paid start takes its slot on a fresh row, before
-// Stripe is asked (MESITA-5764).
+// free path's monthly cap counts only free creates (M2). A paid add takes no
+// slot of the daily add limit (places_added_per_account_day, create-quota.ts):
+// the guest pays for each one, so any number a day is fine (MESITA-6299).
 //
 // Three products, one payment (MESITA-5712, Genesis H1; behind the
 // `genesis_premier_plans` flag): the place only, the place + a year of
@@ -67,8 +66,6 @@ import {
 } from "./create-place.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
-import type { LimitTake } from "../core/limits.ts";
-import { DAILY_ADD_REFUSAL } from "./create-quota.ts";
 import { isPlaceListed } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
@@ -1337,8 +1334,6 @@ export type StartDeps = {
   stripe: StripeCall | null;
   livemode: boolean;
   ensureCustomer: () => Promise<string>;
-  /** One slot of the account's daily add limit (create-quota.ts). */
-  takeAddSlot: () => Promise<LimitTake>;
   /** The start's own check of a sent partner code (code.ts
    *  partnerCodeForStart); absent, a sent code is not available. */
   checkPartnerCode?: (raw: unknown) => Promise<StartPartnerCode>;
@@ -1498,20 +1493,6 @@ async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: Op
     return refuse("slow_down", "Too many tries. Try again in an hour.");
   }
 
-  // The daily add limit, once per fresh row (a second tap on the same open
-  // add reuses its row above and takes nothing), before Stripe is asked. A
-  // refused or failed take closes the fresh row.
-  const take = await deps.takeAddSlot();
-  if (take.status !== "allowed") {
-    await closeFresh();
-    if (take.status === "refused") {
-      logEvent("daily_limit", { consumer_id: input.consumerId, retry_at: take.retryAt });
-      // MESITA-5896: 429, as the free and Business doors answer it.
-      return { status: 429, body: { ok: false, ...DAILY_ADD_REFUSAL, retry_at: take.retryAt } };
-    }
-    logEvent("daily_limit_failed", { consumer_id: input.consumerId, error: take.error }, "error");
-    return refuse("limit_unavailable", "Couldn't start this payment. Try again.", 503);
-  }
   return await openCheckout(deps, stripe, opened.row, input);
 }
 

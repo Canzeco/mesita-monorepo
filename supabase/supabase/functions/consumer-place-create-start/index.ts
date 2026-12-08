@@ -5,10 +5,8 @@
 // anonymous guest), the input, "guests may add places" (create_on_open), a
 // place Mesita already holds (opens it free, no row), charging on (else
 // `free_mode`: the free create still serves), ten starts per hour per address
-// across accounts, then the ledger row (≤ 3 open per guest, one per place),
-// the account's daily add limit (places_added_per_account_day, one count with
-// the free and Business adds; a fresh row only, before Stripe is asked) and a
-// Stripe Checkout `payment` on Mesita's own account, card only. Nothing
+// across accounts, then the ledger row (≤ 3 open per guest, one per place)
+// and a Stripe Checkout `payment` on Mesita's own account, card only. Nothing
 // is created here: consumer-place-create-get (Checkout's return) or
 // cron-place-creates-sync creates once Stripe says paid
 // (_shared/places/place-create-payment.ts owns every move).
@@ -32,9 +30,10 @@
 //   { ok: false, code: "below_minimum", error }
 //   { ok: false, code: "free_mode" | "sign_in" | "create_off" | "too_many_open"
 //                    | "slow_down" | "invalid" | "plans_off", error }
-//   429 { ok: false, code: "create_quota_exceeded", error, retry_at }  (MESITA-5896:
-//     429 like the free and Business doors)
-//   503 { ok: false, code: "stripe_unavailable" | "limit_unavailable" | "partner_code_unavailable", error }
+//   429 { ok: false, code: "create_quota_exceeded", error }  the preview meter
+//     (Google look-ups per day), never a count of adds: a paid add takes no
+//     daily slot, so a guest may pay to add any number a day (MESITA-6299)
+//   503 { ok: false, code: "stripe_unavailable" | "partner_code_unavailable", error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

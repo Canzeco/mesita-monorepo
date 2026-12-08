@@ -200,7 +200,7 @@ export const DOCS_DOMAINS = [
   "social",
   "reservations",
   "credits",
-  "partners",
+  "referrals",
   "tickets",
   "events",
   "vocabulary",

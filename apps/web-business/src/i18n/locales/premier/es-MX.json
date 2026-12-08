@@ -41,5 +41,34 @@
     "guest": "Comprado por un cliente",
     "owner": "Comprado por el dueño"
   },
-  "catalogNote": "Los clientes lo compran para este lugar en la app de Mesita."
+  "catalogNote": "Los clientes lo compran para este lugar en la app de Mesita.",
+  "yourPlan": "Tu plan: {{plan}}",
+  "free": "Gratis",
+  "currentPlan": "Plan actual",
+  "recommended": "Recomendado",
+  "always": "siempre",
+  "oneYear": "Un solo pago con tarjeta. Nada se renueva solo.",
+  "freeNote": "Todo lugar en Mesita",
+  "feat": {
+    "free": {
+      "1": "Aparece en Home, Search y el Mapa",
+      "2": "Se ordena por sus propios méritos"
+    },
+    "pro": {
+      "1": "Todo lo de Gratis",
+      "2": "Espacios de anuncio en Home y el Mapa, marcado Ad",
+      "3": "Marca Premier 2X junto al nombre",
+      "4": "Pin amarillo en el Mapa"
+    },
+    "max": {
+      "1": "Todo lo de Pro",
+      "2": "Los mejores espacios de anuncio en Home y el Mapa, marcado Ad",
+      "3": "Marca Premier 5X junto al nombre",
+      "4": "Corre antes que cualquier día de Pro"
+    }
+  },
+  "featNo": {
+    "1": "Sin espacios de anuncio",
+    "2": "Sin marca Premier"
+  }
 }
