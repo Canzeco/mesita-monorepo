@@ -58,7 +58,7 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 ### Built (MESITA-6348)
 
-- Every route above exists; an undrawn page shows `ComingScreen` (header, line, "Open on business.mesita.ai").
+- Every route above exists; an undrawn page shows `ComingScreen`.
 - The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
 - Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
@@ -79,7 +79,8 @@ Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `Mon
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
 - Payments (6381, 6382, 6386): `PaymentsPanel`, `VoucherSplit`, `CreditsPanel`, `CreditDecisionNotice`; `payments/rules.ts` and `credit.ts` port the money rules. Not onboarded: `OnboardingView`.
-- All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs: `sparkles`, `receipt-text`, `card`, `layout-grid`. General's pill: MESITA-6377.
+- All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs.
+- General (6377): `ReservationsPanel`, `PlaceCard`, `TeamCard` (an `ownerAction` slot for Admin's Revoke), `LeavePlace`; the All products pill.
 
 ### The kit (MESITA-6350)
 
