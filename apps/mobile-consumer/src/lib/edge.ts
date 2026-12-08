@@ -109,10 +109,11 @@ async function send(name: string, body: unknown, token: Token, opts: CallOptions
       headers: {
         apikey: env.supabaseKey,
         Authorization: `Bearer ${token.kind === "member" ? token.token : env.supabaseKey}`,
-        "Content-Type": "application/json",
+        // A form sets its own multipart type and boundary (expo/fetch).
+        ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         "x-mesita-contract": String(CONTRACT),
       },
-      body: JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
       signal: abort.signal,
     });
     const text = await res.text();
@@ -159,9 +160,20 @@ export async function callBusiness<S extends z.ZodType>(
   return call(name, body, schema, opts, false);
 }
 
+/** callBusiness for a door that takes multipart/form-data (a photo upload):
+ *  the same path, a FormData body. Always a mutation. */
+export async function callBusinessForm<S extends z.ZodType>(
+  name: `business-${string}`,
+  body: FormData,
+  schema: S,
+  opts: CallOptions = {},
+): Promise<z.infer<S>> {
+  return call(name, body, schema, { ...opts, mutation: true }, false);
+}
+
 async function call<S extends z.ZodType>(
   name: string,
-  body: Record<string, unknown>,
+  body: Record<string, unknown> | FormData,
   schema: S,
   opts: CallOptions,
   gated: boolean,
@@ -188,7 +200,7 @@ async function call<S extends z.ZodType>(
   // sent, so the refusal is the server's own `sign_in`. An account that has
   // not finished onboarding is anonymous too, holding a session (MESITA-5522).
   if (gated && (token.kind === "anonymous" || accountIncomplete())) {
-    const gate = anonymousGate("anonymous", name, body, token.kind === "member");
+    const gate = anonymousGate("anonymous", name, body instanceof FormData ? {} : body, token.kind === "member");
     const signIn = () =>
       new EdgeError({
         fn: name,

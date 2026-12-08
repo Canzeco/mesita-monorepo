@@ -14,6 +14,8 @@ const place = {
   phone: "+5281",
   hours: { monday: [{ open: "09:00", close: "21:00" }] },
   website_url: "https://casa.mx",
+  photos: ["https://a/1.jpg", "https://a/2.jpg"],
+  profile_photo_pick: null,
 } as unknown as ProfilePlace;
 
 describe("buildPatch", () => {
@@ -47,5 +49,17 @@ describe("buildPatch", () => {
     expect(r.kind === "patch" && r.patch.website_url).toBeNull();
     expect(r.kind === "patch" && "google_maps_url" in r.patch).toBe(false);
     expect(r.kind === "patch" && "foursquare_url" in r.patch).toBe(false);
+  });
+
+  it("sends the gallery only when it changed, trimmed to the limit", () => {
+    const saved = placeToForm(place);
+    const r = buildPatch("p1", { ...saved, photos: ["https://a/2.jpg", "https://a/1.jpg"] }, saved, { ...limits, photosMax: 1 });
+    expect(r).toEqual({ kind: "patch", patch: { id: "p1", photos: ["https://a/2.jpg"] } });
+  });
+
+  it("sends the profile picture, null to follow the cover again", () => {
+    const saved = { ...placeToForm(place), picture: "https://a/2.jpg" };
+    expect(buildPatch("p1", { ...saved, picture: null }, saved, limits)).toEqual({ kind: "patch", patch: { id: "p1", profile_photo: null } });
+    expect(buildPatch("p1", saved, saved, limits)).toEqual({ kind: "clean" });
   });
 });

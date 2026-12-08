@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 
+import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { OpenLink, ReadField } from "@/components/read-field";
@@ -24,13 +26,13 @@ import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { getProfile, updatePlace, type ProfileData, type ProfilePlace } from "../profile/api";
-import { setDraft, useDraft } from "../profile/draft";
+import { getDraft, setDraft, useDraft } from "../profile/draft";
 import {
   buildPatch,
   CHANNELS,
   compactCount,
   DAYS,
-  dirtyBoxes,
+  dirtyNames,
   googleAddress,
   googleMainType,
   MAX_PRICE_LEVEL,
@@ -48,6 +50,9 @@ import {
   type OperatorField,
 } from "../profile/model";
 import { PhoneField } from "../profile/phone-field";
+import { PhotosBox } from "../profile/photos-box";
+import { PictureBox } from "../profile/picture-box";
+import { ReviewsBox } from "../profile/reviews-box";
 import { ChipsField, FamiliesSheet, tagLabel, TagsSheet } from "../profile/pickers";
 import { TimeField } from "../profile/time-field";
 
@@ -62,12 +67,14 @@ const CHANNEL_ICON: Record<ChannelKey, IconName> = {
   foursquare_url: "map-pin",
 };
 
-/** MANAGE › PROFILE (web PlaceSection + PlaceContext + PlaceSaveBar):
- *  Basics, Location, Hours and Links, one save for the page. Photos,
- *  Profile picture, Google Reviews and Preview are Profile II. */
+/** MANAGE › PROFILE (web PreviewButton + PlaceSection + PlaceContext +
+ *  PlaceSaveBar): Preview, Basics, Photos, Profile picture, Location,
+ *  Hours, Links and Google Reviews; one save for the page. */
 export function ProfileScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
-  const languageOn = useBusinessIdentity().data?.flags.business_language === true;
+  const identity = useBusinessIdentity().data;
+  const languageOn = identity?.flags.business_language === true;
+  const staff = identity?.isSuperAdmin === true;
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
@@ -100,6 +107,7 @@ export function ProfileScreen({ placeId }: { placeId: string }) {
       head={head}
       t={t}
       lng={lng}
+      staff={staff}
       refreshing={read.isRefetching}
       onRefresh={() => void read.refetch()}
       onPlace={(fresh) => qc.setQueryData<ProfileData>(key, (prev) => (prev ? { ...prev, place: { ...prev.place, ...fresh } } : prev))}
@@ -112,6 +120,7 @@ function Editor({
   head,
   t,
   lng,
+  staff,
   refreshing,
   onRefresh,
   onPlace,
@@ -120,6 +129,7 @@ function Editor({
   head: ReactNode;
   t: BusinessT;
   lng: string;
+  staff: boolean;
   refreshing: boolean;
   onRefresh: () => void;
   onPlace: (fresh: ProfilePlace) => void;
@@ -129,8 +139,19 @@ function Editor({
   const fromPlace = placeToForm(place);
   const form = draft?.form ?? fromPlace;
   const saved = draft?.saved ?? fromPlace;
-  const setForm = (next: Form) => setDraft(place.id, JSON.stringify(next) === JSON.stringify(saved) ? null : { form: next, saved });
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
+  // An upload ends after other edits: every change reads the draft as it is
+  // now, never the render's copy.
+  const latest = useRef(place);
+  useEffect(() => {
+    latest.current = place;
+  }, [place]);
+  const update = (fn: (f: Form) => Form) => {
+    const now = getDraft(place.id);
+    const base = now?.saved ?? placeToForm(latest.current);
+    const next = fn(now?.form ?? base);
+    setDraft(place.id, JSON.stringify(next) === JSON.stringify(base) ? null : { form: next, saved: base });
+  };
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => update((f) => ({ ...f, [k]: v }));
   const setDay = (d: Day, patch: Partial<DayHours>) => set("hours", { ...form.hours, [d]: { ...form.hours[d], ...patch } });
   const setChannel = (k: ChannelKey, v: string) => set("channels", { ...form.channels, [k]: v });
 
@@ -181,15 +202,17 @@ function Editor({
       </View>
     ) : undefined;
 
-  const dirty = dirtyBoxes(form, saved);
-  const names = dirty.basics || dirty.time || dirty.channels ? ["Place"] : [];
+  const names = dirtyNames(form, saved);
   const onSave = () => {
     const r = buildPatch(place.id, form, saved, limits);
     if (r.kind === "invalid") return setError(t("profile.hoursBothTimes", { day: weekdayName(r.day, lng) }));
     if (r.kind === "patch") save.mutate(r.patch);
   };
   const onDiscard = () =>
-    Alert.alert(t("profile.unsavedTitleOne", { section: "Place" }), t("profile.unsavedBodyOne", { section: "Place" }), [
+    Alert.alert(
+      names.length === 1 ? t("profile.unsavedTitleOne", { section: names[0] }) : t("profile.unsavedTitle"),
+      names.length === 1 ? t("profile.unsavedBodyOne", { section: names[0] }) : t("profile.unsavedBodyMany", { sections: names.join(", ") }),
+      [
       { text: "Cancel", style: "cancel" },
       {
         text: "Discard",
@@ -199,7 +222,8 @@ function Editor({
           setError(null);
         },
       },
-    ]);
+      ],
+    );
 
   const [families, setFamilies] = useState(false);
   const [tags, setTags] = useState(false);
@@ -214,6 +238,7 @@ function Editor({
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         {head}
+        <PreviewCard placeId={place.id} place={place} unsaved={names.length > 0} t={t} />
         <SectionCard icon="store" title="Basics" subtitle={t("profile.aboutSubtitle")}>
           <View style={styles.fields}>
             <ReadField label="Google name" auto>
@@ -311,6 +336,20 @@ function Editor({
             ) : null}
           </View>
         </SectionCard>
+
+        <PhotosBox
+          place={place}
+          photos={form.photos}
+          max={limits.photosMax}
+          staff={staff}
+          pending={pending}
+          owned={owned.has("photos")}
+          resetting={resetting === "photos"}
+          onReset={() => void reset("photos")}
+          onChange={(fn) => update((f) => ({ ...f, photos: fn(f.photos) }))}
+          t={t}
+        />
+        <PictureBox placeId={place.id} gallery={form.photos} pick={form.picture} pending={pending} onPick={(url) => set("picture", url)} t={t} />
 
         <SectionCard icon="map-pin" title="Location" subtitle={t("profile.locationSubtitle")}>
           <View style={styles.fields}>
@@ -460,6 +499,8 @@ function Editor({
             </ReadField>
           </View>
         </SectionCard>
+
+        <ReviewsBox place={place} staff={staff} lng={lng} />
       </ScrollView>
       {names.length || pending || savedOk || error ? (
         <SaveBar dirty={names.length} names={names} saving={pending} saved={savedOk} error={error} onDiscard={onDiscard} onSave={onSave} />
@@ -467,6 +508,45 @@ function Editor({
       <FamiliesSheet open={families} onClose={() => setFamilies(false)} families={data.families} value={form.family_keys} max={limits.familiesPerPlaceMax} onChange={(v) => set("family_keys", v)} t={t} />
       <TagsSheet open={tags} onClose={() => setTags(false)} tags={data.tags} facets={data.facets} value={form.tags} max={limits.tagsPerPlaceMax} onChange={(v) => set("tags", v)} lng={lng} t={t} />
     </KeyboardAvoidingView>
+  );
+}
+
+/** PREVIEW (web PreviewButton + PlacePreview), the first box: the saved
+ *  profile exactly as guests see it, which on the phone is the guest place
+ *  screen itself. The web's two notes sit on the card. */
+function PreviewCard({ placeId, place, unsaved, t }: { placeId: string; place: ProfilePlace; unsaved: boolean; t: BusinessT }) {
+  const router = useRouter();
+  const enriching = place.content_state === "generating";
+  const enriched = !enriching && (typeof place.enriched === "boolean" ? place.enriched : !!place.enriched_at?.trim());
+  return (
+    <View style={styles.preview}>
+      <View style={styles.previewHead}>
+        <View style={styles.eye}>
+          <Icon name="eye" size={20} />
+        </View>
+        <View style={styles.flex}>
+          <Text role="strong">{t("profile.previewTitle")}</Text>
+          <Text role="small" tone="muted">
+            {t("profile.previewLine")}
+          </Text>
+        </View>
+      </View>
+      {enriched ? null : <PreviewNote tone="blue">{t("profile.previewEnriching")}</PreviewNote>}
+      {unsaved ? <PreviewNote tone="amber">{t("profile.previewUnsaved")}</PreviewNote> : null}
+      <Button label="Preview" icon="eye" pill onPress={() => router.push(`/place/${placeId}`)} />
+    </View>
+  );
+}
+
+function PreviewNote({ tone, children }: { tone: "blue" | "amber"; children: string }) {
+  const ink = tone === "blue" ? "statusBlueInk" : "statusAmberInk";
+  return (
+    <View style={[styles.note, { backgroundColor: tone === "blue" ? colors.statusBlue : colors.statusAmber }]}>
+      <Icon name="info" size={16} color={colors[ink]} />
+      <Text role="small" tone={ink} style={styles.flex}>
+        {children}
+      </Text>
+    </View>
   );
 }
 
@@ -545,6 +625,11 @@ function ChannelStat({ channel, place, t, lng }: { channel: ChannelKey; place: P
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
+  flex: { flex: 1, minWidth: 0 },
+  preview: { gap: space.md, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  previewHead: { flexDirection: "row", alignItems: "center", gap: space.lg },
+  eye: { width: 40, height: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.xl },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: 120, gap: space.lg },
   bone: { height: 320, borderRadius: radius["2xl"] },
   fields: { gap: space.lg, marginTop: space.lg },

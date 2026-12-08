@@ -20,6 +20,11 @@ export function setDraft(placeId: string, draft: Draft | null) {
   emit();
 }
 
+/** The draft now, outside render: an upload that ends later edits the latest. */
+export function getDraft(placeId: string): Draft | null {
+  return drafts.get(placeId) ?? null;
+}
+
 export function useDraft(placeId: string): Draft | null {
   return useSyncExternalStore(
     (l) => {

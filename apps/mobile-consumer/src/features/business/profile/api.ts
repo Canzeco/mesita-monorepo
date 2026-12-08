@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { callBusiness } from "@/lib/edge";
+import { callBusiness, callBusinessForm } from "@/lib/edge";
 
 // The profile editor's one read and one write (web-business place-manage
 // actions.ts): business-place-get carries the place row and everything the
@@ -45,6 +45,16 @@ export const placeRow = z
     foursquare_popularity: numOrNull,
     instagram_followers_count: numOrNull,
     facebook_followers: numOrNull,
+    photos: z.array(z.unknown()).nullish().catch(null),
+    profile_photo_pick: strOrNull,
+    photo_analysis: z.record(z.string(), z.string()).nullish().catch(null),
+    photo_source: z.record(z.string(), z.string()).nullish().catch(null),
+    photo_prompts: z.object({ analysis: z.string(), sorting: z.string(), vision: z.boolean() }).nullish().catch(null),
+    google_reviews: z.unknown().optional(),
+    source_sync: z.unknown().optional(),
+    enriched_at: strOrNull,
+    enriched: z.boolean().nullish().catch(null),
+    content_state: strOrNull,
   })
   .passthrough();
 export type ProfilePlace = z.infer<typeof placeRow>;
@@ -108,4 +118,16 @@ export async function getProfile(placeId: string, signal?: AbortSignal): Promise
 export async function updatePlace(patch: Record<string, unknown> & { id: string }): Promise<ProfilePlace> {
   const r = await callBusiness("business-place-update", patch, z.object({ place: placeRow }));
   return r.place;
+}
+
+/** business-place-photo-upload: one photo in, its stored URL out. It does
+ *  not touch the gallery; the page's Save puts it there. */
+export async function uploadPlacePhoto(placeId: string, jpeg: Uint8Array): Promise<string> {
+  const form = new FormData();
+  form.append("place_id", placeId);
+  // expo/fetch reads a part with bytes(), a name and a type as a file.
+  const file = { name: "photo.jpg", type: "image/jpeg", bytes: async () => jpeg };
+  form.append("file", file as unknown as Blob);
+  const r = await callBusinessForm("business-place-photo-upload", form, z.object({ url: z.string() }));
+  return r.url;
 }
