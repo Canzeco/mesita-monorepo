@@ -6,15 +6,15 @@
 // pin the count, the cleanup and per-consumer isolation, not a DB race.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { consumePreviewQuota, giveBackMonthlySlot, takeMonthlyAddSlot } from "./create-quota.ts";
+import { consumePreviewQuota } from "./create-quota.ts";
 
 
-Deno.test("source: the free door gives its month slot back on the verdict's 422, a server failure and a lost race", async () => {
+Deno.test("source: no add door gives a slot back, since none takes one; the verdict's 422, a server failure and a lost race", async () => {
   const handler = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url));
   assert(/\(created\.status === 422 \|\| created\.status >= 500 \|\| notListed\) && options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   assert(/code: "raced" \}\);\n\s+if \(options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   const consumer = await Deno.readTextFile(new URL("../../consumer-place-create/index.ts", import.meta.url));
-  assert(consumer.includes("onVerdictRefused: consumerVerdictRefused(admin)"));
+  assert(!consumer.includes("onVerdictRefused"), "the free add takes no slot, so it gives none back (MESITA-6315)");
   const business = await Deno.readTextFile(new URL("../../business-place-create/index.ts", import.meta.url));
   assert(!business.includes("onVerdictRefused"), "the Business add takes no daily slot, so it gives none back (MESITA-6308)");
   const gates = await Deno.readTextFile(new URL("./create-place.ts", import.meta.url));
@@ -96,22 +96,3 @@ Deno.test("preview meter: counts only previews, per consumer", async () => {
   assert((await consumePreviewQuota(admin, "consumer-2", "place-a", 1)).ok);
 });
 
-Deno.test("the guest's month slot: a burst never passes the limit, and a given-back slot frees it", async () => {
-  const store: Row[] = [];
-  const admin = makeFakeAdmin(store);
-  // A burst sees itself (insert, then count): at most the limit pass, and a
-  // refused try leaves no row.
-  const burst = await Promise.all([1, 2, 3, 4].map((i) => takeMonthlyAddSlot(admin, "consumer-1", `place-${i}`, 2)));
-  const passed = burst.filter((t) => t.ok).length;
-  assert(passed <= 2);
-  assert(burst.every((t) => t.ok || t.limited), "a refusal past the limit says so");
-  assertEquals(store.length, passed);
-  // One at a time the limit is exact, and a given-back slot opens again.
-  const one = await takeMonthlyAddSlot(admin, "consumer-2", "place-a", 1);
-  assert(one.ok);
-  assert(!(await takeMonthlyAddSlot(admin, "consumer-2", "place-b", 1)).ok);
-  if (one.ok) await giveBackMonthlySlot(admin, one.id);
-  assert((await takeMonthlyAddSlot(admin, "consumer-2", "place-c", 1)).ok);
-  // The preview meter's rows are not the month's.
-  assert((await consumePreviewQuota(admin, "consumer-3", "place-6", 1)).ok);
-});

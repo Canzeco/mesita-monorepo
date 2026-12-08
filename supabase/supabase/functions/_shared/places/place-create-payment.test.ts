@@ -712,24 +712,20 @@ Deno.test("a paid add takes no daily slot: one guest opens a Checkout for every 
 
 // ═══ The free path's counts ═════════════════════════════════════════════
 
-Deno.test("M2: paid adds touch neither free-path ledger; a paid verdict has no monthly cap", async () => {
+Deno.test("M2: paid adds never write the preview meter's ledger; a paid verdict says the price", async () => {
   const src = await Deno.readTextFile(new URL("./place-create-payment.ts", import.meta.url));
   const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-  assert(!code.includes("place_open_events"), "paid adds never write the open ledger the monthly cap counts");
-  assert(!code.includes("place_creation_attempts"), "paid adds never write the 24 h quota's ledger");
-  const config = {
-    enrichConsumerMinGoogleReviews: 0,
-    enrichConsumerCreatesPerMonth: 10,
-    enrichAllowAnyGoogleCategory: true,
-  };
-  const free = addVerdict({ signedIn: true, reviewCount: 50, categoryAllowed: true, usedThisMonth: 10, config });
-  assertEquals(free.code, "monthly_limit");
+  assert(!code.includes("place_creation_attempts"), "paid adds never write the 24 h preview meter's ledger");
   const paid = addVerdict({
     signedIn: true,
     reviewCount: 50,
     categoryAllowed: true,
-    usedThisMonth: 10,
-    config: { ...config, enrichConsumerCreatePaid: true, enrichConsumerCreatePriceCents: 100 },
+    config: {
+      enrichConsumerMinGoogleReviews: 0,
+      enrichAllowAnyGoogleCategory: true,
+      enrichConsumerCreatePaid: true,
+      enrichConsumerCreatePriceCents: 100,
+    },
   });
   assertEquals(paid.canAdd, true);
   assertEquals(paid.message, "Adding a place to Mesita costs US$1.");
@@ -779,7 +775,7 @@ Deno.test("plans (money): plan 1 opens one Checkout with two lines that add up t
   const params = s.sessions.get(row.checkout_session_id!)!.params as Record<string, unknown>;
   const lines = params.line_items as Array<{ price_data: { unit_amount: number; product_data: { name: string } } }>;
   assertEquals(lines.map((l) => l.price_data.unit_amount), [1000, 9900]);
-  assertEquals(lines[1].price_data.product_data.name, "Mesita Pro · High visibility boost · one year");
+  assertEquals(lines[1].price_data.product_data.name, "Mesita Pro · More visibility · one year");
   assertEquals((params.metadata as Record<string, string>).plan_tier, "1");
   assertEquals(s.sessions.get(row.checkout_session_id!)!.amount_total, 10900);
 });

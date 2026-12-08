@@ -437,7 +437,7 @@ export type PlacePreview = {
   /** The server's English line; the guest reads `reason` (verdictKey). */
   message: string;
   /** Which `search.generate.verdict.*` line, and its numbers (MESITA-5899):
-   *  a refusal's why, or an allowed add's month ("month_left"). */
+   *  a refusal's why, or an allowed add's "paid" or "free". */
   reason: string | null;
   values: Record<string, string | number>;
 };

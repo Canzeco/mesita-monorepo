@@ -247,10 +247,10 @@ export function PaymentsPanel({
       {text}
     </a>
   );
-  /** On or Off in the console's StatusBox (MESITA-6298), green with its dot while on. */
+  /** On or Off in the console's StatusBox (MESITA-6298): grey either way, the dot says it is on (MESITA-6323). */
   const stateWord = (on: boolean, saving: boolean) => (
     <span aria-live="polite" className="shrink-0">
-      <StatusBox label={saving ? t("offers.saving") : on ? t("offers.on") : t("offers.off")} color={on ? "green" : "grey"} dot={on && !saving} />
+      <StatusBox label={saving ? t("offers.saving") : on ? t("offers.on") : t("offers.off")} color="grey" dot={on && !saving} />
     </span>
   );
   const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
@@ -517,7 +517,7 @@ export function PaymentsPanel({
       ) : null}
       {error ? (
         // In view from every box: the row that failed may be far above (MESITA-4900).
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40")}>
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-[calc(var(--bar-h,0px)_+_1rem)] z-40")}>
           {error}
         </p>
       ) : null}

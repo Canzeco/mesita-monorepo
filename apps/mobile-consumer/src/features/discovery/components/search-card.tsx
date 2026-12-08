@@ -14,6 +14,11 @@ const BUTTON = 32;
 const STEP = 8;
 /** The card name's line: base at leading-snug. */
 const NAME_LINE = text.base.fontSize * leading.snug;
+/** EVERY MAP CARD ONE HEIGHT (Pato, 2026-12-08, MESITA-6319): a card with
+ *  the Reserve | Prepay row — padding, the name and two fact lines, then two
+ *  button rows, inside a 1 pt border — whether or not the place has them, so
+ *  a place with neither never shrinks the rail. */
+export const MAP_CARD_HEIGHT = 1 + STEP + NAME_LINE + 2 + text.sm.lineHeight * 2 + 2 + STEP + BUTTON + STEP + BUTTON + STEP + 1;
 
 type Props = {
   place: CatalogPlace;
@@ -142,7 +147,7 @@ export function EmptyAddCard(props: Parameters<typeof AddCard>[0]) {
 
 const styles = StyleSheet.create({
   hidden: { opacity: 0 },
-  frame: { borderRadius: radius["2xl"], boxShadow: shadow.elev },
+  frame: { minHeight: MAP_CARD_HEIGHT, borderRadius: radius["2xl"], boxShadow: shadow.elev },
   // Every card on the rail one height: the page stretches to the tallest (MESITA-5177).
   fill: { flex: 1 },
   // The pin the rail is on: a 2 pt ink ring over the card.

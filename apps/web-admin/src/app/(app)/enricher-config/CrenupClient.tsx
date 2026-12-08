@@ -6,7 +6,6 @@ import {
   Sparkles,
   Users,
   Star,
-  CalendarDays,
   DollarSign,
   Timer,
 } from "lucide-react";
@@ -19,7 +18,6 @@ import {
   SectionCard,
   SwitchRow,
 } from "@/components/admin-ui";
-import { KnobState } from "@/components/admin-ui/config";
 import { chipsFor } from "./crenup-steps";
 import {
   computeCreateCost,
@@ -296,8 +294,8 @@ export function CrenupClient({
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   How many new places one guest may preview on the Add sheet in
-                  24 hours (each preview is one Google call). How many places an
-                  account may add in a day is Security › Limits. 1000 while
+                  24 hours (each preview is one Google call). It counts previews,
+                  never adds: there is no limit on adds. 1000 while
                   testing; lower it before launch.
                 </p>
                 {/* The Create gates (Pato, 2026-11-22, MESITA-4681). A guest
@@ -312,29 +310,13 @@ export function CrenupClient({
                     onChange={(v) => patch({ consumerMinGoogleReviews: v })}
                     disabled={off}
                   />
-                  <NumberField
-                    icon={<CalendarDays className="text-muted-foreground h-4 w-4" />}
-                    label="Places a guest may add per month"
-                    value={settings.consumerCreatesPerMonth}
-                    min={1}
-                    max={10000}
-                    onChange={(v) => patch({ consumerCreatesPerMonth: v })}
-                    disabled={off}
-                  />
                 </Fields>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   Consumer app only. A guest can search any place and see its
-                  preview, but Generate is off below the minimum reviews, and
-                  after their places for the month (counted from the 1st,
-                  Mexico City time). The preview tells them how many are left.
+                  preview, but Generate is off below the minimum reviews.
+                  There is no limit on how many places a guest adds.
                   Anonymous visitors never add a place.
                 </p>
-                {settings.consumerCreatePaid && (
-                  <KnobState
-                    kind="fallback"
-                    reason="Charge to add a place is on: the monthly limit applies only while charging is off."
-                  />
-                )}
                 <SwitchRow
                   label="Allow places outside Atlas's Google categories · every app"
                   hint="Off: Create refuses a place whose main Google category Atlas does not allow. On: it lands on Undefined. Rating and review floors still apply."

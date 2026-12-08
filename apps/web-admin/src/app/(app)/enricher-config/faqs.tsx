@@ -23,8 +23,8 @@ export const CREATION_FAQS: readonly Faq[] = [
           the admin switch is on.
         </p>
         <p>
-          Guests have limits: a minimum of Google reviews, a number of places each guest may add per month, a
-          cap per day for all guests, and a cap on starts per hour from one IP.
+          Guests have limits: a minimum of Google reviews, a cap on previews per day, and a cap on checkout
+          starts per hour from one IP. There is no limit on how many places a guest adds.
         </p>
       </>
     ),
