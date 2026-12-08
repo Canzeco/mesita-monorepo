@@ -5,14 +5,14 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
+import { colors, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { CountryChip } from "../components/country-chip";
 import { CoverNote, ActionButton, OutlineButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { countryOf, type CountryCode } from "../countries";
 import { authMessage, phoneOf } from "../model";
-import { sendCode, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
+import { sendCode, signInAsBusiness, signInWithApple, signInWithGoogle, type ProviderOutcome } from "../session";
 import { useLastSignWay, useSignHeadline } from "../sign-headline";
 import { useSession } from "../store";
 
@@ -31,15 +31,16 @@ export function PhoneScreen({ onSent, onClose }: Props) {
   const t = useT();
   const { notice } = useSession();
   const [way, setWay] = useState<"choose" | "phone">("choose");
-  const [leaving, setLeaving] = useState<"apple" | "google" | null>(null);
+  const [leaving, setLeaving] = useState<"apple" | "google" | "business" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useLastSignWay();
   const words = useSignHeadline();
 
-  const viaProvider = async (provider: "apple" | "google") => {
+  const viaProvider = async (provider: "apple" | "google" | "business") => {
     setError(null);
     setLeaving(provider);
-    const outcome: ProviderOutcome = await (provider === "apple" ? signInWithApple() : signInWithGoogle()).catch(
+    const start = provider === "apple" ? signInWithApple : provider === "google" ? signInWithGoogle : signInAsBusiness;
+    const outcome: ProviderOutcome = await start().catch(
       (err: Error) => err,
     );
     setLeaving(null);
@@ -86,6 +87,19 @@ export function PhoneScreen({ onSent, onClose }: Props) {
         testID="continue-phone"
         lastUsed={last === "phone"}
       />
+      {/* SIGN IN AS BUSINESS (A2 §13): Google, then the Business side, not Home. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sign in as Business"
+        disabled={leaving !== null}
+        onPress={() => void viaProvider("business")}
+        testID="sign-in-business"
+        style={({ pressed }) => [styles.business, pressed && pressedStyle]}
+      >
+        <Text role="label" tone="onPhoto">
+          {leaving === "business" ? "Opening Google…" : "Sign in as Business"}
+        </Text>
+      </Pressable>
     </CoverPage>
   );
 }
@@ -160,6 +174,7 @@ function PhoneStep({
 }
 
 const styles = StyleSheet.create({
+  business: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg },
   // The web's pill: 56px, fully round, no line by the code (MESITA-5298).
   field: { height: 56, flexDirection: "row", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.paper },
   input: { letterSpacing: 0, ...type.body, flex: 1, paddingHorizontal: 12, color: colors.ink },

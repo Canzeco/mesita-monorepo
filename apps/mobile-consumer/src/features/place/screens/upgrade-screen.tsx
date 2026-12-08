@@ -7,14 +7,13 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
-import { openExternal } from "@/lib/open-external";
 import { toast } from "@/lib/toast";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { getPlaceDetail } from "../api";
-import { businessClaimHref } from "../business-url";
+import { openBusinessClaim } from "../business-url";
 import { partnerRefusalOf, usePartnerCode, type PartnerCode } from "../partner-code";
 import {
   currentPlan,
@@ -387,7 +386,7 @@ function OwnerBox({ placeId, owner }: { placeId: string; owner: PlaceBoost["owne
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => void openExternal(businessClaimHref(placeId))}
+      onPress={() => openBusinessClaim(placeId)}
       style={({ pressed }) => [styles.card, styles.owner, pressed && pressedStyle]}
     >
       {body}

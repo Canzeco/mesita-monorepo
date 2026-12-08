@@ -38,6 +38,29 @@ export const OWN_TOP_BAND = {
   "update.tsx": null,
   "suspended.tsx": null,
   "reservations/index.tsx": null,
+  // THE BUSINESS SIDE (A2 §13): the frame draws the top bar over every page
+  // but the Google step, which pads its own.
+  "business/google.tsx": "features/business/screens/google-screen.tsx",
+  "business/index.tsx": "components/top-bar.tsx",
+  "business/places.tsx": "components/top-bar.tsx",
+  "business/add.tsx": "components/top-bar.tsx",
+  "business/account.tsx": "components/top-bar.tsx",
+  "business/claim/[placeId].tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/customers.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/views.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/visits.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/vouchers.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/gifts.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/card-payments.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/payouts.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/profile.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/premier.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/onboard.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/payments.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/general.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/all.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/admin.tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/index.tsx": "components/top-bar.tsx",
 };
 
 const LAYOUT = "_layout.tsx";

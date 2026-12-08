@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+import { callBusiness } from "@/lib/edge";
+
+// The frame's two reads: who the caller is to Business, and one place.
+
+const identitySchema = z.object({
+  email: z.string().nullish().catch(null),
+  isSuperAdmin: z.boolean().catch(false),
+  places: z
+    .array(
+      z.object({
+        place_id: z.string(),
+        name: z.string().nullish().catch(null),
+        photo: z.string().nullish().catch(null),
+        state: z.string().catch(""),
+        role: z.enum(["owner", "editor"]).nullish().catch(null),
+        onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
+      }),
+    )
+    .catch([]),
+  flags: z.record(z.string(), z.boolean()).catch({}),
+});
+
+export type BusinessIdentity = z.infer<typeof identitySchema>;
+export type IdentityPlace = BusinessIdentity["places"][number];
+
+/** business-identity-get: also makes the account on a first Google sign-in
+ *  and takes the caller's open team invites. */
+export function getIdentity(signal?: AbortSignal): Promise<BusinessIdentity> {
+  return callBusiness("business-identity-get", {}, identitySchema, { signal });
+}
+
+/** The web's placeOnboarded: only a "never" hides Payments. */
+export function onboarded(place: Pick<IdentityPlace, "onboarding">): boolean {
+  return place.onboarding?.ever_approved_line !== false;
+}
+
+const placeSchema = z.object({
+  place: z.object({
+    id: z.string(),
+    name: z.string().nullish().catch(null),
+    profile_photo: z.string().nullish().catch(null),
+    photos: z.array(z.string()).nullish().catch(null),
+  }),
+  role: z.string().nullish().catch(null),
+  can_sell: z.boolean().nullish().catch(null),
+  onboarding: z.object({ ever_approved_line: z.boolean().nullable().catch(null) }).nullish().catch(null),
+  credit_decision: z
+    .object({ line_id: z.string(), decision: z.enum(["approved", "rejected"]) })
+    .nullish()
+    .catch(null),
+});
+
+export type FramePlace = {
+  id: string;
+  name: string | null;
+  photo: string | null;
+  role: "owner" | "editor" | "superadmin";
+  connectStripe: boolean;
+  onboarded: boolean;
+  creditDecision: { lineId: string; decision: "approved" | "rejected" } | null;
+};
+
+/** business-place-get, read for the frame: whoever runs the place and Mesita
+ *  staff; anyone else is a 404 (EdgeError). */
+export async function getFramePlace(placeId: string, signal?: AbortSignal): Promise<FramePlace> {
+  const r = await callBusiness("business-place-get", { place_id: placeId }, placeSchema, { signal });
+  return {
+    id: r.place.id,
+    name: r.place.name ?? null,
+    photo: r.place.profile_photo ?? r.place.photos?.[0] ?? null,
+    // Only the literal "owner" grants the owner's controls (MESITA-6030).
+    role: r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor",
+    connectStripe: r.can_sell === false,
+    onboarded: r.onboarding?.ever_approved_line !== false,
+    creditDecision: r.credit_decision ? { lineId: r.credit_decision.line_id, decision: r.credit_decision.decision } : null,
+  };
+}

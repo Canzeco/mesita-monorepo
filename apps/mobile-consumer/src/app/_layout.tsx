@@ -6,8 +6,10 @@ import { headerOptions } from "@/components/header";
 import { ToastLine } from "@/components/toast";
 import { WordsProvider, type ComponentWords } from "@/components/words";
 import {
+  isBusinessPath,
   listen,
   noteMember,
+  peekTarget,
   RouteError,
   ROUTE_GROUPS,
   SignGate,
@@ -18,6 +20,7 @@ import {
   useSignInHref,
   type RootRoute,
 } from "@/features/auth";
+import { readSide } from "@/features/business";
 import { LocationProvider, usePendingSave } from "@/features/discovery";
 import { useOpenTappedPush, useRegisterPush } from "@/features/notifications";
 import { useReservationsLive } from "@/features/reservations";
@@ -60,6 +63,8 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   reservations: { headerShown: false },
   social: { headerShown: false },
   wallet: { headerShown: false },
+  // The Business side covers the tabs; no swipe leaves it by accident (A2 §13).
+  business: { headerShown: false, gestureEnabled: false, animation: "fade" },
 };
 
 export default function RootLayout() {
@@ -157,7 +162,8 @@ function Root() {
     if (gate === "starting") return;
     const before = signedInBefore.current;
     signedInBefore.current = signedIn;
-    if (before === false && signedIn && onboarding) router.push("/onboarding");
+    // Signed in as Business, onboarding waits for the guest side (A2 §13).
+    if (before === false && signedIn && onboarding && !isBusinessPath(peekTarget())) router.push("/onboarding");
   }, [gate, signedIn, onboarding, router]);
 
   useEffect(() => {
@@ -165,6 +171,17 @@ function Root() {
     const target = takeTarget(gate, member);
     if (target) router.push(target as Href);
   }, [gate, member, router]);
+
+  // Reopened on the side it was left on (A2 §13): Business over Home.
+  const sideRestored = useRef(false);
+  useEffect(() => {
+    if (gate === "starting" || sideRestored.current) return;
+    sideRestored.current = true;
+    if (!signedIn || (gate !== "open" && gate !== "onboarding")) return;
+    void readSide().then((side) => {
+      if (side === "business") router.push("/business");
+    });
+  }, [gate, signedIn, router]);
 
   // A task is any screen above the tabs. The update screen applies its own.
   const taskOpen = useRef(false);
@@ -189,6 +206,9 @@ function Root() {
       <Stack.Protected guard={browsing && !signedIn}>{screens(ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
       <Stack.Protected guard={open && member} redirectTo={browsing ? signInHref : undefined}>
         {screens(ROUTE_GROUPS.membersOnly)}
+      </Stack.Protected>
+      <Stack.Protected guard={browsing && signedIn} redirectTo={browsing ? "/sign-in" : undefined}>
+        {screens(ROUTE_GROUPS.signedIn)}
       </Stack.Protected>
     </Stack>
     {/* The "Sign in to …" card (MESITA-5511): over whatever screen asked. */}

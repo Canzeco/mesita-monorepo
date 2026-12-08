@@ -709,8 +709,7 @@
       "unseen_one": "{{count}} não vista",
       "unseen_other": "{{count}} não vistas",
       "open_one": "{{count}} aberto",
-      "open_other": "{{count}} abertos",
-      "opensBusiness": "abre o app Business"
+      "open_other": "{{count}} abertos"
     },
     "saved": {
       "loadFailed": "Não foi possível carregar seus lugares curtidos",

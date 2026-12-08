@@ -709,8 +709,7 @@
       "unseen_one": "{{count}} sin ver",
       "unseen_other": "{{count}} sin ver",
       "open_one": "{{count}} abierto",
-      "open_other": "{{count}} abiertos",
-      "opensBusiness": "abre la app de Business"
+      "open_other": "{{count}} abiertos"
     },
     "saved": {
       "loadFailed": "No pudimos cargar los lugares que te gustan",

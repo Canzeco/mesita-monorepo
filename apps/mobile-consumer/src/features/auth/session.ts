@@ -13,7 +13,7 @@ import { deleteMyAccount, recordSignIn } from "./api";
 import { clearShareClaim, readShareClaim } from "./share";
 import { rememberSignWay, type SignWay } from "./sign-headline";
 import { getSession, setSession } from "./store";
-import { forgetTarget, settleTarget } from "./target";
+import { forgetTarget, rememberTarget, settleTarget } from "./target";
 import i18n from "@/lib/i18n/config";
 
 // What moves the session. Screens call these; nothing else does.
@@ -74,7 +74,8 @@ export function hear(refusal: Refusal): void {
   else if (refusal.code === "suspended") {
     if (getSession().suspended === null) void forgetReads(getSession().guestId);
     setSession({ suspended: refusal.message });
-  } else if (getSession().guestId !== null) void expire();
+  } else if (refusal.code === "session" && getSession().guestId !== null) void expire();
+  // google_only is the Business door's (A2 §13): the session is alive.
 }
 
 async function leave(notice: string | null): Promise<void> {
@@ -199,6 +200,15 @@ export async function signInWithGoogle(): Promise<ProviderOutcome> {
   const exchanged = await supabase.auth.exchangeCodeForSession(code);
   if (exchanged.error) return exchanged.error;
   return finish(exchanged.data.user?.id ?? null, "google");
+}
+
+/** Sign in as Business (A2 §13): Google, then the Business side, not Home.
+ *  Onboarding is not asked on this way in until the guest side opens. */
+export async function signInAsBusiness(): Promise<ProviderOutcome> {
+  rememberTarget("/business");
+  const outcome = await signInWithGoogle();
+  if (outcome !== null) forgetTarget();
+  return outcome;
 }
 
 /** Every way in ends here: make the guest's row, then adopt the session.

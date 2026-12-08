@@ -23,10 +23,9 @@ import { rowOfferSlides } from "@/generated/shared/lib/offers";
 import { reserveTimes } from "@/generated/shared/lib/reserve-times";
 import { toast } from "@/lib/toast";
 
-import { openExternal } from "@/lib/open-external";
 
 import { getPlaceDetail, isMesitaPlaceId } from "../api";
-import { businessClaimHref } from "../business-url";
+import { openBusinessClaim } from "../business-url";
 import { usePlaceMoney, useRecordView } from "../queries";
 import { MenuTab } from "./menu-panel";
 import { Overview } from "./overview";
@@ -336,7 +335,7 @@ function MoreSheet({ open, placeId, onClose }: { open: boolean; placeId: string;
             accessibilityRole="link"
             onPress={() => {
               onClose();
-              void openExternal(businessClaimHref(placeId));
+              openBusinessClaim(placeId);
             }}
             style={({ pressed }) => [styles.sheetRow, pressed && pressedStyle]}
             testID="place-claim"

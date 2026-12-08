@@ -13,15 +13,9 @@ import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { openExternal } from "@/lib/open-external";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { listTickets } from "../hub";
-
-/** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103):
- *  Switch to Business opens it until the app's own Business side
- *  (`/business`, Docs › Apps › mobile-app-business-side) ships. */
-const BUSINESS_URL = "https://business.mesita.ai";
 
 export type MeState =
   | { kind: "anonymous" }
@@ -39,10 +33,12 @@ export type MeNav = {
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
+  /** Switch to Business: the app's own Business side (A2 §13). */
+  onBusiness: () => void;
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: keyof MeNav; label: string; icon: IconName };
+type Tile = { key: Exclude<keyof MeNav, "onBusiness">; label: string; icon: IconName };
 
 /** THE GRID IS NINE CELLS (Pato 2026-12-07, MESITA-6331's order; the
  *  Businesses cell became the Switch to Business button under the grid,
@@ -219,19 +215,17 @@ export function MeView({
               is just a button to switch to internal business app there in
               me"): the mirror of the business menu's Switch to Mesita
               (MESITA-6330). One quiet grey button across the page under the
-              grid, two arrows, and the grey arrow of a door out of the app:
-              it opens business.mesita.ai until the app's own Business side
-              ships, then it pushes `/business`. */}
+              grid, two arrows: it opens the app's own Business side over the
+              tabs (A2 §13, MESITA-6348), so no arrow out of the app. */}
           <Pressable
             testID="me-switch-business"
-            accessibilityRole="link"
-            accessibilityLabel={`Switch to Business, ${t("me.spoken.opensBusiness")}`}
-            onPress={() => void openExternal(BUSINESS_URL)}
+            accessibilityRole="button"
+            accessibilityLabel="Switch to Business"
+            onPress={nav?.onBusiness}
             style={({ pressed }) => [styles.switch, pressed && pressedStyle]}
           >
             <Icon strokeWidth={2.25} name="arrow-left-right" size={18} />
             <Text role="label" numberOfLines={1} style={styles.tileLabel}>Switch to Business</Text>
-            <Icon strokeWidth={2.25} name="arrow-up-right" size={16} color={colors.muted} />
           </Pressable>
         </>
       ) : null}

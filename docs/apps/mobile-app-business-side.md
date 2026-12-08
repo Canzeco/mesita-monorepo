@@ -9,7 +9,7 @@ The Business side is a **functional twin** of `apps/web-business`: the same page
 ## The two sides
 
 - The guest side stays as it is. Business is one root screen above the guest tabs, `/business`; the bottom bar is covered.
-- **Switch to Business** is a quiet grey button on Me, across the page under the grid, with the two-arrows icon (built in MESITA-6340). Until `/business` exists it opens business.mesita.ai in the browser; then it pushes `/business`. With no place yet it opens Add a place.
+- **Switch to Business** is a quiet grey button on Me, across the page under the grid, with the two-arrows icon (MESITA-6340); since MESITA-6348 it pushes `/business`, with no arrow out of the app. With no place yet it opens Add a place.
 - **Switch to Mesita** ends the Business menu, under Account, as on the web (MESITA-6330): it closes `/business`, and the guest is where they left.
 - The app remembers the last side and the last place on the device; reopened on Business, it pushes `/business` over Home at launch. Swipe-back is off on the Business root.
 - The guest place screen's "Is this your business?" opens `/business/claim/<placeId>` in the app.
@@ -49,10 +49,21 @@ src/app/business/
 
 The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawer:
 
-- **Top bar**, 52pt: the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
+- **Top bar**, 56pt, the app's one header height (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
 - **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Onboard or Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
 - **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
+- The open row's icon is a heavier lucide stroke where the web fills its Phosphor icon.
 - Shared states: page-shaped bones while loading; "These didn't load." with Try again; the owner-only card on 403 `owner_only`; "Not your place" on 404, which forgets the remembered place. Every list pulls to refresh.
+
+### Built (MESITA-6348)
+
+- Every route above exists. A page not drawn yet shows its header, its line and "Open on business.mesita.ai" (`ComingScreen`) until its issue replaces it.
+- The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run. Its name, photo, dots and the Onboard gate come from `business-identity-get` and that place's `business-place-get`.
+- The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
+- Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
+- Words: `src/generated/business/i18n/index.ts`, generated beside the catalogs, loads them as the `business` namespace (`access/words.ts`), English unless `business_language` is on.
+- Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); the app has no associated domains yet, so such links arrive only through the `mesita://` scheme.
+- "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
 
 ## Code
 

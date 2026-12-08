@@ -158,6 +158,14 @@ test("a dead session heard twice, or by a visitor, is heard once", async () => {
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
 });
 
+test("a Business door's google_only keeps the session", async () => {
+  await memberWithReads();
+  hear({ code: "google_only" });
+  expect(getSession()).toMatchObject({ guestId: "g1" });
+  expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  expect(raw.has(KEPT)).toBe(true);
+});
+
 test("update_app moves the gate and touches nothing else", async () => {
   await memberWithReads();
   hear({ code: "update_app" });

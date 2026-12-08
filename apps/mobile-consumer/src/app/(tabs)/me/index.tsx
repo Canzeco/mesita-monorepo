@@ -28,6 +28,7 @@ export default function Route() {
         onSaved: () => go("/me/saved"),
         onPlan: () => go("/me/plan"),
         onSettings: () => go("/me/settings"),
+        onBusiness: () => router.push("/business"),
       }}
     />
   );

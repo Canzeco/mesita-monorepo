@@ -29,9 +29,17 @@ export function noteMember(isMember: boolean): void {
   if (settled) member = isMember;
 }
 
-/** The target, once, when the gate is open and the guest is a member. */
+/** A Business page: it needs an account, not a finished guest profile (A2 §13). */
+export function isBusinessPath(path: string | null): boolean {
+  return path !== null && /^\/business(\/|\?|$)/.test(path);
+}
+
+/** The target, once, when the gate is open and the guest is a member; a
+ *  Business target also for an account still owing onboarding. */
 export function takeTarget(gate: Gate, isMember: boolean): string | null {
-  if (gate !== "open" || !isMember || !settled) return null;
+  if (!settled) return null;
+  const open = gate === "open" && isMember;
+  if (!open && !(gate === "onboarding" && isBusinessPath(target))) return null;
   const path = target;
   target = null;
   return path;

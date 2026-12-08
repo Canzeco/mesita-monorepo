@@ -145,6 +145,8 @@ export const colors = {
 
   /** Behind a window. */
   dim: "rgba(0, 0, 0, 0.45)",
+  /** The Business side menu's scrim (the web's bg-black/40, MESITA-6327). */
+  menuScrim: "rgba(0, 0, 0, 0.4)",
   /** A photo counter sitting on the picture. */
   scrim: "rgba(0, 0, 0, 0.55)",
   /** An icon's soft ground, ink at ten percent. */

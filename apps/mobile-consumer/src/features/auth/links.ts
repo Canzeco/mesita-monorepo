@@ -1,6 +1,41 @@
 import { isAppPath } from "./routes";
 
 const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
+const BUSINESS_HOST = "business.mesita.ai";
+
+/** The web Business app's pages, by their web name: the app's own name
+ *  (A2 §13). Reservations and Settings are General's sections; Credits is
+ *  Payments; Reviews is inside Profile; /money is Card payments. */
+const BUSINESS_TABS: Record<string, string> = {
+  customers: "customers",
+  views: "views",
+  visits: "visits",
+  vouchers: "vouchers",
+  gifts: "gifts",
+  money: "card-payments",
+  payouts: "payouts",
+  profile: "profile",
+  reviews: "profile",
+  premier: "premier",
+  onboard: "onboard",
+  payments: "payments",
+  credits: "payments",
+  general: "general",
+  reservations: "general",
+  settings: "general",
+  all: "all",
+  admin: "admin",
+};
+
+/** A business.mesita.ai address, on the app's Business side. */
+function businessLink(bare: string): string {
+  if (bare === "/places" || bare === "/add" || bare === "/account") return `/business${bare}`;
+  const claim = bare.match(/^\/claim\/([^/]+)$/);
+  if (claim) return `/business/claim/${segment(claim[1])}`;
+  const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
+  if (page) return `/business/place/${segment(page[1])}/${BUSINESS_TABS[page[2] ?? "profile"] ?? "profile"}`;
+  return "/business";
+}
 const GATES = ["update", "suspended", "onboarding", "open"] as const;
 
 export type Link =
@@ -122,6 +157,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     return { kind: "path", path: "/" };
   }
   const web = url.protocol === "https:" || url.protocol === "http:";
+  if (web && url.hostname === BUSINESS_HOST) return { kind: "path", path: businessLink(url.pathname.replace(/(.)\/$/, "$1")) };
   if (web && !WEB_HOSTS.includes(url.hostname)) return { kind: "ignore" };
   // The dev client's own link carries the bundler's address.
   if (!web && url.hostname === "expo-development-client") return { kind: "path", path: "/" };
