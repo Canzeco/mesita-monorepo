@@ -225,7 +225,7 @@ function Hours({ place }: { place: PlaceDetail }) {
                 <Text role={on ? "label" : "small"} tone={on ? "ink" : "muted"}>{row.day}</Text>
               )}
               {row.now ? (
-                <Text role="label" numberOfLines={1} style={[styles.listValue, { color: open ? colors.emerald : colors.closed }]}>{row.range}</Text>
+                <Text role="label" numberOfLines={1} style={[styles.listValue, { color: open ? colors.emerald : colors.placeRed }]}>{row.range}</Text>
               ) : (
                 <Text role={on && !closed ? "label" : "small"} tone={closed ? "muted" : "ink"} numberOfLines={1} style={styles.listValue}>{rangeAmPm(row.range)}</Text>
               )}

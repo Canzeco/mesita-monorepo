@@ -267,11 +267,17 @@ export const colors = {
   instagramTileStart: "#9810fa",
   instagramTileMid: "#f6339a",
   instagramTileEnd: "#ff8904",
-  /** The facts row's open clock (green-600), the zone pin (red-500). */
-  open: WEB_COLORS.factOpen,
+  /** The zone pin (red-500). */
   zone: "#fb2c36",
   /** Hours' Now when open, and Links' Phone mark (emerald-600). */
   emerald: "#009966",
+  /** The place screen's facts, the web's profile-summary.tsx and
+   *  location-hours.tsx: text-green-600 (price, open), text-red-600 (closed),
+   *  amber-400 (the rating's star). A place card's facts keep price, open,
+   *  closed and star (MESITA-6387). */
+  placeGreen: "#00a63e",
+  placeRed: "#e7000b",
+  placeStar: "#ffb900",
   /** Links' marks, each the brand's (place-detail-links.ts). */
   website: "#0084d1",
   instagramLink: "#e4405f",
@@ -443,6 +449,8 @@ export const shadow = {
   /** The photo counter's and dots' lift (image-carousel-chrome.tsx:
    *  shadow-[0_1px_4px_rgba(0,0,0,0.5)], MESITA-6373). */
   onPhoto: "0 1px 4px rgba(0, 0, 0, 0.5)",
+  /** Tailwind's shadow-sm: Prepay's How it works art (vouchers.tsx, MESITA-6387). */
+  sm: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)",
 } as const;
 
 /** The place screen's top bar sides (PlaceTopBar.tsx px-1.5): the chevron's

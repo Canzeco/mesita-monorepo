@@ -33,8 +33,46 @@ import { stripComments } from "./vocabulary-ratchet.ts";
 
 export type Difference = { id: string; line: string };
 
-/** A known, intended difference, by its id (as printed), and why it stays. */
-export const ALLOWED: Record<string, string> = {};
+/** Why a radius step stays apart (MESITA-6387). */
+const RADII = "the phone's radius scale serves every guest screen, not only the place screen; moving it is MESITA-6391";
+/** Why a Buy Credits key stays web-only (MESITA-6387). */
+const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the phone buys credits on its own screens with its own words";
+
+/** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
+export const ALLOWED: Record<string, string> = {
+  "radius:rounded-md": RADII,
+  "radius:rounded-lg": RADII,
+  "radius:rounded-xl": RADII,
+  "radius:rounded-2xl": RADII,
+  "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
+  "word:web-only:noOverviewTitle": "the phone's place screen has no empty Overview state; whether it should is MESITA-6392",
+  "word:web-only:noOverviewLine": "the phone's place screen has no empty Overview state; whether it should is MESITA-6392",
+  "word:web-only:noActivityTitle": "the phone's place screen has no empty Activity state; whether it should is MESITA-6392",
+  "word:web-only:noActivityLine": "the phone's place screen has no empty Activity state; whether it should is MESITA-6392",
+  "word:web-only:createFailedTitle": "the web's create-failed panel; the phone's Add flow says it on its own done screen (add-done-screen.tsx)",
+  "word:web-only:addCard": BUY_CREDITS,
+  "word:web-only:priceChanged": BUY_CREDITS,
+  "word:web-only:bankDeclined": BUY_CREDITS,
+  "word:web-only:cardsLoadFailed": BUY_CREDITS,
+  "word:web-only:confirmTitle": BUY_CREDITS,
+  "word:web-only:confirmPayNow": BUY_CREDITS,
+  "word:web-only:confirmCreditNow": BUY_CREDITS,
+  "word:web-only:placeFullTitle": BUY_CREDITS,
+  "word:web-only:placeFullLine": BUY_CREDITS,
+  "word:web-only:receiptConfirmingTitle": BUY_CREDITS,
+  "word:web-only:receiptConfirmingLine": BUY_CREDITS,
+  "word:web-only:receiptYouPaid": BUY_CREDITS,
+  "word:web-only:receiptCard": BUY_CREDITS,
+  "word:web-only:receiptDate": BUY_CREDITS,
+  "word:web-only:receiptReadyNow": BUY_CREDITS,
+  "word:web-only:receiptYouGet": BUY_CREDITS,
+  "word:web-only:receiptBonusAt": BUY_CREDITS,
+  "word:web-only:receiptBonusLater": BUY_CREDITS,
+  "word:web-only:receiptReady": BUY_CREDITS,
+  "word:web-only:confirmBonusLands": BUY_CREDITS,
+  "word:web-only:confirmBonusNow": BUY_CREDITS,
+  "word:web-only:confirmBonusAt": BUY_CREDITS,
+};
 
 const root = join(import.meta.dirname!, "..");
 const PHONE = "apps/mobile-consumer/src";
