@@ -390,7 +390,7 @@ export const type = {
    *  tracking-tight, MESITA-6357). */
   barTitle: { ...text.base, fontWeight: weight.bold, letterSpacing: -0.4 },
   /** A card's title on the place screen (tracking-tight). */
-  cardTitle: { ...text.lg, fontWeight: weight.semibold, letterSpacing: -0.4 },
+  cardTitle: { ...text.base, fontWeight: weight.semibold, letterSpacing: -0.4 },
   /** The small caps over a Reserve/Offers value (text-[0.625rem] bold
    *  tracking-wider uppercase opacity-75, MESITA-6357). */
   tileKicker: { fontFamily, fontSize: 10, lineHeight: 14, fontWeight: weight.bold, letterSpacing: 0.5, textTransform: "uppercase", opacity: 0.75 },

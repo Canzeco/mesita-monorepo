@@ -5,7 +5,7 @@ import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
-import { colors, radius, space } from "@/theme";
+import { colors, pressedSoft, radius, space } from "@/theme";
 
 /** The web's PlaceEmptyScreen (empty-screen.tsx): a 56pt grey tile with a
  *  28pt ink glyph, the 18pt title 16pt under it, the lines 14pt muted and
@@ -47,7 +47,7 @@ export function MenuTab({ place, onMenu, onOpen }: { place: PlaceDetail; onMenu:
   return (
     <View style={styles.card}>
       {place.products.menu.map((item, index) => (
-        <Pressable key={item.url} accessibilityRole="button" onPress={() => onOpen(index)} style={[styles.row, index > 0 && styles.rule]}>
+        <Pressable key={item.url} accessibilityRole="button" onPress={() => onOpen(index)} style={({ pressed }) => [styles.row, index > 0 && styles.rule, pressed && pressedSoft]}>
           <Text role="label">{item.name || "Menu"}</Text>
           {item.updated_label ? <Text role="caption" tone="muted">{item.updated_label}</Text> : null}
         </Pressable>
@@ -59,7 +59,8 @@ export function MenuTab({ place, onMenu, onOpen }: { place: PlaceDetail; onMenu:
 const styles = StyleSheet.create({
   empty: { alignItems: "center", paddingHorizontal: space.xl, paddingVertical: 64 },
   emptyIcon: { width: 56, height: 56, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { marginTop: space.lg, textAlign: "center" },
+  // tracking-tight on the 18pt title.
+  emptyTitle: { marginTop: space.lg, textAlign: "center", letterSpacing: -0.45 },
   emptyLine: { marginTop: 6, maxWidth: 260, textAlign: "center" },
   emptyItems: { marginTop: 6, alignItems: "center" },
   center: { textAlign: "center" },
