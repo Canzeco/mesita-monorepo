@@ -1,20 +1,15 @@
 // Payments while business-payments-get answers (MESITA-3600), in the page's
 // own shape (one full-width column since MESITA-6298): Stripe, one header;
-// Credit, its closed header; Buy Credits with its green stripe and three
-// voucher tiles in a row; Pay Bill with its blue stripe. The stripes are the
-// brand's action tokens, like the page.
-import { cn } from "@/lib/utils";
-import { BUY_CREDITS, PAY_BILL, STRIPE_BAR } from "./rows";
-
-type Skeleton = { tiles: number; stripe?: string };
-const CARDS: Skeleton[] = [{ tiles: 0 }, { tiles: 0 }, { tiles: 3, stripe: BUY_CREDITS }, { tiles: 0, stripe: PAY_BILL }];
+// Credit, its closed header; Buy Credits with three voucher tiles in a row;
+// Pay Bill. No colour, like the page (MESITA-6314).
+type Skeleton = { tiles: number };
+const CARDS: Skeleton[] = [{ tiles: 0 }, { tiles: 0 }, { tiles: 3 }, { tiles: 0 }];
 
 export default function PaymentsLoading() {
   return (
     <div className="flex w-full flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Payments">
       {CARDS.map((card, n) => (
         <div key={n} className="border-border bg-card flex flex-col overflow-hidden rounded-2xl border">
-          {card.stripe ? <span className={cn(STRIPE_BAR, card.stripe, "opacity-60")} aria-hidden /> : null}
           <div className="flex items-center gap-4 px-5 py-4 sm:px-6">
             <div className="bg-muted size-10 animate-pulse rounded-xl" />
             <div className="bg-muted h-5 w-40 animate-pulse rounded" />

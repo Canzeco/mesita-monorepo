@@ -11,10 +11,10 @@
 //   Credit       #credits-account   · ./CreditsPanel, a disclosure: open while
 //                                     the setup is unfinished or a link points
 //                                     into it, closed once done
-//   Buy Credits  #prepaid-vouchers  · the green card: Small, Medium, Big as
+//   Buy Credits  #prepaid-vouchers  · the card: Small, Medium, Big as
 //                                     three tiles in a row, each its switch,
 //                                     "?" (./VoucherSplit) and its sum
-//   Pay Bill     #visit-checkout    · the blue card: the owner's switch under
+//   Pay Bill     #visit-checkout    · the card: the owner's switch under
 //                                     Mesita's (`admin_pay_off`), then cash
 //                                     waiting for Received
 // Every state is one StatusBox. No waiter codes here since MESITA-6298.
@@ -39,7 +39,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
-import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, WAITING } from "./rows";
+import { ACTION, QUIET, TEXT, VOUCHER_ON, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
 import { CreditsPanel } from "./CreditsPanel";
@@ -286,16 +286,14 @@ export function PaymentsPanel({
       </div>
 
       {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
-          in the Buy Credits green, each its fixed rate and price and its own
+          in grey (no colour since MESITA-6314), each its fixed rate and price and its own
           switch. The anchor keeps its old name: Monitor's "Turn on in Payments"
           links here (CapabilityOff). */}
       <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24">
         <Card className={SECTION}>
-          <span className={cn(STRIPE_BAR, BUY_CREDITS)} aria-hidden />
           {head(CoinsIcon, "Buy Credits", {
             id: "offers",
             state: "offers",
-            tone: BUY_CREDITS,
             line: (
               <>
                 {line(t("offers.buyCreditsAbout"))}
@@ -354,8 +352,8 @@ export function PaymentsPanel({
               return [
                 <li key={r.key} className="border-border flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border p-4 text-sm" data-place-state={r.key}>
                   <div className="flex items-start gap-3">
-                    {/* The pack: green when it is on sale here, grey when off. */}
-                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isOn ? BUY_CREDITS : "bg-muted text-muted-foreground")}>
+                    {/* The pack: ink when it is on sale here, faded when off. */}
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isOn ? VOUCHER_ON : "bg-muted text-muted-foreground")}>
                       <Mark size={22} weight="fill" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -383,7 +381,7 @@ export function PaymentsPanel({
                   {/* The pack as one sum (MESITA-6279): the bonus the loudest,
                       then what the guest pays and gets. */}
                   <dl className={cn("border-border divide-border grid grid-cols-2 divide-x overflow-hidden rounded-xl border", !isOn && "text-muted-foreground")}>
-                    <div className={cn("border-border col-span-2 flex items-baseline justify-between gap-2 border-b px-3 py-2", isOn ? BUY_CREDITS_TINT : "bg-muted/50")}>
+                    <div className={cn("border-border col-span-2 flex items-baseline justify-between gap-2 border-b px-3 py-2", isOn ? VOUCHER_ON : "bg-muted/50")}>
                       <dt className="text-xs">{t("offers.bonusLabel")}</dt>
                       <dd className="text-2xl leading-tight font-bold tabular-nums">+{pct(bps)}</dd>
                     </div>
@@ -408,15 +406,13 @@ export function PaymentsPanel({
       </div>
 
       {/* PAY BILL (MESITA-4732; its look MESITA-5795): how a guest pays the
-          bill at the visit, in the Pay Bill blue. No log here (MESITA-5173):
+          bill at the visit, in grey (MESITA-6314). No log here (MESITA-5173):
           logs live on Monitor. Cashback is off in the MVP (MESITA-5145). */}
       <div id="visit-checkout" className="min-w-0 scroll-mt-24">
         <Card className={SECTION}>
-          <span className={cn(STRIPE_BAR, PAY_BILL)} aria-hidden />
           {head(ReceiptIcon, "Pay Bill", {
             id: "visit-checkout-enabled",
             state: "visit_checkout",
-            tone: PAY_BILL,
             line: (
               <>
                 {line(payBill.on ? t("offers.payBillOn") : t("offers.payBillOff"))}
