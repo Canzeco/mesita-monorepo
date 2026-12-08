@@ -189,3 +189,51 @@ export async function vouchersLive(placeId: string): Promise<boolean> {
   const takesCards = p.account.charges_enabled && p.account.livemode === !p.test_mode;
   return Boolean(s.prepayments && s.stripe_payments && takesCards) && OFFERED_VOUCHER_KEYS.some((k) => Boolean(s[k]));
 }
+
+const viewsAnalytics = z.object({
+  views: z.number().catch(0),
+  anonymous: z.number().catch(0),
+  viewers: z.number().catch(0),
+  returning: z.number().catch(0),
+  views7d: z.number().catch(0),
+  views30d: z.number().catch(0),
+  viewers30d: z.number().catch(0),
+});
+const placeViews = z.object({
+  views: z.number().catch(0),
+  likes: z.number().catch(0),
+  shares: z.number().catch(0),
+  timezone: z.string().catch("America/Mexico_City"),
+  analytics: viewsAnalytics.nullish().catch(null),
+});
+export type PlaceViews = z.infer<typeof placeViews>;
+
+/** business-place-views-get: the Views summary. */
+export async function getPlaceViews(placeId: string): Promise<PlaceViews> {
+  return callBusiness("business-place-views-get", { place_id: placeId }, placeViews);
+}
+
+const viewEvent = z.object({
+  kind: z.enum(["viewed", "saved", "shared"]).catch("viewed"),
+  at: z.string(),
+  customer: z.string().nullish().catch(null).transform((v) => v ?? null),
+  person: z.object({
+    name: z.string().catch("Guest"),
+    avatarUrl: z.string().nullish().catch(null).transform((v) => v ?? null),
+    handle: z.string().nullish().catch(null).transform((v) => v ?? null),
+    followers: z.number().catch(0),
+    instagram: z.boolean().catch(false),
+  }),
+});
+export type ViewEvent = z.infer<typeof viewEvent>;
+const viewsLog = z.object({ events: z.array(viewEvent).catch([]), next: z.string().nullish().catch(null) });
+export type ViewsLog = z.infer<typeof viewsLog>;
+
+/** business-place-views-log-list: who viewed, liked or shared, 30 a page. */
+export async function listViewsLog(placeId: string, customer: string | null, before?: string | null): Promise<ViewsLog> {
+  return callBusiness(
+    "business-place-views-log-list",
+    { place_id: placeId, ...(before ? { before } : {}), ...(customer ? { customer } : {}) },
+    viewsLog,
+  );
+}
