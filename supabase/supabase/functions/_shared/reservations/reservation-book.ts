@@ -312,17 +312,14 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
 
   // ── Monthly reservation cap (_shared/reservations/reservation-cap.ts) ────────────────
   // Each reservation is a metered call. The cap is the guest's plan's, or the
-  // one an operator set for them (MESITA-2555). The admin testing switch (app_config.reservations_config.unlimitedReservations)
-  // lifts it for EVERY consumer so a tester isn't blocked mid-run. Defaults
-  // off; the admin Reservations Config page owns it.
+  // one an operator set for them (MESITA-2555). It always applies: the admin
+  // switch that lifted it is retired (MESITA-6329); test bookings stay out of
+  // the count instead.
   const { data: settingsRow } = await admin
     .from("app_config")
     .select("reservations_config")
     .eq("id", 1)
     .maybeSingle();
-  const capLifted =
-    (settingsRow?.reservations_config as { unlimitedReservations?: unknown } | null)
-      ?.unlimitedReservations === true;
   // MESITA-5921: test mode on now marks this booking a test, once and for
   // good. A test booking stays out of the cap's count, the calendar feed,
   // and wears Admin's Test chip.
@@ -331,23 +328,20 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   // Pro is paid by subscription (MESITA-3870, _shared/consumers/guest-plan.ts): a
   // paid period that ran out is read back from Stripe once before the
   // plan's cap applies, so a renewal Stripe already charged never blocks.
-  let cap: number | null = null;
-  if (!capLifted) {
-    const livemode = boostLivemode();
-    let planRow = consumerRow as PlanRow | null;
-    const stripeKey = boostStripeKey();
-    if (stripeKey && needsRefresh(planRow, Date.now(), livemode)) {
-      try {
-        planRow = await syncPlan(admin, stripeClient(stripeKey), consumerId, String(planRow!.plan_stripe_subscription), livemode);
-      } catch (err) {
-        console.error("[consumer-reservation-create] plan_sync_failed", JSON.stringify({ consumer_id: consumerId, error: String(err) }));
-      }
+  const livemode = boostLivemode();
+  let planRow = consumerRow as PlanRow | null;
+  const stripeKey = boostStripeKey();
+  if (stripeKey && needsRefresh(planRow, Date.now(), livemode)) {
+    try {
+      planRow = await syncPlan(admin, stripeClient(stripeKey), consumerId, String(planRow!.plan_stripe_subscription), livemode);
+    } catch (err) {
+      console.error("[consumer-reservation-create] plan_sync_failed", JSON.stringify({ consumer_id: consumerId, error: String(err) }));
     }
-    cap = monthlyReservationCap({
-      plan: effectivePlan(planRow, Date.now(), livemode),
-      reservation_cap_override: planRow?.reservation_cap_override,
-    });
   }
+  const cap = monthlyReservationCap({
+    plan: effectivePlan(planRow, Date.now(), livemode),
+    reservation_cap_override: planRow?.reservation_cap_override,
+  });
   // The guest's month is Mexico City's (MESITA-3626): the cap is the
   // guest's, not a place's.
   const monthStart = zoneMonthStart(new Date(), DEFAULT_ZONE);

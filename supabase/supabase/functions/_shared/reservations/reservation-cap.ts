@@ -7,7 +7,6 @@
 // (consumers.plan: 'free' or 'premium', which every screen labels Pro).
 // consumers.reservation_cap_override, when set, replaces the plan's number for
 // that one guest (null = the plan's); no admin screen sets it.
-// app_config.reservations_config.unlimitedReservations lifts it for testing.
 //
 // The plan table lives here, not in app_config: the phone's Me › Plan prints
 // the cap the server answers, so the page can never promise a cap the server

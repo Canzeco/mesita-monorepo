@@ -5,7 +5,6 @@ import {
   Chip,
   ChoicePill,
   SectionCard,
-  SwitchRow,
   TextField,
 } from "@/components/admin-ui";
 import {
@@ -51,9 +50,6 @@ function LiveState({ live }: { live: ReservationsConfig }) {
           Test mode · {mode === "number" ? "test number" : "guest's phone"}
         </Chip>
       )}
-      {live.unlimitedReservations ? (
-        <Chip tone="warning">No monthly cap</Chip>
-      ) : null}
     </>
   );
 }
@@ -77,7 +73,7 @@ export function TestingCard({
     <SectionCard
       icon={<FlaskConical />}
       title="Testing"
-      subtitle="Who the agent phones when a guest books, and whether guests have a monthly limit. Keep a test mode until you go live."
+      subtitle="Who the agent phones when a guest books. Keep a test mode until you go live."
       right={live ? <LiveState live={live} /> : undefined}
     >
       <div className="border-border bg-background mt-5 rounded-xl border p-4">
@@ -132,27 +128,6 @@ export function TestingCard({
             }
           />
         ) : null}
-      </div>
-
-      <div className="mt-3">
-        <SwitchRow
-          label="Ignore the monthly cap"
-          hint={
-            cfg.unlimitedReservations ? (
-              <span className="text-warning font-medium">
-                On: no guest has a monthly limit, and in Production every
-                booking is a paid call.
-              </span>
-            ) : (
-              "Off: each guest can book a set number of tables a month, set by their plan. Bookings made in a test mode never count."
-            )
-          }
-          checked={cfg.unlimitedReservations}
-          pending={pending}
-          onCheckedChange={(unlimitedReservations) =>
-            patch({ unlimitedReservations })
-          }
-        />
       </div>
     </SectionCard>
   );

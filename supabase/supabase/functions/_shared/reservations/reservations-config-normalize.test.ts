@@ -14,7 +14,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { normalizeConfig } from "./reservations-config-normalize.ts";
 
-const RETIRED = ["priority", "disabled", "attempts", "respectAdminOverride"] as const;
+const RETIRED = ["priority", "disabled", "attempts", "respectAdminOverride", "unlimitedReservations"] as const;
 
 // The blob the deployed admin console posts, retired keys included.
 function consoleBlob() {
@@ -24,7 +24,7 @@ function consoleBlob() {
     respectAdminOverride: true,
     testCall: { enabled: false, number: "", consumerNumber: "" },
     attempts: 2,
-    unlimitedReservations: false,
+    unlimitedReservations: true,
   };
 }
 
@@ -60,7 +60,7 @@ Deno.test("normalizeConfig: optional keys may be omitted (older and newer admin 
   // rest are optional ON PURPOSE so a shipped-but-stale admin build keeps
   // saving. Guard both promises.
   for (
-    const key of [...RETIRED, "testCall", "unlimitedReservations", "reminder"] as const
+    const key of [...RETIRED, "testCall", "reminder"] as const
   ) {
     const blob = consoleBlob() as Record<string, unknown>;
     delete blob[key];

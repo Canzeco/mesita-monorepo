@@ -3,12 +3,10 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { planFlags } from "./plan-flags.ts";
 
-Deno.test("cap_lifted follows the unlimitedReservations switch exactly", () => {
-  assertEquals(planFlags({}, { unlimitedReservations: true })?.cap_lifted, true);
-  assertEquals(planFlags({}, { unlimitedReservations: false })?.cap_lifted, false);
+Deno.test("cap_lifted is always false: a stored retired switch lifts nothing (MESITA-6329)", () => {
+  assertEquals(planFlags({}, { unlimitedReservations: true })?.cap_lifted, false);
   assertEquals(planFlags({}, {})?.cap_lifted, false);
   assertEquals(planFlags({}, null)?.cap_lifted, false);
-  assertEquals(planFlags({}, { unlimitedReservations: "true" })?.cap_lifted, false);
 });
 
 Deno.test("cap_override is true only for an override the server enforces", () => {
@@ -33,11 +31,7 @@ Deno.test("a failed settings read yields no flags (the form fails open)", () => 
   assertEquals(planFlags({ reservation_cap_override: 3 }, null, true), null);
 });
 
-Deno.test("plan-flags and create-reservation read the same switch key", async () => {
-  const flags = await Deno.readTextFile(new URL("./plan-flags.ts", import.meta.url));
+Deno.test("create-reservation never reads the retired cap switch (MESITA-6329)", async () => {
   const create = await Deno.readTextFile(new URL("./reservation-book.ts", import.meta.url));
-  for (const src of [flags, create]) {
-    assertEquals(src.includes("reservations_config"), true);
-    assertEquals(src.includes("unlimitedReservations"), true);
-  }
+  assertEquals(create.includes("unlimitedReservations"), false);
 });

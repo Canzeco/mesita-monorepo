@@ -29,13 +29,6 @@ export type ReservationsConfig = {
    */
   testCall: { enabled: boolean; number: string; target: TestCallTarget };
   /**
-   * TESTING ONLY. While on, the consumer reservation EF skips the
-   * monthly reservation cap (_shared/reservations/reservation-cap.ts) for EVERY consumer,
-   * so a tester can keep booking past it. Off in any real run — the cap is
-   * the abuse guard on metered calls.
-   */
-  unlimitedReservations: boolean;
-  /**
    * Abuse/cost guards (eng-review 2026-08-04). Every unit of abuse in this
    * system is a REAL metered phone call, so the doors are capped: reschedules
    * per ticket per day (each one resets call_attempts = buys place calls),
@@ -178,7 +171,6 @@ export function testNumberInvalid(t: ReservationsConfig["testCall"]): boolean {
 
 export const DEFAULT_CONFIG: ReservationsConfig = {
   testCall: { ...TEST_CALL_SEED },
-  unlimitedReservations: false,
   limits: { ...LIMITS_SEED },
   reminder: { enabled: false },
   retry: { ...RETRY_SEED },
@@ -197,7 +189,7 @@ export function looksLikePhone(v: string): boolean {
  * resolves to the default — the page must always be usable, never a blank screen.
  * Mirrors normalizeConfig in the update EF (which is the strict gate on save).
  * Retired keys a stored row may still carry (priority, disabled, attempts,
- * testCall.consumerNumber) are not read.
+ * testCall.consumerNumber, unlimitedReservations) are not read.
  */
 export function coerceConfig(raw: unknown): ReservationsConfig {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
@@ -221,7 +213,6 @@ export function coerceConfig(raw: unknown): ReservationsConfig {
           : TEST_CALL_SEED.number,
       target: testRaw.target === "guest" ? "guest" : "number",
     },
-    unlimitedReservations: c.unlimitedReservations === true,
     limits: coerceLimits(c.limits),
     reminder: coerceReminder(c.reminder),
     retry: coerceRetry(c.retry),
