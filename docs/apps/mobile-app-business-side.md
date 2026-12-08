@@ -4,12 +4,12 @@ Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile` becom
 
 ## The mirror rule
 
-The Business side is a **functional twin** of `apps/web-business`: the same pages, the same boxes in the same order, the same fields and limits, the same words, the same states, the same Edge Functions and the same role and flag rules. Only a control changes, where the web's cannot exist on a phone (table below). The look is this app's design system (section 9: Inter, grey, monochrome), not the web's Fraunces titles or radii. A Business page is built by reading the web page's code on the day, not this page or B2, which lag the code.
+The Business side is a **functional twin** of `apps/web-business`: the same pages, boxes in the same order, fields and limits, words, states, Edge Functions, and role and flag rules. Only a control changes, where the web's cannot exist on a phone (table below). The look is this app's design system (section 9: Inter, grey, monochrome), not the web's Fraunces titles or radii. Build a page from the web's code on the day; this page and B2 lag it.
 
 ## The two sides
 
 - The guest side stays as it is. Business is one root screen above the guest tabs, `/business`; the bottom bar is covered.
-- **Switch to Business** is a quiet grey button on Me, across the page under the grid, with the two-arrows icon (MESITA-6340); since MESITA-6348 it pushes `/business`, with no arrow out of the app. With no place yet it opens Add a place.
+- **Switch to Business** is a quiet grey button on Me, across the page under the grid, with the two-arrows icon (MESITA-6340); it pushes `/business`. With no place yet it opens Add a place.
 - **Switch to Mesita** ends the Business menu, under Account, as on the web (MESITA-6330): it closes `/business`, and the guest is where they left.
 - The app remembers the last side and the last place on the device; reopened on Business, it pushes `/business` over Home at launch. Swipe-back is off on the Business root.
 - The guest place screen's "Is this your business?" opens `/business/claim/<placeId>` in the app.
@@ -58,7 +58,7 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 ### Built (MESITA-6348)
 
-- Every route above exists; an undrawn page shows `ComingScreen`.
+- Every route above is drawn.
 - The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
 - Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
@@ -81,10 +81,11 @@ Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `Mon
 - Payments (6381, 6382, 6386): `PaymentsPanel`, `VoucherSplit`, `CreditsPanel`, `CreditDecisionNotice`; `payments/rules.ts` and `credit.ts` port the money rules. Not onboarded: `OnboardingView`.
 - All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs.
 - General (6377): `ReservationsPanel`, `PlaceCard`, `TeamCard` (an `ownerAction` slot for Admin's Revoke), `LeavePlace`; the All products pill.
+- Admin (6378): staff only, anyone else lands on Profile. Verification, `TeamCard` with Revoke, `SpecialActionsCard` minus Deep Update, Vectors, Metadata. State cards and Deep Update: 6393.
 
 ### The kit (MESITA-6350)
 
-`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them for `pnpm shot` in dev builds. Home's "Upgrade your place" opens `/business/add` in the app.
+`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them for `pnpm shot` in dev builds. Home's "Upgrade your place" opens `/business/add`.
 
 ## Code
 
@@ -98,7 +99,7 @@ src/features/business/
 - `lib/edge.ts` has `callBusiness` (MESITA-6338), `callEdge`'s path (timeouts, contract header, the one 401 refresh, `EdgeError`) for `business-*` names without the anonymous gate; `callBusinessForm` sends a photo as multipart. A `google_only` refusal is heard through `onRefusal`; `owner_only` is a page's own state.
 - Realtime gains one topic, the web's `place:<id>` (event `change`), open only while a place page is open and the `realtime` flag is on. Monitor refetches on it like the web's `LiveRefresh` (600 ms, new rows marked 4 s), except Views and Payouts, as on the web.
 - **Words and rules are generated, never retyped.** `deno task sync-shared` copies the 21 Business catalogs (`apps/web-business/src/i18n/locales/<namespace>/{en,es-MX,pt-BR}.json`) into `src/generated/business/i18n/` (MESITA-6338); the `shared` workflow fails a PR whose copy drifted. The web's rule files import its `@/…` paths, so Monitor keeps a cited port in `monitor/` (formats, links, the voucher ticket); money and statuses stay generated. Menu, button and column labels stay English literals, as on the web; the side follows the app's language behind `business_language`.
-- Admin's Deep Update and enrichment read are `admin-*` doors (MESITA-5981); Admin is built last, and that page decides whether the law names them or they get `business-*` twins.
+- Admin calls `business-*` doors only; Deep Update and the enrichment read (`admin-*`, MESITA-5981) wait for twins.
 
 ## Where the phone's control differs
 
@@ -120,10 +121,11 @@ src/features/business/
 
 - `decision:` the folder stays `apps/mobile`; its package law names both sides.
 - `decision:` the mirror includes Card payments, All products and Admin.
+- `decision:` the phone's law names no `admin-*` door; Admin's two get `business-*` twins (6393).
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
 - **Checked (MESITA-6338):** Stripe's `return_url` takes any `https://*.mesita.ai` address (`isAllowedReturnUrl`), so the app's return page needs no backend change. Manual identity linking is **on** (Pato 2026-12-07, MESITA-6343): `enable_manual_linking = true` in `config.toml` and the cloud's Authentication › Allow manual linking. Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` doors take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Order of work
 
-One issue and PR per page ("Pages built"), then a parity walk and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
+Every page is drawn; next, Admin II (6393), a parity walk and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes), the offers switch and cash Received (money).
