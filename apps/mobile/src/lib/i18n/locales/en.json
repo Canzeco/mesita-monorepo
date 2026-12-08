@@ -1133,11 +1133,11 @@
         },
         "1": {
           "title": "The place + Premier Pro",
-          "line": "Its profile and a year of high visibility"
+          "line": "Its profile, and for a year it shows up higher"
         },
         "2": {
           "title": "The place + Premier Max",
-          "line": "Its profile and a year of max visibility"
+          "line": "Its profile, and for a year it shows up highest"
         }
       },
       "refused": {
@@ -1386,7 +1386,8 @@
       "notConnected": "not connected",
       "noCount": "no count yet",
       "noReviews": "no reviews yet"
-    }
+    },
+    "promoted": "Promoted"
   },
   "partners": {
     "comingSoon": "Coming soon"
@@ -1466,7 +1467,7 @@
     "renew": "Renew {{plan}}",
     "differenceOnly": "Same end date, you pay only the difference.",
     "renewAfter": "One more year, after the current one.",
-    "yellowTag": "shown as an ad on Home and the Map",
+    "yellowTag": "marked Promoted on Home and the Map",
     "forOneYear": "{{price}} for one year",
     "priceEnds": "{{price}}, ends {{date}}",
     "buy": "Buy",
@@ -1474,9 +1475,9 @@
     "renewButton": "Renew",
     "terms": "One payment by Stripe. Nothing renews by itself.",
     "perk": {
-      "0": "Normal visibility",
-      "1": "More visibility",
-      "2": "The most visibility"
+      "0": "Shows up as usual",
+      "1": "Shows up higher",
+      "2": "Shows up highest"
     },
     "refused": {
       "cap_reached": "One more year is already queued.",

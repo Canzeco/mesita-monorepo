@@ -1,13 +1,13 @@
 {
   "loadError": "Premier didn't load.",
-  "visibility0": "Normal visibility",
-  "visibility1": "More visibility",
-  "visibility2": "The most visibility",
+  "visibility0": "Shows up as usual",
+  "visibility1": "Shows up higher",
+  "visibility2": "Shows up highest",
   "planUntil": "{{plan}} until {{date}}.",
   "noPlan": "No plan running.",
-  "aboutPlans": "Pro and Max show this place as an ad on Home and the Map.",
+  "aboutPlans": "Pro and Max show this place higher on Home and the Map, marked Promoted.",
   "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
-  "shown": "Shown in an ad slot",
+  "shown": "Shown in a promoted slot",
   "opened": "Opened by a guest",
   "noUpgrade": "No Pro or Max running now.",
   "noUpgradeShop": "No Pro or Max running now.",
@@ -56,18 +56,18 @@
     },
     "pro": {
       "1": "Everything in Free",
-      "2": "Shown as an ad on Home and the Map",
-      "3": "2X mark next to the name",
+      "2": "Shows up higher on Home and the Map",
+      "3": "Marked Promoted",
       "4": "Yellow pin on the Map"
     },
     "max": {
       "1": "Everything in Pro",
-      "2": "Shown as an ad more often than Pro",
-      "3": "5X mark next to the name"
+      "2": "Shows up highest on Home and the Map",
+      "3": "Marked Promoted"
     }
   },
   "featNo": {
-    "1": "No ads",
-    "2": "No mark next to the name"
+    "1": "Not promoted",
+    "2": "No Promoted label"
   }
 }

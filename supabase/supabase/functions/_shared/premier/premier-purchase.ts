@@ -63,8 +63,8 @@ export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 100_00, 2: 1_0
 /** The plan guests read (MESITA-3916, "Premier 2X/5X" until then): tier 1 is
  *  Mesita Pro, tier 2 Mesita Max. */
 export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" : "Mesita Pro");
-/** What the plan gives, in the guest's words (MESITA-3906). */
-export const refillPerk = (tier: number): string => (tier === 2 ? "The most visibility" : "More visibility");
+/** What the plan gives, in the guest's words (MESITA-6389: Pro shows up higher, Max highest; never a multiplier). */
+export const refillPerk = (tier: number): string => (tier === 2 ? "Shows up highest" : "Shows up higher");
 
 /** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752). */
 export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown };

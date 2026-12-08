@@ -6,7 +6,8 @@
 // price, what it gives and its button, the current plan marked; then the
 // Upgrade days, running and queued: a table from `sm`, one stacked row each
 // below it, so nothing scrolls sideways at 375 px.
-// Pro and Max are paid visibility; guests see them marked Ad (package law).
+// Pro and Max show a place higher; guests see it marked Promoted, never a
+// multiplier (MESITA-6389).
 //
 // With genesis_premier_plans on (MESITA-5749; the read carries `shop`) the
 // owner manages the plan here: the plan running now and its end date, then
@@ -495,7 +496,6 @@ function PlanTiers({
             <Tier
               key={tier}
               name={LEVEL_NAME[tier]}
-              badge={tier === 1 ? "2X" : "5X"}
               flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
               blurb={visibility(t, tier)}
               amount={p ? moneyLabel(p.cents, currency) : "—"}

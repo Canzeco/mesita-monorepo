@@ -1142,11 +1142,11 @@
         },
         "1": {
           "title": "O lugar + Premier Pro",
-          "line": "O perfil e um ano de alta visibilidade"
+          "line": "O perfil, e por um ano aparece mais acima"
         },
         "2": {
           "title": "O lugar + Premier Max",
-          "line": "O perfil e um ano de visibilidade máxima"
+          "line": "O perfil, e por um ano aparece no topo"
         }
       },
       "refused": {
@@ -1395,7 +1395,8 @@
       "notConnected": "não conectado",
       "noCount": "sem número ainda",
       "noReviews": "sem avaliações ainda"
-    }
+    },
+    "promoted": "Promovido"
   },
   "partners": {
     "comingSoon": "Em breve"
@@ -1476,7 +1477,7 @@
     "renew": "Renovar {{plan}}",
     "differenceOnly": "Mesma data de fim, você paga só a diferença.",
     "renewAfter": "Mais um ano, depois do atual.",
-    "yellowTag": "aparece como anúncio na Home e no Mapa",
+    "yellowTag": "marcado como Promovido na Home e no Mapa",
     "forOneYear": "{{price}} por um ano",
     "priceEnds": "{{price}}, termina em {{date}}",
     "buy": "Comprar",
@@ -1484,9 +1485,9 @@
     "renewButton": "Renovar",
     "terms": "Um só pagamento pelo Stripe. Nada se renova sozinho.",
     "perk": {
-      "0": "Visibilidade normal",
-      "1": "Mais visibilidade",
-      "2": "A máxima visibilidade"
+      "0": "Aparece como sempre",
+      "1": "Aparece mais acima",
+      "2": "Aparece no topo"
     },
     "refused": {
       "cap_reached": "Mais um ano já está na fila.",
