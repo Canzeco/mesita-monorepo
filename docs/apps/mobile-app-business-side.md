@@ -58,20 +58,19 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 ### Built (MESITA-6348)
 
 - Every route above exists. A page not drawn yet shows its header, its line and "Open on business.mesita.ai" (`ComingScreen`) until its issue replaces it.
-- The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run. Its name, photo, dots and the Onboard gate come from `business-identity-get` and that place's `business-place-get`.
+- The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
 - Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
 - Words: `src/generated/business/i18n/index.ts`, generated beside the catalogs, loads them as the `business` namespace (`access/words.ts`), English unless `business_language` is on.
 - Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); the app has no associated domains yet, so such links arrive only through the `mesita://` scheme.
 - "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
 
-### Places and Account (MESITA-6356)
+### Pages built
 
-Both read `business-identity-get`. Places: Selected over Yours, the web's `PlacesBoard`; Select remembers the menu's place. Account: the email, Sign out (the whole app), and Language while `business_language` is on, which sets the app's one language (Settings' row).
+Each replaces its `ComingScreen`, mirroring the web components named:
 
-### Add a place and Claim (MESITA-6358)
-
-`ClaimSearch`, `AddPlaceDialog`, `ClaimDialog` and `ClaimForm` (call · code · manual) on the same five `business-place-*` and `business-verification-request` doors; the dialogs are full-screen sheets.
+- Places, Account (MESITA-6356): `PlacesBoard`, `AccountCard`, `LanguageRow`; Language sets the app's one language.
+- Add a place, Claim (MESITA-6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`; dialogs are full-screen sheets.
 
 ### The kit (MESITA-6350)
 
