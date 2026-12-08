@@ -523,7 +523,7 @@ function PartnerCodeField({
   return (
     <div className="mb-4 flex flex-col gap-1.5 sm:max-w-xs">
       <label htmlFor="partner-code" className="text-sm font-medium">
-        Partner code <span className="text-muted-foreground font-normal">(optional)</span>
+        Referral code <span className="text-muted-foreground font-normal">(optional)</span>
       </label>
       <input
         id="partner-code"

@@ -120,8 +120,8 @@ export const PARTNER_CODE_SENTENCES: Record<PartnerCodeRefusal | PartnerCodesOff
   own_code: { en: "You can't use your own code", es: "No puedes usar tu propio código" },
   limit: { en: "Too many codes tried. Try again later", es: "Demasiados códigos probados. Intenta más tarde" },
   partner_codes_off: {
-    en: "Partner codes aren't available right now. Remove the code to pay the full price",
-    es: "Los códigos de partner no están disponibles ahora. Quita el código para pagar el precio completo",
+    en: "Referral codes aren't available right now. Remove the code to pay the full price",
+    es: "Los códigos de referido no están disponibles ahora. Quita el código para pagar el precio completo",
   },
 };
 
