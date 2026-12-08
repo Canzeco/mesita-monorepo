@@ -1,4 +1,5 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
 import { useT } from "@/lib/i18n/useT";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useState } from "react";
@@ -9,11 +10,12 @@ import { Image } from "expo-image";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
+import { type ActivityCursor, FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
+import { useLiveFeed } from "@/lib/realtime";
 import { ago } from "@/lib/when";
 import { colors, disabledOpacity, pressedSoft, radius, space, weight } from "@/theme";
 
-import { listPlaceActivity, type PlaceActivity } from "../api";
+import { listPlaceActivity, type PlaceActivity, type PlaceActivityPage } from "../api";
 import { EmptyScreen } from "./menu-panel";
 
 /** The web's home.social.blocked lines, title then description, as one
@@ -27,13 +29,28 @@ const BLOCKED = {
 const VERB = { saved: "liked", viewed: "viewed" } as const;
 
 
-/** Who viewed and liked this place. The links live on Contact. */
+/** Who viewed and liked this place. The links live on Contact.
+ *
+ *  NEW POSTS COUNT LIVE (MESITA-6363, the web's PlaceSocialList, MESITA-5798):
+ *  while the tab is on screen, each like of this place on the shared feed:all
+ *  channel raises "N new posts" as the card's first row; a tap reads the list
+ *  again from the newest page, so they land on top. The list never moves by
+ *  itself, and nothing polls. */
 export function Social({ placeId }: { placeId: string }) {
   const t = useT();
   const pt = usePlaceT();
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  // The place screen stays mounted under a screen pushed over it: the channel
+  // is held only while it is the one on screen (MESITA-5936).
+  const focused = useIsFocused();
+  const [held, setHeld] = useState(0);
+  useLiveFeed((event) => {
+    if (!event.resync && event.id?.toLowerCase() === placeId.toLowerCase()) setHeld((n) => n + 1);
+  }, focused);
+  const queryClient = useQueryClient();
+  const queryKey = ["place-activity", placeId];
   const query = useInfiniteQuery({
-    queryKey: ["place-activity", placeId],
+    queryKey,
     // Paged by `before` and `shown` (MESITA-5994): signed out, `shown` alone.
     initialPageParam: FIRST_ACTIVITY_PAGE,
     queryFn: ({ pageParam, signal }) => listPlaceActivity(placeId, pageParam, signal),
@@ -59,17 +76,46 @@ export function Social({ placeId }: { placeId: string }) {
     );
   }
   const items = query.data.pages.flatMap((page) => page.items);
+  // The tap: drop the pages below the newest, then read it again.
+  const reread = () => {
+    setHeld(0);
+    setNow(Date.now());
+    queryClient.setQueryData<InfiniteData<PlaceActivityPage, ActivityCursor>>(queryKey, (data) =>
+      data && data.pages.length > 1 ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+    );
+    void query.refetch();
+  };
+  const newPosts =
+    held > 0 ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLiveRegion="polite"
+        onPress={reread}
+        style={({ pressed }) => [styles.newPosts, pressed && pressedSoft]}
+      >
+        <Text role="label">{t("social.newPosts", { count: held })}</Text>
+      </Pressable>
+    ) : null;
   // Nobody yet: the web's empty Activity screen (PlaceDetailBody.tsx), the
   // people glyph over "No activity here", the catalog's words (MESITA-6392).
   if (items.length === 0) {
-    return <EmptyScreen icon="users" title={pt("noActivityTitle")} line={pt("noActivityLine")} />;
+    const empty = <EmptyScreen icon="users" title={pt("noActivityTitle")} line={pt("noActivityLine")} />;
+    return newPosts ? (
+      <View style={styles.stack}>
+        <View style={styles.card}>{newPosts}</View>
+        {empty}
+      </View>
+    ) : (
+      empty
+    );
   }
   // The web's PlaceSocialList: the face, the name bold, "liked this place",
   // a clock and how long ago under it; a hairline between rows.
   return (
     <View style={styles.card}>
+      {newPosts}
       {items.map((item, index) => (
-        <View key={`${item.at}-${item.kind}-${item.name}-${index}`} style={[styles.row, index > 0 && styles.rule]}>
+        <View key={`${item.at}-${item.kind}-${item.name}-${index}`} style={[styles.row, (index > 0 || held > 0) && styles.rule]}>
           <Face item={item} />
           <View style={styles.words}>
             <Text role="quote" numberOfLines={2}>
@@ -151,6 +197,9 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   name: { fontWeight: weight.semibold },
   when: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 },
+  // "N new posts": the card's first row, 36pt on the grey fill (the web's h-9 bg-muted).
+  newPosts: { height: 36, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
+  stack: { gap: space.lg },
   more: { height: 44, alignItems: "center", justifyContent: "center" },
   bone: { flex: 1, height: 16, borderRadius: radius.base, backgroundColor: colors.bone },
 });
