@@ -137,14 +137,14 @@ Deno.test("a refused verdict gives back its own slot, never an added place's", a
   assertEquals(f.takes.map((t) => t.ref), [kept]);
 });
 
-Deno.test("source: both free doors give the slot back on the verdict's 422, a server failure and a lost race", async () => {
+Deno.test("source: the free door gives the slot back on the verdict's 422, a server failure and a lost race", async () => {
   const handler = await Deno.readTextFile(new URL("./create-place-handler.ts", import.meta.url));
   assert(/\(created\.status === 422 \|\| created\.status >= 500 \|\| notListed\) && options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   assert(/code: "raced" \}\);\n\s+if \(options\.onVerdictRefused\) await options\.onVerdictRefused\(state\)/.test(handler));
   const consumer = await Deno.readTextFile(new URL("../../consumer-place-create/index.ts", import.meta.url));
   assert(consumer.includes("onVerdictRefused: consumerVerdictRefused(admin, user.id)"));
   const business = await Deno.readTextFile(new URL("../../business-place-create/index.ts", import.meta.url));
-  assert(business.includes("onVerdictRefused: businessVerdictRefused(admin, user.id)"));
+  assert(!business.includes("onVerdictRefused"), "the Business add takes no daily slot, so it gives none back (MESITA-6308)");
   const gates = await Deno.readTextFile(new URL("./create-place.ts", import.meta.url));
   // Every verdict createMinimalPlace answers is a 422, and the 422s are all
   // verdicts: a place refused, never a fault of Mesita's.
