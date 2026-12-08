@@ -150,10 +150,13 @@ export async function listCatalog(
     rankMode: RankMode;
     seeded: { seed: number; sent: boolean };
     center: LatLngPoint | null;
+    /** The signed-in viewer, or null: only Home's likes bar reads it
+     *  (MESITA-6214), to hide likers blocked either way. */
+    viewerId: string | null;
   },
 ): Promise<Response> {
   const { admin } = ctx;
-  const { body, requestId, fill, mode, families, rankMode, seeded, center } = input;
+  const { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId } = input;
   const refuse = catalogRefusal(requestId, mode);
 
   const loaded = await loadDiscoveryConfigWithMeta(admin);
@@ -242,10 +245,11 @@ export async function listCatalog(
     // The tile's voucher line (MESITA-3312), two reads for the page; every
     // offer the place sells, whoever looks (MESITA-4292).
     // Home's likes preview (MESITA-5226, MESITA-5601): each place's stored top
-    // three likers, the lead's first name and the stored total, beside the vouchers.
+    // three likers, the lead's first name and the stored total, beside the vouchers;
+    // a signed-in viewer never sees a liker blocked either way (MESITA-6214).
     const [fillPlaces, fillLikes] = await Promise.all([
       withVouchersUpTo(admin, filled.places),
-      readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }),
+      readRecentLikers(admin, filled.places.map((p) => p.id), { requestId, mode }, viewerId),
     ]);
     return json({
       ok: true,
@@ -302,7 +306,7 @@ export async function listCatalog(
   const pageRows = shown.length > 0 ? shown : pool.places;
   const [vouchered, likes] = await Promise.all([
     withVouchersUpTo(admin, pageRows),
-    readRecentLikers(admin, pageRows.map((p) => p.id), { requestId, mode }),
+    readRecentLikers(admin, pageRows.map((p) => p.id), { requestId, mode }, viewerId),
   ]);
   const places = withLikes(vouchered, likes).map((p) =>
     "area" in p ? { ...p, area: areaForWire(p.area as never, cfg.general.showScores) } : p
