@@ -219,7 +219,10 @@ const styles = StyleSheet.create({
   off: { opacity: disabledOpacity },
   // pl-3 pr-1 around the bar's own Search icon, field and clear.
   query: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, paddingRight: 4 },
-  field: { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 12, color: colors.ink, ...text.sm, fontWeight: weight.semibold },
+  // letterSpacing 0 on purpose: iOS reuses a text field's native view, and one
+  // that last held the sign-in code (type.code, spaced 9) keeps that spacing
+  // unless this field sets its own, spreading "Search places" across the bar (MESITA-6335).
+  field: { flex: 1, minWidth: 0, height: 46, paddingHorizontal: 12, color: colors.ink, ...text.sm, fontWeight: weight.semibold, letterSpacing: 0 },
   clear: { width: 32, height: 32, alignItems: "center", justifyContent: "center", borderRadius: radius.full },
   // pl-4 pr-5, gap 6, a hairline before it.
   ai: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingLeft: 16, paddingRight: 20, borderLeftWidth: 1, borderLeftColor: colors.border },
