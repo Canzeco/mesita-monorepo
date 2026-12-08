@@ -15,6 +15,5 @@ export type CountryCode = (typeof COUNTRIES)[number][0];
 
 export function countryOf(code: CountryCode) {
   const [, name, dial] = COUNTRIES.find((c) => c[0] === code) ?? COUNTRIES[0];
-  const flag = [...code].map((c) => String.fromCodePoint(0x1f1a5 + c.charCodeAt(0))).join("");
-  return { code, name, dial, flag };
+  return { code, name, dial };
 }

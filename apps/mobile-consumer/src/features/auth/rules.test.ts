@@ -56,7 +56,7 @@ test("a profile keeps only what it can read", () => {
 
 test("a phone number is sent whole or not at all", () => {
   expect(COUNTRIES[0][0]).toBe("MX");
-  expect(countryOf("MX")).toMatchObject({ dial: "52", flag: "🇲🇽" });
+  expect(countryOf("MX")).toMatchObject({ dial: "52", name: "Mexico" });
   expect(toE164("+52 55 1234 5678")).toBe("+525512345678");
   expect(toE164("+1 (415) 555-0100")).toBe("+14155550100");
   for (const bad of ["55 1234 5678", "+52 55", "+52 1 55 1234 5678", "", "+", "+0012345678"]) expect(toE164(bad)).toBeNull();

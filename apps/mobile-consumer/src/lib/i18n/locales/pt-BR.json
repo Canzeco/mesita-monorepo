@@ -1349,6 +1349,9 @@
     "providerUnfinished": "O login não foi concluído. Tente de novo ou use outra opção.",
     "appleNoAccount": "Este aparelho não tem um Apple ID conectado. Entre no iCloud em Ajustes ou use outra opção.",
     "phoneLabel": "Número de telefone",
+    "country": "País",
+    "countryCode": "Código do país +{{dial}}, {{name}}. Alterar",
+    "countryClose": "Fechar",
     "otp": {
       "generic": "Algo deu errado. Tente de novo.",
       "sendFailed": "Não conseguimos enviar o código. Confira o número e tente de novo.",

@@ -1,4 +1,5 @@
 export { consumerSchema } from "./api";
+export { CountryChip } from "./components/country-chip";
 export { GreenButton } from "./components/cover-controls";
 export { RouteError } from "./components/route-error";
 export { SignGate } from "./components/sign-gate";

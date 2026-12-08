@@ -1,0 +1,83 @@
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+
+import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
+import { Sheet } from "@/components/sheet";
+import { Text } from "@/components/text";
+import { useT } from "@/lib/i18n/useT";
+import { colors, pressedStyle, radius, space } from "@/theme";
+
+import { COUNTRIES, countryOf, type CountryCode } from "../countries";
+
+type Props = { code: CountryCode; onChange: (code: CountryCode) => void };
+
+/** The dial code at the start of a phone field, "+52 ⌄", and the app's own
+ *  list of countries it opens (MESITA-6326). No flags: iOS draws flag emoji
+ *  in this app as "?" (as the Tags box, MESITA-6322). No hidden system
+ *  picker under the chip: its label showed through. Sign and Me › Phone. */
+export function CountryChip({ code, onChange }: Props) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const country = countryOf(code);
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("signIn.countryCode", { dial: country.dial, name: country.name })}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.chip, pressed && pressedStyle]}
+        testID="country"
+      >
+        <Text role="strong">{`+${country.dial}`}</Text>
+        <Icon strokeWidth={2.25} name="chevron-down" size={14} color={colors.muted} />
+      </Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)}>
+        <Text role="title">{t("signIn.country")}</Text>
+        <ScrollView style={styles.list} contentContainerStyle={styles.card}>
+          {COUNTRIES.map(([value, name, dial]) => {
+            const chosen = value === code;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chosen }}
+                onPress={() => {
+                  onChange(value);
+                  setOpen(false);
+                }}
+                style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+                testID={`country-${value}`}
+              >
+                <Text role={chosen ? "strong" : "body"} style={styles.name}>
+                  {name}
+                </Text>
+                <Text tone="muted">{`+${dial}`}</Text>
+                <View style={styles.check}>
+                  {chosen ? <Icon strokeWidth={2.5} name="check" size={18} color={colors.ink} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <Button label={t("signIn.countryClose")} kind="secondary" onPress={() => setOpen(false)} />
+      </Sheet>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 20, paddingRight: 8 },
+  list: { flex: 1 },
+  card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg },
+  row: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  name: { flex: 1 },
+  check: { width: 18, alignItems: "flex-end" },
+});

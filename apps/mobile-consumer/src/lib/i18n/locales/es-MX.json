@@ -1349,6 +1349,9 @@
     "providerUnfinished": "No se completó el inicio de sesión. Intenta de nuevo o usa otra opción.",
     "appleNoAccount": "Este dispositivo no tiene un Apple ID con sesión iniciada. Inicia sesión en iCloud en Ajustes o usa otra opción.",
     "phoneLabel": "Número de teléfono",
+    "country": "País",
+    "countryCode": "Código de país +{{dial}}, {{name}}. Cambiar",
+    "countryClose": "Cerrar",
     "otp": {
       "generic": "Algo salió mal. Inténtalo de nuevo.",
       "sendFailed": "No pudimos enviar el código. Revisa el número e inténtalo de nuevo.",
