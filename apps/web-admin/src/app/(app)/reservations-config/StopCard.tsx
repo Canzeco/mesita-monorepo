@@ -71,7 +71,7 @@ export function StopCard({
         className="border-border bg-background mt-3 flex min-w-0 flex-col gap-1 rounded-xl border p-4"
         data-inbound-cap
       >
-        <span className="text-sm font-medium">Calls to Mesita's line</span>
+        <span className="text-sm font-medium">Calls to Mesita&rsquo;s line</span>
         <span
           className={
             inbound.warn
