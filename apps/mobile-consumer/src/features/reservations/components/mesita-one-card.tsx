@@ -27,9 +27,14 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
   return (
     <View style={styles.card}>
       <View style={styles.band}>
-        <Text role="heading" tone="onInk" accessibilityRole="header" style={styles.words}>
-          {current ? t("me.plan.current", { title: "Mesita One" }) : "Mesita One"}
-        </Text>
+        <View style={[styles.words, styles.titleRow]}>
+          <Text role="heading" tone="onInk" accessibilityRole="header">Mesita One</Text>
+          {current ? (
+            <View style={styles.currentPill}>
+              <Text role="meta" tone="onInk">{t("me.plan.currentMark")}</Text>
+            </View>
+          ) : null}
+        </View>
         {view.price_cents > 0 ? (
           <Text role="heading" tone="onInk">
             {`${moneyLabel(view.price_cents, view.currency || "USD")} `}
@@ -45,7 +50,11 @@ export function MesitaOneCard({ view, children }: { view: GuestPlanView; childre
                 <Text role="strong" tone="mesitaOne">{big}</Text>
                 {` ${rest}`}
               </Text>
-              {soon ? <Text role="caption" tone="muted">{t("me.plan.soon.mark")}</Text> : null}
+              {soon ? (
+                <View style={styles.soon}>
+                  <Text role="meta" tone="muted">{t("me.plan.soon.mark")}</Text>
+                </View>
+              ) : null}
             </View>
           ))}
         </View>
@@ -74,6 +83,11 @@ const styles = StyleSheet.create({
   perk: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10 },
   perkLine: { borderTopWidth: 1, borderTopColor: colors.border },
   words: { flex: 1 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  // The web's white Current pill on the pink band (white/15 here).
+  currentPill: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.onPhotoTint },
+  // The web's quiet Soon pill: paper on the perks' grey.
+  soon: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper },
   action: { gap: space.sm },
   center: { textAlign: "center" },
 });

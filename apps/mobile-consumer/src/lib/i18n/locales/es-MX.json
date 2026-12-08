@@ -688,6 +688,7 @@
       "dmOff": "La verificación por DM está apagada por ahora. Tu usuario quedó guardado.",
       "photoNotSaved": "No pudimos guardar tu elección de foto. Inténtalo de nuevo, o Skip y elígela en Me › Instagram.",
       "useButton": "Usar mi foto de Instagram",
+      "photoTitle": "Foto",
       "usePhoto": "Usar foto",
       "cancel": "Cancelar",
       "acknowledge": "@{{handle}} es mi propia cuenta de Instagram y acepto que Mesita use su foto de perfil como mi foto.",
@@ -837,6 +838,7 @@
       "thisMonthLabel": "Este mes",
       "yourPlan": "{{title}}, tu plan",
       "current": "{{title}} · Actual",
+      "currentMark": "Actual",
       "soonLine": "{{perk}} · Pronto",
       "soon": {
         "prepay": "Mejores tarifas de voucher",

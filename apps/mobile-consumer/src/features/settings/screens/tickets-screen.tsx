@@ -5,7 +5,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { SegmentedBar } from "@/components/segmented-bar";
+import { EmptyState } from "@/components/empty-state";
+import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -20,17 +21,17 @@ import { GIFT_REFUSAL, takeBackGift } from "../gift";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket } from "../hub";
 import { useT } from "@/lib/i18n/useT";
 
+// Each tab wears the icon its empty state wears (the web's TICKET_TABS,
+// MESITA-3900).
 const TABS = [
   { id: "vouchers", label: "Vouchers", icon: "ticket", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
-] as const;
+] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
 type Tab = TicketsTab;
 
-/** TABS, shaped for the shared SegmentedBar (its `key`, not `id`). */
-const TAB_SEGMENTS = TABS.map((row) => ({ key: row.id, label: row.label }));
 
 /** The tab a link names, else Visits. */
 export function ticketsTab(value: unknown): Tab {
@@ -101,7 +102,7 @@ export function TicketsScreen({
   };
   return (
     <View style={styles.fill}>
-      <SegmentedBar segments={TAB_SEGMENTS} value={tab} onPick={setTab} />
+      <TopMenu tab={tab} onPick={setTab} />
       {query.isPending || (tab === "visits" && visits.isSuccess && !visitsReady) ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
       {ready && rows.length === 0 && emptyTab ? (
@@ -114,12 +115,11 @@ export function TicketsScreen({
         />
       ) : null}
       {tab === "visits" && visitsReady && visitRows.length > 0 ? (
-        <ScrollView contentContainerStyle={styles.page}>
-          {payments.isError ? <Text role="small" tone="muted">{t("tickets.paymentsFailed")}</Text> : null}
-          <View style={styles.card}>
+        <ScrollView>
+          {payments.isError ? <Text role="caption" tone="muted" style={styles.note}>{t("tickets.paymentsFailed")}</Text> : null}
+          <View>
             {visitRows.map((row, i) => (
               <Fragment key={row.id}>
-                {i > 0 ? <View style={styles.divider} /> : null}
                 <Pressable accessibilityRole="button" onPress={() => openVisitRow(row)} style={styles.visit}>
                   {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
                   <View style={styles.words}>
@@ -134,24 +134,25 @@ export function TicketsScreen({
             ))}
           </View>
           {visits.hasNextPage ? (
+            <View style={styles.morePad}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ busy: visits.isFetchingNextPage }}
               disabled={visits.isFetchingNextPage}
               onPress={() => void visits.fetchNextPage()}
-              style={styles.more}
+              style={({ pressed }) => [styles.more, pressed && pressedStyle]}
             >
               <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
             </Pressable>
+            </View>
           ) : null}
         </ScrollView>
       ) : null}
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
-        <ScrollView contentContainerStyle={styles.page}>
-          <View style={styles.card}>
+        <ScrollView>
+          <View>
             {gifts.data.map((row, i) => (
               <Fragment key={row.id}>
-                {i > 0 ? <View style={styles.divider} /> : null}
                 <GiftRow row={row} onOpen={() => onGift(row.id)} />
               </Fragment>
             ))}
@@ -159,11 +160,10 @@ export function TicketsScreen({
         </ScrollView>
       ) : null}
       {tab === "vouchers" && vouchers.isSuccess && vouchers.data.length > 0 ? (
-        <ScrollView contentContainerStyle={styles.page}>
-          <View style={styles.card}>
+        <ScrollView>
+          <View>
             {vouchers.data.map((row, i) => (
               <Fragment key={row.id}>
-                {i > 0 ? <View style={styles.divider} /> : null}
                 <Pressable accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)} style={styles.visit}>
                   <View style={styles.words}>
                     <Text role="label">{row.place}</Text>
@@ -176,6 +176,34 @@ export function TicketsScreen({
           </View>
         </ScrollView>
       ) : null}
+    </View>
+  );
+}
+
+/** THE WEB'S ONE TOP MENU (MeLists' TopMenu, MESITA-4906): a grey rounded
+ *  bar of equal tabs on a white strip, the chosen one black, each with its
+ *  icon. Bookings keeps the shared SegmentedBar. */
+function TopMenu({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
+  return (
+    <View style={styles.strip}>
+      <View style={styles.menu} accessibilityRole="tablist">
+        {TABS.map((row) => {
+          const on = row.id === tab;
+          return (
+            <Pressable
+              key={row.id}
+              accessibilityRole="tab"
+              accessibilityLabel={row.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => onPick(row.id)}
+              style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && pressedStyle]}
+            >
+              <Icon name={row.icon} size={16} strokeWidth={2.25} color={on ? colors.onInk : colors.muted} />
+              <Text role="strong" tone={on ? "onInk" : "muted"} numberOfLines={1}>{row.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -238,16 +266,20 @@ function GiftRow({ row, onOpen }: { row: GiftLine; onOpen: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
-  page: { padding: space.lg, gap: space.md },
-  // One white card of rows, split by a hairline — "the way a bank lists its
-  // movements" (web's ActivityRow, MESITA-3770: never a loose list).
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  divider: { height: 1, backgroundColor: colors.border, opacity: 0.6 },
-  visit: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  // White, as every web Me page was (MESITA-4000).
+  fill: { flex: 1, backgroundColor: colors.paper },
+  strip: { paddingHorizontal: 12, paddingBottom: 12, backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border },
+  menu: { flexDirection: "row", gap: space.xs, padding: space.xs, borderRadius: radius["2xl"], backgroundColor: colors.fill },
+  tab: { flex: 1, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: space.xs, borderRadius: radius.xl },
+  tabOn: { backgroundColor: colors.ink },
+  note: { marginHorizontal: 20, marginTop: space.md },
+  // EDGE TO EDGE (the web's FLUSH_ROWS, MESITA-4595): no box, a hairline
+  // under each ticket.
+  visit: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   photo: { width: 48, height: 48, borderRadius: radius.xl, backgroundColor: colors.fill },
   words: { flex: 1, gap: 2 },
-  more: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  morePad: { paddingHorizontal: 20, paddingTop: space.lg, paddingBottom: space.xl },
+  more: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   giftOpen: { flex: 1, minHeight: 44, justifyContent: "center" },
   giftSide: { alignItems: "flex-end", gap: space.xs },
   pill: { minHeight: 32, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },

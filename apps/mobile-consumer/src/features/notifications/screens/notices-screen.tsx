@@ -23,7 +23,7 @@ const permissionKey = ["push-permission"] as const;
 
 /** "Allow notifications" while the phone can still ask; nothing once they are
  *  on; after a no, a line and the phone's Settings (MESITA-5992). */
-function Allow() {
+function Allow({ boxed = false }: { boxed?: boolean }) {
   const t = useT();
   const client = useQueryClient();
   const languages = usePhoneLanguages();
@@ -32,16 +32,17 @@ function Allow() {
   if (!permission.data || permission.data === "granted") return null;
   if (permission.data === "settings") {
     return (
-      <View style={styles.allow}>
+      <View style={[styles.allow, boxed && styles.allowPad]}>
         <Text role="small" tone="muted">{t("me.notifications.off")}</Text>
-        <Button kind="secondary" label={t("me.notifications.openSettings")} onPress={() => void Linking.openSettings()} />
+        <Button kind="grey" label={t("me.notifications.openSettings")} onPress={() => void Linking.openSettings()} />
       </View>
     );
   }
   // The one place the app asks for notifications (MESITA-5626, ../push.ts),
   // which reports its own failure with a code.
   const allow = () => void askForPush(languages).then((next: PushPermission) => client.setQueryData(permissionKey, next));
-  return <Button kind="secondary" label={t("me.notifications.allow")} onPress={allow} />;
+  const button = <Button kind="grey" label={t("me.notifications.allow")} onPress={allow} />;
+  return boxed ? <View style={styles.allowPad}>{button}</View> : button;
 }
 
 function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
@@ -76,6 +77,9 @@ export function NoticesScreen() {
       />
     );
   }
+  // THE WEB'S LAST ME › NOTIFICATIONS (MESITA-6345, its NotificationsList on
+  // a white page): empty is Liked's page (MESITA-6344), Allow above it; rows run edge
+  // to edge, a hairline under each, every row one size with a grey View.
   if (query.data.length === 0) {
     return (
       // Liked's empty page (MESITA-6344); Allow stays on top, as on the list.
@@ -86,20 +90,27 @@ export function NoticesScreen() {
     );
   }
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Allow />
+    <ScrollView style={styles.white}>
+      <Allow boxed />
       {query.data.map((row) => (
-        <View key={row.id} style={styles.row}>
+        <Pressable
+          key={row.id}
+          accessibilityRole={row.view ? "button" : undefined}
+          disabled={!row.view}
+          onPress={() => openNotice(router, row)}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
           {row.photo ? <Image source={row.photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
-          <View style={styles.words}>
-            <Text role="body">{[noticeSentence(row.kind, row.payload), ago(row.when, now)].filter(Boolean).join(" ")}</Text>
-          </View>
+          <Text role="small" style={styles.words}>
+            {noticeSentence(row.kind, row.payload)}{" "}
+            <Text role="small" tone="muted">{ago(row.when, now)}</Text>
+          </Text>
           {row.view ? (
-            <Pressable accessibilityRole="button" onPress={() => openNotice(router, row)} style={styles.view}>
+            <View style={styles.view}>
               <Text role="label">View</Text>
-            </Pressable>
+            </View>
           ) : null}
-        </View>
+        </Pressable>
       ))}
       {query.data.length >= 40 ? <Text role="caption" tone="muted" style={styles.older}>{t("me.notifications.older")}</Text> : null}
     </ScrollView>
@@ -108,12 +119,15 @@ export function NoticesScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { padding: space.lg, gap: space.md },
-  row: { gap: space.sm, flexDirection: "row", alignItems: "center" },
+  // White, as every web Me page was (MESITA-4000).
+  white: { flex: 1, backgroundColor: colors.paper },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  pressed: { backgroundColor: colors.fill },
   photo: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill },
-  words: { flex: 1, gap: 2 },
-  view: { minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  words: { flex: 1 },
+  view: { height: 32, paddingHorizontal: 14, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   allow: { gap: space.sm },
   empty: { flex: 1, padding: space.lg, backgroundColor: colors.paper },
+  allowPad: { padding: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
   older: { textAlign: "center", paddingVertical: space.lg },
 });

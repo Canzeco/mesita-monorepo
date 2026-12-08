@@ -684,6 +684,7 @@
       "dmOff": "Verifying by DM is off right now. The handle is saved.",
       "photoNotSaved": "Couldn't save your photo choice. Try again, or Skip and set it in Me › Instagram.",
       "useButton": "Use my Instagram photo",
+      "photoTitle": "Photo",
       "usePhoto": "Use photo",
       "cancel": "Cancel",
       "acknowledge": "@{{handle}} is my own Instagram account, and I agree to Mesita using its profile picture as my photo.",
@@ -833,6 +834,7 @@
       "thisMonthLabel": "This month",
       "yourPlan": "{{title}}, your plan",
       "current": "{{title}} · Current",
+      "currentMark": "Current",
       "soonLine": "{{perk}} · Soon",
       "soon": {
         "prepay": "Better voucher rates",
