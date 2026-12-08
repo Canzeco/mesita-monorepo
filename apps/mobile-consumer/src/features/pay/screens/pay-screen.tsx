@@ -162,7 +162,9 @@ export function PayScreen({
                 <Text role="label">{t("pay.checkoutRetry")}</Text>
               </Pressable>
             </View>
-          ) : credits.isPending ? null : (
+          ) : credits.isPending ? (
+            <View style={[styles.box, styles.bone]} />
+          ) : (
             <BoxRow icon="plus" title="Add Loyalty Card" onPress={() => setAddCard(true)} />
           )}
       </Section>
