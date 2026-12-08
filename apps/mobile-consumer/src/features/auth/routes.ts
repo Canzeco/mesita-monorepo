@@ -12,7 +12,7 @@ export const ROUTE_GROUPS = {
   // Categories and Location are Home's own windows. Reserve, Bookings, a
   // person and the Wallet are a member's: a tap asks first (useMemberPush),
   // a link goes to sign-in and comes back.
-  everyone: ["(tabs)", "categories", "location", "place"],
+  everyone: ["(tabs)", "categories", "location", "place", "kit"],
   anonymousOnly: ["sign-in", "welcome"],
   membersOnly: ["reserve", "reservations", "social", "wallet"],
   // THE BUSINESS SIDE (A2 §13): any signed-in account, onboarded or not;

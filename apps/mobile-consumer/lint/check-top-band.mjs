@@ -16,6 +16,8 @@ import ts from "typescript";
 /** A route file under src/app → the file under src whose top band pads the
  *  status bar. Null: the page has no top band at all. */
 export const OWN_TOP_BAND = {
+  // The Business kit's sample page (MESITA-6350).
+  "kit.tsx": "features/business/screens/kit-screen.tsx",
   // The tabs' first pages: each draws Home's band.
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
