@@ -305,17 +305,6 @@
       "plusTip": "{{bill}} + {{tip}} de gorjeta"
     }
   },
-  "welcome": {
-    "unlocks": "Complete estes três para desbloquear o voucher Welcome em todos os lugares.",
-    "phone": "Verifique seu telefone",
-    "instagram": "Adicione seu Instagram",
-    "photo": "Adicione uma foto de perfil",
-    "done": "Pronto",
-    "todo": "Pendente",
-    "left": "{{count}} para concluir",
-    "complete": "completo",
-    "errorTitle": "Não foi possível carregar sua lista"
-  },
   "settings": {
     "language": "Idioma",
     "deviceLanguage": "Idioma do dispositivo",
@@ -341,7 +330,6 @@
     "errorTitle": "Não foi possível carregar Referrals",
     "errorLine": "Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente",
-    "hubSummary": "Ganhe 30% de comissão",
     "opening": "Abre em breve",
     "example": "Um lugar compra o Max ({{price}}) com seu código: paga {{pays}} e você ganha {{earn}}.",
     "checkFailed": "Não deu para verificar se o Referrals já abriu.",
@@ -684,7 +672,8 @@
       "unseen_one": "{{count}} não vista",
       "unseen_other": "{{count}} não vistas",
       "open_one": "{{count}} aberto",
-      "open_other": "{{count}} abertos"
+      "open_other": "{{count}} abertos",
+      "opensBusiness": "abre o app Business"
     },
     "saved": {
       "loadFailed": "Não foi possível carregar seus lugares curtidos",
@@ -988,7 +977,8 @@
         "place_cancelled": "O lugar cancelou sua mesa.",
         "other": "O lugar atualizou sua reserva."
       }
-    }
+    },
+    "photoSource": "Adicione uma foto de perfil"
   },
   "app": {
     "error": {

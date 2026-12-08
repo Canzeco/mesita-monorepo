@@ -74,7 +74,7 @@ async function pick(source: "camera" | "library"): Promise<ImagePicker.ImagePick
 /** Take Photo / Choose Photo / Cancel — the native picker's entry point. */
 function pickSource(): Promise<"camera" | "library" | null> {
   return new Promise((resolve) => {
-    Alert.alert(i18n.t("welcome.photo"), undefined, [
+    Alert.alert(i18n.t("me.photoSource"), undefined, [
       { text: "Take Photo", onPress: () => resolve("camera") },
       { text: "Choose Photo", onPress: () => resolve("library") },
       { text: "Cancel", style: "cancel", onPress: () => resolve(null) },

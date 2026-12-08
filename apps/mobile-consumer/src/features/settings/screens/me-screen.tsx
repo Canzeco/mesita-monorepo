@@ -17,11 +17,9 @@ import { openExternal } from "@/lib/open-external";
 import { colors, pressedStyle, radius, shadow, space } from "@/theme";
 
 import { listTickets } from "../hub";
-import { welcomeMissing } from "../welcome";
 
-/** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103,
- *  mirrored locally as place/business-url.ts): Referrals' row opens a
- *  shortcut to it too. */
+/** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103):
+ *  the Businesses cell opens it. */
 const BUSINESS_URL = "https://business.mesita.ai";
 
 export type MeState =
@@ -31,72 +29,45 @@ export type MeState =
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
 
 export type MeNav = {
-  onWelcome: () => void;
-  onPartners: () => void;
   onProfile: () => void;
-  onPhone: () => void;
+  onPlan: () => void;
   onInstagram: () => void;
+  onPhone: () => void;
   onNotifications: () => void;
   onTickets: () => void;
-  onMethod: () => void;
   onSaved: () => void;
-  onPlan: () => void;
   onSettings: () => void;
+  onPartners: () => void;
 };
 
-/** summary is a catalog key (MESITA-5833); label stays English (glossary). */
-type Tile = { key: keyof MeNav; label: string; icon: IconName; summary?: string };
+/** A cell opens a page (`key`) or, leaving the app, an address (`out`).
+ *  Labels stay English in every language (glossary). */
+type Tile = { label: string; icon: IconName } & ({ key: keyof MeNav; out?: never } | { key?: never; out: string });
 
-/** WELCOME (Genesis C2, MESITA-5748, the web's meHubGrid): a cell of the
- *  grid, first while its three-item list is open, last before Settings once
- *  all three are done. "Welcome" stays English in every language. */
-const WELCOME: Tile = { key: "onWelcome", label: "Welcome", icon: "circle-check" };
-
-/** The web's grid (MESITA-5346, Pato 2026-11-30: "Profile Saved / Phone
- *  Instagram / ... so on"); Phone is its own page. No Share. */
-const TILES: Tile[] = [
+/** THE GRID IS TEN CELLS IN FIVE PAIRS (Pato 2026-12-07, MESITA-6331), in
+ *  his order. Welcome is gone (MESITA-6212), so its cell and list are too;
+ *  Method left Me (Pay, and Buy when a card is saved, still open it);
+ *  Referrals is the referral program; Businesses opens the Business app. */
+export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
-  { key: "onSaved", label: "Liked", icon: "heart" },
-  { key: "onPhone", label: "Phone", icon: "phone" },
+  { key: "onPlan", label: "Plan", icon: "gem" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
-  { key: "onMethod", label: "Method", icon: "card" },
+  { key: "onPhone", label: "Phone", icon: "phone" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
-  { key: "onPlan", label: "Plan", icon: "gem" },
+  { key: "onSaved", label: "Liked", icon: "heart" },
+  { key: "onSettings", label: "Settings", icon: "settings" },
+  { key: "onPartners", label: "Referrals", icon: "hand-coins" },
+  { out: BUSINESS_URL, label: "Businesses", icon: "store" },
 ];
-const SETTINGS: Tile = { key: "onSettings", label: "Settings", icon: "settings" };
-
-/** PARTNERS (Genesis I4, MESITA-5790, the web's ME_HUB_PARTNERS): a row
- *  across both columns, under the pair that holds Instagram, always shown
- *  (MESITA-6268). Named Referrals since MESITA-6296; the name stays English. */
-export const PARTNERS: Tile = { key: "onPartners", label: "Referrals", icon: "hand-coins", summary: "mePartners.hubSummary" };
-
-/** The grid in the order this guest sees; with Partners, the row sits
- *  after Instagram's pair so every other row stays a pair (the web's
- *  meHubEntries). */
-export function meTiles(welcomeDone: boolean, partners: boolean = false): Tile[] {
-  const tiles = welcomeDone ? [...TILES, WELCOME, SETTINGS] : [WELCOME, ...TILES, SETTINGS];
-  if (!partners) return tiles;
-  const instagram = tiles.findIndex((tile) => tile.key === "onInstagram");
-  const at = instagram + 1 + ((instagram + 1) % 2);
-  return [...tiles.slice(0, at), PARTNERS, ...tiles.slice(at)];
-}
 
 /** What the screen reader says for a cell: its name, then what its badge
- *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"; "Profile, last name
- *  missing"; Welcome's items left or complete). The drawn badge is not read. */
-function spokenTile(
-  tile: Tile,
-  badges: Partial<Record<keyof MeNav, number>>,
-  welcomeDone: boolean,
-  t: ReturnType<typeof useT>,
-): string {
-  const count = badges[tile.key] ?? 0;
-  if (tile.key === "onWelcome" && welcomeDone) return `${tile.label}, ${t("welcome.complete")}`;
+ *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"), or that it opens
+ *  the Business app. The drawn badge and arrow are not read. */
+function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): string {
+  if (tile.out) return `${tile.label}, ${t("me.spoken.opensBusiness")}`;
   if (count <= 0) return tile.label;
   switch (tile.key) {
-    case "onWelcome":
-      return `${tile.label}, ${t("welcome.left", { count })}`;
     case "onNotifications":
       return `${tile.label}, ${t("me.spoken.unseen", { count })}`;
     case "onTickets":
@@ -115,10 +86,6 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   // The newest page of visits; only a visit Tickets shows counts (the web's
   // isTicketVisit, applied in listTickets, MESITA-6292).
   const tickets = useQuery({ queryKey: ["tickets"], queryFn: ({ signal }) => listTickets(signal), enabled: member });
-  // PARTNERS ALWAYS SHOWS (the web's MESITA-6268): while the server's
-  // genesis_partners is off its page explains the deal and says it opens soon.
-  const partners = true;
-
   const state = (): MeState => {
     if (!member) return { kind: "anonymous" };
     if (profile.data) return { kind: "profile", profile: profile.data, lastUpdated: profile.isError ? profile.dataUpdatedAt : null };
@@ -128,17 +95,13 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
 
   // THE BOXES SHOW THEIR STATE (the web's MESITA-3885): a number where
   // something waits for the guest. Notifications: unseen; Tickets: open
-  // bills; Profile: 1 while Last name is empty (reservations need it).
-  // A read not landed yet, or failed, leaves its box plain.
-  // Welcome: its items still to do (MESITA-5748); none left draws a check.
-  const welcomeLeft = profile.data ? welcomeMissing(profile.data) : null;
+  // bills. A read not landed yet, or failed, leaves its box plain.
   const badges: Partial<Record<keyof MeNav, number>> = {
     onNotifications: unseen,
     onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
-    onWelcome: welcomeLeft ?? 0,
   };
 
-  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} welcomeDone={welcomeLeft === 0} partners={partners} onRetry={() => void profile.refetch()} />;
+  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({
@@ -146,18 +109,12 @@ export function MeView({
   signIn,
   nav,
   badges = {},
-  welcomeDone = false,
-  partners = false,
   onRetry,
 }: {
   state: MeState;
   signIn: ReactNode;
   nav?: Partial<MeNav>;
   badges?: Partial<Record<keyof MeNav, number>>;
-  /** The Welcome list is complete: its cell goes last and wears a check. */
-  welcomeDone?: boolean;
-  /** The server's Partners program is on: its row joins the grid. */
-  partners?: boolean;
   onRetry?: () => void;
 }) {
   const t = useT();
@@ -222,47 +179,33 @@ export function MeView({
             </Pressable>
           </View>
           <View style={styles.grid}>
-            {meTiles(welcomeDone, partners).map((tile) => (
-              <Pressable
-                key={tile.label}
-                testID={`me-tile-${tile.label}`}
-                accessibilityRole="button"
-                accessibilityLabel={spokenTile(tile, badges, welcomeDone, t)}
-                onPress={nav?.[tile.key]}
-                style={({ pressed }) => [styles.tile, tile.summary ? styles.row : null, pressed && pressedStyle]}
-              >
-                <View style={styles.chip}>
-                  <Icon strokeWidth={2.25} name={tile.icon} size={18} />
-                </View>
-                {tile.summary ? (
-                  <View style={styles.tileLabel}>
-                    <Text role="label" numberOfLines={1}>{tile.label}</Text>
-                    <Text role="caption" tone="muted" numberOfLines={1}>{tile.summary ? t(tile.summary) : null}</Text>
+            {ME_TILES.map((tile) => {
+              const out = tile.out;
+              const count = tile.key ? badges[tile.key] ?? 0 : 0;
+              return (
+                <Pressable
+                  key={tile.label}
+                  testID={`me-tile-${tile.label}`}
+                  accessibilityRole={out ? "link" : "button"}
+                  accessibilityLabel={spokenTile(tile, count, t)}
+                  onPress={out ? () => void openExternal(out) : tile.key ? nav?.[tile.key] : undefined}
+                  style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
+                >
+                  <View style={styles.chip}>
+                    <Icon strokeWidth={2.25} name={tile.icon} size={18} />
                   </View>
-                ) : (
                   <Text role="label" numberOfLines={1} style={styles.tileLabel}>{tile.label}</Text>
-                )}
-                {(badges[tile.key] ?? 0) > 0 ? (
-                  <View style={styles.badge}>
-                    <Text role="caption" tone="onInk">{badges[tile.key]}</Text>
-                  </View>
-                ) : tile.key === "onWelcome" && welcomeDone ? (
-                  <View style={styles.doneBadge} testID="welcome-complete">
-                    <Icon name="check" size={12} strokeWidth={3.5} color={colors.onInk} />
-                  </View>
-                ) : tile.key === "onPartners" ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Business"
-                    onPress={() => void openExternal(BUSINESS_URL)}
-                    style={({ pressed }) => [styles.businessButton, pressed && pressedStyle]}
-                  >
-                    <Text role="caption" tone="muted">Business</Text>
-                    <Icon strokeWidth={2.25} name="arrow-up-right" size={14} color={colors.muted} />
-                  </Pressable>
-                ) : null}
-              </Pressable>
-            ))}
+                  {count > 0 ? (
+                    <View style={styles.badge}>
+                      <Text role="caption" tone="onInk">{count}</Text>
+                    </View>
+                  ) : out ? (
+                    // A door out of the app wears a quiet grey arrow (the project's rule).
+                    <Icon strokeWidth={2.25} name="arrow-up-right" size={16} color={colors.muted} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
         </>
       ) : null}
@@ -353,9 +296,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tileLabel: { flex: 1 },
-  /** A row across both columns (Partners, MESITA-5790). */
-  row: { width: "100%", flexBasis: "100%" },
-  doneBadge: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   badge: {
     minWidth: 20,
     height: 20,
@@ -364,16 +304,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 5,
-  },
-  /** Referrals' shortcut to the Business app: a quiet grey outbound button
-   *  (the project's own rule for a door out of the app), not a tile badge. */
-  businessButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 28,
-    borderRadius: radius.lg,
-    backgroundColor: colors.fill,
-    paddingHorizontal: space.sm,
   },
 });

@@ -23,7 +23,6 @@ export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number]
 export const ME_PAGES: readonly string[] = [
   "profile",
   "phone",
-  "welcome",
   "partners",
   "reservations",
   "notifications",
