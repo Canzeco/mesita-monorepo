@@ -19,7 +19,8 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 import { listTickets } from "../hub";
 
 /** Where the Business app lives (the web's lib/business-url.ts, MESITA-3103):
- *  the Businesses cell opens it. */
+ *  Switch to Business opens it until the app's own Business side
+ *  (`/business`, Docs › Apps › mobile-app-business-side) ships. */
 const BUSINESS_URL = "https://business.mesita.ai";
 
 export type MeState =
@@ -40,14 +41,15 @@ export type MeNav = {
   onPartners: () => void;
 };
 
-/** A cell opens a page (`key`) or, leaving the app, an address (`out`).
- *  Labels stay English in every language (glossary). */
-type Tile = { label: string; icon: IconName } & ({ key: keyof MeNav; out?: never } | { key?: never; out: string });
+/** A cell opens a page. Labels stay English in every language (glossary). */
+type Tile = { key: keyof MeNav; label: string; icon: IconName };
 
-/** THE GRID IS TEN CELLS IN FIVE PAIRS (Pato 2026-12-07, MESITA-6331), in
- *  his order. Welcome is gone (MESITA-6212), so its cell and list are too;
+/** THE GRID IS NINE CELLS (Pato 2026-12-07, MESITA-6331's order; the
+ *  Businesses cell became the Switch to Business button under the grid,
+ *  MESITA-6340). Four pairs, then Referrals across the last row.
+ *  Welcome is gone (MESITA-6212), so its cell and list are too;
  *  Method left Me (Pay, and Buy when a card is saved, still open it);
- *  Referrals is the referral program; Businesses opens the Business app. */
+ *  Referrals is the referral program. */
 export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onPlan", label: "Plan", icon: "gem" },
@@ -58,14 +60,12 @@ export const ME_TILES: readonly Tile[] = [
   { key: "onSaved", label: "Liked", icon: "heart" },
   { key: "onSettings", label: "Settings", icon: "settings" },
   { key: "onPartners", label: "Referrals", icon: "hand-coins" },
-  { out: BUSINESS_URL, label: "Businesses", icon: "store" },
 ];
 
 /** What the screen reader says for a cell: its name, then what its badge
- *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"), or that it opens
- *  the Business app. The drawn badge and arrow are not read. */
+ *  shows ("Notifications, 3 unseen"; "Tickets, 2 open"). The drawn badge is
+ *  not read. */
 function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): string {
-  if (tile.out) return `${tile.label}, ${t("me.spoken.opensBusiness")}`;
   if (count <= 0) return tile.label;
   switch (tile.key) {
     case "onNotifications":
@@ -77,7 +77,7 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the name and Class, then the web's ten cells. Signed out, the tab is Sign. */
+/** Me: the ink card, the nine cells, then Switch to Business. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useGate().member;
   const profile = useMyProfile();
@@ -192,15 +192,14 @@ export function MeView({
           </View>
           <View style={styles.grid}>
             {ME_TILES.map((tile) => {
-              const out = tile.out;
-              const count = tile.key ? badges[tile.key] ?? 0 : 0;
+              const count = badges[tile.key] ?? 0;
               return (
                 <Pressable
                   key={tile.label}
                   testID={`me-tile-${tile.label}`}
-                  accessibilityRole={out ? "link" : "button"}
+                  accessibilityRole="button"
                   accessibilityLabel={spokenTile(tile, count, t)}
-                  onPress={out ? () => void openExternal(out) : tile.key ? nav?.[tile.key] : undefined}
+                  onPress={nav?.[tile.key]}
                   style={({ pressed }) => [styles.tile, pressed && pressedStyle]}
                 >
                   <View style={styles.chip}>
@@ -211,14 +210,29 @@ export function MeView({
                     <View style={styles.badge}>
                       <Text role="caption" tone="onInk">{count}</Text>
                     </View>
-                  ) : out ? (
-                    // A door out of the app wears a quiet grey arrow (the project's rule).
-                    <Icon strokeWidth={2.25} name="arrow-up-right" size={16} color={colors.muted} />
                   ) : null}
                 </Pressable>
               );
             })}
           </View>
+          {/* SWITCH TO BUSINESS (MESITA-6340, Pato 2026-12-07: "for business,
+              is just a button to switch to internal business app there in
+              me"): the mirror of the business menu's Switch to Mesita
+              (MESITA-6330). One quiet grey button across the page under the
+              grid, two arrows, and the grey arrow of a door out of the app:
+              it opens business.mesita.ai until the app's own Business side
+              ships, then it pushes `/business`. */}
+          <Pressable
+            testID="me-switch-business"
+            accessibilityRole="link"
+            accessibilityLabel={`Switch to Business, ${t("me.spoken.opensBusiness")}`}
+            onPress={() => void openExternal(BUSINESS_URL)}
+            style={({ pressed }) => [styles.switch, pressed && pressedStyle]}
+          >
+            <Icon strokeWidth={2.25} name="arrow-left-right" size={18} />
+            <Text role="label" numberOfLines={1} style={styles.tileLabel}>Switch to Business</Text>
+            <Icon strokeWidth={2.25} name="arrow-up-right" size={16} color={colors.muted} />
+          </Pressable>
         </>
       ) : null}
     </ScrollView>
@@ -287,6 +301,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space.sm,
     paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  /** Quiet grey: the fill ground, no border, as tall as a cell. */
+  switch: {
+    minHeight: 48,
+    borderRadius: radius.xl,
+    backgroundColor: colors.fill,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
   chip: {

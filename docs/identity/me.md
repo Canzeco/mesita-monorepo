@@ -2,20 +2,23 @@
 
 Class (Regular or VIP) was deleted on 2026-12-03 (MESITA-5446). Every Class chip, crown, Class sheet, `/me/class` page, Class tile and Become VIP or Leave VIP control in this section is history.
 
-**Me's grid today: ten cells in five pairs** (MESITA-6331, Pato 2026-12-07: "it must be this. Profile. Plan. / Instagram. Phone. / Notifications. Tickets. / Liked. Settings. / Referrals. Businesses."). This wins over every older grid order, tile list and full-width row on this page. The phone's Me screen (`ME_TILES` in `me-screen.tsx`), under the ink card (MESITA-6332), shows these cells in this order, every one half width:
+**Me today: nine cells, then Switch to Business** (MESITA-6340, Pato 2026-12-07: "for business, is just a button to switch to internal business app there in me"; the cells keep MESITA-6331's order, "Profile. Plan. / Instagram. Phone. / Notifications. Tickets. / Liked. Settings. / Referrals. Businesses."). This wins over every older grid order, tile list and full-width row on this page. The phone's Me screen (`ME_TILES` in `me-screen.tsx`), under the ink card (MESITA-6332), shows these cells in this order:
 
 - Profile · Plan
 - Instagram · Phone
 - Notifications · Tickets
 - Liked · Settings
-- Referrals · Businesses
+- Referrals, alone on the last row, across the full width (no half row stays empty)
+
+Under the grid, across the full width, sits one quiet grey button, **Switch to Business**: the mirror of the business menu's Switch to Mesita (MESITA-6330).
 
 Their behaviour:
 
 - **Referrals** opens the referral program (`/me/partners`). It has no summary line and no Business button any more.
-- **Businesses** (the `store` icon) opens the Business app at `https://business.mesita.ai` in the browser.
-  - It wears a quiet grey arrow, the rule for a door out of the app.
-  - A screen reader hears "Businesses, opens the Business app", and the cell is a link.
+- **Switch to Business** is not a cell. It is a 48 pt button on the grey `fill` ground with no border, with the two-arrows icon (`arrow-left-right`), the words "Switch to Business", and a quiet grey arrow, the rule for a door out of the app.
+  - Today it opens the Business app at `https://business.mesita.ai` in the browser, as the Businesses cell did. When the app's own Business side ships (Docs › Apps › mobile-app-business-side), it pushes `/business` instead.
+  - A screen reader hears "Switch to Business, opens the Business app", and the button is a link.
+  - History: until MESITA-6340 the tenth cell, **Businesses** (the `store` icon), paired with Referrals, opened the same address.
 - **Notifications** shows its unseen count and **Tickets** its open bills, as before. No other cell carries a badge.
 - **Method** is not on Me. `/me/card` stays and opens from Pay's method card, and from Buy's "Change" when a card is saved.
 - **Welcome is gone** (MESITA-6212 took the offer off sale; MESITA-6331 took the list off Me).
