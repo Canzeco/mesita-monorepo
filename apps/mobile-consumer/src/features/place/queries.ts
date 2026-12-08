@@ -7,6 +7,7 @@ import { LIVE, useLiveEvent } from "@/lib/realtime";
 import { anonymousSessionId } from "@/lib/sign-gate";
 
 import { getPlaceMoney, isMesitaPlaceId, recordView } from "./api";
+import type { MoneyRead } from "./money-merge";
 import { getPlaceCreatePricing, type PlaceCreatePricing } from "./place-create";
 
 /** The phone's last fix, only when the guest already allowed location: a
@@ -48,9 +49,10 @@ export function useRecordView(placeId: string): boolean {
 }
 
 /** The place's offer and the guest's credit here, read on open and again when
- *  the server says the guest's balance here changed (MESITA-5803). Undefined
- *  until it answers; a failed read keeps what the place read said. */
-export function usePlaceMoney(placeId: string) {
+ *  the server says the guest's balance here changed (MESITA-5803). The read's
+ *  state, for mergeMoney (MESITA-6357): a failed read keeps what the place
+ *  read said. */
+export function usePlaceMoney(placeId: string): MoneyRead {
   const query = useQuery({
     queryKey: ["place-money", placeId],
     enabled: isMesitaPlaceId(placeId),
@@ -61,7 +63,8 @@ export function usePlaceMoney(placeId: string) {
   useLiveEvent(LIVE.balance, (event) => {
     if (event.resync || event.id === placeId.toLowerCase()) void refetch();
   });
-  return query.data ?? undefined;
+  const enabled = isMesitaPlaceId(placeId);
+  return { enabled, pending: enabled && query.isPending, data: query.data };
 }
 
 /** What adding a new place costs now (MESITA-5180), or null while it is

@@ -1,0 +1,48 @@
+// What the place screen's pinned row says (MESITA-4151, Pato: "only two
+// buttons ... reservations button must be black, and the offers button must
+// be moving ... just like the banner in home"): Reserve · Offers. Wallet and
+// Pay left the row; the bar has both. Each tile either WORKS here or is Off,
+// and nothing is typed in here: Reserve reads the place's own bit, Offers the
+// server's list-vouchers read (place.money) through the shared slides.
+
+import type { PlaceDetail } from "../place-detail";
+import type { PlaceProfileCatalogKey } from "../i18n/catalog";
+import { rowOfferSlides, type OfferSlide } from "./offers";
+import { isReserveActionEnabled } from "./place-profile-actions";
+
+/** `note`: what the Off sheet says instead of its standard line (MESITA-3604),
+ *  in English; `noteKey`: the same sentence's catalog key, so a screen in
+ *  another language reads its translation (MESITA-5923). */
+export type MesitaTileState = { works: boolean; note?: string; noteKey?: PlaceProfileCatalogKey };
+export type MesitaRowState = {
+  reserve: MesitaTileState;
+  /** Offers works when at least one slide shows; `loading` while the first
+   *  money read is out. */
+  offers: MesitaTileState & { loading: boolean; slides: OfferSlide[] };
+};
+
+/** The Offers Off sheet while Mesita pauses voucher sales, in English (the
+ *  catalog's `prepayPaused`; the row hands both). */
+export const PREPAY_PAUSED = "Prepay is paused for a moment. Try again soon.";
+
+export function mesitaRowState(place: Pick<PlaceDetail, "reservations_enabled" | "money">, loading = false): MesitaRowState {
+  const reserve: MesitaTileState = { works: isReserveActionEnabled(place) };
+  const money = place.money;
+  // No read yet: a quiet "…" while it is out; none coming (admin's preview,
+  // a Google-only card): Off, never a promised offer.
+  if (!money) return { reserve, offers: { works: false, loading, slides: [] } };
+  // Home's words, the best standard bonus only (Pato, MESITA-4162: "Prepay
+  // (+30% Bonus), Welcome (+100% Bonus), Pay (5% Back).
+  // JUST SHOW THIS. USE THE HIGHEST PREPAY THING").
+  // The row's own words since MESITA-4184: Prepay first, "+N% Bonus", App
+  // Pay and Cash Pay (rowOfferSlides).
+  const slides = rowOfferSlides(money);
+  // Mesita's own "Pause voucher sales" is not the place's choice (MESITA-3604).
+  const paused = Object.values(money.unavailable ?? {}).includes("paused");
+  return {
+    reserve,
+    offers: slides.length > 0
+      ? { works: true, loading: false, slides }
+      : { works: false, loading: false, slides, ...(paused ? { note: PREPAY_PAUSED, noteKey: "prepayPaused" as const } : {}) },
+  };
+}

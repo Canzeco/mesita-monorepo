@@ -10,7 +10,7 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { FIRST_ACTIVITY_PAGE } from "@/lib/activity-paging";
 import { ago } from "@/lib/when";
-import { colors, radius, space, weight } from "@/theme";
+import { colors, disabledOpacity, pressedSoft, radius, space, weight } from "@/theme";
 
 import { listPlaceActivity, type PlaceActivity } from "../api";
 
@@ -39,9 +39,11 @@ export function Social({ placeId }: { placeId: string }) {
   if (query.isPending) return <ActivitySkeleton />;
   if (query.isError) {
     return (
-      <View style={styles.card}>
-        <Text role="small" tone="muted" style={styles.center}>{t("place.social.loadFailed")}</Text>
-        <Button label="Try again" onPress={() => void query.refetch()} />
+      <View style={[styles.card, styles.failed]}>
+        <Text role="small" tone="muted" style={styles.centerText}>{t("place.social.loadFailed")}</Text>
+        <View style={styles.hug}>
+          <Button label="Try again" onPress={() => void query.refetch()} />
+        </View>
       </View>
     );
   }
@@ -81,9 +83,21 @@ export function Social({ placeId }: { placeId: string }) {
         </View>
       ))}
       {query.hasNextPage ? (
-        <Pressable accessibilityRole="button" disabled={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} style={[styles.more, styles.rule]}>
-          <Text role="label">{query.isFetchingNextPage ? "Loading…" : "Show more"}</Text>
-        </Pressable>
+        <View style={styles.rule}>
+          {/* A failed page says so; Show more stays and tries again. */}
+          {query.isFetchNextPageError ? (
+            <Text role="caption" tone="muted" style={styles.moreFailed}>{t("place.social.loadMoreFailed")}</Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ busy: query.isFetchingNextPage }}
+            disabled={query.isFetchingNextPage}
+            onPress={() => void query.fetchNextPage()}
+            style={({ pressed }) => [styles.more, query.isFetchingNextPage && styles.busy, pressed && pressedSoft]}
+          >
+            <Text role="label">{query.isFetchingNextPage ? "Loading…" : "Show more"}</Text>
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );
@@ -98,7 +112,7 @@ function Face({ item }: { item: PlaceActivity }) {
   if (item.age != null) {
     return (
       <View style={[styles.face, { backgroundColor: SEX[item.sex ?? "other"] }]}>
-        <Text role="label" tone="onInk">{item.age}</Text>
+        <Text role="strong" tone="onInk">{item.age}</Text>
       </View>
     );
   }
@@ -123,6 +137,12 @@ export type { PlaceActivity };
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl, backgroundColor: colors.paper, overflow: "hidden" },
   center: { textAlign: "center", padding: space.xl },
+  // The failed read: 24pt in, 16pt apart, the button its own width, centred.
+  failed: { padding: space.xl, gap: space.lg, alignItems: "center" },
+  centerText: { textAlign: "center" },
+  hug: { alignSelf: "center" },
+  moreFailed: { textAlign: "center", paddingTop: space.md },
+  busy: { opacity: disabledOpacity },
   row: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
   rule: { borderTopWidth: 1, borderColor: colors.border },
   face: { width: 44, height: 44, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },

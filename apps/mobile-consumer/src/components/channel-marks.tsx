@@ -61,21 +61,22 @@ const GOOGLE_G = [
 ] as const;
 
 /** Google's four-colour G alone (the web's GoogleMapsMark). */
-export function GoogleG({ size = 16 }: { size?: number }) {
+export function GoogleG({ size = 16, faded = false }: { size?: number; faded?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
-      {GOOGLE_G.map((p, i) => <Path key={i} d={p.d} fill={p.fill} />)}
+      {GOOGLE_G.map((p, i) => <Path key={i} d={p.d} fill={faded ? colors.muted : p.fill} />)}
     </Svg>
   );
 }
 
 /** The web's GoogleLogo: the G on white inside an ink hairline. `compact`
  *  is the stat row's 24px tile, `tiny` the Reviews privacy line's 16px. */
-export function GoogleTile({ tiny = false }: { tiny?: boolean }) {
+export function GoogleTile({ tiny = false, faded = false }: { tiny?: boolean; faded?: boolean }) {
   const box = tiny ? 16 : 24;
+  // Faded (no number): the G in grey, the whole tile at half, as Instagram's.
   return (
-    <View style={{ width: box, height: box, borderRadius: tiny ? 4 : 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" }}>
-      <GoogleG size={tiny ? 12 : 18} />
+    <View style={{ width: box, height: box, borderRadius: tiny ? 4 : 8, borderWidth: 1, borderColor: colors.ink, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", opacity: faded ? 0.5 : 1 }}>
+      <GoogleG size={tiny ? 12 : 18} faded={faded} />
     </View>
   );
 }

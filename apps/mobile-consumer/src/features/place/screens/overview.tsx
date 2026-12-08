@@ -12,7 +12,7 @@ import { Text } from "@/components/text";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
 import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
-import { colors, radius, searchMapStyle, space } from "@/theme";
+import { colors, radius, searchMapStyle, space, weight } from "@/theme";
 import { usePlaceLink } from "./place-link";
 
 /** A boxed section, titled, white on the grey page (box.tsx; MESITA-5111). */
@@ -20,7 +20,7 @@ function Box({ title, right, children }: { title: string; right?: ReactNode; chi
   return (
     <View style={styles.cardBox}>
       <View style={styles.cardHead}>
-        <Text role="strong">{title}</Text>
+        <Text role="cardTitle">{title}</Text>
         {typeof right === "string" ? <Text role="caption" tone="muted" style={styles.cardRight}>{right}</Text> : right}
       </View>
       {children}
@@ -257,12 +257,16 @@ function PopularTimes({ place }: { place: PlaceDetail }) {
           const on = day.day === featured.day;
           return (
             <Pressable key={day.day} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setSelected(day.day)} style={[styles.dayChip, on && styles.dayChipOn]}>
-              <Text role="button" tone={on ? "onInk" : "muted"}>{day.day.slice(0, 3)}</Text>
+              <Text role="button" tone={on ? "page" : "muted"}>{day.day.slice(0, 3)}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Text role="caption" tone="muted">{t("place.popular.busiest", { range: featured.range })}</Text>
+      {/* "Busiest" muted, the range in semibold ink (popular-times.tsx). */}
+      <Text role="caption" tone="muted">
+        {t("place.popular.busiest", { range: "" })}
+        <Text role="caption" style={styles.semibold}>{featured.range}</Text>
+      </Text>
       {bars.length > 0 ? (
         <View style={styles.bars}>
           {bars.map((value, index) => (
@@ -449,7 +453,8 @@ const styles = StyleSheet.create({
   nowLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
   tabular: { fontVariant: ["tabular-nums"] },
   // The web's embedded map, 144pt (location-hours.tsx h-36).
-  mapBox: { height: 144, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  mapBox: { height: 144, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.mapLoading },
+  semibold: { fontWeight: weight.semibold },
   map: { flex: 1 },
   pair: { flexDirection: "row", gap: space.sm },
   // THE ONE LABELLED BUTTON (PLACE_BUTTON_CLASS): 44pt, rounded-lg, 14pt
