@@ -67,7 +67,10 @@ Deno.test("inbound: tool results, not the LLM, route place → guest → unknown
       e.source === src && (e.forward_condition as { type: string; successful?: boolean }).type === "result" &&
       (e.forward_condition as { successful?: boolean }).successful === ok
     )?.target as string;
-  const first = Object.values(wf.edges).find((e) => e.source === "start_node")!.target as string;
+  // MESITA-6305: the daily cap is taken first; its success leads on.
+  const take = Object.values(wf.edges).find((e) => e.source === "start_node")!.target as string;
+  assertEquals(toolOf(take), "tool_inbound_call_take");
+  const first = next(take, true);
   assertEquals(toolOf(first), "tool_inbound_identify_place");
   assertEquals(next(first, true), "triage_place");
   const second = next(first, false);

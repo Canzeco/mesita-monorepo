@@ -1,6 +1,6 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "b5c13fd40614f803f626b5c6d628929910990a32cf90c8366b186b0c2f1d830b",
+  "spec_hash": "fe0cd9d680ce380fb1fb5b191ab00bc4ff59b685a31cd84807173ee47d9f573d",
   "knowledge_version": 15,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
@@ -88,6 +88,7 @@
       "direction": "the guest calls Mesita",
       "first_message": "¡Hola! Soy Mesita. ¿En qué le puedo ayudar?",
       "tools": [
+        "inbound_call_take",
         "inbound_identify_place",
         "inbound_identify_guest",
         "a3_cancel_reservation",
@@ -98,6 +99,8 @@
       ],
       "workflow_steps": [
         "start_node",
+        "call_take",
+        "capped",
         "identify_place",
         "identify_guest",
         "triage_place",
@@ -154,6 +157,7 @@
     "a1_report_outcome",
     "a2_confirm_reservation",
     "a2_cancel_reservation",
+    "inbound_call_take",
     "inbound_identify_place",
     "inbound_identify_guest",
     "a3_cancel_reservation",
