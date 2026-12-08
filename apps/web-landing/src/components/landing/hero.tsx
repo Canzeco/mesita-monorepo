@@ -49,7 +49,7 @@ function Hero() {
             Mesita lists restaurants, cafés and bars in the city from public
             sources, so a place is listed before it signs up. Restaurants claim
             their profile for free, and can pay for Premier to rank higher. Paid
-            placements are always labeled Ad.
+            placements are always labeled Promoted.
           </p>
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -125,12 +125,12 @@ function Hero() {
           </span>
           <span className="border-border/60 bg-background/90 absolute -right-3 bottom-24 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-right-10">
             <span className="bg-pink-gradient flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white">
-              5X
+              Max
             </span>
             <span className="text-[13px] leading-tight font-semibold">
-              Premier
+              Promoted
               <span className="text-muted-foreground block text-[11px] font-medium">
-                marked Ad
+                Shows up highest
               </span>
             </span>
           </span>
