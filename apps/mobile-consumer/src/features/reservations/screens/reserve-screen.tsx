@@ -185,8 +185,9 @@ export function ReserveScreen({
   // the one it just used (the web's doneLeft). `null` when the cap does not
   // apply to this guest.
   const [doneLeft, setDoneLeft] = useState<{ left: number; cap: number } | null>(null);
-  // The booked table's instant, for the Prepay block's two sentences.
-  const [doneAt, setDoneAt] = useState<number | null>(null);
+  // The booked table's instant and when it was booked, for the Prepay
+  // block's two sentences (MESITA-6379).
+  const [doneAt, setDoneAt] = useState<{ table: number; booked: number } | null>(null);
   const insets = useSafeAreaInsets();
   const [onConfirm, setOnConfirm] = useState<ReserveNotify>("app");
   const [onReject, setOnReject] = useState<ReserveNotify>("app");
@@ -351,7 +352,7 @@ export function ReserveScreen({
         callbackPhone,
       });
       setDoneId(id);
-      setDoneAt(Date.parse(reservedAt));
+      setDoneAt({ table: Date.parse(reservedAt), booked: Date.now() });
       setDoneLeft(capApplied && planView ? { left: Math.max(left(planView) - 1, 0), cap: planView.cap } : null);
       setDone(true);
       setBusy(false);
@@ -456,7 +457,7 @@ export function ReserveScreen({
     const photo = place.data?.photos?.[0] ?? null;
     // PREPAY NOW (MESITA-6379): the bonus lands after the bonus wait, so a
     // table far enough away gets it on arrival; a sooner one on the next visit.
-    const nudge = prepayNudge(mergeMoney(place.data?.money, moneyRead).money, doneAt, Date.now());
+    const nudge = prepayNudge(mergeMoney(place.data?.money, moneyRead).money, doneAt?.table ?? null, doneAt?.booked ?? 0);
     const rows: { label: string; value: ReactNode }[] = [
       {
         label: t("bookings.reserve.donePlace"),
