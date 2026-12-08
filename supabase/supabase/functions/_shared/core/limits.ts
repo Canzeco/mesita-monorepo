@@ -49,6 +49,7 @@ export const LIMITS = {
   premier_ad_records_per_caller_day: { counts: "Premier ad impressions and taps", per: "caller" },
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
+  inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

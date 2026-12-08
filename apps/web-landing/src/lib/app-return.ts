@@ -10,7 +10,7 @@
 // the page can never be used to send a visitor to another site.
 
 /** The store builds' link scheme, and a development build's, chosen with
- *  `app=dev` (apps/mobile-consumer app.config.ts). Both are Mesita's own. */
+ *  `app=dev` (apps/mobile app.config.ts). Both are Mesita's own. */
 const APP_SCHEME = "mesita";
 const DEV_SCHEME = "mesita-dev";
 
@@ -73,7 +73,7 @@ export function appReturnPage(link: string): string {
 // links did not: a friend's gift (/g/<key>), a shared place (/place/<id>?s=),
 // a table's QR (/pay/place/<id>), a calendar event (/me/reservations). Each
 // opens the same path in the app, which reads old web paths itself
-// (apps/mobile-consumer features/auth/links.ts). Only the guest app's own
+// (apps/mobile features/auth/links.ts). Only the guest app's own
 // first segments are sent on; anything else stays a 404 of this site.
 const GUEST_ROOTS = new Set([
   "g",

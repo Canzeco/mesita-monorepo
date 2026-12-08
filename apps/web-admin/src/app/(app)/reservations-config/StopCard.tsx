@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { PhoneOff } from "lucide-react";
 import { SectionCard, SwitchRow } from "@/components/admin-ui";
 import type { ReservationsConfig } from "./catalog";
@@ -8,15 +9,37 @@ import type { ReservationsConfig } from "./catalog";
 // MESITA-2122). call-launch.ts parks every outbound call while it is on and
 // the minute cron dials them once it is off; the inbound line still answers.
 // Every call also ends at 6 minutes or after 30 s of silence (settings.ts).
+//
+// MESITA-6305: the inbound line is capped per caller number per day. The
+// number is a limit (app_limits `inbound_calls_per_caller_day`, read from
+// admin-limits-list), so it is edited where every limit is, Limits, and this
+// card says it as it holds.
+
+/** The inbound cap as the server holds it; null when it could not be read. */
+export type InboundCap = { max: number | null; enabled: boolean | null };
+
+function inboundLine(cap: InboundCap | null): { text: string; warn: boolean } {
+  if (!cap) return { text: "Couldn't read the daily cap on calls to Mesita's line.", warn: true };
+  if (cap.max === null) return { text: "The daily cap on calls to Mesita's line is not set up yet: nobody is refused.", warn: true };
+  if (cap.enabled === false) return { text: "Off: one number can call Mesita's line any number of times a day.", warn: true };
+  return {
+    text: `Inbound is capped: ${cap.max} ${cap.max === 1 ? "call" : "calls"} a day per caller number, counted in the caller's day. Over it, the agent says one line and hangs up.`,
+    warn: false,
+  };
+}
+
 export function StopCard({
   cfg,
   pending,
   patch,
+  inboundCap,
 }: {
   cfg: ReservationsConfig;
   pending: boolean;
   patch: (next: Partial<ReservationsConfig>) => void;
+  inboundCap: InboundCap | null;
 }) {
+  const inbound = inboundLine(inboundCap);
   const stopped = cfg.limits.killSwitch;
   return (
     <SectionCard
@@ -43,6 +66,24 @@ export function StopCard({
             patch({ limits: { ...cfg.limits, killSwitch } })
           }
         />
+      </div>
+      <div
+        className="border-border bg-background mt-3 flex min-w-0 flex-col gap-1 rounded-xl border p-4"
+        data-inbound-cap
+      >
+        <span className="text-sm font-medium">Calls to Mesita&rsquo;s line</span>
+        <span
+          className={
+            inbound.warn
+              ? "text-warning type-meta font-medium"
+              : "text-muted-foreground type-meta"
+          }
+        >
+          {inbound.text}{" "}
+          <Link href="/security" className="underline underline-offset-2">
+            Change it in Limits
+          </Link>
+        </span>
       </div>
     </SectionCard>
   );

@@ -1,7 +1,7 @@
 // Me › Notifications — the writer of consumer_notifications.
 //
 // A reservation reaches the guest two ways: the a2 Confirmer call and this
-// row, which the guest app renders (mobile-consumer features/notifications)
+// row, which the guest app renders (mobile features/notifications)
 // as one line per outcome under the place's name and photo. Every outcome the
 // guest has to know about or act on writes one row and asks for one push
 // (./push.ts, through the one sender _shared/notifications/push.ts),

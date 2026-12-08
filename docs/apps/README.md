@@ -1,6 +1,6 @@
 # Apps
 
-> **The web guest app is deleted (MESITA-6289, 2026-12-07).** `apps/mobile-consumer`, the phone app (A2), is the only guest app and the source of the guest look. Old guest links on [mesita.ai](http://mesita.ai) (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page from web-landing, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app. Where a line on this page says web and phone, only the phone remains; a line about the web guest app alone is history.
+> **The web guest app is deleted (MESITA-6289, 2026-12-07).** `apps/mobile`, the phone app (A2), is the only guest app and the source of the guest look. Old guest links on [mesita.ai](http://mesita.ai) (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page from web-landing, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app. Where a line on this page says web and phone, only the phone remains; a line about the web guest app alone is history.
 
 > **Money rules live on 👛 Credits.** Stripe, the Credit Account, credit lines, vouchers and their prices, Mesita's fee, Pay Bill, refunds, disputes and closure are stated on Docs › Credits. Where a line on this page about any of them differs from Credits, Credits is current: the Business Offers switches save at once, there is no Credits Limit box, no fee invoice, no Cashback, no Story reward and no VIP voucher.
 

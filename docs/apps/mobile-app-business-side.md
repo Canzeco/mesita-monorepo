@@ -1,6 +1,6 @@
 # 13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)
 
-Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile-consumer` becomes one app with two sides, **Mesita** (the guest's) and **Mesita Business** (a place's). A person switches inside the app; nothing reinstalls and no browser opens. business.mesita.ai (B2) keeps working until the phone reaches parity; retiring it is a later issue.
+Pato, 2026-12-07: the Business app moves into the phone app. `apps/mobile` becomes one app with two sides, **Mesita** (the guest's) and **Mesita Business** (a place's). A person switches inside the app; nothing reinstalls and no browser opens. business.mesita.ai (B2) keeps working until the phone reaches parity; retiring it is a later issue.
 
 ## The mirror rule
 
@@ -54,32 +54,32 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 - **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
 - **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
 - The open row's icon is a heavier lucide stroke where the web fills its Phosphor icon.
-- Shared states: page-shaped bones while loading; "These didn't load." with Try again; the owner-only card on 403 `owner_only`; "Not your place" on 404, which forgets the remembered place. Every list pulls to refresh.
+- Shared states: page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, forgetting the remembered place. Lists pull to refresh.
 
 ### Built (MESITA-6348)
 
-- Every route above exists. A page not drawn yet shows its header, its line and "Open on business.mesita.ai" (`ComingScreen`) until its issue replaces it.
+- Every route above exists; an undrawn page shows `ComingScreen` (header, line, "Open on business.mesita.ai").
 - The frame (`features/business/screens/frame-screen.tsx`) holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row. Which place it works on: the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - The door: the device reads the account's providers from the session; no Google → `business/google`, which links it (`access/google.ts`). A `google_only` answer moves the door too; auth no longer reads it as a dead session.
 - Root: `business` is its own route group, `signedIn` (any signed-in account, onboarding owed or not). A `/business…` sign-in target is taken mid-onboarding and holds onboarding back (`isBusinessPath`). The last side is "business" while the frame is mounted; at launch a signed-in app on that side pushes `/business`. The last place is a `plain` preference.
 - Words: `src/generated/business/i18n/index.ts`, generated beside the catalogs, loads them as the `business` namespace (`access/words.ts`), English unless `business_language` is on.
-- Links: a `business.mesita.ai` address maps to its Business route (`features/auth/links.ts`); without associated domains, only through `mesita://`.
-- "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`; signed out, sign-in comes back to it.
+- Links: a `business.mesita.ai` address maps to its route (`features/auth/links.ts`); for now only through `mesita://`.
+- "Is this your business?" and Upgrade's owner box open `/business/claim/<id>`, after sign-in if needed.
 
 ### Pages built
 
-Each mirrors the web parts named. Monitor's shared parts live in `monitor/`: `MonitorPage` (header, bones, owner-only, errors), `useMonitorList` (filters, Older, links) and a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
+Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `MonitorPage`, `useMonitorList` (filters, Older, links), a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
 
-- Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`.
-- Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, as full-screen sheets.
+- Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`. Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, full-screen sheets.
 - Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
 - Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
-- Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
+- Vouchers, Gifts (6364): tables, `voucherTicket`'s sheet, off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`.
-- Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
+- Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton`.
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
 - Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
-- Payments (6381, 6382, 6386): `PaymentsPanel` with `VoucherSplit`, `CreditsPanel` and `CreditDecisionNotice` (`payments/credit-box.tsx`); `payments/rules.ts` and `payments/credit.ts` port the money rules. Not onboarded: `OnboardingView` (`payments/onboarding-view.tsx`).
+- Payments (6381, 6382, 6386): `PaymentsPanel`, `VoucherSplit`, `CreditsPanel`, `CreditDecisionNotice`; `payments/rules.ts` and `credit.ts` port the money rules. Not onboarded: `OnboardingView`.
+- All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs: `sparkles`, `receipt-text`, `card`, `layout-grid`. General's pill: MESITA-6377.
 
 ### The kit (MESITA-6350)
 
@@ -111,13 +111,13 @@ src/features/business/
 | `<input type=time>`, `<select>` | the system time picker; a picker sheet |
 | Google Maps iframe | a still map of the pin; a tap opens Maps |
 | Stripe by `window.location`, `?stripe=` and `?refill=` returns | the in-app browser (`openCheckout`, `openWebFlow`) with the same return params |
-| `beforeunload` and the history trap on Profile | the discard alert on Back, Switch to Mesita, switching place and Sign out; changing menu page keeps the draft |
+| `beforeunload` and the history trap on Profile | the discard question on Back, Switch to Mesita, another place and Sign out (`profile/leave.ts`) |
 | CSV download | the same file, handed to the share sheet |
 | `router.refresh`, the new-build watcher | refetching the page; the app's own update flow, which never interrupts a task |
 
 ## Decisions
 
-- `decision:` the folder stays `apps/mobile-consumer`; its package law names both sides.
+- `decision:` the folder stays `apps/mobile`; its package law names both sides.
 - `decision:` the mirror includes Card payments, All products and Admin.
 - `decision:` the door links Google rather than relaxing `google_only` (Pato: "Yes, turn it on", 2026-12-07).
 - `decision:` Premier on the phone shows everything but Buy, Upgrade and Renew; in their place the web's own non-buyer line (Pato: "your call", 2026-12-07). Section 12: the phone may neither sell Premier nor point to where it is sold (Apple 3.1.3(g) and 3.1.1(a); Play the same). Apple's in-app purchase for Premier is a later issue.
