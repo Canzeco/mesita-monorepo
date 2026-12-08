@@ -773,33 +773,6 @@ export async function setPlacePayment(placeId: string, key: PaymentKey, enabled:
   return { ok: true, data: r.data.settings };
 }
 
-// ── Waiter codes (MESITA-5767 doors, MESITA-5796 list) ──────────────────
-
-/** One waiter's code as the list shows it: never the digits. */
-export type WaiterCode = { id: string; name: string; disabled: boolean; created_at: string; bills_30d: number };
-
-/** A place's waiter codes, newest first. Any member who can open the place reads them. */
-export async function listWaiterCodes(placeId: string): Promise<Result<WaiterCode[]>> {
-  const r = await efInvoke<{ codes: WaiterCode[] }>("business-waiter-codes-list", { place_id: placeId });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: r.data.codes ?? [] };
-}
-
-/** Create (no id: name), rename, disable or enable, or new digits for one
- *  code. Only who manages the place; the server refuses anyone else.
- *  `digits` is the clear code on create and on `new_code`, and never again. */
-export async function saveWaiterCode(
-  placeId: string,
-  change: { id?: string; name?: string; disabled?: boolean; new_code?: boolean },
-): Promise<Result<{ code: Omit<WaiterCode, "bills_30d">; digits: string | null }>> {
-  const r = await efInvoke<{ waiter_code: Omit<WaiterCode, "bills_30d">; digits?: string }>("business-waiter-code-save", {
-    place_id: placeId,
-    ...change,
-  });
-  if (!r.ok) return fail(r);
-  return { ok: true, data: { code: r.data.waiter_code, digits: r.data.digits ?? null } };
-}
-
 /** The owner agrees to the Loyalty Cards Agreement (MESITA-3589). */
 export async function signLoyaltyCardsContract(placeId: string): Promise<Result<LoyaltyCardsContract>> {
   const r = await efInvoke<{ contract: LoyaltyCardsContract }>("business-loyalty-cards-contract-sign", { place_id: placeId });

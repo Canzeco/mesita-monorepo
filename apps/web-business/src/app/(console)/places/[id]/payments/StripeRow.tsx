@@ -14,17 +14,20 @@ import { openPaymentDashboard, type PaymentAccount, startPaymentOnboarding, type
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
-import { ACTION, CONTROLS, STACK, STACK_TEXT, VALUE } from "./rows";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
+import { ACTION, CONTROLS, STACK, STACK_TEXT } from "./rows";
 
-/** The Stripe Account's seven values, in the owner's words. */
-const STAGE_LABEL: Record<StripeStage, string> = {
-  none: "Not connected",
-  onboarding: "Onboarding",
-  in_review: "In review",
-  connected: "Connected",
-  action_needed: "Action needed",
-  payouts_paused: "Payouts paused",
-  restricted: "Restricted",
+/** The Stripe Account's seven values, in the owner's words, each in the
+ *  console's StatusBox (MESITA-6298: one pill style for every state). */
+const STAGE: Record<StripeStage, { label: string; color: StatusColor }> = {
+  none: { label: "Not connected", color: "grey" },
+  onboarding: { label: "Onboarding", color: "amber" },
+  in_review: { label: "In review", color: "amber" },
+  connected: { label: "Connected", color: "green" },
+  action_needed: { label: "Action needed", color: "amber" },
+  payouts_paused: { label: "Payouts paused", color: "amber" },
+  restricted: { label: "Restricted", color: "red" },
 };
 
 /** The account's country in the console's language (MESITA-5955): Stripe's
@@ -114,7 +117,9 @@ export function StripeRow({
         </div>
       </div>
       <div className={CONTROLS}>
-        <p className={cn(VALUE, !ready && "text-muted-foreground")}>{STAGE_LABEL[stage] ?? STAGE_LABEL.onboarding}</p>
+        <span data-stripe-stage={stage}>
+          <StatusBox label={(STAGE[stage] ?? STAGE.onboarding).label} color={(STAGE[stage] ?? STAGE.onboarding).color} />
+        </span>
         {copy.button ? (
           // Stripe's purple in every state (Pato, 2026-11-24, MESITA-4885).
           <button

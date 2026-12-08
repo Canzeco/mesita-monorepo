@@ -1,48 +1,23 @@
 "use client";
 
 // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
-// page called Payments"; was Offers, MESITA-3296; the Place states of Main §10
-// since MESITA-3589).
+// page called Payments"; was Offers, MESITA-3296).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
-// are Mesita's, the same at every place (Small +10% at MX$100, Medium +15% at MX$1,000, Big +50% at
-// MX$10,000); a place tunes none of them, it turns EACH offer on or off.
-// One page, four cards (MESITA-5440 split the setup box; the credit half was
-// its own page from MESITA-5460 until MESITA-6275 brought it back whole;
-// MESITA-5795 gave the two offers their action colours, Genesis N3: "more
-// color, better design, clear split panel … the Pay tab has two cards, Buy
-// Credits and Pay Bill"):
-//   Stripe             #stripe-account     · "Connect Stripe" until it takes
-//                                            cards in the server's mode
-//   Credit             #credits-account    · ./CreditsPanel: the Agreement,
-//                                            the credit line, the lines
-//   Buy Credits        #prepaid-vouchers   · THE GREEN CARD, THREE VOUCHERS
-//                                            (Cashback off in the MVP, MESITA-5145;
-//                                            Welcome gone for the MVP, MESITA-6212):
-//                                            Small, Medium, Big
-//                                            (`voucher_*`), each a pack: what
-//                                            the guest pays, what the guest
-//                                            gets, the bonus as the row's
-//                                            loudest figure, On or Off in a
-//                                            word and its own switch, disabled
-//                                            until Stripe and the agreement are
-//                                            done; beside it a "?" (./VoucherSplit,
-//                                            MESITA-5695) opens how one sale
-//                                            divides, from the server's split;
-//                                            the paused banner over it. A
-//                                            voucher switched off is quieter,
-//                                            never hidden.
-//   Pay Bill           #visit-checkout     · THE BLUE CARD, THE PAY BILL SWITCH
-//                                            (MESITA-5605, Pato 2026-12-04: "Pay
-//                                            Bill is switchable per place"): one
-//                                            switch, the stored key
-//                                            `cash_payments`; Off and no bill
-//                                            opens here. Mesita's switch
-//                                            (`admin_pay_off`) sits above it:
-//                                            while set this one reads Off and
-//                                            is locked, with the reason. Then
-//                                            cash waiting for Received, then
-//                                            the waiter codes (./WaiterCodes,
-//                                            MESITA-5796)
+// are Mesita's, the same at every place (Small +10% at MX$100, Medium +15% at
+// MX$1,000, Big +50% at MX$10,000); a place turns EACH offer on or off.
+// ONE WIDE COLUMN (MESITA-6298, Pato 2026-12-07: "maybe one wide column, not
+// two columns. design this clearer"), full width, top to bottom:
+//   Stripe       #stripe-account    · ./StripeRow
+//   Credit       #credits-account   · ./CreditsPanel, a disclosure: open while
+//                                     the setup is unfinished or a link points
+//                                     into it, closed once done
+//   Buy Credits  #prepaid-vouchers  · the green card: Small, Medium, Big as
+//                                     three tiles in a row, each its switch,
+//                                     "?" (./VoucherSplit) and its sum
+//   Pay Bill     #visit-checkout    · the blue card: the owner's switch under
+//                                     Mesita's (`admin_pay_off`), then cash
+//                                     waiting for Received
+// Every state is one StatusBox. No waiter codes here since MESITA-6298.
 // A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
 // and shows the server's sentence; an unknown outcome (no answer, or 500
@@ -57,15 +32,16 @@
 // (`offers.*`); product names (Buy Credits, Pay Bill, Stripe, the voucher
 // names) and buttons stay English.
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { TestBand } from "@mesita/place-profile";
 import type { Icon } from "@phosphor-icons/react";
-import { CheckCircleIcon, CircleIcon, CoinsIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
+import { CoinsIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
-import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, VALUE, WAITING } from "./rows";
+import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
+import { ACTION, BUY_CREDITS, BUY_CREDITS_TINT, PAY_BILL, QUIET, STRIPE_BAR, TEXT, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
-import { WaiterCodes } from "./WaiterCodes";
 import { CreditsPanel } from "./CreditsPanel";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
@@ -120,6 +96,13 @@ type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 /** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = QUIET;
 
+/** The anchors inside the Credit card: a link to one opens it. */
+const CREDIT_ANCHORS = ["#credits-account", "#loyalty-cards-agreement", "#credit-lines"];
+const onHashChange = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+
 export function PaymentsPanel({
   placeId,
   initial,
@@ -173,6 +156,15 @@ export function PaymentsPanel({
   const noLine = sale.why === "no_line";
   const atLimit = sale.why === "limit" || (sale.why === undefined && !!creditLimit && creditLimit.limit_cents !== null && creditLimit.outstanding_cents >= creditLimit.limit_cents);
   const onSale = sale.on ?? (state.vouchers_on_sale && !atLimit);
+
+  // CREDIT OPENS ITSELF (MESITA-6298) while the setup is unfinished at load
+  // (no current signature or no live line), or when the URL points into it
+  // (/credits redirects to #credits-account). The owner's own toggle wins
+  // until the hash moves. The hash is "" on the server, so hydration matches.
+  const hash = useSyncExternalStore(onHashChange, () => window.location.hash, () => "");
+  const [setupDone] = useState(() => !!initial.contract?.signed && (initial.credit_lines ?? []).some((l) => l.state === "live"));
+  const [creditToggle, setCreditToggle] = useState<{ hash: string; open: boolean } | null>(null);
+  const creditOpen = creditToggle && creditToggle.hash === hash ? creditToggle.open : !setupDone || CREDIT_ANCHORS.includes(hash);
 
   /** Everything the server holds now: after an unknown outcome, and to move
    *  the credit lines box once Offers flip or a line moves. */
@@ -245,23 +237,22 @@ export function PaymentsPanel({
   const line = (text: React.ReactNode) => <p className="text-muted-foreground">{text}</p>;
   /** The one missing step, linked to the box that does it. */
   const step = (text: string, href: string) => (
-    <a className="underline underline-offset-2" href={href}>
+    <a
+      className="underline underline-offset-2"
+      href={href}
+      // Open Credit before the browser scrolls, so the target is on screen.
+      onClick={CREDIT_ANCHORS.includes(href) ? () => flushSync(() => setCreditToggle({ hash, open: true })) : undefined}
+    >
       {text}
     </a>
   );
-  /** On or Off in a word with its glyph, so a switch is never told by colour alone. */
+  /** On or Off in the console's StatusBox (MESITA-6298), green with its dot while on. */
   const stateWord = (on: boolean, saving: boolean) => (
-    <p className={cn(VALUE, "inline-flex items-center gap-1.5", !on && "text-muted-foreground")} aria-live="polite">
-      {saving ? (
-        t("offers.saving")
-      ) : (
-        <>
-          {on ? <CheckCircleIcon size={18} weight="fill" aria-hidden /> : <CircleIcon size={18} weight="bold" aria-hidden />}
-          {on ? t("offers.on") : t("offers.off")}
-        </>
-      )}
-    </p>
+    <span aria-live="polite" className="shrink-0">
+      <StatusBox label={saving ? t("offers.saving") : on ? t("offers.on") : t("offers.off")} color={on ? "green" : "grey"} dot={on && !saving} />
+    </span>
   );
+  const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
   // Why the switches can't turn on, in step order.
   const blocked = modulesOn ? null : !takesCards ? step(t("offers.needStripe"), "#stripe-account") : step(t("offers.needAgreement"), "#loyalty-cards-agreement");
 
@@ -269,38 +260,35 @@ export function PaymentsPanel({
     <>
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
 
-      {/* TWO COLUMNS (Pato, 2026-12-06, MESITA-6279: "if you need to use 2
-          columns, then use 2 columns"): on a wide screen Stripe and Credit,
-          then Pay Bill, on the left; Buy Credits, the tallest, alone on the
-          right, so the columns end near each other. One column under xl, in
-          the page's order: Stripe, Credit, Buy Credits, Pay Bill. The second
-          row takes the slack, so nothing gaps under Credit. */}
-      <div className="grid items-start gap-4 xl:grid-cols-2 xl:grid-rows-[auto_1fr] xl:gap-6">
-        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+      {/* ONE WIDE COLUMN (MESITA-6298): Stripe, Credit, Buy Credits, Pay Bill. */}
       {/* STRIPE (MESITA-5440, Pato 2026-12-02: "one for stripe other for
           credits"; reverses MESITA-5146's one box). Its own card: getting
           paid, for offers and for card payments in Pay Bill. The row
           is ./StripeRow, shared with Onboard's first step (MESITA-5597). */}
-      <div id="stripe-account" className="scroll-mt-24">
+      <div id="stripe-account" className="min-w-0 scroll-mt-24">
         <Card className={SECTION}>
           <StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />
         </Card>
       </div>
 
-      {/* CREDIT (MESITA-6275): the Agreement and the credit lines, whole,
-          between Stripe and the offers they unlock. A change there refetches
-          here, so the pause and the counts follow. */}
-      <div id="credits-account" className="scroll-mt-24">
-        <CreditsPanel placeId={placeId} initial={initial} onChange={() => void refetch()} />
+      {/* CREDIT (MESITA-6275; a disclosure since MESITA-6298): the Agreement
+          and the credit lines, between Stripe and the offers they unlock. A
+          change there refetches here, so the pause and the counts follow. */}
+      <div id="credits-account" className="min-w-0 scroll-mt-24">
+        <CreditsPanel
+          placeId={placeId}
+          initial={initial}
+          open={creditOpen}
+          onToggle={() => setCreditToggle({ hash, open: !creditOpen })}
+          onChange={() => void refetch()}
+        />
       </div>
-        </div>
-
 
       {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
           in the Buy Credits green, each its fixed rate and price and its own
           switch. The anchor keeps its old name: Monitor's "Turn on in Payments"
           links here (CapabilityOff). */}
-      <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+      <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24">
         <Card className={SECTION}>
           <span className={cn(STRIPE_BAR, BUY_CREDITS)} aria-hidden />
           {head(CoinsIcon, "Buy Credits", {
@@ -312,6 +300,11 @@ export function PaymentsPanel({
                 {line(t("offers.buyCreditsAbout"))}
                 {blocked ? <p className={cn(WAITING, "mt-1")}>{blocked}</p> : null}
               </>
+            ),
+            control: (
+              <span className="shrink-0 pl-14 sm:ml-auto sm:pl-0" data-vouchers-on={vouchersOn}>
+                <TagBox strong={vouchersOn > 0}>{t("offers.countOn", { on: vouchersOn, total: OFFER_KEYS.length })}</TagBox>
+              </span>
             ),
           })}
           {/* PAUSED: a voucher on, vouchers not on sale. Held credit keeps working. */}
@@ -339,7 +332,10 @@ export function PaymentsPanel({
                 )}
             </p>
           ) : null}
-          <ul className="divide-border border-border divide-y border-t" data-place-state="offer_rows">
+          {/* THE THREE VOUCHERS as one row of tiles (MESITA-6298), one under
+              another on a narrow screen. A voucher switched off is quieter,
+              never hidden. */}
+          <ul className="border-border grid grid-cols-1 gap-4 border-t p-5 sm:p-6 md:grid-cols-3" data-place-state="offer_rows">
             {OFFER_ROWS.flatMap((r) => {
               const isOn = settings[r.key] === true;
               const cat = initial.catalog[r.key as VoucherRowKey];
@@ -351,28 +347,29 @@ export function PaymentsPanel({
               // On is always allowed off; on needs both modules.
               const locked = pending || (!isOn && !modulesOn);
               // How many of this voucher fit in the room left on the credit
-              // line, each alone (MESITA-5300; Room Left row folded in here,
-              // MESITA-5432).
+              // line, each alone (MESITA-5300, MESITA-5432).
               const left = room ? stock?.left[r.key] : undefined;
               const Mark = r.mark;
               return [
-                <li key={r.key} className="flex scroll-mt-24 flex-col gap-3 px-5 py-4 text-sm sm:px-6" data-place-state={r.key}>
-                  <div className="flex items-center gap-3 sm:gap-4">
+                <li key={r.key} className="border-border flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-xl border p-4 text-sm" data-place-state={r.key}>
+                  <div className="flex items-start gap-3">
                     {/* The pack: green when it is on sale here, grey when off. */}
                     <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", isOn ? BUY_CREDITS : "bg-muted text-muted-foreground")}>
                       <Mark size={22} weight="fill" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className={cn("text-base font-semibold", !isOn && "text-muted-foreground")}>{r.name}</p>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className={cn("text-base font-semibold", !isOn && "text-muted-foreground")}>{r.name}</p>
+                        {stateWord(isOn, busy === r.key)}
+                      </div>
                       <p className="text-muted-foreground text-xs">
                         {t(r.note)}
                         {left !== undefined ? ` · ${left === 0 ? t("offers.soldOut") : t("offers.roomFor", { count: left })}` : null}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {stateWord(isOn, busy === r.key)}
-                      {/* How one sale divides (MESITA-5695), on or off: the
-                          server's catalog line and the place's fee only. */}
+                      {/* How one sale divides (MESITA-5695): the server's
+                          catalog line and the place's fee only. */}
                       {cat ? <VoucherSplit name={r.name} line={cat} feeBps={initial.fee_bps} currency={currency} /> : null}
                       <Switch
                         on={isOn}
@@ -382,18 +379,18 @@ export function PaymentsPanel({
                       />
                     </div>
                   </div>
-                  {/* The pack as one sum (MESITA-6279): what the guest pays,
-                      the bonus, what the guest gets; the bonus is the loudest. */}
-                  <dl className={cn("border-border divide-border grid grid-cols-3 divide-x overflow-hidden rounded-xl border sm:ml-14", !isOn && "text-muted-foreground")}>
-                    <div className="flex flex-col gap-0.5 px-3 py-2">
+                  {/* The pack as one sum (MESITA-6279): the bonus the loudest,
+                      then what the guest pays and gets. */}
+                  <dl className={cn("border-border divide-border grid grid-cols-2 divide-x overflow-hidden rounded-xl border", !isOn && "text-muted-foreground")}>
+                    <div className={cn("border-border col-span-2 flex items-baseline justify-between gap-2 border-b px-3 py-2", isOn ? BUY_CREDITS_TINT : "bg-muted/50")}>
+                      <dt className="text-xs">{t("offers.bonusLabel")}</dt>
+                      <dd className="text-2xl leading-tight font-bold tabular-nums">+{pct(bps)}</dd>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2">
                       <dt className="text-muted-foreground text-xs">{t("offers.guestPays")}</dt>
                       <dd className="font-semibold tabular-nums">{moneyLabel(price, currency)}</dd>
                     </div>
-                    <div className={cn("flex flex-col gap-0.5 px-3 py-2", isOn ? BUY_CREDITS_TINT : "bg-muted/50")}>
-                      <dt className="text-xs">{t("offers.bonusLabel")}</dt>
-                      <dd className="text-lg leading-tight font-bold tabular-nums">+{pct(bps)}</dd>
-                    </div>
-                    <div className="flex flex-col gap-0.5 px-3 py-2">
+                    <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2">
                       <dt className="text-muted-foreground text-xs">{t("offers.guestGets")}</dt>
                       <dd className="font-semibold tabular-nums">{moneyLabel(credit, currency)}</dd>
                     </div>
@@ -402,13 +399,9 @@ export function PaymentsPanel({
               ];
             })}
           </ul>
+          {/* The fine print as one line (MESITA-6298). */}
           <footer className={FOOT}>
-            <ul className="marker:text-muted-foreground/60 list-disc space-y-1 pl-4">
-              <li>{t("offers.footBonus")}</li>
-              <li>{t("offers.footLine")}</li>
-              <li>{t("offers.footTiming")}</li>
-              <li>{t("offers.footSplit")}</li>
-            </ul>
+            <p>{["offers.footBonus", "offers.footLine", "offers.footTiming", "offers.footSplit"].map((k) => t(k)).join(" · ")}</p>
           </footer>
         </Card>
       </div>
@@ -416,7 +409,7 @@ export function PaymentsPanel({
       {/* PAY BILL (MESITA-4732; its look MESITA-5795): how a guest pays the
           bill at the visit, in the Pay Bill blue. No log here (MESITA-5173):
           logs live on Monitor. Cashback is off in the MVP (MESITA-5145). */}
-      <div id="visit-checkout" className="min-w-0 scroll-mt-24 xl:col-start-1 xl:row-start-2">
+      <div id="visit-checkout" className="min-w-0 scroll-mt-24">
         <Card className={SECTION}>
           <span className={cn(STRIPE_BAR, PAY_BILL)} aria-hidden />
           {head(ReceiptIcon, "Pay Bill", {
@@ -478,13 +471,10 @@ export function PaymentsPanel({
               ))}
             </ul>
           ) : null}
-          {/* The owner's waiter codes (MESITA-5796): its own component, this box only mounts it. */}
-          <WaiterCodes placeId={placeId} canEdit={canEdit} payBillOn={payBill.on} />
-          <footer className={FOOT} data-waiter-charge>
+          <footer className={FOOT} data-pay-bill-foot>
             <p>{t("offers.payBillFoot")}</p>
           </footer>
         </Card>
-      </div>
       </div>
 
       {askingOff ? (

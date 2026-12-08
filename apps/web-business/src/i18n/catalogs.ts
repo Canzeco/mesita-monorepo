@@ -31,7 +31,6 @@ import search from "./locales/search";
 import signin from "./locales/signin";
 import tabs from "./locales/tabs";
 import views from "./locales/views";
-import waiterCodes from "./locales/waiterCodes";
 
 const NAMESPACES = {
   account,
@@ -55,7 +54,6 @@ const NAMESPACES = {
   signin,
   tabs,
   views,
-  waiterCodes,
 } as const;
 
 /** One language's catalog: every namespace's sentences under its name. */
