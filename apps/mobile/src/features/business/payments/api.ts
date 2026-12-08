@@ -33,6 +33,8 @@ const account = z.object({
   livemode: z.boolean().catch(false),
   country: z.string().nullish().catch(null),
   charges_enabled: z.boolean().catch(false),
+  // Read by Admin's Place States (stripeState) when no stage is sent.
+  details_submitted: z.boolean().catch(false),
   payouts_enabled: z.boolean().catch(false),
   requirements_due: z.number().catch(0),
 });
@@ -79,7 +81,7 @@ const creditLimit = z.object({
 const read = z.object({
   can_edit: z.boolean().catch(false),
   test_mode: z.boolean().catch(false),
-  account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, payouts_enabled: false, requirements_due: 0 }),
+  account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, details_submitted: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
   currency: z.string().catch("MXN"),
   contract: contractSchema.nullish().catch(null),
