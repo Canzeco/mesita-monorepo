@@ -116,7 +116,7 @@ select throws_like(
 -- ━━━ The re-sign keeps the switches ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
-  public.loyalty_cards_contract_resign('00000000-0000-4000-8000-000000015134', 'MXN', '00000000-0000-4000-8000-0000000f5134',
+  public.loyalty_cards_contract_resign('00000000-0000-4000-8000-000000015134', 'mxn', '00000000-0000-4000-8000-0000000f5134',
     null, 'owner', 'package-2026-11', repeat('1', 64), null, null) is not null,
   'a v1 place re-signs at v2 in one call');
 select is(
@@ -153,7 +153,7 @@ select is(pg_temp.order_with(1), 'on,off', 'with it, the place that offers somet
 -- MESITA-5409: the buy reads its limit from the place's credit lines.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-values ('00000000-0000-4000-8000-000000015134', false, gen_random_uuid(), 'MXN', 'manual', 5000000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000015134', false, gen_random_uuid(), 'mxn', 'manual', 5000000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 
 select is(
@@ -164,7 +164,7 @@ select is(
       'request_id', '00000000-0000-4000-8000-0000000b5134', 'pay_source', 'card'),
     '[]'::jsonb, 5000000) ->> 'ok',
   'true', 'a Big opens under the limit');
-select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 1500000,
+select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'mxn', false), 1500000,
   'its price and bonus count as owed while it is being paid');
 select is(
   public.wallet_open_purchase(
@@ -184,7 +184,7 @@ select is(
   'place_cap', 'another guest''s Big that would pass the limit with the first still in flight is refused');
 update public.wallet_purchases set created_at = now() - interval '31 minutes'
  where place_id = '00000000-0000-4000-8000-000000015134';
-select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'MXN', false), 0,
+select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134', 'mxn', false), 0,
   'a purchase abandoned over 30 minutes no longer counts (the settle cron closes it)');
 
 

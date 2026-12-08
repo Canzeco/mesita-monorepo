@@ -27,7 +27,7 @@ returns uuid language sql as $$
   insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
                                          fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
                                          terms_version, text_sha256, status, signed_at)
-  values ('00000000-0000-4000-8000-000000015737', false, gen_random_uuid(), 100000, 'MXN', 18, current_date,
+  values ('00000000-0000-4000-8000-000000015737', false, gen_random_uuid(), 100000, 'mxn', 18, current_date,
           'ecb', 1800000, 200, 1000, 500,
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', p_signed_at)

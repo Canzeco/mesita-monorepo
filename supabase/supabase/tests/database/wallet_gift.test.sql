@@ -101,7 +101,7 @@ select is(
 );
 
 select is(
-  wallet_place_outstanding('00000000-0000-4000-8000-000000013292', 'MXN', false),
+  wallet_place_outstanding('00000000-0000-4000-8000-000000013292', 'mxn', false),
   22000,
   'the place still owes the open link: outstanding stays MX$220'
 );
@@ -151,7 +151,7 @@ select is(
 );
 
 select is(
-  wallet_place_outstanding('00000000-0000-4000-8000-000000013292', 'MXN', false),
+  wallet_place_outstanding('00000000-0000-4000-8000-000000013292', 'mxn', false),
   22000,
   'after the claim the place owes the same MX$220, split between A and B'
 );

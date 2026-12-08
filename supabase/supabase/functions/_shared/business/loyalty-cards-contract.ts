@@ -72,7 +72,8 @@ export async function signLoyaltyCardsContract(
   // signature locks it (place_currency_open).
   const placeRes = await readVoucherPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
-  const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
+  // MESITA-6213: money tables hold lower case; places.currency is upper.
+  const currency = String(placeRes.place?.currency ?? "MXN").toLowerCase();
 
   const signature = {
     currency,

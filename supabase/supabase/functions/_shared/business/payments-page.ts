@@ -55,7 +55,7 @@ function creditLimitView(info: unknown, outstandingCents: number, currency: stri
   return {
     limit_cents: row.limit_cents === null || row.limit_cents === undefined ? null : Number(row.limit_cents),
     outstanding_cents: outstandingCents,
-    currency: typeof row.currency === "string" && row.currency ? row.currency : currency,
+    currency: typeof row.currency === "string" && row.currency ? row.currency.toUpperCase() : currency,
     tier: tier as CreditLimitView["tier"],
     next: next && (next.step === "credits" || next.step === "stripe")
       ? { step: next.step, limit_cents: Number(next.limit_cents ?? 0) }
@@ -170,7 +170,7 @@ export async function readPaymentsPage(
     if (!placeRes.ok) return null;
     const currency = String(placeRes.place?.currency ?? "MXN").toUpperCase();
     const [outstanding, catalogBase] = await Promise.all([
-      readPlaceOutstanding(admin, placeId, currency, livemode).catch((err) => {
+      readPlaceOutstanding(admin, placeId, currency.toLowerCase(), livemode).catch((err) => {
         console.error(`[business-payments-get] wallet_place_outstanding: ${errorMessage(err)}`);
         return null;
       }),

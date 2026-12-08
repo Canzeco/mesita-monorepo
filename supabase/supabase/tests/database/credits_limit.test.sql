@@ -31,14 +31,14 @@ update public.place_google set google_name = 'Lines Probe Lock' where place_id =
 create or replace function pg_temp.request(p_place uuid, p_livemode boolean, p_usd bigint, p_local bigint,
                                            p_signed_at timestamptz,
                                            p_min int default 200, p_max int default 1000, p_fee int default 500,
-                                           p_currency text default 'MXN')
+                                           p_currency text default 'mxn')
 returns uuid language sql as $$
   insert into public.place_credit_lines (place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date,
                                          fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps,
                                          terms_version, text_sha256, status, signed_at)
   values (p_place, p_livemode, gen_random_uuid(), p_usd, p_currency,
-          case when p_currency = 'USD' then 1 else 18 end, current_date,
-          case when p_currency = 'USD' then 'identity' else 'ecb' end, p_local, p_min, p_max, p_fee,
+          case when p_currency = 'usd' then 1 else 18 end, current_date,
+          case when p_currency = 'usd' then 'identity' else 'ecb' end, p_local, p_min, p_max, p_fee,
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', p_signed_at)
   returning id
@@ -112,7 +112,7 @@ select throws_ok(
 
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000015409', false),
-  jsonb_build_object('limit_cents', 0, 'currency', 'MXN', 'tier', 'credit_lines', 'next', null,
+  jsonb_build_object('limit_cents', 0, 'currency', 'mxn', 'tier', 'credit_lines', 'next', null,
                      'fee_bps', 500, 'fee_line_id', null),
   'a place with no line: limit 0, fee = the Admin fee');
 
@@ -171,7 +171,7 @@ select is(public.place_credit_limit('00000000-0000-4000-8000-000000015409', fals
 
 -- A pending line in a currency the place no longer has.
 create temp table lusd as select pg_temp.request('00000000-0000-4000-8000-000000015409', false, 100000, 100000, now(),
-                                                   p_currency => 'USD') as id;
+                                                   p_currency => 'usd') as id;
 select is(pg_temp.decide((select id from lusd), 'approve') ->> 'code', 'currency_mismatch',
   'approve re-checks the place''s currency');
 update public.place_credit_lines set status = 'withdrawn', decided_at = now() where id = (select id from lusd);
@@ -239,7 +239,7 @@ select throws_ok(
 -- A carried-over (legacy) line only: pinned at 5 %.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at, signed_at)
-values ('00000000-0000-4000-8000-000000025409', false, gen_random_uuid(), 'MXN', 'legacy', 1000000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000025409', false, gen_random_uuid(), 'mxn', 'legacy', 1000000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now(), now() - interval '3 days');
 select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
   'with only a legacy line the fee stays 5 %');
@@ -284,7 +284,7 @@ select ok(
 -- Two live lines: the older MX$1,000, the newer MX$3,000.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at, signed_at)
-select '00000000-0000-4000-8000-000000045409', false, gen_random_uuid(), 'MXN', 'legacy', v.local_cents, 500, 500, 500,
+select '00000000-0000-4000-8000-000000045409', false, gen_random_uuid(), 'mxn', 'legacy', v.local_cents, 500, 500, 500,
        'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now(), v.signed_at
   from (values (100000, now() - interval '3 days'), (300000, now() - interval '2 days')) v(local_cents, signed_at);
 

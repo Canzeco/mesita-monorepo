@@ -177,7 +177,7 @@ const byChainOrder = (a: CreditLineRow, b: CreditLineRow) =>
  *  place's currency are in the chain (seq, used, remaining). */
 export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string, use: LineUse): CreditLineView[] {
   const sorted = [...rows].sort(byChainOrder);
-  const live = sorted.filter((r) => lineState(r) === "live" && r.currency === placeCurrency.toUpperCase());
+  const live = sorted.filter((r) => lineState(r) === "live" && r.currency === placeCurrency.toLowerCase());
   const seqOf = new Map(live.map((r, i) => [r.id, i]));
   return sorted.map((r) => {
     const i = seqOf.get(r.id);
@@ -188,7 +188,8 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
       state: lineState(r),
       kind: lineKind(r.fx_source),
       usd_cents: r.usd_cents === null ? null : Number(r.usd_cents),
-      currency: r.currency,
+      // Stored lower case (MESITA-6213); the screens read ISO upper case.
+      currency: r.currency.toUpperCase(),
       local_cents: Number(r.local_cents),
       fx_rate: r.fx_rate === null ? null : rate4(String(r.fx_rate)),
       fx_date: r.fx_date,
@@ -283,7 +284,7 @@ export function decisionNotice(row: DecisionRow): CreditDecisionNotice | null {
     decision: row.status,
     usd_cents: row.usd_cents === null ? null : Number(row.usd_cents),
     local_cents: Number(row.local_cents),
-    currency: row.currency,
+    currency: row.currency.toUpperCase(),
     note: row.status === "rejected" ? row.decision_note : null,
     decided_at: row.decided_at,
   };

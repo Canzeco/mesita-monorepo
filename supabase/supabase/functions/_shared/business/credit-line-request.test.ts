@@ -23,7 +23,7 @@ function row(over: Partial<CreditLineRow> = {}): CreditLineRow {
     livemode: false,
     request_id: REQ,
     usd_cents: 100_000,
-    currency: "MXN",
+    currency: "mxn",
     fx_rate: "18.00000000",
     fx_date: "2026-12-02",
     fx_source: "ecb",
@@ -85,7 +85,7 @@ Deno.test("request: a signed request freezes the rate, date, source, local amoun
   const r = await requestCreditLine(d, ask);
   assertEquals(r.ok && r.replay, false);
   assertEquals(d.inserted[0], {
-    request_id: REQ, livemode: false, usd_cents: 100_000, currency: "MXN",
+    request_id: REQ, livemode: false, usd_cents: 100_000, currency: "mxn",
     fx_rate: "18.00000000", fx_date: "2026-12-02", fx_source: "ecb", local_cents: 1_800_000,
     fee_min_bps: 200, fee_max_bps: 1000, fee_bps: 500,
     terms_version: CREDIT_TERMS_VERSION, text_sha256: "a".repeat(64), status: "pending",

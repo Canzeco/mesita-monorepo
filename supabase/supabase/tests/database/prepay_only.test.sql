@@ -202,7 +202,7 @@ select throws_ok(
 -- MESITA-5409: the buy reads its limit from the place's credit lines.
 insert into public.place_credit_lines (place_id, livemode, request_id, currency, fx_source, local_cents,
                                        fee_min_bps, fee_max_bps, fee_bps, terms_version, text_sha256, status, decided_at)
-values ('00000000-0000-4000-8000-000000015145', false, gen_random_uuid(), 'MXN', 'manual', 100000000, 500, 500, 500,
+values ('00000000-0000-4000-8000-000000015145', false, gen_random_uuid(), 'mxn', 'manual', 100000000, 500, 500, 500,
         'legacy-2026-12', (select sha256 from public.credit_terms where version = 'legacy-2026-12'), 'approved', now());
 create temp table open_5145 as
   select (public.wallet_open_purchase(
