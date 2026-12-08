@@ -43,7 +43,7 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
       {first ? (
         <MonitorCard>
           {m.banner}
-          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} onRowPress={m.openRow} />}
+          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} fresh={m.fresh} onRowPress={m.openRow} />}
           {m.older}
         </MonitorCard>
       ) : null}

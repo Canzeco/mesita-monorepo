@@ -62,7 +62,7 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
             {rows.length === 0 ? (
               <MonitorEmpty text={m.emptyText} />
             ) : (
-              rows.map((row, i) => <VisitItem key={row.id} row={row} first={i === 0} t={t} timezone={timezone} lng={lng} onOpen={() => m.openRow(row)} />)
+              rows.map((row, i) => <VisitItem key={row.id} row={row} first={i === 0} fresh={m.fresh.has(row.id)} t={t} timezone={timezone} lng={lng} onOpen={() => m.openRow(row)} />)
             )}
             {m.older}
           </MonitorCard>
@@ -125,12 +125,12 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
 
 /** One visit (the web's phone row): face · name and status · when and why ·
  *  the total, then how it was paid. */
-function VisitItem({ row, first, t, timezone, lng, onOpen }: { row: MonitorRow; first: boolean; t: BusinessT; timezone: string; lng: string; onOpen: () => void }) {
+function VisitItem({ row, first, fresh, t, timezone, lng, onOpen }: { row: MonitorRow; first: boolean; fresh: boolean; t: BusinessT; timezone: string; lng: string; onOpen: () => void }) {
   const why = cancelReason(row, t);
   const amount = isSplit(row) || row.payload.bill_cents != null;
   const paid = isSplit(row) || why ? [] : METHODS.filter((p) => cents(row, p.key) > 0);
   return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, fresh && styles.fresh, pressed && styles.pressed]}>
       <View style={styles.top}>
         <GuestAvatar photo={row.customer ? (row.face?.avatar_url ?? null) : null} instagram={row.customer ? (row.face?.instagram ?? false) : false} size={32} />
         <View style={styles.flex}>
@@ -172,6 +172,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: space.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pressed: { backgroundColor: colors.fillSoft },
+  /** A row the place's channel just brought in (MESITA-6360). */
+  fresh: { backgroundColor: colors.freshRow },
   flex: { flex: 1, minWidth: 0, gap: space.xs },
   nameLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   name: { flexShrink: 1 },

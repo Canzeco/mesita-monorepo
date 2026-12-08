@@ -8,6 +8,8 @@ export { RealtimeProvider } from "./provider";
 // The Pay Bill screen's public bill topic (MESITA-5939).
 export { useLiveBill, type LiveBill } from "./use-live-bill";
 export type { BillTypingPreview } from "./bill-channel";
+// A place's private topic, for the Business side's Monitor (MESITA-6360).
+export { useLivePlace } from "./use-live-place";
 
 /** The kinds the server sends on the guest's topic. */
 export const LIVE = {

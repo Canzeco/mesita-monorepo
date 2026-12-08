@@ -1,0 +1,151 @@
+// Monitor's Export (MESITA-6360; the web's ExportButton + monitor-columns.ts
+// of MESITA-4554, 4682, 6026, 6032): every Monitor list as one CSV file a
+// spreadsheet opens, the same file the web downloads. It reads every page
+// with the filter the screen shows, up to 5,000 rows, through the same
+// owner-only Edge Functions, asking for no analytics. Every file starts Guest
+// name · Customer no.; every date is ISO-8601 in the place's time with its
+// offset; the words stay English; UTF-8 with a BOM, so accents survive; a
+// cell a spreadsheet would run as a formula is quoted first.
+//
+// Framework-free: export-button.tsx hands the text to the share sheet.
+
+import { listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
+import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { voucherName } from "./voucher";
+
+/** The most rows a file holds (the web's MAX). */
+export const EXPORT_MAX = 5000;
+
+/** Every export's first two columns, in this order. */
+const WHO = ["Guest name", "Customer no."];
+
+export type ExportKind = MonitorKind | "customers" | "views";
+
+/** One CSV column: its header and its cell. */
+type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
+
+const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
+const dash = (cents: number, currency: string) => (cents > 0 ? money(cents, currency) : "—");
+const at = <R extends { at: string }>(label: string): CsvColumn<R> => ({ label, cell: (r, tz) => isoLocal(r.at, tz) });
+
+/** The web's MONITOR_COLUMNS, as the CSV writes them. */
+export const MONITOR_CSV: Record<MonitorKind, CsvColumn<MonitorRow>[]> = {
+  visits: [
+    at("When"),
+    { label: "Status", cell: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)) },
+    { label: "Cash", group: "Bill", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "outside_cents"), r.currency)) },
+    { label: "Credit", group: "Bill", cell: (r) => (isSplit(r) ? "—" : dash(n(r, "credit_cents"), r.currency)) },
+    { label: "Tip", cell: (r) => dash(n(r, "tip_cents"), r.currency) },
+    {
+      label: "Total",
+      cell: (r) => (isSplit(r) ? money(n(r, "shares_total_cents"), r.currency) : r.payload.bill_cents == null ? "—" : money(collectedCents(r), r.currency)),
+    },
+    { label: "Cashback", cell: (r) => dash(n(r, "cashback_cents"), r.currency) },
+    { label: "Ticket", cell: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
+    { label: "ID", cell: (r) => shortId(r.id) },
+  ],
+  vouchers: [
+    { label: "Voucher", cell: (r) => voucherName(r.payload.voucher) },
+    at("When"),
+    { label: "Paid", cell: (r) => money(n(r, "amount_cents"), r.currency) },
+    { label: "Bonus", cell: (r) => dash(n(r, "bonus_cents"), r.currency) },
+    { label: "Refunded", cell: (r) => dash(n(r, "refunded_cents"), r.currency) },
+    { label: "Status", cell: (r) => rowStatus("vouchers", r) },
+    { label: "ID", cell: (r) => shortId(r.id) },
+  ],
+  gifts: [
+    { label: "To", cell: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
+    at("When"),
+    { label: "Amount", cell: (r) => money(n(r, "amount_cents"), r.currency) },
+    { label: "Status", cell: (r) => rowStatus("gifts", r) },
+    { label: "ID", cell: (r) => shortId(r.id) },
+  ],
+  payments: [
+    at("When"),
+    { label: "Amount", cell: (r) => money(paymentCents(r), r.currency) },
+    { label: "Status", cell: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
+    { label: "Visit", cell: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
+    { label: "ID", cell: (r) => shortId(r.id) },
+  ],
+};
+
+/** The web's CUSTOMER_COLUMNS, as the CSV writes them. */
+export const CUSTOMER_CSV: CsvColumn<CustomerRow>[] = [
+  { label: "Liked", cell: (c) => (c.saved ? "Yes" : "—") },
+  { label: "Visits", cell: (c) => String(c.visits) },
+  { label: "Spent", cell: (c) => money(c.spent_cents, c.currency) },
+  { label: "Credit", cell: (c) => money(c.owed_cents, c.currency) },
+  { label: "Vouchers", cell: (c) => String(c.vouchers) },
+  { label: "Last seen", cell: (c, tz) => isoLocal(c.last_seen, tz) },
+];
+
+/** A CSV cell a spreadsheet will not run as a formula: only a complete
+ *  number keeps a leading minus unquoted. */
+export function safeCell(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) && !/^-?\d+([.,]\d+)?$/.test(v) ? `'${v}` : v;
+}
+
+/** The file's text: a BOM, then one line per row. */
+export function csvText(rows: readonly (readonly string[])[]): string {
+  const cell = (raw: string) => {
+    const v = safeCell(raw);
+    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  };
+  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\n");
+}
+
+/** "mesita-visits-2026-12-08.csv". */
+export function exportFileName(name: string, now: Date = new Date()): string {
+  return `mesita-${name}-${now.toISOString().slice(0, 10)}.csv`;
+}
+
+async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFilter): Promise<string[][]> {
+  const cols = MONITOR_CSV[kind];
+  const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
+  let before: MonitorCursor = null;
+  do {
+    const page = await listMonitor(placeId, kind, filter, before, true);
+    for (const row of page.rows) {
+      out.push([row.guest ?? "Deleted guest", row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => c.cell(row, page.timezone))]);
+    }
+    before = page.next;
+  } while (before && out.length <= EXPORT_MAX);
+  return out;
+}
+
+async function customerRows(placeId: string, customer: string | null): Promise<string[][]> {
+  const out: string[][] = [[...WHO, ...CUSTOMER_CSV.map((c) => c.label)]];
+  let before: CustomerCursor = null;
+  do {
+    const page = await listCustomers(placeId, customer, before, true);
+    for (const c of page.rows) out.push([c.guest, customerLabel(c.customer), ...CUSTOMER_CSV.map((col) => col.cell(c, page.timezone))]);
+    before = page.next;
+  } while (before && out.length <= EXPORT_MAX);
+  return out;
+}
+
+/** The views log answers no timezone: the page passes the place's. */
+async function viewRows(placeId: string, customer: string | null, timezone: string): Promise<string[][]> {
+  const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
+  let before: string | null = null;
+  do {
+    const page = await listViewsLog(placeId, customer, before);
+    for (const e of page.events) {
+      out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
+    }
+    before = page.next ?? null;
+  } while (before && out.length <= EXPORT_MAX);
+  return out;
+}
+
+/** Every row of one Monitor list, as the CSV's text. `filter.id` is the
+ *  Customers page's one guest; `filter.customer` the other pages'. */
+export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string): Promise<string> {
+  const rows =
+    kind === "customers"
+      ? await customerRows(placeId, filter.id)
+      : kind === "views"
+        ? await viewRows(placeId, filter.customer, timezone)
+        : await monitorRows(placeId, kind, filter);
+  return csvText(rows);
+}

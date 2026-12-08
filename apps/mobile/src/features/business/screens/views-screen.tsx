@@ -19,6 +19,7 @@ import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent } from "../monitor/api";
 import { count, customerHref, customerListHref, customerParam, monitorHref, money, when } from "../monitor/model";
+import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
@@ -67,6 +68,7 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
     <MonitorPage
       tab="views"
       t={t}
+      action={<ExportButton placeId={placeId} kind="views" filter={{ id: null, customer }} name="views" timezone={tz} />}
       pending={log.isPending}
       error={log.isFetchNextPageError ? null : log.error}
       refreshing={(log.isRefetching && !log.isFetchingNextPage) || summary.isRefetching}

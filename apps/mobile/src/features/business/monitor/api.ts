@@ -53,11 +53,11 @@ const customersPage = z.object({
 export type CustomersPage = z.infer<typeof customersPage>;
 
 /** business-place-customers-list: guests with money rows here, what the place owes each. */
-export async function listCustomers(placeId: string, customer: string | null, before?: CustomerCursor): Promise<CustomersPage> {
+export async function listCustomers(placeId: string, customer: string | null, before?: CustomerCursor, noAnalytics = false): Promise<CustomersPage> {
   try {
     return await callBusiness(
       "business-place-customers-list",
-      { place_id: placeId, ...(customer ? { customer } : {}), ...(before ? { before } : {}) },
+      { place_id: placeId, ...(customer ? { customer } : {}), ...(before ? { before } : {}), ...(noAnalytics ? { no_analytics: true } : {}) },
       customersPage,
     );
   } catch (e) {
@@ -126,8 +126,9 @@ export const visitsAnalytics = z.object({
 
 export type MonitorFilter = { id: string | null; customer: string | null };
 
-/** business-place-monitor-list: one kind's rows, newest first, 50 a page. */
-export async function listMonitor(placeId: string, kind: MonitorKind, filter: MonitorFilter, before?: MonitorCursor): Promise<MonitorPageData> {
+/** business-place-monitor-list: one kind's rows, newest first, 50 a page.
+ *  `noAnalytics`: the Export's reads, which have no use for the figures. */
+export async function listMonitor(placeId: string, kind: MonitorKind, filter: MonitorFilter, before?: MonitorCursor, noAnalytics = false): Promise<MonitorPageData> {
   try {
     return await callBusiness(
       "business-place-monitor-list",
@@ -137,6 +138,7 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
         ...(filter.customer ? { customer: filter.customer } : {}),
         ...(filter.id ? { id: filter.id } : {}),
         ...(before ? { before } : {}),
+        ...(noAnalytics ? { no_analytics: true } : {}),
       },
       monitorPage,
     );

@@ -11,11 +11,14 @@ import { useLocale } from "@/lib/i18n/useT";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { listMonitor, type MonitorCursor, type MonitorFilter } from "./api";
+import { ExportButton } from "./export-button";
+import { useLiveRefresh } from "./live";
 import { customerParam, monitorHref, rowActions, shortId, uuidParam, type MonitorKind, type MonitorRow } from "./model";
 
 /** One Monitor kind's list (web MonitorList / VisitRows): the pages, the
- *  ?id= / ?customer= filter, the open row. A filter to one row opens it,
- *  as on the web. */
+ *  ?id= / ?customer= filter, the open row, the Export top right and the
+ *  live re-read on the place's events. A filter to one row opens it, as on
+ *  the web. */
 export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?: string; customer?: string }) {
   const filter: MonitorFilter = { id: uuidParam(params.id), customer: customerParam(params.customer) };
   const router = useRouter();
@@ -30,6 +33,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     initialPageParam: null as MonitorCursor,
     getNextPageParam: (last) => last.next ?? undefined,
   });
+  const fresh = useLiveRefresh(placeId, list.data, () => list.refetch(), (d) => d?.pages.flatMap((p) => p.rows.map((r) => r.id)) ?? []);
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const [openId, setOpenId] = useState<string | null>(null);
@@ -50,6 +54,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
     rows,
     open,
     filtered,
+    fresh,
     timezone: first?.timezone ?? "America/Mexico_City",
     openRow: (row: MonitorRow) => setOpenId(row.id),
     close: () => {
@@ -70,6 +75,7 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
       ) : null,
     pageProps: {
       t,
+      action: <ExportButton placeId={placeId} kind={kind} filter={filter} name={kind} />,
       pending: list.isPending,
       error: list.isFetchNextPageError ? null : list.error,
       refreshing: list.isRefetching && !list.isFetchingNextPage,
