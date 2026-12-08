@@ -99,8 +99,8 @@ export type EnrichmentConfig = {
    * New places one signed-in guest may preview on the Add sheet per rolling
    * 24 h (each preview is one Google Details call; create-quota.ts). Admin
    * label "Guest previews per day". How many places an account may add FREE
-   * in a day is the limit places_added_per_account_day (MESITA-5764); a paid
-   * add takes no slot (MESITA-6299). 1000 while
+   * in a day is the limit places_added_per_account_day (MESITA-5764); paid and
+   * Business adds take no slot (MESITA-6299, MESITA-6308). 1000 while
    * in test mode — lower it before launch.
    */
   enrichConsumerCreatesPerDay: number;

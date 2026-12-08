@@ -39,7 +39,7 @@ The path has ten stops. Two of them wait on a person at Mesita (a claim checked 
 - **Screen:** Google's first photo with its credit, the name, category, stars and address, "Not on Mesita yet. Adding it creates its profile from the Google Maps listing. It doesn't make the place yours: you prove that next.", Cancel and Add and claim.
 - **The owner does:** confirms it is the right listing.
 - **Edge Functions:** `business-place-find` with `preview_place_id` (the preview), `business-place-create` (the add), then `business-place-find` with the new `place_id`.
-- **States:** preview loading; preview failed (a plain tile; Add still works); adding ("Adding it to Mesita. This takes a few seconds; then you prove it's yours." and the create steps replace the buttons; the dialog cannot be closed); refused with `create_quota_exceeded` ("You've added the most places allowed today. Try again tomorrow.") or `account_deleted`; any other refusal shows the server's sentence.
+- **States:** preview loading; preview failed (a plain tile; Add still works); adding ("Adding it to Mesita. This takes a few seconds; then you prove it's yours." and the create steps replace the buttons; the dialog cannot be closed); refused with `account_deleted` (there is no daily add limit, MESITA-6308); any other refusal shows the server's sentence.
 - **Next:** the claim dialog for the new place, with "We added (the place) to Mesita… Now prove it's yours." and an Enriching tag when Enrich started. When the second read fails the app goes to `/claim/<id>?added=1` instead. Adding grants nothing: the place still has to be claimed.
 
 ## 5. The claim
