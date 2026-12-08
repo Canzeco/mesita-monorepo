@@ -34,7 +34,9 @@ export function BetaTag({ wordmarkSize, color }: { wordmarkSize: number; color: 
           fontFamily: BRAND_BETA_TAG.fontFamily,
           fontWeight: BRAND_BETA_TAG.fontWeight,
           fontSize: size,
-          lineHeight: size,
+          // The line fills the pill's inside, so iOS centres the word in it;
+          // a line of the font's size drew it against the pill's top (MESITA-6319).
+          lineHeight: (pill.height - pill.stroke * 2) * size,
           letterSpacing: BRAND_BETA_TAG.letterSpacing * size,
           color,
         }}
