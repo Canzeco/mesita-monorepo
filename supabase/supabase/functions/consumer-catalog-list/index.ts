@@ -95,13 +95,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
+import { classifyCaller } from "../_shared/core/auth.ts";
 import { decideNearby } from "../_shared/core/geo.ts";
 import { readRankMode, readSeedPoint, readShuffleSeed } from "../_shared/discovery/catalog-request.ts";
 import { readGuestFamilyKeys } from "../_shared/places/place-taxonomy.ts";
 import { type CatalogBody, catalogRefusal, listCatalog } from "../_shared/discovery/catalog-list.ts";
 
-// Anonymous on purpose (MESITA-4208): the page shows the place's offers,
-// so an anon token is never resolved into a user.
+// Open to everyone (MESITA-4208): the page shows the place's offers to a
+// signed-out visitor too, and no sign-in is ever required or refused. The
+// one thing a session changes is Home's likes bar (MESITA-6214): a signed-in
+// viewer's id goes to `place_recent_likers`, which drops a liker the viewer
+// blocked or who blocked them (MESITA-6190). The stored per-place preview is
+// the same for everyone; that filter runs on every read, never into it. A
+// broken or expired session reads as signed out, as it always did here.
 serveJson("consumer-catalog-list", async (req) => {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
@@ -137,5 +143,8 @@ serveJson("consumer-catalog-list", async (req) => {
     return refuse("location_required", "send lat/lng: every rank needs a point");
   }
 
-  return await listCatalog({ admin }, { body, requestId, fill, mode, families, rankMode, seeded, center });
+  const who = await classifyCaller(req, ctx.env);
+  const viewerId = who.ok ? who.user?.id ?? null : null;
+
+  return await listCatalog({ admin }, { body, requestId, fill, mode, families, rankMode, seeded, center, viewerId });
 });

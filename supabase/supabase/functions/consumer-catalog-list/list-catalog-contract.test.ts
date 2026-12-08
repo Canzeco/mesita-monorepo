@@ -74,3 +74,10 @@ Deno.test("list-catalog: Home never reads bounds into the location (MESITA-2500)
   // A bounds from an old build is only logged.
   assert(src.includes('event: "bounds_ignored"'));
 });
+
+Deno.test("list-catalog: both likes reads pass the signed-in viewer, so a blocked liker is no face (MESITA-6214)", () => {
+  assertEquals(src.split("readRecentLikers(").length - 1, 2);
+  assertEquals(src.split("{ requestId, mode }, viewerId)").length - 1, 2);
+  // A broken session reads as signed out: Home is never refused for one.
+  assert(src.includes("who.ok ? who.user?.id ?? null : null"));
+});
