@@ -63,7 +63,14 @@ enable_anonymous_sign_ins = false
 # every admin-* function admits a Google-only account (no email, password or
 # phone identity linked) bound to its super_admins
 # row (_shared/core/auth-super-admin.ts, MESITA-5967), never an email alone.
-enable_manual_linking = false
+# ON (Pato 2026-12-07, MESITA-6343): the phone app's Business door lets a guest
+# who signed in with Apple or a phone number add Google to the same account
+# (supabase.auth.linkIdentity, Docs › Apps › A2 §13), because business-* doors
+# take only an account with a Google identity. Nothing links on its own. A
+# staff Google account that links another identity stops being Google-only and
+# loses the admin console. Production's switch is the dashboard toggle
+# (Authentication › Sign In / Providers › Allow manual linking).
+enable_manual_linking = true
 
 # Email — a one-time code (MESITA-3777): consumers can sign in with an email
 # code beside phone and Google. Cloud sends 8 digits (mailer_otp_length); both
