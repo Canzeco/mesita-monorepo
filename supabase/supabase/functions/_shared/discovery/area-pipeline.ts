@@ -228,7 +228,8 @@ export type AreaPoolDiagnostics = AreaDiagnostics & {
 };
 
 /** `ad: true` when a Pro or Max place sits in an ad slot (the Inorganic
- *  lane, MESITA-4454): the only places that wear "Ad". A place with no plan
+ *  lane, MESITA-4454): the only places that wear the blue seal (every Pro or Max place reads
+ *  "Promoted", MESITA-6389). A place with no plan
  *  can fill an ad slot too (MESITA-5150) and shows as a plain card. */
 export type AreaPoolPlace = Record<string, unknown> & {
   id: string;
@@ -296,7 +297,7 @@ function mapDots(
 /** `map.catalogPageSize` when a caller's cfg predates it. */
 const CATALOG_PAGE_SIZE_FALLBACK = 20;
 
-/** A Pro or Max place: the only kind that wears "Ad" (MESITA-5150). */
+/** A Pro or Max place: the only kind that wears the blue seal in an ad slot (MESITA-5150). */
 const isPaid = (c: AreaCandidate) => c.premierTier === 1 || c.premierTier === 2;
 
 type Lane<T> = {
@@ -694,7 +695,7 @@ export type CatalogLaneStats = {
   /** Places in the Organic lane. */
   organic: number;
   /** Pro and Max places past the gates (MESITA-5150: the Inorganic lane
-   *  ranks every place; these are the ones that wear "Ad"). */
+   *  ranks every place; these are the ones that read "Promoted"). */
   premier: number;
   /** Places in the Inorganic lane: every gated place since MESITA-5150. */
   inorganicTotal: number;
@@ -714,7 +715,7 @@ export type CatalogPool = {
    *  Home fills cards by id. */
   order: string[];
   /** The Pro and Max ids in ad slots, across the whole `order` (M-6): the
-   *  ones that wear "Ad". An ad slot holding a place with no plan
+   *  ones that wear the blue seal. An ad slot holding a place with no plan
    *  (MESITA-5150) is only in `laneOf`, under its Inorganic row. */
   adIds: string[];
   /** id → its 1-based rank in the merged order before the shuffle, for the
@@ -746,8 +747,8 @@ const homeFeed = (mode: RankMode) => {
 /** A feed's lanes, ranked and woven (MESITA-5162): Home's rank. One SQL
  *  call per organic lane, each ranking Premier too (every place,
  *  MESITA-5150); Premier's order is the same in every answer, so the first
- *  one's is woven. `premier` is the Pro and Max ids, the ones that wear
- *  "Ad". An organic lane gives its batch split by the feed's organic lane
+ *  one's is woven. `premier` is the Pro and Max ids, the ones that read
+ *  "Promoted". An organic lane gives its batch split by the feed's organic lane
  *  count (`splitBatch`; every Home feed has one since MESITA-5181).
  *  `answer` is the first SQL answer. */
 export async function weaveCatalog(
@@ -1086,7 +1087,7 @@ export async function selectMapPool<T extends PoolRow>(
     places.push({
       ...(withVisiting ? rest : card),
       distance_km: roundedKm(location, card.lat, card.lng),
-      // Only a Pro or Max place in an ad slot wears "Ad" (MESITA-5150).
+      // Only a Pro or Max place in an ad slot wears the blue seal (MESITA-5150).
       ...(inSlot && isPaid(candidate) ? { ad: true } : {}),
       area: { ...diagnostics, distanceKm: km === null ? null : Math.round(km * 100) / 100, halfKm: recipe.halfKm },
     } as AreaPoolPlace);
