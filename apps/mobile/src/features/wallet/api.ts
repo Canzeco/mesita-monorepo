@@ -289,6 +289,14 @@ export function giftRefusal(err: unknown, fallback: string, currency = "mxn"): s
   if (err instanceof EdgeError) {
     const max = err.body.spendable_cents;
     if (err.code === "insufficient" && typeof max === "number") return i18n.t("pay.send.upTo", { amount: moneyLabel(max, currency) });
+    // The limit is the server's (max_open, MESITA-6060); an answer without it
+    // reads the line that names no number.
+    if (err.code === "too_many_open") {
+      const open = err.body.max_open;
+      return typeof open === "number"
+        ? i18n.t("pay.giftRefusal.too_many_open", { max: open })
+        : i18n.t("pay.giftRefusal.too_many_open_any");
+    }
     if (GIFT_REFUSAL[err.code]) return GIFT_REFUSAL[err.code];
   }
   return fallback;

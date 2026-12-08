@@ -13,3 +13,5 @@ flowchart LR
 | Received | Green | Taken while the receiver's credit is still landing: the row's grey line says "Ready in 1 hr"; a gift has no hold status |
 | Received | Green | The friend has the credit |
 | Taken back | Grey | The sender took it back; the credit returned to them |
+
+A guest keeps at most `GIFT_MAX_OPEN` (10, `_shared/wallet/gift.ts`) Sent links at one place. One more send answers 409 `too_many_open` with `max_open`, and the phone's refusal names that number ("You have {{max}} links waiting here. Take one back first."), never one of its own (MESITA-6060). An answer without `max_open` reads "too many links" instead.

@@ -74,7 +74,8 @@
       "amount_required": "Digite um valor para enviar.",
       "insufficient": "Isso é mais do que você pode enviar aqui.",
       "not_live": "O envio de crédito ainda não está aberto.",
-      "too_many_open": "Você tem 10 links esperando aqui. Recupere um primeiro."
+      "too_many_open": "Você tem {{max}} links esperando aqui. Recupere um primeiro.",
+      "too_many_open_any": "Você tem links demais esperando aqui. Recupere um primeiro."
     },
     "guest": {
       "paidWaiter": "Pago ao garçom",

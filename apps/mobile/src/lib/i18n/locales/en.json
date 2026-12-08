@@ -74,7 +74,8 @@
       "amount_required": "Type an amount to send.",
       "insufficient": "That's more than you can send here.",
       "not_live": "Sending credit isn't open yet.",
-      "too_many_open": "You have 10 links waiting here. Take one back first."
+      "too_many_open": "You have {{max}} links waiting here. Take one back first.",
+      "too_many_open_any": "You have too many links waiting here. Take one back first."
     },
     "guest": {
       "paidWaiter": "Paid to the waiter",

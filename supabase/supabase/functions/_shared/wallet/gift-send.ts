@@ -72,6 +72,8 @@ export async function sendCredit(
       error: res.code === "insufficient" ? "That's more than you can send here" : "Couldn't send that",
       ...(res.spendable_cents !== undefined ? { spendable_cents: res.spendable_cents } : {}),
       ...(res.gift_id ? { gift_id: res.gift_id } : {}),
+      // The limit the apps' refusal names, so no app hard-codes it (MESITA-6060).
+      ...(res.code === "too_many_open" ? { max_open: GIFT_MAX_OPEN } : {}),
     }, giftRefusalStatus(res.code));
   }
   return json({
