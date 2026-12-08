@@ -196,9 +196,9 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
             {/* The tag, never the category's emoji as text: iOS draws some
                 of those as "?" (MESITA-6322). */}
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
-            {price ? <Fact icon="banknote" iconColor={colors.open} label={price} /> : null}
-            {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.star} label={place.google.count != null ? `${formatRating(place.google.rating)} (${formatCompactCount(place.google.count, false)})` : formatRating(place.google.rating) ?? ""} /> : null}
-            {open !== null ? <Fact icon="clock" iconColor={open ? colors.open : colors.closed} label={when ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(when) }) : t(open ? "place.hours.open" : "place.hours.closed")} /> : null}
+            {price ? <Fact icon="banknote" iconColor={colors.placeGreen} label={price} /> : null}
+            {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.placeStar} label={place.google.count != null ? `${formatRating(place.google.rating)} (${formatCompactCount(place.google.count, false)})` : formatRating(place.google.rating) ?? ""} /> : null}
+            {open !== null ? <Fact icon="clock" iconColor={open ? colors.placeGreen : colors.placeRed} label={when ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(when) }) : t(open ? "place.hours.open" : "place.hours.closed")} /> : null}
             {/* The zone stops at 180pt (max-w-[180px] truncate). */}
             {place.zone ? <Fact icon="map-pin" iconColor={colors.zone} label={place.zone} narrow /> : null}
             {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}

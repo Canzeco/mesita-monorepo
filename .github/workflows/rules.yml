@@ -143,7 +143,7 @@ jobs:
 
       # The phone's place screen against the web's (MESITA-6385): theme
       # tokens against place-profile's Tailwind values, the phone's words
-      # against the place catalog. It prints the drift and fails nothing
-      # until the list is triaged and the step gains --strict.
+      # against the place catalog. Strict since MESITA-6387: a difference
+      # ALLOWED does not excuse, or a stale ALLOWED entry, fails the job.
       - name: Report the phone/web place-screen drift
-        run: deno task token-parity
+        run: deno task token-parity --strict

@@ -2,7 +2,7 @@
 
 Three parity passes (MESITA-6346, 6357, 6373) found drift between the phone's place screen and the web's (`packages/place-profile`) only by reading both sides by hand. `scripts/token-parity.ts` reads them instead and prints every difference.
 
-**Run it:** `deno task token-parity`. It also runs in `deno task verify checks` (the "instruction files in sync" lane of `scripts/verify.ts`) and in that required job of `rules.yml`, whose path filter already covers `apps/*/src/**`, `packages/*/src/**` and `scripts/**`.
+**Run it:** `deno task token-parity`. `--strict` runs in `deno task verify checks` (the "instruction files in sync" lane of `scripts/verify.ts`) and in that required job of `rules.yml`, whose path filter already covers `apps/*/src/**`, `packages/*/src/**` and `scripts/**`.
 
 **What it compares.** Every file is read as text, never imported (`theme.ts` imports React Native); comments are stripped first.
 
@@ -14,6 +14,6 @@ Three parity passes (MESITA-6346, 6357, 6373) found drift between the phone's pl
 
 Only web → phone is listed for tokens: the phone's theme serves every guest screen, so a phone token the place screen never uses is no drift.
 
-**Report-only.** It exits 0 and fails nothing. An intended difference goes into `ALLOWED` in the script, keyed by the id it prints, with the reason as the value. `--strict` exits 1 on any difference `ALLOWED` does not excuse and on an `ALLOWED` entry that excuses nothing; CI gains `--strict` once the list is triaged.
+**Strict.** `--strict` exits 1 on any difference `ALLOWED` does not excuse and on an `ALLOWED` entry that excuses nothing; CI runs it so. Without the flag it prints and exits 0. A new difference is fixed on the phone, or goes into `ALLOWED` in the script, keyed by the id it prints, with the reason as the value.
 
-**What it found on 2026-12-08:** 48 differences. The phone's radii are the deleted guest app's (`lg` 8, the web's 14); five web colours have no token (`green-600`, `red-600`, `green-50`, `amber-400`, `#00c265`); `shadow-sm` and `shadow-xl` have no token; the web's Buy Credits flow reads 32 catalog keys (the pay button, confirm, receipt, Prepay how-to, errors) and its empty Overview and Activity states and create-failed panel 5 more that the phone's own place screen never does.
+**What stays apart, and why.** The phone's radii (`md`, `lg`, `xl`, `2xl`, the web's 12/14/18/22) serve every guest screen, so moving them is MESITA-6391. `#00c265` is a hover; a phone has none. The web's Buy Credits confirm, receipt and error steps read catalog keys the phone's own buying screens never do. The phone has no empty Overview or Activity state (MESITA-6392), and its Add flow says a failed create on its own done screen. The place screen's facts (`placeGreen`, `placeRed`, `placeStar`) and Prepay's How it works art (`shadow.sm`) match the web.
