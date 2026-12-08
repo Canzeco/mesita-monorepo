@@ -63,7 +63,7 @@ serveJson("cron-premier-sync", async (req) => {
   }
 
   // 2. Tiers follow time.
-  const { error: recErr } = await admin.rpc("place_boosts_recompute_due");
+  const { error: recErr } = await admin.rpc("place_premiers_recompute_due");
   if (recErr) {
     console.error("[cron-premier-sync] recompute", recErr.message);
     return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts }, 500);

@@ -181,7 +181,7 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/places/place-archive.ts", // admin-place-delete (MESITA-5448)
   "_shared/places/place-listed-handler.ts",
   "_shared/reservations/reservation-book.ts",
-  "_shared/places/place-scores.ts", // boost_tier for the Premier row of the Profile Scores box (MESITA-4515)
+  "_shared/places/place-scores.ts", // premier_tier for the Premier row of the Profile Scores box (MESITA-4515)
   "_shared/core/test-guest.ts", // is_test_place only, error logged and refused (MESITA-4931)
   "_shared/social/share-place-ref.ts", // id only, by id or slug, for a share link's counts (MESITA-5060)
   // A paid add (MESITA-5180): creation_payment_id (not on the profiles view)

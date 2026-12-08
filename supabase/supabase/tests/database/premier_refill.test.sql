@@ -44,7 +44,7 @@ select is(
 );
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163000'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000163000'),
   1::smallint,
   'the Refill is live at once: Premier 2X'
 );
@@ -64,7 +64,7 @@ select ok(
 );
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163000'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000163000'),
   2::smallint,
   'with 5X days running the place is Premier 5X'
 );
@@ -169,11 +169,11 @@ select throws_ok(
 insert into public.place_manual_premier (place_id, tier, starts_at, ends_at, request_id) values
   ('00000000-0000-4000-8000-000000163007', 2, now() - interval '10 days', now(), 'b1'),
   ('00000000-0000-4000-8000-000000163007', 1, now(), now() + interval '5 days', 'b2');
-update public.places set boost_tier = 2 where id = '00000000-0000-4000-8000-000000163007';
-select place_boosts_recompute_due();
+update public.places set premier_tier = 2 where id = '00000000-0000-4000-8000-000000163007';
+select place_premiers_recompute_due();
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163007'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000163007'),
   1::smallint,
   'at the exact boundary the 5X row has ended and the 2X row runs: the cron flips 2 → 1'
 );
@@ -216,7 +216,7 @@ select ok(
 );
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163010'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000163010'),
   2::smallint,
   'the place is Max at once'
 );
@@ -296,7 +296,7 @@ select ok(
 );
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000163011'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000163011'),
   2::smallint,
   'the renewed place is Max at once'
 );
@@ -348,10 +348,10 @@ select is(
 );
 
 -- ━━━ The level is what the cron derives ━━━
-select place_boosts_recompute_due();
+select place_premiers_recompute_due();
 
 select is(
-  (select array_agg(boost_tier order by id) from public.places
+  (select array_agg(premier_tier order by id) from public.places
     where id in ('00000000-0000-4000-8000-000000163010', '00000000-0000-4000-8000-000000163011',
                  '00000000-0000-4000-8000-000000163012', '00000000-0000-4000-8000-000000163013')),
   array[2, 2, 1, 2]::smallint[],

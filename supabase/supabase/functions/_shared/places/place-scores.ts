@@ -151,7 +151,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     readPlaces(admin, "google_stars_overall, google_review_count, google_place_id, foursquare_popularity, foursquare_url", { raw: true })
       .eq("id", placeId)
       .maybeSingle(),
-    admin.from("places").select("boost_tier").eq("id", placeId).maybeSingle(),
+    admin.from("places").select("premier_tier").eq("id", placeId).maybeSingle(),
     loadDiscoveryConfig(admin),
   ]);
   const { data, error } = profileRes;
@@ -193,7 +193,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     term,
     foursquarePopularity: row.foursquare_popularity,
     foursquareUrl: row.foursquare_url,
-    tier: typeof tierRow.data?.boost_tier === "number" ? tierRow.data.boost_tier : 0,
+    tier: typeof tierRow.data?.premier_tier === "number" ? tierRow.data.premier_tier : 0,
     googleExp: recipe.googleExp,
     starsExp: recipe.starsExp,
     foursquareExponent: recipe.foursquareExponent,

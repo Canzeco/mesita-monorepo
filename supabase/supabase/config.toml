@@ -340,7 +340,7 @@ verify_jwt = true
 verify_jwt = true
 
 # Premier (MESITA-2925): a place is never billed (MESITA-5423); its level
-# (places.boost_tier) comes only from guest Upgrade days (place_manual_premier).
+# (places.premier_tier) comes only from guest Upgrade days (place_manual_premier).
 # MESITA-3168: a guest buys a 30-day Refill pack (start = Checkout, get = the
 # Premier tab's read, settling on return). No webhook:
 # cron-premier-sync polls Stripe every 5 minutes.

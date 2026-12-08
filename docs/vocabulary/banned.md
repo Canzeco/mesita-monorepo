@@ -14,7 +14,7 @@
 - **module** (for a Discovery part) → source. *modo / módulo* differ by two letters in the team's language. **Module** is the product word for a Restaurant Module (above), never a Discovery part
 - **Lineup** → the pipeline's **scoring**. The `lineup` model key is `embeddings`
 - **Agent X / Agent Y** → **Scout** / **Resolver**
-- **Official · Boosted · Sponsored · Spotlight · Boost** → **Premier**. "official" stays ordinary English for a place's own channels (the Resolver's official website). Stored names keep Boost: `places.boost_tier`, `place_backings`, `_shared/premier/boost.ts`, wire tiers `boost_2x` · `boost_5x`; the EFs say Premier (`*-premier`, `cron-premier-sync`)
+- **Official · Boosted · Sponsored · Spotlight · Boost** → **Premier**. "official" stays ordinary English for a place's own channels (the Resolver's official website). Stored names keep Boost: the wire key `boost_tier` (the column is `places.premier_tier`, MESITA-6215), `place_backings`, `_shared/premier/boost.ts`, wire tiers `boost_2x` · `boost_5x`; the EFs say Premier (`*-premier`, `cron-premier-sync`)
 - **Premium · Pro** (as the guest's Plan word) → **Mesita One**. Pro is a place's Premier plan only. The stored value stays `premium`
 - **Class · VIP** → nothing. Every guest is the same and gets the same offers; there is no VIP voucher. Do not reuse either word
 - **Story · Stories · Story Reward · Post** → nothing. No credit is paid for a Story. "story" as a place's own description text is ordinary English

@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(184);
+select plan(186);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -374,7 +374,7 @@ select is_empty(
 -- MESITA-6243: the guest place read (consumer-place-get, anon client) names
 -- both columns; revoking them (MESITA-6197) made every place read 500.
 select is_empty(
-  $$select c from unnest(array['request_count', 'boost_tier']) c
+  $$select c from unnest(array['request_count', 'boost_tier', 'premier_tier']) c
      where not has_column_privilege('anon', 'public.places', c, 'SELECT')
         or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
   'the demand counter and the Premier tier are client-readable: the guest place read names them (MESITA-6243)'
@@ -1631,6 +1631,13 @@ select has_column(
   'places carries boost_tier'
 );
 
+-- MESITA-6215 step 1: premier_tier is the level; boost_tier mirrors it until
+-- step 2 drops it, so an Edge Function still writing the old name loses nothing.
+select has_column(
+  'public', 'places', 'premier_tier',
+  'places carries premier_tier'
+);
+
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000002995', 'mesita-2995-probe', 'active', 'generating', 'USD', 'Premier Probe');
 update public.place_google set google_name = 'Premier Probe' where place_id = '00000000-0000-4000-8000-000000002995';
@@ -1638,9 +1645,15 @@ update public.place_google set google_name = 'Premier Probe' where place_id = '0
 select premier_add_days('00000000-0000-4000-8000-000000002995', 2::smallint, 30, 'admin', 'probe@mesita.ai', 'probe-2995-a');
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
   2::smallint,
   'Upgrade days: Premier Max at once'
+);
+
+select is(
+  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
+  2::smallint,
+  'boost_tier mirrors premier_tier until step 2 drops it (MESITA-6215)'
 );
 
 select is(
@@ -1660,10 +1673,10 @@ select throws_ok(
 -- back by the same 400 days, so they stay back to back and never overlap.
 update public.place_manual_premier set starts_at = starts_at - interval '400 days', ends_at = ends_at - interval '400 days'
  where place_id = '00000000-0000-4000-8000-000000002995';
-select place_boosts_recompute_due();
+select place_premiers_recompute_due();
 
 select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
+  (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
   0::smallint,
   'with no Upgrade days running the place has no Premier level'
 );
@@ -1676,14 +1689,14 @@ select is(
 );
 
 select throws_ok(
-  $$update public.places set boost_tier = 3 where id = '00000000-0000-4000-8000-000000002995'$$,
+  $$update public.places set premier_tier = 3 where id = '00000000-0000-4000-8000-000000002995'$$,
   '23514', null,
-  'places.boost_tier stops at 2 (Max)'
+  'places.premier_tier stops at 2 (Max)'
 );
 
 select is(
   (select count(*)::int from pg_constraint
-    where conname = 'places_boost_tier_check'
+    where conname = 'places_premier_tier_check'
       and pg_get_constraintdef(oid) !~ '10x|<= 3'),
   1,
   'the tier check exists by name and does not allow 10X'
