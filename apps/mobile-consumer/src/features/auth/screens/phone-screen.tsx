@@ -8,7 +8,7 @@ import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, type } from "@/theme";
 
 import { CountryChip } from "../components/country-chip";
-import { CoverNote, GreenButton, OutlineButton } from "../components/cover-controls";
+import { CoverNote, ActionButton, OutlineButton } from "../components/cover-controls";
 import { CoverPage } from "../components/cover-page";
 import { countryOf, type CountryCode } from "../countries";
 import { authMessage, phoneOf } from "../model";
@@ -79,7 +79,7 @@ export function PhoneScreen({ onSent, onClose }: Props) {
         testID="continue-google"
         lastUsed={last === "google"}
       />
-      <GreenButton
+      <ActionButton
         label="Continue with phone"
         disabled={leaving !== null}
         onPress={() => setWay("phone")}
@@ -148,7 +148,7 @@ function PhoneStep({
         />
       </View>
       {error ? <CoverNote error>{error}</CoverNote> : null}
-      <GreenButton label="Text me the code" busy={busy} onPress={() => void send()} testID="send-code" />
+      <ActionButton label="Text me the code" busy={busy} onPress={() => void send()} testID="send-code" />
       <Pressable accessibilityRole="button" onPress={onOtherWays} style={styles.other}>
         <Icon strokeWidth={2.25} name="arrow-left" size={12} color={colors.onPhotoSoft} />
         <Text role="label" tone="onPhotoSoft">

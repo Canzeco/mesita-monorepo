@@ -117,8 +117,12 @@ export const colors = {
   googleGreen: "#34a853",
   googleBlue: "#4285f4",
 
-  /** On the sign-in photo. */
-  phone: "#00a63e",
+  /** Sign-up's one action colour (MESITA-6333, Pato: "not black and green
+   *  but the actual color of mesita"): Mesita pink-600 (assets/brand/brand.json
+   *  color.pink.600), the brand's deeper step, so white words on it pass AA
+   *  (4.8:1; the logo pink #fb2b7b is 3.7:1). The cover's phone button and
+   *  onboarding's ground. */
+  signUp: "#e10069",
   photo: "#000000",
   onPhoto: "#ffffff",
   onPhotoSoft: "rgba(255, 255, 255, 0.8)",
@@ -126,14 +130,15 @@ export const colors = {
   onPhotoFill: "rgba(255, 255, 255, 0.15)",
   /** The outlined pill of Apple and Google (the web's border-white/25). */
   onPhotoBorder: "rgba(255, 255, 255, 0.25)",
-  /** Onboarding's four steps (MESITA-5299), on the sign-in's dark ground:
-   *  the underline (white/60), the placeholder (white/40), the badge and
-   *  letter squares (white/10) and the error box (red/15). */
-  onboard: "#0a0a0a",
+  /** Onboarding's four steps (MESITA-5299) on Mesita pink since MESITA-6333:
+   *  the underline (white/60), the placeholder (white/55, readable on pink),
+   *  the badge and letter squares (white/15) and the error box (black/20,
+   *  since red is invisible on pink). */
+  onboard: "#e10069",
   onPhotoLine: "rgba(255, 255, 255, 0.6)",
-  onPhotoPlaceholder: "rgba(255, 255, 255, 0.4)",
-  onPhotoTint: "rgba(255, 255, 255, 0.1)",
-  onboardError: "rgba(239, 68, 68, 0.15)",
+  onPhotoPlaceholder: "rgba(255, 255, 255, 0.55)",
+  onPhotoTint: "rgba(255, 255, 255, 0.15)",
+  onboardError: "rgba(0, 0, 0, 0.2)",
 
   /** The spinner's track on an ink button (the web's white at 40%). */
   onInkTrack: "rgba(255, 255, 255, 0.4)",

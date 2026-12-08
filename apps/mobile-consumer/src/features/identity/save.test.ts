@@ -1,7 +1,7 @@
 import { setMyProfile, setSession, rereadMyProfile, type Profile } from "@/features/auth";
 import { callEdge, EdgeError } from "@/lib/edge";
 
-import { checkDraft, checkSignUp, isoDay, signUpDraftOf, type Details } from "./model";
+import { birthYears, checkDraft, checkSignUp, signUpDraftOf, type Details } from "./model";
 import { createAccount, InstagramNotSaved, saveDetails } from "./queries";
 
 jest.mock("@/lib/edge", () => ({ ...jest.requireActual("@/lib/edge"), callEdge: jest.fn() }));
@@ -60,21 +60,21 @@ test("a draft is checked field by field", () => {
   for (const bad of ["90", "19900", "2030", "abcd"]) expect(checkDraft({ ...draft, birthYear: bad }, now).details).toBeNull();
 });
 
-// Sign-up (MESITA-6277): the picked birthday is the stored birthday and
-// birth_year, the floor is by the full date, and no last name is sent, so a
-// stored one is never blanked.
-test("sign-up saves the birthday and its year, with no last name", () => {
-  const now = new Date(2026, 11, 6);
-  const draft = { firstName: " Ana ", sex: "female", birthday: "1999-03-14" };
-  expect(checkSignUp(draft, now).details).toEqual({ firstName: "Ana", sex: "female", birthYear: 1999, birthday: "1999-03-14" });
-  expect(checkSignUp({ ...draft, birthday: "2012-12-06" }, now).details?.birthYear).toBe(2012);
-  expect(checkSignUp({ ...draft, birthday: "2012-12-07" }, now).errors?.birthday).toContain("14");
-  expect(Object.keys(checkSignUp({ firstName: " ", sex: "x", birthday: "" }, now).errors!)).toEqual(["firstName", "sex", "birthday"]);
-  for (const bad of ["1999-02-30", "2027-01-01", "1899-12-31", "1999", ""]) {
-    expect(checkSignUp({ ...draft, birthday: bad }, now).details).toBeNull();
+// Sign-up (MESITA-6333): only the year of birth is asked and saved as
+// birth_year; the floor is current year − year >= 14, and no last name is
+// sent, so a stored one is never blanked.
+test("sign-up saves the year of birth alone, with no last name", () => {
+  const now = new Date(2026, 11, 7);
+  const draft = { firstName: " Ana ", sex: "female", birthYear: "1999" };
+  expect(checkSignUp(draft, now).details).toEqual({ firstName: "Ana", sex: "female", birthYear: 1999 });
+  expect(checkSignUp({ ...draft, birthYear: "2012" }, now).details?.birthYear).toBe(2012);
+  expect(checkSignUp({ ...draft, birthYear: "2013" }, now).errors?.birthYear).toContain("14");
+  expect(Object.keys(checkSignUp({ firstName: " ", sex: "x", birthYear: "" }, now).errors!)).toEqual(["firstName", "sex", "birthYear"]);
+  for (const bad of ["1999-03-14", "99", "1899", "2030", "abcd"]) {
+    expect(checkSignUp({ ...draft, birthYear: bad }, now).details).toBeNull();
   }
-  expect(signUpDraftOf({ firstName: "Ana", sex: "female", birthYear: 1999, birthday: null } as never).birthday).toBe("");
-  expect(isoDay(new Date(1999, 2, 14))).toBe("1999-03-14");
+  expect(signUpDraftOf({ firstName: "Ana", sex: "female", birthYear: 1999 } as never).birthYear).toBe("1999");
+  expect(birthYears(now)[0]).toBe("2012");
 });
 
 // Create account (MESITA-5299): a handle that did not save must never mark
