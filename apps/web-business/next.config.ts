@@ -61,11 +61,13 @@ const REDIRECTS: Array<{ source: string; destination: string }> = [
 // compares it with the live /api/version (MESITA-3181).
 const buildSha = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.NEXT_PUBLIC_BUILD_SHA ?? "dev";
 
-// Security headers on every response (MESITA-5970). The console is never
-// framed. The full policy is report-only until a follow-up issue enforces it:
-// Supabase (auth, Edge Functions, Realtime), photos from any HTTPS host, and
-// the Google Maps embeds (Profile and the place profile preview).
-const CSP_REPORT_ONLY = [
+// Security headers on every response (MESITA-5970), the full policy enforced
+// since MESITA-6059. The console is never framed. Origins: Supabase (auth,
+// Edge Functions, Realtime), photos from any HTTPS host, and the Google Maps
+// embeds (Profile and the place profile preview). Scripts keep
+// 'unsafe-inline': Next's inline bootstrap needs it without per-request
+// nonces, and nonces would make every page dynamic.
+const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
@@ -80,12 +82,11 @@ const CSP_REPORT_ONLY = [
 ].join("; ");
 
 const SECURITY_HEADERS = [
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Content-Security-Policy", value: CSP },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
-  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
 ];
 
 const nextConfig: NextConfig = {
