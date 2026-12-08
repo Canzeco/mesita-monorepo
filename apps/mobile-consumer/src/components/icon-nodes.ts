@@ -6,6 +6,7 @@ export type IconShape = { box: string; filled: boolean; stroked: boolean; nodes:
 export const ICONS = {
   "alert-circle": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["circle",{"cx":"12","cy":"12","r":"10"}],["line",{"x1":"12","x2":"12","y1":"8","y2":"12"}],["line",{"x1":"12","x2":"12.01","y1":"16","y2":"16"}]]},
   "apple": {"box":"0 0 24 24","filled":true,"stroked":false,"nodes":[["path",{"d":"M16.37 12.74c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.83-3.49.83-.72 0-1.83-.81-3.01-.79-1.55.02-2.98.9-3.78 2.29-1.61 2.8-.41 6.94 1.16 9.21.77 1.11 1.68 2.36 2.88 2.31 1.16-.05 1.59-.75 2.99-.75 1.39 0 1.79.75 3.01.72 1.24-.02 2.03-1.13 2.79-2.25.88-1.29 1.24-2.54 1.26-2.6-.03-.01-2.42-.93-2.45-3.71zM14.08 5.98c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"}]]},
+  "arrow-left-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M8 3 4 7l4 4"}],["path",{"d":"M4 7h16"}],["path",{"d":"m16 21 4-4-4-4"}],["path",{"d":"M20 17H4"}]]},
   "arrow-left": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]]},
   "arrow-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M5 12h14"}],["path",{"d":"m12 5 7 7-7 7"}]]},
   "arrow-up-right": {"box":"0 0 24 24","filled":false,"stroked":true,"nodes":[["path",{"d":"M7 7h10v10"}],["path",{"d":"M7 17 17 7"}]]},
