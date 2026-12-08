@@ -3522,3 +3522,94 @@ Deno.test("leave and remove drop a landed workspace's build output", async () =>
   );
   assert(!(await present(path)));
 });
+
+// ── cloud sessions without GraphQL (MESITA-6410) ────────────────────────────
+
+Deno.test("cloud: with GraphQL refused, pr opens and adopts through REST; leave releases the landed clone onto origin/main; a detached adopt cuts the next issue's branch", async () => {
+  const f = await makeFixture();
+  const clone = await makeClone(f);
+  const env = makeEnv(f, { cwd: clone, cloud: CLOUD });
+  await add(env, { id: "MESITA-50", slug: "rest", adopt: "." });
+  await commitFile(clone, "r.txt", "r\n", "rest subject");
+  let open: unknown[] = [];
+  f.ghOverride = (args) => {
+    if (args[0] === "pr" || (args[0] === "api" && args[1] === "graphql")) {
+      return {
+        code: 1,
+        stdout: "",
+        stderr: "HTTP 403: Forbidden (https://api.github.com/graphql)",
+      };
+    }
+    if (args[0] === "api" && args.some((a) => a.includes("&state=open"))) {
+      return { code: 0, stdout: JSON.stringify(open), stderr: "" };
+    }
+    if (args[0] === "api" && args.includes("POST")) {
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          number: 51,
+          html_url: "https://github.com/x/y/pull/51",
+        }),
+        stderr: "",
+      };
+    }
+    if (args[0] === "api" && args.includes("PATCH")) {
+      return { code: 0, stdout: "{}", stderr: "" };
+    }
+    return undefined;
+  };
+  const created = (await pr(env, { docs: "none: tooling" })).join("\n");
+  assertStringIncludes(created, "opened https://github.com/x/y/pull/51");
+  const post = f.calls.find((c) => c.includes("POST"))!;
+  assert(post.includes("head=claude/MESITA-50-rest"), "REST names the head");
+  assert(post.includes("base=main"));
+  assert(post.includes("title=rest subject"));
+  assert(
+    post.some((a) => a.startsWith("body=Closes MESITA-50\nDocs: none — ")),
+    "the REST body carries Closes and Docs",
+  );
+
+  open = [{ number: 51, body: "", draft: true }];
+  const adopted = (await pr(env, { docs: "none: tooling" })).join("\n");
+  assertStringIncludes(
+    adopted,
+    "adopted PR #51 on claude/MESITA-50-rest (draft",
+  );
+  const patch = f.calls.find((c) => c.includes("PATCH"))!;
+  assert(patch.some((a) => a.startsWith("body=Closes MESITA-50")));
+
+  // The work lands on main; leave clears the clone's claim and parks it detached.
+  await git(clone, "push", "-q", "origin", "HEAD:main");
+  await git(clone, "fetch", "-q", "origin");
+  const left = (await leave(env, "MESITA-50")).join("\n");
+  assertStringIncludes(left, "left the cloud clone: MESITA-50 cleared");
+  assertStringIncludes(left, "HEAD parked detached on origin/main");
+  assertEquals(
+    (await defaultRunner("git", [
+      "config",
+      "--worktree",
+      "--get",
+      "mesita.issue",
+    ], {
+      cwd: clone,
+    })).code,
+    1,
+    "the claim is gone",
+  );
+  assertEquals(
+    (await defaultRunner("git", ["symbolic-ref", "-q", "HEAD"], { cwd: clone }))
+      .code,
+    1,
+    "HEAD is detached",
+  );
+
+  const next = (await add(env, { id: "MESITA-52", slug: "next", adopt: "." }))
+    .join("\n");
+  assertStringIncludes(next, "cut branch claude/MESITA-52-next");
+  assertStringIncludes(next, "branch=claude/MESITA-52-next");
+  assert(!next.includes("PUSH SKIPPED"), "the new branch is pushed");
+  assertEquals(
+    (await git(clone, "branch", "--show-current")).trim(),
+    "claude/MESITA-52-next",
+  );
+});

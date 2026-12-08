@@ -1316,8 +1316,7 @@
     },
     "social": {
       "loadFailed": "Couldn't load this place's activity.",
-      "loadMoreFailed": "Couldn't load more.",
-      "none": "No one has viewed or liked this place yet."
+      "loadMoreFailed": "Couldn't load more."
     },
     "gone": "This place is gone",
     "offers": {

@@ -671,6 +671,177 @@ export async function repoSlug(
   return { owner: m[1], name: m[2] };
 }
 
+// ── GitHub REST fallback (MESITA-6410) ──────────────────────────────────────
+//
+// Claude Code's cloud sessions reach GitHub through a proxy that refuses GraphQL with a 403, and
+// `gh pr list|edit|create` and the history query below are GraphQL. Each call here tries the usual
+// command first and, only when GraphQL was refused, asks the REST API for the same answer.
+
+/** A gh call that failed because GraphQL was refused, so its REST twin is worth a try. */
+export function graphqlRefused(r: Exec): boolean {
+  return r.code !== 0 && /graphql|\b403\b|forbidden/i.test(r.stderr);
+}
+
+/** `gh api <path>` read as JSON; a failure throws, naming the path. */
+async function restJson(
+  env: Env,
+  cwd: string,
+  args: string[],
+): Promise<unknown> {
+  const r = await env.runner("gh", ["api", ...args], { cwd });
+  if (r.code !== 0) {
+    throw new GhError(
+      `gh api ${args.join(" ")}: ${r.stderr.trim() || `exit ${r.code}`}`,
+    );
+  }
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    throw new GhError(`gh api ${args[0]} returned no JSON`);
+  }
+}
+
+type RestPull = {
+  number: number;
+  body?: string | null;
+  draft?: boolean;
+  merged_at?: string | null;
+  html_url?: string;
+  head?: { sha?: string };
+};
+
+export type OpenPr = { number: number; body: string; isDraft: boolean };
+
+/** The open PRs whose head is `branch`: gh pr list, or REST when GraphQL is refused. */
+export async function openPrsByHead(
+  env: Env,
+  cwd: string,
+  branch: string,
+): Promise<OpenPr[]> {
+  const r = await env.runner("gh", [
+    "pr",
+    "list",
+    "--head",
+    branch,
+    "--state",
+    "open",
+    "--json",
+    "number,body,isDraft",
+  ], { cwd });
+  if (r.code === 0) {
+    try {
+      return JSON.parse(r.stdout) as OpenPr[];
+    } catch {
+      return [];
+    }
+  }
+  if (!graphqlRefused(r)) {
+    throw new GhError(r.stderr.trim() || `gh exit ${r.code}`);
+  }
+  const { owner, name } = await repoSlug(env, cwd);
+  const pulls = await restJson(env, cwd, [
+    `repos/${owner}/${name}/pulls?head=${owner}:${branch}&state=open`,
+  ]) as RestPull[];
+  return pulls.map((p) => ({
+    number: p.number,
+    body: p.body ?? "",
+    isDraft: Boolean(p.draft),
+  }));
+}
+
+/** Replace a PR's body: gh pr edit, or REST when GraphQL is refused. */
+async function editPrBody(
+  env: Env,
+  cwd: string,
+  n: number,
+  body: string,
+): Promise<void> {
+  const ed = await env.runner("gh", [
+    "pr",
+    "edit",
+    String(n),
+    "--body",
+    body,
+  ], { cwd });
+  if (ed.code === 0) return;
+  if (!graphqlRefused(ed)) throw new GhError(ed.stderr.trim());
+  const { owner, name } = await repoSlug(env, cwd);
+  await restJson(env, cwd, [
+    "-X",
+    "PATCH",
+    `repos/${owner}/${name}/pulls/${n}`,
+    "-f",
+    `body=${body}`,
+  ]);
+}
+
+/** Open a PR against main and return its URL: gh pr create, or REST when GraphQL is refused. */
+async function createPr(
+  env: Env,
+  cwd: string,
+  pr: { branch: string; title: string; body: string },
+): Promise<string> {
+  const created = await env.runner("gh", [
+    "pr",
+    "create",
+    "--head",
+    pr.branch,
+    "--title",
+    pr.title,
+    "--body",
+    pr.body,
+  ], { cwd });
+  if (created.code === 0) return created.stdout.trim();
+  if (!graphqlRefused(created)) throw new GhError(created.stderr.trim());
+  const { owner, name } = await repoSlug(env, cwd);
+  const p = await restJson(env, cwd, [
+    "-X",
+    "POST",
+    `repos/${owner}/${name}/pulls`,
+    "-f",
+    `head=${pr.branch}`,
+    "-f",
+    "base=main",
+    "-f",
+    `title=${pr.title}`,
+    "-f",
+    `body=${pr.body}`,
+  ]) as RestPull;
+  return p.html_url ?? `#${p.number}`;
+}
+
+/** The history query's REST twin: the tip alone, with the PRs GitHub links to it. A commit GitHub
+ *  does not know (never pushed) has no node, as in GraphQL. Without the older nodes the "ahead"
+ *  case is not seen; the merge-tree test after it still is. */
+async function historyRest(
+  env: Env,
+  cwd: string,
+  oid: string,
+): Promise<HistoryNode[]> {
+  const { owner, name } = await repoSlug(env, cwd);
+  const r = await env.runner("gh", [
+    "api",
+    `repos/${owner}/${name}/commits/${oid}/pulls`,
+  ], { cwd });
+  if (r.code !== 0) return [];
+  let pulls: RestPull[];
+  try {
+    pulls = JSON.parse(r.stdout) as RestPull[];
+  } catch {
+    return [];
+  }
+  const date = await git(env, cwd, "show", "-s", "--format=%cI", oid);
+  return [{
+    oid,
+    committedDate: date.code === 0 ? date.stdout.trim() : "",
+    prs: pulls.map((p) => ({
+      number: p.number,
+      merged: Boolean(p.merged_at),
+      headRefOid: p.head?.sha ?? "",
+    })),
+  }];
+}
+
 export async function history(
   env: Env,
   cwd: string,
@@ -691,6 +862,7 @@ export async function history(
     "-F",
     `depth=${HISTORY_DEPTH}`,
   ], { cwd });
+  if (graphqlRefused(r)) return await historyRest(env, cwd, oid);
   if (r.code !== 0) throw new GhError(r.stderr.trim() || `gh exit ${r.code}`);
   let parsed: {
     data?: {
@@ -747,6 +919,16 @@ async function mergedPrsByHead(
     "--json",
     "number,headRefOid",
   ], { cwd });
+  if (graphqlRefused(r)) {
+    const { owner, name } = await repoSlug(env, cwd);
+    const pulls = await restJson(env, cwd, [
+      `repos/${owner}/${name}/pulls?head=${owner}:${branch}&state=closed&per_page=10`,
+    ]) as RestPull[];
+    return pulls.filter((p) => p.merged_at).slice(0, 3).map((p) => ({
+      number: p.number,
+      headRefOid: p.head?.sha ?? "",
+    }));
+  }
   if (r.code !== 0) throw new GhError(r.stderr.trim() || `gh exit ${r.code}`);
   try {
     return JSON.parse(r.stdout) as { number: number; headRefOid: string }[];
@@ -1276,8 +1458,8 @@ export async function add(
         throw new WtError(
           "NOT A LOBBY",
           `this clone is claimed by ${existing}`,
-          "a cloud clone serves one issue; a second issue is a second session",
-          "finish or hand off the first issue here, and start another session for the second",
+          "a cloud clone serves one live claim at a time",
+          `land ${existing}, then deno task worktree leave ${existing} and adopt again; or start another session for the second`,
           "I-3",
         );
       }
@@ -1323,6 +1505,25 @@ export async function add(
         `renamed branch ${branch} → ${renamed} (closes.yml wants the id in the branch name)`,
       );
       branch = renamed;
+    }
+    // A detached HEAD (a cloud clone after leave, a harness checkout) has no branch to claim or push:
+    // cut the issue's branch where HEAD stands, so the claim is never `branch=none` (MESITA-6410).
+    if (!branch) {
+      const cut = `${prefix}/${id}-${validateSlug(args.slug ?? "work")}`;
+      const sw = await git(env, target, "switch", "-c", cut);
+      if (sw.code !== 0) {
+        throw new WtError(
+          "GIT FAILED",
+          "git switch -c",
+          sw.stderr.trim(),
+          `cut the branch by hand (git switch -c ${cut}), then rerun`,
+          "I-3",
+        );
+      }
+      out.push(
+        `cut branch ${cut} at the detached HEAD (a claim needs a branch to push)`,
+      );
+      branch = cut;
     }
     if (target !== main) {
       const seed = await seedFrom(env, main, target);
@@ -1640,23 +1841,7 @@ export async function pr(
     opts.docs,
   );
   const mobileLine = mobileLineFrom(opts.mobile);
-  const listed = await env.runner("gh", [
-    "pr",
-    "list",
-    "--head",
-    branch,
-    "--state",
-    "open",
-    "--json",
-    "number,body,isDraft",
-  ], { cwd });
-  if (listed.code !== 0) {
-    throw new GhError(listed.stderr.trim() || `gh exit ${listed.code}`);
-  }
-  let open: { number: number; body: string; isDraft: boolean }[] = [];
-  try {
-    open = JSON.parse(listed.stdout);
-  } catch { /* treated as none */ }
+  let open = await openPrsByHead(env, cwd, branch);
   if (open.length === 0 && env.cloud && branch.startsWith("claude/")) {
     // Claude Code's cloud harness opens a draft PR for its own branch: wait for it, so pr adopts
     // that one instead of opening a second. Nothing opens one locally, so nothing waits there.
@@ -1664,19 +1849,7 @@ export async function pr(
     const attempts = Math.ceil(DRAFT_WAIT_MS / DRAFT_POLL_MS);
     for (let i = 0; i < attempts && open.length === 0; i++) {
       await env.sleep(DRAFT_POLL_MS);
-      const again = await env.runner("gh", [
-        "pr",
-        "list",
-        "--head",
-        branch,
-        "--state",
-        "open",
-        "--json",
-        "number,body,isDraft",
-      ], { cwd });
-      try {
-        open = again.code === 0 ? JSON.parse(again.stdout) : [];
-      } catch { /* keep waiting */ }
+      open = await openPrsByHead(env, cwd, branch).catch(() => []);
     }
   }
   const summary = `Closes ${issue}, ${docsLine}${
@@ -1685,16 +1858,7 @@ export async function pr(
   if (open.length > 0) {
     const p = open[0];
     const body = withJoin(p.body ?? "", issue, docsLine, mobileLine);
-    if (body !== (p.body ?? "")) {
-      const ed = await env.runner("gh", [
-        "pr",
-        "edit",
-        String(p.number),
-        "--body",
-        body,
-      ], { cwd });
-      if (ed.code !== 0) throw new GhError(ed.stderr.trim());
-    }
+    if (body !== (p.body ?? "")) await editPrBody(env, cwd, p.number, body);
     return [
       `adopted PR #${p.number} on ${branch}${
         p.isDraft ? " (draft: run gh pr ready before merging)" : ""
@@ -1712,20 +1876,12 @@ export async function pr(
     "--format=%s",
     "origin/main..HEAD",
   )).trim() || issue;
-  const created = await env.runner("gh", [
-    "pr",
-    "create",
-    "--head",
+  const url = await createPr(env, cwd, {
     branch,
-    "--title",
-    subject,
-    "--body",
-    withJoin("", issue, docsLine, mobileLine),
-  ], { cwd });
-  if (created.code !== 0) throw new GhError(created.stderr.trim());
-  return [
-    `opened ${created.stdout.trim()} on ${branch}; body carries ${summary}`,
-  ];
+    title: subject,
+    body: withJoin("", issue, docsLine, mobileLine),
+  });
+  return [`opened ${url} on ${branch}; body carries ${summary}`];
 }
 
 // ── Disk (MESITA-4067): build output, sizes, the processes that hold a checkout ──
@@ -2197,7 +2353,18 @@ export async function leave(env: Env, id: string): Promise<string[]> {
   const { main, rows } = await mainWorktree(env);
   const matches: Row[] = [];
   for (const r of rows) {
-    if (r.path === main || r.prunable || r.bare) continue;
+    if (r.prunable || r.bare) continue;
+    if (r.path === main) {
+      // The shared checkout never carries a claim; a cloud clone's main worktree is its workspace,
+      // and only its own claim (a *-cloud platform) names it (MESITA-6410).
+      const platform = await worktreeConfig(env, main, "mesita.platform") ??
+        "";
+      if (
+        platform.endsWith("-cloud") &&
+        await worktreeConfig(env, main, "mesita.issue") === id
+      ) matches.push(r);
+      continue;
+    }
     const issue = await worktreeConfig(env, r.path, "mesita.issue") ??
       issueFromBranch(r.branch);
     if (issue === id) matches.push(r);
@@ -2221,6 +2388,7 @@ export async function leave(env: Env, id: string): Promise<string[]> {
     );
   }
   const row = matches[0];
+  const clone = row.path === main;
   const { landed } = await classifyLanded(env, main, row.head, row.branch);
   if (!isLanded(landed)) {
     throw new WtError(
@@ -2239,6 +2407,28 @@ export async function leave(env: Env, id: string): Promise<string[]> {
       "commit, stash or abort, then rerun",
       "I-10",
     );
+  }
+  if (clone) {
+    // A cloud clone has no lobby to return to and git cannot lock it: clear the claim and park it
+    // detached on origin/main, where `add MESITA-<id> --adopt .` cuts the next issue's branch fresh.
+    await clearClaim(env, row.path);
+    await git(env, row.path, "fetch", "--quiet", "origin", "main");
+    const park = await git(
+      env,
+      row.path,
+      "checkout",
+      "--detach",
+      "origin/main",
+    );
+    return [
+      `left the cloud clone: ${id} cleared (${describeLanded(landed)}); ${
+        park.code === 0
+          ? "HEAD parked detached on origin/main"
+          : `HEAD stays on ${
+            row.branch ?? "(detached)"
+          } (git checkout --detach origin/main failed)`
+      }; ${row.branch ?? "the branch"} stays`,
+    ];
   }
   if (row.locked) await git(env, main, "worktree", "unlock", row.path);
   await clearClaim(env, row.path);
