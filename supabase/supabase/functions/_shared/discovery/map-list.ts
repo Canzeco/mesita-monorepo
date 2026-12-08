@@ -201,7 +201,7 @@ export async function listMapPlaces(
         const wired = wireMapPlace(p as PlaceProfileRow);
         return {
           ...wired,
-          // An ad pin (MESITA-4454): only a place in an ad slot wears "Ad".
+          // An ad pin (MESITA-4454): only a place in an ad slot wears the blue seal.
           ...(ad === true ? { ad: true } : {}),
           // The breakdown rides only with Show Scores on (MESITA-6175).
           ...(cfg.general.showScores
