@@ -9,7 +9,7 @@
 
 - **Google Autocomplete**: Google places, and Locations (cities, regions), while a name is typed. Gives Place ID, name, address.
 - **Google Text Search**: Google places matching a typed query, with the listing facts (Place ID, name, address, coordinates, rating, review count, family, open now).
-- **Mesita Places Search**: Mesita's own places, queried by area or by meaning, never by name (Google's name is canonical). Gives Place ID, name, address, coordinates, rating, review count, family, the description (summary) embedding, the About, and the Premier tier (`places.boost_tier`).
+- **Mesita Places Search**: Mesita's own places, queried by area or by meaning, never by name (Google's name is canonical). Gives Place ID, name, address, coordinates, rating, review count, family, the description (summary) embedding, the About, and the Premier tier (`places.premier_tier`).
 - **Mesita Social Search**: events that places host. **Not wired**: no engine retrieves events yet.
 
 The Google listing mask and parser the bar uses live in `_shared/google-listing.ts`.

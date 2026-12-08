@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(186);
+select plan(184);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -374,7 +374,7 @@ select is_empty(
 -- MESITA-6243: the guest place read (consumer-place-get, anon client) names
 -- both columns; revoking them (MESITA-6197) made every place read 500.
 select is_empty(
-  $$select c from unnest(array['request_count', 'boost_tier', 'premier_tier']) c
+  $$select c from unnest(array['request_count', 'premier_tier']) c
      where not has_column_privilege('anon', 'public.places', c, 'SELECT')
         or not has_column_privilege('authenticated', 'public.places', c, 'SELECT')$$,
   'the demand counter and the Premier tier are client-readable: the guest place read names them (MESITA-6243)'
@@ -1626,13 +1626,7 @@ select is_empty(
   'no fee hold, fee customer or billed fee column survives (MESITA-5423)'
 );
 
-select has_column(
-  'public', 'places', 'boost_tier',
-  'places carries boost_tier'
-);
-
--- MESITA-6215 step 1: premier_tier is the level; boost_tier mirrors it until
--- step 2 drops it, so an Edge Function still writing the old name loses nothing.
+-- MESITA-6215: premier_tier is the level (boost_tier dropped, MESITA-6420).
 select has_column(
   'public', 'places', 'premier_tier',
   'places carries premier_tier'
@@ -1648,12 +1642,6 @@ select is(
   (select premier_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
   2::smallint,
   'Upgrade days: Premier Max at once'
-);
-
-select is(
-  (select boost_tier from public.places where id = '00000000-0000-4000-8000-000000002995'),
-  2::smallint,
-  'boost_tier mirrors premier_tier until step 2 drops it (MESITA-6215)'
 );
 
 select is(
