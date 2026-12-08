@@ -19,7 +19,7 @@ import {
   voucherPricesFrom,
 } from "./money.ts";
 import { MONEY_VOUCHER_KEYS, NOT_YET_SELLABLE } from "./money-state.ts";
-import { feeStamp, packageStamp, readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
+import { feeStamp, packageStamp, readCashbackDefaults, readPreviewOrder, readVoucherPriceConfig, readVoucherPrices, voucherBaseFloorCents, voucherBonusFrom, voucherPriceStamp } from "./cashback.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readFeeTerms } from "../business/credit-lines.ts";
 
@@ -52,7 +52,11 @@ export async function adminVoucherPrices(admin: SupabaseClient) {
     return null;
   });
   const config = price_config ?? voucherPriceConfigFrom(null);
-  const table = voucherPricesFrom(config);
+  // MESITA-6354: the live table, the typed prices of Admin › Pricing.
+  const table = await readVoucherPrices(admin).catch((err) => {
+    console.error("[admin-voucher-prices-get] voucher_prices_table", errorMessage(err));
+    return voucherPricesFrom(null);
+  });
   const bonus = voucherBonusFrom(cashback_defaults, table);
   // MESITA-5158: the Prepay preview's order (Admin › Offers edits it).
   const preview_order = await readPreviewOrder(admin);

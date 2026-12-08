@@ -44,12 +44,6 @@ Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee
   assertEquals([unknown.voucher_1000.fee_cents, unknown.voucher_1000.place_cents], [null, null]);
 });
 
-Deno.test("placeFeeBps: the place's fee as answered, the constant when missing or out of range", () => {
-  assertEquals(placeFeeBps(700), 700);
-  assertEquals(placeFeeBps("300"), 300);
-  assertEquals(placeFeeBps(0), 0);
-  assertEquals(placeFeeBps(null), 500);
-  assertEquals(placeFeeBps(undefined), 500);
-  assertEquals(placeFeeBps(2001), 500);
-  assertEquals(placeFeeBps(12.5), 500);
+Deno.test("placeFeeBps (MESITA-6354): 5% everywhere, whatever the place's line recorded", () => {
+  for (const raw of [700, "300", 0, null, undefined, 2001, 12.5]) assertEquals(placeFeeBps(raw), 500, String(raw));
 });

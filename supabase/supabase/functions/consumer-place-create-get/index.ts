@@ -1,7 +1,10 @@
 // Supabase Edge Function — consumer-place-create-get
 //
 // MESITA-5180: the paid add's return screen and its pricing.
-//   {}                       → { ok, paid, price_cents, currency: "usd",
+//   {} | { google_place_id } → { ok, paid, price_cents, currency: "usd", country,
+//                                (MESITA-6354: Admin › Pricing's prices, in the
+//                                place's country when google_place_id is sent,
+//                                else every other country's)
 //                                no_refund: { en, es } }: no_refund is
 //                                money_config.checkout_copy.place_no_refund
 //                                (MESITA-5670), its default with none stored.
@@ -48,7 +51,9 @@ serveJson("consumer-place-create-get", async (req) => {
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   if (body.row_id === undefined || body.row_id === null) {
-    return json(await placeCreatePricing(admin));
+    // MESITA-6354: with google_place_id, that place's country's prices.
+    const gid = typeof body.google_place_id === "string" && body.google_place_id.trim() && body.google_place_id.length <= 300 ? body.google_place_id : null;
+    return json(await placeCreatePricing(admin, gid));
   }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 

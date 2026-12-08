@@ -101,13 +101,13 @@ export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_C
   return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
 }
 
-/** The place's fee in basis points as place_credit_limit_info answers it
- *  (its newest signed line's, clamped there), or the constant when the
- *  answer is missing or out of 0..2000. The one reading of that number:
- *  the buy (readPlaceCreditTerms) and the Offers page both take it here. */
-export function placeFeeBps(raw: unknown): number {
-  const fee = raw === null || raw === undefined ? NaN : Number(raw);
-  return Number.isInteger(fee) && fee >= 0 && fee <= 2000 ? fee : MESITA_FEE_BPS_VOUCHER;
+/** The place's fee in basis points: 5 %, every place, always (MESITA-6354,
+ *  Pato, 2026-12-08: "The fee is 5% everywhere and never changes"). Whatever
+ *  a credit line recorded on the day it was signed (its fee range stays on
+ *  the line, as signed) is no longer read. The argument is kept so callers
+ *  that pass place_credit_limit_info.fee_bps need not change. */
+export function placeFeeBps(_raw?: unknown): number {
+  return MESITA_FEE_BPS_VOUCHER;
 }
 
 /** How one sale at `priceCents` divides (MESITA-5695): Mesita's fee is

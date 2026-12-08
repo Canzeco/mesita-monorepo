@@ -109,6 +109,13 @@ async function readPackageState(admin: SupabaseClient): Promise<{ rates: Cashbac
   };
 }
 
+/** The keys this door no longer takes (MESITA-6354). */
+const MOVED_TO_PRICING = [
+  "voucher_fee_min_bps", "voucher_fee_max_bps", "voucher_fee_bps",
+  "small_bonus_bps", "medium_bonus_bps", "big_bonus_bps",
+  "voucher_base_cents", "welcome_price_mult", "small_price_mult", "medium_price_mult", "big_price_mult", "voucher_prices_cents",
+] as const;
+
 /** A stamp the save must carry: a non-empty string. */
 const isStamp = (v: unknown): v is string => typeof v === "string" && v !== "";
 
@@ -116,6 +123,20 @@ export async function saveCashbackDefaults(
   ctx: { admin: SupabaseClient; user: { id: string; email?: string | null } },
   body: Record<string, unknown>,
 ): Promise<Response> {
+  // MESITA-6354: the voucher prices, the three voucher bonuses and the fee
+  // left this door. The prices and bonuses are set on Admin › Pricing
+  // (admin-pricing-save); the fee is 5 %, locked, and nobody edits it.
+  const moved = MOVED_TO_PRICING.find((k) => body[k] !== undefined && body[k] !== null);
+  if (moved) {
+    return json({
+      ok: false,
+      code: moved.startsWith("voucher_fee") ? "fee_locked" : "moved_to_pricing",
+      field: moved,
+      error: moved.startsWith("voucher_fee")
+        ? "Mesita's fee is 5% everywhere and cannot be changed."
+        : "Voucher prices and bonuses are set on Admin › Pricing.",
+    }, 400);
+  }
   // MESITA-5634, MESITA-6016: a save says which prices, bonuses and fee its
   // page showed, for each section it carries, before anything is read.
   const savesPrices = hasVoucherPriceInput(body);
@@ -225,4 +246,19 @@ export async function saveCashbackDefaults(
     package_stamp: packageStamp(d),
     fee_stamp: feeStamp({ min_bps: d.voucher_fee_min_bps, max_bps: d.voucher_fee_max_bps, fee_bps: d.voucher_fee_bps }),
   });
+}
+
+/** The voucher half of Admin › Pricing (MESITA-6354) writes through here, so
+ *  `cashback_defaults` keeps one writer module. `expectedUpdatedAt` null means
+ *  no row yet: the patch is inserted. Answers the stored `updated_at`, or no
+ *  row when the stamp no longer matches. */
+export function writeVoucherPricingRow(
+  admin: SupabaseClient,
+  patch: Record<string, unknown>,
+  expectedUpdatedAt: string | null,
+) {
+  const q = expectedUpdatedAt
+    ? admin.from("cashback_defaults").update(patch).eq("id", true).eq("updated_at", expectedUpdatedAt)
+    : admin.from("cashback_defaults").upsert({ id: true, ...patch }, { onConflict: "id" });
+  return q.select("updated_at").maybeSingle();
 }

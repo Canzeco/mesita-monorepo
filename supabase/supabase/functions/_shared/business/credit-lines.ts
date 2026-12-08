@@ -20,8 +20,10 @@ import type { NewLine } from "./credit-line-request.ts";
 import { creditQuestionnaire, type Question, type QuestionnaireLanguage, questionnaireLanguage } from "./credit-questionnaire.ts";
 import { moneyLabel } from "../core/money-label.ts";
 
-/** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable. */
-export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
+/** US$1,000 · US$10,000, in cents. Nothing else is requestable (MESITA-6354:
+ *  US$100,000 left the catalog for new requests; lines of that size already
+ *  signed stay as they are). */
+export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000] as const;
 /** The text a request signs today. `credit-2026-12-2` (MESITA-5637): clause 4
  *  says what the ledger does, redeemed credit frees the oldest line first.
  *  `credit-2026-12` said newest first; it stays stored as signed and lines
@@ -332,16 +334,11 @@ export async function markDecisionsSeen(
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };
 
-/** Admin › Offers' fee range; the constant when the row cannot be read. */
-export async function readFeeTerms(admin: SupabaseClient): Promise<FeeTerms> {
-  const { data, error } = await admin.from("cashback_defaults")
-    .select("voucher_fee_min_bps, voucher_fee_max_bps, voucher_fee_bps").eq("id", true).maybeSingle();
-  if (error || !data) {
-    if (error) console.error("[credit-lines] fee_terms", JSON.stringify({ error: error.message }));
-    return { min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER };
-  }
-  const d = data as { voucher_fee_min_bps: number; voucher_fee_max_bps: number; voucher_fee_bps: number };
-  return { min_bps: d.voucher_fee_min_bps, max_bps: d.voucher_fee_max_bps, fee_bps: d.voucher_fee_bps };
+/** Mesita's fee as a new line records it: 5 %, a range of 5 % to 5 %
+ *  (MESITA-6354: the fee is locked; the editable range left Admin). Kept
+ *  async so its callers do not move. */
+export function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
+  return Promise.resolve({ min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER });
 }
 
 export type CreditTerms = { version: string; text: string; sha256: string };
@@ -465,7 +462,7 @@ export function parseCreditLineRequest(
   const requestId = body.request_id;
   if (typeof requestId !== "string" || !UUID.test(requestId)) return { code: "bad_request", error: "request_id must be a uuid" };
   const usd = body.usd_cents;
-  if (typeof usd !== "number" || !Number.isInteger(usd)) return { code: "amount_not_in_catalog", error: "Pick US$1,000, US$10,000 or US$100,000" };
+  if (typeof usd !== "number" || !Number.isInteger(usd)) return { code: "amount_not_in_catalog", error: "Pick US$1,000 or US$10,000" };
   const fxDate = body.fx_date;
   if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
     return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };

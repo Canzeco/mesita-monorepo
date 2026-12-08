@@ -288,7 +288,7 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
             </fieldset>
           ) : null}
           <p className="text-muted-foreground">
-            {t("credit.fee", { min: bpsPct(catalog.fee.min_bps), max: bpsPct(catalog.fee.max_bps), today: bpsPct(catalog.fee.fee_bps) })}
+            {t("credit.fee", { today: bpsPct(catalog.fee.fee_bps) })}
           </p>
           {flow.termsChanged ? (
             <p className="bg-status-amber text-status-amber-foreground rounded-lg px-3 py-2" data-credit-terms-changed>

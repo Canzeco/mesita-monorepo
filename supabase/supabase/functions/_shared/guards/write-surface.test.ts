@@ -285,6 +285,7 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-5839: a fee row that disagrees with Stripe (the nightly check's own findings are SQL's).
   wallet_reconcile_findings: "_shared/wallet/fee.ts",
   cashback_defaults: "_shared/wallet/cashback-save.ts",
+  platform_prices: "_shared/pricing/pricing-admin.ts",
   place_settings: "_shared/places/place-doc.ts",
   loyalty_cards_contracts: "_shared/business/loyalty-cards-contract.ts",
   social_blocks: "consumer-person-block/index.ts",

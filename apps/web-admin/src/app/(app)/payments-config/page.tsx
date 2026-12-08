@@ -16,11 +16,8 @@ import {
   Tr,
 } from "@/components/admin-ui";
 import { getBillOfferStats, getVoucherPrices, getVoucherSales, getVoucherTicket, type VoucherPriceRow, type VoucherPrices } from "./actions";
-import { CashbackDefaultsCard, type PackagePriceLabels } from "./CashbackDefaultsCard";
-import { VoucherPricesCard } from "./VoucherPricesCard";
 import { MoneyConfigCard } from "./MoneyConfigCard";
 import { getMoneyConfig } from "./money-config";
-import { FeeRangeCard } from "./FeeRangeCard";
 import { PreviewOrderCard } from "./PreviewOrderCard";
 import { BillOfferStatsCard } from "./BillOfferStatsCard";
 import { VoucherSalesCard } from "./VoucherSalesCard";
@@ -39,7 +36,8 @@ import { OFFERS_FAQS } from "./faqs";
 // admin-cashback-defaults-save. MESITA-5586 (Pato, 2026-12-04, Genesis B1:
 // "the four prices are global configuration, editable without a deploy"):
 // the voucher prices are edited here too, a base per currency and a
-// multiplier per voucher (VoucherPricesCard).
+// multiplier per voucher. MESITA-6354: prices, bonuses and the fee moved
+// to Admin › Pricing; this page keeps the catalog, the order and the rules.
 export const dynamic = "force-dynamic";
 
 const NAME: Record<string, string> = {
@@ -54,23 +52,6 @@ const WHO: Record<string, string> = {
   voucher_1000: "As many as they like",
   voucher_5000: "One per purchase",
 };
-
-const BONUS_FIELD = {
-  voucher_200: "small_bonus_bps",
-  voucher_1000: "medium_bonus_bps",
-  voucher_5000: "big_bonus_bps",
-} as const;
-
-/** Each voucher's price in every selling currency, for the package card. */
-function priceLabelsOf(rows: readonly VoucherPriceRow[], currencies: readonly string[]): PackagePriceLabels {
-  const out: PackagePriceLabels = {};
-  for (const v of rows) {
-    const field = BONUS_FIELD[v.key as keyof typeof BONUS_FIELD];
-    if (!field) continue;
-    out[field] = currencies.flatMap((c) => (v.prices[c] ? [moneyLabel(v.prices[c].price_cents, c)] : [])).join(" · ");
-  }
-  return out;
-}
 
 const wait = (sec: number) => (sec <= 0 ? "At once" : sec % 3600 === 0 ? `${sec / 3600} h` : `${Math.round(sec / 60)} min`);
 
@@ -124,10 +105,10 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
 
       <Group id="offers-sells" title="What every place sells">
         {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
-        <CashbackDefaultsCard initial={res.ok ? res.cashback_defaults : null} stamp={res.ok ? res.package_stamp : null} priceLabels={res.ok ? priceLabelsOf(rows, res.currencies) : {}} />
-        {/* MESITA-5586: the voucher prices, a base per currency and a
-            multiplier per voucher; a save is the price at the next read. */}
-        <VoucherPricesCard initial={res.ok ? res.price_config : null} limits={res.ok ? res.price_limits : null} stamp={res.ok ? res.price_stamp : null} />
+        {/* MESITA-6354: the voucher prices and bonuses moved to Admin › Pricing. */}
+        <Notice tone="info">
+          Voucher prices and bonuses are set on <a href="/pricing" className="underline underline-offset-2">Pricing</a>. Mesita&apos;s fee is 5%, locked.
+        </Notice>
         <VouchersCard res={res} rows={rows} />
         {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global
             row (cashback_defaults) and the catalog's MXN prices, in the page. */}
@@ -169,8 +150,6 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
           initialFx={money.ok ? money.fx : null}
           loadError={money.ok ? null : money.error}
         />
-        {/* MESITA-5409: Mesita's fee range (Credits Limit is now Manage › Credit lines). */}
-        <FeeRangeCard initial={res.ok ? res.fee_range : null} stamp={res.ok ? res.fee_stamp : null} />
         {/* MESITA-5653: the legal lines about refunds and invoices, in English
             and Spanish: the `checkout_copy` section, edited without a deploy. */}
         <CheckoutCopyCard

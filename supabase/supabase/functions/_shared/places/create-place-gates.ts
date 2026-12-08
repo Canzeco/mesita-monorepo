@@ -2,6 +2,7 @@
 // admin-place-create and consumer-place-create (MESITA-5448).
 // Business's gate is _shared/business/create-place-gate.ts.
 
+import { readPlatformPrices } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
@@ -128,7 +129,9 @@ export async function consumerCreateGate(
   // existing places opened free above. Nothing is spent or metered here.
   const pay = paymentRequired({
     paid: creationConfig.enrichConsumerCreatePaid,
-    priceCents: creationConfig.enrichConsumerCreatePriceCents,
+    // MESITA-6354: Admin › Pricing's price for every other country; the paid
+    // card reads the place's own (consumer-place-create-get).
+    priceCents: (await readPlatformPrices(admin)).prices.place_create_cents.default,
   });
   if (pay) {
     await log({ outcome: "refused", code: "payment_required" });
