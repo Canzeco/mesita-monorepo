@@ -5,10 +5,10 @@
     "stripe": "Próximo: conecte o Stripe para que seu lugar possa receber pagamentos.",
     "account": "Próximo: assine a Credit Account.",
     "line": "Próximo: peça sua primeira linha de crédito.",
-    "review": "A Mesita está analisando seu pedido de linha de crédito. Não há nada a fazer até ela responder.",
+    "review": "O Mesita está revisando seu pedido de linha de crédito. Esta página muda para suas ofertas assim que for aprovado.",
     "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
     "unknown": "Não foi possível verificar em que passo seu lugar está. Recarregue a página.",
-    "done": "Sua linha de crédito foi aprovada. Ative as ofertas que você quer que os clientes comprem."
+    "done": "Sua linha de crédito foi aprovada. Abrindo suas ofertas…"
   },
   "stripe": {
     "open": "Sua própria conta Stripe, onde caem as vendas de vouchers. Nada mais abre até ela poder receber pagamentos.",
@@ -16,13 +16,13 @@
     "unknown": "Não foi possível verificar o Stripe. Recarregue a página."
   },
   "account": {
-    "open": "Seu acordo com a Mesita para operar créditos. Você assina uma vez por lugar.",
+    "open": "Seu acordo com o Mesita para vender crédito: o crédito que os clientes compram é sua dívida com eles, honrada nas visitas. Você assina uma vez por lugar.",
     "done": "Seu acordo com a Mesita para operar créditos está assinado.",
     "locked": "Abre quando o Stripe puder receber pagamentos.",
     "unknown": "Não foi possível verificar este passo. Recarregue a página."
   },
   "line": {
-    "open": "Escolha um tamanho: é quanto crédito os clientes podem ter aqui. A Mesita analisa cada pedido.",
+    "open": "Uma linha de crédito é o máximo de crédito que seus clientes podem ter no seu lugar ao mesmo tempo. Protege eles e você: as vendas pausam quando ela enche. As linhas têm tamanhos fixos; escolha um, responda algumas perguntas e assine. O Mesita revisa cada pedido.",
     "done": "A Mesita aprovou sua linha de crédito.",
     "locked": "Abre quando a Credit Account estiver assinada.",
     "lockedBoth": "Abre quando o Stripe puder receber pagamentos e a Credit Account estiver assinada.",
@@ -30,10 +30,35 @@
     "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
     "unknown": "Não foi possível verificar este passo. Recarregue a página."
   },
-  "completeTitle": "Tudo pronto",
   "stripeExpired": "O link de configuração do Stripe expirou. Abra de novo.",
   "stripeChecking": "O Stripe ainda está verificando seus dados. Recarregue esta página em um instante.",
   "ownerOnly": "Só o dono pode conectar o Stripe, assinar ou pedir crédito. Você pode ver em que passo seu lugar está.",
-  "loadFailed": "Onboard não carregou.",
-  "loadFailedHint": "Tente de novo. Se continuar falhando, seus passos estão seguros: nada mudou."
+  "how": {
+    "eyebrow": "Buy Credits",
+    "title": "Os clientes pagam antes de vir, e voltam para gastar",
+    "lead": "Três passos e seu lugar vende crédito pré-pago no Mesita. Até lá os clientes veem \"Sem ofertas\" aqui e o bônus não existe no seu lugar.",
+    "buy": {
+      "title": "Os clientes pré-pagam e ganham um bônus",
+      "body": "Um cliente compra crédito para o seu lugar no app Mesita e recebe mais do que pagou. O dinheiro chega à sua conta Stripe na venda; o cliente gasta o crédito numa visita, pessoalmente."
+    },
+    "vouchers": {
+      "title": "Três vouchers, iguais em todo lugar",
+      "body": "O Mesita define os preços e os bônus. Você só liga ou desliga cada voucher.",
+      "line": "O cliente paga {{pays}} · recebe {{gets}}"
+    },
+    "wait": {
+      "title_one": "O bônus chega {{count}} hora depois",
+      "title_other": "O bônus chega {{count}} horas depois",
+      "titleLater": "O bônus chega depois",
+      "body": "O que o cliente pagou fica pronto na hora; o bônus vem depois. Quem pré-paga antes de vir chega com o bônus. Quem compra na mesa paga essa conta com o que pagou e fica com o bônus: um motivo para voltar."
+    },
+    "fee": {
+      "title": "Taxa do Mesita: {{pct}}",
+      "body": "Sobre o preço de cada voucher, nunca sobre o bônus. O processamento do cartão é da Stripe, à parte."
+    },
+    "refund": {
+      "title": "Os Credits não são reembolsáveis",
+      "body": "O crédito de um cliente é gasto no seu lugar, nunca devolvido em dinheiro. O crédito nunca expira."
+    }
+  }
 }

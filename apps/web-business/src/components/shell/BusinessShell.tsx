@@ -15,9 +15,8 @@
 //   ┌ Manage (MESITA-4528; Capabilities folded in) ┐
 //   │ Profile · Premier · Payments · General       │  General: Reservations,
 //   └───────────────────────────────────────────────┘  Money, Settings,
-//     Onboard in place of Payments until                Admin (staff), All
-//     the first line is approved (MESITA-5683), from
-//     the first frame and one-way (MESITA-5865)
+//     Payments shows the onboarding steps                Admin (staff), All
+//     until the place is onboarded (MESITA-6353)
 //   …
 //   Account   — at the foot: one row to /account (email, sign-out live there)
 //   ⇄ Switch to Mesita — under it, a quiet grey button to the guest app
@@ -77,7 +76,7 @@ import {
   placeTabHref,
   type PlaceTab,
 } from "@/lib/routes";
-import { creditDecisionDot, needsStripeConnect, useNeedsOnboarding, useTrustedShellPlace } from "@/lib/shell-place";
+import { creditDecisionDot, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
 import { cn } from "@/lib/utils";
 
 /** The side menu's id, for the phone menu button's aria-controls. */
@@ -113,9 +112,6 @@ function menu(
   place: { name: string | null; photo: string | null; role: ShellPlace["role"] } | null,
   isSuperAdmin: boolean,
   connectStripe: boolean,
-  /** `genesis_onboard` is on and the server said this place is not onboarded
-   *  yet: Onboard stands in place of Offers and Credit (MESITA-5683). */
-  onboarding: boolean,
   /** MESITA-5737: the unread credit line decision's words, or null. */
   creditDot: string | null = null,
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
@@ -161,25 +157,12 @@ function menu(
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
         tab("premier"),
-        // Until the place's first credit line is approved (Stripe and the
-        // Credit Account come first), Onboard (MESITA-5597, Genesis A1: the
-        // three steps before a place sells credits) stands in place of the
-        // two pages it unlocks; after, Offers and Credit and no Onboard, for
-        // good (MESITA-5683, Pato 2026-12-04; one-way, MESITA-5865). Only while `genesis_onboard` is on: off, Offers
-        // and Credit, as before. The pages redirect the same way on the
-        // server; the rows only follow.
-        // One quiet dot until the place's Stripe account can charge
-        // (MESITA-3384), on the page that leads with the Connect card.
-        // MESITA-5737: one dot, the same way, while Mesita's decision on a
-        // credit line request is unread, on the row whose page shows it:
-        // Onboard before the place is onboarded, Credit after.
-        ...(onboarding
-          ? [{ ...tab("onboard"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) }]
-          : [
-              // Offers and Credit are one page, Payments (MESITA-6275, Pato
-              // 2026-12-06), so both dots land on its row.
-              { ...tab("payments"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) },
-            ]),
+        // Payments, one row whether or not the place is onboarded: the
+        // page itself shows the steps until it is (MESITA-6353; the Onboard
+        // row is gone). One quiet dot until the place's Stripe account can
+        // charge (MESITA-3384), or while Mesita's decision on a credit line
+        // request is unread (MESITA-5737).
+        { ...tab("payments"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) },
         {
           ...tab("general"),
           active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),
@@ -379,17 +362,12 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  // MESITA-5865: the place list's answer from the first frame; the layouts'
-  // and the pages' later reads win, and a "not yet" is asked again on every
-  // navigation, so an approval shows on the next one.
-  const notOnboarded = useNeedsOnboarding(placeId, mine?.onboarded, onboard, pathname);
   const { account, switcher, add, place } = menu(
     pathname,
     placeId,
     current,
     isSuperAdmin,
     needsStripeConnect(placeId),
-    onboard && notOnboarded,
     creditDecisionDot(placeId),
   );
 
