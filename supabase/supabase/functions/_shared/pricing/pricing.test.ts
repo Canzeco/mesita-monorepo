@@ -14,8 +14,6 @@ import {
   platformPricesFrom,
   premierOrderBroken,
   premierPackCentsFor,
-  priceForCountry,
-  readPlaceCountry,
   readPlatformPrices,
   readPlatformPricesForCharge,
 } from "./platform-prices.ts";
@@ -60,12 +58,9 @@ Deno.test("voucher save: a price or bonus merged over the stored section; a brok
   assertEquals(mergeVoucherInput({ prices: { eur: { voucher_200: 500 } } }, SECTION, RATES).ok, false);
 });
 
-Deno.test("country prices: the country's own price, else every other country's", () => {
-  const p = { default: 1000, MX: 500, US: 2000 };
-  assertEquals([priceForCountry(p, "MX"), priceForCountry(p, "mx"), priceForCountry(p, "CO"), priceForCountry(p, null), priceForCountry(p, "")], [500, 500, 1000, 1000, 1000]);
-  const prices = platformPricesFrom({ premier_pro_cents: { default: 9900, MX: 4900 }, premier_max_cents: { default: 99900 } });
-  assertEquals(premierPackCentsFor(prices, "MX"), { 1: 4900, 2: 99900 });
-  assertEquals(premierPackCentsFor(prices, "BR"), { 1: 9900, 2: 99900 });
+Deno.test("one price (money, MESITA-6405): Premier is priced from default alone; a country entry left in an older row is never charged", () => {
+  const prices = platformPricesFrom({ premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 } });
+  assertEquals(premierPackCentsFor(prices), { 1: 10000, 2: 100000 });
   assertEquals(platformPricesFrom(null), PLATFORM_PRICE_SEED, "no row reads the seed");
 });
 
@@ -113,12 +108,12 @@ Deno.test("Premier order (money, MESITA-6375): Pro must cost less than Max, or t
   assertEquals(mergePlatformInput({ place_create_cents: { default: 1500 } }, odd).ok, true);
 });
 
-function pricesAdmin(answer: { data: unknown; error: { message: string } | null }, rpc: { data: unknown; error: { message: string } | null } = { data: "mx", error: null }) {
+function pricesAdmin(answer: { data: unknown; error: { message: string } | null }) {
   const c: Record<string, unknown> = {};
   c.select = () => c;
   c.eq = () => c;
   c.maybeSingle = () => Promise.resolve(answer);
-  return { from: () => c, rpc: () => Promise.resolve(rpc) } as unknown as SupabaseClient;
+  return { from: () => c } as unknown as SupabaseClient;
 }
 
 Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed; a door that shows prices does", async () => {
@@ -136,15 +131,4 @@ Deno.test("reads (money, MESITA-6375): a charge door never prices from the seed;
   }
   // The admin save may create a missing row: strict alone does not refuse one.
   assertEquals((await readPlatformPrices(pricesAdmin({ data: null, error: null }), { strict: true })).updatedAt, null);
-  // The place's country: upper case; a failed lookup throws only when strict.
-  assertEquals(await readPlaceCountry(pricesAdmin({ data: null, error: null }), "p"), "MX");
-  const failed = pricesAdmin({ data: null, error: null }, { data: null, error: { message: "boom" } });
-  assertEquals(await readPlaceCountry(failed, "p"), null);
-  let threw = false;
-  try {
-    await readPlaceCountry(failed, "p", { strict: true });
-  } catch {
-    threw = true;
-  }
-  assertEquals(threw, true);
 });

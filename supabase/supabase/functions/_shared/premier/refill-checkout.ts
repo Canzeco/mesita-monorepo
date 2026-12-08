@@ -224,13 +224,11 @@ export async function startRefill(
   if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
   const code = partner.status === "ok" ? partner.code : null;
 
-  // MESITA-6354/6375: the place's own country's prices (Admin › Pricing),
-  // read strictly, once: a failed read of the prices or of the place's
-  // country opens nothing (never the seed's or the default's price).
+  // MESITA-6354/6375/6388: Admin › Pricing's prices, one in every country,
+  // read strictly, once: a failed read opens nothing (never the seed's).
   let pack: Record<1 | 2, number>;
-  let country: string | null;
   try {
-    ({ pack, country } = await premierPackForCharge(admin, start.placeId));
+    pack = await premierPackForCharge(admin);
   } catch (err) {
     console.error(`[${door}] prices_unavailable`, JSON.stringify({ place_id: start.placeId, error: err instanceof Error ? err.message : String(err) }));
     return json(PRICES_UNREADABLE, 503);
@@ -256,10 +254,9 @@ export async function startRefill(
 
   // 10% off what the server named, the whole payment (MESITA-5752).
   const price = partnerPrice(offer ? offer.amount_cents : pack[start.tier], code);
-  // MESITA-6375: the country the purchase was priced in, and what it charges.
+  // MESITA-6375: what the purchase charges.
   console.log(`[${door}] priced`, JSON.stringify({
     place_id: start.placeId,
-    country,
     tier: start.tier,
     kind: offer?.kind ?? "pack",
     list_cents: price.list_cents,

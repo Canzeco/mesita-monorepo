@@ -139,7 +139,7 @@ export async function readPlacePremier(
       impressions: typeof row?.impressions === "number" ? row.impressions : 0,
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
-    catalog: premierCatalog(await premierPackCents(admin, placeId)),
+    catalog: premierCatalog(await premierPackCents(admin)),
   };
   if (!plans) return json(base);
 

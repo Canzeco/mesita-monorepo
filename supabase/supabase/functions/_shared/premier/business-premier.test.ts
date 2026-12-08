@@ -25,7 +25,7 @@ type Row = Record<string, unknown> & { id: string };
 /** The place as premier_refill_check sees it. */
 type Place = { kind: "new" | "upgrade" | "renew"; level: 0 | 1 | 2; refused?: string };
 
-function world(place: Place, opts: { flag: boolean; partners?: boolean }) {
+function world(place: Place, opts: { flag: boolean; partners?: boolean; platform?: Record<string, unknown> }) {
   const tables: Record<string, Row[]> = {
     place_members: [
       { id: "m1", place_id: PLACE, consumer_id: OWNER, method: "google", role: "owner", verified_at: "2026-11-01T00:00:00Z", expires_at: "infinity", revoked_at: null },
@@ -39,8 +39,6 @@ function world(place: Place, opts: { flag: boolean; partners?: boolean }) {
   let seq = 0;
   const admin = {
     rpc: async (name: string, args: Record<string, unknown>) => {
-      // MESITA-6375: a charge door reads the place's country strictly.
-      if (name === "place_country") return { data: null, error: null };
       rpcs.push(name);
       await Promise.resolve();
       if (name === "premier_refill_check") {
@@ -89,7 +87,7 @@ function world(place: Place, opts: { flag: boolean; partners?: boolean }) {
         if (table === "app_config") return { data: { feature_flags: { genesis_premier_plans: opts.flag, genesis_partners: opts.partners === true }, money_config: null }, error: null };
         if (table === "places") return { data: { id: PLACE, name: "Bar", state: "listed", boost_tier: place.level }, error: null };
         // MESITA-6375: a charge door needs the Admin › Pricing row.
-        if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
+        if (table === "platform_prices") return { data: opts.platform ?? { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (!(table in tables)) return { data: null, error: null };
         if (insert) {
           const row = { id: `pur-${++seq}`, status: "open", stripe_checkout_session_id: null, stripe_payment_intent_id: null, refusal_code: null, ends_at: null, created_at: new Date(Date.now() + seq).toISOString(), ...insert } as Row;
@@ -173,8 +171,8 @@ Deno.test("flag off: start answers 404 not_available with no row and no Stripe; 
   assertEquals(w.calls, []);
   const body = await read(w, OWNER, "owner");
   assertEquals(Object.keys(body).sort(), ["ads", "catalog", "level", "ok", "role", "upgrades"]);
-  // MESITA-6354: the catalog's prices read the place's country; nothing else.
-  assertEquals(w.rpcs.filter((r) => r !== "place_country"), [], "no check, no quote, no settle with the flag off");
+  // MESITA-6405: the catalog's prices are one in every country: no country read.
+  assertEquals(w.rpcs, [], "no check, no quote, no settle with the flag off");
 });
 
 // ── Who may start ─────────────────────────────────────────────────────────
@@ -189,6 +187,20 @@ Deno.test("flag on: the owner gets a Checkout on Mesita's account for the server
   const p = w.params[0] as Record<string, unknown> & { line_items: Array<{ price_data: { unit_amount: number } }>; success_url: string };
   assertEquals(p.line_items[0].price_data.unit_amount, 99900);
   assertEquals(p.success_url, `${RETURN}?refill={CHECKOUT_SESSION_ID}`);
+});
+
+Deno.test("money (MESITA-6405): the Premier checkout charges the one default price; a country entry left in an older row is never charged", async () => {
+  const platform = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 }, updated_at: "t", updated_by: "x" };
+  for (const tier of [1, 2] as const) {
+    const w = world({ kind: "new", level: 0 }, { flag: true, platform });
+    const { status } = await start(w, OWNER, { tier });
+    assertEquals(status, 200);
+    const [row] = w.tables.premier_refill_purchases;
+    const p = w.params[0] as { line_items: Array<{ price_data: { unit_amount: number } }> };
+    const want = tier === 1 ? 10000 : 100000;
+    assertEquals([row.amount_cents, p.line_items[0].price_data.unit_amount], [want, want], `tier ${tier}`);
+    assertEquals(w.rpcs.includes("place_country"), false, "no country is read to price it");
+  }
 });
 
 Deno.test("flag on: an editor and a Google account with no seat get 403 owner_only, no row, no Stripe", async () => {

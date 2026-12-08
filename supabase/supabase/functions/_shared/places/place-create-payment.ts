@@ -53,7 +53,7 @@
 // because the create could not happen. Each step goes through
 // PlaceCreateDb.partnerCommission and never stops the row's own move.
 
-import { type PlatformPrices, platformPricesFrom, premierPackCentsFor, priceForCountry } from "../pricing/platform-prices.ts";
+import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
 import { toStripeAmount } from "../wallet/money.ts";
@@ -117,7 +117,8 @@ export type PlaceCreateOption = {
 };
 
 /** The parts of one product: the place at its price, the plan at its
- *  yearly price, both Admin › Pricing's in the place's country (MESITA-6354);
+ *  yearly price, both Admin › Pricing's, one in every country (MESITA-6354,
+ *  MESITA-6388);
  *  `pack` absent reads the seed. */
 export function placeCreateParts(placeCents: number, plan: PlanTier, pack: Record<1 | 2, number> = REFILL_PACK_CENTS): { placeCents: number; planCents: number; totalCents: number } {
   const planCents = plan === 0 ? 0 : pack[plan];
@@ -1341,7 +1342,7 @@ export type StartDeps = {
   config: {
     createOnOpen: boolean;
     paid: boolean;
-    /** The price for every other country (Admin › Pricing's default). */
+    /** The seed's price to add a place, when `prices` is absent. */
     priceCents: number;
     startsPerIpHour: number;
     /** The `genesis_premier_plans` flag: off, only the place is sold. */
@@ -1353,8 +1354,8 @@ export type StartDeps = {
    *  uses (MESITA-6184), read before any row or Checkout: a refusal answer to
    *  send back, or null when the add may go on. Absent: not asked. */
   checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | { country: string | null } | null>;
-  /** MESITA-6354: Admin › Pricing's prices; absent, the seed. The place's
-   *  country (checkAddable's answer) picks its own. */
+  /** MESITA-6354: Admin › Pricing's prices, one per product in every
+   *  country (MESITA-6388); absent, the seed. */
   prices?: PlatformPrices;
   nowMs: number;
 };
@@ -1439,7 +1440,8 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
 
   // The place must be addable before any row opens or Stripe is asked: the
   // same verdict the preview shows (MESITA-6184). Its read names the place's
-  // country, which prices the add (MESITA-6354).
+  // country, logged with the charge; the price is the same in every country
+  // (MESITA-6388).
   let country: string | null = null;
   if (deps.checkAddable) {
     const addable = await deps.checkAddable(input.googlePlaceId);
@@ -1449,9 +1451,9 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // The server prices both parts; the client only names the plan. A code
   // takes its share off the whole payment, spread over the two lines.
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
-  const parts = placeCreateParts(priceForCountry(prices.place_create_cents, country), plan, premierPackCentsFor(prices, country));
+  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   const price = partnerPrice(parts.totalCents, input.code);
-  // MESITA-6375: the country the add was priced in, and what it charges.
+  // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
     consumer_id: input.consumerId,
     google_place_id: input.googlePlaceId,

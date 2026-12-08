@@ -238,8 +238,8 @@ export async function quotePacks(
   /** Someone else's Checkout for the place is open (othersCheckoutOpen). */
   busy: boolean = false,
 ): Promise<PackQuote[]> {
-  // MESITA-6354: the place's own country's prices.
-  const pack = await premierPackCents(admin, placeId);
+  // MESITA-6354/6388: Admin › Pricing's prices, one in every country.
+  const pack = await premierPackCents(admin);
   const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
     ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
     : [{}, {}];

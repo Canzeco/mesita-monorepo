@@ -52,8 +52,6 @@ function world(place: Place, opts: { partners: boolean }) {
   let seq = 0;
   const admin = {
     rpc: async (name: string, args: Record<string, unknown>) => {
-      // MESITA-6375: a charge door reads the place's country strictly.
-      if (name === "place_country") return { data: null, error: null };
       rpcs.push(name);
       await Promise.resolve();
       if (name === "premier_refill_check") {

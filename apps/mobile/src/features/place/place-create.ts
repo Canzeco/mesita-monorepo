@@ -30,9 +30,6 @@ export type PlaceCreatePricing = {
   price_cents: number;
   options: PlaceCreateOption[] | null;
   no_refund: unknown;
-  /** MESITA-6375: Admin › Pricing sets some country's own price, so a read
-   *  without a place names no price that holds for every row. */
-  varies_by_country: boolean;
 };
 
 const cents = z.number().int().nonnegative();
@@ -54,18 +51,17 @@ export function readOptions(raw: unknown): PlaceCreateOption[] | null {
   return out;
 }
 
-/** MESITA-6354: with `googlePlaceId`, the prices in that place's country
- *  (Admin › Pricing sets them per country); without, every other country's. */
-export async function getPlaceCreatePricing(signal?: AbortSignal, googlePlaceId?: string | null): Promise<PlaceCreatePricing> {
+/** Admin › Pricing's prices (MESITA-6354): one per product, the same in
+ *  every country (MESITA-6388, MESITA-6405), so no place is named. */
+export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<PlaceCreatePricing> {
   const answer = await callEdge(
     "consumer-place-create-get",
-    googlePlaceId ? { google_place_id: googlePlaceId } : {},
+    {},
     z.object({
       paid: z.boolean(),
       price_cents: z.number().catch(0),
       options: z.unknown().optional(),
       no_refund: z.unknown().optional(),
-      varies_by_country: z.boolean().catch(false),
     }),
     { signal },
   );
@@ -74,7 +70,6 @@ export async function getPlaceCreatePricing(signal?: AbortSignal, googlePlaceId?
     price_cents: answer.price_cents,
     options: answer.paid ? readOptions(answer.options) : null,
     no_refund: answer.no_refund ?? null,
-    varies_by_country: answer.varies_by_country,
   };
 }
 

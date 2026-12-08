@@ -52,8 +52,6 @@ function world(seats: Seat[], opts: { seatsError?: string } = {}) {
   const purchases: Record<string, unknown>[] = [];
   const admin = {
     rpc: (name: string) => {
-      // MESITA-6375: the purchase gate reads the place's country strictly.
-      if (name === "place_country") return Promise.resolve({ data: null, error: null });
       assertEquals(name, "premier_refill_check");
       return Promise.resolve({
         data: {

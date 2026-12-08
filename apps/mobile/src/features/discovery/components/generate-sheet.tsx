@@ -33,7 +33,7 @@ export function GenerateSheet({
   const [openingId, setOpeningId] = useState<string | null>(null);
   // Adding a new place is paid: the guest pays in the app's own card, Stripe
   // Checkout in an auth sheet (MESITA-6289).
-  const pricing = useAddPricing(target?.gid ?? null);
+  const pricing = useAddPricing();
   const paid = pricing?.paid === true;
   const [refused402, setRefused402] = useState<{ priceCents: number | null } | null>(null);
   const create = useMutation({

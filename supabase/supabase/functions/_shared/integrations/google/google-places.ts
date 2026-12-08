@@ -92,19 +92,6 @@ export type LocationAnchorResult =
 // The pick closes the Autocomplete session (MESITA-6225): Google bills a
 // session once, as Autocomplete requests plus the Details call that carries
 // the same `sessionToken`. Without it every keystroke and the pick bill apart.
-/** A place's country (ISO alpha-2, upper case) from its Google address
- *  (MESITA-6354: the add is priced in it), or null when Google cannot say. */
-export async function fetchPlaceCountry(placeId: string, apiKey: string): Promise<string | null> {
-  try {
-    const r = await googleFetch(`${GOOGLE_PLACES_DETAILS_BASE}/${encodeURIComponent(placeId)}`, { apiKey, fieldMask: "addressComponents" });
-    if (!r.ok) return null;
-    const d = (await r.json()) as { addressComponents?: { shortText?: string; types?: string[] }[] };
-    return d.addressComponents?.find((c) => c.types?.includes("country"))?.shortText?.toUpperCase() ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function fetchLocationAnchor(
   placeId: string,
   apiKey: string,

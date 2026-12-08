@@ -44,13 +44,11 @@ const user = (id: string) => ({ id, email: null, emailLower: null, phone: null }
 /** place_members answers its unrevoked seats (the query's own filter),
  *  premier_refill_purchases keeps what is inserted, everything else is empty.
  *  `duringCheck` runs while premier_refill_check is in flight. */
-function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: string; prices?: "missing" | "error"; countryError?: boolean } = {}) {
+function world(seats: Seat[], opts: { duringCheck?: () => void; seatsError?: string; prices?: "missing" | "error" } = {}) {
   const purchases: Record<string, unknown>[] = [];
   const stripeCalls: string[] = [];
   const admin = {
     rpc: async (name: string) => {
-      // MESITA-6375: a charge door reads the place's country strictly.
-      if (name === "place_country") return opts.countryError ? { data: null, error: { message: "boom" } } : { data: null, error: null };
       assertEquals(name, "premier_refill_check");
       await Promise.resolve();
       opts.duringCheck?.();
@@ -220,8 +218,8 @@ Deno.test("get: the owner, and anyone on an unclaimed place, see the packs for s
   }
 });
 
-Deno.test("start (money, MESITA-6375): prices or the place's country that cannot be read answer a retryable 503, open no row and call no Stripe", async () => {
-  for (const opts of [{ prices: "error" as const }, { prices: "missing" as const }, { countryError: true }]) {
+Deno.test("start (money, MESITA-6375): prices that cannot be read answer a retryable 503, open no row and call no Stripe", async () => {
+  for (const opts of [{ prices: "error" as const }, { prices: "missing" as const }]) {
     const w = world([], opts);
     const { status, body } = await start(w, GUEST);
     assertEquals([status, body.code], [503, "prices_unavailable"], JSON.stringify(opts));
@@ -232,7 +230,7 @@ Deno.test("start (money, MESITA-6375): prices or the place's country that cannot
 });
 
 Deno.test("get (MESITA-6375): a door that only shows prices still reads the seed when the row is missing", async () => {
-  const w = world([], { prices: "missing", countryError: true });
+  const w = world([], { prices: "missing" });
   const res = await readRefill({ admin: w.admin, user: user(GUEST) }, { placeId: PLACE, sessionId: null });
   assertEquals(res.status, 200);
 });
