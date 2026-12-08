@@ -13,7 +13,12 @@
 //   platform_stamp, platform_updated_at, platform_updated_by,
 //   credit_line_sizes_usd_cents: [100000, 1000000],
 //   limits: { bonus_max_bps, voucher_price_max_cents, voucher_price_min_cents: { mxn, usd, cad },
-//             platform_price_min_cents, platform_price_max_cents } }
+//             platform_price_min_cents, platform_price_max_cents },
+//   add_funnel: { weeks: [{ week_start, steps: { add_started, tier_shown,
+//     checkout_started, add_paid, place_added, add_abandoned },
+//     added: { consumer, business } }] (8, this week first), capped } | null
+//     (MESITA-6390: counted on this read from funnel_events; null when the
+//     count failed) }
 //   500 { code: internal, request_id }
 // Super-admins only. The body lives in _shared/pricing/pricing-admin.ts.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

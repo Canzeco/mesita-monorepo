@@ -20,4 +20,6 @@ Pato, 2026-11-29: to avoid abuse, a guest who adds a place that is **not yet on 
 
 **Refunds** are automatic (one idempotency key per row) when the create fails 3 times, the verdict fails at create, or someone else's place already exists. Stripe keeps its fee.
 
+**The add funnel.** Each add also leaves raw steps in `funnel_events` (started, tier shown, checkout, paid, added, abandoned), and Admin › Pricing counts places added per week from them: [F. The add funnel](add-funnel.md) (MESITA-6390).
+
 **Not yet:** no platform webhook (the return page and the cron carry it), no receipt line, no dispute automation (an operator marks `disputed` by SQL).

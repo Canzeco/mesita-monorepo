@@ -22,6 +22,7 @@
 // the `updated_at` of the one read it was judged against.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { type AddFunnel, addFunnelWeeks } from "../places/add-funnel.ts";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
 import { writeVoucherPricingRow } from "../wallet/cashback-save.ts";
@@ -125,8 +126,17 @@ export async function adminPricingGet(admin: SupabaseClient): Promise<Response> 
   } catch (err) {
     return internal("read", err);
   }
+  // MESITA-6390: the add funnel's last weeks, counted on this read from the
+  // raw funnel_events (Rules §2). A failed count leaves the prices standing.
+  let addFunnel: AddFunnel | null = null;
+  try {
+    addFunnel = await addFunnelWeeks(admin);
+  } catch (err) {
+    console.error("[admin-pricing] add_funnel", JSON.stringify({ error: errorMessage(err) }));
+  }
   return json({
     ok: true,
+    add_funnel: addFunnel,
     currencies: VOUCHER_CURRENCY_LIST.map((r) => ({ code: r.code.toLowerCase(), country: r.country })),
     vouchers: vouchers.section,
     voucher_stamp: voucherStamp(vouchers.section),
