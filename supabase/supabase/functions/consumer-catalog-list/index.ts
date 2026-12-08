@@ -80,7 +80,7 @@
 //   updatedAt   the config row's updated_at: a change drops cached orders
 //   showScores  `general.showScores` (MESITA-4757): Home draws the temporary
 //               score overlay on the photos only when true
-//   ad          true on a place in an ad slot (it wears "Ad"); else absent
+//   ad          true on a place in an ad slot (its seal is blue); else absent
 // Fill response: { ok, rankMode, places: [... { area, ad? }], summary:
 //   { asked, returned, chunks, ads } }.
 // Errors: 400 { ok: false, code, error, got?, requestId } for
