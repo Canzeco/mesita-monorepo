@@ -39,6 +39,7 @@ import {
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { addVerdict } from "./consumer-create-verdict.ts";
+import { platformPricesFrom } from "../pricing/platform-prices.ts";
 import type { StartPartnerCode } from "../partners/code.ts";
 
 const T0 = Date.parse("2026-11-29T12:00:00Z");
@@ -1259,6 +1260,20 @@ Deno.test("start: a place that cannot be added opens no row and no Checkout", as
   const answer = await startPlaceCreate(deps, START);
   assertEquals(answer.body.code, "below_min_reviews");
   assertEquals(m.rows.size, 0);
+});
+
+Deno.test("money (MESITA-6405): the add checkout charges the one default price in every country, plan included", async () => {
+  const prices = platformPricesFrom({ place_create_cents: { default: 1000, MX: 500 }, premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000 } });
+  for (const country of ["MX", "US", null]) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const p = fakePlaces();
+    const deps = { ...startDeps(m, s, p.places, PLANS_ON), prices, checkAddable: () => Promise.resolve({ country }) };
+    const ans = await startPlaceCreate(deps, { ...START, plan: 1 });
+    assertEquals([ans.body.place_cents, ans.body.plan_cents, ans.body.amount_cents], [1000, 10000, 11000], String(country));
+    const row = m.rows.get(String(ans.body.row_id))!;
+    assertEquals(s.sessions.get(row.checkout_session_id!)!.amount_total, 11000, String(country));
+  }
 });
 
 Deno.test("start: a reused open row spends no address start", async () => {

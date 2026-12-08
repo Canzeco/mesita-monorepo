@@ -3,8 +3,9 @@
 // Three prices live in the one row public.platform_prices, in US dollars
 // (the currency these three products have always charged in). Since
 // MESITA-6388 each is ONE price for every country, stored {"default": N};
-// platform_prices_one_price_check refuses a country entry. Readers below
-// still accept one (an older row), so they stay safe either way:
+// platform_prices_one_price_check refuses a country entry, and every reader
+// below prices from `default` alone (MESITA-6405), so an older row's country
+// entry is never charged:
 //   place_create_cents  — adding a new place to Mesita
 //   premier_pro_cents   — a year of Premier Pro (tier 1, "2X" in old code)
 //   premier_max_cents   — a year of Premier Max (tier 2, "5X")
@@ -48,8 +49,8 @@ const COUNTRY = /^[A-Z]{2}$/;
 const isPrice = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= PLATFORM_PRICE_MIN_CENTS && v <= PLATFORM_PRICE_MAX_CENTS;
 
-/** The 503 a charge door answers when the prices or the place's country
- *  cannot be read (MESITA-6375). Retryable; nothing was charged. */
+/** The 503 a charge door answers when the prices cannot be read
+ *  (MESITA-6375). Retryable; nothing was charged. */
 export const PRICES_UNREADABLE = { ok: false, code: "prices_unavailable", error: "Prices could not be read. Try again in a moment." } as const;
 
 /** One stored price map, read safely: a bad default reads the seed's, a bad
@@ -72,15 +73,11 @@ export function platformPricesFrom(row: Partial<Record<PlatformPriceKey, unknown
   };
 }
 
-/** The price in this country: its own, else the default. Pure. */
-export function priceForCountry(prices: CountryPrices, country: string | null | undefined): number {
-  const cc = (country ?? "").toUpperCase();
-  return cc && COUNTRY.test(cc) && isPrice(prices[cc]) ? prices[cc] : prices.default;
-}
-
-/** Premier Pro (tier 1) and Max (tier 2) in this country. Pure. */
-export function premierPackCentsFor(prices: PlatformPrices, country: string | null | undefined): Record<1 | 2, number> {
-  return { 1: priceForCountry(prices.premier_pro_cents, country), 2: priceForCountry(prices.premier_max_cents, country) };
+/** Premier Pro (tier 1) and Max (tier 2): one price each in every country
+ *  (MESITA-6388); a country entry left in an older row is never charged
+ *  (MESITA-6405). Pure. */
+export function premierPackCentsFor(prices: PlatformPrices): Record<1 | 2, number> {
+  return { 1: prices.premier_pro_cents.default, 2: prices.premier_max_cents.default };
 }
 
 /** The stored row and its `updated_at`. A failed read THROWS when `strict`
@@ -119,38 +116,17 @@ export function readPlatformPricesForCharge(admin: SupabaseClient): Promise<{ pr
   return readPlatformPrices(admin, { strict: true, requireRow: true });
 }
 
-/** A place's country (upper case), from its Google address, or null. A
- *  failed RPC logs and answers null, unless `strict` (a charge door,
- *  MESITA-6375), where it THROWS: never the default price on a lookup that
- *  failed. A place with no country in its address is null either way. */
-export async function readPlaceCountry(admin: SupabaseClient, placeId: string, opts: { strict?: boolean } = {}): Promise<string | null> {
-  let data: unknown = null;
-  let error: { message: string } | null = null;
-  try {
-    ({ data, error } = await admin.rpc("place_country", { p_place_id: placeId }));
-  } catch (err) {
-    error = { message: err instanceof Error ? err.message : String(err) };
-  }
-  if (error) {
-    if (opts.strict) throw new Error(`place_country: ${error.message}`);
-    console.error("[platform-prices] place_country", JSON.stringify({ place_id: placeId, error: error.message }));
-    return null;
-  }
-  return typeof data === "string" && data ? data.toUpperCase() : null;
+/** Premier Pro and Max, for a door that shows them. */
+export async function premierPackCents(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
+  const { prices } = await readPlatformPrices(admin);
+  return premierPackCentsFor(prices);
 }
 
-/** Premier Pro and Max as this place pays them, for a door that shows them. */
-export async function premierPackCents(admin: SupabaseClient, placeId: string): Promise<Record<1 | 2, number>> {
-  const [{ prices }, country] = await Promise.all([readPlatformPrices(admin), readPlaceCountry(admin, placeId)]);
-  return premierPackCentsFor(prices, country);
-}
-
-/** Premier Pro and Max as a charge door reads them, with the country they
- *  were priced in (logged with the charge). THROWS when the prices or the
- *  country cannot be read (MESITA-6375). */
-export async function premierPackForCharge(admin: SupabaseClient, placeId: string): Promise<{ pack: Record<1 | 2, number>; country: string | null }> {
-  const [{ prices }, country] = await Promise.all([readPlatformPricesForCharge(admin), readPlaceCountry(admin, placeId, { strict: true })]);
-  return { pack: premierPackCentsFor(prices, country), country };
+/** Premier Pro and Max as a charge door reads them. THROWS when the prices
+ *  cannot be read (MESITA-6375). */
+export async function premierPackForCharge(admin: SupabaseClient): Promise<Record<1 | 2, number>> {
+  const { prices } = await readPlatformPricesForCharge(admin);
+  return premierPackCentsFor(prices);
 }
 
 /** The code a save answers when a price carries a country of its own

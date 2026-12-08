@@ -15,7 +15,7 @@
 // the guest's app writes the line in the guest's language; `message` stays
 // for any reader that knows no `reason`.
 
-import { priceForCountry, readPlatformPrices } from "../pricing/platform-prices.ts";
+import { readPlatformPrices } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EnrichmentConfig } from "../enrich/enrichment-config.ts";
 import type { PlacePreview } from "../integrations/google/google-places.ts";
@@ -126,9 +126,9 @@ export async function previewAddVerdict(
   preview: PlacePreview,
   config: EnrichmentConfig,
 ): Promise<AddVerdict> {
-  // MESITA-6354: the price is Admin › Pricing's, in this place's country.
+  // MESITA-6354/6388: the price is Admin › Pricing's, one in every country.
   const { prices } = await readPlatformPrices(admin);
-  config = { ...config, enrichConsumerCreatePriceCents: priceForCountry(prices.place_create_cents, preview.country) };
+  config = { ...config, enrichConsumerCreatePriceCents: prices.place_create_cents.default };
   if (!consumerId) {
     return addVerdict({ signedIn: false, reviewCount: null, categoryAllowed: false, config });
   }
