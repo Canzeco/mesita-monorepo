@@ -20,6 +20,9 @@ const generalRead = z.object({
   manager: z.object({ role: z.enum(["owner", "editor"]).catch("editor"), method: z.string().catch("other") }).nullish().catch(null),
 });
 
+/** How you run the place: owner or editor, and how you proved it. */
+export type YourRole = { role: "owner" | "editor"; method: string };
+
 export type GeneralPlace = {
   id: string;
   reservationsOn: boolean;
@@ -28,7 +31,7 @@ export type GeneralPlace = {
   google: string;
   listed: boolean;
   staff: boolean;
-  manager: { role: "owner" | "editor"; method: string } | null;
+  manager: YourRole | null;
 };
 
 /** business-place-get, read for General. */
@@ -37,7 +40,7 @@ export async function getGeneral(placeId: string, signal?: AbortSignal): Promise
   return fromPlace(r.place, r.role === "superadmin", r.manager ?? null);
 }
 
-function fromPlace(p: z.infer<typeof generalRead>["place"], staff: boolean, manager: GeneralPlace["manager"]): GeneralPlace {
+function fromPlace(p: z.infer<typeof generalRead>["place"], staff: boolean, manager: YourRole | null): GeneralPlace {
   return {
     id: p.id,
     reservationsOn: p.reservations_enabled === true,
