@@ -25,6 +25,11 @@ export function getDraft(placeId: string): Draft | null {
   return drafts.get(placeId) ?? null;
 }
 
+/** The places holding a draft now. */
+export function draftIds(): string[] {
+  return [...drafts.keys()];
+}
+
 export function useDraft(placeId: string): Draft | null {
   return useSyncExternalStore(
     (l) => {

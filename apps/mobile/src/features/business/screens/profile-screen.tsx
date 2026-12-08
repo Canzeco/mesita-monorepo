@@ -27,6 +27,7 @@ import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { getProfile, updatePlace, type ProfileData, type ProfilePlace } from "../profile/api";
 import { getDraft, setDraft, useDraft } from "../profile/draft";
+import { unsavedWords } from "../profile/leave";
 import {
   buildPatch,
   CHANNELS,
@@ -208,11 +209,9 @@ function Editor({
     if (r.kind === "invalid") return setError(t("profile.hoursBothTimes", { day: weekdayName(r.day, lng) }));
     if (r.kind === "patch") save.mutate(r.patch);
   };
-  const onDiscard = () =>
-    Alert.alert(
-      names.length === 1 ? t("profile.unsavedTitleOne", { section: names[0] }) : t("profile.unsavedTitle"),
-      names.length === 1 ? t("profile.unsavedBodyOne", { section: names[0] }) : t("profile.unsavedBodyMany", { sections: names.join(", ") }),
-      [
+  const onDiscard = () => {
+    const { title, body } = unsavedWords(t, names);
+    Alert.alert(title, body, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Discard",
@@ -222,8 +221,8 @@ function Editor({
           setError(null);
         },
       },
-      ],
-    );
+    ]);
+  };
 
   const [families, setFamilies] = useState(false);
   const [tags, setTags] = useState(false);

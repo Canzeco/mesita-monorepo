@@ -15,6 +15,8 @@ import { useBusinessT } from "../access/words";
 import { Box } from "../components/box";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
+import { draftIds } from "../profile/draft";
+import { guardLeave } from "../profile/leave";
 
 const STATE_KEY: Record<string, string> = {
   owner: "places.stateOwner",
@@ -68,6 +70,8 @@ export function PlacesScreen() {
       : null;
   const roleLine = selected?.role === "owner" ? "Owner" : selected?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
   const go = (href: string) => router.push(href as Href);
+  // Another place drops the draft of the one you leave (MESITA-6369).
+  const away = (id: string, then: () => void) => guardLeave(t, then, draftIds().filter((d) => d !== id));
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={refresh}>
@@ -125,9 +129,9 @@ export function PlacesScreen() {
                         </Text>
                       </View>
                     ) : (
-                      <Pill label="Select" onPress={() => rememberPlace({ id: p.place_id, name: p.name ?? null, photo: p.photo ?? null })} />
+                      <Pill label="Select" onPress={() => away(p.place_id, () => rememberPlace({ id: p.place_id, name: p.name ?? null, photo: p.photo ?? null }))} />
                     )}
-                    <Pill primary label="Open" onPress={() => go(placeHref(p.place_id, "profile"))} />
+                    <Pill primary label="Open" onPress={() => away(p.place_id, () => go(placeHref(p.place_id, "profile")))} />
                   </View>
                 ) : (
                   <Pill label={p.state === "pending" ? "View" : "Claim again"} onPress={() => go(claimHref(p.place_id))} />
