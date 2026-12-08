@@ -11,7 +11,19 @@ export type CountryPrices = { default: number } & Record<string, number>;
 export type PlatformKey = "place_create_cents" | "premier_pro_cents" | "premier_max_cents";
 export const PLATFORM_KEYS: readonly PlatformKey[] = ["place_create_cents", "premier_pro_cents", "premier_max_cents"];
 
+/** MESITA-6390: the add funnel's weeks, counted by the server on each read. */
+export type AddFunnel = {
+  weeks: {
+    week_start: string;
+    steps: Record<"add_started" | "tier_shown" | "checkout_started" | "add_paid" | "place_added" | "add_abandoned", number>;
+    added: { consumer: number; business: number };
+  }[];
+  capped: boolean;
+};
+
 export type Pricing = {
+  /** Null when the server could not count. */
+  add_funnel: AddFunnel | null;
   currencies: { code: string; country: string }[];
   vouchers: { prices: Record<string, Record<PricedVoucher, number>>; bonus_bps: Record<PricedVoucher, number> };
   voucher_stamp: string;

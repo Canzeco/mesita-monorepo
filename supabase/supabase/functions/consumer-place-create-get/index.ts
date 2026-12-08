@@ -2,6 +2,11 @@
 //
 // MESITA-5180: the paid add's return screen and its pricing.
 //   {} | { google_place_id } → { ok, paid, price_cents, currency: "usd",
+//                                (MESITA-6390: + flow_id, the add flow, when
+//                                the body sent its own `flow_id` or asked
+//                                `start_flow: true`; a paid answer writes
+//                                tier_shown on it, a free one add_started.
+//                                A body with neither writes nothing.)
 //                                (MESITA-6354: Admin › Pricing's prices, one
 //                                per product in every country, MESITA-6388;
 //                                google_place_id is accepted and ignored,
@@ -53,7 +58,7 @@ serveJson("consumer-place-create-get", async (req) => {
   const body = await readJsonOr<Record<string, unknown>>(req, {});
   if (body.row_id === undefined || body.row_id === null) {
     // MESITA-6405: one price in every country; a google_place_id changes nothing.
-    return json(await placeCreatePricing(admin));
+    return json(await placeCreatePricing(admin, { userId: user.id, sentFlowId: body.flow_id, startFlow: body.start_flow === true }));
   }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 

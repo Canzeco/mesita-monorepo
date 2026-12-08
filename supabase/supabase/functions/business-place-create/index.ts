@@ -10,7 +10,9 @@
 //      (no daily add limit: an owner may add any number a day, MESITA-6308),
 //   4. createMinimalPlace (dedupe → Google spine → ready), 201
 //      `created: true`; a lost unique-index race answers like step 2.
-// Every outcome leaves one place_open_events row.
+// Every outcome leaves one place_open_events row. A place this call CREATED
+// writes add_started + place_added on a fresh add flow, door business
+// (MESITA-6390), past the answer.
 //
 // The consumer app's "Create the profile on open" switch does not gate this
 // door: putting its own place on Mesita is what the Business app is for.
@@ -34,6 +36,8 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
 import { businessCreateGate, businessCreateReply } from "../_shared/business/create-place-gate.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
+import { runInBackground } from "../_shared/core/background.ts";
+import { placeAdded } from "../_shared/places/add-funnel.ts";
 
 const CALLER = "business-place-create";
 
@@ -54,6 +58,9 @@ serveJson("business-place-create", async (req) => {
     lookup: "await",
     log,
     gate: () => businessCreateGate(admin, user, log),
-    reply: businessCreateReply(admin),
+    reply: (created, state) => {
+      runInBackground(placeAdded(admin, { userId: user.id, door: "business", place: created.place, sentFlowId: null }));
+      return businessCreateReply(admin)(created, state);
+    },
   });
 });

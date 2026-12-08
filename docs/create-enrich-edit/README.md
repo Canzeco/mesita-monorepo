@@ -19,4 +19,5 @@ The spec this pipeline fills (the profile, field ownership, the vocabularies) is
 - [C. When it runs](when-it-runs.md)
 - [D. Triggers and pins](triggers-and-pins.md)
 - [E. Opens from Google](opens-from-google.md)
+- [F. The add funnel](add-funnel.md)
 - [Retired](retired.md)

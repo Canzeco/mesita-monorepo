@@ -207,6 +207,7 @@ const DISPATCH: Record<string, string[]> = {
     "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
     "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
     "reservations", "place_verification_requests", "consumer_analytics_events", "place_open_events",
+    "funnel_events",
   ],
 };
 
@@ -246,6 +247,8 @@ const ONE_WRITER: Record<string, string> = {
   place_verification_sends: "_shared/consumers/delete-history-free.ts",
   business_search_attempts: "_shared/consumers/delete-history-free.ts",
   pay_bills: "_shared/consumers/delete-history-free.ts",
+  // MESITA-6390: every step is written by funnel_step (SQL); a closed account's user_id is nulled here.
+  funnel_events: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   saved_locations: "_shared/consumers/saved-location-write.ts",
   super_admins: "_shared/core/auth-super-admin.ts",

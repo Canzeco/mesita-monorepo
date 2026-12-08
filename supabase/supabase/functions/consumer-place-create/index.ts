@@ -28,6 +28,10 @@
 // one place_open_events row (MESITA-2323), written after the outcome and
 // never blocking the answer.
 //
+// MESITA-6390: a place this open CREATED writes place_added on the guest's
+// add flow (`flow_id`, when it is theirs) or on a fresh one (add_started +
+// place_added), past the answer. Opening a place Mesita holds writes nothing.
+//
 // Local:  supabase functions serve consumer-place-create
 // Deploy: supabase functions deploy consumer-place-create
 
@@ -37,8 +41,10 @@ import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
 import { consumerCreateGate, consumerCreateReply } from "../_shared/places/create-place-gates.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
+import { runInBackground } from "../_shared/core/background.ts";
+import { placeAdded } from "../_shared/places/add-funnel.ts";
 
-type Body = { googlePlaceId?: string };
+type Body = { googlePlaceId?: string; flow_id?: unknown };
 
 serveJson("consumer-place-create", async (req) => {
   // Authenticate the consumer.
@@ -66,6 +72,9 @@ serveJson("consumer-place-create", async (req) => {
     log,
     gate: () => consumerCreateGate(admin, log),
     minGoogleReviews: (s) => s.minGoogleReviews,
-    reply: consumerCreateReply,
+    reply: (created) => {
+      runInBackground(placeAdded(admin, { userId: user.id, door: "consumer", place: created.place, sentFlowId: bodyRes.body.flow_id }));
+      return consumerCreateReply(created);
+    },
   });
 });

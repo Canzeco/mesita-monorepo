@@ -15,11 +15,14 @@ import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../in
 import { premierPackCentsFor, PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
+import { runInBackground } from "../core/background.ts";
+import { type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
 import {
   clientIp,
   ipKeyOf,
   PLACE_CREATE_CURRENCY,
   placeCreateOptions,
+  type PlaceCreateDb,
   type PlanTier,
   startPlaceCreate,
   supabasePlaceCreateDb,
@@ -29,7 +32,7 @@ import {
 /** The paid add's answer; `headers` are the request's (the caller's address). */
 export async function startPlaceCreateCheckout(
   ctx: UserRequest & { headers: Headers },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; flowId?: unknown },
 ): Promise<Response> {
   const { admin, user, env, headers } = ctx;
   const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
@@ -90,7 +93,29 @@ export async function startPlaceCreateCheckout(
     prices,
     nowMs: Date.now(),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
+  const rowId = answer.status === 200 ? (answer.body as { url?: unknown; row_id?: unknown }).row_id : undefined;
+  if (typeof rowId === "string" && typeof (answer.body as { url?: unknown }).url === "string") {
+    // MESITA-6390: a Checkout opened. Past the answer: the step lands on the
+    // guest's own flow (or a fresh one), and the row keeps that flow so its
+    // moves to paid, created and expired write their steps.
+    runInBackground(checkoutStarted(supabaseFunnel(admin), supabasePlaceCreateDb(admin), { rowId, userId: user.id, sentFlowId: input.flowId }));
+  }
   return json(answer.body, answer.status);
+}
+
+/** checkout_started on the flow, then the row tied to it. Never throws. */
+export async function checkoutStarted(
+  write: FunnelWrite,
+  db: Pick<PlaceCreateDb, "setFlow">,
+  input: { rowId: string; userId: string; sentFlowId: unknown },
+): Promise<void> {
+  const flowId = await stepsOnFlow(write, { sentFlowId: input.sentFlowId, userId: input.userId, door: "consumer", steps: ["checkout_started"] });
+  if (!flowId || !db.setFlow) return;
+  try {
+    await db.setFlow(input.rowId, flowId);
+  } catch (err) {
+    console.error("[add-funnel] set_flow failed", JSON.stringify({ row_id: input.rowId, error: String(err) }));
+  }
 }
 
 /** The pricing read: the price, and with `genesis_premier_plans` on the
@@ -98,7 +123,10 @@ export async function startPlaceCreateCheckout(
  *  Pricing's prices (MESITA-6354), one per product, the same in every country
  *  (MESITA-6388, MESITA-6405): no place is asked about, so a sent
  *  `google_place_id` changes nothing. */
-export async function placeCreatePricing(admin: SupabaseClient): Promise<Record<string, unknown>> {
+export async function placeCreatePricing(
+  admin: SupabaseClient,
+  funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean },
+): Promise<Record<string, unknown>> {
   const [config, noRefund, plansOn, { prices }] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
@@ -114,5 +142,14 @@ export async function placeCreatePricing(admin: SupabaseClient): Promise<Record<
     no_refund: noRefund,
   };
   if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
+  // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
+  // asks for one (`start_flow: true`); a paid add's answer showed the tiers.
+  // A read that does neither writes nothing.
+  const sent = parseFlowId(funnel?.sentFlowId);
+  const steps: AddStep[] = body.paid === true ? ["tier_shown"] : !sent && funnel?.startFlow ? ["add_started"] : [];
+  if (funnel && (sent || funnel.startFlow) && steps.length > 0) {
+    const flowId = await stepsOnFlow(supabaseFunnel(admin), { sentFlowId: sent, userId: funnel.userId, door: "consumer", steps });
+    if (flowId) body.flow_id = flowId;
+  }
   return body;
 }
