@@ -1,7 +1,7 @@
 import { radius, text, type } from "@/theme";
 
 test("corners are the web's scale, by the web's names", () => {
-  expect(radius).toEqual({ base: 4, sm: 5, md: 6, lg: 8, xl: 10, "2xl": 12, "3xl": 14, panel: 24, full: 9999 });
+  expect(radius).toEqual({ base: 4, sm: 10, md: 12, lg: 14, xl: 18, "2xl": 22, "3xl": 26, panel: 24, full: 9999 });
 });
 
 test("every role is one of the web's text sizes", () => {
