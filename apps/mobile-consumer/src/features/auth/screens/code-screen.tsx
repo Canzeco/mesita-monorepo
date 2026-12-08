@@ -22,6 +22,9 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
   const [sending, setSending] = useState(false);
   // Read synchronously: two taps inside one frame both see the old state.
   const inFlight = useRef(false);
+  // The same for the check: the system's code autofill can fire the change
+  // handler more than once, and each six-digit change checks (MESITA-6318).
+  const checking = useRef(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -31,10 +34,12 @@ export function CodeScreen({ phone, onWrongNumber }: Props) {
 
   // Signing in closes this task: the root layout's guard drops the route.
   const verify = async (token: string) => {
-    if (busy) return;
+    if (checking.current) return;
+    checking.current = true;
     setError(null);
     setBusy(true);
     const refused = await verifyCode(phone, token).catch((err: Error) => err);
+    checking.current = false;
     setBusy(false);
     if (refused) setError(authMessage(refused));
   };
