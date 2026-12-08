@@ -18,8 +18,10 @@ export const colors = {
   bone: WEB_COLORS.bone,
   /** Save and Share on Home's and the map's cards: the web's bg-border/60 over white (MESITA-5259). */
   cardButton: "#e9e9e9",
-  /** The place screen's Credits amount box: fully white (MESITA-5284, the web's bg-white). */
-  creditBox: "#ffffff",
+  /** The place screen's Credits row (MESITA-6380): the whole row in Mesita
+   *  pink (brand-pink-text, white words at 4.77:1), the web's bg-[#e10069].
+   *  It was a white amount box on a grey tile (MESITA-5284). */
+  credits: "#e10069",
 
   ink: WEB_COLORS.foreground,
   /** The place screen's action tiles: dark grey, not black (MESITA-5157). */

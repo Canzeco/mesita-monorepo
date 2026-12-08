@@ -563,6 +563,8 @@
       "time": "Horário",
       "usedCap": "Você já usou suas {{cap}} reservas deste mês.",
       "willUpdate": "Vamos atualizar esta reserva quando o lugar responder.",
+      "prepayBefore": "Prepay agora e seu bônus de +{{pct}}% estará pronto antes de você chegar.",
+      "prepayNextVisit": "Prepay agora: pague com crédito hoje à noite e seu bônus de +{{pct}}% estará pronto para sua próxima visita.",
       "alreadyReserved": "Você já tem uma reserva aqui. Mude ou cancele primeiro.",
       "limitReached": "Você atingiu o limite de reservas deste mês.",
       "needName": "Adicione o nome e o sobrenome da reserva.",
@@ -1332,7 +1334,7 @@
       "howItWorks": "1. Pague. 2. Receba o que pagou como créditos, na hora. 3. Espere {{wait}}. 4. Receba seu bônus. Welcome é só um por lugar, na sua primeira vez aqui. Small, Medium e Big você pode comprar de novo, enquanto o lugar tiver crédito para vender. Para gastar seu crédito, abra Pay e mostre seu QR ao garçom: ele paga qualquer conta neste lugar, nunca a gorjeta, e nunca expira. Você também pode enviá-lo a um amigo como presente."
     },
     "mapsLabel": "Abrir {{place}} no Google Maps",
-    "creditsLabel": "Créditos aqui: {{amount}}. Abre seu Loyalty Card.",
+    "creditsLabel": "{{amount}}. Abre seu Loyalty Card.",
     "menu": {
       "none": "Ainda não há cardápio",
       "pricesDiffer": "Os preços podem ser diferentes no lugar.",

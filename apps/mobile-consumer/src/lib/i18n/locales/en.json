@@ -560,6 +560,8 @@
       "time": "Time",
       "usedCap": "You've used your {{cap}} reservations this month.",
       "willUpdate": "We'll update this reservation once the place answers.",
+      "prepayBefore": "Prepay now, your +{{pct}}% bonus is ready before you arrive.",
+      "prepayNextVisit": "Prepay now: pay with credit tonight, your +{{pct}}% bonus is ready for your next visit.",
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
       "needName": "Add the first and last name the table is under.",
@@ -1323,7 +1325,7 @@
       "howItWorks": "1. Pay. 2. Get what you paid as credits, right away. 3. Wait {{wait}}. 4. Get your bonus. Welcome is only one per place, your first time here. Small, Medium and Big you can buy again, while the place has credit left to sell. To spend your credit, open Pay and show your QR to your waiter: it pays any bill at this place, never the tip, and never expires. You can also send it to a friend as a gift."
     },
     "mapsLabel": "Open {{place}} in Google Maps",
-    "creditsLabel": "Credits here: {{amount}}. Opens your Loyalty Card.",
+    "creditsLabel": "{{amount}}. Opens your Loyalty Card.",
     "menu": {
       "none": "No menu yet",
       "pricesDiffer": "Prices may differ at the place.",
