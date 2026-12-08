@@ -178,6 +178,43 @@
     }
   },
   {
+    "name": "inbound_call_take",
+    "config": {
+      "type": "webhook",
+      "name": "inbound_call_take",
+      "description": "Primer paso de toda llamada entrante: cuenta la llamada en el límite diario del número que llama. Si el número ya llegó al límite de hoy, falla y regresa say: la frase que dices tal cual antes de colgar. No pidas ningún dato antes.",
+      "response_timeout_secs": 15,
+      "interruption_mode": "allow",
+      "api_schema": {
+        "url": "SUPABASE_URL/functions/v1/agent-caller-identify",
+        "method": "POST",
+        "request_headers": {
+          "Authorization": "Bearer ANON_KEY",
+          "x-agent-secret": "TOOL_SECRET",
+          "Content-Type": "application/json"
+        },
+        "request_body_schema": {
+          "type": "object",
+          "description": "Contar la llamada en el límite diario del número que llama.",
+          "required": [
+            "caller_phone",
+            "expect"
+          ],
+          "properties": {
+            "caller_phone": {
+              "type": "string",
+              "dynamic_variable": "system__caller_id"
+            },
+            "expect": {
+              "type": "string",
+              "constant_value": "call"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
     "name": "inbound_identify_place",
     "config": {
       "type": "webhook",

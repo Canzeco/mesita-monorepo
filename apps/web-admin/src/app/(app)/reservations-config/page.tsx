@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ConfigPageLayout, Spinner } from "@/components/admin-ui";
+import { listLimits } from "../security/actions";
 import { getReservationsConfig } from "./actions";
 import { CallCostCard, CallCostShell } from "./CallCostCard";
 import { ReservationsConfigClient } from "./ReservationsConfigClient";
@@ -12,7 +13,11 @@ import { DEFAULT_CONFIG } from "./catalog";
 export const dynamic = "force-dynamic";
 
 export default async function ReservationsConfigPage() {
-  const res = await getReservationsConfig();
+  const [res, limits] = await Promise.all([getReservationsConfig(), listLimits()]);
+  // MESITA-6305: the Calls card says the inbound cap as Limits holds it.
+  const inbound = limits.ok
+    ? limits.limits.find((l) => l.key === "inbound_calls_per_caller_day")
+    : undefined;
   return (
     <ConfigPageLayout
       title="Reservations"
@@ -24,6 +29,7 @@ export default async function ReservationsConfigPage() {
         initialConfig={res.ok ? res.config : DEFAULT_CONFIG}
         initialUpdatedAt={res.ok ? res.updatedAt : null}
         loadError={res.ok ? null : res.error}
+        inboundCap={inbound ? { max: inbound.max, enabled: inbound.enabled } : null}
       >
         <Suspense
           fallback={
