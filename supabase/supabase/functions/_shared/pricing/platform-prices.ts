@@ -82,11 +82,17 @@ export async function readPlatformPrices(
   admin: SupabaseClient,
   opts: { strict?: boolean } = {},
 ): Promise<{ prices: PlatformPrices; updatedAt: string | null; updatedBy: string | null }> {
-  const { data, error } = await admin
-    .from("platform_prices")
-    .select("place_create_cents, premier_pro_cents, premier_max_cents, updated_at, updated_by")
-    .eq("id", true)
-    .maybeSingle();
+  let data: unknown = null;
+  let error: { message: string } | null = null;
+  try {
+    ({ data, error } = await admin
+      .from("platform_prices")
+      .select("place_create_cents, premier_pro_cents, premier_max_cents, updated_at, updated_by")
+      .eq("id", true)
+      .maybeSingle());
+  } catch (err) {
+    error = { message: err instanceof Error ? err.message : String(err) };
+  }
   if (error) {
     if (opts.strict) throw new Error(`platform_prices: ${error.message}`);
     console.error("[platform-prices] read", JSON.stringify({ error: error.message }));
@@ -98,7 +104,13 @@ export async function readPlatformPrices(
 
 /** A place's country (upper case), from its Google address, or null. */
 export async function readPlaceCountry(admin: SupabaseClient, placeId: string): Promise<string | null> {
-  const { data, error } = await admin.rpc("place_country", { p_place_id: placeId });
+  let data: unknown = null;
+  let error: { message: string } | null = null;
+  try {
+    ({ data, error } = await admin.rpc("place_country", { p_place_id: placeId }));
+  } catch (err) {
+    error = { message: err instanceof Error ? err.message : String(err) };
+  }
   if (error) {
     console.error("[platform-prices] place_country", JSON.stringify({ place_id: placeId, error: error.message }));
     return null;

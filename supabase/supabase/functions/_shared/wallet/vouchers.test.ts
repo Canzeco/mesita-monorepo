@@ -576,13 +576,13 @@ Deno.test("place credit: the offer carries it from the same room as the stock an
   }
 });
 
-Deno.test("MESITA-5409: the fee is the place's (place_credit_limit_info.fee_bps), on the price only, rounded down", async () => {
+Deno.test("MESITA-6354: the fee is 5% whatever the place's line recorded, on the price only, rounded down", async () => {
   const fake = fakeAdmin({ feeBps: 1000 });
   const r = await openPurchaseRow(fake.admin, BUY);
   assertEquals(r.ok, true);
   const lead = fake.opens[0].p_lead as Record<string, unknown>;
-  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200", "mxn", 1000));
-  assertEquals(lead.application_fee_cents, Math.floor((lead.amount_cents as number) * 1000 / 10000));
+  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200", "mxn", 500));
+  assertEquals(lead.application_fee_cents, Math.floor((lead.amount_cents as number) * 500 / 10000));
 });
 
 Deno.test("MESITA-5409: a place with no credit line (limit 0) cannot sell", async () => {

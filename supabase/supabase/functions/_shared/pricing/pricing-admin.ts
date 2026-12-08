@@ -24,6 +24,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { errorMessage } from "../core/errors.ts";
+import { writeVoucherPricingRow } from "../wallet/cashback-save.ts";
 import {
   BONUS_WAIT_SEC,
   MESITA_FEE_BPS_VOUCHER,
@@ -265,10 +266,7 @@ export async function adminPricingSave(
       updated_at: now,
       updated_by: by,
     };
-    const q = vState.updatedAt
-      ? ctx.admin.from("cashback_defaults").update(patch).eq("id", true).eq("updated_at", vState.updatedAt)
-      : ctx.admin.from("cashback_defaults").upsert({ id: true, ...patch }, { onConflict: "id" });
-    const { data, error } = await q.select("updated_at").maybeSingle();
+    const { data, error } = await writeVoucherPricingRow(ctx.admin, patch, vState.updatedAt);
     if (error) return error.code === "23514" ? bad("These voucher prices or bonuses break a rule. Reload and try again.") : internal("cashback_defaults", error.message);
     if (!data) return conflict("The voucher prices");
     answer.vouchers = s;

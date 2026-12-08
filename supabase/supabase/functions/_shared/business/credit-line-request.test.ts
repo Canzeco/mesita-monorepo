@@ -477,12 +477,10 @@ Deno.test("sizes: the one rule, sizeOpening", () => {
     const s = sizeOpening(lines, usd);
     return s.open ? "open" : s.needs_usd_cents;
   };
-  // No history: US$1,000 only.
-  assertEquals([open([], 100_000), open([], 1_000_000), open([], 10_000_000)], ["open", 100_000, 1_000_000]);
-  // An approved US$1,000 opens US$10,000, not US$100,000.
-  assertEquals([open([held(100_000)], 1_000_000), open([held(100_000)], 10_000_000)], ["open", 1_000_000]);
-  // An approved US$10,000 opens US$100,000; US$1,000 stays open (a size held may be asked again).
-  assertEquals([open([held(1_000_000)], 10_000_000), open([held(1_000_000)], 100_000)], ["open", "open"]);
+  // MESITA-6354: two sizes. No history: US$1,000 only.
+  assertEquals([open([], 100_000), open([], 1_000_000)], ["open", 100_000]);
+  // An approved US$1,000 opens US$10,000; US$1,000 stays open (a size held may be asked again).
+  assertEquals([open([held(100_000)], 1_000_000), open([held(1_000_000)], 100_000)], ["open", "open"]);
   // An ended line still counts: the place had it. A USD place's identity line counts.
   assertEquals(open([row({ usd_cents: 100_000, status: "approved", decided_at: "x", ended_at: "y", end_note: "z" })], 1_000_000), "open");
   assertEquals(open([held(100_000, { fx_source: "identity" })], 1_000_000), "open");
@@ -492,36 +490,35 @@ Deno.test("sizes: the one rule, sizeOpening", () => {
   }
   // Carried-over and granted lines open nothing, whatever their amount.
   assertEquals(open([held(null, { fx_source: "legacy" }), held(100_000, { fx_source: "manual" })], 1_000_000), 100_000);
-  // A line of a skipped size does not open the size two above it.
-  assertEquals(open([held(100_000)], 10_000_000), 1_000_000);
 });
 
-Deno.test("sizes: a place with no approved catalog line may request US$1,000 only; the larger sizes are size_locked, 409, nothing stored", async () => {
+Deno.test("sizes (MESITA-6354): US$100,000 is not requestable, whatever the place holds; nothing stored", async () => {
+  const d = deps({ approvedLines: () => Promise.resolve([held(100_000), held(1_000_000)]) });
+  const r = await requestCreditLine(d, { ...ask, usd_cents: 10_000_000 });
+  assertEquals(r.ok ? null : [r.code, r.error], ["amount_not_in_catalog", "Pick US$1,000 or US$10,000"]);
+  assertEquals(d.inserted.length, 0);
+});
+
+Deno.test("sizes: a place with no approved catalog line may request US$1,000 only; US$10,000 is size_locked, 409, nothing stored", async () => {
   const d = deps();
-  for (const usd of [1_000_000, 10_000_000]) {
-    const r = await requestCreditLine(d, { ...ask, usd_cents: usd });
-    assertEquals(r.ok ? null : [r.code, r.extra], ["size_locked", { needs_usd_cents: usd / 10 }]);
-  }
   const ten = await requestCreditLine(d, { ...ask, usd_cents: 1_000_000 });
-  assertEquals(ten.ok ? null : ten.error, "US$10,000 opens once Mesita approves a US$1,000 line");
+  assertEquals(ten.ok ? null : [ten.code, ten.extra, ten.error], ["size_locked", { needs_usd_cents: 100_000 }, "US$10,000 opens once Mesita approves a US$1,000 line"]);
   assertEquals(d.inserted.length, 0);
   assertEquals(CREDIT_LINE_ERRORS.size_locked, { status: 409, retryable: false });
   const one = await requestCreditLine(d, ask);
   assertEquals([one.ok, d.inserted.map((l) => l.usd_cents)], [true, [100_000]]);
 });
 
-Deno.test("sizes: an approved US$1,000 opens US$10,000; an approved US$10,000 opens US$100,000; a size held may be asked again", async () => {
+Deno.test("sizes: an approved US$1,000 opens US$10,000; a size held may be asked again", async () => {
   const ask$ = async (lines: SizeHistoryLine[], usd: number) => {
     const d = deps({ approvedLines: () => Promise.resolve(lines) });
     const r = await requestCreditLine(d, { ...ask, usd_cents: usd });
     return r.ok ? d.inserted[0].usd_cents : r.code;
   };
   assertEquals(await ask$([held(100_000)], 1_000_000), 1_000_000);
-  assertEquals(await ask$([held(100_000)], 10_000_000), "size_locked");
-  assertEquals(await ask$([held(100_000), held(1_000_000)], 10_000_000), 10_000_000);
   assertEquals(await ask$([held(100_000)], 100_000), 100_000, "several lines of one size are legal");
   assertEquals(await ask$([held(null, { fx_source: "legacy" })], 1_000_000), "size_locked", "a carried-over line opens nothing");
-  assertEquals(await ask$([held(1_000_000, { fx_source: "manual" })], 10_000_000), "size_locked", "a granted line opens nothing");
+  assertEquals(await ask$([held(100_000, { fx_source: "manual" })], 1_000_000), "size_locked", "a granted line opens nothing");
 });
 
 Deno.test("sizes: checked after the catalog and before the currency and the pending request; a replay is answered before it", async () => {
@@ -529,7 +526,7 @@ Deno.test("sizes: checked after the catalog and before the currency and the pend
     const r = await requestCreditLine(d, a);
     return r.ok ? "ok" : r.code;
   };
-  const big = { ...ask, usd_cents: 10_000_000 };
+  const big = { ...ask, usd_cents: 1_000_000 };
   assertEquals(await code(deps({ contractSigned: false }), big), "needs_contract");
   assertEquals(await code(deps(), { ...ask, usd_cents: 500_000 }), "amount_not_in_catalog");
   assertEquals(await code(deps({ currency: "COP" }), big), "size_locked");
@@ -541,14 +538,11 @@ Deno.test("sizes: checked after the catalog and before the currency and the pend
 });
 
 Deno.test("sizes: concurrent requests for a closed size are all refused and store nothing; for an open size one is stored", async () => {
-  // The rule reads only approved lines, which a request never writes, so
-  // sends racing each other read the same history.
   let reads = 0;
-  const d = deps({ approvedLines: () => (reads++, Promise.resolve([held(100_000)])) });
-  const closed = await Promise.all([0, 1, 2].map(() => requestCreditLine(d, { ...ask, usd_cents: 10_000_000 })));
+  const d = deps({ approvedLines: () => (reads++, Promise.resolve([])) });
+  const closed = await Promise.all([0, 1, 2].map(() => requestCreditLine(d, { ...ask, usd_cents: 1_000_000 })));
   assertEquals(closed.map((r) => (r.ok ? "ok" : r.code)), ["size_locked", "size_locked", "size_locked"]);
   assertEquals([reads, d.inserted.length], [3, 0]);
-  // An open size racing: the one-pending index lets one in, the others read pending_exists.
   let slots = 1;
   const inserted: NewLine[] = [];
   const race = deps({
@@ -567,17 +561,14 @@ Deno.test("sizes: concurrent requests for a closed size are all refused and stor
 });
 
 Deno.test("sizes: the catalog marks each size by the same rule, with the sentence the refusal reads", () => {
-  const options = [100_000, 1_000_000, 10_000_000].map((usd_cents) => ({ usd_cents, local_cents: usd_cents * 18 }));
+  const options = [100_000, 1_000_000].map((usd_cents) => ({ usd_cents, local_cents: usd_cents * 18 }));
   assertEquals(markCatalogOptions(options, []).map((o) => [o.usd_cents, o.open, o.needs_usd_cents, o.closed_code, o.closed_reason]), [
     [100_000, true, null, null, null],
     [1_000_000, false, 100_000, "needs_smaller", "US$10,000 opens once Mesita approves a US$1,000 line"],
-    [10_000_000, false, 1_000_000, "needs_smaller", "US$100,000 opens once Mesita approves a US$10,000 line"],
   ]);
-  assertEquals(markCatalogOptions(options, [held(100_000), held(1_000_000)]).map((o) => o.open), [true, true, true]);
-  assertEquals(markCatalogOptions(options, [held(100_000)]).map((o) => o.open), [true, true, false]);
+  assertEquals(markCatalogOptions(options, [held(100_000)]).map((o) => o.open), [true, true]);
   assertEquals(markCatalogOptions(options, null).map((o) => [o.open, o.closed_code, o.closed_reason]), [
     [true, null, null],
-    [false, "lines_unread", "Couldn't read your credit lines. Reload the page."],
     [false, "lines_unread", "Couldn't read your credit lines. Reload the page."],
   ]);
   assertEquals(markCatalogOptions(options, [])[0].local_cents, 1_800_000, "the preview amount is kept");

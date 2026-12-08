@@ -337,8 +337,8 @@ export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };
 /** Mesita's fee as a new line records it: 5 %, a range of 5 % to 5 %
  *  (MESITA-6354: the fee is locked; the editable range left Admin). Kept
  *  async so its callers do not move. */
-export async function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
-  return { min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER };
+export function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
+  return Promise.resolve({ min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER });
 }
 
 export type CreditTerms = { version: string; text: string; sha256: string };

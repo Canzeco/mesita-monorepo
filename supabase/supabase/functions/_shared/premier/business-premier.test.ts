@@ -169,7 +169,8 @@ Deno.test("flag off: start answers 404 not_available with no row and no Stripe; 
   assertEquals(w.calls, []);
   const body = await read(w, OWNER, "owner");
   assertEquals(Object.keys(body).sort(), ["ads", "catalog", "level", "ok", "role", "upgrades"]);
-  assertEquals(w.rpcs, [], "no check, no quote, no settle with the flag off");
+  // MESITA-6354: the catalog's prices read the place's country; nothing else.
+  assertEquals(w.rpcs.filter((r) => r !== "place_country"), [], "no check, no quote, no settle with the flag off");
 });
 
 // ── Who may start ─────────────────────────────────────────────────────────
