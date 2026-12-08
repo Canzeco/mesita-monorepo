@@ -160,7 +160,7 @@ export async function consumerCreateGate(
   }
 
   // The account's daily add limit (places_added_per_account_day, shared with
-  // the paid and Business doors), taken BEFORE any Google spend.
+  // the Business door; a paid add takes none, MESITA-6299), taken BEFORE any Google spend.
   const slot = await consumeDailyAddSlot(admin, userId);
   if (!slot.ok) {
     if (slot.refused) await log({ outcome: "refused", code: "quota" });

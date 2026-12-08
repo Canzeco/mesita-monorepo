@@ -1105,10 +1105,9 @@
         "verdict": "This place can't be added to Mesita.",
         "too_many_open": "You have a few payments still open. Finish one, or wait 30 minutes, then try again.",
         "slow_down": "Too many tries from this network. Try again in an hour.",
-        "create_quota_exceeded": "You've reached the daily limit for adding new places. Try again tomorrow.",
+        "create_quota_exceeded": "You've looked at the most new places allowed today. Try again tomorrow.",
         "invalid": "Couldn't start this payment. Try again.",
         "stripe_unavailable": "Payments aren't available right now. Try again soon.",
-        "limit_unavailable": "Couldn't start this payment. Try again soon.",
         "network": "Couldn't reach Mesita. Check your connection and try again.",
         "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
         "partner_code_unavailable": "The code could not be checked. Try again."

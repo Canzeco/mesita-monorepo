@@ -143,12 +143,11 @@ const REFUSED = new Set([
   "create_quota_exceeded",
   "invalid",
   "stripe_unavailable",
-  "limit_unavailable",
   "network",
   "plans_off",
   "partner_code_unavailable",
 ]);
-const RETRYABLE = new Set(["invalid", "stripe_unavailable", "limit_unavailable", "network", "slow_down", "partner_code_unavailable"]);
+const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down", "partner_code_unavailable"]);
 
 /** A refused start in the guest's words: its catalog key, or the verdict's
  *  own sentence; and whether a second tap may fix it. Pure. */

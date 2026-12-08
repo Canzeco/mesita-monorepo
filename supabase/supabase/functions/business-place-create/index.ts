@@ -8,7 +8,7 @@
 //      before the daily add limit and any Google spend,
 //   3. the caller's consumers row (ensureConsumer), then the account's daily
 //      add limit (places_added_per_account_day, one count with the Consumer
-//      App's adds) — taken BEFORE any Google spend,
+//      App's free adds; a paid add takes none) — taken BEFORE any Google spend,
 //   4. createMinimalPlace (dedupe → Google spine → ready), 201
 //      `created: true`; a lost unique-index race answers like step 2.
 // Every outcome leaves one place_open_events row.

@@ -10,7 +10,7 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/str
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
-import { consumePreviewQuota, takePlaceAddSlot } from "./create-quota.ts";
+import { consumePreviewQuota } from "./create-quota.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
@@ -50,7 +50,6 @@ export async function startPlaceCreateCheckout(
       if (!stripe) throw new Error("stripe_unavailable");
       return ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode);
     },
-    takeAddSlot: () => takePlaceAddSlot(admin, user.id),
     // The place does not exist yet: only the payer can be the code's partner.
     checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
     config: {
