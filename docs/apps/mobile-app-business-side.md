@@ -76,10 +76,11 @@ Each replaces its `ComingScreen` and mirrors the web parts named. Monitor's shar
 - Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
 - Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton` (in-app browser).
+- Profile I (6368): `PlaceSection`'s Basics, Location, Hours, Links and `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test.
 
 ### The kit (MESITA-6350)
 
-`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them all for `pnpm shot`, in dev and simulator builds only. Home's "Upgrade your place" opens `/business/add` in the app.
+`src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them for `pnpm shot` in dev builds. Home's "Upgrade your place" opens `/business/add` in the app.
 
 ## Code
 
@@ -121,4 +122,4 @@ src/features/business/
 
 ## Order of work
 
-One issue and PR each: plumbing; the frame; the kit; Places and Account; Add and Claim; Monitor in five; Profile in two; Premier; Payments in two (with Onboard); General; Admin; then a parity walk against the web and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
+One issue and PR per page or part ("Pages built" above), then a parity walk against the web and an issue on business.mesita.ai. Tests are owed only for the door (auth), Profile's patch (unwanted writes) and the offers switch and cash Received (money).
