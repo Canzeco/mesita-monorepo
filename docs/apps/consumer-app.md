@@ -4,6 +4,8 @@
 
 **Offers, Class and Stories today (2026-11-22, MESITA-4639 to 4642). This wins over every older Story, Stories, Welcome, VIP and Class line on this page; those lines are history.**
 
+**Welcome is gone for the MVP (MESITA-6212). Every line on this page that lists Welcome among the vouchers on sale is history: Offers lists Small · Medium · Big.**
+
 - **No Stories anywhere.** The Story voucher, its Story page and Story screen, Me › Tickets › Stories, the Story rows on Pay and the Wallet, the waiter's Story review page on [visit.mesita.ai](http://visit.mesita.ai), Business › General › Stories, Admin › Configurations › Stories and Admin › Extra › Story are all gone. Old links redirect: `/place/<id>/story` goes to that place's Offers; `/me/tickets/stories` and any one Story go to Tickets › Vouchers. Story purchases already paid show as plain vouchers. The last code with Stories is the git tag `stories-final`.
 - **Home card buttons since MESITA-5348** (2026-11-30, web and phone): the like bar first, whenever someone liked the place; then Reserve (red) | Prepay (green) as two equal halves on one row (one alone takes the row), the words only with no "+N%" box; then Save · Share. MESITA-5248's slot rule (likes only in an empty slot) and Prepay stacked over Reserve (MESITA-5164) are gone. Search's map card keeps its own row.
 - **Home always opens on Nearby since MESITA-6251** (2026-12-06, web and phone; Pato: "always when i click home, open in nearby"): every way into Home with no tab asked lands on /home/nearby, and the bar's Home tapped on Popular or Social goes to Nearby. A link that names a tab keeps it. MESITA-5345 rolled Nearby 50%, Popular 25%, Social 25% from 2026-11-30 until then.
