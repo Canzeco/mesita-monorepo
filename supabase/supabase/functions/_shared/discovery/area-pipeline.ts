@@ -3,8 +3,9 @@
 // MESITA-2909). Neither calls Google: Mesita's places are the one source.
 //
 //   Map (the Search tab)   (point, screen radius)
-//     every ready Mesita row in the circle's box (scoring columns, walked by
-//     id) → gates → the Map feed's Popular and Premier lanes with no
+//     `map_rank_lanes` ranks every ready Mesita place in the circle's box in
+//     SQL (MESITA-6206; it walked 10,000 rows by id before) → gates → the
+//     Map feed's Popular and Premier lanes with no
 //     Proximity (every place in both, MESITA-5150; distance is the screen,
 //     never the score, MESITA-5162), woven by their batches like Home's
 //     (`weaveLanes`, `FEEDS.map`) → the top `map.placesShown` (ad pins
@@ -49,6 +50,7 @@ import { FAMILIES, familiesForPlace } from "../places/place-taxonomy.ts";
 import {
   type AreaBounds,
   type AreaCandidate,
+  areaScore,
   type AreaContext,
   type AreaDiagnostics,
   type AreaLocation,
@@ -61,6 +63,7 @@ import { FEEDS, splitBatch } from "./discovery-feeds.ts";
 import {
   type DiscoveryConfig,
   isPremierRow,
+  LANE_BATCH_MAX,
   laneBatch,
   mixFor,
   NO_SCREEN_RADIUS_KM,
@@ -267,24 +270,26 @@ const AREA_PLACES_SHOWN_FALLBACK = 50;
  *  for it, so a dot says "zoom in here" and never opens. */
 export type MapDot = { id: string; lat: number; lng: number; premier: boolean };
 
-/** The Map's dots out of its ranked list: ranks `shown`..`dotsShown`, and
- *  only the ones with real coordinates. */
+/** The Map's dots out of its woven order: ranks `shown`..`dotsShown`, and
+ *  only the ones with real coordinates. `at` says where an id sits and
+ *  whether it holds a plan (a paid tier paints the dot red, as it does a
+ *  pin, MESITA-3992). */
 function mapDots(
-  ranked: ReadonlyArray<{ item: { place: Record<string, unknown> & { id: string } } }>,
+  order: readonly string[],
   shown: number,
   dotsShown: number | undefined,
+  at: (id: string) => { lat: unknown; lng: unknown; premier: boolean } | null,
 ): MapDot[] {
   const total = typeof dotsShown === "number" && Number.isFinite(dotsShown) ? dotsShown : 0;
   if (total <= shown) return [];
   const dots: MapDot[] = [];
-  for (const { item } of ranked.slice(Math.max(0, shown), total)) {
-    const lat = Number(item.place.lat);
-    const lng = Number(item.place.lng);
-    if (item.place.lat == null || item.place.lng == null) continue;
+  for (const id of order.slice(Math.max(0, shown), total)) {
+    const where = at(id);
+    if (!where || where.lat == null || where.lng == null) continue;
+    const lat = Number(where.lat);
+    const lng = Number(where.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    // A paid tier paints the dot red, as it does a pin (MESITA-3992).
-    const tier = Number(item.place.boost_tier);
-    dots.push({ id: String(item.place.id), lat, lng, premier: Number.isFinite(tier) && tier > 0 });
+    dots.push({ id, lat, lng, premier: where.premier });
   }
   return dots;
 }
@@ -381,12 +386,11 @@ export function selectAreaPool<T extends PoolRow>(
     // woven by their batches like Home's (MESITA-5151): the organic batch is
     // claimed first, then one inorganic place after every cadence organic
     // places, at most the inorganic batch per weave.
-    const feed = FEEDS.map;
     const inorganic = rankArea(items, (item) => item.candidate, ctx(adRecipe));
-    const merged = weaveLanes(
-      [{ key: feed.organic[0], ids: organic.map((r) => r.item.candidate.id), batch: laneBatch(organicRecipe) }],
-      { key: feed.inorganic, ids: inorganic.map((r) => r.item.candidate.id), batch: laneBatch(adRecipe) },
-      mixFor(deps.cfg).adEvery,
+    const merged = weaveMap(
+      organic.map((r) => r.item.candidate.id),
+      inorganic.map((r) => r.item.candidate.id),
+      deps.cfg,
     );
     const adIds = new Set(merged.adIds);
     const orgById = new Map(organic.map((r) => [r.item.candidate.id, r] as const));
@@ -421,8 +425,30 @@ export function selectAreaPool<T extends PoolRow>(
     pageSize: catalog ? catalogPageSize(deps.cfg.map) : null,
     ads: places.filter((p) => p.ad === true).length,
   };
-  const dots = catalog ? [] : mapDots(lanes, shown, deps.cfg.map.dotsShown);
+  const laneById = new Map(lanes.map((l) => [l.item.candidate.id, l.item] as const));
+  const dots = catalog ? [] : mapDots(lanes.map((l) => l.item.candidate.id), shown, deps.cfg.map.dotsShown, (id) => {
+    const item = laneById.get(id);
+    return item ? { lat: item.place.lat, lng: item.place.lng, premier: isPaid(item.candidate) } : null;
+  });
   return Promise.resolve({ places, summary, dots });
+}
+
+/** The Map feed's two lanes woven by their batches (MESITA-5151): the
+ *  organic batch first, then one inorganic place after every
+ *  `params.mix.adEvery` organic places, at most the inorganic batch per
+ *  weave. One weave for both callers: `selectAreaPool` (rows ranked here)
+ *  and `selectMapPool` (ids ranked by `map_rank_lanes`). */
+export function weaveMap(
+  organicIds: readonly string[],
+  inorganicIds: readonly string[],
+  cfg: Pick<DiscoveryConfig, "params">,
+): ReturnType<typeof weaveLanes> {
+  const feed = FEEDS.map;
+  return weaveLanes(
+    [{ key: feed.organic[0], ids: [...organicIds], batch: laneBatch(recipeFor("map", "organic", cfg)) }],
+    { key: feed.inorganic, ids: [...inorganicIds], batch: laneBatch(recipeFor("map", "inorganic", cfg)) },
+    mixFor(cfg).adEvery,
+  );
 }
 
 /** The Catalog's page size: the operator's `map.catalogPageSize`. */
@@ -497,33 +523,26 @@ export function mesitaPoolQuery<Q extends MesitaPoolQuery<Q>>(
   return q.order("id", { ascending: true });
 }
 
-// ── The Map's read (MESITA-2950) and the Catalog's (MESITA-3059) ────────
+// ── The Map's rank (MESITA-6206) and the Catalog's (MESITA-3059) ────────
 //
-// A capped read ordered by id is an id-ordered slice, and ids are UUIDs: past
-// 1000 places in its ring the Map would rank an effectively random 1000. So
-// the Map reads in two passes, boxed to its ring:
-//   1. the scoring columns only, walked by id (`.gt("id", last)`) page after
-//      page until an EMPTY page, at most CATALOG_SCAN_PAGES_MAX pages;
-//   2. ranked with the shared scorer, its top N kept, and only those cards
-//      read, ID_CHUNK ids per `.in()`, in parallel.
-// The page stops on an EMPTY page, not a short one: a short page would end
-// the walk early if `max_rows` ever dropped below CATALOG_SCAN_PAGE. Above
-// the cap the cut is by id again (`scanCapped`).
-//
-// The Catalog has no ring, so it does not walk (MESITA-3059): the SQL
-// function `catalog_rank_lanes` ranks every gated place in one statement and
-// answers the ordered ids as one jsonb value (no `max_rows`, no row cap);
-// only the first page's cards are read (pass 2) and scored here for their
-// `area` breakdown.
-
+// Neither walks rows any more. Both rank every gated place in one SQL
+// statement and read cards only for the ids they keep:
+//   - the Map: `map_rank_lanes`, catalog_rank_lanes' bbox variant (the box
+//     and the Radius gate, no Proximity, ties by id), answers each lane's
+//     first ids, the Pro and Max ids and where each kept place sits; the
+//     lanes are woven here (`weaveMap`), the top `map.placesShown` get cards,
+//     the next ones up to `map.dotsShown` come back as dots. Until MESITA-6206
+//     the Map walked up to 10,000 rows of scoring columns through PostgREST
+//     and ranked them here.
+//   - the Catalog: `catalog_rank_lanes` ranks every gated place in the whole
+//     catalog and answers the ordered ids as one jsonb value (no `max_rows`,
+//     no row cap); only the first page's cards are read.
+// Cards are read ID_CHUNK ids per `.in()`, in parallel (pass 2), and scored
+// here for their `area` breakdown.
 /** Pass-1 page size: PostgREST's `max_rows` (config.toml). */
 export const CATALOG_SCAN_PAGE = 1000;
 /** Pass-1 page cap: 10,000 rows, inside the ~2 s Edge CPU budget. */
 export const CATALOG_SCAN_PAGES_MAX = 10;
-/** Everything `mesitaCandidate` reads, and nothing else. */
-export const CATALOG_SCORING_COLUMNS =
-  "id,lat,lng,google_stars_overall,google_review_count,foursquare_popularity,family_keys,boost_tier,hours,timezone,visiting_hours";
-
 /** A failed Catalog or Map read: which pass and which page or chunk. */
 export class CatalogReadError extends Error {
   constructor(
@@ -554,30 +573,6 @@ const poolOpts = (g: CatalogGates) => ({
   families: g.families,
 });
 
-/** Pass 1: every gated row's scoring columns, in id order. */
-export async function walkScoringRows(
-  read: CatalogRead,
-  cfg: Pick<DiscoveryConfig, "general">,
-  gates: CatalogGates,
-  pagesMax = CATALOG_SCAN_PAGES_MAX,
-): Promise<{ rows: PoolRow[]; scanCapped: boolean; lastId: string | null }> {
-  const rows: PoolRow[] = [];
-  let last: string | null = null;
-  for (let page = 0; page < pagesMax; page++) {
-    let q = mesitaPoolQuery(read(CATALOG_SCORING_COLUMNS), cfg, poolOpts(gates));
-    // The last id from the page Postgres returned, never a re-sorted one.
-    if (last !== null) q = q.gt("id", last);
-    const { data, error } = await q.limit(CATALOG_SCAN_PAGE);
-    if (error) throw new CatalogReadError(1, page, error.code ?? null, error.message);
-    const batch = (data ?? []) as PoolRow[];
-    if (batch.length === 0) return { rows, scanCapped: false, lastId: last };
-    rows.push(...batch);
-    last = String(batch[batch.length - 1].id);
-  }
-  // Every page was full and no empty page was seen.
-  return { rows, scanCapped: true, lastId: last };
-}
-
 /** Pass 2: the cards for these ids, chunked, in parallel, same gates. */
 export async function cardsForIds(
   read: CatalogRead,
@@ -597,19 +592,6 @@ export async function cardsForIds(
   return { rows: results.flat(), chunks: parts.length };
 }
 
-export type CatalogPoolSummary = AreaPoolSummary & {
-  /** Rows that passed the gates and were ranked (`ranked`). `read` is pass
-   *  1's rows, `returned` the places emitted after pass 2. */
-  total: number;
-  /** Pass-2 reads. */
-  chunks: number;
-  /** `pagesMax` full pages and no empty one: the cut is by id again past
-   *  here. */
-  scanCapped: boolean;
-  /** Kept ids pass 2 did not return (no backfill from below the cut). */
-  missing: number;
-};
-
 type RankedPoolDeps<T extends PoolRow> = {
   read: CatalogRead;
   cfg: Pick<DiscoveryConfig, "general" | "map" | "params">;
@@ -617,74 +599,9 @@ type RankedPoolDeps<T extends PoolRow> = {
   cardColumns: string;
   /** Shapes pass 2's raw rows (the EF's `wirePlaces`). */
   wire: (rows: unknown[]) => T[];
-  pagesMax?: number;
   /** `discovery_growth_bases`. Absent: the Map scores on the established base. */
   growthBases?: CatalogRankRpc;
 };
-
-type RankedPool = {
-  places: AreaPoolPlace[];
-  summary: CatalogPoolSummary;
-  lastId: string | null;
-  /** The Map's dots (MESITA-3980); empty on the Catalog. */
-  dots: MapDot[];
-};
-
-/** Both passes: walk, rank with `selectAreaPool`, keep `keepMax`, read the
- *  kept cards, emit them in rank order. */
-async function selectRankedPool<T extends PoolRow>(
-  deps: RankedPoolDeps<T>,
-  surface: AreaSurface,
-  location: AreaLocation,
-  gates: CatalogGates,
-  keepMax: number,
-): Promise<RankedPool> {
-  const walk = await walkScoringRows(deps.read, deps.cfg, gates, deps.pagesMax);
-  const growth = deps.growthBases
-    ? await fetchGrowthTerms(
-      deps.growthBases,
-      deps.cfg.general.requireActive === true,
-      KNOWN_FAMILY_SLUGS,
-    )
-    : undefined;
-  const ranked = await selectAreaPool({
-    surface,
-    location,
-    families: deps.families,
-    mesitaRows: walk.rows,
-    cfg: deps.cfg,
-    growth,
-  });
-  const kept = ranked.places.slice(0, keepMax);
-  const cards = await cardsForIds(
-    deps.read,
-    deps.cfg,
-    gates,
-    deps.cardColumns,
-    kept.map((p) => p.id),
-  );
-  const byId = new Map(deps.wire(cards.rows).map((r) => [String(r.id), r]));
-  const places: AreaPoolPlace[] = [];
-  for (const p of kept) {
-    const card = byId.get(p.id);
-    if (!card) continue;
-    places.push({ ...card, distance_km: p.distance_km, ...(p.ad ? { ad: true } : {}), area: p.area } as AreaPoolPlace);
-  }
-  return {
-    places,
-    summary: {
-      ...ranked.summary,
-      returned: places.length,
-      ads: places.filter((p) => p.ad === true).length,
-      total: ranked.summary.ranked,
-      chunks: cards.chunks,
-      scanCapped: walk.scanCapped,
-      missing: kept.length - places.length,
-    },
-    lastId: walk.lastId,
-    dots: ranked.dots,
-  };
-}
 
 /** A SQL rank through supabase-js's `rpc`: `catalog_rank_lanes` (MESITA-4454). */
 export type CatalogRankRpc = (
@@ -880,7 +797,7 @@ export async function weaveCatalog(
  * rank is pass 1, page 0.
  */
 export async function selectCatalogPool<T extends PoolRow>(
-  deps: Omit<RankedPoolDeps<T>, "pagesMax"> & {
+  deps: RankedPoolDeps<T> & {
     /** `catalog_rank_lanes` (every mode). */
     rankLanes: CatalogRankRpc;
     /** `discovery_growth_bases`. Absent: card scores use the established base.
@@ -984,7 +901,7 @@ export async function selectCatalogPool<T extends PoolRow>(
  * order. No pass 1: nothing is ranked again.
  */
 export async function selectCatalogFill<T extends PoolRow>(
-  deps: Omit<RankedPoolDeps<T>, "pagesMax"> & {
+  deps: RankedPoolDeps<T> & {
     location: AreaLocation;
     ids: readonly string[];
     mode?: RankMode;
@@ -1042,23 +959,156 @@ export async function selectCatalogFill<T extends PoolRow>(
   };
 }
 
+/** What the Map's log line reads of its pool (MESITA-6206). `read` is the
+ *  rows `map_rank_lanes` read in the box before the Family and Radius gates,
+ *  `ranked` and `total` the places past them, `returned` the places emitted
+ *  after the card read. */
+export type MapPoolSummary = AreaPoolSummary & {
+  total: number;
+  /** Card reads. */
+  chunks: number;
+  /** Kept ids the card read did not return (no backfill from below the cut). */
+  missing: number;
+};
+
+/** How deep each lane of `map_rank_lanes` answers: past the dots, twice
+ *  over plus a batch, because the weave skips one id already placed for at
+ *  most every id it places and claims a whole batch at a time. Within this
+ *  depth the woven order's first `map.dotsShown` ids are the ones the full
+ *  lanes would give. */
+export function mapRankLimit(map: { placesShown?: number; dotsShown?: number }): number {
+  const shown = map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK;
+  const dots = typeof map.dotsShown === "number" && Number.isFinite(map.dotsShown) ? map.dotsShown : 0;
+  return 2 * Math.max(0, shown, dots) + LANE_BATCH_MAX;
+}
+
+/** `map_rank_lanes`' arguments (MESITA-6206): the cross, the screen radius
+ *  and its box (`nearbyBbox`, the same rectangle the card read uses), the
+ *  gates, the Map's two recipe rows with no Proximity plus the Premier
+ *  factors, and how deep each lane answers. */
+export function mapRankLanesArgs(
+  cfg: Pick<DiscoveryConfig, "general" | "map" | "params">,
+  center: LatLng,
+  radiusKm: number,
+  families: readonly string[],
+) {
+  const box = nearbyBbox(center.lat, center.lng, radiusKm);
+  return {
+    p_lat: center.lat,
+    p_lng: center.lng,
+    p_radius_km: radiusKm,
+    p_south: box.south,
+    p_north: box.north,
+    p_west: box.west,
+    p_east: box.east,
+    p_families: [...families],
+    p_known_families: [...KNOWN_FAMILY_SLUGS],
+    p_require_active: cfg.general.requireActive === true,
+    p_config: {
+      organic: laneConfig(recipeFor("map", "organic", cfg)),
+      ad: laneConfig(recipeFor("map", "inorganic", cfg)),
+      premier1: PREMIER_FACTOR[1],
+      premier2: PREMIER_FACTOR[2],
+    },
+    p_limit: mapRankLimit(cfg.map),
+  };
+}
+
 /**
- * The Map pool (MESITA-2950): the Catalog's two passes boxed to the screen
- * ring. Every gated place inside the box is ranked in two lanes and merged
- * (the Radius gate drops the box's corners), the top `map.placesShown` kept
- * (ad pins count), and only their cards read.
+ * The Map pool (MESITA-2950, ranked in SQL since MESITA-6206): one
+ * `map_rank_lanes` call ranks every gated place in the screen's box (the
+ * Radius gate drops the box's corners) in the Map's two lanes; `weaveMap`
+ * weaves them; the top `map.placesShown` (ad pins count) get their cards,
+ * read and scored here for their `area` breakdown; the next ones up to
+ * `map.dotsShown` are dots. A failed rank is pass 1, page 0.
  */
-export function selectMapPool<T extends PoolRow>(
-  deps: RankedPoolDeps<T> & { center: LatLng; radiusKm: number },
-): Promise<RankedPool> {
-  return selectRankedPool(
-    deps,
-    "map",
-    { kind: "point", anchor: deps.center, radiusKm: deps.radiusKm },
+export async function selectMapPool<T extends PoolRow>(
+  deps: RankedPoolDeps<T> & {
+    /** `map_rank_lanes`. */
+    rankMap: CatalogRankRpc;
+    center: LatLng;
+    radiusKm: number;
+  },
+): Promise<{ places: AreaPoolPlace[]; summary: MapPoolSummary; dots: MapDot[] }> {
+  const location: AreaLocation = { kind: "point", anchor: deps.center, radiusKm: deps.radiusKm };
+  // The growth terms only score the kept cards; they do not wait on the rank.
+  const [growth, answer] = await Promise.all([
+    deps.growthBases
+      ? fetchGrowthTerms(deps.growthBases, deps.cfg.general.requireActive === true, KNOWN_FAMILY_SLUGS)
+      : Promise.resolve(undefined),
+    (async () => {
+      const { data, error } = await deps.rankMap(mapRankLanesArgs(deps.cfg, deps.center, deps.radiusKm, deps.families));
+      if (error) throw new CatalogReadError(1, 0, error.code ?? null, error.message);
+      return (data ?? {}) as Record<string, unknown>;
+    })(),
+  ]);
+  const premier = new Set(ids(answer.premier));
+  const woven = weaveMap(ids(answer.ids), ids(answer.inorganic), deps.cfg);
+  const adSlots = new Set(woven.adIds);
+  const shown = Math.max(0, deps.cfg.map.placesShown ?? AREA_PLACES_SHOWN_FALLBACK);
+  const keptIds = woven.order.slice(0, shown);
+  const points = answer.points && typeof answer.points === "object"
+    ? answer.points as Record<string, unknown>
+    : {};
+  const dots = mapDots(woven.order, shown, deps.cfg.map.dotsShown, (id) => {
+    const at = points[id];
+    return Array.isArray(at) ? { lat: at[0], lng: at[1], premier: premier.has(id) } : null;
+  });
+  // The scorer reads Visiting hours, which the card does not carry: read it
+  // with the card and drop it after, as a Catalog fill does.
+  const withVisiting = !/\bvisiting_hours\b/.test(deps.cardColumns);
+  const cards = await cardsForIds(
+    deps.read,
+    deps.cfg,
     { families: deps.families, center: deps.center, radiusKm: deps.radiusKm },
-    // selectAreaPool already cut to `map.placesShown`.
-    Number.POSITIVE_INFINITY,
+    withVisiting ? `${deps.cardColumns}, visiting_hours` : deps.cardColumns,
+    keptIds,
   );
+  const byId = new Map(deps.wire(cards.rows).map((r) => [String(r.id), r]));
+  const organicRecipe = recipeFor("map", "organic", deps.cfg);
+  const adRecipe = recipeFor("map", "inorganic", deps.cfg);
+  const places: AreaPoolPlace[] = [];
+  for (const id of keptIds) {
+    const card = byId.get(id);
+    if (!card) continue;
+    const inSlot = adSlots.has(id);
+    const recipe = inSlot ? adRecipe : organicRecipe;
+    const candidate = mesitaCandidate(card);
+    const { distanceKm: km, ...diagnostics } = areaScore(candidate, {
+      location,
+      families: deps.families,
+      recipe,
+      ties: "id",
+      growth,
+      growthWeightCap: mixFor(deps.cfg).growthWeightCap,
+    });
+    const { visiting_hours: _v, ...rest } = card as T & { visiting_hours?: unknown };
+    places.push({
+      ...(withVisiting ? rest : card),
+      distance_km: roundedKm(location, card.lat, card.lng),
+      // Only a Pro or Max place in an ad slot wears "Ad" (MESITA-5150).
+      ...(inSlot && isPaid(candidate) ? { ad: true } : {}),
+      area: { ...diagnostics, distanceKm: km === null ? null : Math.round(km * 100) / 100, halfKm: recipe.halfKm },
+    } as AreaPoolPlace);
+  }
+  const ranked = count(answer.ranked);
+  return {
+    places,
+    summary: {
+      read: count(answer.read),
+      ranked,
+      returned: places.length,
+      surface: "map",
+      halfKm: organicRecipe.halfKm,
+      placesShown: shown,
+      pageSize: null,
+      ads: places.filter((p) => p.ad === true).length,
+      total: ranked,
+      chunks: cards.chunks,
+      missing: keptIds.length - places.length,
+    },
+    dots,
+  };
 }
 
 // ── Chat's Mesita read (MESITA-2339) ────────────────────────────────────

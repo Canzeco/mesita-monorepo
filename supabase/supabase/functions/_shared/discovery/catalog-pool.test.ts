@@ -1,5 +1,5 @@
-// The Map's two-pass read (MESITA-2950): walk every gated row's scoring
-// columns by id, rank them all, keep the top, then read only those cards.
+// The Map ranks its box in SQL (`map_rank_lanes`, MESITA-6206), keeps the
+// top, then reads only those cards (MESITA-2950).
 // The Catalog ranks in SQL (`catalog_rank_lanes`, MESITA-3059, MESITA-4454)
 // and reads only its first page's cards; `order` carries every ranked id
 // (MESITA-3057), the lanes merged and every weave shuffled (MESITA-5170). A fake
@@ -7,17 +7,15 @@
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import {
   CATALOG_ORDER_CAP,
-  CATALOG_SCAN_PAGE,
-  CATALOG_SCORING_COLUMNS,
   catalogRankLanesArgs,
   type CatalogRankRpc,
   CatalogReadError,
+  mapRankLimit,
   type PoolBuilder,
   type PoolRow,
   resolveAreaLocation,
   selectCatalogPool,
   selectMapPool,
-  walkScoringRows,
 } from "./area-pipeline.ts";
 import { DISCOVERY_DEFAULTS } from "./discovery-config.ts";
 import { PREMIER_FACTOR } from "../premier/boost.ts";
@@ -78,7 +76,7 @@ function fakeRead(rows: PoolRow[], opts: { fail?: Fail; dropFromCards?: string[]
       limit: (n: number) => {
         s.limit = n;
         seen.push(s);
-        const pass = columns === CATALOG_SCORING_COLUMNS ? 1 : 2;
+        const pass = columns.startsWith(CARDS) ? 2 : 1;
         const at = pass === 1 ? scanPage++ : cardChunk++;
         if (opts.fail && opts.fail.pass === pass && opts.fail.at === at) {
           return Promise.resolve({ data: null, error: { message: "boom: relation detail", code: "57014" } });
@@ -175,33 +173,6 @@ function pool(
   return { run, seen: fake.seen, lanesCalls: ranker.lanesCalls };
 }
 
-Deno.test("walkScoringRows: 2,500 rows, every id once, keyset by the last id, stops on an empty page", async () => {
-  const rows = Array.from({ length: 2500 }, (_, i) => row(i));
-  const { read, seen } = fakeRead(rows);
-  const walk = await walkScoringRows(read, DISCOVERY_DEFAULTS, { families: [] });
-  assertEquals(walk.rows.length, 2500);
-  assertEquals(new Set(walk.rows.map((r) => r.id)).size, 2500);
-  assertEquals(walk.scanCapped, false);
-  // Three full-or-short pages, then the empty one that ends the walk.
-  assertEquals(seen.map((s) => s.gt), [null, pid(999), pid(1999), pid(2499)]);
-  for (const s of seen) {
-    assertEquals(s.columns, CATALOG_SCORING_COLUMNS);
-    assertEquals(s.limit, CATALOG_SCAN_PAGE);
-    // No centre, no box: the whole catalog.
-    assertEquals(s.bbox, false);
-  }
-});
-
-Deno.test("walkScoringRows: full pages up to the cap set scanCapped and stop", async () => {
-  const rows = Array.from({ length: 2500 }, (_, i) => row(i));
-  const { read, seen } = fakeRead(rows);
-  const walk = await walkScoringRows(read, DISCOVERY_DEFAULTS, { families: [] }, 2);
-  assertEquals(walk.rows.length, 2000);
-  assertEquals(walk.scanCapped, true);
-  assertEquals(walk.lastId, pid(1999));
-  assertEquals(seen.length, 2);
-});
-
 Deno.test("the Catalog never walks: one SQL rank, then only the first page's cards (MESITA-3059)", async () => {
   // 1,250 places, past any page; the SQL order is the answer's order.
   const rows = Array.from({ length: 1250 }, (_, i) => row(i, { google_review_count: 10 + i }));
@@ -210,8 +181,8 @@ Deno.test("the Catalog never walks: one SQL rank, then only the first page's car
   const out = await run;
   // Popular is one lane (MESITA-5030).
   assertEquals(lanesCalls.length, 1);
-  // No scoring-column walk at all, so no 10,000-row cap.
-  assertEquals(seen.filter((s) => s.columns === CATALOG_SCORING_COLUMNS).length, 0);
+  // No scoring-column walk at all, so no 10,000-row cap: card reads only.
+  assertEquals(seen.every((s) => s.columns.startsWith(CARDS)), true);
   const asked = seen.filter((s) => s.columns.startsWith(CARDS)).flatMap((s) => s.in ?? []);
   assertEquals(asked, order.slice(0, 100));
   assertEquals(out.order, order.slice(0, CATALOG_ORDER_CAP));
@@ -423,20 +394,36 @@ Deno.test("list-catalog: a pass-2 error is a 502 with the code and no PostgREST 
   assertEquals(src.includes("error: error.message"), false);
 });
 
-Deno.test("the Map ranks every place in its ring and keeps the best placesShown, not the first 1000 by id (MESITA-2950)", async () => {
-  // 1,500 places inside the ring; the 50 most loved have the highest ids, so
-  // the old id-ordered 1000-row read never saw them.
-  const rows = Array.from({ length: 1500 }, (_, i) =>
-    row(i, i >= 1450 ? { google_stars_overall: 4.9, google_review_count: 5000 } : {}));
+Deno.test("the Map ranks in SQL and reads only the kept cards; the next ranks are dots (MESITA-6206)", async () => {
+  // 1,500 places in the ring, ranked by the SQL answer (best first).
+  const rows = Array.from({ length: 1500 }, (_, i) => row(i, { boost_tier: i === 1499 ? 2 : 0 }));
+  const order = rows.map((r) => r.id).reverse();
   const fake = fakeRead(rows);
-  // Cadence 0: the Organic lane alone, so the pins are the best 50 (the
-  // weave's ad slots are pinned in area-pipeline.test.ts, MESITA-5151).
+  // Cadence 0: the Organic lane alone (the weave's ad slots are pinned in
+  // area-pipeline.test.ts, MESITA-5151).
   const cfg = {
     ...DISCOVERY_DEFAULTS,
-    map: { ...DISCOVERY_DEFAULTS.map, placesShown: 50 },
+    map: { ...DISCOVERY_DEFAULTS.map, placesShown: 50, dotsShown: 80 },
     params: { ...DISCOVERY_DEFAULTS.params, mix: { ...DISCOVERY_DEFAULTS.params.mix, adEvery: 0 } },
   };
-  const { places, summary } = await selectMapPool({
+  const calls: Record<string, unknown>[] = [];
+  const limit = mapRankLimit(cfg.map);
+  const kept = order.slice(0, limit);
+  const { places, summary, dots } = await selectMapPool({
+    rankMap: (args) => {
+      calls.push(args);
+      return Promise.resolve({
+        data: {
+          read: 1500,
+          ranked: 1500,
+          ids: kept,
+          inorganic: kept,
+          premier: [pid(1499)],
+          points: Object.fromEntries(kept.map((id) => [id, [CENTER.lat, CENTER.lng]])),
+        },
+        error: null,
+      });
+    },
     read: fake.read,
     cfg,
     center: CENTER,
@@ -445,16 +432,44 @@ Deno.test("the Map ranks every place in its ring and keeps the best placesShown,
     cardColumns: CARDS,
     wire,
   });
-  assertEquals(places.length, 50);
-  for (let i = 1450; i < 1500; i++) assert(places.some((p) => p.id === pid(i)), pid(i));
+  // One rank: the box, the radius, no Proximity, each lane as deep as the dots need.
+  assertEquals(calls.length, 1);
+  assertEquals([calls[0].p_radius_km, calls[0].p_limit], [3, limit]);
+  assert(limit >= 2 * 80);
+  const config = calls[0].p_config as { organic: { halfKm: unknown }; ad: { halfKm: unknown } };
+  assertEquals([config.organic.halfKm, config.ad.halfKm], [null, null]);
+  assert((calls[0].p_south as number) < CENTER.lat && (calls[0].p_north as number) > CENTER.lat);
+  // The kept 50 in the SQL order, scored here; one card read, boxed.
+  assertEquals(places.map((p) => p.id), order.slice(0, 50));
+  assertEquals(places[0].area.halfKm, null);
   assertEquals(summary.surface, "map");
-  assertEquals([summary.read, summary.total, summary.returned, summary.chunks], [1500, 1500, 50, 1]);
-  assertEquals(summary.halfKm, null);
-  // Both passes are boxed to the ring; pass 2 reads only the kept cards.
-  for (const s of fake.seen) assertEquals(s.bbox, true);
-  const cards = fake.seen.filter((s) => s.columns.startsWith(CARDS));
-  assertEquals(cards.length, 1);
-  assertEquals(cards[0].in!.length, 50);
+  assertEquals([summary.read, summary.total, summary.returned, summary.chunks, summary.missing], [1500, 1500, 50, 1, 0]);
+  assertEquals(fake.seen.length, 1);
+  assertEquals(fake.seen[0].in!.length, 50);
+  assertEquals(fake.seen[0].bbox, true);
+  // Ranks 51..80 are dots; the Max place (rank 1) is a pin, not a dot.
+  assertEquals(dots.map((d) => d.id), order.slice(50, 80));
+  assertEquals(dots.some((d) => d.premier), false);
+});
+
+Deno.test("the Map: a failed rank is pass 1 and reads no card", async () => {
+  const fake = fakeRead([row(0)]);
+  const err = await assertRejects(
+    () =>
+      selectMapPool({
+        rankMap: () => Promise.resolve({ data: null, error: { message: "boom", code: "57014" } }),
+        read: fake.read,
+        cfg: DISCOVERY_DEFAULTS,
+        center: CENTER,
+        radiusKm: 3,
+        families: [],
+        cardColumns: CARDS,
+        wire,
+      }),
+    CatalogReadError,
+  );
+  assertEquals([err.pass, err.at, err.pgCode], [1, 0, "57014"]);
+  assertEquals(fake.seen.length, 0);
 });
 
 Deno.test("list-places: a failed read is a 502 with the code and no PostgREST text", async () => {
