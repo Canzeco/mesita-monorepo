@@ -69,6 +69,10 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 Both read `business-identity-get`. Places: Selected over Yours, the web's `PlacesBoard`; Select remembers the menu's place. Account: the email, Sign out (the whole app), and Language while `business_language` is on, which sets the app's one language (Settings' row).
 
+### Add a place and Claim (MESITA-6358)
+
+`ClaimSearch`, `AddPlaceDialog`, `ClaimDialog` and `ClaimForm` (call · code · manual) on the same five `business-place-*` and `business-verification-request` doors; the dialogs are full-screen sheets.
+
 ### The kit (MESITA-6350)
 
 `src/components/`: `data-table`, `stat-grid`, `detail-sheet`, `split-bar`, `switch`, `text-area`, `read-field` (with `OpenLink`, `CopyButton`), `save-bar`, `filter-banner`, `older-button`, `badges` (with `GuestAvatar`), `two-tap-button`, `section-card`, `steps`, each its web twin. `/kit` draws them all for `pnpm shot`, in dev and simulator builds only. Home's "Upgrade your place" opens `/business/add` in the app.
