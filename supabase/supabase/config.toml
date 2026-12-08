@@ -665,6 +665,13 @@ verify_jwt = true
 [functions.admin-voucher-prices-get]
 verify_jwt = true
 
+# MESITA-6354: Admin › Pricing, the one page where Pato sets every price.
+[functions.admin-pricing-get]
+verify_jwt = true
+
+[functions.admin-pricing-save]
+verify_jwt = true
+
 # MESITA-5145: Admin › Offers' Pay Bill offer numbers (30 days: shown, not
 # now, bought, net cost, leftover follow-through); super_admins on the caller.
 [functions.admin-bill-offer-stats-get]

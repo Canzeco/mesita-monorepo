@@ -230,6 +230,11 @@ export type VoucherPriceRow = {
   small_price_mult?: unknown;
   medium_price_mult?: unknown;
   big_price_mult?: unknown;
+  /** MESITA-6354: each voucher's typed price per currency, centavos
+   *  ({ mxn: { voucher_200, voucher_1000, voucher_5000 }, ... }). When a
+   *  currency's three are stored, they are its prices; the base and the
+   *  multipliers are read only where they are not. */
+  voucher_prices_cents?: unknown;
 };
 
 /** The price configuration as numbers (MESITA-5586): the base per selling
@@ -311,15 +316,79 @@ export function voucherPriceRuleBroken(c: VoucherPriceConfig): string | null {
  *  that voucher, never a charge Stripe would refuse. Pure. */
 export function voucherPricesFrom(row: VoucherPriceRow | null | undefined): VoucherPriceTable {
   const config = voucherPriceConfigFrom(row);
+  const typed = typedVoucherPricesFrom(row?.voucher_prices_cents);
   const out: VoucherPriceTable = {};
   for (const r of VOUCHER_CURRENCY_LIST) {
     const cur = r.code.toLowerCase();
+    // MESITA-6354: the typed prices of Admin › Pricing win; Welcome (off sale)
+    // reads Small's.
+    const t = typed[cur];
+    if (t) {
+      out[cur] = { voucher_welcome: t.voucher_200, voucher_200: t.voucher_200, voucher_1000: t.voucher_1000, voucher_5000: t.voucher_5000 };
+      continue;
+    }
     out[cur] = Object.fromEntries(VOUCHER_KEYS.map((k) => {
       const price = config.voucher_base_cents[cur] * config[VOUCHER_PRICE_MULT_FIELDS[k]];
       return [k, price <= VOUCHER_PRICE_MAX_CENTS ? price : VOUCHER_PRICE_CENTS[cur][k]];
     })) as Record<MoneyVoucherKey, number>;
   }
   return out;
+}
+
+/** The three vouchers Admin › Pricing prices (MESITA-6354); Welcome is off
+ *  sale (MESITA-6212) and reads Small's. */
+export const PRICED_VOUCHERS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+export type PricedVoucher = (typeof PRICED_VOUCHERS)[number];
+export type TypedVoucherPrices = Record<string, Record<PricedVoucher, number>>;
+
+/** The stored typed prices, per selling currency, only where all three are
+ *  whole, within Stripe's floor and cap, and Small ≤ Medium ≤ Big (the
+ *  row's CHECK); any other currency is left out (it reads base ×
+ *  multiplier). Pure. */
+export function typedVoucherPricesFrom(raw: unknown): TypedVoucherPrices {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  const out: TypedVoucherPrices = {};
+  for (const r of VOUCHER_CURRENCY_LIST) {
+    const cur = r.code.toLowerCase();
+    const row = src[cur];
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    const p = row as Record<string, unknown>;
+    const ok = PRICED_VOUCHERS.every((k) => isWholePositive(p[k]) && (p[k] as number) >= (MIN_CHARGE_CENTS[cur] ?? 1) && (p[k] as number) <= VOUCHER_PRICE_MAX_CENTS);
+    if (!ok) continue;
+    const t = { voucher_200: p.voucher_200 as number, voucher_1000: p.voucher_1000 as number, voucher_5000: p.voucher_5000 as number };
+    if (t.voucher_200 > t.voucher_1000 || t.voucher_1000 > t.voucher_5000) continue;
+    out[cur] = t;
+  }
+  return out;
+}
+
+/** The typed-price rules on a whole table, or the first one broken in a
+ *  sentence Admin shows as is (MESITA-6354). Pure; TWIN of
+ *  internal.voucher_prices_valid plus Stripe's minimum charge: exactly the
+ *  selling currencies, each with Small, Medium and Big as whole hundredths
+ *  from Stripe's minimum to its cap, Small ≤ Medium ≤ Big. */
+export function voucherPricesRuleBroken(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "The voucher prices must name each selling currency.";
+  const src = raw as Record<string, unknown>;
+  const selling = VOUCHER_CURRENCY_LIST.map((r) => r.code.toLowerCase());
+  for (const cur of Object.keys(src)) if (!selling.includes(cur)) return `${cur.toUpperCase()} does not sell vouchers.`;
+  for (const cur of selling) {
+    const row = src[cur];
+    if (!row || typeof row !== "object" || Array.isArray(row)) return `Every voucher needs a price in ${cur.toUpperCase()}.`;
+    const p = row as Record<string, unknown>;
+    for (const k of Object.keys(p)) if (!(PRICED_VOUCHERS as readonly string[]).includes(k)) return `${k} is not a voucher on sale.`;
+    for (const k of PRICED_VOUCHERS) {
+      const v = p[k];
+      const name = SIZE_NAME[VOUCHER_SIZES[k].size];
+      if (typeof v !== "number" || !Number.isInteger(v)) return `${name} in ${cur.toUpperCase()} must be a whole number of cents.`;
+      const floor = MIN_CHARGE_CENTS[cur] ?? 1;
+      if (v < floor) return `${name} in ${cur.toUpperCase()} must be at least ${moneyLabel(floor, cur)}, Stripe's minimum charge.`;
+      if (v > VOUCHER_PRICE_MAX_CENTS) return `${name} in ${cur.toUpperCase()} must be at most ${moneyLabel(VOUCHER_PRICE_MAX_CENTS, cur)}, the most Stripe charges.`;
+    }
+    if ((p.voucher_200 as number) > (p.voucher_1000 as number)) return `Small in ${cur.toUpperCase()} must cost at most Medium.`;
+    if ((p.voucher_1000 as number) > (p.voucher_5000 as number)) return `Medium in ${cur.toUpperCase()} must cost at most Big.`;
+  }
+  return null;
 }
 
 /** The package as the catalog reads it (the cashback_defaults row): each

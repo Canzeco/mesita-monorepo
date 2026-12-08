@@ -42,7 +42,6 @@ Deno.test("package save: the ceilings and the ladder answer invalid_package nami
     [{ returning_bps: 1100 }, "Cashback must be between 1% and 10%."],
     [{ big_bonus_bps: 5100 }, "Big's bonus must be between 0% and 50%."],
     [{ welcome_bonus_bps: -1 }, "Welcome's bonus must be between 0% and 50%."],
-    [{ returning_bps: 1000 }, "Cashback must be below Small's bonus (10%)."],
     [{ welcome_bonus_bps: 500 }, "Welcome's bonus must be at least Small's (10%)."],
     [{ medium_bonus_bps: 900 }, "Medium's bonus must be at least Small's (10%)."],
     [{ big_bonus_bps: 1400 }, "Big's bonus must be at least Medium's (15%)."],
@@ -53,7 +52,8 @@ Deno.test("package save: the ceilings and the ladder answer invalid_package nami
     const r = readCashbackInput({ ...PKG, ...patch });
     assertEquals(r.ok ? null : [r.code, r.error], ["invalid_package", error], JSON.stringify(patch));
   }
-  // At the edges: cashback 1% and just under Small; every bonus at +50%.
+  // At the edges: cashback 1% and 10%; every bonus at +50%. MESITA-6354: cashback no longer has to sit below Small's bonus.
+  assertEquals(readCashbackInput({ ...PKG, returning_bps: 1000 }).ok, true);
   assertEquals(readCashbackInput({ ...PKG, returning_bps: 100 }).ok, true);
   assertEquals(readCashbackInput({ ...PKG, returning_bps: 999 }).ok, true);
   assertEquals(readCashbackInput({ returning_bps: 1000, welcome_bonus_bps: 5000, small_bonus_bps: 5000, medium_bonus_bps: 5000, big_bonus_bps: 5000 }).ok, true);

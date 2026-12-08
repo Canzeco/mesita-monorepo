@@ -35,6 +35,7 @@
 // partner_codes_off and nothing opens (MESITA-5894), so the guest never pays
 // the list price behind a discounted button.
 
+import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { failWithRequestId, json } from "../core/http.ts";
 import type { AuthedUser } from "../core/auth.ts";
@@ -46,7 +47,6 @@ import {
   insertRefillPurchase,
   parseRefillStart,
   PURCHASE_COLUMNS,
-  REFILL_PACK_CENTS,
   REFILL_PACK_DAYS,
   REFILL_REFUSED,
   refillCheckoutParams,
@@ -243,7 +243,9 @@ export async function startRefill(
   }
 
   // 10% off what the server named, the whole payment (MESITA-5752).
-  const price = partnerPrice(offer ? offer.amount_cents : REFILL_PACK_CENTS[start.tier], code);
+  // MESITA-6354: the place's own country's prices (Admin › Pricing).
+  const pack = await premierPackCents(admin, start.placeId);
+  const price = partnerPrice(offer ? offer.amount_cents : pack[start.tier], code);
   if (code && price.charge_cents < (MIN_CHARGE_CENTS[PREMIER_CURRENCY] ?? 0)) {
     return json({ ok: false, code: "below_minimum", error: "This amount is below Stripe's minimum charge." });
   }
@@ -292,6 +294,7 @@ export async function startRefill(
         placeName: check.name ?? "Mesita place",
         returnUrl: start.returnUrl,
         nowSec: Math.floor(Date.now() / 1000),
+        packCents: pack,
         ...(offer ? { offer } : {}),
         ...(code ? { price } : {}),
       }),

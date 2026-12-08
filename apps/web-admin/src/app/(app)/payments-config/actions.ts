@@ -10,12 +10,9 @@ import type { ActionResult } from "@/lib/action-result";
 import { efInvoke } from "@/lib/supabase-ef";
 import { ticketStatus, voucherTicketStatus } from "@mesita/place-profile/lib/ticket-catalog";
 import {
-  PACKAGE_FIELDS,
-  PRICE_MULT_FIELDS,
   readDefaults,
   readPriceConfig,
   readPriceLimits,
-  samePrices,
   type CashbackDefaults,
   type VoucherPriceConfig,
   type VoucherPriceLimits,
@@ -73,7 +70,6 @@ export type VoucherPrices = {
 
 /** What a save says when the page read no stamp (a load from before the
  *  server sent one): it cannot prove it shows the stored numbers (MESITA-6016). */
-const NO_STAMP = "Reload this page, then save: it was loaded before the server could check for newer changes.";
 
 /** A non-empty string stamp, else null. */
 const stampOf = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
@@ -139,35 +135,6 @@ export async function getBillOfferStats(): Promise<ActionResult<{ stats: BillOff
 }
 
 /** What the package card says when its save is refused as stale (MESITA-6016). */
-const PACKAGE_CHANGED = "Someone else changed the bonuses since this page loaded. Nothing was saved. Reload to see the current bonuses, then save again.";
-
-/** MESITA-5134: save the package every place runs. A broken rule answers 400
- *  `invalid_package` with the sentence naming it, shown as is.
- *  MESITA-6016: only the numbers this page changed are sent (the server keeps
- *  every absent one), with `stamp`, the `package_stamp` the page last read
- *  (the load, or its own last save). A save whose stamp is not the stored
- *  bonuses' (another admin saved since) answers 409 `config_conflict` and
- *  writes nothing, so an old tab can never undo a newer bonus change. */
-export async function saveCashbackDefaults(
-  draft: CashbackDefaults,
-  saved: CashbackDefaults,
-  stamp: string | null,
-): Promise<ActionResult<{ cashback_defaults: CashbackDefaults; package_stamp: string | null }>> {
-  if (!stamp) return { ok: false, error: NO_STAMP };
-  const changed = PACKAGE_FIELDS.filter((k) => draft[k] !== saved[k]);
-  const body = { ...Object.fromEntries(changed.map((k) => [k, draft[k]])), expected_package_stamp: stamp };
-  const r = await efInvoke<{ cashback_defaults: CashbackDefaults; package_stamp?: unknown }>("admin-cashback-defaults-save", body);
-  if (!r.ok) {
-    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: PACKAGE_CHANGED };
-    return { ok: false, error: r.error };
-  }
-  const next = readDefaults(r.data.cashback_defaults);
-  if (!next) return { ok: false, error: "Saved, but the answer had no package. Reload to see it." };
-  if (changed.some((k) => next[k] !== draft[k])) {
-    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
-  }
-  return { ok: true, cashback_defaults: next, package_stamp: stampOf(r.data.package_stamp) };
-}
 
 /** MESITA-5158: saves the Prepay preview's order alone (the rates stay as
  *  saved). The answer must carry the order just sent: an Edge Function from
@@ -184,55 +151,8 @@ export async function savePreviewOrder(order: string[]): Promise<ActionResult<{ 
 }
 
 /** What the prices card says when its save is refused as stale (MESITA-5634). */
-const PRICES_CHANGED = "Someone else changed the voucher prices since this page loaded. Nothing was saved. Reload to see the current prices, then save again.";
-
-/** MESITA-5586: saves the voucher prices alone (the bonuses, the order and
- *  the fee stay as saved): the base per currency and the four multipliers. A
- *  broken rule answers 400 `invalid_prices` with the sentence naming it,
- *  shown as is. The answer must carry the prices just sent: an Edge Function
- *  from before MESITA-5586 ignores the keys and answers ok, which would read
- *  "Saved" with nothing stored.
- *  MESITA-5634: `stamp` is the `price_stamp` the page last read (the load, or
- *  its own last save). The server refuses a save whose stamp is not the
- *  stored prices' (another admin saved since) with 409 `config_conflict` and
- *  writes nothing; the answer's `price_stamp` is the next save's. */
-export async function saveVoucherPrices(c: VoucherPriceConfig, stamp: string | null): Promise<ActionResult<{ price_config: VoucherPriceConfig; price_stamp: string | null }>> {
-  const body = { voucher_base_cents: c.voucher_base_cents, ...Object.fromEntries(PRICE_MULT_FIELDS.map((f) => [f, c[f]])), expected_price_stamp: stamp };
-  const r = await efInvoke<{ cashback_defaults: unknown; price_stamp?: unknown }>("admin-cashback-defaults-save", body);
-  if (!r.ok) {
-    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: PRICES_CHANGED };
-    return { ok: false, error: r.error };
-  }
-  const saved = readPriceConfig(r.data.cashback_defaults);
-  if (!saved || !samePrices(saved, c)) {
-    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
-  }
-  return { ok: true, price_config: saved, price_stamp: stampOf(r.data.price_stamp) };
-}
 
 /** What the fee card says when its save is refused as stale (MESITA-6016). */
-const FEE_CHANGED = "Someone else changed Mesita's fee since this page loaded. Nothing was saved. Reload to see the current fee, then save again.";
-
-/** MESITA-5409: saves the fee range alone (the package stays as saved).
- *  out_of_range names the input and its bounds.
- *  MESITA-6016: `stamp` is the `fee_stamp` the page last read; a stale one
- *  answers 409 `config_conflict` and nothing is written. */
-export async function saveFeeRange(f: FeeRange, stamp: string | null): Promise<ActionResult<{ fee_range: FeeRange; fee_stamp: string | null }>> {
-  if (!stamp) return { ok: false, error: NO_STAMP };
-  const r = await efInvoke<{ cashback_defaults: { voucher_fee_min_bps?: number; voucher_fee_max_bps?: number; voucher_fee_bps?: number }; fee_stamp?: unknown }>(
-    "admin-cashback-defaults-save",
-    { voucher_fee_min_bps: f.min_bps, voucher_fee_max_bps: f.max_bps, voucher_fee_bps: f.fee_bps, expected_fee_stamp: stamp },
-  );
-  if (!r.ok) {
-    if (r.status === 409 || r.code === "config_conflict") return { ok: false, error: FEE_CHANGED };
-    return { ok: false, error: r.error };
-  }
-  const d = r.data.cashback_defaults ?? {};
-  if (d.voucher_fee_bps !== f.fee_bps || d.voucher_fee_min_bps !== f.min_bps || d.voucher_fee_max_bps !== f.max_bps) {
-    return { ok: false, error: "Not saved: the server is still updating. Try again in a few minutes." };
-  }
-  return { ok: true, fee_range: f, fee_stamp: stampOf(r.data.fee_stamp) };
-}
 
 // ── Voucher sales by week, and the dispute alert (MESITA-5138) ─────────────
 

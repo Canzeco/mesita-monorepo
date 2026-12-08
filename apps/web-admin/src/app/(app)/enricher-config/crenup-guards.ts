@@ -140,7 +140,6 @@ export function savePayload(s: CrenupSettings) {
     consumerCreatesPerDay: s.consumerCreatesPerDay,
     consumerMinGoogleReviews: s.consumerMinGoogleReviews,
     consumerCreatePaid: s.consumerCreatePaid,
-    consumerCreatePriceCents: s.consumerCreatePriceCents,
     consumerCreateStartsPerIpHour: s.consumerCreateStartsPerIpHour,
     allowAnyGoogleCategory: s.allowAnyGoogleCategory,
     updateEveryViews: s.updateEveryViews,

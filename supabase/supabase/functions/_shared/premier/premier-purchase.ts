@@ -29,6 +29,7 @@
 // premier_upgrade_apply (refused quote_stale or no_pro when the place
 // changed meanwhile, then refunded like any refusal).
 
+import { premierPackCents } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { moneyLabel } from "../core/money-label.ts";
@@ -54,6 +55,8 @@ export type RefillKind = "new" | "upgrade" | "renew";
  *  upgrade_needed; on, it sells the upgrade for the difference
  *  (MESITA-5703). */
 export const REFILL_PACK_DAYS = 365;
+/** The seed and fallback only (MESITA-6354): the live prices are Admin ›
+ *  Pricing's, per country (premierPackCents in _shared/pricing). */
 export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 99_00, 2: 999_00 };
 
 /** The plan guests read (MESITA-3916, "Premier 2X/5X" until then): tier 1 is
@@ -127,12 +130,12 @@ export type RefillOffer = {
 };
 
 /** The pack as today: a year at the full price (the flag-off sale). */
-export function packOffer(tier: RefillTier, check: RefillCheck): RefillOffer {
+export function packOffer(tier: RefillTier, check: RefillCheck, pack: Record<RefillTier, number> = REFILL_PACK_CENTS): RefillOffer {
   return {
     kind: check.kind === "renew" ? "renew" : "new",
     tier,
     days: REFILL_PACK_DAYS,
-    amount_cents: REFILL_PACK_CENTS[tier],
+    amount_cents: pack[tier],
     currency: PREMIER_CURRENCY,
     ends_at: check.until,
   };
@@ -148,11 +151,13 @@ export async function refillOffer(
   tier: RefillTier,
   check: RefillCheck,
 ): Promise<{ ok: true; offer: RefillOffer } | { ok: false; code: string }> {
-  if (check.kind !== "upgrade") return { ok: true, offer: packOffer(tier, check) };
+  // MESITA-6354: the place's own country's prices.
+  const pack = await premierPackCents(admin, placeId);
+  if (check.kind !== "upgrade") return { ok: true, offer: packOffer(tier, check, pack) };
   const { data, error } = await admin.rpc("premier_upgrade_quote", {
     p_place_id: placeId,
-    p_pro_cents: REFILL_PACK_CENTS[1],
-    p_max_cents: REFILL_PACK_CENTS[2],
+    p_pro_cents: pack[1],
+    p_max_cents: pack[2],
   });
   if (error) throw new Error(`upgrade_quote: ${error.message}`);
   const q = (data ?? {}) as { result?: string; code?: string; days_left?: number; ends_at?: string; amount_cents?: number };
@@ -206,13 +211,15 @@ export function refillCheckoutParams(args: {
   nowSec: number;
   /** The server's offer (genesis_premier_plans on); absent, the full pack. */
   offer?: RefillOffer;
+  /** MESITA-6354: the place's Pro and Max prices (Admin › Pricing). */
+  packCents?: Record<RefillTier, number>;
   /** MESITA-5752: a partner code's price; Stripe charges its charge_cents. */
   price?: { partner_code: string | null; charge_cents: number };
 }): Record<string, unknown> {
   const sep = args.returnUrl.includes("?") ? "&" : "?";
   const offer = args.offer;
   const code = args.price?.partner_code ?? null;
-  const amount = code && args.price ? args.price.charge_cents : offer ? offer.amount_cents : REFILL_PACK_CENTS[args.tier];
+  const amount = code && args.price ? args.price.charge_cents : offer ? offer.amount_cents : (args.packCents ?? REFILL_PACK_CENTS)[args.tier];
   const metadata = {
     mesita_kind: "premier_refill",
     purchase_id: args.purchaseId,

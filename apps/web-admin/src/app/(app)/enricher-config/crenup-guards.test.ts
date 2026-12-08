@@ -156,7 +156,7 @@ describe("savePayload", () => {
     reviewsUpdateEnabled: true,
   };
 
-  it("sends exactly these 32 keys and values", () => {
+  it("sends exactly these 31 keys and values", () => {
     expect(savePayload(s)).toEqual({
       gatherGoogleImages: 7,
       gatherInstagramDepth: 21,
@@ -179,7 +179,6 @@ describe("savePayload", () => {
       consumerCreatesPerDay: 123,
       consumerMinGoogleReviews: 10,
       consumerCreatePaid: false,
-      consumerCreatePriceCents: 250,
       consumerCreateStartsPerIpHour: 17,
       allowAnyGoogleCategory: false,
       updateEveryViews: 12,
@@ -192,7 +191,7 @@ describe("savePayload", () => {
     });
     expect(Object.keys(savePayload(s)).sort()).toEqual([
       "allowAnyGoogleCategory", "analyzeGoogleImages", "analyzeInstagramImages",
-      "consumerCreatePaid", "consumerCreatePriceCents", "consumerCreateStartsPerIpHour",
+      "consumerCreatePaid", "consumerCreateStartsPerIpHour",
       "consumerCreatesPerDay", "consumerMinGoogleReviews",
       "createOnOpenAdmin", "createOnOpenConsumer", "discoverFacebookN",
       "discoverInstagramN", "discoverOpentableN", "discoverUbereatsN",

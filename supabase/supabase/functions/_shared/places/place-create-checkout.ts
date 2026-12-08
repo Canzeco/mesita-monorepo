@@ -11,7 +11,8 @@ import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
-import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
+import { fetchPlaceCountry, fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
+import { premierPackCentsFor, priceForCountry, readPlatformPrices } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import {
@@ -37,7 +38,7 @@ export async function startPlaceCreateCheckout(
   if (address === "unknown") {
     return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
   }
-  const [config, plansOn] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans")]);
+  const [config, plansOn, { prices }] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans"), readPlatformPrices(admin)]);
   const key = boostStripeKey();
   const stripe = key ? stripeClient(key) : null;
   const livemode = boostLivemode();
@@ -55,7 +56,7 @@ export async function startPlaceCreateCheckout(
     config: {
       createOnOpen: config.enrichCreateOnOpenConsumer,
       paid: config.enrichConsumerCreatePaid,
-      priceCents: config.enrichConsumerCreatePriceCents,
+      priceCents: prices.place_create_cents.default,
       startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
       plansOn,
     },
@@ -74,29 +75,44 @@ export async function startPlaceCreateCheckout(
       }
       const verdict = await previewAddVerdict(admin, user.id, res.preview, config);
       return verdict.canAdd
-        ? null
+        ? { country: res.preview.country ?? null }
         : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
     },
+    prices,
     nowMs: Date.now(),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
   return json(answer.body, answer.status);
 }
 
-/** The pricing read: today's one price, and with `genesis_premier_plans` on
- *  the three products (place only, + Pro, + Max), Pro recommended. */
-export async function placeCreatePricing(admin: SupabaseClient): Promise<Record<string, unknown>> {
-  const [config, noRefund, plansOn] = await Promise.all([
+/** The pricing read: the price, and with `genesis_premier_plans` on the
+ *  three products (place only, + Pro, + Max), Pro recommended. MESITA-6354:
+ *  Admin › Pricing's prices; with `googlePlaceId` the place's own country's
+ *  (one Google read of its address), else every other country's. */
+export async function placeCreatePricing(admin: SupabaseClient, googlePlaceId?: string | null): Promise<Record<string, unknown>> {
+  const [config, noRefund, plansOn, { prices }, country] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
     flagOn(admin, "genesis_premier_plans"),
+    readPlatformPrices(admin),
+    googlePlaceId ? googlePlaceCountry(googlePlaceId) : Promise.resolve(null),
   ]);
+  const placeCents = priceForCountry(prices.place_create_cents, country);
   const body: Record<string, unknown> = {
     ok: true,
     paid: config.enrichConsumerCreatePaid,
-    price_cents: config.enrichConsumerCreatePriceCents,
+    price_cents: placeCents,
     currency: PLACE_CREATE_CURRENCY,
+    country,
     no_refund: noRefund,
   };
-  if (plansOn) body.options = placeCreateOptions(config.enrichConsumerCreatePriceCents);
+  if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices, country));
   return body;
+}
+
+/** A Google place's country from its address, or null (no key, not found,
+ *  Google down): the price then is every other country's. */
+async function googlePlaceCountry(googlePlaceId: string): Promise<string | null> {
+  const keyRes = readGooglePlacesKey();
+  if (!keyRes.ok) return null;
+  return await fetchPlaceCountry(stripPlacesPrefix(googlePlaceId.trim()), keyRes.key);
 }

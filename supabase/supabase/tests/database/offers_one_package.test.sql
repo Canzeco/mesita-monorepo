@@ -35,7 +35,7 @@ select lives_ok(
 select throws_ok($$update public.cashback_defaults set returning_bps = 0 where id$$, '23514', null, 'cashback below 1% is refused (0% would print "0% back")');
 select throws_ok($$update public.cashback_defaults set returning_bps = 1100, small_bonus_bps = 2000 where id$$, '23514', null, 'cashback above 10% is refused');
 select throws_ok($$update public.cashback_defaults set big_bonus_bps = 5100 where id$$, '23514', null, 'a bonus above +50% is refused');
-select throws_ok($$update public.cashback_defaults set returning_bps = 1000 where id$$, '23514', null, 'cashback at Small''s bonus is refused: Prepay always beats Pay');
+select lives_ok($$update public.cashback_defaults set returning_bps = 1000 where id$$, 'MESITA-6354: cashback is gone, so it no longer has to sit below Small''s bonus');
 select throws_ok($$update public.cashback_defaults set welcome_bonus_bps = 500 where id$$, '23514', null, 'Welcome below Small is refused');
 select throws_ok($$update public.cashback_defaults set medium_bonus_bps = 900 where id$$, '23514', null, 'Medium below Small is refused');
 select throws_ok($$update public.cashback_defaults set big_bonus_bps = 900 where id$$, '23514', null, 'Big below Medium is refused');
@@ -46,7 +46,7 @@ update public.cashback_defaults set returning_bps = 500, updated_by = 'pato@prob
 select is(
   (select (old_row ->> 'returning_bps') || '>' || (new_row ->> 'returning_bps') || ':' || changed_by
      from public.cashback_defaults_history order by id desc limit 1),
-  '100>500:pato@probe', 'a save writes the old row, the new row and who, in its own statement');
+  '1000>500:pato@probe', 'a save writes the old row, the new row and who, in its own statement');
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.cashback_defaults_history'::regclass)
   and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'cashback_defaults_history')
