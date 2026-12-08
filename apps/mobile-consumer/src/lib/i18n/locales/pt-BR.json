@@ -210,7 +210,8 @@
       "tip": "Dica: compre créditos antes de pagar a conta para ganhar bônus.",
       "turnOnLocation": "Ative a localização para ver lugares perto de você",
       "noneNearby": "Nenhum lugar do Mesita perto de você",
-      "noMatch": "Nenhum lugar corresponde a “{{query}}”"
+      "noMatch": "Nenhum lugar corresponde a “{{query}}”",
+      "notOn": "Fora do"
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
     "checkoutRetry": "Tentar novamente",
@@ -1291,7 +1292,9 @@
       "none": "Ainda não há cardápio",
       "pricesDiffer": "Os preços podem ser diferentes no lugar.",
       "unavailable": "Este cardápio não está disponível.",
-      "nutrition": "{{kcal}} kcal · {{protein}} g de proteína · {{carbs}} g de carboidratos · {{fat}} g de gordura"
+      "nutrition": "{{kcal}} kcal · {{protein}} g de proteína · {{carbs}} g de carboidratos · {{fat}} g de gordura",
+      "inlineLoading": "Carregando o cardápio…",
+      "inlineFailed": "Não foi possível mostrar o cardápio aqui."
     },
     "contact": {
       "none": "Ainda não há dados de contato."

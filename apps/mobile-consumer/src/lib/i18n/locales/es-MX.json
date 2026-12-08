@@ -210,7 +210,8 @@
       "tip": "Consejo: compra créditos antes de pagar la cuenta para ganar bono.",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
-      "noMatch": "Ningún lugar coincide con “{{query}}”"
+      "noMatch": "Ningún lugar coincide con “{{query}}”",
+      "notOn": "No está en"
     },
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
@@ -1291,7 +1292,9 @@
       "none": "Aún no hay menú",
       "pricesDiffer": "Los precios pueden variar en el lugar.",
       "unavailable": "Este menú no está disponible.",
-      "nutrition": "{{kcal}} kcal · {{protein}} g de proteína · {{carbs}} g de carbohidratos · {{fat}} g de grasa"
+      "nutrition": "{{kcal}} kcal · {{protein}} g de proteína · {{carbs}} g de carbohidratos · {{fat}} g de grasa",
+      "inlineLoading": "Cargando el menú…",
+      "inlineFailed": "No pudimos mostrar el menú aquí."
     },
     "contact": {
       "none": "Aún no hay datos de contacto."

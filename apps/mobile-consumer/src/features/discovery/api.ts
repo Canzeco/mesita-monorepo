@@ -357,10 +357,17 @@ export type SuggestAnswer = { rows: Suggestion[]; idleSec: number | null };
 
 /** Every suggestion the bar can show, a place or a location, biased to the
  *  map's sight (the web's deep search). */
-export async function suggestPlaces(input: string, sessionToken: string, origin: Point | null, signal?: AbortSignal): Promise<SuggestAnswer> {
+export async function suggestPlaces(
+  input: string,
+  sessionToken: string,
+  origin: Point | null,
+  signal?: AbortSignal,
+  /** "fast" for Pay's search, as the web's PayPick asked (MESITA-6293). */
+  mode: "deep" | "fast" = "deep",
+): Promise<SuggestAnswer> {
   const answer = await callEdge(
     "consumer-places-suggest",
-    { input, sessionToken, mode: "deep", ...(origin ? { lat: origin.lat, lng: origin.lng } : {}) },
+    { input, sessionToken, mode, ...(origin ? { lat: origin.lat, lng: origin.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema), idleSec: number }),
     { signal },
   );

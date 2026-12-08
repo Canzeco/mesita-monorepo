@@ -210,7 +210,8 @@
       "tip": "Tip: Buy credits before paying bill to get bonus.",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",
-      "noMatch": "No place matches “{{query}}”"
+      "noMatch": "No place matches “{{query}}”",
+      "notOn": "Not on"
     },
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
@@ -1282,7 +1283,9 @@
       "none": "No menu yet",
       "pricesDiffer": "Prices may differ at the place.",
       "unavailable": "This menu isn't available.",
-      "nutrition": "{{kcal}} kcal · {{protein}} g protein · {{carbs}} g carbs · {{fat}} g fat"
+      "nutrition": "{{kcal}} kcal · {{protein}} g protein · {{carbs}} g carbs · {{fat}} g fat",
+      "inlineLoading": "Loading the menu…",
+      "inlineFailed": "Couldn't show the menu here."
     },
     "contact": {
       "none": "No contact details yet."

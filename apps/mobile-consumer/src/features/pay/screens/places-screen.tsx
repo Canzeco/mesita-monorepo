@@ -1,10 +1,12 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import * as Crypto from "expo-crypto";
 import { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
+import { suggestPlaces, type Suggestion } from "@/features/discovery";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
@@ -42,8 +44,14 @@ export function PlacesSheet({
   const [query, setQuery] = useState("");
   // The search asks the server a moment after typing stops.
   const [q, setQ] = useState("");
+  const [token, setToken] = useState(() => Crypto.randomUUID());
   useEffect(() => {
-    const id = setTimeout(() => setQ(query.trim().length >= 2 ? query.trim() : ""), 300);
+    const id = setTimeout(() => {
+      const next = query.trim().length >= 2 ? query.trim() : "";
+      setQ(next);
+      // A cleared bar ends Google's search session (MESITA-6293).
+      if (!next) setToken(Crypto.randomUUID());
+    }, 300);
     return () => clearTimeout(id);
   }, [query]);
   // ONE BATCH AT A TIME FROM THE SERVER (MESITA-5323, the web's MESITA-5312;
@@ -60,6 +68,21 @@ export function PlacesSheet({
     enabled: open,
   });
   const shown: PayPlace[] = pages.data?.pages.flatMap((p) => p.places) ?? [];
+  // EVERY PLACE, NOT ONLY MESITA'S (MESITA-6293, the web's PayPick
+  // SearchHits, MESITA-4975): a typed search also asks Google, and a place
+  // that is not on Mesita is listed under the Mesita ones with a "Not on
+  // Mesita" mark and no button. Mesita's own hits are the server's rows
+  // above, so only Google-only rows are kept here. One session per typed
+  // search, for Google's billing; renewed when the bar is cleared.
+  const google = useQuery({
+    queryKey: ["pay-google-hits", q, at?.lat ?? null, at?.lng ?? null],
+    queryFn: ({ signal }) => suggestPlaces(q, token, at, signal, "fast"),
+    enabled: open && q.length > 0,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const googleOnly: Suggestion[] = q ? (google.data?.rows ?? []).filter((row) => row.kind !== "location" && !row.mesitaId) : [];
+  const googleWaiting = q.length > 0 && google.isFetching;
   const loading = pages.isLoading;
   const failed = pages.isError && shown.length === 0;
   const onRetry = () => void pages.refetch();
@@ -106,8 +129,17 @@ export function PlacesSheet({
         // NOTHING TO SHOW (MESITA-6292, the web's PayPick): a search that
         // matched nothing says so; an empty list without a point asks for
         // the location, with one says none is near.
+        ListFooterComponent={
+          googleOnly.length > 0 ? (
+            <View style={styles.list}>
+              {googleOnly.map((hit) => (
+                <GoogleHit key={hit.placeId} hit={hit} />
+              ))}
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
-          loading || failed || pages.isFetching ? undefined : (
+          loading || failed || pages.isFetching || googleWaiting || googleOnly.length > 0 ? undefined : (
             <Text role="body" tone="muted" style={styles.empty}>
               {q ? t("pay.pick.noMatch", { query: q }) : at ? t("pay.pick.noneNearby") : t("pay.pick.turnOnLocation")}
             </Text>
@@ -115,6 +147,26 @@ export function PlacesSheet({
         }
       />
     </Sheet>
+  );
+}
+
+/** A PLACE NOT ON MESITA (MESITA-6293, the web's SearchHit): its name and
+ *  address, and the mark; nothing to buy or pay there. */
+function GoogleHit({ hit }: { hit: Suggestion }) {
+  const t = useT();
+  return (
+    <View style={styles.card} accessible accessibilityLabel={`${hit.mainText}, ${t("pay.pick.notOn")} Mesita`}>
+      <View style={styles.who}>
+        <PlacePhoto place={{ photo: null }} size={48} />
+        <View style={styles.name}>
+          <Text role="strong" numberOfLines={2}>{hit.mainText}</Text>
+          {hit.secondaryText ? <Text role="small" tone="muted" numberOfLines={1}>{hit.secondaryText}</Text> : null}
+        </View>
+        <View style={styles.notOn}>
+          <Text role="small" tone="muted" style={styles.notOnText}>{`${t("pay.pick.notOn")}\nMesita`}</Text>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -263,4 +315,6 @@ const styles = StyleSheet.create({
   pay: { flex: 1, backgroundColor: colors.payBill },
   note: { padding: space.lg },
   empty: { padding: space.sm },
+  notOn: { borderRadius: radius.xl, backgroundColor: colors.fill, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  notOnText: { textAlign: "center" },
 });
