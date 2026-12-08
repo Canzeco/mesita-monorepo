@@ -1042,9 +1042,8 @@
         "family_not_eligible": "Este tipo de lugar não é um dos tipos do Mesita.",
         "below_min_rating": "Este lugar não atinge a nota mínima do Google do Mesita ({{min}}★).",
         "below_min_popularity": "Este lugar não atinge a popularidade mínima do Mesita ({{min}}).",
-        "monthly_limit": "Você já adicionou seus {{limit}} lugares deste mês. Mais no próximo mês.",
         "paid": "Adicionar um lugar ao Mesita custa {{price}}.",
-        "month_left": "Você pode adicionar {{limit}} lugares por mês ao Mesita · restam {{left}}."
+        "free": "Adicionar este lugar ao Mesita é grátis."
       },
       "photoBy": "Foto: {{author}} · Google"
     },

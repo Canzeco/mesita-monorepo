@@ -11,17 +11,14 @@
 //   2. look the id up; an existing row opens at once,
 //   2b. Configurations › Creation › "Create the profile on open · consumer
 //       app" must be on, else 403 `create_on_open_off` (no slot taken, no Google),
-//   2c. the guest's month (MESITA-4681): at most Creation's places per
-//       month, else 429 `monthly_limit`; after Google's Details the minimum
+//   2c. no count of adds, by day or by month (MESITA-6309, MESITA-6315);
+//       after Google's Details the minimum
 //       Google reviews and the Atlas category are checked by the same
 //       verdict the Generate preview shows (_shared/places/consumer-create-verdict.ts),
 //   2b'. MESITA-5180: while Creation charges (`enrichConsumerCreatePaid`), a
 //       NEW place answers 402 `payment_required` with the price; the paid
 //       create runs only from a paid place_creation_payments row
-//       (_shared/places/place-create-payment.ts). The monthly cap counts
-//       free creates only: paid adds never write its ledger.
-//   2d. (no daily add limit: retired, MESITA-6309; a place the verdict
-//       below refuses (422) gives its month slot back),
+//       (_shared/places/place-create-payment.ts).
 //   3. createMinimalPlace (_shared/places/create-place.ts): dedupe → Google spine →
 //      save ready + enriched_at null. Does NOT seed Enricher. Guests vote
 //      on the Enrich tab; the Crenup threshold queues Enricher 1–8.
@@ -38,7 +35,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
-import { consumerCreateGate, consumerCreateReply, consumerVerdictRefused } from "../_shared/places/create-place-gates.ts";
+import { consumerCreateGate, consumerCreateReply } from "../_shared/places/create-place-gates.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
 
 type Body = { googlePlaceId?: string };
@@ -67,9 +64,8 @@ serveJson("consumer-place-create", async (req) => {
     callerName: "consumer-place-create",
     lookup: "background",
     log,
-    gate: () => consumerCreateGate(admin, user.id, log, googlePlaceId),
+    gate: () => consumerCreateGate(admin, user.id, log),
     minGoogleReviews: (s) => s.minGoogleReviews,
-    onVerdictRefused: consumerVerdictRefused(admin),
     reply: consumerCreateReply,
   });
 });

@@ -31,10 +31,8 @@ export type CrenupSettings = {
   createOnOpenAdmin: boolean;
   /** Places one guest may create per rolling 24 h (MESITA-2376). */
   consumerCreatesPerDay: number;
-  /** The Create gates (MESITA-4681): guests need this many Google reviews… */
+  /** The Create gate (MESITA-4681): guests need this many Google reviews. */
   consumerMinGoogleReviews: number;
-  /** …and add at most this many places a calendar month. */
-  consumerCreatesPerMonth: number;
   /** Paid Add (MESITA-5180): guests pay to add a NEW place; opening one
    *  already on Mesita stays free. Code default true; live seeds false. */
   consumerCreatePaid: boolean;
@@ -141,7 +139,6 @@ export function savePayload(s: CrenupSettings) {
     createOnOpenAdmin: s.createOnOpenAdmin,
     consumerCreatesPerDay: s.consumerCreatesPerDay,
     consumerMinGoogleReviews: s.consumerMinGoogleReviews,
-    consumerCreatesPerMonth: s.consumerCreatesPerMonth,
     consumerCreatePaid: s.consumerCreatePaid,
     consumerCreatePriceCents: s.consumerCreatePriceCents,
     consumerCreateStartsPerIpHour: s.consumerCreateStartsPerIpHour,

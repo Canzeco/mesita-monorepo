@@ -7,8 +7,6 @@ import { json } from "../core/http.ts";
 import { normalizeEnrichmentConfig } from "../enrich/enrichment-config.ts";
 import { readAppConfig } from "../admin/write-config.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
-import { giveBackMonthlySlot, takeMonthlyAddSlot } from "./create-quota.ts";
-import { addVerdict, placesAddedThisMonth } from "./consumer-create-verdict.ts";
 import { paymentRequired } from "./place-create-payment.ts";
 import type { CreatedOk, OpenLog } from "./create-place-handler.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
@@ -92,17 +90,15 @@ export function adminCreateReply(admin: SupabaseClient, actorUserId: string, pla
 // ── consumer-place-create ───────────────────────────────────────────
 
 /** The consumer app's gates after the lookup, in order: Create on open,
- *  payment, the guest's month. Returns the minimum Google reviews
- *  createMinimalPlace checks, and the add's month slot (MESITA-6182: given
- *  back by consumerVerdictRefused when the add did not happen). No daily add
- *  limit: Pato retired it (MESITA-6309). */
-export type ConsumerGateState = { minGoogleReviews: number; monthSlotId: number };
+ *  payment. Returns the minimum Google reviews createMinimalPlace checks. No
+ *  count of adds, by day or by month: Pato retired both (MESITA-6309,
+ *  MESITA-6315). */
+export type ConsumerGateState = { minGoogleReviews: number };
 
 export async function consumerCreateGate(
   admin: SupabaseClient,
   userId: string,
   log: OpenLog,
-  googlePlaceId: string,
 ): Promise<Response | ConsumerGateState> {
   // The operator's switch, read before any spend: off means a Google-only
   // result stays Google's when a guest opens it.
@@ -140,54 +136,8 @@ export async function consumerCreateGate(
     return json(pay.body, pay.status);
   }
 
-  // The guest's month, before any spend. The place's own gates (reviews,
-  // category) need Google's Details, so createMinimalPlace answers them below.
-  const used = await placesAddedThisMonth(
-    admin,
-    userId,
-    creationConfig.enrichConsumerCreatesPerMonth,
-  );
-  const month = addVerdict({
-    signedIn: true,
-    reviewCount: null,
-    categoryAllowed: true,
-    usedThisMonth: used,
-    config: { ...creationConfig, enrichConsumerMinGoogleReviews: 0 },
-  });
-  if (!month.canAdd) {
-    await log({ outcome: "refused", code: month.code ?? "refused" });
-    return json({ ok: false, code: month.code, error: month.message, values: month.values }, 429);
-  }
-
-  // The guest's month slot, reserved before any Google spend (MESITA-6182):
-  // the read above only answers early; this is the count that parallel adds
-  // cannot pass together.
-  const monthSlot = await takeMonthlyAddSlot(admin, userId, googlePlaceId, creationConfig.enrichConsumerCreatesPerMonth);
-  if (!monthSlot.ok) {
-    if (monthSlot.limited) {
-      await log({ outcome: "refused", code: "monthly_limit" });
-      return json({
-        ok: false,
-        code: "monthly_limit",
-        error: `You've added your ${creationConfig.enrichConsumerCreatesPerMonth} places this month. More next month.`,
-        values: { limit: creationConfig.enrichConsumerCreatesPerMonth },
-      }, 429);
-    }
-    await log({ outcome: "failed", code: "month_slot_unavailable" });
-    return json({ ok: false, error: monthSlot.error }, 500);
-  }
   return {
     minGoogleReviews: creationConfig.enrichConsumerMinGoogleReviews,
-    monthSlotId: monthSlot.id,
-  };
-}
-
-/** MESITA-5896: an add that did not happen (the verdict refused the place:
- *  too few reviews, a category not on Mesita; a failure; a lost race) is not
- *  an add: its month slot goes back, so such tries never lock the guest out. */
-export function consumerVerdictRefused(admin: SupabaseClient) {
-  return async (state: { monthSlotId?: number }) => {
-    if (state.monthSlotId !== undefined) await giveBackMonthlySlot(admin, state.monthSlotId);
   };
 }
 
