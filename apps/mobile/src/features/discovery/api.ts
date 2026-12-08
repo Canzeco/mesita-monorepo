@@ -4,7 +4,7 @@ import { callEdge, EdgeError } from "@/lib/edge";
 
 import type { Question } from "./families";
 import type { OfferInput } from "@/generated/shared/lib/offers";
-import { isPremierPlace, premierLabel } from "@/generated/shared/premier";
+import { isPremierPlace } from "@/generated/shared/premier";
 
 import type { Area, CatalogPlace, Point } from "./model";
 
@@ -338,8 +338,6 @@ export type Suggestion = {
   /** The web's predictionOnMesita: a Mesita id or slug, or any state but not-in-Mesita. */
   onMesita: boolean;
   premier: boolean;
-  /** The Premier plan's name for the spoken label, or null. */
-  premierName: string | null;
   point: Point | null;
   locationType: string | null;
   /** The Mesita card the server sent with it, for a pick outside the map's set. */
@@ -384,7 +382,6 @@ export async function suggestPlaces(
         mesitaId: row.mesitaId ?? null,
         onMesita: Boolean(row.mesitaId || row.mesitaSlug) || row.state !== "not_in_mesita",
         premier: isPremierPlace({ boost_tier: row.boost_tier ?? card?.tier ?? null }),
-        premierName: premierLabel(row.boost_tier ?? card?.tier ?? null),
         locationType: row.locationType ?? null,
         card: card?.place ?? null,
         point: row.lat !== null && row.lat !== undefined && row.lng !== null && row.lng !== undefined ? { lat: row.lat, lng: row.lng } : null,

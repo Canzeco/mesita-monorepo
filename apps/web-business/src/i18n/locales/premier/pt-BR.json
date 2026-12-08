@@ -1,13 +1,13 @@
 {
   "loadError": "Premier não carregou.",
-  "visibility0": "Visibilidade normal",
-  "visibility1": "Mais visibilidade",
-  "visibility2": "A máxima visibilidade",
+  "visibility0": "Aparece como sempre",
+  "visibility1": "Aparece mais acima",
+  "visibility2": "Aparece no topo",
   "planUntil": "{{plan}} até {{date}}.",
   "noPlan": "Nenhum plano ativo.",
-  "aboutPlans": "Pro e Max mostram este lugar como anúncio na Home e no Mapa.",
+  "aboutPlans": "Pro e Max mostram este lugar mais acima na Home e no Mapa, marcado como Promovido.",
   "aboutGuests": "Os clientes podem comprar Pro ou Max para este lugar no app Mesita. A Mesita nunca cobra você.",
-  "shown": "Exibido em um espaço de anúncio",
+  "shown": "Exibido em um espaço promovido",
   "opened": "Aberto por um cliente",
   "noUpgrade": "Nenhum Pro ou Max ativo agora.",
   "noUpgradeShop": "Nenhum Pro ou Max ativo agora.",
@@ -56,18 +56,18 @@
     },
     "pro": {
       "1": "Tudo do Grátis",
-      "2": "Aparece como anúncio na Home e no Mapa",
-      "3": "Selo 2X ao lado do nome",
+      "2": "Aparece mais acima na Home e no Mapa",
+      "3": "Marcado como Promovido",
       "4": "Pin amarelo no Mapa"
     },
     "max": {
       "1": "Tudo do Pro",
-      "2": "Aparece como anúncio mais vezes que o Pro",
-      "3": "Selo 5X ao lado do nome"
+      "2": "Aparece no topo na Home e no Mapa",
+      "3": "Marcado como Promovido"
     }
   },
   "featNo": {
-    "1": "Sem anúncios",
-    "2": "Sem selo ao lado do nome"
+    "1": "Sem promoção",
+    "2": "Sem etiqueta de Promovido"
   }
 }

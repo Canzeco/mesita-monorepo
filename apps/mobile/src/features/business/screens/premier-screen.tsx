@@ -216,7 +216,6 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
           <Tier
             key={tier}
             name={LEVEL_NAME[tier]}
-            badge={tier === 1 ? "2X" : "5X"}
             flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
             blurb={t(`premier.visibility${tier}`)}
             amount={p ? moneyLabel(p.cents, currency) : "—"}

@@ -29,8 +29,8 @@ function boolChip(value: Tri | "loading"): string {
   return value ? "true" : "false";
 }
 
-/** state-vocabulary.ts premierTierChip: boost_tier 0 · 1 · 2 reads Off · 2X · 5X. */
-const TIERS = ["Off", "2X", "5X"] as const;
+/** state-vocabulary.ts premierTierChip: boost_tier 0 · 1 · 2 reads Off · Pro · Max. */
+const TIERS = ["Off", "Pro", "Max"] as const;
 const premierChip = (tier: number | null | undefined) => (tier == null ? "?" : (TIERS[tier] ?? "?"));
 
 const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;

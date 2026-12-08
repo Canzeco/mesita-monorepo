@@ -360,7 +360,7 @@ Deno.test("plans on: a Pro place with 200 days left buying Max pays 49315 cents 
   const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; currency: string; product_data: { name: string } } }> }).line_items[0];
   assertEquals(line.price_data.unit_amount, 49315);
   assertEquals(line.price_data.currency, "usd");
-  assertEquals(line.price_data.product_data.name, "Upgrade · Mesita Pro to Mesita Max · The most visibility · US$493.15 until Jun 22 · Bar");
+  assertEquals(line.price_data.product_data.name, "Upgrade · Mesita Pro to Mesita Max · Shows up highest · US$493.15 until Jun 22 · Bar");
   assertEquals((s.params[0] as { metadata: Record<string, string> }).metadata.purchase_kind, "upgrade");
   assertEquals(s.rows.length, 1);
   assertEquals([s.rows[0].kind, s.rows[0].tier, s.rows[0].days, s.rows[0].amount_cents], ["upgrade", 2, 200, 49315]);
@@ -400,7 +400,7 @@ Deno.test("plans on: renewing a running Pro year charges the full price once, qu
   assertEquals(s.rpcs.some((r) => r.name === "premier_upgrade_quote"), false);
   const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; product_data: { name: string } } }> }).line_items[0];
   assertEquals(line.price_data.unit_amount, 9900);
-  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Pro · More visibility · US$99 for one more year · Bar");
+  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Pro · Shows up higher · US$99 for one more year · Bar");
   assertEquals([s.rows[0].kind, s.rows[0].days, s.rows[0].amount_cents], ["renew", 365, 9900]);
 
   // A second press while the first Checkout is open answers that Checkout,

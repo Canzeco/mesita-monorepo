@@ -1,22 +1,18 @@
 import { cn } from "../lib/cn";
-import { premierLabel } from "../premier";
+import { premierLabel, PROMOTED_LABEL } from "../premier";
 
-// THE SEAL ALONE (Pato, MESITA-3420: "just red or/and green bubble. don't
-// mention the premier tier. it doesn't matter really"): the rosette is the
-// whole mark; "Premier 1" / "1X" left. An ad slot wears the same seal in
-// blue and says nothing (MESITA-5018); it used to say "Ad" beside it.
-// THE PREMIER MARK (Pato, MESITA-2925: "Just Premier for the moment, and
-// mention the level: Premier 2X · Premier 5X"; 10X retired, MESITA-3041): the red
-// rosette right after a place's name, then its level in the same red. It
-// draws only for a Premier place (`boost_tier` 1..2) and is the place's
-// one mark: the grey "Boosted" text and the Selected check are gone.
-// Display only; it is never a button.
+// THE PREMIER MARK: the rosette right after a place's name, then the small
+// word "Promoted" (MESITA-6389, Pato 2026-12-08; it was "Ad", and before
+// that the level "Premier 2X · 5X"). It draws for every Premier place
+// (`boost_tier` 1..2, Pro or Max) and never names a level or a multiplier.
+// It is the place's one mark: the grey "Boosted" text and the Selected check
+// are gone. Display only; it is never a button.
 //
 // The rosette IS the classic Twitter verified badge in red (Pato,
-// MESITA-2865), 20px after the name (MESITA-2628). It carries no words.
+// MESITA-2865), 20px after the name (MESITA-2628).
 //
-// `ad` paints the seal blue and says nothing (Pato, 2026-11-26,
-// MESITA-5018). It used to append "Ad" where Premier lifted the rank.
+// `ad` paints the seal blue (Pato, 2026-11-26, MESITA-5018); the word stays
+// "Promoted" either way.
 
 /** The scalloped seal both marks wear (Premier red, Mesita Payments green). */
 export const SEAL_PATH =
@@ -73,9 +69,10 @@ export function PremierBadge({
       className={cn("inline-flex shrink-0 items-center gap-1", className)}
       data-premier={tier}
     >
-      {/* An ad slot is the blue seal and no word (Pato, 2026-11-26,
-          MESITA-5018). A Premier place that is not an ad stays red. */}
-      <PremierRosette className={sealClassName} fill={ad ? AD_BLUE : PREMIER_RED} />
+      {/* An ad slot wears the blue seal (MESITA-5018); a Premier place that
+          is not in one stays red. Both say "Promoted" (MESITA-6389). */}
+      <PremierRosette decorative className={sealClassName} fill={ad ? AD_BLUE : PREMIER_RED} />
+      <span className="text-xs font-medium text-muted-foreground">{PROMOTED_LABEL}</span>
     </span>
   );
 }

@@ -10,7 +10,7 @@ import { formatPlacePriceChip } from "../../lib/place-price";
 import { cn } from "../../lib/cn";
 import { formatCompactCount, formatDistanceKm, formatRating } from "../../lib/format";
 import { toAmPm } from "../../lib/place-time";
-import { isPremierPlace } from "../../premier";
+import { isPremierPlace, PROMOTED_LABEL } from "../../premier";
 import { PremierRosette } from "../PremierBadge";
 
 import { profileChannelStats } from "./channel-stats";
@@ -150,7 +150,7 @@ export function ProfileSummary({
           <RunningFact label="Enriching" tone="green" />
         ) : null}
         {/* PREMIER LEADS THE CATEGORY (Pato, 2026-11-26, MESITA-5019):
-            the first tag before the category. The word is Premier, with
+            the first tag before the category. The word is Promoted (MESITA-6389, was Premier), with
             the red seal and no level (MESITA-3420). Creating and Enriching
             still lead the row while they are running. */}
         {isPremierPlace(place) ? (
@@ -159,7 +159,7 @@ export function ProfileSummary({
           // matches Home and Search.
           <ProfileFact data-profile-premier className="border-[#141414] bg-[#E9C46A] text-neutral-950">
             <PremierRosette decorative className="h-4 w-4" fill="#141414" check="#fff" />
-            Premier
+            {PROMOTED_LABEL}
           </ProfileFact>
         ) : null}
         {place.category && (

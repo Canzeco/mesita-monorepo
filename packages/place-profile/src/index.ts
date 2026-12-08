@@ -3,7 +3,7 @@ export { PlaceDetailBody } from "./components/PlaceDetailBody";
 export { PlaceDetailTitle } from "./components/PlaceDetailTitle";
 export { PlaceTopBar } from "./components/PlaceTopBar";
 export { PremierBadge, PremierRosette } from "./components/PremierBadge";
-export { isPremierPlace, premierLabel, premierTier } from "./premier";
+export { isPremierPlace, premierLabel, premierTier, PROMOTED_LABEL } from "./premier";
 export { DefaultAvatar } from "./components/DefaultAvatar";
 export { ImageCarousel } from "./components/ImageCarousel";
 export {

@@ -1,13 +1,17 @@
 // MESITA PREMIER (was Official: Pato, MESITA-2925, "Use the word Official. Kill Select
 // and Boosted"; Premier since MESITA-2948). A
 // place is Premier while guests back it with a paid tier,
-// `places.boost_tier` 1 · 2, read as 2X · 5X (10X retired, MESITA-3041). The operator's
+// `places.boost_tier` 1 · 2, the plans Pro · Max (10X retired, MESITA-3041). The operator's
 // Selected mark is gone; nothing else makes a place Premier.
+//
+// No multiplier reaches a reader (MESITA-6389, Pato 2026-12-08): guests see a
+// Premier place marked "Promoted"; owners read Pro "shows up higher" and Max
+// "shows up highest". The ranking's multipliers stay internal.
 
-/** The levels as a guest reads them, keyed by `boost_tier`. */
+/** The plan behind each `boost_tier`. */
 export const PREMIER_LEVELS: Readonly<Record<1 | 2, string>> = {
-  1: "2X",
-  2: "5X",
+  1: "Pro",
+  2: "Max",
 };
 
 /** The place's Premier tier, 0 when it is not Premier. An absent or odd
@@ -22,19 +26,22 @@ export function isPremierPlace(place: { boost_tier?: number | null }): boolean {
   return premierTier(place) > 0;
 }
 
-/** "2X", or null when the place is not Premier. */
+/** "Pro", or null when the place is not Premier. */
 export function premierLevel(tier: number | null | undefined): string | null {
   return tier === 1 || tier === 2 ? PREMIER_LEVELS[tier] : null;
 }
 
-/** The mark a guest reads (MESITA-3174): the level, Premier 2X · Premier 5X.
- *  The place's plan is Pro (2X) or Max (5X); Free is Premier 1X, no mark. */
+/** The plan's full name, Premier Pro · Premier Max. */
 export const PREMIER_PLANS: Readonly<Record<1 | 2, string>> = {
-  1: "Premier 2X",
-  2: "Premier 5X",
+  1: "Premier Pro",
+  2: "Premier Max",
 };
 
-/** "Premier 5X", or null when the place is not Premier. */
+/** "Premier Max", or null when the place is not Premier. */
 export function premierLabel(tier: number | null | undefined): string | null {
   return tier === 1 || tier === 2 ? PREMIER_PLANS[tier] : null;
 }
+
+/** The small label a guest reads on a Premier place (MESITA-6389, was "Ad").
+ *  English; the phone says it in the guest's language (`place.promoted`). */
+export const PROMOTED_LABEL = "Promoted";

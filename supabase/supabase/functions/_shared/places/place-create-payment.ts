@@ -523,7 +523,7 @@ export const planRefundKey = (rowId: string) => `place-create-plan-refund-${rowI
 /** premier_add_days's request id: the plan lands once per row. */
 export const planRequestId = (rowId: string) => `place_create:${rowId}`;
 
-/** Stripe's plan line: "Mesita Pro · More visibility · one year". */
+/** Stripe's plan line: "Mesita Pro · Shows up higher · one year". */
 export function checkoutPlanLineName(tier: 1 | 2): string {
   return `${refillLabel(tier)} · ${refillPerk(tier)} · one year`;
 }

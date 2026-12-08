@@ -776,7 +776,7 @@ Deno.test("plans (money): plan 1 opens one Checkout with two lines that add up t
   const params = s.sessions.get(row.checkout_session_id!)!.params as Record<string, unknown>;
   const lines = params.line_items as Array<{ price_data: { unit_amount: number; product_data: { name: string } } }>;
   assertEquals(lines.map((l) => l.price_data.unit_amount), [1000, 10000]);
-  assertEquals(lines[1].price_data.product_data.name, "Mesita Pro · More visibility · one year");
+  assertEquals(lines[1].price_data.product_data.name, "Mesita Pro · Shows up higher · one year");
   assertEquals((params.metadata as Record<string, string>).plan_tier, "1");
   assertEquals(s.sessions.get(row.checkout_session_id!)!.amount_total, 11000);
 });

@@ -37,7 +37,7 @@ test("the Search map card offers what the Home card does, with Premier (MESITA-5
   const view = await render(
     <SearchCard place={{ ...PLACE, reservable: true, offers }} width={360} selected={false} saved={false} onOpen={nothing} onReserve={nothing} onSave={nothing} onShare={nothing} />,
   );
-  expect(view.getByText("Premier")).toBeTruthy();
+  expect(view.getByText("Promoted")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
   expect(view.getByLabelText("Buy Credits +15% at Pinto")).toBeTruthy();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
