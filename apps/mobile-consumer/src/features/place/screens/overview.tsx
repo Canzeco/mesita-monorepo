@@ -41,7 +41,7 @@ export function Overview({ place, width, photo, onPhoto }: { place: PlaceDetail;
               const w = e.nativeEvent.layoutMeasurement.width || 1;
               onPhoto(Math.round(e.nativeEvent.contentOffset.x / w));
             }}>
-              {photos.map((uri) => <Image key={uri} source={uri} style={[styles.hero, { width: width - space.lg * 2 - space.lg * 2 }]} contentFit="cover" />)}
+              {photos.map((uri) => <Image key={uri} source={uri} style={[styles.hero, { width: width - space.lg * 4, height: width - space.lg * 4 }]} contentFit="cover" />)}
             </ScrollView>
             {photos.length > 1 ? (
               <View style={styles.count}>
