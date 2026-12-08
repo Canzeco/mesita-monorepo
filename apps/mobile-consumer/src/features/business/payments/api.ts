@@ -2,10 +2,13 @@ import { z } from "zod";
 
 import { callBusiness } from "@/lib/edge";
 
+import { readCatalog as readCreditCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
+import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
+
 // PAYMENTS' READ AND ITS DOORS (web-business lib/business-api.ts:
 // getPlacePayments, setPlacePayment, receiveGuestCash,
 // startPaymentOnboarding). Every amount is the server's; the phone divides
-// nothing. Credit (the agreement and the lines) is read by Payments II.
+// nothing. Credit's part of the read is ./credit's.
 
 export type PaymentKey =
   | "stripe_payments"
@@ -65,8 +68,13 @@ const cashRow = z.object({
 });
 export type CashDue = z.infer<typeof cashRow>;
 
-const creditLimit = z.object({ limit_cents: z.number().nullable().catch(null), outstanding_cents: z.coerce.number().catch(0), currency: z.string().catch("MXN"), tier: z.literal("credit_lines") });
-const creditLine = z.object({ state: z.string() }).passthrough();
+const creditLimit = z.object({
+  limit_cents: z.number().nullable().catch(null),
+  outstanding_cents: z.coerce.number().catch(0),
+  currency: z.string().catch("MXN"),
+  tier: z.literal("credit_lines"),
+  fee_bps: z.number().nullish().catch(null),
+});
 
 const read = z.object({
   can_edit: z.boolean().catch(false),
@@ -74,7 +82,7 @@ const read = z.object({
   account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
   currency: z.string().catch("MXN"),
-  contract: z.object({ signed: z.boolean().catch(false) }).passthrough().nullish().catch(null),
+  contract: contractSchema.nullish().catch(null),
   stock: z.object({ room_cents: z.number(), left: z.record(z.string(), z.number()).catch({}) }).nullish().catch(null),
   cash_due: z.array(cashRow).catch([]),
   cashback: pkg.nullish().catch(null),
@@ -83,7 +91,9 @@ const read = z.object({
   vouchers_on_sale: z.boolean().optional().catch(undefined),
   vouchers_paused: z.enum(["off", "stripe", "paused", "no_line", "limit"]).nullish().catch(undefined),
   credit_limit: creditLimit.nullish().catch(null),
-  credit_lines: z.array(creditLine).nullish().catch(null),
+  credit_lines: z.unknown().optional(),
+  credit_line_catalog: z.unknown().optional(),
+  credit_questionnaire: z.unknown().optional(),
   timezone: z.string().min(1).catch("America/Mexico_City"),
 });
 
@@ -93,8 +103,9 @@ export type PlacePayments = {
   account: PaymentAccount;
   settings: PaymentSettings;
   currency: string;
-  /** Signed at the current terms version (Payments II draws the agreement). */
+  /** Signed at the current terms version. */
   signed: boolean;
+  contract: LoyaltyCardsContract;
   stock: { room_cents: number; left: Record<string, number> } | null;
   cashDue: CashDue[];
   package: OffersPackage | null;
@@ -102,9 +113,11 @@ export type PlacePayments = {
   feeBps: number | null;
   onSale: boolean | undefined;
   paused: "off" | "stripe" | "paused" | "no_line" | "limit" | null | undefined;
-  creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string } | null;
-  /** The credit lines' states only: whether one is live or pending. */
+  creditLimit: { limit_cents: number | null; outstanding_cents: number; currency: string; fee_bps: number | null } | null;
+  /** The credit lines' states: whether one is live or pending. */
   lineStates: string[];
+  lines: CreditLineView[];
+  creditCatalog: CreditLineCatalog | null;
   timezone: string;
 };
 
@@ -132,6 +145,7 @@ function readCatalog(raw: Record<string, unknown>): PlacePayments["catalog"] {
 
 export async function getPayments(placeId: string, lang: string, signal?: AbortSignal): Promise<PlacePayments> {
   const d = await callBusiness("business-payments-get", { place_id: placeId, lang }, read, { signal });
+  const lines = readCreditLines(d.credit_lines);
   return {
     canEdit: d.can_edit,
     testMode: d.test_mode,
@@ -139,6 +153,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     settings: d.settings,
     currency: d.currency.toUpperCase(),
     signed: d.contract?.signed === true,
+    contract: d.contract ?? { signed: false, signed_at: null, terms_version: null },
     stock: d.stock ?? null,
     cashDue: d.cash_due,
     package: d.cashback ?? null,
@@ -146,8 +161,10 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     feeBps: d.fee_bps ?? null,
     onSale: d.vouchers_on_sale,
     paused: d.vouchers_paused,
-    creditLimit: d.credit_limit ? { ...d.credit_limit, currency: d.credit_limit.currency.toUpperCase() } : null,
-    lineStates: (d.credit_lines ?? []).map((l) => l.state),
+    creditLimit: d.credit_limit ? { ...d.credit_limit, currency: d.credit_limit.currency.toUpperCase(), fee_bps: d.credit_limit.fee_bps ?? null } : null,
+    lineStates: lines.map((l) => l.state),
+    lines,
+    creditCatalog: readCreditCatalog(d.credit_line_catalog, d.credit_questionnaire),
     timezone: d.timezone,
   };
 }
