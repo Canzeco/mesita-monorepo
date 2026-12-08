@@ -67,13 +67,14 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 ### Pages built
 
-Each replaces its `ComingScreen`, mirroring the web parts named:
+Each replaces its `ComingScreen` and mirrors the web parts named. Monitor's shared parts live in `monitor/`: `MonitorPage` (header, bones, owner-only, errors), `useMonitorList` (filters, Older, links) and a cited port of `lib/monitor.ts`. Export and live refresh: MESITA-6360.
 
-- Places, Account (MESITA-6356): `PlacesBoard`, `AccountCard`, `LanguageRow`; Language sets the app's one language.
-- Add a place, Claim (MESITA-6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`; dialogs are full-screen sheets.
-- Customers (MESITA-6359): `CustomersList` (phone rows), `CustomersAnalyticsCard`; `monitor/` holds `MonitorPage` (header, bones, owner-only, errors) and `lib/monitor.ts`'s formats. Export and live refresh: MESITA-6360.
-- Visits, Card payments (MESITA-6362): `VisitRows` and `VisitBreakdown` (phone rows, Paid with, the visit sheet), the `payments` table; `useMonitorList` carries every kind's filter, Older and `rowActions`.
-- Vouchers, Gifts (MESITA-6364): the tables, `voucherTicket`'s sheet (two split bars, the fields, the refund and invoice lines), the off frame from `business-payments-get`.
+- Places, Account (6356): `PlacesBoard`, `AccountCard`, `LanguageRow`.
+- Add a place, Claim (6358): `ClaimSearch`, `AddPlaceDialog`, `ClaimDialog`, `ClaimForm`, as full-screen sheets.
+- Customers (6359): `CustomersList` phone rows, `CustomersAnalyticsCard`.
+- Visits, Card payments (6362): `VisitRows`, `VisitBreakdown`, the `payments` table.
+- Vouchers, Gifts (6364): the tables, `voucherTicket`'s sheet, the off frame.
+- Views (6366): `ViewsAnalytics`, `ViewsLog`; the handle opens Instagram from a sheet button.
 
 ### The kit (MESITA-6350)
 
