@@ -14,7 +14,7 @@
 # today are revoked (a link reset or a deleted account) and answer 404.
 consumer-web-get-calendar-feed
 
-# Phone builds 11, 14 and 15 of apps/mobile-consumer, made before the renames
+# Phone builds 11, 14 and 15 of apps/mobile, made before the renames
 # (6d9ff9aed), call these names (user agent Mesita/<build>). They send contract
 # 1; the app after the renames sends 2 (MESITA-5878). Once a contract-2 build is
 # on TestFlight, MOBILE_MIN_CONTRACT=2 makes every one of these answer 426

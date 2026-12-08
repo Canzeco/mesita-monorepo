@@ -5,7 +5,7 @@ description: Weekly read-only audit of the Mesita stack — the database, config
 
 # Doctor — weekly stack audit
 
-A read-only diagnostician for First Stage: the four `apps/web-*`, `apps/mobile-consumer` and `supabase/`. Once a week, find **incongruences** (two sources of truth that disagree) and **decay** (healthy last week, not now), and write one report.
+A read-only diagnostician for First Stage: the four `apps/web-*`, `apps/mobile` and `supabase/`. Once a week, find **incongruences** (two sources of truth that disagree) and **decay** (healthy last week, not now), and write one report.
 
 The mechanical checks are not yours: `scripts/pipeline-audit.ts` runs every Monday in `.github/workflows/pipeline-audit.yml`, and 1.1 reads its last run. Never repeat them.
 

@@ -75,7 +75,7 @@ export const GUEST_GONE_SECONDS = 30;
  *
  *    BILL_POLL_SECONDS   the heartbeat: the slowest bill read a screen keeps
  *                        while it is open, 5,000 ms: BILL_READ_MS in
- *                        apps/mobile-consumer/.../pay/screens/code-screen.tsx
+ *                        apps/mobile/.../pay/screens/code-screen.tsx
  *                        (the guest), LISTEN_READ_MS in apps/web-service/src/
  *                        lib/bill-live.ts (the waiter), and POLL_MS in the
  *                        phone's bill-offer.ts
