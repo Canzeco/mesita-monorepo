@@ -28,7 +28,8 @@ Delivered, undelivered and failed per country are one SELECT: `select country_co
 - **Refused:** no SMS goes out, the refusal writes one row in `app_limit_hits`, and the hook answers its 200-with-error shape with `http_code` 429 and "Too many codes for this number. Try again in N minutes." (N = whole minutes until the window frees, at least 1).
 - **A broken counter never locks sign-in:** if `limit_take` fails or throws, the code is sent and `limit_take_failed` is logged. Log lines never carry the number or the code.
 - The logic is `deliverSignInCode` in `_shared/consumers/sign-in-code.ts`, tested in Deno with the take, send and log steps passed in.
-- **What the guest sees:** the phone app answers every 429 with "Too many tries. Wait a few minutes and try again.", without the minutes.
+- **What the guest sees:** the sign-in form reads the hook's minutes (`otpLine` in `packages/place-profile/src/lib/phone-sign-in.ts`, synced to the phone): "Too many codes for this number. Try again in N minutes." (`signIn.tooManyCodes`), or "Try again in an hour." (`signIn.tooManyCodesLater`) when the refusal carries no minutes.
+- **On production** (read 2026-12-09): `sign_in_codes_per_phone_hour` is on at 5 per 3600 s and `sign_in_codes_per_day` on at 10,000 per 86,400 s; no refusal is in `app_limit_hits` and no row in `sign_in_sms_deliveries` yet, so no code has reached a Mexican number through the hook since the table began.
 - **Per device:** the hook receives no device id and no client IP, so per-device or per-IP protection is Supabase Auth's rate limits, which stay on: SMS sent per hour (project-wide), sign-ups and sign-ins per IP every 5 minutes, token verifications per IP every 5 minutes, and one code per number every 60 seconds (`[auth.sms] max_frequency`). config.toml sets none of the per-IP ones; the cloud values are the dashboard's (Auth › Rate Limits).
 
 ## Error codes

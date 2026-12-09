@@ -20,7 +20,7 @@
 
 ## Verifying is switched off
 
-**The DM proof sits behind the feature flag `instagram_verification`, off** (MESITA-5750; Admin › flags, `_shared/core/flags.ts`). Verifying is live only when the four `META_IG_*` secrets (`META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME`) are set **and** the flag is on.
+**The DM proof sits behind the feature flag `instagram_verification`, off** (MESITA-5750; `_shared/core/flags.ts`, a key in `app_config.feature_flags` changed only by a migration; read off on production 2026-12-09). Verifying is live only when the four `META_IG_*` secrets (`META_IG_APP_SECRET`, `META_IG_VERIFY_TOKEN`, `META_IG_ACCESS_TOKEN`, `META_IG_USERNAME`) are set **and** the flag is on.
 
 - **Off:** `channel` answers `"off"`; `start_dm` and `dm_status` answer 409 `dm_unavailable` without writing a claim row. Me › Instagram shows no Verify button, only "Verification isn't available yet. Your handle is saved." A guest already waiting on a code sees the wait stop at the next `dm_status` read.
 - `webhook-instagram-message` keeps receiving and answering 200 (Meta retries otherwise) and proves nothing: no claim is read, Meta is not asked, no DM is answered (logged as `instagram_dm` outcome `verification_off`).

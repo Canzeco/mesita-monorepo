@@ -72,7 +72,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
 
 History pages, kept so nobody rebuilds what they describe:
 
-- [Pay Bill is three steps; Loyalty Cards show pending in green (MESITA-4813, 2026-11-23)](pay-bill-three-steps.md)
+- [Pay Bill's steps; Loyalty Cards show pending in green](pay-bill-three-steps.md)
 - [Me's header is Name | Class over Instagram; VIP is a tile (MESITA-4774, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](me-header-name-class.md)
 - [VIP is back; Offers is Prepay | Pay; Instagram Stories are gone (MESITA-4766, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](vip-back-offers-prepay-pay.md)
 - [Every ticket is a list of steps; the Story ticket has five (MESITA-4747, 2026-11-23) — the Story ticket is gone since MESITA-4766](ticket-steps.md)

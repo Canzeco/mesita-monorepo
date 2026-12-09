@@ -1,3 +1,3 @@
-# Pay Bill is three steps; Loyalty Cards show pending in green (MESITA-4813, 2026-11-23)
+# Pay Bill's steps; Loyalty Cards show pending in green
 
-**This wins over every older line on this page about Pay Bill's steps and the Loyalty Cards' blue pending box.** Pay Bill is Bill · Show waiter · Receipt (Docs › Credits has each screen). On the Wallet's Loyalty Cards tab, a card with pending credit shows a green line under the balance, `+$X pending`, and does not say when it lands (MESITA-5016, Pato 2026-11-26). It opens the card. The Loyalty Card page keeps its blue box, which still says when.
+Pay Bill is QR · Guest · Bill · Payment · Receipt: the guest shows one QR, the waiter confirms the guest, types and sends the bill, the guest pays with credit and the waiter receives (MESITA-5271, MESITA-5727; Docs › Credits, [10. Pay is waiter-led](../credits/pay-is-waiter-led.md), has each screen). On the Wallet's Loyalty Cards tab, a card with pending credit shows a green line under the balance, `+$X pending`, and does not say when it lands (MESITA-5016, Pato 2026-11-26). It opens the card. The Loyalty Card page keeps its blue box, which still says when.
