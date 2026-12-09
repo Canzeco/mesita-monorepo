@@ -4,6 +4,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { AddPlaceButton } from "./AddPlaceButton";
+import { HomeAddPlaceRow } from "../home/HomeAddPlaceRow";
 import { PhoneRowCard } from "../home/PhoneRowCard";
 import { RowFallback } from "../home/DiscoverFallback";
 import { ROW_COLUMN } from "../home/place-grid-classes";
@@ -53,6 +54,9 @@ export function SearchListPanel({
           {places.map((place) => (
             <PhoneRowCard key={place.id} place={place} likesBar always />
           ))}
+          {/* The list ends with Add a place (MESITA-6501, the design's
+              AddPlaceWide): always one tap away, not only in an empty area. */}
+          <HomeAddPlaceRow />
         </ul>
       )}
     </div>
