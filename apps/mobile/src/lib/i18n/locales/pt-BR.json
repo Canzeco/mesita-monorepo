@@ -496,9 +496,18 @@
       "aiBuilds": "Adicione e uma IA monta o perfil",
       "notYet": "Ainda não está no Mesita?",
       "cta": "Adicionar um lugar",
+      "ctaPrice": "Adicionar um lugar · {{price}}",
       "title": "Tem um café, bar ou restaurante?",
       "line": "Adicione e ele fica no Mesita para sempre. Já está aqui? Faça o Claim e apareça mais acima no feed.",
       "upgrade": "Faça Upgrade do seu lugar"
+    },
+    "upgradeFind": {
+      "title": "Encontre seu lugar",
+      "line": "Procure no Mesita. Primeiro você faz o Claim, depois escolhe o quanto ele aparece no alto.",
+      "placeholder": "O nome do seu lugar",
+      "none": "Ainda não está no Mesita? Adicione primeiro.",
+      "failed": "A busca não carregou. Tente de novo.",
+      "openFailed": "Não foi possível abrir a melhoria deste lugar. Tente de novo."
     },
     "pin": {
       "adjust": "Mova o mapa para ajustar o pino",

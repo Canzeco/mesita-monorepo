@@ -44,18 +44,23 @@ export function promoFor(ordinal: number): HomePromo {
 /** The black card that closes each Home batch (MESITA-6300). Referrals is
  *  one tap, as tall as a place card (2:1). Add a place (MESITA-6349, Pato's
  *  pick of design A) speaks to whoever runs a place and offers both doors:
- *  "Add a place" (the Add screen) and "Upgrade your place" (claim first), so
- *  it grows past 2:1 to hold two full-width buttons. */
+ *  "Add a place" (the Add screen, with its price once adding is paid,
+ *  MESITA-6469) and "Upgrade your place" (find it, then claim first), so it
+ *  grows past 2:1 to hold two full-width buttons. */
 export function HomePromoCard({
   kind,
   onPress,
   onUpgrade,
+  addPrice = null,
 }: {
   kind: HomePromo;
   onPress: () => void;
   onUpgrade?: () => void;
+  /** "US$10", the server's price; null shows the plain label. */
+  addPrice?: string | null;
 }) {
   const t = useT();
+  const addLabel = addPrice ? t("home.addPlace.ctaPrice", { price: addPrice }) : t("home.addPlace.cta");
   if (kind === "add") {
     return (
       <View style={[styles.promo, styles.promoAdd]} testID="home-add-place">
@@ -66,14 +71,14 @@ export function HomePromoCard({
         <View style={styles.buttons}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("home.addPlace.cta")}
+            accessibilityLabel={addLabel}
             onPress={onPress}
             testID="home-add-place-add"
           >
             {({ pressed }) => (
               <View style={[styles.wide, styles.wideSolid, pressed && styles.pressed]}>
                 <Icon strokeWidth={2.2} name="plus" size={18} color={colors.ink} />
-                <Text role="label">{t("home.addPlace.cta")}</Text>
+                <Text role="label">{addLabel}</Text>
               </View>
             )}
           </Pressable>
