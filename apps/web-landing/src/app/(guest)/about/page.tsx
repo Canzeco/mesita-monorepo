@@ -23,7 +23,11 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="bg-background min-h-full flex-1" data-guest-about>
+    // The sections' two-column grids key off the viewport, not this column:
+    // between 1024 and ~1300px the hero card is wider than the centre, so
+    // the column clips it rather than slide it under the right column. The
+    // tablet and narrow-desktop layout is J10's (MESITA-6442).
+    <div className="bg-background min-h-full flex-1 overflow-x-clip" data-guest-about>
       <Hero />
       <Guests />
       <Places />
