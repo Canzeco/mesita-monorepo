@@ -2,6 +2,8 @@
 
 The whole program lives in the phone app, the only guest app since MESITA-6289. Me carries a **Referrals** row (HandCoins icon, "Earn 30% commission") across both columns, right after the pair that holds Instagram; it shows always, flag on or off. The row opens `/me/partners` (the route keeps its old name: Stripe's onboarding returns to it); the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação"). There is no other referral site: [partners.mesita.ai](http://partners.mesita.ai) answered nothing once the web guest app was deleted, and the domain was removed from Vercel on 2026-12-08 (MESITA-6281; the DNS record is left for Pato).
 
+A link straight into `/me/partners` (Stripe's return, a notification) lands with Me under it: the Me tab's stack is anchored on Me (MESITA-6519), so Back returns to Me. Before, Referrals replaced Me with no way back.
+
 ## Three tabs that never move
 
 Under the header sits a top menu of three tabs, always in this order, in every state: **Explanation · Setup · Payouts** (es-MX Explicación · Configurar · Pagos; pt-BR Explicação · Configurar · Pagamentos). Only what a tab holds follows the guest. Each tab is its own scroll and each pulls to refresh, which reads the standing, the purchases and the payouts again. The three stay mounted, so a tap in progress survives a tab switch. In Stripe test mode a banner above the tabs says so on every tab.

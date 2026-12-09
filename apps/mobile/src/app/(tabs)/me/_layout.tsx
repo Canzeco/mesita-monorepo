@@ -5,6 +5,11 @@ import { ME_PAGES, useGate } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
+/** Me is always under a Me page (MESITA-6519): a link straight into one
+ *  (Stripe's return to /me/partners, a notification, a deep link) lands
+ *  with Me beneath it, so Back and the Me tab return to Me. */
+export const unstable_settings = { anchor: "index" };
+
 const TITLE: Record<string, string> = {
   profile: "Profile",
   phone: "Phone",
