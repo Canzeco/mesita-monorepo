@@ -53,7 +53,7 @@ export const FLAGS = {
   premier_subscriptions: {
     about: "Premier: the doors sell a yearly Stripe subscription (one per place) instead of the one-time 365-day packs.",
     reader:
-      "consumer-premier-refill-start and business-premier-start (_shared/premier/refill-checkout.ts startRefill → subscription-checkout.ts startPremierSubscription): on, a Checkout in mode subscription with the stored yearly Pro or Max Price, a pending_checkout reservation in premier_subscriptions first, no pack, renewal or partner code; off, the packs as before (MESITA-6462)",
+      "consumer-premier-refill-start and business-premier-start (_shared/premier/refill-checkout.ts startRefill → subscription-checkout.ts startPremierSubscription): on, a Checkout in mode subscription with the stored yearly Pro or Max Price, a pending_checkout reservation in premier_subscriptions first, no pack, renewal or partner code; off, the packs as before (MESITA-6462); business-premier-get (_shared/premier/place-premier-read.ts): on, the read adds subscriptions: true and the place's live subscription, and Business › Premier shows it with the renewal toggle, Upgrade to Max and Manage card and invoices instead of the packs; consumer-premier-subscriptions-list: on, Me › Plan lists the Premier the guest pays; business-premier-renewal-set, consumer-premier-renewal-set and business-premier-portal-start (_shared/premier/subscription-manage.ts): off, 404 not_available (MESITA-6473)",
   },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
