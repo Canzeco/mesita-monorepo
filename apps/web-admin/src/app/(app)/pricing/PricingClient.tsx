@@ -316,6 +316,8 @@ function PriceBox({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
+  // MESITA-6460: the Stripe Price this price charges; a save makes it.
+  const [stripePrice, setStripePrice] = useState(pricing.stripe_prices?.[k] ?? null);
   const { platform_price_min_cents: min, platform_price_max_cents: max } = pricing.limits;
 
   const built = ((): { prices: CountryPrices; problem?: undefined } | { problem: string; prices?: undefined } => {
@@ -333,7 +335,12 @@ function PriceBox({
   })();
   // A stored price with a country of its own (before MESITA-6388) is dirty:
   // saving it writes the one price.
-  const dirty = !built.prices || built.prices.default !== saved[k].default || Object.keys(saved[k]).length !== 1;
+  // A price with no Stripe Price for its amount is dirty too: saving it
+  // as it stands makes the Price the next Checkout charges (MESITA-6460).
+  // An unread list (null) offers nothing.
+  const stripeMissing = pricing.stripe_prices != null && stripePrice?.unit_amount_cents !== saved[k].default;
+  const dirty = !built.prices || built.prices.default !== saved[k].default || Object.keys(saved[k]).length !== 1 || stripeMissing;
+  const stripeMode = pricing.stripe_livemode ? "live" : "test";
 
   const save = () =>
     start(async () => {
@@ -342,6 +349,7 @@ function PriceBox({
       const r = await savePlatformPrice(k, built.prices, stamp);
       if (!r.ok) return setError(r.error);
       onSaved(r.platform, r.platform_stamp);
+      if (r.stripe_prices[k]) setStripePrice(r.stripe_prices[k] ?? null);
       setAsking(false);
       setDone(true);
       router.refresh();
@@ -368,6 +376,13 @@ function PriceBox({
         </div>
       </div>
       {built.problem && dirty ? <p className="text-destructive mt-2 text-sm">{built.problem}</p> : null}
+      {pricing.stripe_prices != null ? (
+        <p className="text-muted-foreground mt-2 text-sm">
+          {stripeMissing
+            ? `Stripe (${stripeMode}) has no price for this amount yet. Save makes it${k === "place_create_cents" ? "; until then adding a place is refused" : ""}.`
+            : `Stripe (${stripeMode}): ${stripePrice?.price_id}`}
+        </p>
+      ) : null}
       <ConfirmDialog
         open={asking}
         busy={pending}
@@ -379,7 +394,7 @@ function PriceBox({
               <p className="tabular-nums">
                 {moneyLabel(saved[k].default, "usd")} → {moneyLabel(built.prices.default, "usd")}, in every country.
               </p>
-              <p>The next checkout charges this; one already started keeps its own.</p>
+              <p>The next checkout charges this; one already started keeps its own. Saving makes this price in Stripe.</p>
             </div>
           ) : (
             <p className="text-sm">{built.problem}</p>

@@ -54,6 +54,7 @@
 // PlaceCreateDb.partnerCommission and never stops the row's own move.
 
 import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
+import { type CatalogPrice, type CatalogRead, keyNotConfigured, planCheckoutMetadata } from "../pricing/stripe-catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
 import { toStripeAmount } from "../wallet/money.ts";
@@ -214,7 +215,7 @@ export const ROW_COLUMNS =
   "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
-export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
+export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
   console[level](`[place-create] ${event}`, JSON.stringify(fields));
 }
 
@@ -538,26 +539,40 @@ export function placeCreateCheckoutParams(args: {
   customer: string;
   row: PlaceCreateRow;
   returnUrl: string;
+  /** MESITA-6460: the stored Stripe Price of "Mesita Standard" (Admin ›
+   *  Pricing's save made it). The place line charges that Price when the
+   *  row's place part is its amount; a discounted or older part charges its
+   *  own amount on the same Product. Absent: the line names itself (rows and
+   *  tests from before the catalog). */
+  standard?: CatalogPrice;
 }): Record<string, unknown> {
-  const { row } = args;
+  const { row, standard } = args;
   const urls = returnUrls(args.returnUrl, row.id);
   const plan = row.plan_tier ?? 0;
   const metadata: Record<string, string> = {
-    mesita_kind: "place_create",
+    // The plan's shared keys (MESITA-6460): place_id is the row until the place exists.
+    ...planCheckoutMetadata({ kind: "place_create", placeId: row.id, payerId: row.consumer_id, flowId: row.funnel_flow_id ?? null }),
     row_id: row.id,
     consumer_id: row.consumer_id,
     google_place_id: row.google_place_id,
   };
   // The code rides on the session so settle can match it (MESITA-5752).
   if (row.partner_code) metadata.partner_code = row.partner_code;
-  const lineItems: Record<string, unknown>[] = [{
-    quantity: 1,
-    price_data: {
-      currency: PLACE_CREATE_CURRENCY,
-      unit_amount: toStripeAmount(row.place_amount_cents ?? row.amount_cents, PLACE_CREATE_CURRENCY),
-      product_data: { name: checkoutLineName(row.name), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
-    },
-  }];
+  const placeCents = row.place_amount_cents ?? row.amount_cents;
+  const lineItems: Record<string, unknown>[] = [
+    standard && standard.unitAmountCents === placeCents
+      ? { quantity: 1, price: standard.priceId }
+      : standard
+      ? { quantity: 1, price_data: { currency: PLACE_CREATE_CURRENCY, unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY), product: standard.productId } }
+      : {
+        quantity: 1,
+        price_data: {
+          currency: PLACE_CREATE_CURRENCY,
+          unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY),
+          product_data: { name: checkoutLineName(row.name), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
+        },
+      },
+  ];
   if (plan > 0) {
     // One line per part, one payment (MESITA-5712).
     metadata.plan_tier = String(plan);
@@ -1388,6 +1403,16 @@ export type StartDeps = {
   /** MESITA-6354: Admin › Pricing's prices, one per product in every
    *  country (MESITA-6388); absent, the seed. */
   prices?: PlatformPrices;
+  /** MESITA-6460: the stored Stripe Price of "Mesita Standard" for the
+   *  saved price, read after the key check. A missing or stale one (or a
+   *  failed read) still opens the Checkout at the saved amount: price_data on
+   *  the stale row's Product, or an inline product_data line, with a
+   *  `catalog_price_missing` warning naming the price_key. Absent: the line
+   *  names itself. */
+  catalog?: (placeCents: number) => Promise<CatalogRead>;
+  /** MESITA-6460: the env var that fixes a missing Stripe key (named in the
+   *  503 not_configured). Absent: 503 stripe_unavailable. */
+  stripeKeyVar?: string;
   nowMs: number;
 };
 
@@ -1402,8 +1427,9 @@ export type StartInput = {
   partnerCode?: unknown;
 };
 
-/** The start once its code was checked: the stored code, or null. */
-type CheckedInput = StartInput & { code: string | null };
+/** The start once its code was checked: the stored code, or null; and the
+ *  stored "Mesita Standard" Price the place line charges (MESITA-6460). */
+type CheckedInput = StartInput & { code: string | null; standard?: CatalogPrice };
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
 function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
@@ -1446,7 +1472,13 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   }
 
   const stripe = deps.stripe;
-  if (!stripe) return refuse("stripe_unavailable", STRIPE_DOWN, 503);
+  if (!stripe) {
+    if (deps.stripeKeyVar) {
+      logEvent("not_configured", { env_var: deps.stripeKeyVar }, "error");
+      return { status: 503, body: keyNotConfigured(deps.stripeKeyVar) };
+    }
+    return refuse("stripe_unavailable", STRIPE_DOWN, 503);
+  }
 
   // The partner code (MESITA-5752), checked here again: a refused one stops
   // the start, never a silent full price.
@@ -1483,6 +1515,23 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // takes its share off the whole payment, spread over the two lines.
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
+  // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
+  // save stored for this price. None yet, or one for another amount, must not
+  // stop a paid add that worked before the catalog: the line charges the
+  // saved amount as price_data (on the stale row's Product, else an inline
+  // one) and one warning names the price_key until Admin › Pricing saves it.
+  if (deps.catalog) {
+    let read: CatalogRead | null = null;
+    try {
+      read = await deps.catalog(prices.place_create_cents.default);
+    } catch (err) {
+      logEvent("catalog_price_missing", { price_key: "place_create_cents", why: "read_failed", error: String(err) }, "warn");
+    }
+    if (read && !read.ok) {
+      logEvent("catalog_price_missing", { price_key: read.body.price_key, why: read.stale ? "stale" : "none" }, "warn");
+    }
+    input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
+  }
   const price = partnerPrice(parts.totalCents, input.code);
   // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
@@ -1643,7 +1692,7 @@ async function openCheckout(
     const session = await stripe(
       "POST",
       "checkout/sessions",
-      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl }),
+      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard }),
       { idempotencyKey: checkoutKey(row.id) },
     );
     sessionId = String(session.id ?? "");
