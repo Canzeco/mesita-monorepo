@@ -201,7 +201,11 @@ Deno.test("the card follows the worktree loop and still forbids asking and stopp
   assertStringIncludes(card, "deno task worktree leave");
   assertStringIncludes(card, "Vercel Ready comment is not that ruleset");
   const words = card.trim().split(/\s+/).filter(Boolean).length;
-  assert(words <= 500, `rules/redeye.md is ${words} words`);
+  // The conductor's loop (MESITA-6445): the planner it runs, and the one line that keeps a
+  // builder from merging its own work.
+  assertStringIncludes(card, "deno task redeye-tree");
+  assertStringIncludes(card, "never merge");
+  assert(words <= 750, `rules/redeye.md is ${words} words`);
 });
 
 Deno.test("the expiry line says this session started armed and the next one prompts", () => {

@@ -83,7 +83,9 @@ export const CHAT_INSTRUCTIONS_WORD_BUDGET = 250;
 // stays shorter than the quickstart because it states no product fact: every
 // line an agent could instead read in Rules, Docs or a CLAUDE.md belongs there,
 // and a line that drifts from them is worse than a line that is missing.
-export const REDEYE_WORD_BUDGET = 500;
+// 500 → 750 (Pato, 2026-12-08, MESITA-6445): the loop grew from one agent taking the top issue to
+// a conductor that reads the queue, checks it, builds the tree and hands issues to builders.
+export const REDEYE_WORD_BUDGET = 750;
 
 // ── Tooling cards (Markdowns) ───────────────────────────────────────────────
 // The tooling dirs are allowlisted wholesale (MD_ALLOW_DIRS), and an allowed

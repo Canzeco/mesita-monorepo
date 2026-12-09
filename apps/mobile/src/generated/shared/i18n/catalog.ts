@@ -143,14 +143,14 @@ export type PlaceProfileCatalogKey =
   | "waitHours"
   | "waitMinute"
   | "waitMinutes"
-  | "waitRowHours"
-  | "waitRowMinutes"
-  | "splitNow"
+  | "cardNow"
+  | "cardLater"
+  | "cardBonus"
+  | "payOnly"
   | "splitUseNow"
   | "splitBonus"
   | "placeCredit"
   | "placeCreditAt"
-  | "rowYouPay"
   | "bonusLandsAt"
   | "bonusLanded"
   | "bonusMorePending"
@@ -287,14 +287,14 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitHours: "in {n} hours",
     waitMinute: "in 1 minute",
     waitMinutes: "in {n} minutes",
-    waitRowHours: "in {n} h",
-    waitRowMinutes: "in {n} min",
-    splitNow: "{amount} now",
+    cardNow: "Get {amount} right now",
+    cardLater: "Get {amount} in {wait}",
+    cardBonus: "Bonus",
+    payOnly: "Pay {pay}",
     splitUseNow: "{amount} to use now",
     splitBonus: "+{amount} bonus {wait}",
     placeCredit: "{available} left to sell here",
     placeCreditAt: "{place} has {available} left to sell",
-    rowYouPay: "You pay {amount}",
     bonusLandsAt: "{amount} lands at {time}",
     bonusLanded: "{amount} landed",
     bonusMorePending: "more pending",
@@ -430,14 +430,14 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitHours: "en {n} horas",
     waitMinute: "en 1 minuto",
     waitMinutes: "en {n} minutos",
-    waitRowHours: "en {n} h",
-    waitRowMinutes: "en {n} min",
-    splitNow: "{amount} ahora",
+    cardNow: "Recibe {amount} ahora",
+    cardLater: "Recibe {amount} en {wait}",
+    cardBonus: "Bono",
+    payOnly: "Pay {pay}",
     splitUseNow: "{amount} para usar ya",
     splitBonus: "+{amount} de bono {wait}",
     placeCredit: "Quedan {available} a la venta aquí",
     placeCreditAt: "{place} tiene {available} a la venta",
-    rowYouPay: "Pagas {amount}",
     bonusLandsAt: "{amount} llega a las {time}",
     bonusLanded: "{amount} ya llegó",
     bonusMorePending: "más pendientes",
@@ -573,14 +573,14 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     waitHours: "em {n} horas",
     waitMinute: "em 1 minuto",
     waitMinutes: "em {n} minutos",
-    waitRowHours: "em {n} h",
-    waitRowMinutes: "em {n} min",
-    splitNow: "{amount} agora",
+    cardNow: "Receba {amount} agora",
+    cardLater: "Receba {amount} em {wait}",
+    cardBonus: "Bônus",
+    payOnly: "Pay {pay}",
     splitUseNow: "{amount} para usar agora",
     splitBonus: "+{amount} de bônus {wait}",
     placeCredit: "Restam {available} à venda aqui",
     placeCreditAt: "{place} tem {available} à venda",
-    rowYouPay: "Você paga {amount}",
     bonusLandsAt: "{amount} chega às {time}",
     bonusLanded: "{amount} já chegou",
     bonusMorePending: "mais pendentes",

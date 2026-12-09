@@ -13,15 +13,18 @@ Nobody is awake. A question is not caution here, it is the rest of the night. Ev
 
 ## Never stop
 
-The unit of work is the QUEUE, not the issue. A merge does not finish you.
+The unit of work is the QUEUE, not the issue. A merge does not finish you. You are the **conductor**: you plan, hand out, merge and verify. A **builder** is a subagent you start for one issue. An agent with no subagents is its own builder and works the order itself.
 
-1. `deno task boot`. The top unblocked, footprint-disjoint issue. Resume a live claim with `deno task worktree add MESITA-<id>` and no `--adopt`.
-2. A new issue: `deno task worktree add MESITA-<id> <slug>`. `--adopt .` only for a cloud lobby already off `main`. In Progress, paste the claim line. That branch carries `MESITA-<id>`. One checkout, one claim.
-3. Docs in the same PR. Small commits. Push early, once CI should judge the commit. `bash scripts/preflight.sh pre-commit` when `core.hooksPath` skips `.git/hooks`.
-4. `deno task worktree pr` adopts the open PR and writes `Closes MESITA-<id>` and a `Docs:` line. `gh pr ready` if it is a draft. `gh pr merge --squash` when every required check is green or SKIPPED. A Vercel Ready comment is not that ruleset.
-5. Close the issue. `deno task worktree remove` from a lobby. `deno task worktree leave` for a launch checkout.
-6. Back to 1, same breath. Announcing the loop is not running it.
+1. **Read.** `deno task boot`, then every open, unclaimed issue: header, blocked-by, labels, comments. Leave out `needs-human`.
+2. **Check.** Hold each issue against `main`. Already done: close it with the proof. Footprint missing or wrong: read the code, correct the header, comment `decision:`. Cannot tell what it asks: skip it and name it in the report.
+3. **Tree.** Write the checked issues to a file, open blockers only. `deno task redeye-tree <file>` prints the order, the waves and every skip with its reason.
+4. **Build.** One builder at a time, in that order. Its brief: the issue, the checked Footprint, the Docs to read, this card, and "stop at a green PR, never merge". It runs the loop of Rules §0: `deno task worktree add MESITA-<id> <slug>` (no slug resumes a live claim; `--adopt .` only for a cloud lobby already off `main`), In Progress, the claim line, Docs in the same PR, small commits, push early, `deno task worktree pr`, which writes `Closes MESITA-<id>` and the `Docs:` line. `bash scripts/preflight.sh pre-commit` when `core.hooksPath` skips `.git/hooks`. It returns the PR, the files it changed and its `decision:` lines.
+5. **Merge.** Hold the PR's diff against the Footprint. A file outside it means the tree was wrong: correct the header and run step 3 again before the next builder. `gh pr ready`, then `gh pr merge --squash` when every required check is green or SKIPPED. A Vercel Ready comment is not that ruleset.
+6. **Verify** by observed state, yourself (I-9): a builder's "done" is a claim, not proof. Close the issue. `deno task worktree remove` from a lobby, `deno task worktree leave` for a launch checkout. A builder that fails twice leaves a `handoff:`; take the next issue.
+7. Back to 1 when the order is spent, same breath: the queue moved while you built. Announcing the loop is not running it.
+
+**The report.** When a read finds nothing left to build, or `main` stays red after two fixes: one Linear issue, `Redeye night <date>`, Done on creation. What landed, what waits on Pato, what was skipped and why, every Footprint corrected.
 
 ## What the bypass does not buy
 
-The prompts are gone; the law is not. `preflight.sh` still refuses every write outside a claimed workspace, and the pre-commit hook still refuses the commit — the prompt was never the lock, the claim is (I-3, I-6). Never `--no-verify`. Never push to `main`. Never write in the shared checkout (I-4). Every repo, Notion or cloud write still has an issue (I-1).
+The prompts are gone; the law is not. `preflight.sh` still refuses every write outside a claimed workspace, and the pre-commit hook still refuses the commit — the prompt was never the lock, the claim is (I-3, I-6). Never `--no-verify`. Never push to `main`. Never write in the shared checkout (I-4). Every repo, Notion or cloud write still has an issue (I-1). Each builder holds its own claim; the conductor writes nothing in the lobby.
