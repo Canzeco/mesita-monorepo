@@ -16,7 +16,12 @@ type Props = {
   onPress: () => void;
 };
 
-/** The white band: the word Mesita, and where Home looks from. */
+/** The dark band (MESITA-6503, the web's `.guest-dark` row of MESITA-6502):
+ *  ink from the top of the screen (the safe area too) to the row's foot,
+ *  the word Mesita and its Beta tag in paper, and where Home looks from in
+ *  its light grey box, as before. The hairline under it is ink, so it melts
+ *  into the band (the web's `--border: var(--ink)`) and the height holds.
+ *  Home's index says `statusBarStyle: "light"` ((home)/_layout.tsx). */
 export function HomeHeader({ location, missing = false, onPress }: Props) {
   const insets = useSafeAreaInsets();
   const tint = missing ? colors.danger : colors.ink;
@@ -25,8 +30,10 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
       <View style={styles.row}>
         {/* Mesita Beta (MESITA-5739): the word and its generated Beta tag, one header to a screen reader. */}
         <View accessible accessibilityRole="header" accessibilityLabel="Mesita Beta" style={styles.wordmark}>
-          <Text role="wordmark">Mesita</Text>
-          <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.ink} />
+          <Text role="wordmark" tone="paper">
+            Mesita
+          </Text>
+          <BetaTag wordmarkSize={roles.wordmark.fontSize} color={colors.paper} />
         </View>
         {location === null && !missing ? (
           <Skeleton style={styles.waiting} />
@@ -51,7 +58,7 @@ export function HomeHeader({ location, missing = false, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
+  band: { backgroundColor: colors.ink, borderBottomWidth: 1, borderColor: colors.ink },
   row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 8 },
   wordmark: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
   location: {

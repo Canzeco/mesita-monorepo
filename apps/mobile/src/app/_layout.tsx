@@ -134,6 +134,8 @@ function Root() {
   const segments = useSegments() as string[];
   // Signed out, the third tab is the photo.
   const onPhoto = !signedIn && segments[0] === "(tabs)" && segments[1] === "me";
+  // Home's header row is ink (MESITA-6503): its status bar is light too.
+  const onHome = segments[0] === "(tabs)" && (segments[1] === undefined || segments[1] === "(home)");
   usePendingSave();
   const said = useToast();
   // The guest's language (MESITA-5827): saved, else the phone's, behind guest_language.
@@ -202,7 +204,7 @@ function Root() {
     <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={gate === "update"}>{screens(ROUTE_GROUPS.update)}</Stack.Protected>
       <Stack.Protected guard={gate === "suspended"}>{screens(ROUTE_GROUPS.suspended)}</Stack.Protected>
-      <Stack.Protected guard={browsing}>{screens(ROUTE_GROUPS.everyone, onPhoto)}</Stack.Protected>
+      <Stack.Protected guard={browsing}>{screens(ROUTE_GROUPS.everyone, onPhoto || onHome)}</Stack.Protected>
       {/* After the tabs, so an app reopened mid-onboarding opens on Home. */}
       <Stack.Protected guard={onboarding}>{screens(ROUTE_GROUPS.onboarding)}</Stack.Protected>
       <Stack.Protected guard={browsing && !signedIn}>{screens(ROUTE_GROUPS.anonymousOnly)}</Stack.Protected>
