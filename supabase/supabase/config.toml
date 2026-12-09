@@ -355,6 +355,14 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
+# MESITA-6468: a Premier subscription's renewal on or off (the payer before a
+# claim, the owner after) and the owner's take-over from the period end.
+[functions.consumer-premier-renewal]
+verify_jwt = true
+
+[functions.business-premier-renewal]
+verify_jwt = true
+
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →
