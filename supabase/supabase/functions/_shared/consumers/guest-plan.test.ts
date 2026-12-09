@@ -155,13 +155,30 @@ type FakeSub = { status: string; customer: string; metadata: Record<string, unkn
 /** One Stripe universe that remembers what it was told. DELETE of a
  *  subscription already over is refused, as Stripe does; `failDelete` makes
  *  every DELETE fail with an API error. */
-function fakeStripe(subs: Record<string, FakeSub>, opts: { failDelete?: boolean; sessions?: Array<Record<string, unknown>> } = {}) {
+function fakeStripe(
+  subs: Record<string, FakeSub>,
+  opts: { failDelete?: boolean; sessions?: Array<Record<string, unknown>>; invoices?: Array<Record<string, unknown>> } = {},
+) {
   const calls: string[] = [];
   const keys: Array<string | undefined> = [];
-  const call: StripeCall = async (method, path, _params, o) => {
+  const call: StripeCall = async (method, path, params, o) => {
     calls.push(`${method} ${path}`);
     await Promise.resolve(); // let a concurrent close interleave
     if (method === "GET" && path === "checkout/sessions") return { data: opts.sessions ?? [] };
+    if (method === "GET" && path === "invoices") {
+      return { data: (opts.invoices ?? []).filter((i) => i.customer === params?.customer && i.status === "open") };
+    }
+    if (method === "POST" && path.startsWith("invoices/")) {
+      const inv = (opts.invoices ?? []).find((i) => i.id === decodeURIComponent(path.slice("invoices/".length)));
+      if (!inv) throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such invoice");
+      Object.assign(inv, params);
+      return inv;
+    }
+    // A cancel stops automatic collection of every open invoice of the
+    // customer, as Stripe's DELETE /v1/subscriptions does (MESITA-6495).
+    const stopAll = (customer: string) => {
+      for (const i of opts.invoices ?? []) if (i.customer === customer && i.status === "open") i.auto_advance = false;
+    };
     if (method === "POST" && path.startsWith("checkout/sessions/")) return {};
     if (method === "GET" && path === "subscriptions") {
       return { data: Object.entries(subs).map(([id, v]) => ({ id, ...v })) };
@@ -176,6 +193,7 @@ function fakeStripe(subs: Record<string, FakeSub>, opts: { failDelete?: boolean;
       throw new StripeError(path, "invalid_request_error", "", 400, "This subscription is already canceled.");
     }
     sub.status = "canceled";
+    stopAll(sub.customer);
     return { id, ...sub };
   };
   return { call, calls, keys };
@@ -225,7 +243,7 @@ Deno.test("endGuestPlan: the subscription on file is cancelled now, with its own
   });
   assertEquals(res, { ok: true, ended: ["sub_1"] });
   assertEquals(asked, [true]);
-  assertEquals(live.calls, ["DELETE subscriptions/sub_1"]);
+  assertEquals(live.calls, ["DELETE subscriptions/sub_1", "GET invoices"]);
   assertEquals(live.keys, ["guest-plan-end-sub_1"]);
   // The row stops saying Pro.
   assertEquals(writes, [{
@@ -252,6 +270,7 @@ Deno.test("endGuestPlan: a Pro not on file and an open Checkout on the customer 
     "POST checkout/sessions/cs_1/expire",
     "GET subscriptions",
     "DELETE subscriptions/sub_pending",
+    "GET invoices",
   ]);
   assertEquals(subs.sub_other.status, "active");
 });
@@ -311,6 +330,23 @@ Deno.test("endGuestPlan: one already over (or gone) at Stripe counts as ended", 
   const gone = fakeStripe({});
   const r2 = await endGuestPlan(fakePlanAdmin(paid(), []).admin, "c1", () => gone.call);
   assertEquals(r2, { ok: true, ended: [] });
+});
+
+Deno.test("endGuestPlan: the same person's failing Premier renewal keeps Stripe's retries (MESITA-6498)", async () => {
+  const subs: Record<string, FakeSub> = {
+    sub_1: { status: "active", customer: "cus_t", metadata: GUEST },
+    sub_premier: { status: "past_due", customer: "cus_t", metadata: { mesita_kind: "premier" } },
+  };
+  const invoices: Array<Record<string, unknown>> = [
+    { id: "in_premier", customer: "cus_t", status: "open", auto_advance: true, parent: { subscription_details: { subscription: "sub_premier" } } },
+  ];
+  const test = fakeStripe(subs, { invoices });
+  const res = await endGuestPlan(fakePlanAdmin(paid(), []).admin, "c1", () => test.call);
+  assertEquals(res, { ok: true, ended: ["sub_1"] });
+  assertEquals(subs.sub_premier.status, "past_due");
+  // The cancel stopped it; the close turned it back on.
+  assertEquals(invoices[0].auto_advance, true);
+  assertEquals(test.calls, ["DELETE subscriptions/sub_1", "GET invoices", "GET subscriptions", "POST invoices/in_premier"]);
 });
 
 Deno.test("endGuestPlan: two closes at once both succeed and cancel once", async () => {
