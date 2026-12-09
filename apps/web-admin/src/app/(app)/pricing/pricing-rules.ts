@@ -21,6 +21,9 @@ export type AddFunnel = {
   capped: boolean;
 };
 
+/** A stored Stripe Price (MESITA-6460). */
+export type StripePrice = { price_id: string; product_id: string; unit_amount_cents: number };
+
 export type Pricing = {
   /** Null when the server could not count. */
   add_funnel: AddFunnel | null;
@@ -32,6 +35,10 @@ export type Pricing = {
   platform: Record<PlatformKey, CountryPrices>;
   platform_stamp: string;
   platform_updated_at: string | null;
+  /** MESITA-6460: the Stripe Price each price charges in the server's
+   *  Stripe mode; a key with none (or `null` when unread) has no Price yet. */
+  stripe_prices?: Partial<Record<PlatformKey, StripePrice | null>> | null;
+  stripe_livemode?: boolean;
   credit_line_sizes_usd_cents: number[];
   limits: {
     bonus_max_bps: number;

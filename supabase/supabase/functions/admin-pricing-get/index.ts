@@ -18,7 +18,10 @@
 //     checkout_started, add_paid, place_added, add_abandoned },
 //     added: { consumer, business } }] (8, this week first), capped } | null
 //     (MESITA-6390: counted on this read from funnel_events; null when the
-//     count failed) }
+//     count failed),
+//   stripe_prices: { [key]: { price_id, product_id, unit_amount_cents } | null } | null,
+//   stripe_livemode (MESITA-6460: the Stripe Price each price charges in
+//     STRIPE_MODE's universe; null when the read failed) }
 //   500 { code: internal, request_id }
 // Super-admins only. The body lives in _shared/pricing/pricing-admin.ts.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
