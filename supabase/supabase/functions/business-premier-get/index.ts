@@ -29,7 +29,14 @@
 //                       code?, notice?,        (code "owner_only" for an editor)
 //                       with_code_cents? }],   (partner_codes on: the price with a valid code)
 //             no_refund: { en, es },
-//             purchase?: { status, line, tier, ends_at } | null }
+//             purchase?: { status, line, tier, ends_at } | null,
+//             -- premier_subscriptions on (MESITA-6473), whatever genesis_premier_plans says:
+//             subscriptions: true,
+//             subscription: { id, tier, status: active|past_due, renews, period_end,
+//               price_cents, currency, payer: you|guest, can_toggle, can_turn_on,
+//               upgrade: available|past_due|null } | null }
+// Renewal: business-premier-renewal-set; card and invoices:
+// business-premier-portal-start; Pro → Max: business-premier-start with tier 2.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

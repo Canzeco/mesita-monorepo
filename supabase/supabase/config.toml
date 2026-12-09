@@ -355,6 +355,14 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
+# MESITA-6473: Me › Plan lists the Premier subscriptions the guest pays; the
+# renewal toggle for one of them (refused once the place's owner manages it).
+[functions.consumer-premier-subscriptions-list]
+verify_jwt = true
+
+[functions.consumer-premier-renewal-set]
+verify_jwt = true
+
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →
@@ -882,6 +890,14 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-premier-get]
+verify_jwt = true
+
+# MESITA-6473: Business › Premier's renewal toggle (owner only) and "Manage
+# card and invoices" (Stripe's Customer Portal for the caller's own customer).
+[functions.business-premier-renewal-set]
+verify_jwt = true
+
+[functions.business-premier-portal-start]
 verify_jwt = true
 
 # MESITA-5733: the owner buys, upgrades or renews Premier from the Business Console (genesis_premier_plans).
