@@ -1,5 +1,6 @@
 import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 import { numberWord } from "@/lib/number-word";
+import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
 // 🦚 Main § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
 // FOR EVERY PLACE (MESITA-5134): the same three vouchers everywhere, read from
@@ -36,38 +37,26 @@ const VOUCHERS = [
   },
 ];
 
-const RULES = [
-  {
-    title: "Use it now, the bonus in 3 hours.",
-    body: "The guest can use what they paid right away; the bonus lands 3 hours later. A meal is shorter than that, so the bonus always pays for a return visit.",
-  },
-  {
-    title: "All credit behaves the same.",
-    body: "It spends only at that place, never expires, and can be sent to another guest. Transfers are free.",
-  },
-  {
-    title: "The place is paid when the voucher sells.",
-    body: "Minus Mesita’s 5% fee. It stays in control through the credit limit in the Credits module.",
-  },
-];
 
 const TH = "px-5 py-4 md:px-7";
 
-function Offers() {
+function Offers({ lang = "en" }: { lang?: LandingLang }) {
+  const w = LANDING_WORDS[lang].offers;
   return (
     <section id="offers" className="border-border scroll-mt-16 border-b">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 py-20 md:py-24">
         <div className="flex max-w-3xl flex-col gap-4">
           <p className="text-secondary text-xs font-semibold tracking-[0.18em] uppercase">
-            Voucher Offers
+            {w.eyebrow}
           </p>
           <h2 className="font-display text-3xl font-semibold tracking-tight md:text-5xl">
-            Pay {mx(price(N.mediumMult))}. Get{" "}
-            {mx(credit(price(N.mediumMult), N.mediumBonusBps))}.
+            {w.title(
+              mx(price(N.mediumMult)),
+              mx(credit(price(N.mediumMult), N.mediumBonusBps)),
+            )}
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">
-            {numberWord(VOUCHERS.length)} vouchers, the same at every place on
-            Mesita. Use what you paid right away; the bonus lands 3 hours later.
+            {w.line(numberWord(VOUCHERS.length, lang))}
           </p>
         </div>
 
@@ -75,10 +64,10 @@ function Offers() {
           <table className="w-full text-left text-[15px]">
             <thead>
               <tr className="text-muted-foreground border-border border-b text-xs font-semibold tracking-wide uppercase">
-                <th className={TH}>Voucher</th>
-                <th className={TH}>You pay</th>
-                <th className={`${TH} hidden md:table-cell`}>You get</th>
-                <th className={`${TH} text-right`}>Bonus</th>
+                <th className={TH}>{w.voucher}</th>
+                <th className={TH}>{w.youPay}</th>
+                <th className={`${TH} hidden md:table-cell`}>{w.youGet}</th>
+                <th className={`${TH} text-right`}>{w.bonus}</th>
               </tr>
             </thead>
             <tbody className="divide-border divide-y">
@@ -96,7 +85,7 @@ function Offers() {
                   >
                     {bonus}
                     <span className="text-muted-foreground block text-sm font-normal md:hidden">
-                      Get {gets}
+                      {w.get(gets)}
                     </span>
                   </td>
                 </tr>
@@ -106,7 +95,7 @@ function Offers() {
         </div>
 
         <ul className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-          {RULES.map(({ title, body }) => (
+          {w.rules.map(({ title, body }) => (
             <li
               key={title}
               className="border-primary/40 flex flex-col gap-2 border-t-2 pt-5"

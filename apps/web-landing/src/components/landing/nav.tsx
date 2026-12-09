@@ -6,12 +6,12 @@ import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 
 // One anchor per section, in page order. `footer.tsx` prints the same list.
 export const NAV_LINKS = [
-  { href: "/#guests", label: "Guests" },
-  { href: "/#restaurants", label: "Restaurants" },
-  { href: "/#modules", label: "Modules" },
-  { href: "/#offers", label: "Offers" },
-  { href: "/#pricing", label: "Pricing" },
-];
+  { href: "/#guests", label: "Guests", key: "guests" },
+  { href: "/#restaurants", label: "Restaurants", key: "restaurants" },
+  { href: "/#modules", label: "Modules", key: "modules" },
+  { href: "/#offers", label: "Offers", key: "offers" },
+  { href: "/#pricing", label: "Pricing", key: "pricing" },
+] as const;
 
 function Nav() {
   return (

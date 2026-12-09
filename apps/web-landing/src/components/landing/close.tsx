@@ -1,32 +1,23 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
+import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
 // The last screen gives each side its own door; the restaurant door leads
 // (MESITA-4994).
-const DOORS = [
-  {
-    who: "Run a place?",
-    line: "Your profile is already on Mesita. Claim it for free.",
-    cta: "Claim your place",
-    href: BUSINESS_URL,
-    primary: true,
-  },
-  {
-    who: "Going out?",
-    line: "Find a place, book a table, pay ahead and give credit to friends.",
-    cta: "Open Mesita",
-    href: CONSUMER_URL,
-    primary: false,
-  },
-];
 
-function Close() {
+function Close({ lang = "en" }: { lang?: LandingLang }) {
+  const w = LANDING_WORDS[lang];
+  const [place, guest] = w.close.doors;
+  const DOORS = [
+    { ...place!, cta: w.cta.claim, href: BUSINESS_URL, primary: true },
+    { ...guest!, cta: w.cta.open, href: CONSUMER_URL, primary: false },
+  ];
   return (
     <section className="border-border border-b">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-20 md:py-24">
         <h2 className="font-display max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
-          One app for going out. One console for the place.
+          {w.close.title}
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {DOORS.map(({ who, line, cta, href, primary }) => (
