@@ -1,6 +1,6 @@
 # Premier purchases
 
-How a plan bought at any of [Premier](premier.md)'s doors becomes days. With the `premier_subscriptions` flag on (MESITA-6462, off today) the two Premier doors stop selling these one-time years and open a yearly subscription instead ([Premier subscriptions](premier-subscriptions.md)); the add-a-place bundle still sells them. The server decides everything: the client sends only `place_id` and `tier`, never a price or a kind (MESITA-5703).
+How a plan bought at any of [Premier](premier.md)'s doors becomes days. With the `premier_subscriptions` flag on (MESITA-6462, off today) the two Premier doors stop selling these one-time years and open a yearly subscription instead ([Premier subscriptions](premier-subscriptions.md)); the add-a-place checkout then sells Pro or Max as a subscription too ([Premier at add](premier-at-add.md), MESITA-6466). The server decides everything: the client sends only `place_id` and `tier`, never a price or a kind (MESITA-5703).
 
 ## The days
 

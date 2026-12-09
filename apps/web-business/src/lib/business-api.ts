@@ -396,10 +396,11 @@ export async function startPremier(
   return { ok: true, data: { url: r.data.url } };
 }
 
-/** The renewal toggle (business-premier-renewal-set, MESITA-6473): owner
- *  only; back on only when the owner pays (not_payer). */
+/** The renewal toggle (business-premier-renewal, MESITA-6468; the card is
+ *  MESITA-6473's): the place's owner, or the payer while nobody owns it;
+ *  back on only for the card that is the caller's own (403 not_payer). */
 export async function setPremierRenewal(placeId: string, renew: boolean): Promise<Result<{ renews: boolean }>> {
-  const r = await efInvoke<{ renews?: boolean }>("business-premier-renewal-set", { place_id: placeId, renew });
+  const r = await efInvoke<{ renews?: boolean }>("business-premier-renewal", { place_id: placeId, action: renew ? "renewal_on" : "renewal_off" });
   if (!r.ok) return fail(r);
   return { ok: true, data: { renews: r.data.renews === true } };
 }

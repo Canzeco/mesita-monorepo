@@ -18,6 +18,7 @@ import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog
 import { partnerCodeForStart } from "../partners/code.ts";
 import { runInBackground } from "../core/background.ts";
 import { type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
+import { TIER_PRICE_KEY } from "../premier/subscription-checkout.ts";
 import {
   clientIp,
   ipKeyOf,
@@ -51,7 +52,12 @@ export async function startPlaceCreateCheckout(
     console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ consumer_id: user.id, error: err instanceof Error ? err.message : String(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
-  const [config, plansOn] = await Promise.all([loadEnrichmentConfigStrict(admin), flagOn(admin, "genesis_premier_plans")]);
+  const [config, plansOn, subscriptionsOn] = await Promise.all([
+    loadEnrichmentConfigStrict(admin),
+    flagOn(admin, "genesis_premier_plans"),
+    // MESITA-6466: on, Pro and Max at add are a yearly subscription.
+    flagOn(admin, "premier_subscriptions"),
+  ]);
   const key = boostStripeKey();
   const stripe = key ? stripeClient(key) : null;
   const livemode = boostLivemode();
@@ -72,6 +78,7 @@ export async function startPlaceCreateCheckout(
       priceCents: prices.place_create_cents.default,
       startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
       plansOn,
+      subscriptionsOn,
     },
     ipKey: await ipKeyOf(env.serviceKey, address),
     checkAddable: async (placeId) => {
@@ -96,6 +103,7 @@ export async function startPlaceCreateCheckout(
     // Price; a missing key is 503 not_configured, naming the fix; a missing
     // Price still opens at the saved amount, with a catalog_price_missing line.
     catalog: (placeCents) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
+    planCatalog: (tier, cents) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
     stripeKeyVar: key ? undefined : missingStripeKeyVar(),
     nowMs: Date.now(),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
@@ -125,7 +133,11 @@ export async function checkoutStarted(
 }
 
 /** The pricing read: the price, and with `genesis_premier_plans` on the
- *  three products (place only, + Pro, + Max), Pro recommended. Admin ›
+ *  three products (place only, + Pro, + Max), Pro recommended. With
+ *  `premier_subscriptions` on (MESITA-6466) the three are always shown,
+ *  Standard picked first, Pro and Max with their renewal date and yearly
+ *  price, `mode: "subscription"` and `partner_codes: false` (referral
+ *  discounts do not apply). Admin ›
  *  Pricing's prices (MESITA-6354), one per product, the same in every country
  *  (MESITA-6388, MESITA-6405): no place is asked about, so a sent
  *  `google_place_id` changes nothing. */
@@ -133,10 +145,11 @@ export async function placeCreatePricing(
   admin: SupabaseClient,
   funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean },
 ): Promise<Record<string, unknown>> {
-  const [config, noRefund, plansOn, { prices }] = await Promise.all([
+  const [config, noRefund, plansOn, subscriptionsOn, { prices }] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
     flagOn(admin, "genesis_premier_plans"),
+    flagOn(admin, "premier_subscriptions"),
     readPlatformPrices(admin),
   ]);
   const placeCents = prices.place_create_cents.default;
@@ -147,7 +160,11 @@ export async function placeCreatePricing(
     currency: PLACE_CREATE_CURRENCY,
     no_refund: noRefund,
   };
-  if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
+  if (subscriptionsOn) {
+    body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), { nowMs: Date.now() });
+    body.mode = "subscription";
+    body.partner_codes = false;
+  } else if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
   // asks for one (`start_flow: true`); a paid add's answer showed the tiers.
   // A read that does neither writes nothing.

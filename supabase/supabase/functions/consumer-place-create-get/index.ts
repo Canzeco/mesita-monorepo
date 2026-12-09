@@ -19,7 +19,13 @@
 //                                plan_cents, total_cents, currency,
 //                                recommended }]: the place only, + a year of
 //                                Pro, + a year of Max; Pro recommended
-//                                (MESITA-5712)
+//                                (MESITA-5712). With premier_subscriptions
+//                                on (MESITA-6466) the options are always
+//                                there, Standard (plan 0) recommended, Pro
+//                                and Max with renews: true, renewal_cents
+//                                and renews_on (YYYY-MM-DD), and the body
+//                                adds mode: "subscription", partner_codes:
+//                                false
 //   { row_id }               → the caller's own row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer (H2)
@@ -27,7 +33,7 @@
 //                              row expire (or the row moves to paid if
 //                              Stripe completed it, F12)
 // Row answer: { ok, status, amount_cents, currency: "usd", name, place: { id, slug } | null,
-//   plan?: { tier: 1 | 2, status, place_cents, plan_cents } } (plan only on a
+//   plan?: { tier: 1 | 2, status, place_cents, plan_cents, renews? } } (plan only on a
 //   row that bought one; its status: pending → granted, or refunded when the
 //   plan could not start). A created row's owed plan is started past the answer.
 // Another guest's row, or none, is 404 `not_found`. Rows of the other Stripe

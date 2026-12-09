@@ -81,11 +81,11 @@ export async function getPremier(placeId: string, signal?: AbortSignal): Promise
   };
 }
 
-/** Renewal off (business-premier-renewal-set, MESITA-6473). The phone only
- *  turns renewal off: turning it on buys another year, which the phone
- *  never sells (Docs › mobile-app-store-rules). */
+/** Renewal off (business-premier-renewal, MESITA-6468; the card is
+ *  MESITA-6473's). The phone only turns renewal off: turning it on buys
+ *  another year, which the phone never sells (Docs › mobile-app-store-rules). */
 export async function turnOffPremierRenewal(placeId: string): Promise<{ renews: boolean }> {
-  return await callBusiness("business-premier-renewal-set", { place_id: placeId, renew: false }, z.object({ renews: z.boolean().catch(false) }), {
+  return await callBusiness("business-premier-renewal", { place_id: placeId, action: "renewal_off" }, z.object({ renews: z.boolean().catch(false) }), {
     mutation: true,
   });
 }

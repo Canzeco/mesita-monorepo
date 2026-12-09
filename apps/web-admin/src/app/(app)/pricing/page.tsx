@@ -3,6 +3,8 @@ import { getPricing } from "./actions";
 import { PricingClient } from "./PricingClient";
 import { AddsPerWeekCard } from "./AddsPerWeekCard";
 import { PremierOpsCard } from "./PremierOpsCard";
+import { FunnelCard } from "./FunnelCard";
+import { getPricingFunnel } from "./funnel";
 
 // ADMIN › PRICING (MESITA-6354, Pato, 2026-12-08: "one page where Pato sets
 // every price on the platform by hand"). Eight boxes: the three vouchers
@@ -12,13 +14,15 @@ import { PremierOpsCard } from "./PremierOpsCard";
 // admin-pricing-save and is the price at the next read everywhere: the
 // guest's Offers screen, the Business console, the add-a-place checkout and
 // the Premier shop. Under them, Places added per week (MESITA-6390): the
-// add funnel counted from its raw events on each load. Last, Premier
-// subscriptions (MESITA-6465): resync, release and override through
-// admin-premier-ops, each audited.
+// add funnel counted from its raw events on each load. Then Add and upgrade
+// funnels (MESITA-6474): both funnels by flow over 30 days, the upgrades
+// waiting at the claim and the failed webhook events, from
+// admin-pricing-funnel. Last, Premier subscriptions (MESITA-6465): resync,
+// release and override through admin-premier-ops, each audited.
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
-  const res = await getPricing();
+  const [res, funnel] = await Promise.all([getPricing(), getPricingFunnel()]);
   return (
     <PageContainer className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
@@ -29,6 +33,7 @@ export default async function PricingPage() {
         <>
           <PricingClient initial={res.pricing} />
           <AddsPerWeekCard funnel={res.pricing.add_funnel ?? null} />
+          <FunnelCard funnel={funnel.ok ? funnel.funnel : null} error={funnel.ok ? null : funnel.error} />
           <PremierOpsCard />
         </>
       ) : (

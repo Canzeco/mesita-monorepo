@@ -1133,6 +1133,7 @@
       "pickOne": "Pick one. One payment.",
       "options": "What to buy",
       "recommended": "Recommended",
+      "renews": "Renews {{date}} at {{price}} a year, until you turn renewal off",
       "pay": "Pay {{price}} · Add to Mesita",
       "cancel": "Cancel",
       "tryAgain": "Try again",
@@ -1161,7 +1162,8 @@
         "stripe_unavailable": "Payments aren't available right now. Try again soon.",
         "network": "Couldn't reach Mesita. Check your connection and try again.",
         "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
-        "partner_code_unavailable": "The code could not be checked. Try again."
+        "partner_code_unavailable": "The code could not be checked. Try again.",
+        "partner_codes_off": "Partner codes don't apply to adding a place."
       }
     }
   },

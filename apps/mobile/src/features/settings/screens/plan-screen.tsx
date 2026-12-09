@@ -204,7 +204,7 @@ function PremierRow({ row, locale, first }: { row: PremierSubscriptionRow; local
   const t = useT();
   const queryClient = useQueryClient();
   const flip = useMutation({
-    mutationFn: () => setPremierRenewal(row.id, !row.renews),
+    mutationFn: () => setPremierRenewal(row.place_id, !row.renews),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["premier-subscriptions"] }),
   });
   const date = row.period_end

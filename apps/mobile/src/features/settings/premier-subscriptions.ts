@@ -4,7 +4,7 @@ import { callEdge } from "@/lib/edge";
 
 // ME › PLAN › PREMIER (MESITA-6473): the Premier subscriptions the guest pays
 // for a place (consumer-premier-subscriptions-list) and their renewal toggle
-// (consumer-premier-renewal-set). The server decides who steers renewal: the
+// (consumer-premier-renewal, MESITA-6468: {place_id, action}). The server decides who steers renewal: the
 // payer until someone else holds the place's owner seat, then the owner
 // ("Managed by the owner"). While premier_subscriptions is off the list is
 // empty and the box is not drawn. Labelled "Premier Pro" / "Premier Max",
@@ -31,8 +31,11 @@ export async function listPremierSubscriptions(signal?: AbortSignal): Promise<Pr
   return d.enabled ? d.subscriptions : [];
 }
 
-export async function setPremierRenewal(subscriptionId: string, renew: boolean): Promise<{ renews: boolean }> {
-  return await callEdge("consumer-premier-renewal-set", { subscription_id: subscriptionId, renew }, z.object({ renews: z.boolean().catch(!renew) }), {
+/** The place's paid row is the one renewal-control.ts steers, so the door
+ *  takes the place, not the row. */
+export async function setPremierRenewal(placeId: string, renew: boolean): Promise<{ renews: boolean }> {
+  const action = renew ? "renewal_on" : "renewal_off";
+  return await callEdge("consumer-premier-renewal", { place_id: placeId, action }, z.object({ renews: z.boolean().catch(!renew) }), {
     mutation: true,
   });
 }

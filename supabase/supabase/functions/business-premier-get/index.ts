@@ -35,7 +35,7 @@
 //             subscription: { id, tier, status: active|past_due, renews, period_end,
 //               price_cents, currency, payer: you|guest, can_toggle, can_turn_on,
 //               upgrade: available|past_due|null } | null }
-// Renewal: business-premier-renewal-set; card and invoices:
+// Renewal: business-premier-renewal (MESITA-6468); card and invoices:
 // business-premier-portal-start; Pro → Max: business-premier-start with tier 2.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

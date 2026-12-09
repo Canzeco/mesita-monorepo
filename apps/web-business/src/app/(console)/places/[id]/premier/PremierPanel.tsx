@@ -38,8 +38,8 @@
 // Pro / Subscribe to Max for the owner while none runs (the same
 // business-premier-start, which opens a subscription Checkout), and the
 // running one shows in its own card: tier, renewal date, the yearly price,
-// who pays, the renewal toggle (business-premier-renewal-set; back on only
-// for the owner who pays), Upgrade to Max for the owner who pays a Pro
+// who pays, the renewal toggle (business-premier-renewal, MESITA-6468; back
+// on only for the owner who pays), Upgrade to Max for the owner who pays a Pro
 // (prorated, business-premier-start with tier 2) and Manage card and
 // invoices (Stripe's Customer Portal, business-premier-portal-start). No
 // downgrade: Max to Pro is renewal off, then Pro once it ends.

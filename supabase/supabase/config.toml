@@ -355,12 +355,17 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
-# MESITA-6473: Me › Plan lists the Premier subscriptions the guest pays; the
-# renewal toggle for one of them (refused once the place's owner manages it).
+# MESITA-6473: Me › Plan lists the Premier subscriptions the guest pays
+# (its renewal toggle is consumer-premier-renewal, below).
 [functions.consumer-premier-subscriptions-list]
 verify_jwt = true
 
-[functions.consumer-premier-renewal-set]
+# MESITA-6468: a Premier subscription's renewal on or off (the payer before a
+# claim, the owner after) and the owner's take-over from the period end.
+[functions.consumer-premier-renewal]
+verify_jwt = true
+
+[functions.business-premier-renewal]
 verify_jwt = true
 
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
@@ -892,11 +897,9 @@ verify_jwt = true
 [functions.business-premier-get]
 verify_jwt = true
 
-# MESITA-6473: Business › Premier's renewal toggle (owner only) and "Manage
-# card and invoices" (Stripe's Customer Portal for the caller's own customer).
-[functions.business-premier-renewal-set]
-verify_jwt = true
-
+# MESITA-6473: Business › Premier's "Manage card and invoices" (Stripe's
+# Customer Portal for the caller's own customer). Its renewal toggle is
+# business-premier-renewal (MESITA-6468).
 [functions.business-premier-portal-start]
 verify_jwt = true
 
@@ -1038,4 +1041,9 @@ verify_jwt = true
 # MESITA-6465: Admin › Pricing › Premier subscriptions: list, resync from
 # Stripe, release a stuck reservation, set a tier override; each audited.
 [functions.admin-premier-ops]
+verify_jwt = true
+
+# MESITA-6474: Admin › Pricing › Add and upgrade funnels: both funnels by flow
+# over 30 days, upgrade flows stuck at the claim, error-coded webhook events.
+[functions.admin-pricing-funnel]
 verify_jwt = true
