@@ -1,4 +1,5 @@
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
+import { usd } from "@/lib/platform-prices";
 
 const pesos = (mult: number) =>
   `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
@@ -58,7 +59,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Premier",
-    body: "The paid plan that shows the place higher on Home and the Map, always marked Promoted: with Pro at US$99 a year it shows up higher, and with Max at US$999 a year it shows up highest. Premier only orders; guests still see the place only when it matches what they asked for.",
+    body: `The paid plan that shows the place higher on Home and the Map, always marked Promoted: with Pro at ${usd("premier_pro_cents")} a year it shows up higher, and with Max at ${usd("premier_max_cents")} a year it shows up highest. Premier only orders; guests still see the place only when it matches what they asked for.`,
   },
   {
     name: "Reservations",

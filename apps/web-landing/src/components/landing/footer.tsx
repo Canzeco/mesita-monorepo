@@ -10,6 +10,7 @@ import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 function Footer({ sectionsAt = "/", lang = "en" }: { sectionsAt?: string; lang?: LandingLang }) {
   const w = LANDING_WORDS[lang];
   const LEGAL_LINKS = [
+    { href: "/pricing", label: w.footer.plans },
     { href: "/terms", label: w.footer.terms },
     { href: "/privacy", label: w.footer.privacy },
   ];
