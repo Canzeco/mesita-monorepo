@@ -108,11 +108,11 @@ Deno.test("removing any key either fails the schema by its path or generates no 
 
 Deno.test("an app of type.wordmark.apps whose layout does not set --font-wordmark fails the check", async () => {
   const b = brand();
-  b.type.wordmark.apps.push("web-landing");
+  b.type.wordmark.apps.push("web-service");
   const r = await run(b, "--check");
   assertEquals(r.code, 1);
   assert(
-    r.stderr.includes("apps/web-landing/src/app/layout.tsx: does not load Outfit from next/font/google, the wordmark family"),
+    r.stderr.includes("apps/web-service/src/app/layout.tsx: does not load Outfit from next/font/google, the wordmark family"),
     r.stderr,
   );
 });

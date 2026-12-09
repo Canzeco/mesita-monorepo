@@ -2,8 +2,8 @@
   "guest": {
     "nav": {
       "label": "Menú",
-      "home": "Inicio",
-      "search": "Buscar",
+      "home": "Home",
+      "search": "Search",
       "sign": "Iniciar sesión",
       "about": "Acerca de"
     },
