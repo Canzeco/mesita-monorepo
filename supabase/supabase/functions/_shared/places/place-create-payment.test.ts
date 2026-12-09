@@ -1337,8 +1337,9 @@ Deno.test("sweep: a paid row past the create budget is neither run nor counted",
 
 // ═══ The Stripe catalog (MESITA-6460, money) ════════════════════════════
 // Admin › Pricing's save makes a Stripe Price and stores its id; the next
-// add-a-place Checkout charges that Price. No key or no stored Price for the
-// saved amount opens nothing: 503 not_configured, naming the fix.
+// add-a-place Checkout charges that Price. No key opens nothing: 503
+// not_configured, naming the fix. No stored Price for the saved amount still
+// opens the Checkout at that amount (the paid add was live before the catalog).
 
 /** platform_prices and platform_stripe_prices in memory, as the save and
  *  the Checkout read and write them. */
@@ -1434,28 +1435,54 @@ Deno.test("catalog (money): a saved price is the Stripe Price the next add-a-pla
   assertEquals(s.calls.filter((c) => c.startsWith("POST products")).length, 1, "the Product is made once");
 });
 
-Deno.test("catalog (money): no stored Price for the saved amount, or no key, is 503 not_configured and opens nothing", async () => {
+Deno.test("catalog (money): no stored Price for the saved amount still opens Checkout at the saved amount; no key is 503 not_configured", async () => {
   const a = pricingAdmin();
   const s = fakeStripe();
   const m = memoryDb();
+  const warned: string[] = [];
+  const realWarn = console.warn;
+  console.warn = (...args: unknown[]) => void warned.push(args.map(String).join(" "));
+  try {
+    // Nothing saved yet: no Price in this mode. The Checkout opens at the
+    // saved US$10 as price_data with an inline product, and one warning
+    // names the price_key.
+    const none = await startPlaceCreate(catalogStart(m, s, a), START);
+    assertEquals(none.status, 200, JSON.stringify(none.body));
+    assertEquals(none.body.amount_cents, 1000);
+    const s1 = [...s.sessions.values()][0];
+    const l1 = ((s1.params as Record<string, unknown>).line_items as Array<Record<string, unknown>>)[0];
+    const pd1 = l1.price_data as Record<string, unknown>;
+    assertEquals([l1.price, pd1.unit_amount, pd1.currency, pd1.product], [undefined, 1000, "usd", undefined]);
+    assert(pd1.product_data, "an inline product when no Product is stored");
+    assertEquals(s1.amount_total, 1000);
+    assertEquals(m.rows.size, 1);
+    assertEquals(warned.filter((w) => w.includes("catalog_price_missing") && w.includes("place_create_cents")).length, 1);
 
-  // Nothing saved yet: no Price in this mode.
-  const none = await startPlaceCreate(catalogStart(m, s, a), START);
-  assertEquals([none.status, none.body.code, none.body.price_key], [503, "not_configured", "place_create_cents"]);
-  assertEquals(m.rows.size, 0);
-  assertEquals(s.sessions.size, 0);
+    // A stored Price for another amount (the save's store failed after the
+    // price moved) is not charged: the saved amount is, on its Product.
+    a.stored.set("place_create_cents|false", { price_key: "place_create_cents", livemode: false, stripe_product_id: "mesita_standard", stripe_price_id: "price_old", unit_amount_cents: 900 });
+    const stale = await startPlaceCreate(catalogStart(m, s, a), { ...START, googlePlaceId: "gid_2" });
+    assertEquals(stale.status, 200, JSON.stringify(stale.body));
+    const s2 = [...s.sessions.values()][1];
+    const l2 = ((s2.params as Record<string, unknown>).line_items as Array<Record<string, unknown>>)[0];
+    assertEquals(l2, { quantity: 1, price_data: { currency: "usd", unit_amount: 1000, product: "mesita_standard" } });
+    assertEquals(s2.amount_total, 1000);
+    assertEquals(warned.filter((w) => w.includes("catalog_price_missing")).length, 2);
 
-  // A stored Price for another amount (the save's store failed after the
-  // price moved) is not charged.
-  a.stored.set("place_create_cents|false", { price_key: "place_create_cents", livemode: false, stripe_product_id: "mesita_standard", stripe_price_id: "price_old", unit_amount_cents: 900 });
-  const stale = await startPlaceCreate(catalogStart(m, s, a), START);
-  assertEquals([stale.status, stale.body.code], [503, "not_configured"]);
-  assertEquals(s.sessions.size, 0);
+    // A failed catalog read falls back the same way.
+    const broken = await startPlaceCreate({ ...catalogStart(m, s, a), catalog: () => Promise.reject(new Error("db down")) }, { ...START, googlePlaceId: "gid_3" });
+    assertEquals(broken.status, 200, JSON.stringify(broken.body));
+    assertEquals([...s.sessions.values()][2].amount_total, 1000);
+  } finally {
+    console.warn = realWarn;
+  }
+  const sessionsBefore = s.sessions.size;
 
   // No secret key: the env var is named, never a value.
   const noKey = await startPlaceCreate({ ...catalogStart(m, s, a), stripe: null, stripeKeyVar: "STRIPE_SECRET_KEY_TEST" }, START);
   assertEquals([noKey.status, noKey.body.code, noKey.body.env_var], [503, "not_configured", "STRIPE_SECRET_KEY_TEST"]);
   assert(String(noKey.body.error).includes("STRIPE_SECRET_KEY_TEST"));
+  assertEquals(s.sessions.size, sessionsBefore, "no key opens nothing");
 
   // The admin save with no key writes nothing.
   const before = structuredClone(a.row());

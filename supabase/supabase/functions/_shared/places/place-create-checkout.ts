@@ -93,7 +93,8 @@ export async function startPlaceCreateCheckout(
     },
     prices,
     // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
-    // Price; a missing key or Price is 503 not_configured, naming the fix.
+    // Price; a missing key is 503 not_configured, naming the fix; a missing
+    // Price still opens at the saved amount, with a catalog_price_missing line.
     catalog: (placeCents) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
     stripeKeyVar: key ? undefined : missingStripeKeyVar(),
     nowMs: Date.now(),

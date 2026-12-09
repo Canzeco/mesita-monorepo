@@ -215,7 +215,7 @@ export const ROW_COLUMNS =
   "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
-export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "error" = "log"): void {
+export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
   console[level](`[place-create] ${event}`, JSON.stringify(fields));
 }
 
@@ -1404,8 +1404,11 @@ export type StartDeps = {
    *  country (MESITA-6388); absent, the seed. */
   prices?: PlatformPrices;
   /** MESITA-6460: the stored Stripe Price of "Mesita Standard" for the
-   *  saved price, read after the key check. A missing or stale one is 503
-   *  not_configured and nothing opens. Absent: the line names itself. */
+   *  saved price, read after the key check. A missing or stale one (or a
+   *  failed read) still opens the Checkout at the saved amount: price_data on
+   *  the stale row's Product, or an inline product_data line, with a
+   *  `catalog_price_missing` warning naming the price_key. Absent: the line
+   *  names itself. */
   catalog?: (placeCents: number) => Promise<CatalogRead>;
   /** MESITA-6460: the env var that fixes a missing Stripe key (named in the
    *  503 not_configured). Absent: 503 stripe_unavailable. */
@@ -1513,21 +1516,21 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
-  // save stored for this price; none, or one for another amount, opens
-  // nothing (fail closed, 503 not_configured).
+  // save stored for this price. None yet, or one for another amount, must not
+  // stop a paid add that worked before the catalog: the line charges the
+  // saved amount as price_data (on the stale row's Product, else an inline
+  // one) and one warning names the price_key until Admin › Pricing saves it.
   if (deps.catalog) {
-    let read: CatalogRead;
+    let read: CatalogRead | null = null;
     try {
       read = await deps.catalog(prices.place_create_cents.default);
     } catch (err) {
-      logEvent("catalog_read_failed", { consumer_id: input.consumerId, error: String(err) }, "error");
-      return refuse("prices_unavailable", "Prices could not be read. Try again in a moment.", 503);
+      logEvent("catalog_price_missing", { price_key: "place_create_cents", why: "read_failed", error: String(err) }, "warn");
     }
-    if (!read.ok) {
-      logEvent("not_configured", { price_key: read.body.price_key }, "error");
-      return { status: read.status, body: read.body };
+    if (read && !read.ok) {
+      logEvent("catalog_price_missing", { price_key: read.body.price_key, why: read.stale ? "stale" : "none" }, "warn");
     }
-    input.standard = read.price;
+    input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
   }
   const price = partnerPrice(parts.totalCents, input.code);
   // MESITA-6375: the place's country, and what the add charges.

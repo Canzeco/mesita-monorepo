@@ -16,10 +16,13 @@
 // in public.platform_stripe_prices, so a saved price is the price the next
 // Checkout charges. Nothing here is created by hand in the dashboard.
 //
-// A Checkout reads the stored id with readCatalogPrice. It fails closed: no
-// secret key, no stored row for the mode, or a stored row whose amount is not
-// the saved price answers 503 `not_configured`, naming the env var or the row
-// and what fixes it (never a value).
+// A Checkout reads the stored id with readCatalogPrice. No secret key answers
+// 503 `not_configured`, naming the env var (never a value). No stored row for
+// the mode, or a stored row whose amount is not the saved price, is a miss:
+// the read says so (with the stale row, when there is one) and the add
+// checkout still opens at the saved amount, on the stored Product or an inline
+// one, logging `catalog_price_missing` with the price_key (MESITA-6460: the
+// paid add path was live before the catalog existed).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type ReadEnv, StripeError, type StripeCall } from "../integrations/stripe/stripe.ts";
@@ -191,11 +194,16 @@ export async function readCatalogPrices(admin: SupabaseClient, livemode: boolean
   return out;
 }
 
-export type CatalogRead = { ok: true; price: CatalogPrice } | { ok: false; status: 503; body: ReturnType<typeof priceNotConfigured> };
+/** A miss carries the 503 body a door that fails closed would answer, and
+ *  the stored row for another amount when there is one (`stale`): its
+ *  Product is real, so a door that falls back charges the saved amount on it. */
+export type CatalogRead =
+  | { ok: true; price: CatalogPrice }
+  | { ok: false; status: 503; body: ReturnType<typeof priceNotConfigured>; stale?: CatalogPrice };
 
-/** The stored Price a Checkout charges for `key` at the saved `cents`.
- *  Fails closed: no row, or a row for another amount, is 503
- *  not_configured. A failed read throws (the door answers its own 503). */
+/** The stored Price a Checkout charges for `key` at the saved `cents`. No
+ *  row, or a row for another amount, is a miss (see CatalogRead). A failed
+ *  read throws. */
 export async function readCatalogPrice(
   admin: SupabaseClient,
   key: PlatformPriceKey,
@@ -209,7 +217,8 @@ export async function readCatalogPrice(
 /** The same judgement on a row already read. Pure. */
 export function catalogPriceFor(row: CatalogPrice | undefined, key: PlatformPriceKey, cents: number, livemode: boolean): CatalogRead {
   if (!row || row.unitAmountCents !== cents || row.livemode !== livemode || !row.priceId) {
-    return { ok: false, status: 503, body: priceNotConfigured(key, livemode) };
+    const stale = row && row.livemode === livemode && row.productId ? row : undefined;
+    return { ok: false, status: 503, body: priceNotConfigured(key, livemode), ...(stale ? { stale } : {}) };
   }
   return { ok: true, price: row };
 }
