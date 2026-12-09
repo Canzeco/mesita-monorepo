@@ -7,7 +7,9 @@ import { TopNav } from "./shell/TopNav";
 // THE GUEST WEB'S FRAME (MESITA-6431, MESITA-6435, MESITA-6480): the frame
 // every guest page fills.
 //
-//   md and up   the top menu (64px, shell/TopNav) across the window, then
+//   md and up   the top menu (64px, shell/TopNav) across the window (not on
+//               Search/Home, whose left panel carries the mark and Get the
+//               app, MESITA-6506), then
 //               the page at full width; from lg an open place floats over
 //               it beside Search's list (RightColumn, MESITA-6504); from md
 //               to lg a place slides over the page (overlay/SlideOverShell)
@@ -24,7 +26,10 @@ import { TopNav } from "./shell/TopNav";
 // About, the landing drawn in the centre, keeps its own pink tokens.
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
+    <div
+      className="flex min-h-dvh w-full flex-col [&:has([data-guest-search])>[data-guest-top-nav]]:hidden"
+      data-guest-shell
+    >
       <TopNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">

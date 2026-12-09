@@ -12,7 +12,7 @@ export function WideSearch() {
   const wide = useWide();
   return (
     <div
-      className="guest-web bg-card hidden h-[calc(100dvh-4rem)] min-h-[28rem] flex-col md:flex"
+      className="guest-web bg-card hidden h-dvh min-h-[28rem] flex-col md:flex"
       data-guest-search
     >
       {wide && <SearchClient apiKey={process.env.NEXT_PUBLIC_GMP_KEY ?? ""} />}

@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 export function RightColumn({ children }: { children?: ReactNode }) {
   return (
     <aside
-      className="guest-web lg:border-border lg:bg-background scrollbar-thin-dark contents lg:fixed lg:top-20 lg:bottom-4 lg:left-[calc(2rem+clamp(320px,var(--search-left,33%),60%))] lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-[28px] lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.16)] xl:w-[480px] lg:has-[[data-right-idle]]:hidden"
+      className="guest-web lg:border-border lg:bg-background scrollbar-thin-dark contents lg:fixed lg:top-4 lg:bottom-4 lg:left-[calc(2rem+clamp(320px,var(--search-left,420px),60%))] lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-[28px] lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.16)] xl:w-[480px] lg:has-[[data-right-idle]]:hidden"
       data-guest-right
     >
       {children ?? <RightColumnIdle />}

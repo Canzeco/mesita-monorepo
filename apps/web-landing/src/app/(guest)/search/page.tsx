@@ -24,9 +24,9 @@ export default function SearchPage() {
   const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
   return (
     // The phone: the screen less the bar (4.5rem plus the safe area); the map
-    // is the page (MESITA-6485). From md: the screen less the 64px top menu.
+    // is the page (MESITA-6485). From md: the whole screen; the panel carries the mark (MESITA-6506).
     <div
-      className="guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-[calc(100dvh-4rem)]"
+      className="guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-dvh"
       data-guest-search
     >
       <SearchClient apiKey={mapKey} />
