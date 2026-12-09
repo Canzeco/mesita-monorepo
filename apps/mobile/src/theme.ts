@@ -227,7 +227,7 @@ export const colors = {
   wait: "#bb4d00",
   /** Credits a released hold gave back (the web's text-green-700). */
   good: "#008236",
-  /** Referrals › Explanation (MESITA-6510): the 30% in Mesita pink-600, and
+  /** Referrals › Explanation (MESITA-6510): the big percent in Mesita pink-600, and
    *  the example's "You earn" band, pink-50 under pink-700/-800 words
    *  (assets/brand/brand.json color.pink). */
   referralsAccent: "#e10069",
