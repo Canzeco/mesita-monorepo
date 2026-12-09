@@ -41,7 +41,8 @@ export type NoticeView =
   | { visitId: string }
   | { visits: true }
   | { plan: true }
-  | { premierPlaceId: string };
+  | { premierPlaceId: string }
+  | { subscribePlaceId: string };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -65,6 +66,12 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
     // MESITA-6472: the place the Premier is for.
     const profileId = routeId(payload, "place_id");
     return profileId ? { profileId } : null;
+  }
+  if (kind === "premier_take_over") {
+    // MESITA-6479: to the owner, Business › Premier on the web, where the
+    // normal subscription Checkout starts.
+    const subscribePlaceId = routeId(payload, "place_id");
+    return subscribePlaceId ? { subscribePlaceId } : null;
   }
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   if (kind === "ticket_ended") return { payCode: true };
@@ -112,6 +119,10 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind === "premier_renewal_failed" || kind === "premier_ended") {
     // MESITA-6472, the push's own sentence: "{place} · Premier ended: …".
     return `${place} · ${i18n.t(kind === "premier_ended" ? "notifications.premierEnded" : "notifications.premierRenewalFailed")}`;
+  }
+  if (kind === "premier_take_over") {
+    // MESITA-6479, the push's own sentence: "{place} · The Premier a guest …".
+    return `${place} · ${i18n.t("notifications.premierTakeOver")}`;
   }
   if (kind === "premier_renewal") {
     // MESITA-6471, the push's premier.renews: "{place} · Your Premier Pro

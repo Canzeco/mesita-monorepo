@@ -27,6 +27,12 @@
 // (the Mesita email outbox), by subscription-notices.ts, after the row is
 // written.
 //
+// A guest's subscription that ends on a claimed place with no take-over
+// scheduled (MESITA-6479, too little time left for one, or none asked for):
+// the owner is offered the place once (Me › Notifications + push), by
+// subscription-notices.ts, after the row is written. The place stays
+// Standard until the owner subscribes through the normal Checkout.
+//
 // An owner's take-over (MESITA-6468, renewal-control.ts) lands as
 // `scheduled`; its Checkout names the payer's row (take_over_of), whose
 // renewal is made sure to be off at Stripe, so the year is never billed
@@ -48,7 +54,7 @@ import type { EventAnswer } from "../wallet/connect-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
-import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND } from "./subscription-notices.ts";
+import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND, type PremierTakeOverSender } from "./subscription-notices.ts";
 
 /** A reservation past its Checkout's expiry by this much is the cron's. */
 export const SETTLE_GRACE_MS = 5 * 60 * 1000;
@@ -63,6 +69,9 @@ export type SubDeps = {
   /** Tells the payer and the owner of a failed renewal (MESITA-6472);
    *  absent, nobody is told. */
   notices?: PremierNoticeSender;
+  /** Offers the owner a guest's ended subscription (MESITA-6479); absent,
+   *  nobody is offered. */
+  takeOver?: PremierTakeOverSender;
 };
 
 type Obj = Record<string, unknown>;
@@ -229,6 +238,7 @@ export async function applySubscription(
     // A row canceled before this delivery: the end is told if it was not yet
     // (the notice's key makes a second telling write nothing).
     await tell(deps, rowId, sub, PREMIER_ENDED_KIND);
+    if (res.status === "canceled") await offerOwner(deps, rowId);
     return ok({ row_id: rowId, outcome: "unchanged", status: res.status });
   }
 
@@ -252,6 +262,7 @@ export async function applySubscription(
   }
 
   await tell(deps, rowId, sub);
+  if (res.to === "canceled") await offerOwner(deps, rowId);
 
   return ok({ row_id: rowId, outcome: res.to, from: res.from ?? null, tier: res.tier_to ?? null, ...(res.adopted ? { adopted: true } : {}) });
 }
@@ -265,6 +276,15 @@ async function tell(deps: SubDeps, rowId: string, sub: Obj, only?: string): Prom
   const notice = premierNoticeOf(rowId, sub);
   if (!notice || (only && notice.kind !== only)) return;
   await deps.notices(notice);
+}
+
+/** A guest's subscription ended (MESITA-6479): the owner is offered the
+ *  place once, when it has a live owner who is not the payer and no
+ *  take-over (premier_take_over_notice decides). A canceled row only; a
+ *  failure throws, so Stripe delivers the event again. */
+async function offerOwner(deps: SubDeps, rowId: string): Promise<void> {
+  if (!deps.takeOver) return;
+  await deps.takeOver(rowId);
 }
 
 /** The payer's row an owner's take-over names: renewal off at Stripe, then

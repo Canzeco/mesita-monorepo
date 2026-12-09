@@ -85,6 +85,8 @@ const EN = {
   // Premier billing (MESITA-6472): the place's name is the title.
   "premier.renewal_failed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
   "premier.ended": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
+  // MESITA-6479, to the owner: a guest's Premier ended with no take-over.
+  "premier.take_over": "The Premier a guest paid for here ended; the place is Standard now. Subscribe to keep it Premier.",
   // Premier (MESITA-6471): the place's name is the title; {tier} is Pro or
   // Max, {date} the renewal day as the sender writes it in this language.
   "premier.renews": "Your Premier {tier} renews on {date} for {amount}.",
@@ -119,6 +121,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bill.paid": "{amount} pagados.",
     "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
     "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
+    "premier.take_over": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
     "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
   },
   "pt-BR": {
@@ -146,6 +149,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bill.paid": "{amount} pagos.",
     "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
     "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
+    "premier.take_over": "O Premier pago por um cliente terminou; o lugar agora é Standard. Assine para mantê-lo no Premier.",
     "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
   },
 };

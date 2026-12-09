@@ -527,6 +527,7 @@
     "billPaidNoAmount": "Your bill is paid.",
     "premierRenewalFailed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
     "premierEnded": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
+    "premierTakeOver": "The Premier a guest paid for here ended; the place is Standard now. Subscribe to keep it Premier.",
     "premierRenews": "Your Premier {{tier}} renews on {{date}} for {{amount}}.",
     "premierRenewsSoon": "Your Premier {{tier}} renews in seven days."
   },

@@ -529,6 +529,7 @@
     "billPaidNoAmount": "Tu cuenta está pagada.",
     "premierRenewalFailed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
     "premierEnded": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
+    "premierTakeOver": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
     "premierRenews": "Tu Premier {{tier}} se renueva el {{date}} por {{amount}}.",
     "premierRenewsSoon": "Tu Premier {{tier}} se renueva en siete días."
   },
