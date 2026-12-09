@@ -16,17 +16,13 @@ import { cn } from "@/lib/utils";
 import { AddPlaceButton } from "./AddPlaceButton";
 import { RailCard, RailCardSkeleton } from "./SearchRailCard";
 
-/** How much narrower than the carousel one card page is. A page is the
- *  carousel less 96px (Pato, MESITA-3030: "make these boxes less wide";
- *  MESITA-3018's 64px, "its tooo wide, the other options must be kinda
- *  partially visible too"; MESITA-3008's 18px): a 6px gap between cards
- *  (px-[3px] each side), the first and last pages padded 48px, so the
- *  centred card sits 48px in and each neighbour peeks ~42px. A LITTLE WIDER
- *  (Pato, MESITA-3443: "a bit wide, just a bit"): 36px in, the card 24px
- *  wider, each neighbour peeking ~30px. AGAIN A BIT WIDER (MESITA-3515, Pato:
- *  "a bit wider, just a bit"): 24px in, each neighbour peeking ~18px. The carousel spans the map's full width, floating over its
- *  foot. The scroll math in SearchClient reads `railPageWidth`. */
-export const RAIL_PAGE_INSET_PX = 48;
+/** NO PEEK (Pato, 2026-12-09, MESITA-6484: the black Add card peeking at the
+ *  rail's left edge "looks like shit"): a page is the carousel's full width,
+ *  so no neighbour shows at either edge; the ‹ x/n › box says there are more.
+ *  The carousel is inset 12px inside its box and clips there. The scroll math
+ *  in SearchClient reads `railPageWidth`. (Was 48px, each neighbour peeking
+ *  ~18px: MESITA-3030, MESITA-3443, MESITA-3515.) */
+export const RAIL_PAGE_INSET_PX = 0;
 
 /** One card page's width in px for a carousel `clientWidth` wide. */
 export function railPageWidth(clientWidth: number): number {
@@ -37,7 +33,7 @@ export function railPageWidth(clientWidth: number): number {
 // be same size. also the add place black box"): the pages stretch to the
 // row's tallest card and the card fills its page.
 const RAIL_PAGE =
-  "flex w-[calc(100%-48px)] shrink-0 snap-center flex-col gap-1.5 px-[3px] first:ml-[24px] last:mr-[24px] [&>*]:flex-1";
+  "flex w-full shrink-0 snap-center flex-col gap-1.5 px-[3px] [&>*]:flex-1";
 
 /** Cards per carousel page: the rail is ONE card tall (Pato, MESITA-2885:
  *  "the carousel must be one item tall, not two, its a horizontal
@@ -75,8 +71,7 @@ const RAIL_SCROLLER =
 
 /** The first load's carousel (Pato, MESITA-2701: "the placeholders must be
  *  similar to the page you are loading, like the sizes"): the loaded row's
- *  own shape, the first page centred and
- *  the next one peeking at the right edge, each card RailCard's face (the
+ *  own shape, the first page filling the row, each card RailCard's face (the
  *  score sits on the photo since MESITA-2877, so nothing waits above it).
  *  search/loading.tsx draws this same row, so the route's skeleton hands
  *  over to the first load without a move. */
@@ -164,7 +159,7 @@ export function SearchRailOverlay({
           is far wider than a phone, and a card stretched across it is not
           the phone's card. The page math reads this box's width. */}
       <div
-        className="pointer-events-auto relative mx-auto flex w-full max-w-[30rem] flex-col justify-center"
+        className="pointer-events-auto relative mx-auto flex w-full max-w-[30rem] flex-col justify-center px-3"
         data-search-rail-cards
       >
         {firstLoad ? (
@@ -195,7 +190,8 @@ export function SearchRailOverlay({
               pill on every photo before (MESITA-5321). */}
           {(() => {
             const at = places.findIndex((p) => p.id === selectedId);
-            return at < 0 ? null : (
+            // One place needs no "1/1" (MESITA-6484).
+            return at < 0 || places.length < 2 ? null : (
               <RailStepper
                 at={at + 1}
                 of={railPages(places).length}
@@ -260,15 +256,15 @@ function stepRail(scroller: HTMLDivElement | null, to: number) {
 /** THE ‹ x/n › BOX (MESITA-5321; its own box above the card, MESITA-5325):
  *  a small dark pill (MESITA-5329: "white is not visible") floating over the
  *  centred card, out of the rail's box so the map's circle never shrinks for
- *  it (MESITA-5352: "ignore that counter")'s top-left corner (the page's
- *  24px lead plus its 3px pad). ‹ is off on the first place, › on the last. */
+ *  it (MESITA-5352: "ignore that counter")'s top-left corner (the box's
+ *  12px inset plus the page's 3px pad). Hidden with one place (MESITA-6484). ‹ is off on the first place, › on the last. */
 function RailStepper({ at, of, onStep }: { at: number; of: number; onStep: (d: -1 | 1) => void }) {
   const t = useT();
   const arrow =
     "flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-white/15 disabled:opacity-35";
   return (
     <div
-      className="absolute bottom-full left-[27px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
+      className="absolute bottom-full left-[15px] mb-1.5 flex h-7 w-fit items-center rounded-full bg-black/80 px-0.5 text-xs font-semibold text-white tabular-nums shadow-md backdrop-blur-sm"
       data-search-rail-stepper
     >
       <button type="button" className={arrow} disabled={at <= 1} onClick={() => onStep(-1)} aria-label={t("guest.search.previous")}>
