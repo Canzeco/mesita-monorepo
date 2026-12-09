@@ -2,5 +2,22 @@
   "dialogLabel": "Add a place",
   "photoBy": "Photo: {{author}}",
   "notOnMesita": "Not on Mesita yet. Adding it creates its profile from the Google Maps listing. It doesn't make the place yours: you prove that next.",
-  "adding": "Adding it to Mesita. This takes a few seconds; then you prove it's yours."
+  "adding": "Adding it to Mesita. This takes a few seconds; then you prove it's yours.",
+  "tiers": {
+    "pickOne": "Pick one. Adding it is one payment.",
+    "plan": {
+      "0": "Its profile on Mesita, built by AI from its Google Maps listing",
+      "1": "Its profile, and it shows up higher on Mesita",
+      "2": "Its profile, and it shows up highest on Mesita"
+    },
+    "renews": "Renews {{date}} at {{price}} a year, until you turn renewal off",
+    "recommended": "Recommended",
+    "noControl": "Paying adds the place; it doesn't make it yours. You still prove that next.",
+    "opening": "Opening the payment…",
+    "waiting": "Payment received. Adding the place to Mesita…",
+    "notFinished": "The payment wasn't finished. Nothing was charged.",
+    "refunded": "We couldn't add this place, so the payment was refunded.",
+    "review": "This payment is under review. We'll be in touch.",
+    "slow": "Your payment went through; the place is still being added. Search for it again in a minute."
+  }
 }
