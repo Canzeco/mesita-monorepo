@@ -39,10 +39,8 @@
 //   not a status. No older tab word is sent.
 //   `tab.table` and `tab.my_share_tab_id` are always null and `tab.origin`
 //   always "guest" since split bills and waiter tabs went (MESITA-5456).
-//   MESITA-4747: `back` is the Back this paid bill earned (Pato: "Visit
-//   1. Pay 2. Wait 1 hour 3. Get Back"): the sum of its cashback lines, when
-//   the last one lands, and whether it is still Pending; null when the bill
-//   earned none (or is not paid). The Visit ticket draws its three steps.
+//   MESITA-6507: no `back` (MESITA-4747's cashback a paid bill earned); the
+//   phone's three-step panel that read it is gone.
 //   MESITA-4878: `prepay_tip` on a paid guest bill: the voucher here that would
 //   have paid the part paid outside and what it would have saved; null when
 //   none, or when that read fails (the receipt never waits on it).
