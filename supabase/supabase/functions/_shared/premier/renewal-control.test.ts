@@ -70,6 +70,7 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
   const subs = new Map<string, Obj>([["sub_payer", { id: "sub_payer", status: "active", cancel_at_period_end: false, metadata: {} }]]);
 
   const stripe: StripeCall = async (method, path, params) => {
+    await Promise.resolve();
     calls.push(`${method} ${path}`);
     const p = (params ?? {}) as Obj;
     let m: RegExpMatchArray | null;
