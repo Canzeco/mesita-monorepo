@@ -127,13 +127,16 @@ export function SearchHeader({
           12px under it (MESITA-3012). */}
       <div className="flex min-w-0 items-center px-3 pt-3 md:px-5 md:pt-5 [&>*]:pointer-events-auto">
         <div className={cn(SEARCH_BAR, "flex-1")}>
-          {locate}
-          <div className="flex min-w-0 flex-1 pr-1 pl-3">{bar}</div>
+          {/* FROM md ONLY THE SEARCH FIELD (MESITA-6516, Pato: "remove ask
+              ai button from this bar and location button too … only the
+              search bar"). The phone keeps both. */}
+          <span className="contents md:hidden">{locate}</span>
+          <div className="flex min-w-0 flex-1 pr-1 pl-3 md:pl-5">{bar}</div>
           {/* The sparkle and the short word "AI" (Pato, MESITA-4496), the
               phone mark after it: Ask AI is the app's (MESITA-6431). */}
           <Link
             href={APP_PAGE}
-            className={BAR_ACTION}
+            className={cn(BAR_ACTION, "md:hidden")}
             data-search-ask-ai
             aria-label={t("guest.search.askAiInApp")}
           >
