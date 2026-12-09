@@ -201,15 +201,17 @@ const FAILING = new Set(["past_due", "unpaid", "incomplete"]);
 
 /** True when Stripe says this subscription's charge is failing and none of
  *  its invoices ever took money: a take-over whose first charge failed. The
- *  $0 invoice Stripe opens a trial with counts as nothing paid. A list that
- *  does not fit one page counts as paid, so a paid year is never deleted.
- *  Throws on a Stripe failure. */
+ *  $0 invoice Stripe opens a trial with counts as nothing paid. A paid
+ *  invoice with a total above zero counts as paid even when its
+ *  `amount_paid` is 0 (settled from the customer's credit balance or out of
+ *  band). A list that does not fit one page counts as paid, so a paid year
+ *  is never deleted. Throws on a Stripe failure. */
 export async function neverPaid(stripe: StripeCall, sub: Record<string, unknown>): Promise<boolean> {
   if (!FAILING.has(String(sub.status)) || typeof sub.id !== "string") return false;
   const list = await stripe("GET", "invoices", { subscription: sub.id, status: "paid", limit: 100 });
   if (list.has_more === true) return false;
   const invoices = Array.isArray(list.data) ? (list.data as Record<string, unknown>[]) : [];
-  return !invoices.some((inv) => Number(inv.amount_paid ?? 0) > 0);
+  return !invoices.some((inv) => Number(inv.amount_paid ?? 0) > 0 || Number(inv.total ?? 0) > 0);
 }
 
 /** Cancels a never-paid subscription at Stripe now, so no retry of its

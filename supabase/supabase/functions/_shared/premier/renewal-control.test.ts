@@ -491,4 +491,27 @@ Deno.test("MESITA-6491: Turn off on a past_due subscription that has paid an inv
   assertEquals(w.deleted, [], "a paid subscription is never deleted");
   assertEquals(w.subs.get("sub_owner")!.cancel_at_period_end, true);
   assertEquals([w.rows.get(TO)!.status, w.rows.get(TO)!.cancel_at_period_end], ["past_due", true]);
+
+  // A year settled from the customer's credit balance (amount_paid 0, total
+  // above 0) is a paid year too: never deleted.
+  const credit = world({ seats: [seat(OWNER)], rows: [paidRow({ id: TO, payer_id: OWNER, status: "past_due", stripe_subscription_id: "sub_owner" })] });
+  unpaidTakeOver(credit);
+  credit.invoices.get("sub_owner")!.push({ id: "in_year_one", status: "paid", amount_paid: 0, total: 10000 });
+  assertEquals((await press(credit, OWNER, { action: "renewal_off" })).body.status, "past_due");
+  assertEquals(credit.deleted, []);
+});
+
+Deno.test("MESITA-6491: the sweep cancels a scheduled take-over whose first charge failed and whose payer lost the seat", async () => {
+  const LOST = "00000000-0000-4000-8000-0000003f6491";
+  const w = world({ rows: [paidRow({ id: LOST, payer_id: OWNER, status: "scheduled", stripe_subscription_id: "sub_owner" })] });
+  unpaidTakeOver(w);
+  const report = await sweepTakeOvers({
+    ...w.deps,
+    seats: () => Promise.resolve([seat(OWNER, { revoked_at: new Date(NOW_MS - 1000).toISOString() })]),
+    scheduledRows: () => Promise.resolve([...w.rows.values()].filter((r) => r.status === "scheduled").map((r) => ({ ...r }))),
+  });
+  assertEquals(report, { checked: 1, canceled: 1, billed: 0, failed: 0 });
+  assertEquals(w.calls, ["GET subscriptions/sub_owner", "GET invoices", "DELETE subscriptions/sub_owner"]);
+  assertEquals(w.deleted, [{ invoice_now: false, prorate: false }]);
+  assertEquals(w.rows.get(LOST)!.status, "canceled");
 });
