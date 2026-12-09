@@ -1,0 +1,40 @@
+# 16. Home, Search and the place cards
+
+How the phone app's Home and Search lists behave, and the share code every place link carries. The rest of the guest app is in the other A2 pages; ranking is in Docs › Discovery.
+
+## Home
+
+- **Home opens on Nearby.** The bar's Home tab, tapped from another tab or from Home's Popular or Social, lands on Nearby with the All family (`openHome` in `features/discovery/location-context.tsx`). A tap on Home while already on Nearby does nothing. A link that names a lens keeps it.
+- **A pull at the top reloads the feed.** The question gets a new seed, so the rank draws a new order with unseen places first (Docs › Discovery). The old cards stay until the new ones land. The system's pull wheel is hidden; the app's ring spins at the top while it reloads and under the last card while the next batch loads. A failed pull keeps the old list and says so. The error state's Try again is not a reload: same seed, same order. The families row stays pinned under Nearby · Popular · Social; only the cards scroll.
+- **A black card closes each batch.** After the last place of each batch round, and after the last row once nothing is left, Home shows one black card, alternating so two in a row never match: first **Add a place**, then **Referrals**, then Add a place again (`promosOf` in `home-screen.tsx`, `HomePromoCard` in `add-place-row.tsx`). A reload starts again at Add a place. Add a place speaks to whoever runs a place ("Run a café, bar or restaurant?") over two full-width buttons: **+ Add a place** opens the Add screen, **↑ Upgrade your place** opens the Business side's Add (`/business/add`, `openBusinessFind`) to find and claim it, since only a claimed place is upgraded. Referrals is one tap, as tall as a place card, and opens Me › Referrals. Saved and Social carry no such card.
+
+## The place card
+
+On Home's ranked rows, top to bottom under the photo and facts (`features/discovery/components/place-card.tsx`):
+
+1. **The like bar**, when someone liked the place: up to three faces and one sentence ("Ana and 7,012 others like this"), with no box, at Reserve's height (`likes-bar.tsx`). The faces and their order are the server's answer; a face is the photo, else the initials, else the no-photo face. A tap opens the place. Never on the map card or a Google-only card.
+2. **Reserve | Buy Credits** on one row as two equal halves, words only; one alone takes the row and keeps its mark. Reserve is red and names a live table's status when the guest holds one here; Buy Credits is green. No Reserve and no credits, no row.
+3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
+
+Search's map card keeps Reserve | Buy Credits on its own row under the photo and has no like bar.
+
+## Search
+
+- **Add a place is the last row of the results.** The slim black "Not on Mesita yet? · Add a place" row sits under the results and under No matches, never while the first answer loads, on an error, or for a signed-out visitor. A tap opens the Add screen with the typed text and the map's point (`results-panel.tsx`).
+- **The map's card rail.** A small ‹ x/n › box floats above the centred card's top-left corner and steps one card, as a swipe does; the pin follows. Every map card is one height (`MAP_CARD_HEIGHT` in `search-card.tsx`), the height of a card with the Reserve | Buy Credits row, so a place with neither never shrinks the rail.
+
+## The place's Tags
+
+Each family chip in a place's Overview › Tags wears the family's bundled picture, the same one as the Home and Search chips (`src/components/family-pictures.ts`), then its name. The family's emoji is never drawn as text, because iOS drew one as "?". A family with no picture shows its name alone.
+
+## Share codes
+
+Every place link a member shares ends in `?s=` and the member's share code: 8 letters and digits with no look-alikes, made on first ask by `consumer-share-code-get` (`share_codes`). It is not the member number and names nobody.
+
+1. A link with a code opened in the app (`features/auth/share.ts`) records one open through `consumer-share-open-track` (`share_opens`: code, place and a random id for this install; never an account, never a location).
+2. The code is kept on the install for 30 days, first link wins. A guest already signed in captures nothing.
+3. At sign-in the app hands it to `consumer-phone-signin`, which credits the account in `share_signups` only when the account was made in the last 60 minutes, the link was opened within 30 days, and the code is someone else's (`_shared/social/share-codes.ts`). One credit per guest.
+
+There is no reward and no screen for it: the numbers are opens and new guests per code and per place, read in the database.
+
+History: the web guest app (`apps/web-consumer`) and its page A were deleted on 2026-12-07 (MESITA-6289); its look lives on in the phone, which copied it screen for screen.

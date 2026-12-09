@@ -218,7 +218,6 @@ export const DOC_OVERSIZE: Record<string, number> = {
   "docs/apps/admin-console.md": 7702,
   "docs/apps/business-app-onboarding.md": 4913,
   "docs/apps/business-app.md": 11849,
-  "docs/apps/consumer-app.md": 57370,
   "docs/apps/languages.md": 4746,
   "docs/apps/mesita-service.md": 2934,
   "docs/apps/mobile-app-data.md": 6956,
