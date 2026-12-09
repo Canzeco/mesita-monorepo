@@ -89,6 +89,7 @@ import {
 import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
 import {
   boxAtSight,
+  boxAtZoom,
   catalogIsStale,
   defaultRailSelection,
   railCenterIndex,
@@ -416,14 +417,23 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
 
   // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city's centre
   // and the map loads there, as the location disc does.
+  const CITY_ZOOM = 11;
   const jumpToCity = useCallback(
     (next: City) => {
       pickedRef.current = true;
       setCity(next);
       const at = { lat: next.lat, lng: next.lng };
-      askCamera({ kind: "center", ...at, minZoom: MAP_USER_ZOOM });
+      // A WHOLE CITY IN VIEW (MESITA-6518, Pato: "when I select a city, add a
+      // far bigger zoom out"): level 11, not the street level 14.
+      askCamera({ kind: "center", ...at, zoom: CITY_ZOOM });
       clearPendingReload();
-      void loadAt(at, boxAtSight(lastBoxRef.current, at));
+      // Load the view the map is about to show, not the old one's span.
+      const frame = document.querySelector("[data-search-grid]")?.getBoundingClientRect();
+      const box =
+        frame && frame.width > 0 && frame.height > 0
+          ? boxAtSight(boxAtZoom(at, CITY_ZOOM, frame.width, frame.height), at)
+          : boxAtSight(lastBoxRef.current, at);
+      void loadAt(at, box);
     },
     [askCamera, clearPendingReload, loadAt],
   );
@@ -727,11 +737,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         )}
         {wide && (
           // PINNED AT THE PANEL'S FOOT (MESITA-6506): Add a place, always.
-          <div className="hidden shrink-0 px-5 pt-2 pb-5 md:block">
+          <div className="hidden shrink-0 px-4 pt-2 pb-4 md:block">
             <button
               type="button"
               onClick={() => openAddPlace()}
-              className="border-border text-foreground hover:bg-muted focus-visible:ring-primary h-12 w-full rounded-2xl border border-dashed text-[15px] font-semibold transition outline-none focus-visible:ring-2"
+              className="border-border text-foreground hover:bg-muted focus-visible:ring-primary h-10 w-full rounded-xl border border-dashed text-sm font-semibold transition outline-none focus-visible:ring-2"
               data-search-add
             >
               {t("guest.search.add.notYet")}

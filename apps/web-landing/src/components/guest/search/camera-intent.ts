@@ -40,6 +40,9 @@ export type CameraIntent =
       lng: number;
       /** Zoom in to this level if the map is further out. First load only. */
       minZoom?: number;
+      /** Go to exactly this level, in or out (the cities shortcut,
+       *  MESITA-6518). Wins over minZoom. */
+      zoom?: number;
     }
   | {
       gen: number;
@@ -225,9 +228,11 @@ export function cameraStep(
     return { kind: "pan", ...under(1), zoom: null };
   }
   const nextZoom =
-    intent.minZoom != null && (zoom == null || zoom < intent.minZoom)
-      ? intent.minZoom
-      : null;
+    intent.zoom != null && intent.zoom !== zoom
+      ? intent.zoom
+      : intent.minZoom != null && (zoom == null || zoom < intent.minZoom)
+        ? intent.minZoom
+        : null;
   if (view && nextZoom == null) {
     const { lat, lng } = viewportSight(view);
     if (haversineKm(lat, lng, target.lat, target.lng) < SAME_SPOT_KM) {
