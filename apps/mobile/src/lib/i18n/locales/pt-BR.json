@@ -232,6 +232,7 @@
       "seeBill": "Ver sua conta"
     },
     "wallet": {
+      "title": "Credits",
       "creditsFailed": "Não foi possível carregar seus créditos",
       "buyFirst": "Primeiro compre créditos em um lugar.",
       "creditFailed": "Não foi possível carregar seu crédito",

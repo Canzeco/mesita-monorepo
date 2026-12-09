@@ -232,6 +232,7 @@
       "seeBill": "See your bill"
     },
     "wallet": {
+      "title": "Credits",
       "creditsFailed": "Couldn't load your credits",
       "buyFirst": "Buy credits at a place first.",
       "creditFailed": "Couldn't load your credit",
