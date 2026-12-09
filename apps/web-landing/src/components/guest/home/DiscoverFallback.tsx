@@ -1,45 +1,32 @@
 import { Skeleton } from "./Skeleton";
-import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, ROW_INFO, ROW_LIST, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
+import { CARD_PHOTO, ROW_LIST } from "./place-grid-classes";
 
 // HOME › PLACES WHILE ITS POOL LOADS (Pato, MESITA-2701: "the placeholders
-// must be similar to the page you are loading, like the sizes"): the rows
-// CatalogRails draws, block for block, so nothing moves when the places
-// land. Places 1.0's tile silhouette left with CatalogTile (MESITA-3794).
+// must be similar to the page you are loading, like the sizes"): the cards
+// CatalogRails draws (MESITA-6480: photo on top, the name and three fact
+// lines under it), so nothing moves when the places land.
 
-/** PlaceRowCard's silhouette (MESITA-3662): the photo square, and the info
- *  square with its name, three fact lines, the Reserve / offer bar and
- *  Save · Share at its bottom (MESITA-5010). */
-function PlaceRowSkeleton() {
+function PlaceCardSkeleton() {
   return (
-    <li className={ROW_PAIR}>
-      <div className={ROW_PHOTO}>
-        <div aria-hidden className="aspect-square w-full" />
-        <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
-      </div>
-      <div className={ROW_INFO}>
+    <li className="flex min-w-0 list-none flex-col gap-3">
+      <Skeleton className={CARD_PHOTO} />
+      <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-4/5" />
         <Skeleton className="h-3 w-1/2" />
         <Skeleton className="h-3 w-2/5" />
         <Skeleton className="h-3 w-3/5" />
-        <div className="mt-auto flex flex-col gap-2">
-          <Skeleton className={CARD_BUTTON_BOX} />
-          <div className={CARD_ACTIONS_ROW}>
-            <Skeleton className={CARD_BUTTON_BOX} />
-            <Skeleton className={CARD_BUTTON_BOX} />
-          </div>
-        </div>
       </div>
     </li>
   );
 }
 
-/** Places 3.0 while its pool loads: four rows, about a screen of them. */
+/** Home while its pool loads: eight cards, about a desktop screen of them. */
 export function RowFallback() {
   return (
     <div aria-busy>
       <ul aria-hidden className={ROW_LIST}>
-        {Array.from({ length: 4 }, (_, i) => (
-          <PlaceRowSkeleton key={i} />
+        {Array.from({ length: 8 }, (_, i) => (
+          <PlaceCardSkeleton key={i} />
         ))}
       </ul>
     </div>

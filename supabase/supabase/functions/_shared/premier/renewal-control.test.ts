@@ -87,6 +87,7 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
     if (method === "POST" && (m = path.match(/^subscriptions\/(.+)$/))) {
       const s = subs.get(decodeURIComponent(m[1]))!;
       s.cancel_at_period_end = p.cancel_at_period_end;
+      if (p.metadata) s.metadata = { ...(s.metadata as Obj), ...(p.metadata as Obj) };
       return structuredClone(s);
     }
     if (method === "DELETE" && (m = path.match(/^subscriptions\/(.+)$/))) {
@@ -366,4 +367,15 @@ Deno.test("MESITA-6482 case 1: the sweep cancels a scheduled take-over whose pay
   assertEquals(w.calls, ["DELETE subscriptions/sub_owner"]);
   assertEquals(w.rows.get(LOST)!.status, "canceled");
   assertEquals(w.rows.get(KEPT)!.status, "scheduled", "the owner still owns it: it bills as planned");
+});
+
+Deno.test("MESITA-6481: the payer's toggle writes the renewal the webhook reads after Pro → Max, so a toggle while an upgrade waits is kept", async () => {
+  const w = world();
+  w.subs.get("sub_payer")!.metadata = { renewal_before_upgrade: "on" };
+  const off = await press(w, PAYER, { action: "renewal_off" });
+  assertEquals(off.status, 200);
+  assertEquals((w.subs.get("sub_payer")!.metadata as Obj).renewal_before_upgrade, "off", "a stale \"on\" never re-arms a declined Max year");
+  const on = await press(w, PAYER, { action: "renewal_on" });
+  assertEquals(on.status, 200);
+  assertEquals((w.subs.get("sub_payer")!.metadata as Obj).renewal_before_upgrade, "on");
 });

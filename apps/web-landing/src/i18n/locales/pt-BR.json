@@ -138,7 +138,10 @@
       "emptyLine": "Volte em breve.",
       "familyEmptyTitle": "Nada de {{family}} aqui ainda",
       "familyEmptyLine": "Tente outra família ou outro local.",
-      "tryAgain": "Tentar de novo"
+      "tryAgain": "Tentar de novo",
+      "onlyOneTitle": "Por enquanto, esse é o único lugar por perto.",
+      "onlyOneLine": "Veja o que é popular na cidade, ou mude de onde o Home procura.",
+      "seePopular": "Ver Popular"
     },
     "location": {
       "shareHint": "Toque para compartilhar onde você está",

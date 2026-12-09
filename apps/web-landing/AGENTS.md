@@ -4,6 +4,6 @@
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only.
 
 - Light theme. `consumer-*` reads, publishable key, no session; no write but `anonymous-gate.ts`'s two counters (place view, share open). Actions open the app.
-- The guest web copies `apps/mobile`'s look; its pages sit behind `GUEST_WEB`.
+- The guest web (behind `GUEST_WEB`) copies `apps/mobile`, Home's layout aside.
 - `/terms` and `/privacy` are an unreviewed draft (MESITA-1888): describe only what the code does, name no regulator, promise no retention period. `src/lib/__tests__/legal-routes.test.ts` pins the draft banner on both and that `src/app/sitemap.ts` lists every static route.
 - Banned words ("venue": say "place") fail `scripts/vocabulary-ratchet.ts`; the list lives on Docs › Vocabulary.
