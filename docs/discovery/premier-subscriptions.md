@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today is the table and its one reader only** (MESITA-6461): nothing writes a row yet, so every place reads `premier_active` false and its level still comes from the one-time years in [Premier purchases](premier-purchases.md). The checkout doors, the webhook handlers, the merge into the level recompute and the operator Edge Function land in their own issues (C7 to C10); each one rewrites this page.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today is the table, its one reader and the level** (MESITA-6461, MESITA-6464): a live row would set the place's level, but nothing writes a row yet, so every place reads `premier_active` false and its level still comes from the one-time years in [Premier purchases](premier-purchases.md). The checkout doors, the webhook handlers and the operator Edge Function land in their own issues (C7, C8, C10); each one rewrites this page.
 
 ## Why not `place_backings`
 
@@ -42,6 +42,17 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 | `refunded_duplicate` | terminal | no | a second payment for an already active place, refunded in full |
 
 **`premier_active(place_id)`** is true while the place has a row in one of the four active statuses. It is the one reader of "is Premier on": nothing else decides it. Service-role only.
+
+## The level
+
+`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due`. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
+
+- **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
+- **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
+- **When.** The webhook handlers (C8) never write the level: they call `place_premier_recompute` for the place on every transition. `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 min) also sweeps every place with a live row, so a missed event reaches the place within one run, and every place with a level, so an ended row drops it.
+- Premier only re-orders places that already pass the discovery quality floors ([Premier](premier.md#what-it-buys)); the multipliers are unchanged.
+
+Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscription gives the higher tier, a reservation grants nothing, `past_due` keeps the tier, `canceled` drops it, and the sweep reaches a subscription-only place.
 
 ## Stripe event → transition
 
