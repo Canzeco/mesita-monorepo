@@ -21,6 +21,12 @@
 //                                subscription now; a smaller one changes nothing
 //   charge.dispute.created       any dispute ends it now
 //
+// An owner's take-over (MESITA-6468, renewal-control.ts) lands as
+// `scheduled`; its Checkout names the payer's row (take_over_of), whose
+// renewal is made sure to be off at Stripe, so the year is never billed
+// twice. When it turns active, premier_subscription_sync retires the payer's
+// row first, whichever event comes first.
+//
 // The charge of a subscription invoice carries no metadata, and on this
 // account's API version neither charge.invoice nor invoice.subscription
 // exists: the charge's PaymentIntent → invoice_payments → the invoice →
@@ -213,6 +219,13 @@ export async function applySubscription(
 
   if (res.released_session_id) await expireSession(deps.stripe, res.released_session_id);
 
+  // An owner's take-over (MESITA-6468) landed: the payer's subscription must
+  // not renew under it. The door turned it off before the Checkout opened;
+  // this makes sure, so two subscriptions never bill the same year.
+  if (res.to === "scheduled" && isUuid(meta.take_over_of) && meta.take_over_of !== rowId) {
+    await payerRenewalOff(deps, meta.take_over_of, row?.place_id ?? state.place_id);
+  }
+
   // Pro → Max went through: a pending update cannot carry
   // cancel_at_period_end, so a second update turns renewal back on.
   if (res.tier_from === 1 && res.tier_to === 2 && sub.cancel_at_period_end === true && subId && (res.to === "active" || res.to === "past_due")) {
@@ -224,6 +237,26 @@ export async function applySubscription(
   }
 
   return ok({ row_id: rowId, outcome: res.to, from: res.from ?? null, tier: res.tier_to ?? null, ...(res.adopted ? { adopted: true } : {}) });
+}
+
+/** The payer's row an owner's take-over names: renewal off at Stripe, then
+ *  the row from Stripe's answer. Only a live row of the same place; a Stripe
+ *  failure throws, so the event is delivered again. */
+async function payerRenewalOff(deps: SubDeps, payerRowId: string, placeId: string | null): Promise<void> {
+  const payer = await deps.subs.byId(payerRowId);
+  if (!payer || payer.place_id !== placeId || !payer.stripe_subscription_id) return;
+  if ((payer.status !== "active" && payer.status !== "past_due") || payer.cancel_at_period_end) return;
+  let sub: Obj;
+  try {
+    sub = await deps.stripe("POST", `subscriptions/${encodeURIComponent(payer.stripe_subscription_id)}`, { cancel_at_period_end: true }, {
+      idempotencyKey: `premier-take-over-${payer.id}`,
+    });
+  } catch (err) {
+    if (isGone(err)) return;
+    throw err;
+  }
+  await deps.subs.sync(payer.id, stateOf(sub, { adopt: false, livemode: deps.livemode }));
+  console.log("[premier-subscription] take_over_payer_renewal_off", JSON.stringify({ row_id: payer.id }));
 }
 
 /** Closes a Checkout nobody should pay any more; a failure is logged (a
