@@ -20,7 +20,9 @@
 //
 //   renewal_on · renewal_off   the place's paid row (active or past_due):
 //       Stripe's cancel_at_period_end first, then the row from Stripe's
-//       answer (premier_subscription_sync). Turning renewal back on is
+//       answer (premier_subscription_sync). renewal_off on a past_due row
+//       that never paid anything (a take-over whose first charge failed,
+//       MESITA-6491) cancels it at Stripe now instead. Turning renewal back on is
 //       refused while the owner's take-over is open or scheduled (409
 //       take_over_scheduled): two subscriptions would bill the same year.
 //       An owner turns a guest-paid renewal OFF, never back ON (403
@@ -192,6 +194,50 @@ export async function writeRenewal(
   return sub;
 }
 
+// ── A first year never paid (MESITA-6491) ──────────────────────────────────
+
+/** Stripe statuses of a subscription whose charge is failing. */
+const FAILING = new Set(["past_due", "unpaid", "incomplete"]);
+
+/** True when Stripe says this subscription's charge is failing and none of
+ *  its invoices ever took money: a take-over whose first charge failed. The
+ *  $0 invoice Stripe opens a trial with counts as nothing paid. A paid
+ *  invoice with a total above zero counts as paid even when its
+ *  `amount_paid` is 0 (settled from the customer's credit balance or out of
+ *  band). A list that does not fit one page counts as paid, so a paid year
+ *  is never deleted. Throws on a Stripe failure. */
+export async function neverPaid(stripe: StripeCall, sub: Record<string, unknown>): Promise<boolean> {
+  if (!FAILING.has(String(sub.status)) || typeof sub.id !== "string") return false;
+  const list = await stripe("GET", "invoices", { subscription: sub.id, status: "paid", limit: 100 });
+  if (list.has_more === true) return false;
+  const invoices = Array.isArray(list.data) ? (list.data as Record<string, unknown>[]) : [];
+  return !invoices.some((inv) => Number(inv.amount_paid ?? 0) > 0 || Number(inv.total ?? 0) > 0);
+}
+
+/** Cancels a never-paid subscription at Stripe now, so no retry of its
+ *  unpaid invoice can charge the card (no invoice, no proration), then the
+ *  row from Stripe's answer (→ canceled). Nothing was received, so nothing
+ *  is refunded. Throws on a Stripe or database failure. */
+export async function cancelUnpaid(
+  deps: Pick<RenewalDeps, "store" | "livemode">,
+  stripe: StripeCall,
+  row: SubscriptionRow,
+): Promise<string> {
+  const path = `subscriptions/${encodeURIComponent(row.stripe_subscription_id!)}`;
+  let sub: Record<string, unknown>;
+  try {
+    sub = await stripe("DELETE", path, { invoice_now: false, prorate: false }, { idempotencyKey: `premier-unpaid-cancel-${row.id}` });
+  } catch (err) {
+    // Already cancelled at Stripe: read it back and write what it says.
+    if (!(err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429)) throw err;
+    sub = await stripe("GET", path);
+    if (stateOf(sub, { adopt: false, livemode: deps.livemode }).status !== "canceled") throw err;
+  }
+  const state = stateOf(sub, { adopt: false, livemode: deps.livemode });
+  await deps.store.sync(row.id, state);
+  return state.status;
+}
+
 async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, renews: boolean, door: string): Promise<Response> {
   const nowMs = deps.now();
   const { live, takeOver } = placeState(await deps.store.placeRows(placeId));
@@ -208,6 +254,17 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
   if (renews && live.payer_id !== userId) return notPayer();
   if (!deps.stripe) return json(keyNotConfigured((deps.missingKeyVar ?? missingStripeKeyVar)()), 503);
   try {
+    // A take-over whose first charge failed, already synced past_due
+    // (MESITA-6491): Turn off cancels it now, so Stripe's retries never
+    // charge a year the payer declined. A paid year only stops renewing.
+    if (!renews && live.status === "past_due") {
+      const now = await deps.stripe("GET", `subscriptions/${encodeURIComponent(live.stripe_subscription_id)}`);
+      if (await neverPaid(deps.stripe, now)) {
+        const status = await cancelUnpaid(deps, deps.stripe, live);
+        console.log(`[${door}] unpaid_canceled`, JSON.stringify({ row_id: live.id, place_id: placeId, by: live.payer_id === userId ? "payer" : "owner" }));
+        return json({ ok: true, renews: false, status, current_period_end: live.current_period_end, unpaid_canceled: true });
+      }
+    }
     const sub = await writeRenewal(deps, deps.stripe, live, renews);
     console.log(`[${door}] renewal`, JSON.stringify({ row_id: live.id, place_id: placeId, renews, by: live.payer_id === userId ? "payer" : "owner" }));
     return json({ ok: true, renews: sub.cancel_at_period_end !== true, status: live.status, current_period_end: live.current_period_end });
@@ -235,7 +292,9 @@ export function stillInTrial(sub: Record<string, unknown>, nowMs: number): boole
  *  first (MESITA-6488), never the row's word alone. Still `trialing` with
  *  its trial_end ahead (nothing charged): cancelled at Stripe now, then the
  *  row from Stripe's answer (premier_subscription_sync, → canceled). Already
- *  canceled at Stripe: the row from that. Billed already (a late or lost
+ *  canceled at Stripe: the row from that. Out of its trial with its first
+ *  charge failing and nothing ever paid (MESITA-6491): cancelled now too, by
+ *  the Turn off and the sweep alike. Billed already (a late or lost
  *  trial-end webhook): never deleted, so a paid year is never lost; the row
  *  is synced from Stripe, and then `onBilled` decides: "renewal_off" (the
  *  payer's own Turn off) turns its renewal off, as for any paid row;
@@ -256,6 +315,11 @@ export async function cancelTakeOver(
     if (nowState.status === "canceled") {
       await deps.store.sync(row.id, nowState);
       return { outcome: "canceled", status: nowState.status };
+    }
+    if (!stillInTrial(now, deps.now()) && (await neverPaid(stripe, now))) {
+      // Its first charge failed and nothing was ever paid (MESITA-6491):
+      // cancelled now, so no retry charges a year the payer declined.
+      return { outcome: "canceled", status: await cancelUnpaid(deps, stripe, row) };
     }
     if (!stillInTrial(now, deps.now())) {
       // Stripe moved it out of its trial: the year is paid (or being paid).
