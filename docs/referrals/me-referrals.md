@@ -1,6 +1,6 @@
 # Me › Referrals
 
-The whole program lives in the phone app, the only guest app since MESITA-6289. Me carries a pink **Referrals** card under its grid ("Earn 30%", MESITA-6520; see [Me](../identity/me.md)). The card opens `/me/partners` (the route keeps its old name: Stripe's onboarding returns to it); the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação"). There is no other referral site: [partners.mesita.ai](http://partners.mesita.ai) answered nothing once the web guest app was deleted, and the domain was removed from Vercel on 2026-12-08 (MESITA-6281; the DNS record is left for Pato).
+The whole program lives in the phone app, the only guest app since MESITA-6289. Me carries a pink **Referrals** card under its grid ("Earn 50%", MESITA-6520; see [Me](../identity/me.md)). The card opens `/me/partners` (the route keeps its old name: Stripe's onboarding returns to it); the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação"). There is no other referral site: [partners.mesita.ai](http://partners.mesita.ai) answered nothing once the web guest app was deleted, and the domain was removed from Vercel on 2026-12-08 (MESITA-6281; the DNS record is left for Pato).
 
 A link straight into `/me/partners` (Stripe's return, a notification) lands with Me under it: the Me tab's stack is anchored on Me (MESITA-6519), so Back returns to Me. Before, Referrals replaced Me with no way back.
 
@@ -24,11 +24,11 @@ What the program is, the same for everyone.
 
 Made clearer in MESITA-6510 (Pato: "make this clearer"), top to bottom:
 
-- **Deal**, on the page, not in a card: a big "Earn **30%**" (the 30% in Mesita pink-600) and one line: bring restaurants with your code; they pay 10% less and you get 30% of what they pay. Opening soon pill above it while off; "Couldn't check" and Try again when the read failed.
-- **Example**, a receipt at Max's list price: Max plan US$999.00, Your code: 10% off −US$99.90, The place pays US$899.10, then a pink band "You earn 30%" US$269.73.
+- **Deal**, on the page, not in a card: a big "Earn **50%**" (the 50% in Mesita pink-600) and one line: bring restaurants with your code; they pay 10% less and you get 50% of what they pay. Opening soon pill above it while off; "Couldn't check" and Try again when the read failed.
+- **Example**, a receipt at Max's list price: Max plan US$999.00, Your code: 10% off −US$99.90, The place pays US$899.10, then a pink band "You earn 50%" US$449.55.
 - **How it works**, numbered as Setup numbers its cards, the lead words bold: ① **Get your code** in Setup. ② **Connect Stripe** so Mesita can pay you. ③ **Share your code** with restaurants; they type it each time they pay.
-- **What pays you 30%:** check marks for Adding a place, Buying Pro or Max, Upgrading to Max, Renewals with your code; a grey cross for "Vouchers and bills don't count".
-- **Good to know:** the place types the code at each payment, renewals included; a refund takes the commission back; the 30% goes to Stripe and Stripe sends it to the bank.
+- **What pays you 50%:** check marks for Adding a place, Buying Pro or Max, Upgrading to Max, Renewals with your code; a grey cross for "Vouchers and bills don't count".
+- **Good to know:** the place types the code at each payment, renewals included; a refund takes the commission back; the 50% goes to Stripe and Stripe sends it to the bank.
 - **Set up my code**, a button to Setup, last: only when the program is on, the guest has not left and has no live code.
 
 ## Setup

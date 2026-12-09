@@ -1,5 +1,5 @@
 // MESITA-5768 — the partner's commission, a money path. A purchase charged
-// with a partner code writes one partner_commissions row of 30% of what
+// with a partner code writes one partner_commissions row of 50% of what
 // Stripe charged (half up) and one transfer of that amount in that currency
 // to the partner's account, under the key partner-commission-<row id>. Two
 // runners at once leave one row and one transfer; no code, no row and no
@@ -316,11 +316,11 @@ const placeRow = (over: Partial<Purchase> = {}): Purchase => ({
 
 // ── The numbers ────────────────────────────────────────────────────────────
 
-Deno.test("commission: 30% of what was paid, rounded half up, to the cent", () => {
-  assertEquals(commissionCents(89910), 26973); // 26973.0
-  assertEquals(commissionCents(900), 270);
-  assertEquals(commissionCents(900000), 270000); // MX$9,000 → MX$2,700
-  assertEquals(commissionCents(5), 2); // 1.5 → 2
+Deno.test("commission: 50% of what was paid, rounded half up, to the cent", () => {
+  assertEquals(commissionCents(89910), 44955); // 44955.0
+  assertEquals(commissionCents(900), 450);
+  assertEquals(commissionCents(900000), 450000); // MX$9,000 → MX$4,500
+  assertEquals(commissionCents(5), 3); // 2.5 → 3
   assertEquals(commissionCents(0), 0);
   assertEquals(transferKey("abc"), "partner-commission-abc");
 });
@@ -339,30 +339,30 @@ Deno.test("commission: when each purchase is due, waits or is void", () => {
 
 // ── Money ──────────────────────────────────────────────────────────────────
 
-Deno.test("commission: a purchase charged 89910 with a code writes 26973 and transfers 26973 in its currency, linked to the charge", async () => {
+Deno.test("commission: a purchase charged 89910 with a code writes 44955 and transfers 44955 in its currency, linked to the charge", async () => {
   const s = store();
   const st = fakeStripe({ charged: 89910, currency: "mxn" });
   const row = await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
   assertEquals(s.commissions.length, 1);
   const c = s.commissions[0];
-  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status, c.partner_id, c.code], [89910, 26973, "mxn", "transferred", PARTNER, CODE]);
+  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status, c.partner_id, c.code], [89910, 44955, "mxn", "transferred", PARTNER, CODE]);
   assertEquals(c.stripe_charge_id, "ch_paid");
   assertEquals(row?.stripe_transfer_id, "tr_1");
   assertEquals(st.transfers.length, 1);
   const t = st.transfers[0];
-  assertEquals([t.amount, t.currency, t.destination, t.source_transaction, t.transfer_group], [26973, "mxn", ACCOUNT, "ch_paid", transferKey(c.id)]);
+  assertEquals([t.amount, t.currency, t.destination, t.source_transaction, t.transfer_group], [44955, "mxn", ACCOUNT, "ch_paid", transferKey(c.id)]);
   assertEquals((t.metadata as Record<string, string>).commission_id, c.id);
   const post = st.calls.find((x) => x.method === "POST");
-  assertEquals(post?.key, transferIdempotencyKey(c.id, ACCOUNT, 26973));
-  assertEquals(post?.key, `partner-commission-${c.id}-${ACCOUNT}-26973`);
+  assertEquals(post?.key, transferIdempotencyKey(c.id, ACCOUNT, 44955));
+  assertEquals(post?.key, `partner-commission-${c.id}-${ACCOUNT}-44955`);
 });
 
-Deno.test("commission: charged 900 writes 270", async () => {
+Deno.test("commission: charged 900 writes 450", async () => {
   const s = store();
   const st = fakeStripe({ charged: 900 });
   await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
-  assertEquals(s.commissions[0].commission_cents, 270);
-  assertEquals(st.transfers[0].amount, 270);
+  assertEquals(s.commissions[0].commission_cents, 450);
+  assertEquals(st.transfers[0].amount, 450);
 });
 
 Deno.test("commission: settle twice, and the poll racing the cron, leave one commission and one transfer under one key", async () => {
@@ -379,7 +379,7 @@ Deno.test("commission: settle twice, and the poll racing the cron, leave one com
   assertEquals(s.commissions[0].status, "transferred");
   assertEquals(st.transfers.length, 1);
   const keys = new Set(st.calls.filter((x) => x.method === "POST").map((x) => x.key));
-  assertEquals([...keys], [transferIdempotencyKey(s.commissions[0].id, ACCOUNT, 26973)]);
+  assertEquals([...keys], [transferIdempotencyKey(s.commissions[0].id, ACCOUNT, 44955)]);
 });
 
 Deno.test("commission: settleRefillPurchase granting a coded purchase records and transfers once", async () => {
@@ -389,7 +389,7 @@ Deno.test("commission: settleRefillPurchase granting a coded purchase records an
   assertEquals(await settleRefillPurchase(s.fake.client, st.stripe, purchase, Date.now()), "granted");
   assertEquals(await settleRefillPurchase(s.fake.client, st.stripe, purchase, Date.now()), "granted");
   assertEquals(s.commissions.length, 1);
-  assertEquals(s.commissions[0].commission_cents, 26973);
+  assertEquals(s.commissions[0].commission_cents, 44955);
   assertEquals(st.transfers.length, 1);
 });
 
@@ -420,7 +420,7 @@ Deno.test("commission: a partner with no ready account stays pending, and the cr
   assertEquals((after as { transferred: number }).transferred, 1);
   assertEquals(s.commissions[0].status, "transferred");
   assertEquals(st.transfers.length, 1);
-  assertEquals(st.transfers[0].amount, 26973);
+  assertEquals(st.transfers[0].amount, 44955);
 });
 
 Deno.test("commission: a transfer Stripe refuses stays pending and the cron retries it", async () => {
@@ -456,7 +456,7 @@ Deno.test("commission: a place-creation payment refunded because the create fail
   // Paid: recorded, not transferred (the place does not exist yet).
   await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(paid as never));
   assertEquals(s.commissions.length, 1);
-  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 27]);
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 45]);
 
   // The create failed: refundRow voids the commission before it refunds.
   const rows = new Map<string, PlaceCreateRow>([[ROW, { ...paid, status: "refund_pending", refund_attempts: 0, refund_reason: "create_failed" } as unknown as PlaceCreateRow]]);
@@ -493,25 +493,25 @@ Deno.test("commission: a created place transfers its commission", async () => {
   const st = fakeStripe({ charged: 89910 });
   await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(placeRow({ status: "created" }) as never));
   assertEquals(s.commissions[0].status, "transferred");
-  assertEquals(st.transfers[0].amount, 26973);
+  assertEquals(st.transfers[0].amount, 44955);
 });
 
-Deno.test("commission: a USD charge that settled in MXN transfers 30% of the MXN it put in the balance, in MXN", async () => {
+Deno.test("commission: a USD charge that settled in MXN transfers 50% of the MXN it put in the balance, in MXN", async () => {
   const s = store();
   const st = fakeStripe({ charged: 89910, currency: "usd", settle: { currency: "mxn", rate: 17.5 } });
   await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
   const c = s.commissions[0];
-  // 89910 × 17.5 = 1573425; 30% = 472027.5 → 472028.
-  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status], [1573425, 472028, "mxn", "transferred"]);
-  assertEquals([st.transfers[0].amount, st.transfers[0].currency], [472028, "mxn"]);
+  // 89910 × 17.5 = 1573425; 50% = 786712.5 → 786713.
+  assertEquals([c.amount_paid_cents, c.commission_cents, c.currency, c.status], [1573425, 786713, "mxn", "transferred"]);
+  assertEquals([st.transfers[0].amount, st.transfers[0].currency], [786713, "mxn"]);
 });
 
-Deno.test("commission: a place paid with its plan waits while the plan starts, and a plan refunded leaves 30% of the place alone", async () => {
+Deno.test("commission: a place paid with its plan waits while the plan starts, and a plan refunded leaves 50% of the place alone", async () => {
   const row = placeRow({ status: "created", plan_status: "pending" });
   const s = store({ places: [row] });
   const st = fakeStripe({ charged: 90810 }); // place 900 + plan 89910
   await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(row as never));
-  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 27243]);
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents], ["pending", 45405]);
   assertEquals(st.transfers.length, 0);
 
   // The plan could not start: its 89910 went back to the payer.
@@ -519,9 +519,9 @@ Deno.test("commission: a place paid with its plan waits while the plan starts, a
   st.setRefunded(89910);
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
   const c = s.commissions[0];
-  assertEquals([c.status, c.amount_paid_cents, c.commission_cents], ["transferred", 900, 270]);
+  assertEquals([c.status, c.amount_paid_cents, c.commission_cents], ["transferred", 900, 450]);
   assertEquals(st.transfers.length, 1);
-  assertEquals(st.transfers[0].amount, 270);
+  assertEquals(st.transfers[0].amount, 450);
 });
 
 Deno.test("commission: the cron records a coded purchase a settle path missed", async () => {
@@ -556,22 +556,22 @@ Deno.test("commission: a partner who left, or whose account is from the other St
 
 // ── Taking it back (MESITA-5786) ───────────────────────────────────────────
 
-/** A transferred commission of 26973 on a premier purchase charged 89910. */
+/** A transferred commission of 44955 on a premier purchase charged 89910. */
 async function transferredRow(opts: { refuseReversal?: boolean } = {}) {
   const s = store({ refills: [premier()] });
   const st = fakeStripe({ charged: 89910, refuseReversal: opts.refuseReversal });
   await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier() as never));
-  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents, st.transfers.length], ["transferred", 26973, 1]);
+  assertEquals([s.commissions[0].status, s.commissions[0].commission_cents, st.transfers.length], ["transferred", 44955, 1]);
   return { s, st, c: s.commissions[0] };
 }
 
-Deno.test("take back: the numbers — 30% of the refunded part, half up; all of it for a whole refund", () => {
-  const row = { amount_paid_cents: 89910, commission_cents: 26973 };
-  assertEquals(refundTakeBackCents(row, 0), 26973);
-  assertEquals(refundTakeBackCents(row, 44955), 13487); // 44955 × 30% = 13486.5 → 13487
+Deno.test("take back: the numbers — 50% of the refunded part, half up; all of it for a whole refund", () => {
+  const row = { amount_paid_cents: 89910, commission_cents: 44955 };
+  assertEquals(refundTakeBackCents(row, 0), 44955);
+  assertEquals(refundTakeBackCents(row, 44955), 22478); // 44955 × 50% = 22477.5 → 22478
   assertEquals(refundTakeBackCents(row, 89910), 0);
-  assertEquals(refundTakeBackCents({ amount_paid_cents: 90000, commission_cents: 27000 }, 45000), 13500);
-  assertEquals(reverseKey("abc", 26973), "partner-commission-reverse-abc-26973");
+  assertEquals(refundTakeBackCents({ amount_paid_cents: 90000, commission_cents: 45000 }, 45000), 22500);
+  assertEquals(reverseKey("abc", 44955), "partner-commission-reverse-abc-44955");
   const base = { status: "transferred" as const, commission_cents: 100, taken_back_cents: 100, reversed_cents: 60, owed_back_cents: 0, recovered_cents: 0 };
   assertEquals(statusAfter(base), "transferred"); // 40 not settled yet
   assertEquals(statusAfter({ ...base, reversed_cents: 100 }), "reversed");
@@ -580,16 +580,16 @@ Deno.test("take back: the numbers — 30% of the refunded part, half up; all of 
   assertEquals(statusAfter({ ...base, taken_back_cents: 60 }), "transferred");
 });
 
-Deno.test("take back: a full refund of a transferred 26973 makes one reversal of 26973 and the row reads reversed; the same event twice makes one", async () => {
+Deno.test("take back: a full refund of a transferred 44955 makes one reversal of 44955 and the row reads reversed; the same event twice makes one", async () => {
   const { s, st, c } = await transferredRow();
   st.setRefunded(89910);
   const first = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
   const again = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
-  assertEquals(first, { outcome: "reversed", commission_id: c.id, taken_back_cents: 26973 });
+  assertEquals(first, { outcome: "reversed", commission_id: c.id, taken_back_cents: 44955 });
   assertEquals(again.outcome, "reversed");
   assertEquals(st.reversals.length, 1);
-  assertEquals([st.reversals[0].amount, st.reversals[0].transfer, st.reversals[0].key], [26973, "tr_1", reverseKey(c.id, 26973)]);
-  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 26973, 0]);
+  assertEquals([st.reversals[0].amount, st.reversals[0].transfer, st.reversals[0].key], [44955, "tr_1", reverseKey(c.id, 44955)]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["reversed", 44955, 44955, 0]);
   assert(c.working_until === null, "the lease is handed back");
 });
 
@@ -606,52 +606,52 @@ Deno.test("take back: deliveries at once (Stripe's event, its twin, and the disp
   for (const r of runs) if (r.status === "rejected") assert(String(r.reason).includes("commission_busy"), String(r.reason));
   await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
   assertEquals(st.reversals.length, 1);
-  assertEquals(st.reversals[0].amount, 26973);
-  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+  assertEquals(st.reversals[0].amount, 44955);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 44955, 0]);
 });
 
-Deno.test("take back: a reversal Stripe refuses for the partner's balance leaves owed_back 26973; the next commission of 30000 transfers 3027 and the debt reads recovered", async () => {
+Deno.test("take back: a reversal Stripe refuses for the partner's balance leaves owed_back 44955; the next commission of 50000 transfers 5045 and the debt reads recovered", async () => {
   const { s, st, c } = await transferredRow({ refuseReversal: true });
   st.setRefunded(89910);
   const out = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
   assertEquals(out.outcome, "owed_back");
-  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents, c.recovered_cents], ["owed_back", 26973, 0, 26973, 0]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents, c.recovered_cents], ["owed_back", 44955, 0, 44955, 0]);
   assertEquals(st.reversals.length, 0);
 
-  // The partner's next purchase: charged 100000, commission 30000.
+  // The partner's next purchase: charged 100000, commission 50000.
   const NEXT = "00000000-0000-4000-8000-0000000000b2";
   s.refills.push(premier({ id: NEXT, stripe_payment_intent_id: "pi_next" }));
   const st2 = fakeStripe({ charged: 100000 });
   await commissionStep(s.fake.client, st2.stripe, fromRefillPurchase(premier({ id: NEXT, stripe_payment_intent_id: "pi_next" }) as never));
   const next = s.commissions.find((x) => x.purchase_id === NEXT)!;
-  assertEquals([next.status, next.commission_cents, next.netted_cents], ["transferred", 30000, 26973]);
+  assertEquals([next.status, next.commission_cents, next.netted_cents], ["transferred", 50000, 44955]);
   assertEquals(st2.transfers.length, 1);
-  assertEquals(st2.transfers[0].amount, 3027);
-  assertEquals([c.status, c.recovered_cents], ["reversed", 26973]);
+  assertEquals(st2.transfers[0].amount, 5045);
+  assertEquals([c.status, c.recovered_cents], ["reversed", 44955]);
 });
 
 Deno.test("take back: a debt larger than the next commission takes it whole (transferred for zero, no transfer), the rest waits for the one after; never a negative transfer", async () => {
   const { s, st, c } = await transferredRow({ refuseReversal: true });
   st.setRefunded(89910);
   await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
-  assertEquals(c.owed_back_cents, 26973);
+  assertEquals(c.owed_back_cents, 44955);
 
   const small = "00000000-0000-4000-8000-0000000000b3";
   s.refills.push(premier({ id: small }));
-  const st2 = fakeStripe({ charged: 30000 }); // commission 9000
+  const st2 = fakeStripe({ charged: 30000 }); // commission 15000
   await commissionStep(s.fake.client, st2.stripe, fromRefillPurchase(premier({ id: small }) as never));
   const a = s.commissions.find((x) => x.purchase_id === small)!;
-  assertEquals([a.status, a.commission_cents, a.netted_cents, a.stripe_transfer_id], ["transferred", 9000, 9000, null]);
+  assertEquals([a.status, a.commission_cents, a.netted_cents, a.stripe_transfer_id], ["transferred", 15000, 15000, null]);
   assertEquals(st2.transfers.length, 0);
-  assertEquals([c.status, c.recovered_cents], ["owed_back", 9000]);
+  assertEquals([c.status, c.recovered_cents], ["owed_back", 15000]);
 
   const big = "00000000-0000-4000-8000-0000000000b4";
   s.refills.push(premier({ id: big }));
-  const st3 = fakeStripe({ charged: 100000 }); // commission 30000
+  const st3 = fakeStripe({ charged: 100000 }); // commission 50000
   await commissionStep(s.fake.client, st3.stripe, fromRefillPurchase(premier({ id: big }) as never));
   const b = s.commissions.find((x) => x.purchase_id === big)!;
-  assertEquals([b.netted_cents, st3.transfers[0].amount], [17973, 30000 - 17973]);
-  assertEquals([c.status, c.recovered_cents], ["reversed", 26973]);
+  assertEquals([b.netted_cents, st3.transfers[0].amount], [29955, 50000 - 29955]);
+  assertEquals([c.status, c.recovered_cents], ["reversed", 44955]);
 });
 
 Deno.test("take back: two of the partner's commissions transferring at once recover one debt once", async () => {
@@ -664,23 +664,23 @@ Deno.test("take back: two of the partner's commissions transferring at once reco
   const st = fakeStripe({ charged: 100000 });
   await Promise.all(ids.map((id) => commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ id }) as never))));
   const rows = ids.map((id) => s.commissions.find((x) => x.purchase_id === id)!);
-  assertEquals(rows.reduce((t, r) => t + (r.netted_cents ?? 0), 0), 26973);
-  assertEquals(c.recovered_cents, 26973);
-  assertEquals(st.transfers.reduce((t, x) => t + Number(x.amount), 0), 60000 - 26973);
+  assertEquals(rows.reduce((t, r) => t + (r.netted_cents ?? 0), 0), 44955);
+  assertEquals(c.recovered_cents, 44955);
+  assertEquals(st.transfers.reduce((t, x) => t + Number(x.amount), 0), 100000 - 44955);
 });
 
 Deno.test("take back: a refund of half the payment takes back half the commission, to the cent; the rest refunded later takes the rest", async () => {
   const { s, st, c } = await transferredRow();
   st.setRefunded(44955);
   const out = await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
-  assertEquals(out, { outcome: "transferred", commission_id: c.id, taken_back_cents: 13487 });
-  assertEquals(st.reversals.map((r) => r.amount), [13487]);
-  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["transferred", 13487, 0]);
+  assertEquals(out, { outcome: "transferred", commission_id: c.id, taken_back_cents: 22478 });
+  assertEquals(st.reversals.map((r) => r.amount), [22478]);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["transferred", 22478, 0]);
 
   st.setRefunded(89910);
   await takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund");
-  assertEquals(st.reversals.map((r) => r.amount), [13487, 13486]);
-  assertEquals([c.status, c.taken_back_cents, c.reversed_cents], ["reversed", 26973, 26973]);
+  assertEquals(st.reversals.map((r) => r.amount), [22478, 22477]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents], ["reversed", 44955, 44955]);
 });
 
 Deno.test("take back: a dispute on a commission still pending voids it and it is never sent", async () => {
@@ -724,16 +724,16 @@ Deno.test("take back: a reversal whose answer was lost is not made twice; the cr
     threw = true;
   }
   assert(threw, "the event answers 5xx");
-  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 26973, 0, 0]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 44955, 0, 0]);
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
   assertEquals(st.reversals.length, 1);
-  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 44955, 0]);
 });
 
 Deno.test("take back: a purchase refunded by Mesita after its commission was transferred takes it back in full", async () => {
   const { s, st, c } = await transferredRow();
   await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ status: "refunded" }) as never));
-  assertEquals(st.reversals.map((r) => r.amount), [26973]);
+  assertEquals(st.reversals.map((r) => r.amount), [44955]);
   assertEquals(c.status, "reversed");
 });
 
@@ -783,22 +783,22 @@ Deno.test("5935 sweep: an unsettled take-back is finished even behind more than 
     } as CommissionRow);
   }
   // The real one: taken back in full, nothing reversed yet (a Stripe failure).
-  Object.assign(c, { taken_back_cents: 26973, updated_at: at(5000) });
+  Object.assign(c, { taken_back_cents: 44955, updated_at: at(5000) });
   const counts = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 100 });
   assertEquals(counts.taken_back, 1);
-  assertEquals(st.reversals.map((r) => r.amount), [26973]);
-  assertEquals([c.status, c.reversed_cents], ["reversed", 26973]);
+  assertEquals(st.reversals.map((r) => r.amount), [44955]);
+  assertEquals([c.status, c.reversed_cents], ["reversed", 44955]);
 });
 
 Deno.test("5935 sweep: with genesis_partners off, an unfinished take-back still settles; nothing is recorded or transferred", async () => {
   const { s, st, c } = await transferredRow();
-  Object.assign(c, { taken_back_cents: 26973 });
+  Object.assign(c, { taken_back_cents: 44955 });
   s.refills.push(premier({ id: id(1), stripe_payment_intent_id: "pi_new" }));
   s.setFlag(false);
   const counts = await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 100 });
   assertEquals(counts.skipped, "flag_off");
   assertEquals([counts.recorded, counts.transferred, counts.taken_back], [0, 0, 1]);
-  assertEquals([c.status, c.reversed_cents], ["reversed", 26973]);
+  assertEquals([c.status, c.reversed_cents], ["reversed", 44955]);
   assertEquals(st.transfers.length, 1); // the first one only
   assertEquals(s.commissions.length, 1);
 });
@@ -808,11 +808,11 @@ Deno.test("5935 busy: a refund that finds a transferred row held records the tak
   c.working_until = new Date(Date.now() + 60_000).toISOString(); // another runner holds it
   const out = await commissionStep(s.fake.client, st.stripe, fromRefillPurchase(premier({ status: "refunded" }) as never));
   assertEquals(out, null); // swallowed, as before, but no longer lost
-  assertEquals([c.taken_back_cents, c.reversed_cents, st.reversals.length], [26973, 0, 0]);
+  assertEquals([c.taken_back_cents, c.reversed_cents, st.reversals.length], [44955, 0, 0]);
   c.working_until = null; // the holder is done
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
-  assertEquals(st.reversals.map((r) => r.amount), [26973]);
+  assertEquals(st.reversals.map((r) => r.amount), [44955]);
   assertEquals(c.status, "reversed");
 });
 
@@ -825,7 +825,7 @@ Deno.test("5935 busy: a dispute that finds a pending row held leaves it void, ne
   assertEquals(c.status, "pending");
   c.working_until = new Date(Date.now() + 60_000).toISOString();
   await assertRejects(() => takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "dispute"), Error, "commission_busy");
-  assertEquals(c.taken_back_cents, 26973);
+  assertEquals(c.taken_back_cents, 44955);
   // The holder, or the cron, now finds a take-back on a pending row: void.
   c.working_until = null;
   s.partner.payouts_ready = true;
@@ -860,9 +860,9 @@ Deno.test("5935 account: a partner whose Stripe account changed is paid on the n
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
   const c = s.commissions[0];
   assertEquals(c.status, "transferred");
-  assertEquals([st.transfers.length, st.transfers[0].destination, st.transfers[0].amount], [1, "acct_new", 26973]);
+  assertEquals([st.transfers.length, st.transfers[0].destination, st.transfers[0].amount], [1, "acct_new", 44955]);
   const keys = st.calls.filter((x) => x.method === "POST").map((x) => x.key);
-  assertEquals(keys, [transferIdempotencyKey(c.id, "acct_old", 26973), transferIdempotencyKey(c.id, "acct_new", 26973)]);
+  assertEquals(keys, [transferIdempotencyKey(c.id, "acct_old", 44955), transferIdempotencyKey(c.id, "acct_new", 44955)]);
 });
 
 Deno.test("5935 reversed_at: written once; a redelivery keeps the first time", async () => {
@@ -911,13 +911,13 @@ Deno.test("5950 refusal: a 400 with a non-balance code makes no owed_back, is lo
   st.setRefunded(89910);
   const ours: StripeCall = async (method, path, params, o) => {
     if (method === "POST" && path.endsWith("/reversals")) {
-      throw new StripeError(path, "invalid_request_error", "parameter_invalid_integer", 400, "Invalid integer: 26973.0");
+      throw new StripeError(path, "invalid_request_error", "parameter_invalid_integer", 400, "Invalid integer: 44955.0");
     }
     return await st.stripe(method, path, params, o);
   };
   const { result, errors } = await errorsDuring(() => takeBackCommission(s.fake.client, ours, "premier", PURCHASE, "refund"));
   assert(result instanceof StripeError, "the event answers 5xx and Stripe delivers it again");
-  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 26973, 0, 0]);
+  assertEquals([c.status, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["transferred", 44955, 0, 0]);
   assert(errors.some((l) => l.includes("reversal_rejected") && l.includes("parameter_invalid_integer")), errors.join("\n"));
   assertEquals(st.reversals.length, 0);
 
@@ -927,8 +927,8 @@ Deno.test("5950 refusal: a 400 with a non-balance code makes no owed_back, is lo
 
   // Fixed: the next sweep reverses it on Stripe.
   await syncPartnerCommissions(s.fake.client, st.stripe, { livemode: false, limit: 10 });
-  assertEquals(st.reversals.map((r) => r.amount), [26973]);
-  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 26973, 0]);
+  assertEquals(st.reversals.map((r) => r.amount), [44955]);
+  assertEquals([c.status, c.reversed_cents, c.owed_back_cents], ["reversed", 44955, 0]);
 });
 
 Deno.test("5950 refusal: a balance_insufficient reversal is still owed back, and logged as a refusal", async () => {
@@ -936,16 +936,16 @@ Deno.test("5950 refusal: a balance_insufficient reversal is still owed back, and
   st.setRefunded(89910);
   const { result, errors } = await errorsDuring(() => takeBackCommission(s.fake.client, st.stripe, "premier", PURCHASE, "refund"));
   assertEquals((result as { outcome: string }).outcome, "owed_back");
-  assertEquals([c.reversed_cents, c.owed_back_cents], [0, 26973]);
+  assertEquals([c.reversed_cents, c.owed_back_cents], [0, 44955]);
   assert(errors.some((l) => l.includes("reversal_refused") && l.includes("balance_insufficient")), errors.join("\n"));
   assert(!errors.some((l) => l.includes("reversal_rejected")));
 });
 
 Deno.test("5950 restate: the take-back split is clamped under a lowered commission", () => {
   const z = { taken_back_cents: 0, reversed_cents: 0, owed_back_cents: 0, recovered_cents: 0 };
-  assertEquals(clampTakeBack(z, 270), z);
-  assertEquals(clampTakeBack({ ...z, taken_back_cents: 27243 }, 270), { ...z, taken_back_cents: 270 });
-  assertEquals(clampTakeBack({ ...z, taken_back_cents: 100 }, 270), { ...z, taken_back_cents: 100 });
+  assertEquals(clampTakeBack(z, 450), z);
+  assertEquals(clampTakeBack({ ...z, taken_back_cents: 45405 }, 450), { ...z, taken_back_cents: 450 });
+  assertEquals(clampTakeBack({ ...z, taken_back_cents: 100 }, 450), { ...z, taken_back_cents: 100 });
   assertEquals(
     clampTakeBack({ taken_back_cents: 1000, reversed_cents: 200, owed_back_cents: 800, recovered_cents: 500 }, 300),
     { taken_back_cents: 300, reversed_cents: 200, owed_back_cents: 100, recovered_cents: 100 },
@@ -959,7 +959,7 @@ Deno.test("5950 restate: a whole take-back landing while the charge is read is c
   const st = fakeStripe({ charged: 90810 }); // place 900 + plan 89910
   await commissionStep(s.fake.client, st.stripe, fromPlaceCreate(row as never));
   const c = s.commissions[0];
-  assertEquals([c.status, c.commission_cents], ["pending", 27243]);
+  assertEquals([c.status, c.commission_cents], ["pending", 45405]);
 
   // The plan could not start: its 89910 went back. While the sweep reads the
   // charge, a dispute records the whole take-back of the old commission
@@ -971,7 +971,7 @@ Deno.test("5950 restate: a whole take-back landing while the charge is read is c
     const out = await st.stripe(method, path, params, o);
     if (!raced && method === "GET" && path.startsWith("charges/")) {
       raced = true;
-      c.taken_back_cents = c.commission_cents; // 27243
+      c.taken_back_cents = c.commission_cents; // 45405
     }
     return out;
   };
@@ -980,7 +980,7 @@ Deno.test("5950 restate: a whole take-back landing while the charge is read is c
   const counts = await syncPartnerCommissions(s.fake.client, racing, { livemode: false, limit: 10 });
   assert(raced);
   assertEquals(counts.failed, 0);
-  assertEquals([c.status, c.amount_paid_cents, c.commission_cents, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["void", 900, 270, 270, 0, 0]);
+  assertEquals([c.status, c.amount_paid_cents, c.commission_cents, c.taken_back_cents, c.reversed_cents, c.owed_back_cents], ["void", 900, 450, 450, 0, 0]);
   assertEquals(st.transfers.length, 0);
   assert(c.working_until === null, "the lease is handed back");
 });
@@ -1016,7 +1016,7 @@ Deno.test("5950 budget: a sweep with more rows than its time budget stops before
 
 Deno.test("5950 budget: open take-backs run before the transfers, so a backlog never starves them", async () => {
   const { s, st, c } = await transferredRow();
-  Object.assign(c, { taken_back_cents: 26973 });
+  Object.assign(c, { taken_back_cents: 44955 });
   s.refills.push(...Array.from({ length: 5 }, (_, i) => premier({ id: id(i + 1, "8"), stripe_payment_intent_id: `pi_s${i}` })));
   let now = 0;
   const slow: StripeCall = async (method, path, params, o) => {
@@ -1025,7 +1025,7 @@ Deno.test("5950 budget: open take-backs run before the transfers, so a backlog n
   };
   const counts = await syncPartnerCommissions(s.fake.client, slow, { livemode: false, limit: 100, clock: () => now, budgetMs: 2_000 });
   assertEquals([counts.taken_back, counts.stopped], [1, "time_budget"]);
-  assertEquals([c.status, c.reversed_cents], ["reversed", 26973]);
+  assertEquals([c.status, c.reversed_cents], ["reversed", 44955]);
 });
 
 // ── Codes before Stripe (MESITA-6280) ──────────────────────────────────────

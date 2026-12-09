@@ -12,7 +12,7 @@
 //   recordCommission   one partner_commissions row for a purchase that
 //                      carries a code: amount_paid_cents = what the charge
 //                      put in Mesita's balance (read from Stripe, never from
-//                      a client), commission_cents = 30% of it rounded half
+//                      a client), commission_cents = 50% of it rounded half
 //                      up, status pending. A second call finds the row and
 //                      writes nothing.
 //   sendCommission     pending → transferred: one transfer under the key
@@ -40,7 +40,7 @@
 //
 // When the transfer is made (purchaseStage): a Premier purchase once its days
 // are granted; a place-creation payment once the place is created and the
-// plan bought with it is granted or refunded (30% of what was kept). A
+// plan bought with it is granted or refunded (50% of what was kept). A
 // place-creation payment that refunds because the create failed voids its
 // commission before any transfer. A partner whose account is not ready (no
 // account in this Stripe mode, payouts not ready, or left the program) keeps
@@ -85,7 +85,7 @@ import type { PartnerCommissionStatus, PartnerPurchaseKind } from "./admin.ts";
 // ── The numbers ────────────────────────────────────────────────────────────
 
 /** PARTNER_COMMISSION_PERCENT of what was paid, in minor units, rounded half
- *  up. 89910 → 26973, 900 → 270, 900000 → 270000. Pure. */
+ *  up. 89910 → 44955, 900 → 450, 900000 → 450000. Pure. */
 export function commissionCents(paidCents: number): number {
   if (!Number.isSafeInteger(paidCents) || paidCents <= 0) return 0;
   return Math.floor((paidCents * PARTNER_COMMISSION_PERCENT + 50) / 100);
@@ -707,16 +707,16 @@ export async function commissionStep(
 //                      twice.
 //   takeBackCommission what the platform webhook calls on charge.refunded
 //                      and charge.dispute.created: how much is due back, from
-//                      the charge as Stripe reads it now (a part refund: 30%
+//                      the charge as Stripe reads it now (a part refund: 50%
 //                      of what was refunded since the commission was
 //                      counted, half up), or all of it for a dispute.
 
 export type TakeBackWhy = "refund" | "dispute";
 
-/** What a refund takes back of a commission: 30% of the refunded part of
+/** What a refund takes back of a commission: 50% of the refunded part of
  *  what the commission was counted on, half up, never more than the
  *  commission. `keptCents`: what the charge keeps now, in the row's
- *  settlement currency. Pure. 89910 paid, 44955 kept → 13487. */
+ *  settlement currency. Pure. 89910 paid, 44955 kept → 22478. */
 export function refundTakeBackCents(row: Pick<CommissionRow, "amount_paid_cents" | "commission_cents">, keptCents: number): number {
   const refunded = row.amount_paid_cents - Math.max(0, keptCents);
   if (refunded <= 0) return 0;

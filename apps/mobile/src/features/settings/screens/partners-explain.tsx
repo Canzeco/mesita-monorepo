@@ -12,18 +12,18 @@ import type { PartnerStanding } from "../partners";
 import { FailedLine, Panel, parts, SoonPill, StepMark, type TabMode } from "./partners-parts";
 
 // REFERRALS › EXPLANATION (MESITA-6341; made clearer in MESITA-6510, Pato:
-// "make this clearer"): a big "Earn 30%", the worked example as a receipt
+// "make this clearer"): a big "Earn 50%" (30% until MESITA-6526), the worked example as a receipt
 // that ends in a pink "You earn" band, the three steps with their lead words
 // bold, what pays as check marks, then Good to know and Set up my code. It
 // draws the same in every state; only the pill, the failed line and the
 // button into Setup change.
 
 /** The worked example's plan: Max, a year, US$999. A code takes 10% off,
- *  rounded half up like the server; the referrer earns 30% of what is paid. */
+ *  rounded half up like the server; the referrer earns 50% of what is paid (MESITA-6526). */
 const EXAMPLE_LIST_CENTS = 99_900;
 const EXAMPLE_PAYS_CENTS = Math.round(EXAMPLE_LIST_CENTS * 0.9);
 const EXAMPLE_OFF_CENTS = EXAMPLE_LIST_CENTS - EXAMPLE_PAYS_CENTS;
-const EXAMPLE_EARN_CENTS = Math.round(EXAMPLE_PAYS_CENTS * 0.3);
+const EXAMPLE_EARN_CENTS = Math.round(EXAMPLE_PAYS_CENTS * 0.5);
 
 export function ExplainTab({
   mode,
@@ -52,7 +52,7 @@ export function ExplainTab({
         {mode === "error" ? <FailedLine text={t("mePartners.checkFailed")} onRetry={onRetry} /> : null}
         {mode === "off" ? <SoonPill /> : null}
         <Text role="hero">
-          {t("mePartners.earn")} <Text role="hero" tone="referralsAccent">30%</Text>
+          {t("mePartners.earn")} <Text role="hero" tone="referralsAccent">50%</Text>
         </Text>
         <Text role="body" tone="muted">{t("mePartners.lead")}</Text>
       </View>
