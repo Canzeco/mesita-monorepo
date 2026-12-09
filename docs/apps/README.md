@@ -60,6 +60,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
   - [C1.4 Home › Social on the web](landing-social.md)
   - [C1.5 Google can find places](landing-seo.md)
   - [C1.6 The guest web after the switch-on](landing-polish.md)
+  - [C1.7 Plans and prices](landing-pricing.md)
 - [C2. Security headers (every web app)](security-headers.md)
 - [D. Gone](gone.md)
 - [E. Environment](environment.md)
