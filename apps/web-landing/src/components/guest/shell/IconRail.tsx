@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { Smartphone } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
+import { useLitTab } from "../use-lit-tab";
 import { NAV_ITEMS } from "../nav-items";
-import { routeHref, tabFor } from "../routes";
+import { routeHref } from "../routes";
 
 // THE TABLET'S MENU (MESITA-6431, MESITA-6442): the side menu as a 72px
 // strip of icons, from md to lg. Home · Search · Sign in · About (About
@@ -19,6 +20,7 @@ import { routeHref, tabFor } from "../routes";
 // icon. The phone app has no tablet layout, so this is its tab, stood up.
 export function IconRail() {
   const pathname = usePathname() ?? "/";
+  const litTab = useLitTab();
   const t = useT();
   const appHref = routeHref("app");
   const getApp = t("guest.getApp.button");
@@ -31,7 +33,7 @@ export function IconRail() {
         {NAV_ITEMS.map((item) => {
           const { Icon } = item;
           const label = t(item.labelKey);
-          const active = tabFor(pathname) === item.tab;
+          const active = litTab === item.tab;
           return (
             <Link
               key={item.href}

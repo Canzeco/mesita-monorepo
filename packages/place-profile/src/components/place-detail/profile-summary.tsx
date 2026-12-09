@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useLiveOpenState } from "./ten-minute-clock";
+import { usePlaceProfileT } from "../../i18n";
 import { Banknote, Clock, MapPin, Navigation, Star, Tag, UserStar, Users } from "lucide-react";
 
 import type { PlaceActions } from "../../actions";
@@ -79,11 +80,15 @@ export function ProfileSummary({
   // x am or pm"). The cards keep the bare word (MESITA-3229). Unknown hours draw
   // nothing; a state with no next time is the bare word.
   const live = useLiveOpenState(place);
+  const t = usePlaceProfileT();
   const untilAt = live.open_now ? live.closes_at : live.opens_at;
-  const stateWord =
-    live.open_now === true ? "Open" : live.open_now === false ? "Closed" : null;
+  // In the guest's language, the phone's words (MESITA-6456).
   const stateValue =
-    stateWord && untilAt ? `${stateWord} until ${toAmPm(untilAt)}` : stateWord;
+    live.open_now === null || live.open_now === undefined
+      ? null
+      : untilAt
+        ? t(live.open_now ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(untilAt) })
+        : t(live.open_now ? "stateOpen" : "stateClosed");
   const isOpen = live.open_now === true;
   // GOOGLE'S STARS AND REVIEWS IN THE FACTS TOO (Pato, MESITA-3440: "also
   // mention the number of reviews of google and the stars, even if its

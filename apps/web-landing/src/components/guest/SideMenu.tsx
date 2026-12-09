@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./BrandHeader";
 import { GetAppButton } from "./GetAppButton";
+import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
-import { tabFor } from "./routes";
 
 // THE DESKTOP'S SIDE MENU (MESITA-6431, MESITA-6435): the left column of
 // three, 240px, from lg up. The wordmark, then Home · Search · Sign in ·
 // About (the bottom bar's four, as rows), and Get the app pinned at the
 // bottom. The lit row is the bar's lit tab: an ink circle, a paper icon.
 export function SideMenu() {
-  const pathname = usePathname() ?? "/";
+  const litTab = useLitTab();
   const t = useT();
   return (
     <aside
@@ -27,7 +26,7 @@ export function SideMenu() {
       <nav aria-label={t("guest.nav.label")} className="mt-4 flex flex-col gap-1">
         {NAV_ITEMS.map((item) => {
           const { Icon } = item;
-          const active = tabFor(pathname) === item.tab;
+          const active = litTab === item.tab;
           return (
             <Link
               key={item.href}

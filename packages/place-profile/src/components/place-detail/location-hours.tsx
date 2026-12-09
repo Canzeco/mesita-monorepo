@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Clock } from "lucide-react";
 import { useLiveOpenState } from "./ten-minute-clock";
+import { usePlaceProfileT } from "../../i18n";
 
 import type { PlaceActions } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
@@ -204,6 +205,7 @@ function HoursDayRow({
 
 export function HoursBox({ place }: { place: PlaceDetail }) {
   const live = useLiveOpenState(place);
+  const t = usePlaceProfileT();
   // decision: Pato — Hours below Location (full-width stack); keep timezone
   // No timezone, no "today": the device's day can be the wrong one.
   //
@@ -220,10 +222,13 @@ export function HoursBox({ place }: { place: PlaceDetail }) {
   // "Closed until 1 PM" (MESITA-3246), after today's name; the word in
   // green or red. Unknown hours draw no line.
   const untilAt = live.open_now ? live.closes_at : live.opens_at;
-  const stateWord =
-    live.open_now === true ? "Open" : live.open_now === false ? "Closed" : null;
+  // In the guest's language, the phone's words (MESITA-6456).
   const stateValue =
-    stateWord && untilAt ? `${stateWord} until ${toAmPm(untilAt)}` : stateWord;
+    live.open_now === null || live.open_now === undefined
+      ? null
+      : untilAt
+        ? t(live.open_now ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(untilAt) })
+        : t(live.open_now ? "stateOpen" : "stateClosed");
 
   return (
     <Box title="Hours">
