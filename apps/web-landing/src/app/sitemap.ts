@@ -1,14 +1,15 @@
 import type { MetadataRoute } from "next";
 
-// landing.mesita.ai is the canonical host — layout.tsx `metadataBase` and
-// robots.ts agree, and the two consumer clients were pointed here (off `www.`)
-// in MESITA-1888. `lastModified` is a fixed date, the legal draft's own
+// mesita.ai is the canonical host since MESITA-6434 (one app, one domain, so
+// every shared link is a mesita.ai link) — layout.tsx `metadataBase` and
+// robots.ts agree. landing.mesita.ai keeps answering: Stripe returns and the
+// phone's terms links use it. `lastModified` is a fixed date, the legal draft's own
 // DRAFT_DATE (November 24, 2026): a build never re-dates a page that did not
 // change, so bump it with the page's content.
 // One entry per static route; legal-routes.test.ts asserts this list and the
 // page.tsx files under src/app are the same set, so a new route that never
 // reaches the sitemap fails the build's test step rather than shipping unseen.
-const HOST = "https://landing.mesita.ai";
+const HOST = "https://mesita.ai";
 const LAST_MODIFIED = new Date("2026-11-24");
 
 export default function sitemap(): MetadataRoute.Sitemap {

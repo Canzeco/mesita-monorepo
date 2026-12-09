@@ -38,8 +38,9 @@ const REPO_ROOT = new URL("../../../../../", import.meta.url);
  */
 const ACTOR_APPS: Record<string, readonly string[]> = {
   admin: ["web-admin"],
-  // MESITA-4930 made the phone app the guest's second client.
-  consumer: ["mobile"],
+  // MESITA-4930 made the phone app the guest's client. MESITA-6434: the guest
+  // web on mesita.ai (apps/web-landing) is its second, anonymous only.
+  consumer: ["mobile", "web-landing"],
   // MESITA-3103: the place's own console is back, on real data. MESITA-6338:
   // the phone app's Business side is its second client (Docs › Apps › A2 §13).
   business: ["web-business", "mobile"],
@@ -219,4 +220,51 @@ Deno.test("CALLERS: every function's first word is a caller from Rules §2", asy
     if (!CALLERS.has(entry.name.split("-")[0])) unknown.push(entry.name);
   }
   assertEquals(unknown.sort(), [], "name the function <caller>-<thing>-<verb> (supabase/CLAUDE.md)");
+});
+
+// THE GUEST WEB IS ANONYMOUS ONLY (MESITA-6431, MESITA-6434): a visitor on
+// mesita.ai can never sign in, so apps/web-landing may name only the consumer
+// functions the shared anonymous gate marks open or quiet. Anything else (an
+// action, a member read, a sign-in call missing from both lists) is a write
+// or a session path the web must not have. The two lists are read from the
+// gate's own source, the table the phone and the web both obey.
+const GATE_FILE = new URL(
+  "packages/place-profile/src/lib/anonymous-gate.ts",
+  REPO_ROOT,
+);
+
+function gateSet(source: string, name: string): Set<string> {
+  const block = source.match(
+    new RegExp(`const ${name}: ReadonlySet<string> = new Set\\(\\[([\\s\\S]*?)\\]\\);`),
+  );
+  if (!block) throw new Error(`anonymous-gate.ts: no ${name} set found`);
+  return new Set([...block[1].matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]));
+}
+
+Deno.test("GUEST-WEB-ANONYMOUS: web-landing calls only functions the anonymous gate marks open or quiet", async () => {
+  const gate = await Deno.readTextFile(GATE_FILE);
+  const open = gateSet(gate, "OPEN");
+  const quiet = gateSet(gate, "QUIET");
+  // Not vacuous: the gate's lists were read, and so was the app.
+  if (open.size === 0 || quiet.size === 0) {
+    throw new Error("anonymous-gate.ts: OPEN or QUIET parsed empty");
+  }
+  const files: string[] = [];
+  for await (
+    const text of walkSourceFiles(new URL("apps/web-landing/src/", REPO_ROOT))
+  ) files.push(text);
+  if (files.length === 0) throw new Error("apps/web-landing/src: no source read");
+
+  const consumer = (await efActorPrefixes()).filter((n) =>
+    n.startsWith("consumer-")
+  );
+  const app = new Map([["web-landing", files]]);
+  const walled = consumer.filter((fn) =>
+    appsReferencing(fn, app).length > 0 && !open.has(fn) && !quiet.has(fn)
+  );
+  assertEquals(
+    walled,
+    [],
+    "apps/web-landing names a consumer function the anonymous gate does not mark open or quiet",
+  );
 });
