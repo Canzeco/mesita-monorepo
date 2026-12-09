@@ -88,7 +88,7 @@ The webhook that drives every row, its event → transition table, the duplicate
 
 ## Renewal control
 
-Payer before a claim, owner after, and the owner's take-over: [Premier renewal control](premier-renewal-control.md).
+Payer before a claim, owner after, and the owner's take-over: [Premier renewal control](premier-renewal-control.md). The seven-day reminder: [Premier renewal reminder](premier-renewal-reminder.md).
 
 ## Operator actions
 
