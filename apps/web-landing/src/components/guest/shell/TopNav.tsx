@@ -11,8 +11,9 @@ import { NAV_ITEMS } from "../nav-items";
 export const TOP_NAV_H = "4rem";
 
 // THE TOP MENU (MESITA-6480, MESITA-6485): from md (768px) up, one 64px band
-// across the window: the wordmark, then Home · Search · App as words,
-// centred in the band (MESITA-6489). The
+// across the window: the wordmark, then App centred in the band. Home and
+// Search are one screen from md (MESITA-6489), so the band names neither
+// (MESITA-6490, Pato 2026-12-09); the wordmark goes home. The
 // lit item is ink and semibold with a 2px ink line under it; the others are
 // muted. No Sign in and no Get the app (Pato 2026-12-09): App is the way to
 // every Mesita app. Below md the phone header and the bottom bar stay.
@@ -26,8 +27,11 @@ export function TopNav() {
     >
       <Wordmark />
       {/* The items centred in the band (MESITA-6489). */}
-      <nav aria-label={t("guest.nav.label")} className="flex h-full items-stretch gap-8">
-        {NAV_ITEMS.map((item) => {
+      <nav
+        aria-label={t("guest.nav.label")}
+        className="flex h-full items-stretch gap-8"
+      >
+        {NAV_ITEMS.filter((item) => item.tab === "app").map((item) => {
           const active = litTab === item.tab;
           return (
             <Link
@@ -37,7 +41,7 @@ export function TopNav() {
               className={cn(
                 "focus-visible:ring-primary relative flex items-center text-sm transition outline-none focus-visible:ring-2",
                 active
-                  ? "text-foreground font-semibold after:bg-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:content-['']"
+                  ? "text-foreground after:bg-foreground font-semibold after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:content-['']"
                   : "text-muted-foreground hover:text-foreground font-medium",
               )}
             >
