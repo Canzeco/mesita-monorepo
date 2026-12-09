@@ -69,6 +69,7 @@ export type Env = {
   platform?: string | null; // MESITA_PLATFORM as declared by the interface; the default for add without --platform
   clipboard?: boolean; // boot copies the claim line with pbcopy when not false; tests pass false
   ci?: boolean; // CI=true: boot never reclaims disk there
+  trash?: string | null; // where repair-lobby moves dead app folders (~/.Trash on macOS); unset = report only
 };
 
 export type Row = {
@@ -1116,6 +1117,111 @@ export function toJson(
 // ── repair-lobby (I-4) ──────────────────────────────────────────────────────
 
 export async function repairLobby(
+  env: Env,
+  main: string,
+  opts: { apply: boolean },
+): Promise<string[]> {
+  const notes = await resetLobby(env, main, opts);
+  return [...notes, ...await trashDeadFolders(env, main, opts)];
+}
+
+/** The folders that hold a deleted app's leftovers: untracked residue git never sees. */
+const DEAD_FOLDER_ROOTS = ["apps", "packages"];
+
+/**
+ * A folder directly under apps/ or packages/ in the shared checkout that origin/main lacks and
+ * git tracks no file in (a deleted app's node_modules, .next, .env.local) goes to the Trash, never
+ * rm: its .env.local may hold keys someone wants back. A folder with a tracked file, a git
+ * worktree or a .git link is never touched. No Trash folder: report only.
+ */
+async function trashDeadFolders(
+  env: Env,
+  main: string,
+  opts: { apply: boolean },
+): Promise<string[]> {
+  const notes: string[] = [];
+  const onMain = new Set(
+    (await gitOk(
+      env,
+      main,
+      "ls-tree",
+      "-d",
+      "--name-only",
+      "origin/main",
+      ...DEAD_FOLDER_ROOTS.map((r) => `${r}/`),
+    )).split("\n").map((l) => l.trim()).filter(Boolean),
+  );
+  const worktrees = (await listFleet(env, main)).map((r) => r.path);
+  const trash = env.trash ?? null;
+  const trashExists = trash !== null && await isDir(trash);
+  const day = env.now().toISOString().slice(0, 10);
+  for (const root of DEAD_FOLDER_ROOTS) {
+    let entries: Deno.DirEntry[] = [];
+    try {
+      entries = [...Deno.readDirSync(join(main, root))];
+    } catch {
+      continue; // no such root in this checkout
+    }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!e.isDirectory) continue; // files and symlinks are never touched
+      const rel = `${root}/${e.name}`;
+      if (onMain.has(rel)) continue;
+      const abs = join(main, rel);
+      const tracked = (await gitOk(env, main, "ls-files", "--", `${rel}/`))
+        .trim();
+      if (tracked) continue;
+      const real = await realpath(abs);
+      if (
+        await exists(join(abs, ".git")) ||
+        worktrees.some((w) => w === real || w.startsWith(real + "/"))
+      ) {
+        notes.push(
+          `kept ${rel}: origin/main has no such folder, but a git worktree lives in it — remove that worktree first (I-4)`,
+        );
+        continue;
+      }
+      if (!trashExists) {
+        notes.push(
+          `DEAD FOLDER: ${rel} — origin/main has no such folder and git tracks no file in it — no Trash folder here, move it out by hand (I-4)`,
+        );
+        continue;
+      }
+      let dest = join(trash!, `${e.name}-${day}`);
+      for (let n = 2; await exists(dest); n++) {
+        dest = join(trash!, `${e.name}-${day}-${n}`);
+      }
+      if (!opts.apply) {
+        notes.push(
+          `would move ${rel} to ${dest} (origin/main has no such folder, git tracks no file in it)`,
+        );
+        continue;
+      }
+      try {
+        await Deno.rename(abs, dest);
+        notes.push(
+          `moved ${rel} to ${dest} — origin/main has no such folder and git tracked no file in it; restore it from the Trash (I-4)`,
+        );
+      } catch (err) {
+        notes.push(
+          `DEAD FOLDER: ${rel} could not move to ${dest}: ${
+            err instanceof Error ? err.message : String(err)
+          } — move it out by hand (I-4)`,
+        );
+      }
+    }
+  }
+  return notes;
+}
+
+async function isDir(p: string): Promise<boolean> {
+  try {
+    return (await Deno.stat(p)).isDirectory;
+  } catch {
+    return false;
+  }
+}
+
+async function resetLobby(
   env: Env,
   main: string,
   opts: { apply: boolean },
@@ -3279,6 +3385,7 @@ if (import.meta.main) {
     cloud: cloudFromEnv(getEnv),
     platform: declaredPlatform(getEnv),
     ci: getEnv("CI") === "true",
+    trash: getEnv("HOME") ? join(getEnv("HOME")!, ".Trash") : null,
   };
   Deno.exit(await main(Deno.args, env));
 }
