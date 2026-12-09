@@ -1050,7 +1050,7 @@ export async function claimAndCreate(
 
 /** A created row: its plan starts, then the partner's commission steps on
  *  the row as the plan left it. A plan still pending or refunding keeps the
- *  commission waiting (the cron transfers 30% of what was kept once the
+ *  commission waiting (the cron transfers 50% of what was kept once the
  *  plan is final), so a plan refunded here is never commissioned. */
 async function createdThenCommission(
   db: PlaceCreateDb,

@@ -38,7 +38,7 @@ Each cell is an icon chip and a label; no cell prints a guest fact. **Notificati
 
 Under the grid, full width, panel corners (MESITA-6520, Pato: "both referrals and business app must be better boxes"; option B of the design):
 
-- **Referrals**, on Mesita pink-600: "Referrals" small, "Earn 30%" big, "Bring restaurants to Mesita with your code.", and a white round arrow. It opens `/me/partners`, the referral program (internally "partners").
+- **Referrals**, on Mesita pink-600: "Referrals" small, "Earn 50%" big, "Bring restaurants to Mesita with your code.", and a white round arrow. It opens `/me/partners`, the referral program (internally "partners").
 - **Mesita Business**, on the ink: a shop icon tile, "Mesita Business", "Switch to your place", and the two-arrow swap mark, the mirror of the Business side's Switch to Mesita (MESITA-6330). It opens the app's own Business side (`/business`) over the tabs. It replaced the quiet grey Switch to Business button (MESITA-6340).
 
 **Not on Me:** the saved card (`/me/card`) opens from Pay's method card and from Buy's "Change"; there is no Welcome cell and no Method cell.

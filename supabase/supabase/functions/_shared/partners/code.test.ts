@@ -64,9 +64,9 @@ function db(codes: Row[], owners: Array<{ place_id: string; consumer_id: string;
 
 const user = (id = PAYER) => ({ id, email: null, emailLower: null, phone: null, raw: {} }) as unknown as AuthedUser;
 
-Deno.test("the deal's numbers: 10% off, 30% commission", () => {
+Deno.test("the deal's numbers: 10% off, 50% commission", () => {
   assertEquals(PARTNER_DISCOUNT_PERCENT, 10);
-  assertEquals(PARTNER_COMMISSION_PERCENT, 30);
+  assertEquals(PARTNER_COMMISSION_PERCENT, 50);
 });
 
 Deno.test("input in any case loses its spaces and dashes and is converted; a malformed string is no code", () => {
