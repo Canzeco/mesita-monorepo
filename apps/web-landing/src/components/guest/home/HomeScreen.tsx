@@ -28,7 +28,7 @@ export function HomeScreen({ lens }: { lens: Lens }) {
           </Suspense>
         </div>
       </PhoneOnly>
-      <WideSearch lens={lens} />
+      <WideSearch />
       {/* A place that is gone lands here with ?gone= (MESITA-6437). */}
       <Suspense>
         <PlaceGoneNotice />

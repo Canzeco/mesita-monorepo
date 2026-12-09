@@ -57,6 +57,6 @@ export const CARD_ACTIONS_ROW = "grid grid-cols-2 gap-2";
  *  (MESITA-2701). */
 export const CARD_BUTTON_BOX = "h-8 rounded-[14px]";
 
-/** Home's catalog beside the map (MESITA-6494): one column of the phone's
+/** The map's places beside the map (MESITA-6494, MESITA-6496): one column of the phone's
  *  rows at every width. */
 export const ROW_COLUMN = "grid grid-cols-1 content-start gap-3 p-4";

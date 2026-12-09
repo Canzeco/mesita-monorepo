@@ -78,8 +78,7 @@ import { PlaceRowCard } from "./PlaceRowCard";
 import { PhoneRowCard } from "./PhoneRowCard";
 import { FamilyMark } from "@/lib/family-icons";
 import { Wordmark } from "../BrandHeader";
-import { ROW_COLUMN, ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
-import { useCatalogColumn } from "./catalog-column";
+import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
 import { Spinner } from "./Spinner";
 
 // The families row (MESITA-6480): one scrolling row of text chips, 40px
@@ -249,7 +248,6 @@ const GUEST = "anon";
 
 export function CatalogRails({ initialLens }: { initialLens: Lens }) {
   const t = useT();
-  const column = useCatalogColumn();
   const here = useHomePoint();
   const hereKey = here ? `${here.lat},${here.lng}` : "none";
   const [fetchError, setFetchError] = useState<{ tag: string; message: string } | null>(null);
@@ -661,7 +659,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
   const label = chip === EVERY_CHIP ? lensLabel : `${lensLabel} · ${familyLabel}`;
 
   let body;
-  if (here === null || (pool === null && !failed)) body = <RowFallback column={column} />;
+  if (here === null || (pool === null && !failed)) body = <RowFallback />;
   else if (failed)
     body = (
       <EmptyState
@@ -687,23 +685,16 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     // on Nearby a row under it says that is all so far and offers Popular.
     const onlyOne = shown.length === 1 && !hasMore;
     body = (
-      <ul role="list" aria-label={label} className={column ? ROW_COLUMN : ROW_LIST}>
+      <ul role="list" aria-label={label} className={ROW_LIST}>
         {shown.map((place, i) => (
           <Fragment key={place.id}>
-            <PhoneRowCard
+            <PhoneRowCard place={withUserDistance(place, here)} ad={pool.adIds.includes(place.id)} likesBar />
+            <PlaceRowCard
               place={withUserDistance(place, here)}
               ad={pool.adIds.includes(place.id)}
               likesBar
-              always={column}
+              wide={onlyOne}
             />
-            {!column && (
-              <PlaceRowCard
-                place={withUserDistance(place, here)}
-                ad={pool.adIds.includes(place.id)}
-                likesBar
-                wide={onlyOne}
-              />
-            )}
             {onlyOne && lens === NEAR_CHIP ? (
               <li
                 className="bg-fill col-span-full flex list-none flex-wrap items-center gap-4 rounded-2xl p-5"

@@ -40,7 +40,6 @@ import {
   useMemo,
   useRef,
   useState,
-  Suspense,
 } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
@@ -100,9 +99,7 @@ import {
 } from "./search-utils";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
-import { CatalogRails, type Lens } from "../home/CatalogRails";
-import { RowFallback } from "../home/DiscoverFallback";
-import { CatalogColumn } from "../home/catalog-column";
+import { SearchListPanel } from "./SearchListPanel";
 import { useWide } from "../use-wide";
 import { SearchLocateButton } from "./SearchLocateButton";
 import {
@@ -126,13 +123,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
-export function SearchClient({
-  apiKey,
-  lens = "near",
-}: {
-  apiKey: string;
-  lens?: Lens;
-}) {
+export function SearchClient({ apiKey }: { apiKey: string }) {
   const t = useT();
   const wide = useWide();
   const router = useRouter();
@@ -562,13 +553,17 @@ export function SearchClient({
       if (box.height <= 0) return;
       const last = clearInsetsRef.current;
       const root = frame.parentElement ?? frame;
-      // From md the rail is hidden (the catalog sits beside the map): only
-      // the floating bar and chips cover it.
+      // From md the rail is hidden (the list sits beside the map).
       const wide = window.matchMedia("(min-width: 48rem)").matches;
-      const chips = root.querySelector<HTMLElement>("[data-search-chip-band]");
+      // From md the bar and chips sit in the left column: nothing covers
+      // the map's top.
+      const chips = wide
+        ? null
+        : root.querySelector<HTMLElement>("[data-search-chip-band]");
       const chipsBox = chips?.getBoundingClientRect();
-      const top =
-        chipsBox && chipsBox.height > 0
+      const top = wide
+        ? 0
+        : chipsBox && chipsBox.height > 0
           ? chipsBox.bottom - box.top
           : (last?.top ?? 0);
       const rail = wide
@@ -602,16 +597,15 @@ export function SearchClient({
   }, [searchMode, catalogLoading]);
 
   return (
-    // FROM md: THE MAP LEFT, THE CATALOG RIGHT (MESITA-6489, Pato
-    // 2026-12-09: "map at the left, with search bar and categories on map,
-    // then at the right the places list in a catalog"; the catalog is Home's, MESITA-6493). The bar and chips
-    // float on the map at every width, as on the phone. The map takes the
-    // width; the catalog is one narrow column (MESITA-6490, Pato: "map must
-    // be way wider than catalog").
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,13fr)_minmax(320px,7fr)]">
+    // FROM md: THE DESIGN'S SEARCH (MESITA-6496, Pato 2026-12-09: "use this
+    // design", "map's places"): the left column holds the bar and the chips
+    // on white, then the places the map loaded as the phone's rows; the map
+    // fills the right. The left column is `contents` on a phone, so the bar
+    // and chips float over the map there as before.
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
       <div
-        className="relative flex min-h-0 flex-1 flex-col"
-        data-search-map-col
+        className="md:border-border md:bg-card contents md:flex md:min-h-0 md:flex-col md:border-r"
+        data-search-left
       >
         <SearchHeader
           locate={
@@ -670,6 +664,21 @@ export function SearchClient({
             </div>
           )}
         </SearchHeader>
+        {wide && !querying && (
+          <div className="hidden min-h-0 flex-1 flex-col md:flex">
+            <SearchListPanel
+              places={catalog}
+              loading={catalogLoading}
+              failed={fetchFailed}
+              filterLabel={
+                FILTERABLE_PLACE_FAMILIES.find(
+                  (f) => f.key === filters.familyKeys[0],
+                )?.label ?? null
+              }
+            />
+          </div>
+        )}
+      </div>
         <div
           ref={mapFrameRef}
           className="relative min-h-0 flex-1 overflow-hidden"
@@ -712,23 +721,6 @@ export function SearchClient({
             />
           )}
         </div>
-      </div>
-      {/* HOME'S CATALOG, FROM md (MESITA-6493, Pato: "use Home's"): the
-          Nearby · Popular · Social switch, the location, the families and the
-          ranked cards, mounted only on a wide window (the phone has the
-          rail). The map keeps its own pins and chips. */}
-      <div
-        className="bg-card border-border hidden min-h-0 flex-col md:flex md:border-l"
-        data-search-catalog
-      >
-        {wide && (
-          <CatalogColumn value>
-            <Suspense fallback={<RowFallback column />}>
-              <CatalogRails initialLens={lens} />
-            </Suspense>
-          </CatalogColumn>
-        )}
-      </div>
     </div>
   );
 }
