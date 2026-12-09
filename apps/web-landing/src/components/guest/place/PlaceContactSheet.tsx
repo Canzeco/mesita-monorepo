@@ -1,0 +1,151 @@
+"use client";
+
+import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Compass, Globe, MessageCircle, Navigation, Phone } from "lucide-react";
+import type { PlaceDetail } from "@mesita/place-profile";
+import { CHANNEL_FACEBOOK, CHANNEL_INSTAGRAM, CHANNEL_WHATSAPP } from "@mesita/place-profile/lib/channel-icons";
+
+import { usePlaceCopy, type PlaceCopy } from "./copy";
+import { PlaceSubpage } from "./PlaceSubpage";
+
+// CONTACT, a page at /place/<id>/contact (MESITA-4111; on the web since
+// MESITA-6437). The rows are the phone's (apps/mobile place-contact.tsx):
+// WhatsApp, Call, Instagram, Website, then Facebook, OpenTable, Uber Eats and
+// Google Maps, only those the place has, and only over a safe link.
+
+/** OpenTable's country sites. */
+const OPENTABLE = [
+  "opentable.com",
+  "opentable.com.mx",
+  "opentable.ca",
+  "opentable.co.uk",
+  "opentable.ie",
+  "opentable.de",
+  "opentable.es",
+  "opentable.it",
+  "opentable.nl",
+  "opentable.jp",
+  "opentable.com.au",
+  "opentable.sg",
+  "opentable.hk",
+  "opentable.ae",
+  "opentable.com.tw",
+] as const;
+
+/** SAFE LINKS ONLY (MESITA-5994): an https address and nothing else; a plain
+ *  http one is opened as https. A row that names its service opens only that
+ *  service's host, exactly or as a subdomain. Anything else hides the row. */
+function safeLink(url: string, domains?: readonly string[], path?: (pathname: string) => boolean): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim().replace(/^http:\/\//i, "https://"));
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+  if (domains && !domains.some((domain) => host === domain || host.endsWith(`.${domain}`))) return null;
+  if (path && !path(parsed.pathname)) return null;
+  return parsed.href;
+}
+
+/** The phone row's tel: link: the digits and a leading + alone. */
+function telLink(phone: string): string | null {
+  const digits = phone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
+}
+
+function hostOf(url: string, t: PlaceCopy): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return t("contactWebsiteSub");
+  }
+}
+
+type ContactRow = {
+  key: string;
+  Icon: LucideIcon;
+  /** The service's own coloured mark, drawn instead of the glyph. */
+  mark?: string;
+  label: string;
+  sub: string | null;
+  url: string | null;
+};
+
+function contactRows(place: PlaceDetail, t: PlaceCopy): (ContactRow & { url: string })[] {
+  const { channels } = place;
+  const openTable = place.reservations?.opentable_url;
+  const uberEats = place.reservations?.uber_eats_url;
+  const mapsUrl = place.reviews_maps?.google_maps_url;
+  const candidates: (ContactRow | null)[] = [
+    channels.whatsapp_url
+      ? { key: "wa", Icon: MessageCircle, mark: CHANNEL_WHATSAPP, label: "WhatsApp", sub: t("contactWhatsappSub"), url: safeLink(channels.whatsapp_url, ["wa.me", "whatsapp.com"]) }
+      : null,
+    place.phone ? { key: "phone", Icon: Phone, label: "Call", sub: place.phone, url: telLink(place.phone) } : null,
+    channels.instagram_url
+      ? { key: "ig", Icon: Globe, mark: CHANNEL_INSTAGRAM, label: "Instagram", sub: t("contactInstagramSub"), url: safeLink(channels.instagram_url, ["instagram.com"]) }
+      : null,
+    channels.website_url
+      ? { key: "web", Icon: Globe, label: "Website", sub: hostOf(channels.website_url, t), url: safeLink(channels.website_url) }
+      : null,
+    channels.facebook_url
+      ? { key: "fb", Icon: Globe, mark: CHANNEL_FACEBOOK, label: "Facebook", sub: null, url: safeLink(channels.facebook_url, ["facebook.com", "fb.com", "fb.me"]) }
+      : null,
+    openTable
+      ? { key: "ot", Icon: CalendarCheck, label: "OpenTable", sub: null, url: safeLink(openTable, OPENTABLE, (p) => p.startsWith("/r/")) }
+      : null,
+    uberEats
+      ? { key: "eats", Icon: Navigation, label: "Uber Eats", sub: null, url: safeLink(uberEats, ["ubereats.com"], (p) => p.includes("/store/")) }
+      : null,
+    mapsUrl
+      ? { key: "maps", Icon: Compass, label: "Google Maps", sub: null, url: safeLink(mapsUrl, ["google.com", "google.com.mx", "goo.gl"]) }
+      : null,
+  ];
+  return candidates.flatMap((row) => (row?.url ? [{ ...row, url: row.url }] : []));
+}
+
+export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; placeRef: string }) {
+  const t = usePlaceCopy();
+  const rows = contactRows(place, t);
+  return (
+    <PlaceSubpage title={t("contact")} placeName={place.name} placeRef={placeRef}>
+      <div className="flex flex-col gap-3 px-4 py-2">
+        {rows.length > 0 ? (
+          <ul className="bg-card divide-border divide-y overflow-hidden rounded-2xl">
+            {rows.map((row) => {
+              const external = !row.url.startsWith("tel:");
+              return (
+                <li key={row.key}>
+                  <a
+                    href={row.url}
+                    {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                    className="hover:bg-muted flex w-full items-center gap-3 px-4 py-3 text-left transition"
+                  >
+                    <span className="bg-muted text-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                      {row.mark ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={row.mark} alt="" aria-hidden className="h-[18px] w-[18px]" />
+                      ) : (
+                        <row.Icon className="h-[18px] w-[18px]" aria-hidden />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-foreground block truncate text-base font-semibold">{row.label}</span>
+                      {row.sub ? <span className="text-muted-foreground block truncate text-sm">{row.sub}</span> : null}
+                    </span>
+                    <ArrowUpRight className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="border-border bg-card text-muted-foreground rounded-2xl border px-4 py-6 text-center text-sm">
+            {t("contactNone")}
+          </p>
+        )}
+      </div>
+    </PlaceSubpage>
+  );
+}

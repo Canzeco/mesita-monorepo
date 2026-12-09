@@ -36,7 +36,12 @@ const CSP = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' ${SUPABASE_ORIGIN}`,
-  "frame-src 'none'",
+  // A place's menu (MESITA-6437): pdf.js runs its worker from this site (a
+  // blob: in some browsers), and a Drive or Docs menu is Google's own
+  // /preview frame. A PDF menu is read from Mesita's storage (the Supabase
+  // origin above); one on any other host falls back to "open in a new tab".
+  "worker-src 'self' blob:",
+  "frame-src https://drive.google.com https://docs.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

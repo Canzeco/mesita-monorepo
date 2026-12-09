@@ -95,10 +95,11 @@ export function recordView(placeId: string): void {
   }
 }
 
-/** Both counts, once per place the screen shows. */
-export function usePlaceTracking(placeId: string): void {
+/** Both counts, once per place the screen shows; `on` false counts nothing. */
+export function usePlaceTracking(placeId: string, on = true): void {
   useEffect(() => {
+    if (!on) return;
     recordShareOpen();
     recordView(placeId);
-  }, [placeId]);
+  }, [placeId, on]);
 }
