@@ -3,7 +3,8 @@ name: closes
 # Every PR carries the Linear join (Rules I-1, I-3): `Closes MESITA-<id>` in the body,
 # and the head branch carries the same id (Rules I-6). It also carries the Docs line
 # (Rules I-8): `Docs: docs/<path>[,…]` names the docs/ files the change rewrote,
-# `Docs: none — <why>` says no product knowledge changed. The Notion shapes
+# `Docs: none — <why>` says no product knowledge changed, in a clause of at least four
+# words (MESITA-6534; scripts/closes.test.ts runs this step). The Notion shapes
 # (`notion:<32hex>`, `handoff notion:<id>`) still pass, for the PRs that were open when
 # Docs moved into the repo (MESITA-6286); nothing composes them any more.
 # `deno task worktree pr` composes both lines; a harness
@@ -39,6 +40,12 @@ jobs:
           fi
           if [ "$(printf '%s\n' "$CLOSES" | wc -l)" -ne 1 ]; then
             echo "::error::MORE THAN ONE CLOSES: the PR body closes $(printf '%s\n' "$CLOSES" | sed 's/^/MESITA-/' | tr '\n' ' ')— one code issue is one PR — keep the one Closes line this branch claims (Rules I-3)"
+            exit 1
+          fi
+          # A `none` reason is one clause, at least four words (MESITA-6534): "none — wallet"
+          # says nothing a reviewer can check, and it is how product changes slipped past I-8.
+          if printf '%s\n' "$BODY" | grep -Eq '^Docs: none (—|-) ' && ! printf '%s\n' "$BODY" | grep -Eq '^Docs: none (—|-) [[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){3,}[[:space:]]*$'; then
+            echo "::error::DOCS REASON TOO SHORT: '$(printf '%s\n' "$BODY" | grep -E '^Docs: none' | head -1)' — a 'none' reason is one clause of at least four words that says why no product knowledge changed — rewrite it, e.g. 'Docs: none — tooling only, no product behaviour changed', or name the docs/ files the change rewrote (Rules I-8)"
             exit 1
           fi
           if ! printf '%s\n' "$BODY" | grep -Eq '^Docs: (docs/[A-Za-z0-9._/-]*(,docs/[A-Za-z0-9._/-]*)*|none (—|-) .+|notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|handoff notion:[0-9a-f]{32})[[:space:]]*$'; then
