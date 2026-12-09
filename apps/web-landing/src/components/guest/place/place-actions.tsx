@@ -1,0 +1,98 @@
+"use client";
+
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import type { NeedsAppKey, PlaceActions, PlaceDetail } from "@mesita/place-profile";
+
+import { openApp } from "@/lib/anonymous";
+
+import { PlaceFlash } from "./Dialog";
+import { isGoogleMapsUrl, MapsLeaveModal } from "./MapsLeaveModal";
+import { usePlaceCopy } from "./copy";
+import { placeContactPath, placeMenuPath, placePath } from "./place-links";
+import { shareOrCopy } from "./share";
+
+// THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
+// member-place-actions.tsx, cut down hard). A visitor here never signs in:
+// Share, Maps, Contact and a menu work on the web; Like, Reserve, Offers,
+// Credits and Upgrade wear the phone mark and open the download page, /app.
+// No voucher or reservation read, no Social, no Pay, no distance or score.
+
+/** The tiles the web hands to the app. */
+const NEEDS_APP: readonly NeedsAppKey[] = ["save", "reserve", "offers", "credits", "upgrade"];
+
+export function useGuestPlaceActions(
+  place: PlaceDetail,
+  /** The address the visitor opened (its slug or id), so a sub-page and a
+   *  share keep the same words. */
+  placeRef: string,
+): { actions: PlaceActions; sheets: ReactNode } {
+  const router = useRouter();
+  const t = usePlaceCopy();
+  const contactPath = placeContactPath(placeRef);
+
+  useEffect(() => {
+    router.prefetch(contactPath);
+  }, [router, contactPath]);
+
+  // A Google Maps link asks first (MESITA-4448). Only safe schemes open:
+  // tel: and mailto: hand off in place, http(s) opens a new tab, any other
+  // scheme (javascript:, data:, …) does nothing.
+  const [mapsAsk, setMapsAsk] = useState<string | null>(null);
+  const onOpenLink = useCallback((url: string) => {
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.trim())?.[1]?.toLowerCase();
+    if (scheme === "tel" || scheme === "mailto") {
+      window.location.href = url;
+      return;
+    }
+    if (scheme !== "http" && scheme !== "https") return;
+    if (isGoogleMapsUrl(url)) {
+      setMapsAsk(url);
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  }, []);
+
+  // "Link copied" for two seconds, set in the share's callback.
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(null), 2_000);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
+  const onShare = useCallback(() => {
+    const url = new URL(placePath(placeRef), window.location.origin).toString();
+    void shareOrCopy({ title: place.name, url }, url).then((outcome) => {
+      if (outcome === "copied") setFlash(t("linkCopied"));
+      else if (outcome === "failed") setFlash(t("shareFailed"));
+    });
+  }, [place.name, placeRef, t]);
+
+  const actions: PlaceActions = {
+    onSave: openApp,
+    saved: false,
+    onContact: () => router.push(contactPath),
+    onShare,
+    onReserve: openApp,
+    onBoost: openApp,
+    showUpgrade: place.can_upgrade !== false,
+    onOpenMenu: (item) => {
+      const index = place.products.menu.findIndex((m) => m.name === item.name && m.url === item.url);
+      if (index < 0) return;
+      router.push(placeMenuPath(placeRef, index));
+    },
+    onOpenLink,
+    onOpenRewards: () => openApp(),
+    onOpenCredits: openApp,
+    needsApp: { keys: NEEDS_APP, note: t("opensInApp") },
+  };
+
+  const sheets = (
+    <>
+      <MapsLeaveModal url={mapsAsk} placeName={place.name ?? null} onClose={() => setMapsAsk(null)} />
+      <PlaceFlash text={flash} />
+    </>
+  );
+  return { actions, sheets };
+}

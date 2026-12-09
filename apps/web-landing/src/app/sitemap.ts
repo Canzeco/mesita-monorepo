@@ -6,8 +6,9 @@ import type { MetadataRoute } from "next";
 // phone's terms links use it. `lastModified` is a fixed date, the legal draft's own
 // DRAFT_DATE (November 24, 2026): a build never re-dates a page that did not
 // change, so bump it with the page's content.
-// /about and /app (the guest web, MESITA-6435) and /search (MESITA-6438) are
-// listed whether GUEST_WEB is on or off: before launch an entry that 404s is harmless, and one list keeps
+// /about and /app (the guest web, MESITA-6435), Home's lenses /home/nearby
+// and /home/popular (MESITA-6436) and /search (MESITA-6438) are listed whether
+// GUEST_WEB is on or off: before launch an entry that 404s is harmless, and one list keeps
 // the test below honest in both states.
 // One entry per static route; legal-routes.test.ts asserts this list and the
 // page.tsx files under src/app are the same set, so a new route that never
@@ -28,6 +29,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: LAST_MODIFIED,
       changeFrequency: "monthly",
       priority: 0.8,
+    },
+    {
+      url: `${HOST}/home/nearby`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "daily",
+      priority: 0.6,
+    },
+    {
+      url: `${HOST}/home/popular`,
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "daily",
+      priority: 0.6,
     },
     {
       url: `${HOST}/search`,

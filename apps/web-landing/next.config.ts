@@ -26,25 +26,31 @@ const SUPABASE_ORIGIN = new URL(
 
 // Security headers on every response (MESITA-5970), the full policy enforced
 // since MESITA-6059. The page may only be framed by itself. It talks to the
-// Supabase project for the guest reads (MESITA-6434) and, on Search, to the
-// Google Maps JavaScript API (MESITA-6438): the loader script and its modules
-// from maps.googleapis.com and maps.gstatic.com, its font CSS and fonts, its
-// tile and metadata calls, and its blob: workers. The map draws raster
-// Markers with JSON styles and no mapId, so nothing wider is named; tiles are
-// images, already covered by `https:`. Enforced, so a missing origin blanks
-// the map: check the browser console after the switch is on.
+// Supabase project for the guest reads (MESITA-6434).
 // Scripts keep 'unsafe-inline': there is no per-request nonce for Next's
-// inline bootstrap.
-const MAPS_SCRIPTS = "https://maps.googleapis.com https://maps.gstatic.com";
+// inline bootstrap. Home's pin step (MESITA-6436) and Search (MESITA-6438)
+// load the Maps JavaScript API: its loader and tile and metadata calls come
+// from maps.googleapis.com, its modules from maps.gstatic.com, its fonts and
+// stylesheet from Google's font hosts; the tiles are images, which `https:`
+// already allows, and its blob: workers are allowed below. The map draws
+// raster Markers with JSON styles and no mapId, so nothing wider is named.
+// Enforced, so a missing origin blanks the map: check the browser console
+// after the switch is on.
+const MAPS_ORIGIN = "https://maps.googleapis.com";
+const MAPS_STATIC = "https://maps.gstatic.com";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${MAPS_SCRIPTS}`,
+  `script-src 'self' 'unsafe-inline' ${MAPS_ORIGIN} ${MAPS_STATIC}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' ${SUPABASE_ORIGIN} https://maps.googleapis.com`,
-  "worker-src blob:",
-  "frame-src 'none'",
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${MAPS_ORIGIN}`,
+  // A place's menu (MESITA-6437): pdf.js runs its worker from this site (a
+  // blob: in some browsers), and a Drive or Docs menu is Google's own
+  // /preview frame. A PDF menu is read from Mesita's storage (the Supabase
+  // origin above); one on any other host falls back to "open in a new tab".
+  "worker-src 'self' blob:",
+  "frame-src https://drive.google.com https://docs.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

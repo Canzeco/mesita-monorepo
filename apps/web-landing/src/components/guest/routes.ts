@@ -10,7 +10,7 @@
 // where Back lands.
 //
 //   label     tab key   tab address
-//   Home      home      /
+//   Home      home      /  (and its lenses /home/nearby, /home/popular)
 //   Search    search    /search
 //   Sign in   sign      /app (the download page: the web never signs in)
 //   About     about     /about (the landing)
@@ -42,6 +42,9 @@ const row = <P extends string>(
 
 export const ROUTE_MAP = {
   home: row("/", "home", "tab", null),
+  // Home's lenses (MESITA-6436): the same tab, opened on Nearby or Popular.
+  homeNearby: row("/home/nearby", "home", "tab", null),
+  homePopular: row("/home/popular", "home", "tab", null),
   search: row("/search", "search", "tab", null),
   // A place owns the whole phone screen (Back is the way out); on a desktop
   // it opens in the right column.
@@ -120,6 +123,8 @@ export function isRouteId(id: string | null | undefined): id is string {
 // out of it.
 const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "home",
+  "homeNearby",
+  "homePopular",
   "search",
   "place",
   "placeContact",

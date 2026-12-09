@@ -14,12 +14,14 @@ import { guestWebOn } from "@/lib/guest-web";
 // Reading the request's headers makes every page here render per request, so
 // GUEST_WEB is read at request time; Vercel still binds env vars to a
 // deployment, so switching it on or off takes a redeploy.
-export default async function GuestLayout({ children }: { children: ReactNode }) {
+// `place` is the right column's slot (@place, MESITA-6437): a selected place,
+// else Get the app.
+export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
   if (!guestWebOn()) notFound();
   const device = acceptLanguage((await headers()).get("accept-language"));
   return (
     <GuestLanguageProvider device={device}>
-      <GuestShell>{children}</GuestShell>
+      <GuestShell place={place}>{children}</GuestShell>
     </GuestLanguageProvider>
   );
 }
