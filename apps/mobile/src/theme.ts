@@ -60,6 +60,14 @@ export const colors = {
    *  is blue (MESITA-5160), the web's guest-location blue. */
   prepay: "#00d66f",
   onPrepay: "#0a0a0a",
+  /** A sold-out voucher card (MESITA-6429): the green at half strength, the
+   *  words at full ink (the web's GREEN_FADED). */
+  prepayFaded: "rgba(0, 214, 111, 0.5)",
+  /** The voucher card's Bonus square, and its sold-out half (MESITA-6429). */
+  voucherSquare: "#0a0a0a",
+  voucherSquareFaded: "rgba(10, 10, 10, 0.5)",
+  /** A locked voucher card's square (bg-foreground/20). */
+  inkFifth: "rgba(23, 23, 23, 0.2)",
   /** Prepay bonus circles, darker as the percent rises (greens since MESITA-5145). */
   bonus60: "#008236",
   /** The bonus amount in ink, the web's Offers row and pay bar (#00A85A, MESITA-5333). */
@@ -416,6 +424,17 @@ export const type = {
   tileValue: { fontFamily, fontSize: 16, lineHeight: 18, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The Off sheet's line (OffTileSheet.tsx text-base leading-snug). */
   sheetBody: { ...text.base, lineHeight: 16 * leading.snug, fontWeight: weight.normal },
+  /** THE H1 VOUCHER CARD (MESITA-6429, the web's vouchers.tsx): the size in
+   *  capitals, the three lines (16 on 22, Pay normal with its amount bold),
+   *  the Bonus square's percent (30, 24 under 380pt wide; the web's standard sizes) and word, and the
+   *  rule or lock line under the lines. */
+  voucherSize: { fontFamily, fontSize: 12, lineHeight: 16, fontWeight: weight.bold, letterSpacing: 12 * 0.08, textTransform: "uppercase" },
+  voucherLine: { fontFamily, fontSize: 16, lineHeight: 22, fontWeight: weight.normal, fontVariant: ["tabular-nums"] },
+  voucherLineBold: { fontFamily, fontSize: 16, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  voucherPct: { fontFamily, fontSize: 30, lineHeight: 30, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  voucherPctNarrow: { fontFamily, fontSize: 24, lineHeight: 24, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  voucherBonus: { fontFamily, fontSize: 13, lineHeight: 16, fontWeight: weight.semibold },
+  voucherNote: { fontFamily, fontSize: 13, lineHeight: 18, fontWeight: weight.normal },
   /** The word Mesita. */
   wordmark: { ...BRAND_TYPE.wordmark, fontSize: 30, lineHeight: 30, letterSpacing: -0.9 },
   /** The cover's wordmark: text-2xl leading-none tracking-[-0.03em]. */
@@ -433,6 +452,10 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
  *  rounded-panel (a window), rounded-full. Every step but `base` (4px) and
  *  `full` (the universal pill) comes from WEB_RADII (design-tokens.ts). */
 export const radius = { base: 4, ...WEB_RADII, full: 9999 } as const;
+
+/** The H1 voucher card's corners (MESITA-6429, Pato: "a bit less rounded"):
+ *  the card 10, its Bonus square 6, the web's rounded-[10px] / [6px]. */
+export const voucherRadius = { card: 10, square: 6 } as const;
 
 /** The web's shadow-float (a control on the map) and shadow-elev (a lifted
  *  panel). */

@@ -766,7 +766,7 @@ function PrepaySection({
             const tone = shut ? "bg-foreground/10 text-muted-foreground" : soldOut ? GREEN_FADED : OFFERS_PAGE_TONE[p.key];
             const card = (
               <>
-                <span className="flex min-w-0 flex-1 flex-col text-[15px] leading-[22px] tabular-nums">
+                <span className="flex min-w-0 flex-1 flex-col text-base leading-[22px] tabular-nums">
                   <span className="mb-1 text-xs leading-4 font-bold tracking-[0.08em] uppercase">{p.short}</span>
                   <span data-voucher-pay>
                     Pay <b className="font-bold">{pay}</b>
@@ -801,7 +801,7 @@ function PrepaySection({
                     <Lock className="text-muted-foreground h-6 w-6" strokeWidth={2.5} data-voucher-locked />
                   ) : (
                     <>
-                      <span className="text-[32px] leading-none font-bold tabular-nums max-[379px]:text-[28px]">{pct}</span>
+                      <span className="text-3xl leading-none font-bold tabular-nums max-[379px]:text-2xl">{pct}</span>
                       <span className="text-[13px] leading-4 font-semibold">{t("cardBonus")}</span>
                     </>
                   )}
