@@ -12,7 +12,7 @@ A checkout checks a typed code before any payment. Two Edge Functions answer wit
 | `not_available` | 404 | `genesis_partners` is off | no field is shown |
 | failure | 500 | the limit or the read could not be asked | nothing is guessed: a failed read never answers `not_found` |
 
-Every refusal carries its word, an English error and the sentence in English and Spanish; the screen prints it in the payer's language. No answer carries the partner's name, phone or account. The price on the screen is the server's: `prices` is computed with the same rounding the starts charge. A check writes nothing to any purchase.
+Every refusal carries its word, an English error and the sentence in English and Spanish; the screen prints it in the payer's language. No answer carries the partner's name, phone or account. The price on the screen is the server's: `prices` is computed with the same rounding the starts charge. A check writes nothing to any purchase. The Business Console's check may also keep the code: `save: true` saves a valid code for the place (owner only), and `{ place_id, remove: true }` removes it ([The saved code](saved-code.md), MESITA-6554).
 
 **Own code.** `own_code` matches the payer's account against the partner's consumer row, and the place against the partner's live `place_members` row with role `owner`. A partner who manages a place without owning it can use their code there. In the Business Console the payer is the Google account, which can differ from the partner's phone account, so the console always sends `place_id` and the owner match catches it.
 
