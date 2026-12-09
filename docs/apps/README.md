@@ -75,4 +75,3 @@ History pages, kept so nobody rebuilds what they describe:
 - [Pay is Pay Bill · Prepay | Send Gift · Explore Offers; offers say Voucher and Visit (MESITA-4731, 2026-11-23)](pay-voucher-and-visit-names.md)
 - [Business: Monitor has Stories and off states, Visits open as rows, Offers is six boxes (MESITA-4732, 2026-11-23)](business-monitor-visits-offers.md)
 - [A place's Offers page has three tabs: Prepay · Pay · Post (MESITA-4714, MESITA-4717, 2026-11-23) — Post is gone since MESITA-4766](place-offers-page-tabs.md)
-- [partners.mesita.ai moved to Me › Partners (the web guest app is deleted, MESITA-6289)](consumer-app-partners-moved-to-me.md)

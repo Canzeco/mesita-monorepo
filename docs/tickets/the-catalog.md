@@ -32,7 +32,7 @@ The database stores older words. Four pure mappers in the catalog read a stored 
 
 ## Reservations
 
-The reservation lists answer the catalog status (MESITA-5546): `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, read by `reservationTicketStatus` on each request and never stored, beside the older `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line and Pending again when the call ends. The guest's Bookings read the field (MESITA-5580), and so does the admin console's Manage › Reservations (MESITA-5582). How each status is reached: Docs › Reservations, [The statuses](../reservations/reservation-calls.md).
+The reservation lists answer the catalog status (MESITA-5546): `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, read by `reservationTicketStatus` on each request and never stored, beside the older `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line and Pending again when the call ends. The guest's Bookings read the field (MESITA-5580), and so does the admin console's Places › Reservations (MESITA-5582). How each status is reached: Docs › Reservations, [The statuses](../reservations/reservation-calls.md).
 
 ## Vouchers and gifts in the wallet
 

@@ -2,13 +2,14 @@
 // Discovery, MESITA-2327).
 //
 // Keys: params · general · map · name · deep · chat · social.
-// Admin: one page, five pipeline boxes (Admin Name · Consumer Name · Consumer
-// Map · Consumer Catalog · Consumer Deep); each box saves only its own slices.
+// Admin: one page, seven cards (Score overlay · Lanes · Timing periods ·
+// Feeds · Map · Search bars · Social, the console's PipelineBoxes.tsx); each
+// card saves only its own slices.
 //
-//   params     The recipe table (`params.recipes`: seven lanes, Nearby ·
+//   params     The recipe table (`params.recipes`: eight lane rows, Nearby ·
 //              Nearby Premier · Popular · Popular Premier · Map · Map Premier
-//              · Pay) and the mix (`params.mix`); see DISCOVERY RANKING v2
-//              below.
+//              · Pay · Credits) and the mix (`params.mix`); see DISCOVERY
+//              RANKING v2 below.
 //   general    Discovery-wide. requireActive — the post-Google wipe
 //              (discovery-general-gate.ts). No reviews floor: the
 //              Popularity floor is the quality cut (MESITA-2721).
@@ -17,9 +18,14 @@
 //
 // RETIRED WITH THE SWIPE DECK (MESITA-2328): `weights`, `weightsByMode`,
 // `engines`, the `swipe` slice and the deck's shape numbers on `params`. The
-// normalizer rebuilds the blob key by key, so each one is dropped on the next
-// save instead of lingering in jsonb. `swipe` was a persisted key: it is
-// dropped, never renamed.
+// normalizer rebuilds the top level key by key, so a retired TOP-LEVEL key
+// (`weights`, `weightsByMode`, `engines`, `swipe`) is dropped on the next
+// save. `swipe` was a persisted key: it is dropped, never renamed. A retired
+// key directly under `params` or `map` is NOT dropped by a save: see UNKNOWN
+// KEYS SURVIVE below; only a migration deletes it. Inside a typed object the
+// normalizer rebuilds (`params.proximity`, `params.recipes` and each row,
+// `params.mix`, `name`, `deep`, `general`, `social`) a retired field is
+// dropped on the next save.
 //
 // RETIRED WITH LIST-PLACES' LISTED LANES (MESITA-2337): `filters`, the
 // operator floor of the listed Mesita pool. Its last readers were the
@@ -44,15 +50,17 @@
 // `reachKm` was dropped on the next save.
 //
 // RETIRED WITH SELECTED (MESITA-2925): `map.selectedFactor`, the operator's
-// Selected boost. Premier's factor is the row's paid tier, no knob. The
-// live row still holds the key; the rebuilt map drops it on the next save.
+// Selected boost. Premier's factor is the row's paid tier, no knob. A save
+// keeps the key under `map` (UNKNOWN KEYS SURVIVE); only a migration deletes it.
 //
 // RETIRED WITH THE MAP / CATALOG SPLIT (MESITA-2909): `map.mesitaPopular` and
 // `map.mesitaClosest` (the two 20-place source switches), `map.catalogPlacesShown`
 // (the Catalog returns the whole ranked list; `map.catalogPageSize` pages it)
 // and `params.proximity.radiusDivisor` (the Distance penalty: the Map has no
 // Proximity, and the Catalog's is the log curve with `params.proximity.halfKm`,
-// the half distance in km). Each is dropped on the next save.
+// the half distance in km). `radiusDivisor` is dropped on the next save
+// (`params.proximity` is rebuilt); the three `map` keys survive a save
+// (UNKNOWN KEYS SURVIVE) until a migration deletes them.
 //
 // RETIRED AS ALWAYS ON (MESITA-2767): `name.fast.supers` and
 // `name.deep.supers`, the Search bar's family switches. Nothing read them
@@ -60,9 +68,9 @@
 // Migration 20261028233000 strips them from the stored row.
 
 //
-// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (seven lanes: Nearby ·
-// Nearby Premier · Popular · Popular Premier · Map · Map Premier · Pay, with
-// `credits` Pay's mirror) and `params.mix` (per-mode Temperature, ad floor,
+// DISCOVERY RANKING v2 (MESITA-4454): `params.recipes` (eight lane rows:
+// Nearby · Nearby Premier · Popular · Popular Premier · Map · Map Premier ·
+// Pay · Credits; a stored config without `credits` reads Pay's row for it) and `params.mix` (per-mode Temperature, ad floor,
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
 // replace (`params.proximity`, `params.popularity.starsPower`,
@@ -144,7 +152,9 @@ export type SignalParams = {
   mix: MixParams;
 };
 
-/** The seven lanes (MESITA-5202, Pato 2026-11-29: "Nearby Organic, Nearby
+/** The eight lane rows: the seven lanes of MESITA-5202 plus `credits` (Buy
+ *  Credits; `pay` is Pay Bill), both money rows reading only `batch` since
+ *  MESITA-6209 (Pato 2026-11-29: "Nearby Organic, Nearby
  *  Inorganic, Popular Organic, Popular Inorganic, Map Organic, Map
  *  Inorganic, Paypage Inorganic"). `nearby`, `popular` and `map` are the
  *  organic lanes; `nearbyPremier`, `popularPremier` and `mapPremier` the

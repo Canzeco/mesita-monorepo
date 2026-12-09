@@ -10,4 +10,4 @@
 
 Create never seeds the Enricher. Both callers pass `queueEnrich: false`, so the `on_create` trigger row has no caller. A created place shows on the Map (gray, "Basic Mesita profile") and in Places like any other place; Discovery has no ready gate. Its high-water reads **1**: Create stamps 1, 7 and 8, and 2–6 are a gap.
 
-**Enriched** is `place_enrichment.enriched_at` set — an Enrich run completed. It is never `content_state` and never the high-water: `ready` only means the profile can be shown. Enriched hides the guest's Enrich tab. The admin Enrichment card calls a place Enriched only when `enriched_at` is set; a created place reads Never enriched, and its first Enrich asks for no confirmation.
+**Enriched** is `place_enrichment.enriched_at` set — an Enrich run completed. It is never `content_state` and never the high-water: `ready` only means the profile can be shown. Enriched hides the guest's Enrich tab. The Enrichment card on the Business Console's staff Admin tab calls a place Enriched only when `enriched_at` is set; a created place reads Never enriched, and its first Enrich asks for no confirmation.

@@ -8,7 +8,7 @@
 
 **The retry protocol** decides when the next booking call rings and when the protocol gives up: [The retry protocol](retry-protocol.md).
 
-**The statuses.** A reservation has one status from the ticket catalog ([Docs › Tickets](../tickets/the-catalog.md)), worked out on each read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Manage › Reservations show the catalog's word and colour for it.
+**The statuses.** A reservation has one status from the ticket catalog ([Docs › Tickets](../tickets/the-catalog.md)), worked out on each read and never stored: `consumer-reservations-list` and `admin-reservations-list` answer it as `ticket_status`, and the phone and Admin › Places › Reservations show the catalog's word and colour for it.
 
 - **Pending**: asked for, and no call is on the line.
 - **Calling**: a pending ticket whose booking call is running (`attempts_state = running`). It starts when the engine claims the ticket, a few seconds before the dial, and ends when the call's result is read, by the webhook or by the next minute sweep. A call ElevenLabs never reports as finished reads Calling until the 30-minute give-up, and a run that died before placing its call until the 10-minute reaper.
