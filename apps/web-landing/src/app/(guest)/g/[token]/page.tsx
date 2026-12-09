@@ -1,0 +1,60 @@
+import type { Metadata, ResolvingMetadata } from "next";
+import { cache } from "react";
+import { GiftLinkView } from "@/components/gift/GiftLinkView";
+import { guestAppLink } from "@/lib/app-return";
+import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata } from "@/lib/gift-link-card";
+import { getGiftPreview } from "@/lib/gift-preview";
+import { giftView } from "@/lib/gift-view";
+import { safeDecode } from "@/lib/safe-decode";
+import { serverSupabase } from "@/lib/supabase/server";
+
+// /g/<token>, A FRIEND'S GIFT LINK (MESITA-6439): the address the phone
+// shares (apps/mobile features/wallet/api.ts giftLink). With GUEST_WEB on it
+// is a read-only card in the guest frame; Take leads to /app, and the friend
+// opens the link again after installing (no deferred deep link, Pato
+// 2026-12-08). With the switch off the proxy (src/proxy.ts) answers /g/* with
+// the old "Open Mesita" page before this route, and the (guest) layout would
+// 404 anyway.
+//
+// The token is a secret: the read runs here, on the server, nothing logs it,
+// no analytics event fires, and next.config.ts sends no-store and
+// no-referrer for /g/*.
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ token: string }> };
+
+// One read per request, shared by the metadata and the page.
+const preview = cache((token: string) => getGiftPreview(serverSupabase(), token, GIFT_PREVIEW_PAGE_TIMEOUT_MS));
+
+export async function generateMetadata({ params }: Props, parent: ResolvingMetadata): Promise<Metadata> {
+  const token = safeDecode((await params).token);
+  const gift = await preview(token);
+  const robots = { index: false, follow: false };
+  if (gift.kind !== "open" && gift.kind !== "claimed") return { title: "Gift", robots };
+  const view = giftView(gift);
+  const claimed = gift.kind === "claimed";
+  const { openGraph, twitter } = await parent;
+  return {
+    ...giftMetadata(
+      { line: giftLine(view.amountLabel ?? "", gift.placeName, claimed), token, senderName: gift.senderName, claimed },
+      { openGraph: openGraph as Metadata["openGraph"], twitter: twitter as Metadata["twitter"] },
+    ),
+    alternates: { canonical: null },
+    robots,
+  };
+}
+
+export default async function GiftLinkPage({ params }: Props) {
+  const token = safeDecode((await params).token);
+  const gift = await preview(token);
+  const shown = gift.kind === "open" || gift.kind === "claimed";
+  return (
+    <GiftLinkView
+      view={giftView(gift)}
+      placeName={shown ? gift.placeName : null}
+      placePhoto={shown ? gift.placePhoto : null}
+      senderName={shown ? gift.senderName : null}
+      appLink={guestAppLink(`/g/${encodeURIComponent(token)}`, new URLSearchParams())}
+    />
+  );
+}

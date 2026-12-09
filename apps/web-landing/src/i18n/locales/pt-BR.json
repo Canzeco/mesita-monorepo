@@ -21,6 +21,26 @@
       "appStore": "App Store",
       "googlePlay": "Google Play",
       "storeSoon": "Em breve"
+    },
+    "gift": {
+      "cardLabel": "Cartão-presente, {{amount}} em {{place}}",
+      "from": "De {{name}}",
+      "fromFriend": "De um amigo",
+      "open": "{{amount}} de crédito em {{place}}.",
+      "openNoPlace": "{{amount}} de crédito.",
+      "claimed": "Resgatado: {{amount}} de crédito em {{place}}. Alguém já pegou.",
+      "claimedNoPlace": "Resgatado: {{amount}} de crédito. Alguém já pegou.",
+      "take": "Baixe o app para pegar",
+      "after": "Depois de instalar, abra este link de novo.",
+      "openInApp": "Já tem o app? Abra lá",
+      "gone": "Esse link não está aqui.",
+      "failed": "Não foi possível abrir este link",
+      "failedBody": "Verifique sua conexão e tente de novo.",
+      "retry": "Tentar de novo"
+    },
+    "handoff": {
+      "title": "Este link abre no app Mesita.",
+      "open": "Já tem o app? Abra lá"
     }
   }
 }
