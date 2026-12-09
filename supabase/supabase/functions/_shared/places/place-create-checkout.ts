@@ -1,6 +1,10 @@
 // consumer-place-create-start's work past the door and the body check
 // (MESITA-5448): wires config, Stripe and the address key into startPlaceCreate.
 // consumer-place-create-get's pricing read lives here too (MESITA-5712).
+// MESITA-6478: business-place-create's tier step (Business › Add and claim)
+// calls the same three with `door: "business"`: the same prices, rows and
+// Checkout lines; only the funnel's door differs, and the consumer app's
+// "guests may add places" switch does not gate it (addDoorConfig).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -17,7 +21,7 @@ import { previewAddVerdict } from "./consumer-create-verdict.ts";
 import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import { runInBackground } from "../core/background.ts";
-import { type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
+import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
 import { TIER_PRICE_KEY } from "../premier/subscription-checkout.ts";
 import {
   clientIp,
@@ -26,18 +30,29 @@ import {
   placeCreateOptions,
   type PlaceCreateDb,
   type PlanTier,
+  type StartDeps,
   startPlaceCreate,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
 } from "./place-create-payment.ts";
 
+/** The start's switches at one door (MESITA-6478). The consumer door obeys
+ *  "guests may add places" (create_on_open); Business › Add and claim never
+ *  did (putting its own place on Mesita is what the Business app is for, Pato
+ *  2026-11-02), so it is always on there. Everything that prices or charges
+ *  is the same at both doors. Pure. */
+export function addDoorConfig(door: AddDoor, config: StartDeps["config"]): StartDeps["config"] {
+  return door === "business" ? { ...config, createOnOpen: true } : config;
+}
+
 /** The paid add's answer; `headers` are the request's (the caller's address). */
 export async function startPlaceCreateCheckout(
   ctx: UserRequest & { headers: Headers },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; flowId?: unknown },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; flowId?: unknown; door?: AddDoor },
 ): Promise<Response> {
   const { admin, user, env, headers } = ctx;
   const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
+  const door: AddDoor = input.door ?? "consumer";
 
   const address = clientIp(headers);
   if (address === "unknown") {
@@ -72,14 +87,14 @@ export async function startPlaceCreateCheckout(
     },
     // The place does not exist yet: only the payer can be the code's partner.
     checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
-    config: {
+    config: addDoorConfig(door, {
       createOnOpen: config.enrichCreateOnOpenConsumer,
       paid: config.enrichConsumerCreatePaid,
       priceCents: prices.place_create_cents.default,
       startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
       plansOn,
       subscriptionsOn,
-    },
+    }),
     ipKey: await ipKeyOf(env.serviceKey, address),
     checkAddable: async (placeId) => {
       const keyRes = readGooglePlacesKey();
@@ -112,7 +127,7 @@ export async function startPlaceCreateCheckout(
     // MESITA-6390: a Checkout opened. Past the answer: the step lands on the
     // guest's own flow (or a fresh one), and the row keeps that flow so its
     // moves to paid, created and expired write their steps.
-    runInBackground(checkoutStarted(supabaseFunnel(admin), supabasePlaceCreateDb(admin), { rowId, userId: user.id, sentFlowId: input.flowId }));
+    runInBackground(checkoutStarted(supabaseFunnel(admin), supabasePlaceCreateDb(admin), { rowId, userId: user.id, sentFlowId: input.flowId, door }));
   }
   return json(answer.body, answer.status);
 }
@@ -121,9 +136,9 @@ export async function startPlaceCreateCheckout(
 export async function checkoutStarted(
   write: FunnelWrite,
   db: Pick<PlaceCreateDb, "setFlow">,
-  input: { rowId: string; userId: string; sentFlowId: unknown },
+  input: { rowId: string; userId: string; sentFlowId: unknown; door?: AddDoor },
 ): Promise<void> {
-  const flowId = await stepsOnFlow(write, { sentFlowId: input.sentFlowId, userId: input.userId, door: "consumer", steps: ["checkout_started"] });
+  const flowId = await stepsOnFlow(write, { sentFlowId: input.sentFlowId, userId: input.userId, door: input.door ?? "consumer", steps: ["checkout_started"] });
   if (!flowId || !db.setFlow) return;
   try {
     await db.setFlow(input.rowId, flowId);
@@ -143,7 +158,7 @@ export async function checkoutStarted(
  *  `google_place_id` changes nothing. */
 export async function placeCreatePricing(
   admin: SupabaseClient,
-  funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean },
+  funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean; door?: AddDoor },
 ): Promise<Record<string, unknown>> {
   const [config, noRefund, plansOn, subscriptionsOn, { prices }] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
@@ -171,7 +186,7 @@ export async function placeCreatePricing(
   const sent = parseFlowId(funnel?.sentFlowId);
   const steps: AddStep[] = body.paid === true ? ["tier_shown"] : !sent && funnel?.startFlow ? ["add_started"] : [];
   if (funnel && (sent || funnel.startFlow) && steps.length > 0) {
-    const flowId = await stepsOnFlow(supabaseFunnel(admin), { sentFlowId: sent, userId: funnel.userId, door: "consumer", steps });
+    const flowId = await stepsOnFlow(supabaseFunnel(admin), { sentFlowId: sent, userId: funnel.userId, door: funnel.door ?? "consumer", steps });
     if (flowId) body.flow_id = flowId;
   }
   return body;
