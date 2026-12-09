@@ -19,6 +19,7 @@ import {
   type Where,
 } from "./place-create-payment.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
+import { addDoorConfig } from "./place-create-checkout.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { platformPricesFrom } from "../pricing/platform-prices.ts";
 import type { StripeState, SyncResult } from "../premier/premier-subscriptions.ts";
@@ -396,4 +397,46 @@ Deno.test("a place that already holds live Premier when the plan starts: the add
   assertEquals(s.refunds.length, 1);
   assertEquals(s.refunds[0].amount, 10000);
   assertEquals(s.subscriptions.get(`sub_${row.checkout_session_id}`)!.status, "canceled");
+});
+
+// ═══ The Business door (MESITA-6478) ═════════════════════════════════════
+
+Deno.test("Business › Add and claim charges the same Checkout lines as the consumer door, at every tier, and the consumer add switch does not gate it", async () => {
+  for (const plan of [0, 1, 2] as const) {
+    const charged: Array<Record<string, unknown>> = [];
+    for (const door of ["consumer", "business"] as const) {
+      const m = memoryDb();
+      const s = fakeStripe();
+      const p = fakePlaces();
+      const base = deps(m, s, p, true);
+      const answer = await startPlaceCreate({ ...base, config: addDoorConfig(door, base.config) }, { ...START, plan });
+      assertEquals(answer.status, 200, `${door} plan ${plan}`);
+      const row = [...m.rows.values()][0];
+      const params = s.sessions.get(row.checkout_session_id!)!.params as Record<string, unknown>;
+      charged.push({
+        mode: params.mode,
+        line_items: params.line_items,
+        amount: row.amount_cents,
+        parts: [row.place_amount_cents, row.plan_amount_cents, row.plan_mode],
+        renews_on: answer.body.renews_on,
+      });
+    }
+    assertEquals(charged[1], charged[0], `plan ${plan}: the Business door charges what the consumer door charges`);
+  }
+  const off = { createOnOpen: false, paid: true, priceCents: 1000, startsPerIpHour: 10, plansOn: false, subscriptionsOn: true };
+  assertEquals(addDoorConfig("business", off).createOnOpen, true);
+  assertEquals(addDoorConfig("consumer", off).createOnOpen, false);
+  // The consumer switch off: the consumer door refuses, the Business door opens the same Checkout.
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const base = deps(m, s, p, true);
+  assertEquals((await startPlaceCreate({ ...base, config: addDoorConfig("consumer", off) }, { ...START, plan: 1 })).body.code, "create_off");
+  const opened = await startPlaceCreate({ ...base, config: addDoorConfig("business", off) }, { ...START, plan: 1 });
+  assertEquals([opened.status, opened.body.mode, opened.body.amount_cents], [200, "subscription", 11000]);
+  // Charging off is free_mode at both doors: the free create serves, nothing opens.
+  const m2 = memoryDb();
+  const free = await startPlaceCreate({ ...deps(m2, fakeStripe(), fakePlaces(), true), config: addDoorConfig("business", { ...off, paid: false }) }, { ...START, plan: 1 });
+  assertEquals(free.body.code, "free_mode");
+  assertEquals(m2.rows.size, 0);
 });

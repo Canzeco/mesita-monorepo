@@ -925,6 +925,16 @@
         "not_subscribed": "You're not paying for Mesita One.",
         "payment_pending": "Your last payment is still processing. Check back in a minute.",
         "stripe_unavailable": "Payments are not available right now."
+      },
+      "premier": {
+        "title": "Premier you pay for",
+        "renews": "Renews {{date}}",
+        "ends": "Ends {{date}}. Renewal is off.",
+        "starts": "Starts {{date}}",
+        "pastDue": "The last payment failed. Stripe tries your card again.",
+        "managed": "Managed by the owner",
+        "turnOff": "Turn off renewal",
+        "turnOn": "Turn renewal back on"
       }
     },
     "delete": {

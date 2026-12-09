@@ -99,7 +99,7 @@ import {
   type StartPartnerCode,
 } from "../partners/code.ts";
 import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
-import { type AddStep, recordStep, supabaseFunnel } from "./add-funnel.ts";
+import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
 import { PREMIER_SUBSCRIPTION_KIND, subscriptionLine } from "../premier/subscription-checkout.ts";
 import { idOfField, stateOf } from "../premier/subscription-events.ts";
 import { type StripeState, subscriptionEventStore, type SyncResult } from "../premier/premier-subscriptions.ts";
@@ -384,7 +384,7 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
           userId: moved.consumer_id,
           step,
           placeId: moved.place_id,
-          door: "consumer",
+          door: await flowDoor(admin, moved.funnel_flow_id),
         });
       }
       return moved;

@@ -9,7 +9,10 @@ import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
+import { useLocale } from "@/lib/i18n/useT";
+import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
 import { claimHref, placeHref } from "../access/menu";
@@ -21,15 +24,39 @@ import { EnrichingTag, GenerateSteps } from "../components/generate-steps";
 import { OnboardingSteps } from "../components/onboarding-steps";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
-import { createPlace, findPlaces, previewGooglePlace, type ClaimablePlace, type FoundPlace, type GooglePreview } from "../places/api";
+import {
+  createPlace,
+  findPlaces,
+  getAddTiers,
+  getPaidAdd,
+  previewGooglePlace,
+  startPaidAdd,
+  type AddTiers,
+  type ClaimablePlace,
+  type FoundPlace,
+  type GooglePreview,
+  type PaidAddStatus,
+} from "../places/api";
 
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 400;
 const MINE_KEY = { owner: "search.mineOwner", pending: "search.minePending", expired: "search.mineExpired" } as const;
 const CREATE_ERROR_KEY: Record<string, string> = { account_deleted: "search.accountDeleted" };
+/** Checkout comes back here (MESITA-6478): webReturnUrl bounces to this path. */
+const BUSINESS_ADD_PATH = "/business/add";
+const RETURN_POLL_MS = 2_000;
+const RETURN_POLL_FOR_MS = 30_000;
+const TIER_NAME = { 0: "Standard", 1: "Premier Pro", 2: "Premier Max" } as const;
+/** "US$10": dollars, never a bare "$" (it reads as pesos). */
+const addPrice = (cents: number) => moneyLabel(cents, "USD");
+const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;
 
 /** ADD A PLACE (web-business add/page.tsx + ClaimSearch): find your place on
- *  Mesita or Google Maps; Claim, or Add and claim, opens the claim. */
+ *  Mesita or Google Maps; Claim, or Add and claim, opens the claim.
+ *  MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
+ *  first shows Standard / Pro / Max and pays in Stripe Checkout (the system
+ *  sheet); back here, it asks until the place is created and opens its claim.
+ *  Choosing a tier grants no control of the place. */
 export function AddScreen() {
   const router = useRouter();
   const identity = useBusinessIdentity();
@@ -44,6 +71,11 @@ export function AddScreen() {
   const [picked, setPicked] = useState<FoundPlace | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<{ place: ClaimablePlace; added: boolean; enriching: boolean } | null>(null);
+  // MESITA-6478: the tier step (undefined: not read for this sheet; null: the
+  // free add), the picked plan, and what the paid add's status says.
+  const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
+  const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
+  const [payNote, setPayNote] = useState<string | null>(null);
   const session = useRef<string | null>(null);
   const seq = useRef(0);
 
@@ -86,11 +118,70 @@ export function AddScreen() {
     if (pause.current) clearTimeout(pause.current);
   }, []);
 
+  // The tier step's read, once per sheet (it writes the add funnel's tier_shown).
+  function openAdd(p: FoundPlace) {
+    setAddError(null);
+    setPayNote(null);
+    setPicked(p);
+    setTiers(undefined);
+    setPlan(null);
+    getAddTiers().then(
+      (r) => setTiers(r),
+      () => setTiers(null),
+    );
+  }
+
+  async function openClaimOf(placeId: string, added: boolean) {
+    const hit = (await findPlaces({ placeId }).catch(() => []))[0];
+    setPicked(null);
+    if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added, enriching: false });
+    else router.push(claimHref(placeId) as Href);
+  }
+
+  /** The paid add: Checkout in the system sheet, then its status until the place exists. */
+  async function payAndAdd(p: FoundPlace & { google_place_id: string }, t2: AddTiers): Promise<"done" | "free"> {
+    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, plan: plan ?? firstPlan(t2), returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId });
+    if (started.kind === "free") return "free";
+    if (started.kind === "exists") {
+      await openClaimOf(started.placeId, false);
+      return "done";
+    }
+    const end = await openCheckout(started.url, BUSINESS_ADD_PATH);
+    const cancelled = end.kind !== "returned" || end.params.cancel === "1";
+    const since = Date.now();
+    for (;;) {
+      let status: PaidAddStatus | null = null;
+      let placeId: string | null = null;
+      try {
+        ({ status, placeId } = await getPaidAdd(started.rowId, cancelled));
+      } catch {
+        // a dropped read asks again below
+      }
+      if (status === "created" && placeId) {
+        setPayNote(null);
+        await openClaimOf(placeId, true);
+        return "done";
+      }
+      if (status === "expired" || (cancelled && status === "open")) return note(t("add.tiers.notFinished"));
+      if (status === "refunded" || status === "refund_pending") return note(t("add.tiers.refunded"));
+      if (status === "disputed") return note(t("add.tiers.review"));
+      if (Date.now() - since >= RETURN_POLL_FOR_MS) return note(t("add.tiers.slow"));
+      setPayNote(t("add.tiers.waiting"));
+      await new Promise((done) => setTimeout(done, RETURN_POLL_MS));
+    }
+  }
+  function note(text: string): "done" {
+    setPayNote(null);
+    setAddError(text);
+    return "done";
+  }
+
   async function add(p: FoundPlace) {
-    if (!p.google_place_id || adding) return;
+    if (!p.google_place_id || adding || tiers === undefined) return;
     setAdding(p.google_place_id);
     setAddError(null);
     try {
+      if (tiers && (await payAndAdd({ ...p, google_place_id: p.google_place_id }, tiers)) === "done") return;
       const made = await createPlace(p.google_place_id);
       session.current = null;
       const hit = (await findPlaces({ placeId: made.placeId }).catch(() => []))[0];
@@ -102,6 +193,7 @@ export function AddScreen() {
       setAddError(code && CREATE_ERROR_KEY[code] ? t(CREATE_ERROR_KEY[code]) : e instanceof Error ? e.message : String(e));
     } finally {
       setAdding(null);
+      setPayNote(null);
     }
   }
 
@@ -204,10 +296,7 @@ export function AddScreen() {
                   photo={null}
                   name={p.name ?? unnamed}
                   sub={`${t("search.notOnMesita")}${p.address ? ` · ${p.address}` : ""}`}
-                  onPress={() => {
-                    setAddError(null);
-                    setPicked(p);
-                  }}
+                  onPress={() => openAdd(p)}
                 >
                   <Tag label="Add and claim" primary />
                 </Row>
@@ -225,6 +314,8 @@ export function AddScreen() {
             t={t}
             adding={adding === picked.google_place_id}
             error={addError}
+            tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers), onPlan: setPlan } : null}
+            payNote={payNote}
             onConfirm={() => void add(picked)}
             onClose={() => setPicked(null)}
           />
@@ -273,6 +364,8 @@ function AddBody({
   error,
   onConfirm,
   onClose,
+  tierStep,
+  payNote,
 }: {
   place: FoundPlace;
   t: BusinessT;
@@ -280,7 +373,12 @@ function AddBody({
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
+  /** MESITA-6478: Standard / Pro / Max, while the add is paid. */
+  tierStep: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void } | null;
+  payNote: string | null;
 }) {
+  const locale = useLocale();
+  const picked = tierStep ? tierStep.tiers.options.find((o) => o.plan === tierStep.plan) : undefined;
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
   useEffect(() => {
@@ -349,12 +447,20 @@ function AddBody({
         <Text role="small" tone="muted">
           {t("add.notOnMesita")}
         </Text>
+        {tierStep ? <TierStep step={tierStep} t={t} locale={locale} disabled={adding} /> : null}
         {error ? (
           <Text role="small" tone="danger" accessibilityRole="alert">
             {error}
           </Text>
         ) : null}
-        {adding ? (
+        {adding && tierStep ? (
+          <View style={styles.addingBox}>
+            <Spinner size="sm" />
+            <Text role="small" tone="muted" style={styles.center} accessibilityLiveRegion="polite">
+              {payNote ?? t("add.tiers.opening")}
+            </Text>
+          </View>
+        ) : adding ? (
           <View style={styles.addingBox}>
             <GenerateSteps t={t} />
             <Text role="small" tone="muted" style={styles.center}>
@@ -366,7 +472,7 @@ function AddBody({
             <Pressable accessibilityRole="button" onPress={onConfirm} style={({ pressed }) => [styles.addPrimary, pressed && pressedStyle]}>
               <Icon name="plus" size={16} color={colors.onInk} />
               <Text role="label" tone="onInk">
-                Add and claim
+                {picked ? `Pay ${addPrice(picked.total_cents)} · Add and claim` : "Add and claim"}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.addCancel, pressed && pressedStyle]}>
@@ -376,6 +482,68 @@ function AddBody({
         )}
       </View>
     </ScrollView>
+  );
+}
+
+/** Standard / Premier Pro / Premier Max (web-business AddTierStep). */
+function TierStep({
+  step,
+  t,
+  locale,
+  disabled,
+}: {
+  step: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void };
+  t: BusinessT;
+  locale: string;
+  disabled: boolean;
+}) {
+  const day = (on: string) => {
+    const d = new Date(`${on}T00:00:00Z`);
+    return Number.isNaN(d.getTime()) ? on : d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  };
+  const noRefund = step.tiers.noRefund ? (locale.startsWith("es") ? step.tiers.noRefund.es : step.tiers.noRefund.en) : null;
+  return (
+    <View style={styles.tiers}>
+      <Text role="label">{t("add.tiers.pickOne")}</Text>
+      <View accessibilityRole="radiogroup" style={styles.tiers}>
+        {step.tiers.options.map((o) => {
+          const on = o.plan === step.plan;
+          return (
+            <Pressable
+              key={o.plan}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on, disabled }}
+              disabled={disabled}
+              onPress={() => step.onPlan(o.plan)}
+              style={({ pressed }) => [styles.tier, on && styles.tierOn, pressed && pressedStyle]}
+            >
+              <View style={[styles.radio, on && styles.radioOn]} />
+              <View style={styles.flex}>
+                <Text role="label">{TIER_NAME[o.plan]}</Text>
+                <Text role="caption" tone="muted">
+                  {t(`add.tiers.plan.${o.plan}`)}
+                </Text>
+                {o.renewal ? (
+                  <Text role="caption" tone="muted">
+                    {t("add.tiers.renews", { date: day(o.renewal.on), price: addPrice(o.renewal.cents) })}
+                  </Text>
+                ) : null}
+                {o.recommended ? <Text role="caption">{t("add.tiers.recommended")}</Text> : null}
+              </View>
+              <Text role="label">{addPrice(o.total_cents)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text role="caption" tone="muted">
+        {t("add.tiers.noControl")}
+      </Text>
+      {noRefund ? (
+        <Text role="caption" tone="muted">
+          {noRefund}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -444,6 +612,11 @@ const styles = StyleSheet.create({
   meta: { flexDirection: "row", alignItems: "center", gap: 6 },
   addingBox: { alignItems: "center", gap: space.sm, paddingVertical: space.xs },
   addButtons: { gap: space.sm },
+  tiers: { gap: space.sm },
+  tier: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
+  tierOn: { borderColor: colors.ink, borderWidth: 2 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.border },
+  radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   addPrimary: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.full, backgroundColor: colors.ink },
   addCancel: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
 });

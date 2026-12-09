@@ -932,6 +932,16 @@
         "not_subscribed": "Você não está pagando o Mesita One.",
         "payment_pending": "Seu último pagamento ainda está sendo processado. Volte em um minuto.",
         "stripe_unavailable": "Os pagamentos não estão disponíveis agora."
+      },
+      "premier": {
+        "title": "Premier que você paga",
+        "renews": "Renova em {{date}}",
+        "ends": "Termina em {{date}}. A renovação está desligada.",
+        "starts": "Começa em {{date}}",
+        "pastDue": "O último pagamento falhou. A Stripe tenta seu cartão de novo.",
+        "managed": "Gerenciado pelo dono",
+        "turnOff": "Desligar a renovação",
+        "turnOn": "Religar a renovação"
       }
     },
     "delete": {

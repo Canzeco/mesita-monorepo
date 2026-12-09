@@ -19,7 +19,7 @@ The one writer is the SQL function `funnel_step(funnel, flow_id, user_id, step, 
 | `place_added` | `consumer-place-create` and `business-place-create` when they **created** the place; the payment row's move to `created` | a place was added |
 | `add_abandoned` | the payment row's move to `expired` | the Checkout ended unpaid |
 
-The free doors take an optional `flow_id` in the body (`consumer-place-create`, `consumer-place-create-start`); today's phone build sends none, so each free add is a flow of its own (`add_started` + `place_added`), and Business › Add and claim always is. Opening a place Mesita already holds writes nothing. The moves of a payment row write their step from `PlaceCreateDb.move` (`FUNNEL_STEP_ON`), so every runner is covered and the unique key keeps it to one.
+The free doors take an optional `flow_id` in the body (`consumer-place-create`, `consumer-place-create-start`); today's phone build sends none, so each free add is a flow of its own (`add_started` + `place_added`), and Business › Add and claim always is. Opening a place Mesita already holds writes nothing. The moves of a payment row write their step from `PlaceCreateDb.move` (`FUNNEL_STEP_ON`), so every runner is covered and the unique key keeps it to one. Each such step takes the door of the flow's `add_started` row (`flowDoor`): a payment opened at Business › Add and claim's tier step (MESITA-6478) stays `business`. Business › Add and claim with the tier step mints its flow on the pricing read (`add_started` + `tier_shown`, door business) and carries it to the start.
 
 ## The weekly count
 
