@@ -220,6 +220,13 @@ export const colors = {
   wait: "#bb4d00",
   /** Credits a released hold gave back (the web's text-green-700). */
   good: "#008236",
+  /** Referrals › Explanation (MESITA-6510): the 30% in Mesita pink-600, and
+   *  the example's "You earn" band, pink-50 under pink-700/-800 words
+   *  (assets/brand/brand.json color.pink). */
+  referralsAccent: "#e10069",
+  referralsBand: "#fef2f4",
+  referralsBandInk: "#940543",
+  referralsBandFigure: "#bb0056",
 
   /** A ticket's ONE status box (MESITA-5279), the web's lib/ticket-status.ts:
    *  the ticket catalog's five colours (MESITA-5580): green it worked, amber
