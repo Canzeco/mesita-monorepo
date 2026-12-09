@@ -47,6 +47,10 @@ export type PlaceCreatingView = {
   onRetry?: () => void;
 };
 
+/** A button a visitor on the web cannot use: it wears a small phone mark
+ *  and opens the app (MESITA-6437, the browse-only guest web). */
+export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "upgrade";
+
 /** Optional member actions. A missing callback renders the control and does
  *  not run it. The consumer passes the live ones; the Business preview passes none. */
 export type PlaceActions = {
@@ -121,6 +125,11 @@ export type PlaceActions = {
   /** The Offers tile's Pay slide (MESITA-3352, MESITA-4151): opens the
    *  host's Pay page. Absent, that slide is inert (the Business preview). */
   onPay?: () => void;
+  /** THE GUEST WEB (MESITA-6437): the tiles named in `keys` wear a small
+   *  phone mark (their handlers open the app), and `note` ("Opens in the
+   *  Mesita app", in the host's language) is said once under the Reserve ·
+   *  Offers row. Absent everywhere else: nothing changes for other hosts. */
+  needsApp?: { keys: readonly NeedsAppKey[]; note: string };
 };
 
 export function inertButtonProps(live: boolean): {

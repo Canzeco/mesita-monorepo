@@ -42,6 +42,7 @@ import {
   type ActivityPlace,
 } from "@/lib/api/activity";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { placePath } from "@/components/guest/place/place-links";
 import { cn } from "@/lib/utils";
 
 import { SocialFace } from "./SocialFace";
@@ -83,9 +84,10 @@ export function Face({ person }: { person: ActivityPerson }) {
   return <SocialFace sex={person.sex} age={person.age} />;
 }
 
-/** The place's own address on the web (J5): its slug, else its id. */
+/** The place's own address on the web (J5's placePath): its slug, else its
+ *  id. */
 export function socialPlaceHref(place: ActivityPlace): string {
-  return `/place/${encodeURIComponent(place.slug || place.id)}`;
+  return placePath(place.slug || place.id);
 }
 
 /** The place's first photo; none for a Google-only place (the phone's

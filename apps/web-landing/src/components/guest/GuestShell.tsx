@@ -19,7 +19,7 @@ import { SideMenu } from "./SideMenu";
 // THE SHELL ROOT DOES NOT WEAR `.guest-web`: the menu, the bar, the header
 // and the right column do, and each guest page's centre wrapper does. So
 // About, the landing drawn in the centre, keeps its own pink tokens.
-export function GuestShell({ children }: { children: ReactNode }) {
+export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
     <div
       className="min-h-dvh w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)_380px]"
@@ -34,7 +34,7 @@ export function GuestShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <RightColumn />
+      <RightColumn>{place}</RightColumn>
       <BottomBar />
     </div>
   );

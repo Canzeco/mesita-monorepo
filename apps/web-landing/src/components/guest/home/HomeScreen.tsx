@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CatalogRails, type Lens } from "./CatalogRails";
 import { HomeLoadingFrame } from "./HomeLoadingFrame";
+import { PlaceGoneNotice } from "../place/PlaceGoneNotice";
 
 /** Home's box: the window's height less the phone header (56px) and the
  *  bottom bar (4.5rem and the safe area); on a desktop the whole window, as
@@ -18,6 +19,8 @@ export function HomeScreen({ lens }: { lens: Lens }) {
     <div className={HOME_FRAME} data-guest-home>
       <Suspense fallback={<HomeLoadingFrame />}>
         <CatalogRails initialLens={lens} />
+      {/* A place that is gone lands here with ?gone= (MESITA-6437). */}
+      <PlaceGoneNotice />
       </Suspense>
     </div>
   );

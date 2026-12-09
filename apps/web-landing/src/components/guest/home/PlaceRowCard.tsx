@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { isPremierPlace, SizedImage, type OfferInput } from "@mesita/place-profile";
 import type { Place } from "@/lib/api/places";
 import { placeHref, placeShareUrl } from "@/lib/place-route";
@@ -61,20 +62,38 @@ export function PlaceRowCard({
       ? place.likes
       : null;
   const target = google ? "/app" : placeHref(place.slug || place.id);
+  // THE OPEN PLACE IS OUTLINED (MESITA-6437): on a desktop the place opens
+  // in the right column beside this feed, so its card says which one it is.
+  const pathname = usePathname() ?? "";
+  const selected =
+    !google &&
+    (pathname === target ||
+      pathname.startsWith(`${target}/`) ||
+      pathname === placeHref(place.id) ||
+      pathname.startsWith(`${placeHref(place.id)}/`));
 
   const openCard = () => {
     if (ad) notePremierAd(place.id, "tap");
   };
+  // FROM `/` A CARD IS A PLAIN LINK (MESITA-6437). `/` is drawn outside the
+  // (guest) group (app/page.tsx), so a soft navigation from it would open the
+  // place column with an empty centre. A full load of /place/<slug> draws the
+  // same three columns: Home's feed in the centre, the place on the right.
+  const Anchor = pathname === "/" ? "a" : Link;
   const open = (children: ReactNode, className: string, label?: string) => (
-    <Link href={target} onClick={openCard} aria-label={label} className={className}>
+    <Anchor href={target} onClick={openCard} aria-label={label} className={className}>
       {children}
-    </Link>
+    </Anchor>
   );
 
   const focus = "focus-visible:ring-primary outline-none focus-visible:ring-2";
 
   return (
-    <li className={cn(ROW_PAIR, "relative")} data-row-card>
+    <li
+      className={cn(ROW_PAIR, "relative", selected && "lg:ring-primary rounded-panel lg:ring-2 lg:ring-offset-2")}
+      data-row-card
+      data-selected={selected || undefined}
+    >
       <PremierAdBeacon placeId={place.id} ad={ad} />
       {open(
         <>

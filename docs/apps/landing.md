@@ -52,6 +52,10 @@ J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every gu
 - **CSP.** `script-src` and `connect-src` add `https://maps.googleapis.com`, `style-src` adds `https://fonts.googleapis.com` and `font-src` `https://fonts.gstatic.com`, for the pin step's map.
 - **Words.** The `home.*` keys in all three catalogs; Reserve and Buy Credits stay English everywhere, as on the phone.
 
+## A place (MESITA-6437)
+
+J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).
+
 ## Home › Social (MESITA-6440)
 
 J8 gave Home its third lens, Nearby · Popular · **Social** (`/home/social`), and the place screen its Social tab, behind `GUEST_WEB` like every guest page. `/home/social` is Home's frame (the location band and `HomeLensBar`, exported from `CatalogRails.tsx`) with the feed in place of the cards; Nearby and Popular swap in place on the places screen, and every other lens is a link to its address. The feed reads from Home's point (`useHomePoint`), and with none it sends no `lat`/`lng`.
@@ -60,5 +64,5 @@ J8 gave Home its third lens, Nearby · Popular · **Social** (`/home/social`), a
 - **What a visitor sees** is what the server sends anyone without an account: every person "Guest", their age on their sex's colour (the phone's pink, blue and black; a grey disc without an age), the place's distance, and the time cut to its day, shown with the phone's clock ("14h", "3d"). The web draws no photo and no handle of a person even if one ever arrives, and adds nothing. "Views" and "likes", never "visits".
 - **Taps.** A row's face and name open `/app`: a person's card is the phone's, and there is no `/home/social/person` on the web. The place's name and photo open `/place/<slug>`. A Google-only place shows its initial, never a photo.
 - **No Realtime and no timer.** The feed never asks by itself: the grey strip ("Up to date") reads the newest page again when tapped, and the list's foot asks for the next page. The CSP needs no `wss:`, and an idle tab makes no calls.
-- **The place's Social tab** (`SocialPlaceList`, passed to the package's `renderSocial`) lists the same reduced rows for one place in a white card, "Guest liked this place", with Show more; nobody yet shows the package's "No activity here".
+- **The place's Social tab** (`SocialPlaceList`, which `PlaceView` passes to the package's `renderSocial`) lists the same reduced rows for one place in a white card, "Guest liked this place", with Show more; nobody yet shows the package's "No activity here".
 - **Files.** `src/components/guest/home/Social*.tsx` (the feed, the row sentence, the face, the place list, the screen) and `src/app/(guest)/home/social/page.tsx`. The words are `home.social.*`, `social.*` and `place.social.*` in the three catalogs, the phone's where it has them.
