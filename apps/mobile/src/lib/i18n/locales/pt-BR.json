@@ -1050,7 +1050,11 @@
       },
       "emptyLine": "Reservas, pagamentos e presentes aparecem aqui."
     },
-    "photoSource": "Adicione uma foto de perfil"
+    "photoSource": "Adicione uma foto de perfil",
+    "cards": {
+      "referralsLine": "Traga restaurantes para o Mesita com seu código.",
+      "businessLine": "Mude para o seu lugar"
+    }
   },
   "app": {
     "error": {
