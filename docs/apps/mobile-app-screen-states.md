@@ -32,9 +32,9 @@ The pay screens, where signal is worst:
 | `pay/code` | No signal, code already minted | The same code until it expires: it was minted online and the waiter's scan needs the waiter's signal, not the guest's |
 | `pay/code` | No signal, nothing minted | "No connection. Your code needs one." Try again, and "You can also pay the waiter directly." |
 | `pay/code` | Expired | A new code is minted at once when online |
-| `pay/code` | Bill arrives | Moves to the bill by itself, with a haptic |
-| `pay/bill` | Waiting on either side | Who has confirmed and who has not; it re-reads while open and at once when the app returns to the front |
-| `pay/bill` | Paid | The receipt |
+| `pay/code` | Bill arrives | The bill opens on the same screen, with a haptic; there is no separate bill route (`(tabs)/pay/` holds index, code, receipt and gift) |
+| `pay/code` | Waiting on either side | Who has confirmed and who has not; it re-reads while open, follows the bill's Realtime topic (`useLiveBill`) and re-reads at once when the app returns to the front |
+| `pay/code` | Paid | The receipt (`pay/receipt`) |
 
 A crash in one screen never takes the app down: the root, every nested layout and every route export `RouteError` as their `ErrorBoundary`, which shows that screen's error state and reports it while the tab bar and the screens around it keep working. `lint/layers.mjs` refuses a route or layout without it (Expo Router's `+` files excepted).
 

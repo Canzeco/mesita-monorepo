@@ -10,7 +10,7 @@ The file tree says what exists; layouts say who may enter. A layout guards its o
 | Starting | Fonts, the stored session and the persisted reads are still loading from the device. Nothing in this gate waits for the network | The splash screen stays up |
 | Update required | Any call answered `update_app` (section 8) | Only `update` |
 | Suspended | Any call answered 403 with code `suspended` (the backend's `refuseSuspended`) | Only `suspended` |
-| Onboarding | A profile that was read successfully and lacks a required field (first name, last name, sex, year of birth), or `onboarded: false` from `consumer-phone-signin` | Only `onboarding` |
+| Onboarding | A profile that was read successfully and lacks a required field (first name, last name, sex, year of birth), or `onboarded: false` from `consumer-phone-signin` | `onboarding`, and the everyone group as anonymous (`browsing = open \|\| onboarding` in `_layout.tsx`, MESITA-5522); an app reopened mid-onboarding lands on Home |
 | Open | Everything else, including a signed-in guest whose profile could not be read | The app, split by who is looking (below) |
 
 When two gates apply, the higher row of the table wins. Each gate has one way out: Update required ends when an update has been applied; Suspended ends on sign-out or account deletion, both offered on that screen (a suspended guest can still call `consumer-profile-get` and `consumer-account-delete`); Onboarding ends when the profile saves, or by Sign out, which is on that screen (a guest who typed the wrong number is not trapped).
@@ -19,13 +19,14 @@ A 401 answered `sign_in` or `session_invalid` is the third thing `onRefusal` car
 
 A failed profile read never sends anyone to onboarding and never signs them out. The guest stays in the open gate as a member, on the last known profile if one is persisted, and Me shows its error state with Try again until the read succeeds.
 
-Inside the open gate, every root screen is declared once, in one of three groups:
+Inside the open gate (and, for the everyone and signed-in groups, the onboarding gate), every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`), in one of four groups:
 
 | Group | Routes |
 | --- | --- |
-| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Report, `place/_layout` walls Add, both to sign-in), `categories`, `location`: the web's `OPEN_ROUTES` (MESITA-5511). Pay and Me show the sign-in invitation in place for an anonymous visitor |
+| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Report, `place/_layout` walls Add, both to sign-in), `categories`, `location`, `kit`: the web's `OPEN_ROUTES` (MESITA-5511). Pay and Me show the sign-in invitation in place for an anonymous visitor |
 | Anonymous only | `sign-in`, `welcome` |
-| Members only | Every other root screen: `reserve`, `reservations`, `social`, `wallet` (MESITA-5511) |
+| Members only | `reserve`, `reservations`, `social`, `wallet` (MESITA-5511) |
+| Signed in | `business`: any signed-in account, onboarded or not; its own door asks for Google (A2 §13) |
 
 ```ts
 <Stack>

@@ -5,7 +5,7 @@ app  →  features  →  components · theme · lib · generated
 ```
 
 - Imports only go down. `app` imports screens from `features/<name>/screens`; its layout files also import `components` (chrome) and `lib` (providers). A route file holds no logic.
-- A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules and never screens. Features are ordered, and a feature imports only features above it in this list: `auth`, `identity`, `place`, `discovery`, `reservations`, `offers`, `wallet`, `pay`, `tickets`, `social`, `notifications`, `settings`. So no cycle is possible. The lint zones are generated from that one list.
+- A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules and never screens. Features are ordered, and a feature imports only features above it in this list: `auth`, `identity`, `place`, `discovery`, `reservations`, `offers`, `wallet`, `pay`, `tickets`, `social`, `notifications`, `settings`, `business` (the Business side, last, so no guest feature may import it; MESITA-6338). The list (`FEATURES` in `lint/layers.mjs`) still names `offers` and `tickets`, which have no folder today. So no cycle is possible. The lint zones are generated from that one list.
 - `components` imports only `theme`. It never imports a feature, `lib/supabase` or a query.
 - `theme.ts` imports only `generated/brand.ts`.
 - `lib` and `generated` import nothing from `app`, `features` or `components`.

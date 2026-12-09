@@ -12,32 +12,31 @@ src/features/reservations/
 
 A file is created only when it has content. A feature with one screen and no rules has `api.ts`, `queries.ts` and `screens/`. Each `api.ts` also states, per function, how its request id behaves (below).
 
-The features, named by the product's nouns (they match the Docs domains where one exists):
+The features, named by the product's nouns (they match the Docs domains where one exists). `src/features/` holds eleven folders:
 
 | Feature | Owns |
 | --- | --- |
 | `auth` | Phone sign-in, the session, the read of my own profile, `gate` and `member` (section 6), sign-out, account deletion, the "sign in to continue" gate and the place to return to |
-| `identity` | The onboarding and profile-editing screens (they read and refresh my profile through `auth`), Class (Regular, VIP, codes), Plan (read-only), privacy |
+| `identity` | The onboarding and profile-editing screens (they read and refresh my profile through `auth`) |
 | `discovery` | Home's catalog, families, Search (map, suggestions, filters), the active location, saved places |
-| `place` | The place screen and its pages: menu, contact, report, add a place |
+| `place` | The place screen and its pages: menu, contact, offers, Upgrade, add a place |
 | `reservations` | Reserve, the reservation, reschedule, my reservations |
-| `offers` | A place's offers shop and buying |
-| `wallet` | Credits per place (Loyalty Cards), gifts, cards and payment methods |
-| `pay` | The guest QR, the bill at the table, the receipt, splitting |
-| `tickets` | Finished money movements: visits, vouchers, gifts, refunds |
-| `social` | The feed, a person |
+| `wallet` | Credits per place, sending credit |
+| `pay` | The Pay tab, the guest QR, the bill at the table, the receipt, buying credits, a gift link |
+| `social` | The feed, a person, a report |
 | `notifications` | The list, push registration |
-| `settings` | Settings, contact, feedback, integrations, share the app |
+| `settings` | Me's pages: settings, plan, tickets, cards, gifts, refunds, Referrals, contact, integrations, share the app, delete |
+| `business` | The Business side (`/business/*`, MESITA-6338), last in the layer list |
 
 Which feature a route renders, where the names could mislead:
 
 | Route | Feature |
 | --- | --- |
-| `(tabs)/pay/index` (the tab reads Pay, the screen is the wallet) | `wallet` |
-| Root `wallet/*`, `me/gifts` | `wallet` |
-| Root `pay/*` | `pay` |
-| `place/[placeId]/offers/*` | `offers` |
-| `me/tickets/*` | `tickets` |
-| `me/reservations`, `reservation/*`, `place/[placeId]/reserve` | `reservations` |
-| `sign-in/*`, `update`, `suspended` | `auth` |
-| `onboarding`, `me/profile`, `me/class/*`, `me/plan` | `identity` |
+| `(tabs)/pay/*` (index, `code`, `receipt`, `gift/[token]`), `wallet/place/[id]/buy` | `pay` |
+| `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
+| `place/[id]/offers`, `place/[id]/upgrade`, `place/add` | `place` |
+| `(tabs)/me/tickets`, `me/plan`, `me/gift`, `me/credit`, `me/partners` and most of `(tabs)/me/*` | `settings` |
+| `(tabs)/bookings`, `reservations/[id]/*`, `reserve/[placeId]` | `reservations` |
+| `sign-in/*`, `update`, `suspended`, `welcome` | `auth` |
+| `onboarding`, `me/profile` | `identity` |
+| `business/*`, `kit` | `business` |
