@@ -1537,7 +1537,9 @@ select ok(
       and models_config #> '{memo,perplexity}' is null
       and not (memo_config ?| array['provider', 'openaiModel', 'webGrounding', 'perplexityModel'])
       -- MESITA-2923: the rails engine's whole `catalog` section.
-      and not (discovery_config ?| array['social', 'slotting', 'catalog'])
+      -- `social` is live (Admin › Discovery's Social card, MESITA-5588/5601;
+      -- MESITA-6453), so it is not on this list.
+      and not (discovery_config ?| array['slotting', 'catalog'])
       -- MESITA-2337: the deck's keys (MESITA-2328), `catalog.ranking`
       -- (MESITA-2327) and the operator `filters` have no reader.
       and not (discovery_config ?| array['filters', 'swipe', 'engines', 'weights', 'weightsByMode'])
