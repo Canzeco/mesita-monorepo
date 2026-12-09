@@ -6,6 +6,7 @@ The guest app's door to [Premier](premier.md): `apps/mobile/src/app/place/[id]/u
 
 - The place screen's **Upgrade** tile and its ⋯ menu open the page only for a viewer who may buy: any signed-in guest while nobody owns the place, and only its owner once it is claimed. The place read's `can_upgrade` is false for every other viewer, who sees no Upgrade (the row shows four tiles instead of five), and the start answers them 403 `owner_only`.
 - Signed out, the buttons are off and the page says to sign in to upgrade this place.
+- Home's **Upgrade your place** reaches it through Find your place (MESITA-6469): an owner lands here with `?flow=`; anyone else goes to the claim first ([Upgrade through the claim](premier-upgrade-via-claim.md)).
 
 ## What it shows
 

@@ -29,6 +29,28 @@
 //
 // Body: { googlePlaceId: string }
 // Response: { ok: true, created: boolean, enriching?: boolean, place: { id, ... } }
+//
+// THE TIER STEP (MESITA-6478, pricing plan step 3 at the Business door;
+// behind the `premier_subscriptions` flag). The same paid add as the phone's
+// consumer door (consumer-place-create-get / -start, MESITA-6466), through
+// the same shared code (_shared/places/place-create-checkout.ts and
+// place-create-payment.ts) with door "business":
+//   { action: "pricing"[, flow_id] } → { ok, tiers: false } while the flag
+//       is off (the client adds for free, as above). On: placeCreatePricing's
+//       answer (price_cents, options: Standard first, Pro and Max with
+//       renews_on and renewal_cents, mode, partner_codes: false, no_refund,
+//       flow_id) and `tiers: paid`, where `paid` is Configurations ›
+//       Creation's charging switch (off: the free create still serves).
+//   { action: "start", google_place_id, plan: 0 | 1 | 2, return_url[, name,
+//       flow_id] } → startPlaceCreateCheckout's answers (url + row_id;
+//       exists; free_mode; refusals). Flag off: 409 `tiers_off`, nothing
+//       opens. Standard is one payment; Pro or Max is ONE Checkout in mode
+//       subscription ($10 + the first year, no trial). No partner code is
+//       ever sent from here. Choosing Pro or Max grants no control: the
+//       place is created with no owner and the claim follows as always.
+//   { action: "status", row_id[, cancel] } → the caller's own payment row,
+//       moved along (consumer-place-create-get's row read): { status,
+//       place, plan, ... }. Another user's row, or none, is 404 not_found.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
@@ -36,6 +58,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { handleCreatePlace, openLog } from "../_shared/places/create-place-handler.ts";
 import { businessCreateGate, businessCreateReply } from "../_shared/business/create-place-gate.ts";
 import { parseGooglePlaceId } from "../_shared/places/place-id.ts";
+import { businessAddTierStep } from "../_shared/business/add-tier-step.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { placeAdded } from "../_shared/places/add-funnel.ts";
 
@@ -46,7 +69,11 @@ serveJson("business-place-create", async (req) => {
   if (ctx instanceof Response) return ctx;
   const { admin, user } = ctx;
 
-  const body = await readJsonOr<{ googlePlaceId?: unknown }>(req, {});
+  const body = await readJsonOr<Record<string, unknown>>(req, {});
+  if (body.action === "pricing" || body.action === "start" || body.action === "status") {
+    return await businessAddTierStep(ctx, req.headers, body);
+  }
+
   const googlePlaceId = parseGooglePlaceId(body.googlePlaceId);
   if (!googlePlaceId) {
     return json({ ok: false, error: "googlePlaceId is required" }, 400);

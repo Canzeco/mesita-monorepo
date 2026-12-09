@@ -11,13 +11,18 @@
 // MESITA-5769: the dialog says that adding is not claiming (you prove it's
 // yours next), and while Add runs it says what is happening and what comes
 // after. Sentences come from the catalogs (add.*); buttons stay English.
+// MESITA-6478: with `tiers` (premier_subscriptions on and adding paid), the
+// dialog shows Standard / Pro / Max (AddTierStep) and the button pays.
 
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Plus, Star, X } from "lucide-react";
-import { previewGooglePlace, type FoundPlace, type GooglePreview } from "@/lib/business-api";
+import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/business-api";
+import { AddTierStep } from "./AddTierStep";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
+
+export type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void };
 
 export function AddPlaceDialog({
   place,
@@ -26,6 +31,7 @@ export function AddPlaceDialog({
   error,
   onConfirm,
   onClose,
+  tierStep = null,
 }: {
   place: FoundPlace | null;
   label: string;
@@ -33,6 +39,8 @@ export function AddPlaceDialog({
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
+  /** MESITA-6478: the tier step, while the add is paid. */
+  tierStep?: TierStepProps | null;
 }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -61,7 +69,7 @@ export function AddPlaceDialog({
     >
       {place?.google_place_id ? (
         // A fresh body per listing: no preview carries over.
-        <Body key={place.google_place_id} place={place} label={label} adding={adding} error={error} onConfirm={onConfirm} onClose={onClose} />
+        <Body key={place.google_place_id} place={place} label={label} adding={adding} error={error} onConfirm={onConfirm} onClose={onClose} tierStep={tierStep} />
       ) : null}
     </dialog>
   );
@@ -74,6 +82,7 @@ function Body({
   error,
   onConfirm,
   onClose,
+  tierStep,
 }: {
   place: FoundPlace;
   label: string;
@@ -81,6 +90,7 @@ function Body({
   error: string | null;
   onConfirm: () => void;
   onClose: () => void;
+  tierStep: TierStepProps | null;
 }) {
   const t = useT();
   // undefined while the read runs, null when it failed.
@@ -143,8 +153,11 @@ function Body({
           {address ? <p className="text-muted-foreground text-sm">{address}</p> : null}
           <p className="text-muted-foreground mt-1 text-sm">{t("add.notOnMesita")}</p>
         </div>
+        {tierStep ? <AddTierStep tiers={tierStep.tiers} plan={tierStep.plan} disabled={adding} onPlan={tierStep.onPlan} /> : null}
         {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
-        {adding ? (
+        {adding && tierStep ? (
+          <p role="status" className="text-muted-foreground py-1 text-center text-sm">{t("add.tiers.opening")}</p>
+        ) : adding ? (
           <div role="status" className="flex flex-col items-center gap-2 py-1 text-center">
             <div className="flex h-10 items-center justify-center">
               <GenerateSteps />

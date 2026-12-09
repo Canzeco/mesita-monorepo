@@ -5,7 +5,8 @@
 //   the payer's toggle works before a claim, is refused 403 after it, and
 //   comes back when the claim is revoked
 //   the owner turns the payer's renewal off; turning it back on is refused
-//   while a take-over is scheduled
+//   while a take-over is scheduled, and always for a guest's card (403
+//   not_payer, MESITA-6473); the owner who pays turns their own back on
 //   take-over: the payer's renewal off first, a pending_scheduled row, a
 //   Checkout whose subscription starts billing at the payer's period end
 //   no take-over for a payer who owns the place, nor under 48 hours
@@ -182,6 +183,25 @@ Deno.test("the owner turns the payer's renewal off; back on is refused while a t
   const on = await press(w2, OWNER, { action: "renewal_on" });
   assertEquals([on.status, on.body.code], [409, "take_over_scheduled"]);
   assertEquals(w2.calls, []);
+});
+
+Deno.test("the owner never turns a guest's card back on (403 not_payer); their own card, yes", async () => {
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true })] });
+  w.subs.get("sub_payer")!.cancel_at_period_end = true;
+  const on = await press(w, OWNER, { action: "renewal_on" });
+  assertEquals([on.status, on.body.code], [403, "not_payer"]);
+  assertEquals(w.calls, [], "nothing reaches Stripe");
+  assertEquals(w.rows.get(RES)!.cancel_at_period_end, true);
+  assertEquals(w.subs.get("sub_payer")!.cancel_at_period_end, true);
+
+  const own = world({ seats: [seat(OWNER)], rows: [paidRow({ payer_id: OWNER, cancel_at_period_end: true })] });
+  const mine = await press(own, OWNER, { action: "renewal_on" });
+  assertEquals([mine.status, mine.body.renews], [200, true]);
+  assertEquals(own.rows.get(RES)!.cancel_at_period_end, false);
+
+  // A payer on an unclaimed place turns their own back on.
+  const unclaimed = world({ rows: [paidRow({ cancel_at_period_end: true })] });
+  assertEquals((await press(unclaimed, PAYER, { action: "renewal_on" })).status, 200);
 });
 
 Deno.test("take-over: the payer's renewal off first, a pending_scheduled row, billing from the payer's period end", async () => {
