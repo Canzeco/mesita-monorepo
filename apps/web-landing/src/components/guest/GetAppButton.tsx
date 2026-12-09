@@ -9,8 +9,9 @@ import { routeHref } from "./routes";
 
 // GET THE APP, AS A BUTTON (MESITA-6431): the side menu's, pinned at its
 // bottom, and the phone header's. Both open /app, the one download page the
-// QR and the store buttons point at. Get the app shows in exactly four
-// places: these two, the empty right column (GetTheApp) and /app itself.
+// QR and the store buttons point at. Get the app shows in exactly five
+// places: these two, the tablet rail's last button (shell/IconRail), the
+// empty right column (GetTheApp) and /app itself.
 // The header's hides on /app, where the page already is the thing.
 export function GetAppButton({
   variant,

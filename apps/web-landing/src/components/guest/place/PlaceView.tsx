@@ -6,6 +6,7 @@ import { PlaceProfile, type PlaceDetail } from "@mesita/place-profile";
 
 import { SocialPlaceList } from "@/components/guest/home/SocialPlaceList";
 
+import { SlideOverTitle, useSlideOverClose } from "../overlay/SlideOverShell";
 import { goBack } from "./nav";
 import { useGuestPlaceActions } from "./place-actions";
 import { usePlaceMoreMenu } from "./PlaceMoreMenu";
@@ -31,7 +32,9 @@ export function PlaceView({
   const { actions, sheets } = useGuestPlaceActions(place, placeRef);
   const more = usePlaceMoreMenu(place);
   usePlaceTracking(place.id, track);
-  const onBack = useCallback(() => goBack(router, "/"), [router]);
+  // In the tablet's slide-over, Back slides the panel out first.
+  const plainBack = useCallback(() => goBack(router, "/"), [router]);
+  const onBack = useSlideOverClose(plainBack);
   // The Social tab (MESITA-6440): the same reduced rows as Home › Social,
   // for this place alone.
   const renderSocial = useCallback(() => <SocialPlaceList placeId={place.id} />, [place.id]);
@@ -43,6 +46,7 @@ export function PlaceView({
         actions={{ ...actions, onMore: more.onMore, renderSocial }}
         hideMore={!more.onMore}
       />
+      <SlideOverTitle>{place.name}</SlideOverTitle>
       {sheets}
       {more.menu}
     </>

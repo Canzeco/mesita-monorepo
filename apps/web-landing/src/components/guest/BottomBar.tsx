@@ -13,8 +13,8 @@ import { barShowsOn, tabFor } from "./routes";
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
 // (MESITA-4246) with About added; the member bar, the avatar, the unseen
 // bubble, the pending tab and analytics stayed behind (the web is
-// browse-only and calls nothing to count a tap). Below lg only: a desktop has
-// the side menu.
+// browse-only and calls nothing to count a tap). Below md only: a tablet has
+// the icon rail (MESITA-6442), a desktop the side menu.
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -31,7 +31,7 @@ export function BottomBar() {
       // bar shows.
       hidden={!barShowsOn(pathname)}
       className={cn(
-        "guest-web border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden",
+        "guest-web border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { PlaceDetail } from "@mesita/place-profile";
 
+import { SlideOverShell } from "../overlay/SlideOverShell";
 import { PlaceLayer } from "./PlaceLayer";
 import { PlaceView } from "./PlaceView";
 
@@ -10,7 +11,9 @@ import { PlaceView } from "./PlaceView";
 // PlaceDetailPageBody). Below lg the place is the whole screen with Back.
 // From lg the shell shows three columns: `desktop` (Home's feed) in the
 // centre here, and the place itself in the right column (the @place slot's
-// own page), so the place is drawn there and not twice.
+// own page), so the place is drawn there and not twice. On a tablet
+// (MESITA-6442) the centre is the same feed and the place slides over it,
+// as it does when opened from a card.
 export function PlacePage({
   place,
   placeRef,
@@ -18,15 +21,17 @@ export function PlacePage({
 }: {
   place: PlaceDetail;
   placeRef: string;
-  /** What the centre shows from lg: Home's feed. */
+  /** What the centre shows from md: Home's feed. */
   desktop?: ReactNode;
 }) {
   return (
     <>
-      <PlaceLayer className={desktop ? "lg:hidden" : undefined}>
-        <PlaceView place={place} placeRef={placeRef} />
-      </PlaceLayer>
-      {desktop ? <div className="hidden min-h-0 flex-1 flex-col lg:flex">{desktop}</div> : null}
+      <SlideOverShell>
+        <PlaceLayer className={desktop ? "lg:hidden" : undefined}>
+          <PlaceView place={place} placeRef={placeRef} />
+        </PlaceLayer>
+      </SlideOverShell>
+      {desktop ? <div className="hidden min-h-0 flex-1 flex-col md:flex">{desktop}</div> : null}
     </>
   );
 }
