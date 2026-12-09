@@ -16,7 +16,10 @@
 // (scheduled or pending_scheduled) cancels it with renewal_off before its
 // first charge. A scheduled take-over whose payer no longer holds the owner
 // seat is cancelled by the daily sweep (sweepTakeOvers, run by
-// cron-premier-renewal-reminders).
+// cron-premier-renewal-reminders). Every cancel here is followed by
+// resumeOtherCollection (MESITA-6495, keep-collection.ts): Stripe's cancel
+// stops every invoice of the customer, so the same user's other places'
+// renewals get their collection back.
 //
 //   renewal_on · renewal_off   the place's paid row (active or past_due):
 //       Stripe's cancel_at_period_end first, then the row from Stripe's
@@ -59,6 +62,7 @@ import { checkRefill, type RefillCheck, type RefillTier, REFILL_REFUSED } from "
 import { type RenewalStore, renewalStore, SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscriptions.ts";
 import { longDay, ownerGate, RENEWAL_BEFORE_UPGRADE, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
 import { stateOf } from "./subscription-events.ts";
+import { resumeOtherCollection } from "./keep-collection.ts";
 import { placeManagedByOwner } from "./upgrade-funnel.ts";
 
 /** Stripe refuses a trial_end less than 48 hours away; the Checkout may be
@@ -235,7 +239,21 @@ export async function cancelUnpaid(
   }
   const state = stateOf(sub, { adopt: false, livemode: deps.livemode });
   await deps.store.sync(row.id, state);
+  await keepOtherCollection(stripe, sub, row);
   return state.status;
+}
+
+/** Stripe's cancel stops collection of every finalized invoice of the
+ *  customer (MESITA-6495): the same user's other places' renewals get theirs
+ *  back. The cancel already stands, so a failure here is logged, never
+ *  thrown: the row is synced and the answer is the cancel's. */
+async function keepOtherCollection(stripe: StripeCall, sub: Record<string, unknown>, row: SubscriptionRow): Promise<void> {
+  try {
+    const resumed = await resumeOtherCollection(stripe, sub.customer, row.stripe_subscription_id);
+    if (resumed.length) console.log("[premier-renewal] collection_resumed", JSON.stringify({ row_id: row.id, invoices: resumed }));
+  } catch (err) {
+    console.error("[premier-renewal] collection_resume_failed", JSON.stringify({ row_id: row.id, error: String(err) }));
+  }
 }
 
 async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, renews: boolean, door: string): Promise<Response> {
@@ -340,6 +358,7 @@ export async function cancelTakeOver(
     }
     const state = stateOf(sub, { adopt: false, livemode: deps.livemode });
     await deps.store.sync(row.id, state);
+    await keepOtherCollection(stripe, sub, row);
     return { outcome: "canceled", status: state.status };
   }
   if (row.status === "pending_scheduled") {

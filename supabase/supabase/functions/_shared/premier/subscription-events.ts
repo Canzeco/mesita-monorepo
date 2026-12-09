@@ -57,6 +57,7 @@ import type { EventAnswer } from "../wallet/connect-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND, RENEWAL_BEFORE_UPGRADE } from "./subscription-checkout.ts";
+import { resumeOtherCollection } from "./keep-collection.ts";
 import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND, type PremierTakeOverSender } from "./subscription-notices.ts";
 
 /** A reservation past its Checkout's expiry by this much is the cron's. */
@@ -385,6 +386,10 @@ async function refundDuplicate(
       if (!isGone(err)) throw err;
     }
   }
+  // The cancel stopped every invoice of the customer (MESITA-6495); run on a
+  // redelivery too, when the subscription already reads canceled. A failure
+  // throws: the event answers 5xx and Stripe delivers it again.
+  if (subId) await resumeOtherCollection(deps.stripe, sub.customer, subId);
   const marked = await deps.subs.markDuplicate(rowId, refundId, { ...state, status: "canceled" });
   return noted("refunded_duplicate", { row_id: rowId, other_id: res.other_id ?? null, place_id: res.place_id ?? null, subscription_id: subId, refund_id: refundId }, {
     row_id: rowId,
@@ -414,6 +419,10 @@ async function endNow(deps: SubDeps, eventId: string, sub: Obj, why: "refunded" 
       if (!isGone(err)) throw err;
     }
   }
+  // The cancel stopped every invoice of the customer (MESITA-6495); run on a
+  // redelivery too, when the subscription already reads canceled. A failure
+  // throws: the event answers 5xx and Stripe delivers it again.
+  if (subId) await resumeOtherCollection(deps.stripe, sub.customer, subId);
   console[why === "disputed" ? "error" : "log"](
     `[premier-subscription] ${why}`,
     JSON.stringify({ event_id: eventId, row_id: row.id, place_id: row.place_id, subscription_id: subId, from: res.from ?? res.status ?? null, ...detail }),

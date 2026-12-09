@@ -10,6 +10,8 @@
 //   events out of order → the same row
 //   duplicate payment → one refund, refunded_duplicate
 //   dispute drops the tier; a US$10 refund keeps it; a full refund ends it
+//   MESITA-6495: ending one now keeps collecting the customer's other
+//   subscriptions' open invoices (Stripe's cancel stops them all)
 //   lost checkout.session.expired → the cron frees the place
 //   metadata disagreeing with our row → 200, nothing written, recorded
 //   Pro → Max → renewal back on; owner's scheduled → active retires the payer's
@@ -239,12 +241,23 @@ function fakeStripe() {
   const refunds: Obj[] = [];
   const refundKeys = new Map<string, Obj>();
   const calls: string[] = [];
+  // Open invoices by customer, across subscriptions (MESITA-6495).
+  const openInvoices: Obj[] = [];
 
   const stripe: StripeCall = async (method, path, params, opts) => {
     await tick();
     calls.push(`${method} ${path}`);
     const p = (params ?? {}) as Obj;
     let m: RegExpMatchArray | null;
+    if (method === "GET" && path === "invoices") {
+      return { data: openInvoices.filter((i) => i.customer === p.customer && i.status === p.status).map((i) => structuredClone(i)) };
+    }
+    if (method === "GET" && path === "subscriptions") return { data: [...subs.values()].filter((x) => x.customer === p.customer).map((x) => structuredClone(x)) };
+    if (method === "POST" && (m = path.match(/^invoices\/(.+)$/))) {
+      const inv = openInvoices.find((i) => i.id === decodeURIComponent(m![1]))!;
+      inv.auto_advance = p.auto_advance;
+      return structuredClone(inv);
+    }
     if (method === "GET" && (m = path.match(/^subscriptions\/(.+)$/))) return structuredClone(subs.get(decodeURIComponent(m[1]))!);
     if (method === "POST" && (m = path.match(/^subscriptions\/(.+)$/))) {
       const s = subs.get(decodeURIComponent(m[1]))!;
@@ -256,6 +269,9 @@ function fakeStripe() {
       const s = subs.get(decodeURIComponent(m[1]))!;
       if (s.status === "canceled") throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such subscription");
       s.status = "canceled";
+      // Stripe: a cancel stops automatic collection of every finalized
+      // invoice of the customer.
+      for (const inv of openInvoices) if (s.customer && inv.customer === s.customer && inv.status === "open") inv.auto_advance = false;
       return structuredClone(s);
     }
     if (method === "GET" && (m = path.match(/^checkout\/sessions\/([^/]+)$/))) return structuredClone(sessions.get(decodeURIComponent(m[1]))!);
@@ -316,7 +332,7 @@ function fakeStripe() {
     paidBy.set(o.pi, invoice);
     charges.set(`ch_${o.pi}`, { id: `ch_${o.pi}`, payment_intent: o.pi, amount: premier + (o.withAdd ? 1000 : 0), amount_refunded: 0, refunded: false, metadata: {} });
   };
-  return { stripe, subs, sessions, invoices, charges, paidBy, refunds, calls, paidCheckout };
+  return { stripe, subs, sessions, invoices, charges, paidBy, refunds, calls, paidCheckout, openInvoices };
 }
 
 // ── The world ──────────────────────────────────────────────────────────────
@@ -472,6 +488,36 @@ Deno.test("a dispute on a subscription charge drops the tier at once; the subscr
   assertEquals(w.tiers.at(-1), 0);
   assertEquals(w.subs.get("sub_1")!.status, "canceled");
   assert(w.calls.includes("GET invoice_payments"), "charge → invoice through invoice_payments");
+});
+
+Deno.test("MESITA-6495: a dispute that ends one Premier keeps Stripe collecting the same customer's other place's failing renewal", async () => {
+  const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w.subs.get("sub_1")!.customer = "cus_1";
+  // Place B, same customer: its renewal is failing and being retried.
+  w.subs.set("sub_b", { id: "sub_b", customer: "cus_1", status: "past_due", metadata: {} });
+  const inv = (id: string, sub: string) => ({ id, customer: "cus_1", status: "open", auto_advance: true, parent: { type: "subscription_details", subscription_details: { subscription: sub } } });
+  w.openInvoices.push(inv("in_b", "sub_b"), inv("in_1_open", "sub_1"));
+
+  const r = await deliver(w.deps, event("charge.dispute.created", { id: "dp_1", charge: "ch_pi_1", payment_intent: "pi_1", status: "needs_response" }));
+  assertEquals([r.status, r.body.outcome], [200, "canceled"]);
+  assertEquals(w.subs.get("sub_1")!.status, "canceled");
+  const autoAdvance = (id: string) => w.openInvoices.find((i) => i.id === id)!.auto_advance;
+  assertEquals(autoAdvance("in_b"), true, "place B's renewal is retried again");
+  assertEquals(autoAdvance("in_1_open"), false, "the ended subscription's own invoice stays stopped");
+});
+
+Deno.test("MESITA-6495: refunding a duplicate payment keeps Stripe collecting the same customer's other failing renewal", async () => {
+  const w = world([{ id: RES2, status: "active", stripe_subscription_id: "sub_live", payer_id: OWNER, expires_at: null }]);
+  w.paidCheckout({ session: "cs_dup", sub: "sub_dup", reservation: RES, pi: "pi_dup" });
+  w.subs.get("sub_dup")!.customer = "cus_1";
+  w.subs.set("sub_b", { id: "sub_b", customer: "cus_1", status: "past_due", metadata: {} });
+  w.openInvoices.push({ id: "in_b", customer: "cus_1", status: "open", auto_advance: true, parent: { type: "subscription_details", subscription_details: { subscription: "sub_b" } } });
+
+  const r = await deliver(w.deps, event("checkout.session.completed", { id: "cs_dup", metadata: w.sessions.get("cs_dup")!.metadata }));
+  assertEquals([r.status, r.body.outcome], [200, "refunded_duplicate"]);
+  assertEquals(w.subs.get("sub_dup")!.status, "canceled");
+  assertEquals(w.openInvoices[0].auto_advance, true, "place B's renewal is retried again");
 });
 
 Deno.test("a US$10 refund on a combined add invoice keeps Premier; a full refund ends it", async () => {
