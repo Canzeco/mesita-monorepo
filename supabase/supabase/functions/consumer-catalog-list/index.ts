@@ -35,9 +35,11 @@
 // fixed; the first-screen pool puts places this guest has not been shown
 // first (MESITA-5170, `shuffleWeaves`). The server stores no order: a reload
 // is a new seed. A place with 0 reviews or no stars ranks last.
-// RETIRED, UNREAD (kept in the row until a follow-up migration deletes
-// them): `params.proximity`, `params.popularity.root`,
-// `params.popularity.starsPower`, `params.shuffle.temperature`.
+// UNREAD HERE: `params.proximity`, `params.popularity.starsPower` and
+// `params.shuffle.temperature` (no reader anywhere; MESITA-6531 stripped
+// them from the stored row). `params.popularity.root` is live, but only the
+// Name floor reads it (name-pipeline.ts, `demoteGoogleUnderFloor`); this
+// rank does not.
 //
 // Request: POST { lat?, lng?, familyKeys?, rankMode?, shuffleSeed?,
 //   seedLat?, seedLng?, seen?, seenV?, fill?, adIds? }   (any request without
