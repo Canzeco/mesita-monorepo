@@ -9,9 +9,11 @@
 /** HOME'S GRID (MESITA-6480): as many columns of 260px or more as the centre
  *  holds (one on a phone, four on a 1440px desktop with no place open), 16px
  *  apart, 24px between rows. The width the grid measures is its own box, so
- *  an open place's column narrows it by itself. */
+ *  an open place's column narrows it by itself. Dense (MESITA-6556): Home's
+ *  banner takes two columns, so when one column is left at a row's end the
+ *  next card fills it instead of leaving a hole. */
 export const ROW_LIST =
-  "grid grid-cols-1 content-start gap-2 p-2 md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:px-6";
+  "grid grid-cols-1 content-start gap-2 p-2 md:grid-flow-row-dense md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:px-6";
 
 /** The list's scroller is a size container, so the one-place card can step
  *  to photo beside facts on a wide centre (`@[640px]:`). */

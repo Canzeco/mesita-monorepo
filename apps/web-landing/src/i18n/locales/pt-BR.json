@@ -218,10 +218,15 @@
       "reload": "Recarregar"
     },
     "addPlace": {
-      "notYet": "Ainda não está no Mesita?",
-      "aiBuilds": "Adicione e uma IA monta o perfil",
-      "button": "Adicionar",
       "inApp": "Ainda não está no Mesita? Adicione um lugar no app Mesita"
+    },
+    "banner": {
+      "placeEyebrow": "Tem um restaurante ou bar?",
+      "placeTitle": "Seu lugar",
+      "placeLine": "Adicione ou faça Upgrade",
+      "refEyebrow": "Referrals",
+      "refTitle": "Ganhe 50%",
+      "refLine": "Conhece restaurantes que não estão no Mesita?"
     },
     "social": {
       "row": {
