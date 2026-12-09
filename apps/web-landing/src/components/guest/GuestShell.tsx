@@ -8,9 +8,9 @@ import { TopNav } from "./shell/TopNav";
 // every guest page fills.
 //
 //   md and up   the top menu (64px, shell/TopNav) across the window, then
-//               [ the page | right column 440px, 520px from xl (MESITA-6494) ] from lg while a place is
-//               open, else the page alone at full width; from md to lg a
-//               place slides over the page (overlay/SlideOverShell)
+//               the page at full width; from lg an open place floats over
+//               it beside Search's list (RightColumn, MESITA-6504); from md
+//               to lg a place slides over the page (overlay/SlideOverShell)
 //   below md    one column: the page (Home and App draw the phone app's
 //               header; Search's map is the page), the bottom bar
 //               (Home · Search · App)
@@ -26,7 +26,7 @@ export function GuestShell({ children, place }: { children: ReactNode; place?: R
   return (
     <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
       <TopNav />
-      <div className="flex min-w-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_520px] lg:has-[[data-right-idle]]:grid-cols-[minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
           <main id="main" className="flex min-w-0 flex-1 flex-col">
             {children}

@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Building2,
+  Castle,
+  ChevronDown,
+  Church,
+  Landmark,
+  MapPin,
+  Mountain,
+  Palmtree,
+  Sun,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
+
+import { COUNTRIES, type City, type CityIcon } from "@/lib/cities";
+import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
+
+// THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
+// a white pill over the map's top right. It opens a panel of countries and
+// city names; picking one flies the map there and closes the panel. The pill
+// then names the city until the guest moves the map away. Names only, no
+// counts (lib/cities.ts).
+const ICONS: Record<CityIcon, LucideIcon> = {
+  mountain: Mountain,
+  landmark: Landmark,
+  church: Church,
+  waves: Waves,
+  palm: Palmtree,
+  building: Building2,
+  castle: Castle,
+  sun: Sun,
+};
+
+export function SearchCities({
+  city,
+  onPick,
+}: {
+  /** The city the map was last sent to, while it is still there. */
+  city: City | null;
+  onPick: (city: City) => void;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [countryId, setCountryId] = useState(COUNTRIES[0].id);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const country = COUNTRIES.find((c) => c.id === countryId) ?? COUNTRIES[0];
+
+  // A press outside or Escape closes the panel.
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  return (
+    <div
+      ref={rootRef}
+      className="absolute top-4 right-4 z-20 hidden flex-col items-end gap-2.5 md:flex"
+      data-search-cities
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="bg-card text-foreground focus-visible:ring-primary inline-flex h-12 items-center gap-2.5 rounded-full pr-4 pl-3.5 text-base font-semibold shadow-[0_6px_20px_rgba(0,0,0,0.18)] transition outline-none focus-visible:ring-2 active:scale-[0.98]"
+      >
+        <MapPin className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
+        <span>{city?.name ?? t("guest.search.cities.button")}</span>
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          strokeWidth={2.4}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <section
+          role="dialog"
+          aria-label={t("guest.search.cities.title")}
+          className="bg-card flex w-[400px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-3xl p-[18px] shadow-[0_12px_40px_rgba(0,0,0,0.2)]"
+        >
+          <div className="flex flex-col gap-0.5 px-1">
+            <h2 className="text-foreground text-lg font-bold">
+              {t("guest.search.cities.title")}
+            </h2>
+            <p className="text-muted-foreground text-[13px]">
+              {t("guest.search.cities.hint")}
+            </p>
+          </div>
+          <div role="tablist" className="flex gap-1">
+            {COUNTRIES.map((c) => {
+              const on = c.id === country.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setCountryId(c.id)}
+                  className={cn(
+                    "focus-visible:ring-primary h-11 rounded-xl px-3.5 text-[15px] font-semibold transition outline-none focus-visible:ring-2",
+                    on
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {t(c.labelKey)}
+                </button>
+              );
+            })}
+          </div>
+          <ul role="list" className="grid grid-cols-2 gap-1">
+            {country.cities.map((c) => {
+              const Icon = ICONS[c.icon];
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onPick(c);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "hover:bg-muted focus-visible:ring-primary flex h-14 w-full items-center gap-3 rounded-[14px] px-2.5 text-left transition outline-none focus-visible:ring-2",
+                      city?.id === c.id && "bg-muted",
+                    )}
+                  >
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                      style={{ background: c.color }}
+                    >
+                      <Icon className="h-[22px] w-[22px] text-white" strokeWidth={1.7} aria-hidden />
+                    </span>
+                    <span className="text-foreground min-w-0 truncate text-[15px] font-semibold">
+                      {c.name}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

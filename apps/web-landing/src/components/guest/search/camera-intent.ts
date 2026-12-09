@@ -170,6 +170,8 @@ function revealInsets(): Insets {
     ...VIEW_INSETS,
     top: Math.max(VIEW_INSETS.top, frame.top),
     bottom: Math.max(VIEW_INSETS.bottom, 1 - frame.bottom),
+    left: Math.max(VIEW_INSETS.left, frame.left),
+    right: Math.max(VIEW_INSETS.right, 1 - frame.right),
   };
 }
 

@@ -62,7 +62,15 @@
         "notYet": "Not on Mesita yet? Add it."
       },
       "listTitle": "Places in this part of the map",
-      "resizeColumn": "Drag to resize the list"
+      "resizeColumn": "Drag to resize the list",
+      "cities": {
+        "button": "Cities",
+        "title": "Jump to a city",
+        "hint": "A shortcut: the map flies there.",
+        "mx": "México",
+        "us": "United States",
+        "es": "España"
+      }
     },
     "slideOver": {
       "close": "Close"
