@@ -21,7 +21,7 @@ export const FACTS = [
   ``,
   `## El dinero`,
   `Mesita sí maneja dinero, siempre dentro de la app, y solo como prepago:`,
-  `- Créditos de la casa: saldo que el comensal tiene en un lugar. Solo existen donde el lugar vende créditos.`,
+  `- Créditos: saldo que el comensal tiene en un lugar. Solo existen donde el lugar vende créditos.`,
   `- Comprar créditos: el comensal compra por adelantado un voucher del lugar, chico, mediano o grande, y recibe créditos con un bono.`,
   `- Pagar la cuenta: en la mesa, el comensal muestra su código QR, el mesero lo escanea y le manda la cuenta, y el comensal la paga con sus créditos. Lo que falte se paga en el lugar, en efectivo o con la terminal del lugar.`,
   `Para el lugar, Mesita trae más clientes y ventas por adelantado; los planes Premier del lugar lo muestran más arriba.`,
