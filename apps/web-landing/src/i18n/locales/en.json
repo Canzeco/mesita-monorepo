@@ -57,9 +57,9 @@
       "add": {
         "headline": "Add a new place to Mesita",
         "button": "Add a place",
-        "nothingFor": "Nothing here for {{family}} yet. Add one in the Mesita app.",
-        "nothing": "Nothing here yet. Add one in the Mesita app.",
-        "notYet": "Not on Mesita yet? Add it in the Mesita app."
+        "nothingFor": "Nothing here for {{family}} yet. Add one.",
+        "nothing": "Nothing here yet. Add one.",
+        "notYet": "Not on Mesita yet? Add it."
       },
       "listTitle": "Places in this part of the map",
       "resizeColumn": "Drag to resize the list"
@@ -100,6 +100,35 @@
       "terms": "Terms",
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone."
+    },
+    "addPlace": {
+      "title": "Add a place to Mesita",
+      "line": "Find it, pay once, and an AI builds its profile from the web.",
+      "close": "Close",
+      "signLine": "Sign in with your phone, as in the Mesita app, to add it.",
+      "phone": "Your phone",
+      "country": "Country",
+      "phoneInvalid": "Type your phone number.",
+      "sendCode": "Text me a code",
+      "code": "The code we texted to {{phone}}",
+      "codeWrong": "That code didn't work. Check it and try again.",
+      "verify": "Sign in",
+      "back": "Back",
+      "placeLabel": "The place",
+      "placeholder": "Its name",
+      "onMesita": "On Mesita",
+      "onMesitaTitle": "{{name}} is on Mesita",
+      "open": "Open its page",
+      "payTitle": "Add {{name}}",
+      "payLine": "Add this place",
+      "stripe": "You pay on Stripe's own page; the receipt goes to your email.",
+      "pay": "Continue · {{price}}",
+      "payNoPrice": "Continue",
+      "backTitle": "Paid. Adding {{name}}",
+      "backLine": "An AI is building its profile from the web. Its page opens here when it is ready.",
+      "backFailedTitle": "This place wasn't added",
+      "backFailedLine": "Your payment was refunded or never went through.",
+      "failed": "Couldn't add this place. Try again."
     }
   },
   "home": {

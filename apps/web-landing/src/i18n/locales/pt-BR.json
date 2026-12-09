@@ -57,9 +57,9 @@
       "add": {
         "headline": "Adicione um lugar novo ao Mesita",
         "button": "Adicionar um lugar",
-        "nothingFor": "Nada de {{family}} aqui ainda. Adicione um no app Mesita.",
-        "nothing": "Nada aqui ainda. Adicione um no app Mesita.",
-        "notYet": "Ainda não está no Mesita? Adicione no app Mesita."
+        "nothingFor": "Nada de {{family}} aqui ainda. Adicione um.",
+        "nothing": "Nada aqui ainda. Adicione um.",
+        "notYet": "Ainda não está no Mesita? Adicione."
       },
       "listTitle": "Lugares nesta parte do mapa",
       "resizeColumn": "Arraste para mudar a largura da lista"
@@ -100,6 +100,35 @@
       "terms": "Termos",
       "privacy": "Privacidade",
       "scan": "No computador? Escaneie isto com o celular."
+    },
+    "addPlace": {
+      "title": "Adicione um lugar ao Mesita",
+      "line": "Encontre, pague uma vez e uma IA monta o perfil com o que está na web.",
+      "close": "Fechar",
+      "signLine": "Entre com seu telefone, como no app Mesita, para adicioná-lo.",
+      "phone": "Seu telefone",
+      "country": "País",
+      "phoneInvalid": "Digite seu número de telefone.",
+      "sendCode": "Me envie um código",
+      "code": "O código que enviamos para {{phone}}",
+      "codeWrong": "Esse código não funcionou. Confira e tente de novo.",
+      "verify": "Entrar",
+      "back": "Voltar",
+      "placeLabel": "O lugar",
+      "placeholder": "O nome dele",
+      "onMesita": "No Mesita",
+      "onMesitaTitle": "{{name}} já está no Mesita",
+      "open": "Abrir a página",
+      "payTitle": "Adicionar {{name}}",
+      "payLine": "Adicionar este lugar",
+      "stripe": "Você paga na página do Stripe; o recibo vai para o seu e-mail.",
+      "pay": "Continuar · {{price}}",
+      "payNoPrice": "Continuar",
+      "backTitle": "Pago. Adicionando {{name}}",
+      "backLine": "Uma IA está montando o perfil com o que está na web. A página abre aqui quando estiver pronta.",
+      "backFailedTitle": "Este lugar não foi adicionado",
+      "backFailedLine": "Seu pagamento foi reembolsado ou não foi concluído.",
+      "failed": "Não foi possível adicionar este lugar. Tente de novo."
     }
   },
   "home": {
