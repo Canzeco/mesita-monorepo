@@ -7,7 +7,9 @@
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
 // tombstone (phone/email freed for a new uid); every Premier subscription the
 // guest pays stops renewing first (MESITA-6463: the paid year runs to its end,
-// the place keeps its tier until then), refused like Mesita One's cancel; history-free → delete auth
+// the place keeps its tier until then), refused like Mesita One's cancel, and
+// the Stripe customer that bills such a subscription is kept until it ends
+// (MESITA-6477; cron-premier-sync deletes it then); history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
 // the service role. Does NOT call any other Edge Function.
 //
