@@ -713,7 +713,7 @@ Deno.test("vercel-deploys: Vercel answering an error is could-not-run, with its 
 
 Deno.test("vercel-deploys: every app's ignore step parses; any other command is unknown", () => {
   assertEquals(ignorePaths(VERCEL_JSON["apps/web-admin"], "apps/web-admin"), ["apps/web-admin", "packages/place-profile", "assets/i18n", "assets/brand"]);
-  assertEquals(ignorePaths(VERCEL_JSON["apps/web-landing"], "apps/web-landing"), ["apps/web-landing"]);
+  assertEquals(ignorePaths(VERCEL_JSON["apps/web-landing"], "apps/web-landing"), ["apps/web-landing", "packages/place-profile"]);
   for (const [dir, text] of Object.entries(VERCEL_JSON)) assert(ignorePaths(text, dir)[0] === dir, dir);
   for (const ignoreCommand of ["bash scripts/ignore.sh", "git diff --quiet HEAD^ HEAD -- ./"]) {
     let threw = false;
