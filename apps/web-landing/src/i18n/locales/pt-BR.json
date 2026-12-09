@@ -41,6 +41,111 @@
     "handoff": {
       "title": "Este link abre no app Mesita.",
       "open": "Já tem o app? Abra lá"
+    },
+    "search": {
+      "placeholder": "Buscar lugares…",
+      "label": "Buscar lugares neste mapa",
+      "clear": "Limpar busca",
+      "open": "Abrir",
+      "noMatch": "Nenhum lugar com esse nome neste mapa",
+      "areaFailed": "Não foi possível carregar os lugares desta área.",
+      "tryAgain": "Tentar de novo",
+      "noMap": "O mapa não está disponível agora",
+      "youAreHere": "Você está aqui",
+      "menu": "Menu",
+      "menuFiltered": "Menu, uma família escolhida",
+      "families": "Famílias",
+      "askAiInApp": "Pergunte à IA, no app Mesita",
+      "previous": "Lugar anterior",
+      "next": "Próximo lugar",
+      "add": {
+        "headline": "Adicione um lugar novo ao Mesita",
+        "button": "Adicionar um lugar",
+        "nothingFor": "Nada de {{family}} aqui ainda. Adicione um no app Mesita.",
+        "nothing": "Nada aqui ainda. Adicione um no app Mesita.",
+        "notYet": "Ainda não está no Mesita? Adicione no app Mesita."
+      }
+    }
+  },
+  "home": {
+    "title": "Home",
+    "lens": {
+      "label": "Ordenar lugares",
+      "nearby": "Perto",
+      "popular": "Popular"
+    },
+    "families": {
+      "label": "Famílias",
+      "title": "Categorias",
+      "menu": "Todas as categorias",
+      "menuFiltered": "Todas as categorias, uma família escolhida",
+      "close": "Fechar categorias"
+    },
+    "card": {
+      "like": "Curtir",
+      "share": "Compartilhar",
+      "copied": "Copiado",
+      "copyPrompt": "Copie este link",
+      "shareSpoken": "Compartilhar {{place}}",
+      "likeInApp": "Curta {{place}} no app Mesita",
+      "reserveInApp": "Reserve em {{place}} no app Mesita",
+      "creditsInApp": "{{words}} em {{place}} no app Mesita",
+      "open": "Abrir {{place}}",
+      "promoted": "Promovido"
+    },
+    "likes": {
+      "one": "{{name}} curte isto",
+      "others_one": "{{name}} e mais {{others}} curtem isto",
+      "others_other": "{{name}} e mais {{others}} curtem isto",
+      "others_many": "{{name}} e mais {{others}} curtem isto",
+      "noName_one": "curte isto",
+      "noName_other": "curtem isto",
+      "noName_many": "curtem isto",
+      "label_one": "Curtido por {{count}} pessoa",
+      "label_other": "Curtido por {{count}} pessoas",
+      "label_many": "Curtido por {{count}} pessoas"
+    },
+    "catalog": {
+      "loadingNew": "Carregando novos lugares",
+      "loadingMore": "Carregando mais lugares",
+      "failedTitle": "Não foi possível carregar o catálogo",
+      "failedLine": "Os lugares de hoje não chegaram. Tente novamente em instantes.",
+      "emptyTitle": "Nenhum lugar ainda",
+      "emptyLine": "Volte em breve.",
+      "familyEmptyTitle": "Nada de {{family}} aqui ainda",
+      "familyEmptyLine": "Tente outra família ou outro local.",
+      "tryAgain": "Tentar de novo"
+    },
+    "location": {
+      "shareHint": "Toque para compartilhar onde você está",
+      "title": "Localização",
+      "close": "Fechar localização",
+      "change": "Localização: {{place}}. Mudar",
+      "chosen": "Escolhida",
+      "current": "Localização atual",
+      "locating": "Localizando…",
+      "pickOnMap": "Escolher no mapa",
+      "pickHint": "Qualquer ponto do mapa",
+      "pinned": "Ponto marcado"
+    },
+    "pin": {
+      "adjust": "Mova o mapa para ajustar o pino",
+      "place": "Mova o mapa para posicionar o pino",
+      "locationOff": "A localização está desligada",
+      "mapFailed": "O mapa não carregou",
+      "title": "Escolha um ponto",
+      "back": "Voltar",
+      "mapLabel": "Mapa: mova para posicionar o pino",
+      "use": "Usar este ponto",
+      "useMyLocation": "Usar minha localização",
+      "retry": "Tentar de novo",
+      "reload": "Recarregar"
+    },
+    "addPlace": {
+      "notYet": "Ainda não está no Mesita?",
+      "aiBuilds": "Adicione e uma IA monta o perfil",
+      "button": "Adicionar",
+      "inApp": "Ainda não está no Mesita? Adicione um lugar no app Mesita"
     }
   }
 }

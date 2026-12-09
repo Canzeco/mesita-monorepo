@@ -1,0 +1,630 @@
+"use client";
+
+// HOME ON THE WEB (MESITA-6436), imported from the old guest web's
+// CatalogRails (MESITA-2517 … MESITA-5436) and cut to what a visitor can do.
+// Checked against the phone (apps/mobile discovery: lens-bar, family-strip,
+// location-context), which wins where they differ.
+//
+//   [⌖ Distrito Tec ⌄]                      where Home looks from
+//   [ Nearby ] [ Popular ]                  the lens (Social is J8)
+//   [▦] (All) (☕) (🍺) (🍳) …               the family inside it
+//   ┌──────────┬──────────┐ ┌──────────┬──────────┐
+//   │  photo   │  facts   │ │  photo   │  facts   │   two columns from a
+//   └──────────┴──────────┘ └──────────┴──────────┘   720px centre, else one
+//
+// THE QUESTION IS LENS × FAMILY (MESITA-5176): Nearby or Popular, every
+// family (All) or one. Each pair asks consumer-catalog-list its own
+// `rankMode` and keeps its own ranked answer for the page load
+// (lib/catalog-modes.ts): a seed per mode, held until the point moves 300 m.
+// RANK ONCE, FILL BY ID (MESITA-3057): the first answer holds every ranked
+// id and the first batch of cards; the sentinel under the last card asks for
+// the next batch as the visitor scrolls.
+//
+// Cut from the old screen: the Saved row and its dialog, created and Google
+// places opened in place, live tables, the viewer and profile (a visitor is
+// always anonymous, so every pool is keyed "anon"), the Social lens, the
+// wheel's pull-to-reload on a computer, and the analytics tracker (no new
+// tracking on the web; the Premier ad count stays, PremierAdBeacon).
+//
+// THE LENS IS THE ADDRESS (MESITA-5436): `/` and /home/nearby are Nearby,
+// /home/popular is Popular. A tap swaps the address in place
+// (history.replaceState), so the screen, its family and its scroll stay.
+
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Compass, LayoutGrid, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+  apiFillAreaPool,
+  apiListAreaPool,
+  type AreaPool,
+  mergeFilledPlaces,
+  pageEnd,
+  type Place,
+  roundAt,
+} from "@/lib/api/places";
+import { EFError } from "@/lib/api/_invoke";
+import {
+  acceptRank,
+  dropModePool,
+  modeKey,
+  modePoolFor,
+  noteHomeSeen,
+  readModePool,
+  reseedMode,
+  seedFor,
+  seenForRank,
+  subscribeModePools,
+  updateModePool,
+} from "@/lib/catalog-modes";
+import { useHomePoint } from "@/lib/active-location";
+import { FamilyMark } from "@/lib/family-icons";
+import { withUserDistance } from "@/lib/place-distance";
+import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
+import { browserSupabase } from "@/lib/supabase/browser";
+import { cn, errMsg } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
+import { CategoriesModal } from "./CategoriesModal";
+import { RowFallback } from "./DiscoverFallback";
+import { EmptyState } from "./EmptyState";
+import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
+import { LocationPicker } from "./LocationPicker";
+import { PlaceRowCard } from "./PlaceRowCard";
+import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
+import { Spinner } from "./Spinner";
+
+// The families row (MESITA-4410 … MESITA-5220): a 44px white circle with a
+// hairline ring per family, its flat picture inside (MESITA-4782), the name
+// at 10px under it; the chosen circle is ink. Menu is pinned at the left.
+const CAT =
+  "flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1 type-meta transition active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg";
+const CAT_EMOJI = "flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none transition";
+const CAT_EMOJI_OFF = "bg-card border-border border";
+const CAT_EMOJI_ON = "bg-foreground border border-transparent";
+const CAT_NAME = "relative w-full truncate text-center";
+
+/** Every family (the families row's first circle, MESITA-5176). */
+export const EVERY_CHIP = "every";
+const EVERY_LABEL = "All";
+
+/** The two lenses on the web (MESITA-5176): Nearby and Popular. Social is
+ *  J8 (MESITA-6440). The keys are the old chip keys. */
+export const NEAR_CHIP = "near";
+export const ALL_CHIP = "all";
+export type Lens = typeof NEAR_CHIP | typeof ALL_CHIP;
+const LENSES: readonly { key: Lens; label: string }[] = [
+  { key: NEAR_CHIP, label: "home.lens.nearby" },
+  { key: ALL_CHIP, label: "home.lens.popular" },
+];
+
+/** The lens an address shows: Popular at /home/popular, Nearby anywhere
+ *  else Home lives (`/` and /home/nearby). */
+export function homeLensOf(pathname: string): Lens {
+  return pathname === "/home/popular" ? ALL_CHIP : NEAR_CHIP;
+}
+
+/** A lens's own address: Nearby is Home itself, `/`. */
+export function homeLensPath(lens: Lens): string {
+  return lens === ALL_CHIP ? "/home/popular" : "/";
+}
+
+function familyChips(): { key: string; label: string }[] {
+  return [
+    { key: EVERY_CHIP, label: EVERY_LABEL },
+    ...FILTERABLE_PLACE_FAMILIES.map((f) => ({ key: f.key as string, label: f.label })),
+  ];
+}
+
+/** The families a row asks the server for: none for All. */
+function chipFamilies(chip: string): string[] {
+  return chip === EVERY_CHIP ? [] : [chip];
+}
+
+/** The places a row shows from the pool, in the server's order. */
+function poolPlaces(pool: AreaPool, chip: string): Place[] {
+  return chip === EVERY_CHIP ? pool.places : pool.places.filter((p) => (p.area?.familyKeys ?? []).includes(chip));
+}
+
+/** The Catalog's page size when the server names none (MESITA-2909). */
+const PLACES_PAGE = 20;
+
+/** Whether row `i` closes a batch round (MESITA-5429). */
+function closesBatch(pool: AreaPool, list: readonly Place[], i: number, hasMore: boolean): boolean {
+  if (i + 1 === list.length) return !hasMore || Boolean(pool.weaves);
+  if (!pool.weaves) return (i + 1) % (pool.pageSize ?? PLACES_PAGE) === 0;
+  const here = roundAt(pool.order.indexOf(list[i].id), pool.weaves);
+  const next = roundAt(pool.order.indexOf(list[i + 1].id), pool.weaves);
+  return here !== null && next !== null && here !== next;
+}
+
+/** Pull to reload on a touch screen (MESITA-5351): past PULL_AT px (half
+ *  the finger's travel) reloads; the band never grows past PULL_MAX. */
+const PULL_AT = 64;
+const PULL_MAX = 96;
+
+/** Each row's scroll offset for the page load (MESITA-4454, H3). */
+const chipScroll = new Map<string, number>();
+
+const familyKeySet: ReadonlySet<string> = new Set(FILTERABLE_PLACE_FAMILIES.map((f) => f.key as string));
+
+/** A visitor is always anonymous: one pool key. */
+const GUEST = "anon";
+
+export function CatalogRails({ initialLens }: { initialLens: Lens }) {
+  const t = useT();
+  const here = useHomePoint();
+  const hereKey = here ? `${here.lat},${here.lng}` : "none";
+  const [fetchError, setFetchError] = useState<{ tag: string; message: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [reloadTag, setReloadTag] = useState<string | null>(null);
+  const reloadingRef = useRef<string | null>(null);
+  const [pull, setPull] = useState(0);
+  const [lens, setLens] = useState<Lens>(initialLens);
+  // ?row=<family> opens on that family (MESITA-5176), read once per ask.
+  const rowAsk = useSearchParams()?.get("row") ?? null;
+  const [chip, setChip] = useState<string>(() => (rowAsk && familyKeySet.has(rowAsk) ? rowAsk : EVERY_CHIP));
+  const families = useMemo(() => chipFamilies(chip), [chip]);
+  const rankMode = lens === NEAR_CHIP ? "nearby" : "popular";
+  const mode = modeKey(rankMode, families);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const stripRef = useRef<HTMLElement | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const requestKey = `${GUEST}|${mode}`;
+  const errorTag = `${requestKey}|${hereKey}#${retry}`;
+  const pool = useSyncExternalStore(
+    subscribeModePools,
+    () => readModePool(GUEST, mode),
+    () => null,
+  );
+
+  useEffect(() => {
+    // No point while a "Current location" ask is out: no request.
+    if (here === null) return;
+    const rec = seedFor(mode, here);
+    if (modePoolFor(GUEST, mode, rec)) return;
+    let cancelled = false;
+    const tag = errorTag;
+    void (async () => {
+      try {
+        const next = await apiListAreaPool(browserSupabase(), here, families, {
+          rankMode,
+          shuffleSeed: rec.seed,
+          seedPoint: rec.point,
+          seen: seenForRank(mode, rec.seed),
+          seenV: 2,
+        });
+        if (cancelled) return;
+        noteHomeSeen(mode, rec.seed, next.order);
+        acceptRank(GUEST, mode, rec, next, next.updatedAt);
+        setFetchError(null);
+        if (reloadingRef.current === requestKey) scrollerRef.current?.scrollTo({ top: 0 });
+        reloadingRef.current = null;
+        setReloadTag(null);
+      } catch (err) {
+        if (cancelled) return;
+        reloadingRef.current = null;
+        setReloadTag(null);
+        const ef = err instanceof EFError ? err : null;
+        console.warn("[catalog] load failed", {
+          code: ef?.code ?? null,
+          requestId: ef?.body?.requestId ?? null,
+          rankMode,
+        });
+        setFetchError({ tag, message: errMsg(err, "Couldn't load the catalog") });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // `here` is read through hereKey; `families` and `rankMode` through mode.
+    // The client is the module's one, made in the browser only (an effect),
+    // so a server render never needs the Supabase env.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, hereKey, retry]);
+  const failed = fetchError?.tag === errorTag ? fetchError.message : null;
+
+  // RANK ONCE, FILL BY ID (MESITA-3057): one fill at a time per question; a
+  // fill that lands for an older question is dropped. A failed fill retries
+  // after 1, 2 and 4 s; `fill_invalid` never retries; two empty fills in a
+  // row mean the order went stale, so it ranks again.
+  const sentinel = useRef<HTMLLIElement | null>(null);
+  const filling = useRef<string | null>(null);
+  const fails = useRef(0);
+  const emptyRun = useRef(0);
+  const invalidAt = useRef<string | null>(null);
+  const [fillRetry, setFillRetry] = useState(0);
+  const liveKey = useRef(requestKey);
+  useEffect(() => {
+    liveKey.current = requestKey;
+    fails.current = 0;
+    emptyRun.current = 0;
+  }, [requestKey]);
+  const shown: Place[] = useMemo(() => (pool ? poolPlaces(pool, chip) : []), [pool, chip]);
+  const asked = pool?.asked ?? 0;
+  const order = pool?.order;
+  const hasMore = order !== undefined && asked < order.length;
+  const listing = here !== null && !failed;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !pool || !hasMore || typeof IntersectionObserver === "undefined") return;
+    const key = requestKey;
+    const start = asked;
+    const ids = pool.order.slice(start, pageEnd(start, pool.weaves, pool.pageSize ?? PLACES_PAGE));
+    const rankedFrom = pool.rankedFrom;
+    const askedOrder = pool.order;
+    const adSet = new Set(pool.adIds);
+    const adIds = ids.filter((id) => adSet.has(id));
+    const fillMode = pool.rankMode ?? rankMode;
+    const tag = `${key}@${start}`;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        if (filling.current === tag || invalidAt.current === tag) return;
+        filling.current = tag;
+        void apiFillAreaPool(browserSupabase(), rankedFrom, families, ids, {
+          rankMode: fillMode,
+          laneOf: pool.laneOf,
+          adIds,
+        })
+          .then((filled) => {
+            if (key !== liveKey.current) return;
+            fails.current = 0;
+            emptyRun.current = filled.length === 0 ? emptyRun.current + 1 : 0;
+            if (emptyRun.current >= 2) {
+              emptyRun.current = 0;
+              dropModePool(GUEST, mode);
+              setRetry((n) => n + 1);
+              return;
+            }
+            updateModePool(GUEST, mode, (cur) =>
+              key !== liveKey.current || cur.order !== askedOrder || cur.asked !== start
+                ? cur
+                : mergeFilledPlaces(cur, filled, start + ids.length),
+            );
+          })
+          .catch((err) => {
+            const ef = err instanceof EFError ? err : null;
+            const invalid = ef?.code === "fill_invalid";
+            (invalid ? console.error : console.warn)("[catalog] fill failed", {
+              start,
+              size: ids.length,
+              code: ef?.code ?? null,
+              requestId: ef?.body?.requestId ?? null,
+              attempt: fails.current + 1,
+            });
+            if (invalid) invalidAt.current = tag;
+            if (invalid || disposed || key !== liveKey.current) return;
+            fails.current += 1;
+            if (fails.current <= 3) {
+              timer = setTimeout(() => setFillRetry((n) => n + 1), 1000 * 2 ** (fails.current - 1));
+            }
+          })
+          .finally(() => {
+            if (filling.current === tag) filling.current = null;
+          });
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => {
+      disposed = true;
+      io.disconnect();
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, order, requestKey, fillRetry, listing]);
+
+  // PULL TO RELOAD ON A TOUCH SCREEN (MESITA-5351): at the top of the list,
+  // a finger pulled down past PULL_AT ranks the question again with a new
+  // seed. The old cards stay under the spinner until the new ones land.
+  const reloading = reloadTag !== null && reloadTag === requestKey;
+  const pullable = listing && pool !== null && !reloading;
+  const reload = () => {
+    if (!pullable) return;
+    reseedMode(mode);
+    chipScroll.delete(`${lens}|${chip}`);
+    reloadingRef.current = requestKey;
+    setReloadTag(requestKey);
+    setRetry((n) => n + 1);
+  };
+  const pullRef = useRef({ pullable, reload });
+  useEffect(() => {
+    pullRef.current = { pullable, reload };
+  });
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    let startY: number | null = null;
+    let dist = 0;
+    const onStart = (e: TouchEvent) => {
+      startY = pullRef.current.pullable && el.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+      dist = 0;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (startY === null) return;
+      const dy = e.touches[0].clientY - startY;
+      const next = el.scrollTop > 0 || dy <= 0 ? 0 : Math.min(PULL_MAX, dy / 2);
+      if (next !== dist) {
+        dist = next;
+        setPull(next);
+      }
+    };
+    const onEnd = () => {
+      if (startY === null) return;
+      startY = null;
+      if (dist >= PULL_AT) pullRef.current.reload();
+      dist = 0;
+      setPull(0);
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: true });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, []);
+
+  const chips = familyChips();
+  const slot = `${lens}|${chip}`;
+  const keepScroll = () => {
+    if (scrollerRef.current) chipScroll.set(slot, scrollerRef.current.scrollTop);
+  };
+  const replaceAddress = (nextLens: Lens, nextChip: string) => {
+    const path = homeLensPath(nextLens);
+    window.history.replaceState(
+      null,
+      "",
+      familyKeySet.has(nextChip) ? `${path}?row=${encodeURIComponent(nextChip)}` : path,
+    );
+  };
+  const selectFamily = (key: string) => {
+    if (chip === key) return;
+    keepScroll();
+    setChip(key);
+    replaceAddress(lens, key);
+  };
+  // A TAP ON THE LIT LENS GOES TO THE TOP (MESITA-5183); the other lens
+  // opens at its top, keeping the family.
+  const toTop = () => scrollerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  const selectLens = (key: Lens) => {
+    if (lens === key) {
+      chipScroll.delete(slot);
+      toTop();
+      return;
+    }
+    keepScroll();
+    chipScroll.delete(`${key}|${chip}`);
+    setLens(key);
+    replaceAddress(key, chip);
+  };
+  useLayoutEffect(() => {
+    if (!scrollerRef.current) return;
+    scrollerRef.current.scrollTop = chipScroll.get(slot) ?? 0;
+  }, [slot]);
+  // A new point opens the feed at its top.
+  const firstPoint = useRef(hereKey);
+  useLayoutEffect(() => {
+    if (firstPoint.current === hereKey) return;
+    firstPoint.current = hereKey;
+    chipScroll.clear();
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [hereKey]);
+  // The chosen circle stays in view.
+  useEffect(() => {
+    const row = stripRef.current;
+    const on = row?.querySelector<HTMLElement>("[data-on]");
+    if (!row || !on) return;
+    const left = on.offsetLeft - 8;
+    const right = on.offsetLeft + on.offsetWidth + 8 - row.clientWidth;
+    if (left < row.scrollLeft) row.scrollTo({ left, behavior: "smooth" });
+    else if (right > row.scrollLeft) row.scrollTo({ left: right, behavior: "smooth" });
+  }, [chip]);
+
+  const pill = (c: { key: string; label: string }, inMenu: boolean) => {
+    const on = chip === c.key;
+    return (
+      <button
+        key={c.key}
+        type="button"
+        onClick={() => {
+          selectFamily(c.key);
+          if (inMenu) setMenuOpen(false);
+        }}
+        aria-pressed={on}
+        data-on={on ? "" : undefined}
+        className={cn(CAT, inMenu && "min-w-0")}
+      >
+        <span aria-hidden className={cn(CAT_EMOJI, on ? CAT_EMOJI_ON : CAT_EMOJI_OFF)}>
+          <FamilyMark name={c.key} />
+        </span>
+        <span className={cn(CAT_NAME, "font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
+          {c.label}
+        </span>
+      </button>
+    );
+  };
+
+  // The location band: the phone's home-header without the word Mesita,
+  // which the shell's menu and header already say.
+  const header = (
+    <div className="bg-card border-border flex h-14 shrink-0 items-center gap-3 border-b pr-2 pl-4" data-home-header>
+      <h1 className="sr-only">{t("home.title")}</h1>
+      <LocationPicker />
+    </div>
+  );
+  // THE TOP BAR (MESITA-5176, the phone's lens-bar): equal segments, the
+  // chosen one ink, the others white with the hairline ring.
+  const lensBar = (
+    <nav
+      aria-label={t("home.lens.label")}
+      className="bg-card border-border flex h-14 shrink-0 items-center gap-1 border-b px-2"
+      data-home-lenses
+    >
+      {LENSES.map((l) => {
+        const on = lens === l.key;
+        return (
+          <button
+            key={l.key}
+            type="button"
+            onClick={() => selectLens(l.key)}
+            aria-pressed={on}
+            className={cn(
+              "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97]",
+              on ? "bg-foreground text-card border-foreground" : "bg-card border-border text-muted-foreground",
+            )}
+          >
+            <FamilyMark name={l.key} size={18} className="shrink-0" />
+            <span className="truncate">{t(l.label)}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+  const filtered = chip !== EVERY_CHIP;
+  const strip = (
+    <div className="bg-card border-border flex h-21 shrink-0 items-center border-b" data-places-strip>
+      <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label={
+            menuOpen
+              ? t("home.families.close")
+              : filtered
+                ? t("home.families.menuFiltered")
+                : t("home.families.menu")
+          }
+          aria-expanded={menuOpen}
+          className={CAT}
+          data-places-menu-button
+        >
+          <span
+            aria-hidden
+            className={cn(
+              CAT_EMOJI,
+              menuOpen
+                ? cn(CAT_EMOJI_ON, "text-card")
+                : filtered
+                  ? "border-destructive bg-destructive text-destructive-foreground border"
+                  : cn(CAT_EMOJI_OFF, "text-foreground"),
+            )}
+          >
+            {menuOpen ? (
+              <X className="h-4 w-4" strokeWidth={2.5} />
+            ) : (
+              <LayoutGrid className="h-4 w-4" strokeWidth={2.25} />
+            )}
+          </span>
+          <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>Menu</span>
+        </button>
+      </div>
+      <nav
+        ref={stripRef}
+        aria-label={t("home.families.label")}
+        className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
+      >
+        {chips.map((c) => pill(c, false))}
+      </nav>
+    </div>
+  );
+  const menu = (
+    <CategoriesModal
+      open={menuOpen}
+      onClose={() => setMenuOpen(false)}
+      title={t("home.families.title")}
+      closeLabel={t("home.families.close")}
+      specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
+    >
+      {chips.filter((c) => c.key !== EVERY_CHIP).map((c) => pill(c, true))}
+    </CategoriesModal>
+  );
+
+  const lensLabel = t(lens === NEAR_CHIP ? "home.lens.nearby" : "home.lens.popular");
+  const familyLabel = chips.find((c) => c.key === chip)?.label ?? EVERY_LABEL;
+  const label = chip === EVERY_CHIP ? lensLabel : `${lensLabel} · ${familyLabel}`;
+
+  let body;
+  if (here === null || (pool === null && !failed)) body = <RowFallback />;
+  else if (failed)
+    body = (
+      <EmptyState
+        icon={Compass}
+        title={t("home.catalog.failedTitle")}
+        description={t("home.catalog.failedLine")}
+        action={{ label: t("home.catalog.tryAgain"), onClick: () => setRetry((n) => n + 1) }}
+      />
+    );
+  else if (shown.length === 0)
+    body =
+      chip === EVERY_CHIP ? (
+        <EmptyState icon={Compass} title={t("home.catalog.emptyTitle")} description={t("home.catalog.emptyLine")} />
+      ) : (
+        <EmptyState
+          icon={Compass}
+          title={t("home.catalog.familyEmptyTitle", { family: familyLabel })}
+          description={t("home.catalog.familyEmptyLine")}
+        />
+      );
+  else if (pool)
+    body = (
+      <ul role="list" aria-label={label} className={ROW_LIST}>
+        {shown.map((place, i) => (
+          <Fragment key={place.id}>
+            <PlaceRowCard place={withUserDistance(place, here)} ad={pool.adIds.includes(place.id)} likesBar />
+            {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283). */}
+            {closesBatch(pool, shown, i, hasMore) ? <HomeAddPlaceRow /> : null}
+          </Fragment>
+        ))}
+        {hasMore ? (
+          <li
+            ref={sentinel}
+            className="flex aspect-[4/1] w-full list-none items-center justify-center @[720px]:col-span-2 @[720px]:aspect-auto @[720px]:h-24"
+            data-places-more
+          >
+            <Spinner label={t("home.catalog.loadingMore")} />
+          </li>
+        ) : null}
+      </ul>
+    );
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" data-home>
+      {header}
+      {lensBar}
+      {strip}
+      <div className="relative flex min-h-0 flex-1">
+        {menu}
+        <div
+          ref={scrollerRef}
+          className={cn(
+            ROW_SCROLLER,
+            "bg-card scrollbar-thin-dark isolate flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none",
+          )}
+          data-home-scroller
+        >
+          {pull > 0 || reloading ? (
+            <div
+              className="flex shrink-0 items-center justify-center overflow-hidden"
+              style={{ height: reloading ? PULL_AT : pull }}
+              data-places-reload
+            >
+              {reloading ? (
+                <Spinner label={t("home.catalog.loadingNew")} />
+              ) : (
+                <div aria-hidden style={{ opacity: Math.min(1, pull / PULL_AT), transform: `rotate(${pull * 4}deg)` }}>
+                  <Spinner className="animate-none" />
+                </div>
+              )}
+            </div>
+          ) : null}
+          {body}
+        </div>
+      </div>
+    </div>
+  );
+}
