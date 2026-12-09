@@ -53,6 +53,7 @@ select is(
     'place_verification_requests.consumer_id',
     'place_verification_sends.consumer_id',
     'premier_refill_purchases.consumer_id',
+    'premier_subscriptions.payer_id',
     'reservations.consumer_id',
     'saved_locations.consumer_id',
     'share_codes.consumer_id',

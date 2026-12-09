@@ -304,6 +304,15 @@ const ONE_WRITER: Record<string, string> = {
   place_enrichment_runs: "_shared/enrich/run-cost.ts",
 };
 
+/** Tables whose one writer is named before any Edge Function writes them.
+ *  A write from any other module fails; the first write from the named one
+ *  fails too, until its line moves to ONE_WRITER. */
+const ONE_WRITER_RESERVED: Record<string, string> = {
+  // MESITA-6461: the Premier subscription row; the doors (C7), the webhook
+  // handlers (C8) and admin-premier-ops (C10) all write through this module.
+  premier_subscriptions: "_shared/premier/premier-subscriptions.ts",
+};
+
 const SKIP_DIRS = new Set(["guards", "testing"]);
 
 async function chainWriters(): Promise<Map<string, Set<string>>> {
@@ -339,6 +348,18 @@ Deno.test("ONE WRITER: every table an Edge Function writes has exactly one write
     else if (writers.length !== 1 || writers[0] !== want) problems.push(`${table}: ONE_WRITER says ${want}, written by ${writers.sort().join(", ")}`);
   }
   assertEquals(problems, [], "route the write through the table's writer module, or name the new table's writer");
+});
+
+Deno.test("ONE WRITER: a reserved table is written by nobody yet, and is reserved once", async () => {
+  const written = await chainWriters();
+  const problems = Object.entries(ONE_WRITER_RESERVED).flatMap(([table, want]) => {
+    if (ONE_WRITER[table]) return [`${table}: in ONE_WRITER and ONE_WRITER_RESERVED`];
+    const writers = [...(written.get(table) ?? [])].sort();
+    if (writers.length === 0) return [];
+    if (writers.length === 1 && writers[0] === want) return [`${table}: ${want} writes it now; move its line to ONE_WRITER`];
+    return [`${table}: reserved for ${want}, written by ${writers.join(", ")}`];
+  });
+  assertEquals(problems, []);
 });
 
 Deno.test("ONE WRITER: no stale entry", async () => {
