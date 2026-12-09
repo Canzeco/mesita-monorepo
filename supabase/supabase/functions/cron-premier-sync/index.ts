@@ -6,7 +6,13 @@
 //      through the same settleRefillPurchase as consumer-premier-refill-get:
 //      paid → days added, expired → closed, refused → refunded in TEST or
 //      left refund_needed;
-//   2. tiers are recomputed (also its own pg_cron job, recompute-premier).
+//   2. Premier subscription reservations (MESITA-6463) past their Checkout's
+//      expires_at + 5 minutes, and `unknown` rows two minutes old, are
+//      settled from Stripe (subscription-events.ts settleDueReservations):
+//      a paid session lands as checkout.session.completed would, any other
+//      is closed and its row deleted, so a lost checkout.session.expired
+//      frees the place within one run;
+//   3. tiers are recomputed (also its own pg_cron job, recompute-premier).
 // The business plan's steps (left Checkouts, charges in flight, renewals)
 // left with the plans (MESITA-5423): Mesita never bills a place.
 //
@@ -21,6 +27,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, readLimit, serveJson } from "../_shared/core/http.ts";
 import { requireInternalRequest } from "../_shared/core/request.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/premier-purchase.ts";
+import { subscriptionEventStore } from "../_shared/premier/premier-subscriptions.ts";
+import { settleDueReservations } from "../_shared/premier/subscription-events.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 const DEFAULT_LIMIT = 100;
@@ -62,12 +70,21 @@ serveJson("cron-premier-sync", async (req) => {
     }
   }
 
-  // 2. Tiers follow time.
+  // 2. Premier subscription reservations left behind.
+  let subscriptions = { settled: 0, released: 0, failed: 0 };
+  try {
+    subscriptions = await settleDueReservations({ subs: subscriptionEventStore(admin), stripe, livemode, nowMs: Date.now() }, limit);
+  } catch (err) {
+    counts.failed++;
+    console.error("[cron-premier-sync] subscriptions", err);
+  }
+
+  // 3. Tiers follow time.
   const { error: recErr } = await admin.rpc("place_premiers_recompute_due");
   if (recErr) {
     console.error("[cron-premier-sync] recompute", recErr.message);
-    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts }, 500);
+    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts, subscriptions }, 500);
   }
 
-  return json({ ok: true, ...counts });
+  return json({ ok: true, ...counts, subscriptions });
 });

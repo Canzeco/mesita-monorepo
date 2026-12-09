@@ -29,7 +29,8 @@
 
 - [Premier](premier.md): what it buys, what owners and guests read ("Promoted"), plans and prices, who may buy, the level
 - [Premier purchases](premier-purchases.md): the days, upgrades, a purchase from open to granted, the guest's Edge Functions, Stripe
-- [Premier subscriptions](premier-subscriptions.md): the yearly Stripe subscription coming in; `premier_subscriptions`, its statuses, `premier_active`, the event and error tables
+- [Premier subscriptions](premier-subscriptions.md): the yearly Stripe subscription coming in; `premier_subscriptions`, its statuses, `premier_active`, the doors and the error codes
+- [Premier subscription events](premier-subscription-events.md): what each Stripe event does to a subscription row, the duplicate refund, the take-over, the payer's account close, the webhook contract and the cron net
 - [The Upgrade page](premier-upgrade-page.md): the guest app's door
 - [The Stripe catalog and its test harness](stripe-catalog.md): Mesita Standard, Premier Pro and Max as Stripe Products and Prices made by Admin › Pricing's save, the stored Price a Checkout charges, the webhook harness commands and the rows to read
 

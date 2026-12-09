@@ -60,9 +60,15 @@ select id, type, created, received_at, processed_at
 select id, status, amount_cents, plan_tier, checkout_session_id, paid_at, refunded_at, place_id
   from public.place_creation_payments order by created_at desc limit 5;
 
+-- Premier subscriptions and the event rows that were not a clean success (MESITA-6463).
+select id, place_id, status, tier, stripe_subscription_id, current_period_end, cancel_at_period_end, stripe_refund_id, updated_at
+  from public.premier_subscriptions order by updated_at desc limit 5;
+select id, type, error_code, error_detail, processed_at
+  from public.stripe_platform_events where error_code is not null order by received_at desc limit 10;
+
 -- The Stripe Price each platform price charges, per mode.
 select price_key, livemode, stripe_product_id, stripe_price_id, unit_amount_cents, updated_at, updated_by
   from public.platform_stripe_prices order by price_key, livemode;
 ```
 
-The subscription and invoice events are triggered here but handled from plan step 2 on; until then the receiver answers 200 `ignored: unhandled`.
+The subscription, invoice, refund and dispute events of a Premier subscription are handled since MESITA-6463 ([Premier subscription events](premier-subscription-events.md)). A bare `stripe trigger` makes a subscription with no `mesita_kind`, which the receiver acknowledges as 200 `ignored: not_mesita`; to move a row, open a Premier Checkout through a door with `premier_subscriptions` on, pay it with a test card, then send its events again with `stripe events resend <evt_id>`. The endpoint must subscribe to `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed` as well as the Checkout, refund and dispute events (needs-human with the secret, MESITA-5691).

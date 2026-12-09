@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), and the checkout doors (MESITA-6462) **behind the `premier_subscriptions` flag, which is off**. A live row would set the place's level, but until the webhook handlers (MESITA-6463) turn a paid Checkout into an `active` row, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The webhook handlers and the operator Edge Function land in their own issues (C8, C10); each one rewrites this page.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462) and the webhook handlers with their cron net (MESITA-6463), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator Edge Function `admin-premier-ops` lands in its own issue (C10), and rewrites this page.
 
 ## Why not `place_backings`
 
@@ -26,8 +26,9 @@ The business's own Premier purchase (`place_backings` pledges and `place_premier
 | `starts_at`, `current_period_end` | the paid period |
 | `cancel_at_period_end` | renewal off |
 | `livemode` | the Stripe mode of the row's session and subscription (MESITA-6462); admin reset counts a live row as live money |
+| `stripe_refund_id` | the refund of a duplicate payment (`refunded_duplicate`, MESITA-6463) |
 
-Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors write through it today, the webhook handlers and `admin-premier-ops` will.
+Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors, the webhook handlers and the cron net write through it, and `admin-premier-ops` will.
 
 ## Statuses
 
@@ -62,7 +63,7 @@ Two starts at once both pass the read in step 6; the one-active index lets one i
 
 **Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due`. The door swaps the subscription's item to the yearly Max Price with `proration_behavior: always_invoice` and `payment_behavior: pending_if_incomplete`, and answers `{ok: true, upgraded, pending, url?}` (`url` is the invoice to pay when Stripe holds the change as a pending update). The door never writes the tier: the webhook does when Stripe confirms (C8), and a second update then clears `cancel_at_period_end`.
 
-**Not built yet:** the cron net that settles reservations past `expires_at` + 5 minutes (until then the next start on the place settles them), and the webhook transitions below.
+A reservation left behind is settled by the next start on the place (step 6) or by the cron net ([below](#the-cron-net)), whichever comes first.
 
 ## The level
 
@@ -70,29 +71,18 @@ Two starts at once both pass the read in step 6; the one-active index lets one i
 
 - **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
 - **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
-- **When.** The webhook handlers (C8) never write the level: they call `place_premier_recompute` for the place on every transition. `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 min) also sweeps every place with a live row, so a missed event reaches the place within one run, and every place with a level, so an ended row drops it.
+- **When.** The webhook handlers never write the level: every transition of a row (`premier_subscription_sync`, `premier_subscription_mark_duplicate`) calls `place_premier_recompute` for its place in the same transaction. `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 min) also sweeps every place with a live row, so a missed event reaches the place within one run, and every place with a level, so an ended row drops it.
 - Premier only re-orders places that already pass the discovery quality floors ([Premier](premier.md#what-it-buys)); the multipliers are unchanged.
 
 Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscription gives the higher tier, a reservation grants nothing, `past_due` keeps the tier, `canceled` drops it, and the sweep reaches a subscription-only place.
 
 ## Stripe event → transition
 
-Planned for the handlers (C8), under `mesita_kind` `premier_subscription` in `_shared/premier/platform-events.ts`, behind the `stripe_platform_events` replay guard. Each handler loads the row `FOR UPDATE` and rewrites it from Stripe, so events in any order land the same row.
-
-| Event | Transition |
-|---|---|
-| `checkout.session.completed` | `pending_checkout` → `active` (or `pending_scheduled` → `scheduled`); a second paid row → `refunded_duplicate` |
-| `checkout.session.expired` | the reservation row is deleted |
-| `customer.subscription.updated` | rewrite tier, period, `cancel_at_period_end`; Stripe `past_due` → `past_due`; `trialing` → `active` retires the payer's row first |
-| `customer.subscription.deleted` | → `canceled` |
-| `invoice.paid` | `past_due` → `active`; the period moves on |
-| `invoice.payment_failed` | `active` → `past_due` |
-| `charge.refunded` | a full refund of the Premier line → `canceled`; a smaller refund changes nothing |
-| `charge.dispute.created` | → `canceled` |
+The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md) (MESITA-6463).
 
 ## Error codes
 
-In the repo's EF error-body shape. `resync` (`admin-premier-ops`, C10) is the fix line of every webhook error code.
+In the repo's EF error-body shape. `resync` (`admin-premier-ops`, C10) is the fix line of every webhook error code ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.
@@ -105,4 +95,4 @@ In the repo's EF error-body shape. `resync` (`admin-premier-ops`, C10) is the fi
 
 ## Test harness
 
-The test-mode harness (fixture place and payer, `stripe trigger` and `stripe events resend` commands, the read SQL) lands with the Stripe catalog (MESITA-6460). The table's own rules are pinned by `tests/database/premier_subscriptions.test.sql`.
+The test-mode harness (fixture place and payer, `stripe trigger` and `stripe events resend` commands, the read SQL) is in [The Stripe catalog](stripe-catalog.md#the-test-harness). The table's own rules are pinned by `tests/database/premier_subscriptions.test.sql`.

@@ -1,6 +1,6 @@
 # E. Premier (the one paid mark)
 
-Premier is a plan a place pays Mesita for, one year at a time: **Mesita Pro** or **Mesita Max**. **Premier** is the level that results: the running plan's, or Free with none. Mesita gives no Premier: the mark comes only from a paid plan, and it never verifies the place. How it moves the ranking is [Signals and the Premier factor](signals.md); how a purchase is stored and settled is [Premier purchases](premier-purchases.md); the yearly subscription replacing it (its table, its share of the level, and its checkout doors behind the `premier_subscriptions` flag, off so far) is [Premier subscriptions](premier-subscriptions.md); the guest's page is [The Upgrade page](premier-upgrade-page.md).
+Premier is a plan a place pays Mesita for, one year at a time: **Mesita Pro** or **Mesita Max**. **Premier** is the level that results: the running plan's, or Free with none. Mesita gives no Premier: the mark comes only from a paid plan, and it never verifies the place. How it moves the ranking is [Signals and the Premier factor](signals.md); how a purchase is stored and settled is [Premier purchases](premier-purchases.md); the yearly subscription replacing it (its table, its share of the level, its checkout doors and the webhook that drives it, behind the `premier_subscriptions` flag, off so far) is [Premier subscriptions](premier-subscriptions.md); the guest's page is [The Upgrade page](premier-upgrade-page.md).
 
 ## What it buys
 

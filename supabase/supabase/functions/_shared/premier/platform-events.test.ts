@@ -221,6 +221,8 @@ function world(seed: { row?: Partial<PlaceCreateRow>; pack?: Partial<RefillPurch
     stripeCalls.push(`${method} ${path}`);
     const get = path.match(/^checkout\/sessions\/(.+)$/);
     if (method === "GET" && get) return sessions.get(decodeURIComponent(get[1])) ?? {};
+    // MESITA-6463: a charge no ledger knows is looked up as a subscription invoice's.
+    if (method === "GET" && path === "invoice_payments") return { data: [] };
     throw new Error(`unexpected Stripe call ${method} ${path}`);
   };
 
@@ -592,13 +594,14 @@ Deno.test("another mesita_kind, an unmatched dispute, an unknown type and the ot
   assertEquals(unknownRow.body, { ok: true, ignored: "unknown_row" });
 
   const opsBefore = w.admin.ops.length;
-  const unhandled = await handlePlatformEvent(w.deps, event("invoice.paid", {}));
+  const unhandled = await handlePlatformEvent(w.deps, event("customer.created", {}));
   const live = await handlePlatformEvent(w.deps, event("charge.refunded", charge({ mesita_kind: "place_create", row_id: ROW }, "pi_row"), { livemode: true }));
   assertEquals([unhandled.body.ignored, live.body.ignored], ["unhandled", "livemode"]);
   assertEquals(w.admin.ops.length, opsBefore);
 
   assertEquals(JSON.stringify([[...w.rows.values()], [...w.packs.values()]]), before);
-  assertEquals(w.stripeCalls, []);
+  // The stranger's dispute was looked up as a subscription invoice's (MESITA-6463), and was none.
+  assertEquals(w.stripeCalls, ["GET invoice_payments"]);
   assertEquals(w.admin.rpcs.length, 0);
 });
 

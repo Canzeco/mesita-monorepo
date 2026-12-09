@@ -5,7 +5,9 @@
 // RESTRICT (MESITA-6169) refuses a delete that would take them. Mesita One is cancelled at Stripe before anything
 // closes (MESITA-5976); a cancel that fails refuses the close. THE blessed door is
 // `_shared/consumers/delete-history-free.ts` — history → `consumers.deleted_at` + auth
-// tombstone (phone/email freed for a new uid); history-free → delete auth
+// tombstone (phone/email freed for a new uid); every Premier subscription the
+// guest pays stops renewing first (MESITA-6463: the paid year runs to its end,
+// the place keeps its tier until then), refused like Mesita One's cancel; history-free → delete auth
 // (consumers cascades). Self-contained: verifies the JWT, then writes via
 // the service role. Does NOT call any other Edge Function.
 //
@@ -17,6 +19,8 @@ import { failWithRequestId, json, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { deleteConsumerAccount } from "../_shared/consumers/delete-history-free.ts";
 import { endGuestPlan } from "../_shared/consumers/guest-plan.ts";
+import { subscriptionEventStore } from "../_shared/premier/premier-subscriptions.ts";
+import { turnOffPayerRenewals } from "../_shared/premier/subscription-events.ts";
 import { secretKeyFor, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { closeGuard, isSuperAdmin, managesPlace } from "./guard.ts";
 
@@ -41,7 +45,11 @@ serveJson("consumer-account-delete", async (req) => {
     return key ? stripeClient(key) : null;
   };
   const closed = await deleteConsumerAccount(admin, userId, {
-    endPlan: () => endGuestPlan(admin, userId, stripeFor),
+    endPlan: async () => {
+      const premier = await turnOffPayerRenewals(subscriptionEventStore(admin), stripeFor, userId);
+      if (!premier.ok) return premier;
+      return await endGuestPlan(admin, userId, stripeFor);
+    },
     stripeFor,
   });
   if (!closed.ok) {
