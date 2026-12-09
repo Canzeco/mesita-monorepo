@@ -97,6 +97,7 @@ import {
   viewportSight,
   withDistances,
 } from "./search-utils";
+import { ColumnResizer } from "./ColumnResizer";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { SearchListPanel } from "./SearchListPanel";
@@ -601,10 +602,13 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // design", "map's places"): the left column holds the bar and the chips
     // on white, then the places the map loaded as the phone's rows; the map
     // fills the right. The left column is `contents` on a phone, so the bar
-    // and chips float over the map there as before.
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
+    // and chips float over the map there as before. It starts at a third of
+    // the width and its edge drags (MESITA-6499, `ColumnResizer`).
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[clamp(320px,var(--search-left,33%),60%)_minmax(0,1fr)]"
+      data-search-grid
+    >
       <div
-        className="md:border-border md:bg-card contents md:flex md:min-h-0 md:flex-col md:border-r"
+        className="md:border-border md:bg-card contents md:relative md:flex md:min-h-0 md:flex-col md:border-r"
         data-search-left
       >
         <SearchHeader
@@ -678,6 +682,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             />
           </div>
         )}
+        <ColumnResizer />
       </div>
         <div
           ref={mapFrameRef}
