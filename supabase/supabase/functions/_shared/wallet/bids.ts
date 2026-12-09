@@ -1,0 +1,488 @@
+// BIDS (MESITA-6542, Bids 1; Pato, 2026-12-09): a guest bids MX$200, MX$500
+// or MX$1,000 for credits and sends it to the places they pick (pull only:
+// places never push offers). The bonus starts at 100% and falls 2 points a
+// minute down to 20% (bid_config), so a bid lives 40 minutes. A place
+// accepts by hand; the first that accepts and whose charge succeeds gets the
+// money; every other place reads "Taken by another place". What the guest
+// paid is spendable at once and the bonus lands 3 hours after the charge
+// (BONUS_WAIT_SEC), as for vouchers. The place nets 95% of what the guest
+// pays (fee.ts saleSplit; today the charge carries no application fee, as
+// for vouchers: Docs › Credits › Mesita's fee).
+//
+// The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
+// business-bid-list, business-bid-accept. Behind the `bids` flag (off).
+// The money rules live in SQL (wallet_bid_* in 20270129130000_bids.sql) and
+// the charge in bid-charge.ts. This file is the doors' bodies and the pure
+// reads the screens show.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { json } from "../core/http.ts";
+import { flagOn } from "../core/flags.ts";
+import { isUuid } from "../places/place-id.ts";
+import { isPaymentMethodId, ownCard } from "../bills/tab-card.ts";
+import { readCustomer } from "../premier/boost.ts";
+import { readAccount, stripeStateOf } from "../business/payments.ts";
+import { paymentsLivemode, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
+import { BONUS_WAIT_SEC, MESITA_FEE_BPS_VOUCHER } from "./money.ts";
+import { saleSplit } from "./fee.ts";
+import { readMoneyConfig } from "./money-config.ts";
+import { purchaseStore, type PurchaseStore } from "./purchase-pi.ts";
+import { readPlaceCreditTerms, readPlaceOutstanding } from "./vouchers.ts";
+import { chargeBidPurchase } from "./bid-charge.ts";
+import { bidTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
+import { readVoucherPlace } from "./wallet.ts";
+
+/** The only amounts a guest may bid, in centavos (MX$200, MX$500, MX$1,000). */
+export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
+export const BID_CURRENCY = "mxn";
+
+/** What a guest reads on every bid screen (Pato: "Every guest bid screen
+ *  says so"): the bonus waits 3 hours, so prepaid credit can't pay the same
+ *  visit. */
+export const BID_BONUS_WAIT_LINE = "The bonus lands 3 hours after a place accepts.";
+
+/** What a place reads when another place won the bid first. */
+export const TAKEN_LINE = "Taken by another place";
+
+/** What a place reads when its Accept's charge failed (Bids 0, Q4). */
+export const DECLINED_LINE = "The guest's card was declined. This bid is closed.";
+
+export function isBidAmount(v: unknown): v is (typeof BID_AMOUNTS_CENTS)[number] {
+  return typeof v === "number" && (BID_AMOUNTS_CENTS as readonly number[]).includes(v);
+}
+
+/** The falling bonus at `atMs`, in basis points: the SQL's
+ *  wallet_bid_bonus_bps, mirrored for the screens. Pure. */
+export function bidBonusBps(
+  b: { created_at: string; start_bps: number; floor_bps: number; decay_bps_per_min: number },
+  atMs: number,
+): number {
+  const created = Date.parse(b.created_at);
+  const elapsedSec = Number.isFinite(created) ? Math.max(0, (atMs - created) / 1000) : 0;
+  const fallen = Math.floor((b.decay_bps_per_min * elapsedSec) / 60);
+  return Math.max(b.floor_bps, Math.min(b.start_bps, b.start_bps - fallen));
+}
+
+/** The bonus at `bps` in whole pesos, rounded down, as wallet_bid_accept_open
+ *  writes it: MX$1,000 at 70.42% is MX$704. Pure. */
+export function bidBonusCents(amountCents: number, bps: number): number {
+  return Math.floor((amountCents * bps) / 10000 / 100) * 100;
+}
+
+/** What the place nets of the price: 95% (Mesita's 5%, Stripe's fee out of
+ *  Mesita's part). MX$1,000 → MX$950. Pure. */
+export function bidPlaceCents(amountCents: number): number {
+  return saleSplit(amountCents, MESITA_FEE_BPS_VOUCHER).place_cents;
+}
+
+export type BidRow = {
+  id: string;
+  consumer_id: string | null;
+  livemode: boolean;
+  currency: string;
+  amount_cents: number;
+  start_bps: number;
+  floor_bps: number;
+  decay_bps_per_min: number;
+  expires_at: string;
+  show_profile: boolean;
+  card_pm_id: string;
+  status: string;
+  accepted_place_id: string | null;
+  accepted_at: string | null;
+  accepted_bonus_bps: number | null;
+  bonus_cents: number | null;
+  purchase_id: string | null;
+  failure_code: string | null;
+  created_at: string;
+};
+
+const BID_COLUMNS =
+  "id, consumer_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, show_profile, card_pm_id, status, accepted_place_id, accepted_at, accepted_bonus_bps, bonus_cents, purchase_id, failure_code, created_at";
+
+/** A bid as a screen reads it, for the guest (no viewer) or one place.
+ *  `bonus_bps`, `bonus_cents` and `credit_cents` are the falling numbers
+ *  now while the bid is live, and the won numbers once a place accepted. Pure. */
+export function bidView(b: BidRow, nowMs: number, viewerPlaceId?: string | null) {
+  const won = b.accepted_bonus_bps !== null && (b.status === "accepting" || b.status === "accepted");
+  const bps = won ? (b.accepted_bonus_bps as number) : bidBonusBps(b, nowMs);
+  const bonus = won && b.bonus_cents !== null ? b.bonus_cents : bidBonusCents(b.amount_cents, bps);
+  const acceptedMs = b.accepted_at ? Date.parse(b.accepted_at) : NaN;
+  const bonusAt = Number.isFinite(acceptedMs) ? new Date(acceptedMs + BONUS_WAIT_SEC * 1000).toISOString() : null;
+  const status = bidTicketStatus({
+    status: b.status,
+    expires_at: b.expires_at,
+    accepted_place_id: b.accepted_place_id,
+    bonus_available_at: bonusAt,
+    viewer_place_id: viewerPlaceId ?? null,
+  }, nowMs) as TicketStatusKey<"bid"> | null;
+  const left = Math.max(0, Math.floor((Date.parse(b.expires_at) - nowMs) / 1000));
+  return {
+    id: b.id,
+    status,
+    amount_cents: b.amount_cents,
+    currency: b.currency,
+    bonus_bps: bps,
+    bonus_cents: bonus,
+    credit_cents: b.amount_cents + bonus,
+    floor_bps: b.floor_bps,
+    decay_bps_per_min: b.decay_bps_per_min,
+    created_at: b.created_at,
+    expires_at: b.expires_at,
+    seconds_left: status === "live" ? left : 0,
+    accepted_at: b.accepted_at,
+    bonus_available_at: status === "paid_bonus_pending" || status === "completed" ? bonusAt : null,
+  };
+}
+
+async function readBid(admin: SupabaseClient, bidId: string): Promise<BidRow | null> {
+  const { data, error } = await admin.from("wallet_bids").select(BID_COLUMNS).eq("id", bidId).maybeSingle();
+  if (error) throw new Error(`wallet_bids: ${error.message}`);
+  return (data as BidRow | null) ?? null;
+}
+
+async function bidPlaceIds(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (bidIds.length === 0) return out;
+  const { data, error } = await admin.from("wallet_bid_places").select("bid_id, place_id").in("bid_id", bidIds);
+  if (error) throw new Error(`wallet_bid_places: ${error.message}`);
+  for (const r of (data ?? []) as Array<{ bid_id: string; place_id: string }>) {
+    out.set(r.bid_id, [...(out.get(r.bid_id) ?? []), r.place_id]);
+  }
+  return out;
+}
+
+const NOT_AVAILABLE = { ok: false, code: "not_available", error: "Bids are not available yet." };
+
+/** The numbers a send screen shows before any bid exists. */
+async function readRules(admin: SupabaseClient) {
+  const { data, error } = await admin.from("bid_config").select("start_bps, floor_bps, decay_bps_per_min, max_places").maybeSingle();
+  if (error) throw new Error(`bid_config: ${error.message}`);
+  return {
+    amounts_cents: [...BID_AMOUNTS_CENTS],
+    currency: BID_CURRENCY,
+    ...(data ?? { start_bps: 10000, floor_bps: 2000, decay_bps_per_min: 200, max_places: 10 }),
+    bonus_after_sec: BONUS_WAIT_SEC,
+    bonus_wait_line: BID_BONUS_WAIT_LINE,
+  };
+}
+
+// ── The guest ───────────────────────────────────────────────────────────────
+
+/** The send body, checked. */
+export function parseBidSend(body: Record<string, unknown>):
+  | { ok: true; requestId: string; amountCents: number; placeIds: string[]; cardPmId: string; showProfile: boolean }
+  | { ok: false; field: string; error: string } {
+  if (!isUuid(body.request_id)) return { ok: false, field: "request_id", error: "request_id must be a uuid" };
+  if (!isBidAmount(body.amount_cents)) return { ok: false, field: "amount_cents", error: "A bid is MX$200, MX$500 or MX$1,000" };
+  const ids = body.place_ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every(isUuid)) {
+    return { ok: false, field: "place_ids", error: "Pick at least one place" };
+  }
+  if (!isPaymentMethodId(body.card_pm_id)) return { ok: false, field: "card_pm_id", error: "Pick a saved card" };
+  if (body.show_profile !== undefined && typeof body.show_profile !== "boolean") {
+    return { ok: false, field: "show_profile", error: "show_profile must be true or false" };
+  }
+  return {
+    ok: true,
+    requestId: body.request_id as string,
+    amountCents: body.amount_cents as number,
+    placeIds: [...new Set(ids as string[])],
+    cardPmId: body.card_pm_id as string,
+    showProfile: body.show_profile === true,
+  };
+}
+
+/** consumer-bid-send's body after the door's checks. */
+export async function sendBid(
+  admin: SupabaseClient,
+  userId: string,
+  input: { requestId: string; amountCents: number; placeIds: string[]; cardPmId: string; showProfile: boolean },
+  deps: { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number } = {},
+): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const money = await readMoneyConfig(admin);
+  if (money.buying_paused) return json({ ok: false, code: "paused", error: "Buying credits is paused for now." }, 409);
+  const key = paymentsStripeKey();
+  const stripe = deps.stripe ?? (key ? stripeClient(key) : null);
+  if (!stripe) return json({ ok: false, error: "Payments are not available right now" }, 503);
+  const livemode = deps.livemode ?? paymentsLivemode();
+
+  // The card is checked now, while the guest is here (Bids 0): it must be a
+  // card saved on their own customer. It was authenticated when it was saved
+  // (a SetupIntent for off-session use), so Accept never needs the guest.
+  const customer = await readCustomer(admin, userId, livemode);
+  if (!customer || !(await ownCard(stripe, customer, input.cardPmId))) {
+    return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
+  }
+
+  // Every place must be able to take a card charge now; Accept checks again.
+  const { data: accounts, error: accErr } = await admin.from("place_payment_accounts")
+    .select("place_id, livemode, charges_enabled").in("place_id", input.placeIds);
+  if (accErr) throw new Error(`place_payment_accounts: ${accErr.message}`);
+  const charging = new Set(
+    ((accounts ?? []) as Array<{ place_id: string; livemode: boolean; charges_enabled: boolean }>)
+      .filter((a) => stripeStateOf(a, livemode) === "charging").map((a) => a.place_id),
+  );
+  const notCharging = input.placeIds.filter((id) => !charging.has(id));
+  if (notCharging.length > 0) {
+    return json({ ok: false, code: "place_unavailable", place_ids: notCharging, error: "Some of these places can't take bids. Pick others." }, 409);
+  }
+
+  const { data, error } = await admin.rpc("wallet_bid_open", {
+    p_consumer_id: userId,
+    p_request_id: input.requestId,
+    p_amount_cents: input.amountCents,
+    p_place_ids: input.placeIds,
+    p_card_pm_id: input.cardPmId,
+    p_show_profile: input.showProfile,
+    p_livemode: livemode,
+  });
+  if (error) throw new Error(`wallet_bid_open: ${error.message}`);
+  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number };
+  if (!res.ok) {
+    switch (res.code) {
+      case "live_bid":
+        return json({ ok: false, code: "live_bid", bid_id: res.bid_id ?? null, error: "You already have a live bid. Cancel it or wait for it to end." }, 409);
+      case "place_unavailable":
+        return json({ ok: false, code: "place_unavailable", place_ids: res.place_ids ?? [], error: "Some of these places can't take bids. Pick others." }, 409);
+      case "too_many_places":
+        return json({ ok: false, code: "bad_body", field: "place_ids", max_places: res.max_places ?? null, error: `Pick at most ${res.max_places ?? 10} places` }, 400);
+      case "not_configured":
+        return json({ ok: false, error: "Bids are not available right now" }, 503);
+      default:
+        return json({ ok: false, code: "bad_body", field: res.code === "bad_amount" ? "amount_cents" : "place_ids", error: "Check the bid and try again" }, 400);
+    }
+  }
+  const bid = await readBid(admin, res.bid_id as string);
+  if (!bid) throw new Error("bid_missing_after_open");
+  console.log("[consumer-bid-send]", JSON.stringify({ outcome: "sent", bid_id: bid.id, places: input.placeIds.length }));
+  return json({
+    ok: true,
+    bid: { ...bidView(bid, deps.nowMs ?? Date.now()), place_ids: input.placeIds, show_profile: bid.show_profile },
+    bonus_wait_line: BID_BONUS_WAIT_LINE,
+  });
+}
+
+/** consumer-bid-cancel's body: the guest takes back their own live bid. */
+export async function cancelBid(admin: SupabaseClient, userId: string, bidId: string): Promise<Response> {
+  const { data, error } = await admin.rpc("wallet_bid_cancel", { p_consumer_id: userId, p_bid_id: bidId });
+  if (error) throw new Error(`wallet_bid_cancel: ${error.message}`);
+  const res = data as { ok: boolean; code?: string; status?: string };
+  if (res.ok) return json({ ok: true, status: "cancelled" });
+  if (res.code === "not_found") return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  const why = res.status === "accepting" || res.status === "accepted"
+    ? "A place already accepted this bid."
+    : "This bid already ended.";
+  return json({ ok: false, code: "not_live", status: res.status ?? null, error: why }, 409);
+}
+
+/** consumer-bids-list's body: the guest's bids, newest first, and the
+ *  numbers the send screen shows. */
+export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs = Date.now()): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const { data, error } = await admin.from("wallet_bids").select(BID_COLUMNS).eq("consumer_id", userId)
+    .order("created_at", { ascending: false }).limit(50);
+  if (error) throw new Error(`wallet_bids: ${error.message}`);
+  const rows = (data ?? []) as BidRow[];
+  const places = await bidPlaceIds(admin, rows.map((r) => r.id));
+  return json({
+    ok: true,
+    rules: await readRules(admin),
+    bids: rows.map((b) => ({
+      ...bidView(b, nowMs),
+      place_ids: places.get(b.id) ?? [],
+      accepted_place_id: b.accepted_place_id,
+      show_profile: b.show_profile,
+    })),
+  });
+}
+
+// ── The place ───────────────────────────────────────────────────────────────
+
+/** A guest as a place reads them: their first name, last initial and photo
+ *  when they chose to show their profile, else "Private guest". */
+type GuestFace = { private: true; label: string } | { private: false; name: string; avatar_url: string | null };
+
+async function guestFaces(admin: SupabaseClient, bids: BidRow[]): Promise<Map<string, GuestFace>> {
+  const ids = [...new Set(bids.filter((b) => b.show_profile && b.consumer_id).map((b) => b.consumer_id as string))];
+  const out = new Map<string, GuestFace>();
+  if (ids.length === 0) return out;
+  const { data, error } = await admin.from("consumers").select("id, first_name, last_name, avatar_url").in("id", ids);
+  if (error) {
+    // A name is never worth failing the list: everyone reads private.
+    console.error("[business-bid-list] guest_names", JSON.stringify({ error: error.message }));
+    return out;
+  }
+  for (const c of (data ?? []) as Array<{ id: string; first_name: string | null; last_name: string | null; avatar_url: string | null }>) {
+    const first = (c.first_name ?? "").trim();
+    const initial = (c.last_name ?? "").trim().slice(0, 1);
+    if (!first) continue;
+    out.set(c.id, { private: false, name: initial ? `${first} ${initial}.` : first, avatar_url: c.avatar_url ?? null });
+  }
+  return out;
+}
+
+const PRIVATE_GUEST: GuestFace = { private: true, label: "Private guest" };
+
+/** The place's room under its credit lines now: limit − outstanding. */
+async function placeAvailableCents(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<{ available_cents: number; limit_cents: number } | null> {
+  try {
+    const [terms, outstanding] = await Promise.all([
+      readPlaceCreditTerms(admin, placeId, livemode),
+      readPlaceOutstanding(admin, placeId, BID_CURRENCY, livemode),
+    ]);
+    const limit = terms.limitCents ?? 0;
+    return { available_cents: Math.max(0, Math.min(limit, limit - outstanding)), limit_cents: limit };
+  } catch (err) {
+    console.error("[business-bid-list] credit_room", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
+    return null;
+  }
+}
+
+/** business-bid-list's body: the bids sent to this place that are live, or
+ *  ended in the last 24 hours, newest first. */
+export async function listPlaceBids(admin: SupabaseClient, placeId: string, nowMs = Date.now()): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const livemode = paymentsLivemode();
+  // Only the bids sent to this place (the link table, embedded inner).
+  const since = new Date(nowMs - 24 * 3600_000).toISOString();
+  const { data, error } = await admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id)`)
+    .eq("wallet_bid_places.place_id", placeId).eq("livemode", livemode)
+    .or(`status.in.(live,accepting),created_at.gte.${since}`)
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) throw new Error(`wallet_bids: ${error.message}`);
+  const rows = (data ?? []) as BidRow[];
+  const [faces, room] = await Promise.all([guestFaces(admin, rows), placeAvailableCents(admin, placeId, livemode)]);
+  return json({
+    ok: true,
+    place_credit: room,
+    bids: rows.map((b) => {
+      const view = bidView(b, nowMs, placeId);
+      return {
+        ...view,
+        place_cents: bidPlaceCents(b.amount_cents),
+        status_label: view.status === "taken" ? TAKEN_LINE : null,
+        // Whether the place's room holds the full credit now; Accept decides.
+        fits: room ? view.credit_cents <= room.available_cents : null,
+        guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
+      };
+    }),
+  });
+}
+
+/** What business-bid-accept needs besides the database: Stripe and the clock
+ *  (the tests pass their own). */
+export type AcceptDeps = { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number; store?: PurchaseStore };
+
+/** business-bid-accept's body: the place presses Accept. The bid's lock, the
+ *  place's room and the purchase row first (wallet_bid_accept_open), then the
+ *  off-session charge (bid-charge.ts); the win is written only after the
+ *  charge succeeded (wallet_bid_accept_close). */
+export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: string, deps: AcceptDeps = {}): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const livemode = deps.livemode ?? paymentsLivemode();
+  const key = paymentsStripeKey();
+  const stripe = deps.stripe ?? (key ? stripeClient(key) : null);
+  if (!stripe) return json({ ok: false, error: "Payments are not available right now" }, 503);
+  const nowMs = deps.nowMs ?? Date.now();
+
+  const bid = await readBid(admin, bidId);
+  if (!bid) return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  if (bid.livemode !== livemode) return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  const account = await readAccount(admin, placeId);
+  if (!account || stripeStateOf(account, livemode) !== "charging") {
+    return json({ ok: false, code: "needs_stripe", error: "Finish connecting Stripe before accepting bids." }, 409);
+  }
+
+  const { data, error } = await admin.rpc("wallet_bid_accept_open", {
+    p_bid_id: bidId,
+    p_place_id: placeId,
+    p_stripe_account_id: account.stripe_account_id,
+  });
+  if (error) throw new Error(`wallet_bid_accept_open: ${error.message}`);
+  const open = data as {
+    ok: boolean;
+    code?: string;
+    status?: string;
+    purchase_id?: string;
+    consumer_id?: string;
+    card_pm_id?: string;
+    currency?: string;
+  };
+  if (!open.ok) return acceptRefusal(open.code ?? "unknown");
+
+  const store = deps.store ?? purchaseStore(admin);
+  const purchaseId = open.purchase_id as string;
+  const close = async (outcome: "accepted" | "failed", code?: string) => {
+    const { error: closeErr } = await admin.rpc("wallet_bid_accept_close", { p_bid_id: bidId, p_outcome: outcome, p_code: code ?? null });
+    if (closeErr) throw new Error(`wallet_bid_accept_close: ${closeErr.message}`);
+  };
+  const won = async () => {
+    await close("accepted");
+    const after = await readBid(admin, bidId);
+    console.log("[business-bid-accept]", JSON.stringify({ outcome: "accepted", bid_id: bidId, place_id: placeId, purchase_id: purchaseId }));
+    return json({ ok: true, status: "accepted", bid: after ? { ...bidView(after, nowMs, placeId), place_cents: bidPlaceCents(after.amount_cents) } : null });
+  };
+  const lost = async (code: string) => {
+    await close("failed", code);
+    console.log("[business-bid-accept]", JSON.stringify({ outcome: "failed", bid_id: bidId, place_id: placeId, code }));
+    return json({ ok: false, code: "card_declined", error: DECLINED_LINE }, 409);
+  };
+  if (open.status === "accepted") return await won();
+
+  // The guest's saved card must still be theirs.
+  const customer = await readCustomer(admin, open.consumer_id as string, livemode);
+  if (!customer || !(await ownCard(stripe, customer, open.card_pm_id as string))) {
+    await store.release(purchaseId, "bid_card_missing");
+    return await lost("card_missing");
+  }
+  const place = await readVoucherPlace(admin, placeId);
+  const charge = await chargeBidPurchase(store, stripe, {
+    purchaseId,
+    bidId,
+    customer,
+    platformPm: open.card_pm_id as string,
+    currency: open.currency ?? BID_CURRENCY,
+    placeId,
+    placeName: place.ok ? place.place?.name ?? null : null,
+    consumerId: open.consumer_id as string,
+    nowMs,
+    collectFee: (await readMoneyConfig(admin)).collect_fee,
+  });
+  switch (charge.outcome) {
+    case "succeeded":
+      return await won();
+    case "failed":
+      return await lost(charge.code);
+    case "processing":
+      // The bank has not answered yet: no win is shown; the minute cron
+      // settles the bid once the purchase settles.
+      return json({ ok: true, status: "processing", error: "The guest's payment is still going through." }, 202);
+    case "in_progress":
+      return json({ ok: false, code: "in_progress", error: "This bid is already being accepted." }, 409);
+  }
+}
+
+/** The refusal a place reads for each wallet_bid_accept_open code. Pure. */
+export function acceptRefusal(code: string): Response {
+  switch (code) {
+    case "not_found":
+      return json({ ok: false, code, error: "Bid not found" }, 404);
+    case "taken":
+      return json({ ok: false, code, error: TAKEN_LINE }, 409);
+    case "expired":
+      return json({ ok: false, code, error: "This bid expired." }, 409);
+    case "cancelled":
+      return json({ ok: false, code, error: "The guest cancelled this bid." }, 409);
+    case "failed":
+      return json({ ok: false, code, error: DECLINED_LINE }, 409);
+    case "place_cap":
+      return json({ ok: false, code, error: "Your credit line has not enough credit available for this bid." }, 409);
+    case "no_account":
+    case "currency_mismatch":
+      return json({ ok: false, code, error: "This place can't accept this bid." }, 409);
+    default:
+      return json({ ok: false, code: "in_progress", error: "This bid is already being accepted." }, 409);
+  }
+}

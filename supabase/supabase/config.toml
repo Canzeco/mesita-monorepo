@@ -414,6 +414,17 @@ verify_jwt = true
 [functions.consumer-voucher-cancel]
 verify_jwt = true
 
+# MESITA-6542 (Bids 1): a guest sends, cancels and lists their bids for
+# credits. Behind the bids flag (cancel never is).
+[functions.consumer-bid-send]
+verify_jwt = true
+
+[functions.consumer-bid-cancel]
+verify_jwt = true
+
+[functions.consumer-bids-list]
+verify_jwt = true
+
 # MESITA-4384: express pay (Apple Pay / Google Pay) on the Offers sheet: what
 # the button needs (signed in), and the admin backfill of payment method
 # domains on every connected account (super-admin; re-run in live at go-live).
@@ -962,6 +973,14 @@ verify_jwt = true
 
 # MESITA-4502: mark a guest cash amount received. Signed-in business user. No waiter code.
 [functions.business-cash-receive]
+verify_jwt = true
+
+# MESITA-6542 (Bids 1): the bids sent to a place, and the owner's Accept,
+# which charges the guest's card off-session. Behind the bids flag.
+[functions.business-bid-list]
+verify_jwt = true
+
+[functions.business-bid-accept]
 verify_jwt = true
 
 # MESITA-4502: the guest's one saved way to pay.

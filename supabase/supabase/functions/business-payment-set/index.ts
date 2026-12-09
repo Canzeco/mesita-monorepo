@@ -40,7 +40,10 @@
 // MESITA-5727: "Is this your guest?" is asked on every checkout
 // (service-bill-get); no place switch decides it.
 //
-// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
+// MESITA-6542: `bids` (Payments › Bids) is a plain switch: whether the place
+// takes guest bids, default On, no gate to turn it On.
+//
+// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }

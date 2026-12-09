@@ -1,0 +1,43 @@
+// Supabase Edge Function — consumer-bid-send
+//
+// MESITA-6542 (Bids 1): a signed-in guest sends ONE bid for credits to the
+// places they pick (pull only). Behind the `bids` flag: off, 404
+// not_available. The rules are _shared/wallet/bids.ts and the SQL
+// wallet_bid_open: MX$200, MX$500 or MX$1,000 only; 1 to
+// bid_config.max_places places, each active, in pesos, with its bids switch
+// on and its Stripe account charging; one live bid per guest. The bonus
+// starts at 100% and falls 2 points a minute down to 20%: the bid lives 40
+// minutes. Nothing is charged now: the card is checked (a card saved on the
+// guest's own customer) and charged off-session only when a place accepts
+// (business-bid-accept, Bids 0 MESITA-6541). The bonus lands 3 hours after a
+// place accepts; the answer carries the line every bid screen shows.
+//
+// Body: { request_id: uuid (one per bid; a retry carries the same),
+//         amount_cents: 20000 | 50000 | 100000, place_ids: uuid[],
+//         card_pm_id: pm_… (saved on the guest's customer),
+//         show_profile?: boolean ("Makes places more likely to accept";
+//           absent or false: the places read "Private guest") }
+// Response: { ok: true, bid: { id, status: live, amount_cents, currency,
+//   bonus_bps, bonus_cents, credit_cents, floor_bps, decay_bps_per_min,
+//   created_at, expires_at, seconds_left, place_ids, show_profile, … },
+//   bonus_wait_line }
+// Refusals: 400 bad_body (+field) · 401 sign_in · 404 not_available |
+//   card_not_found · 409 paused | live_bid (+bid_id) | place_unavailable
+//   (+place_ids) · 503 payments not configured
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { parseBidSend, sendBid } from "../_shared/wallet/bids.ts";
+
+serveJson("consumer-bid-send", async (req) => {
+  const ctx = await requireConsumerRequest(req);
+  if (ctx instanceof Response) return ctx;
+
+  const bodyRes = await readJson<Record<string, unknown>>(req);
+  if (!bodyRes.ok) return bodyRes.response;
+  const input = parseBidSend(bodyRes.body);
+  if (!input.ok) return json({ ok: false, code: "bad_body", field: input.field, error: input.error }, 400);
+
+  return await sendBid(ctx.admin, ctx.user.id, input);
+});
