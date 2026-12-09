@@ -7,7 +7,7 @@ How the owner and the payer see and steer a [Premier subscription](premier-subsc
 The views say who may press the toggle by the rule the doors enforce ([Premier renewal control](premier-renewal-control.md#who-controls-renewal)), read from the place's live owner seat each time (no row changes when a claim lands or is revoked):
 
 - **Nobody owns the place:** the payer, from Me › Plan.
-- **Someone owns it:** the owner, from Business › Premier. The payer reads "Managed by the owner" and has no toggle (403 `place_managed_by_owner`). A payer who is also the owner keeps the toggle.
+- **Someone owns it:** the owner, from Business › Premier. The payer reads "Managed by the owner" and can still turn renewal off while it renews, never back on (403 `place_managed_by_owner`, MESITA-6482: the cardholder can always stop their card). A payer who is also the owner keeps the toggle.
 - **The owner turns renewal off on any live subscription of the place, but back on only when the owner pays it** (403 `not_payer`): Mesita never re-arms a guest's card on someone else's word. The owner takes billing over from the period end instead (`take_over`).
 - **A revoked claim** hands control back to the payer at the next read.
 
@@ -37,9 +37,9 @@ The Business Console (`/places/<id>/premier`, `PremierPanel`) then shows, under 
 
 ## Me › Plan (the payer)
 
-`consumer-premier-subscriptions-list` answers `{enabled, subscriptions}`: every row the caller pays in status `active`, `past_due` or `scheduled`, newest first, with `place_id`, `place_name`, `tier`, `status`, `renews`, `period_end`, `managed_by_owner` and `can_toggle`. Only the caller's own rows; flag off, `enabled: false` and none.
+`consumer-premier-subscriptions-list` answers `{enabled, subscriptions}`: every row the caller pays in status `active`, `past_due` or `scheduled`, newest first, with `place_id`, `place_name`, `tier`, `status`, `renews`, `period_end`, `managed_by_owner` and `can_toggle`. `can_toggle` says the toggle works the way it points: true while the row renews (the payer can always turn it off, a scheduled take-over included), and while it is off only when nobody else owns the place and the row is not `scheduled`. Only the caller's own rows; flag off, `enabled: false` and none.
 
-The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card under Mesita One when the list has a row: **Premier Pro** / **Premier Max** (never bare Pro or Max, the guest's own Mesita One plans in `_shared/consumers/guest-plan.ts`), the place, "Renews Mar 4, 2027" or "Ends …. Renewal is off.", then **Turn off renewal** or **Turn renewal back on** (`consumer-premier-renewal` with the row's `place_id` and `renewal_off` / `renewal_on`), or "Managed by the owner" once the place is claimed. A `scheduled` row (an owner's take-over) reads its start date and no toggle.
+The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card under Mesita One when the list has a row: **Premier Pro** / **Premier Max** (never bare Pro or Max, the guest's own Mesita One plans in `_shared/consumers/guest-plan.ts`), the place, "Renews Mar 4, 2027" or "Ends …. Renewal is off.", then **Turn off renewal** or **Turn renewal back on** (`consumer-premier-renewal` with the row's `place_id` and `renewal_off` / `renewal_on`) when `can_toggle`, and "Managed by the owner" once the place is claimed (with **Turn off renewal** while it still renews). A `scheduled` row (an owner's take-over) reads its start date and **Turn off renewal**, which cancels it before its first charge ([Cancel a take-over](premier-renewal-control.md#cancel-a-take-over)).
 
 ## The doors
 

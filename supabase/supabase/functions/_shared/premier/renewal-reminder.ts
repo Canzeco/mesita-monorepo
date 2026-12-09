@@ -6,17 +6,23 @@
 // One run:
 //   1. the rows that renew within REMIND_DAYS: status `active`, renewal on
 //      (cancel_at_period_end false), this Stripe mode, current_period_end
-//      after now and at most seven days out. A row already reminded for this
-//      period end is skipped before any Stripe call;
+//      after now and at most seven days out. An owner's `scheduled`
+//      take-over whose first charge falls in the window is reminded too
+//      (MESITA-6482), so its payer can still cancel it before it bills. A
+//      row already reminded for this period end is skipped before any
+//      Stripe call;
 //   2. Stripe is asked for the subscription: a reminder goes out only while
-//      Stripe also says active, renewing, with the same period end (anything
+//      Stripe also says the row's status (active, or trialing for
+//      scheduled), renewing, with the same period end (anything
 //      else is the sync net's to fix; tomorrow's run sees it). The price is
 //      what Stripe will charge (the item's unit_amount × quantity, its
 //      currency); a line Stripe does not price reads Admin › Pricing's;
 //   3. the recipient is whoever controls renewal (renewal-control.ts): the
 //      place's live owner, else the payer. Before a claim the payer; after
-//      it the owner, whoever pays. Stripe's own upcoming-renewal email
-//      reaches only the payer (its customer);
+//      it the owner, whoever pays. A scheduled take-over: always its payer,
+//      role `payer`, so the tap opens Me › Plan where its toggle cancels it.
+//      Stripe's own upcoming-renewal email reaches only the payer (its
+//      customer);
 //   4. premier_renewal_remind writes the reminder row (unique per
 //      subscription and period end) and then the guest's Me › Notifications
 //      row, in one transaction, and answers the row's id only the first
@@ -68,7 +74,8 @@ export type ReminderDeps = {
   stripe: StripeCall | null;
   livemode: boolean;
   now: () => number;
-  /** Active, renewing rows of this mode whose period ends in (from, to]. */
+  /** Active or scheduled, renewing rows of this mode whose period ends in
+   *  (from, to]. */
   due: (fromIso: string, toIso: string, livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
   /** Whether this period end was reminded already. */
   reminded: (subscriptionId: string, periodEnd: string) => Promise<boolean>;
@@ -147,7 +154,8 @@ export async function runRenewalReminders(deps: ReminderDeps, limit = 200): Prom
         throw err;
       }
       const state = stateOf(sub, { adopt: false, livemode: deps.livemode });
-      if (state.status !== "active" || state.cancel_at_period_end || !sameInstant(state.current_period_end, row.current_period_end)) {
+      const expected = row.status === "scheduled" ? "scheduled" : "active";
+      if (state.status !== expected || state.cancel_at_period_end || !sameInstant(state.current_period_end, row.current_period_end)) {
         report.stripe_differs++;
         continue;
       }
@@ -157,7 +165,9 @@ export async function runRenewalReminders(deps: ReminderDeps, limit = 200): Prom
         price = { amountCents: prices[row.tier], currency: PLATFORM_PRICE_CURRENCY.toUpperCase() };
       }
 
-      const owner = liveOwnerOf(await deps.seats(row.place_id), nowMs);
+      // A scheduled take-over: its payer, whose card it charges and whose
+      // Me › Plan holds the toggle that cancels it (MESITA-6482).
+      const owner = row.status === "scheduled" ? null : liveOwnerOf(await deps.seats(row.place_id), nowMs);
       const consumerId = owner ?? row.payer_id;
       if (!consumerId) {
         report.no_recipient++;
@@ -276,7 +286,7 @@ export function reminderStore(admin: SupabaseClient, post: Post = expoPost): Pic
       const { data, error } = await admin
         .from("premier_subscriptions")
         .select(SUBSCRIPTION_COLUMNS)
-        .eq("status", "active")
+        .in("status", ["active", "scheduled"])
         .eq("cancel_at_period_end", false)
         .eq("livemode", livemode)
         .gt("current_period_end", fromIso)

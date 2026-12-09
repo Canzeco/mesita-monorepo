@@ -7,6 +7,11 @@
 // rules are _shared/premier/renewal-reminder.ts; premier_renewal_remind
 // writes the reminder row before the push, so a rerun sends nothing.
 //
+// First (MESITA-6482), the take-over sweep: a `scheduled` take-over whose
+// payer no longer holds the place's owner seat is cancelled at Stripe before
+// it bills (renewal-control.ts sweepTakeOvers). Then the reminders, which
+// also cover a scheduled take-over's first charge.
+//
 // Behind the `premier_subscriptions` flag: off, it answers skipped and reads
 // nothing. No Premier Stripe key: skipped too.
 //
@@ -26,6 +31,8 @@ import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrat
 import { premierPackForCharge } from "../_shared/pricing/platform-prices.ts";
 import { refillSeats } from "../_shared/premier/refill-checkout.ts";
 import { reminderStore, runRenewalReminders } from "../_shared/premier/renewal-reminder.ts";
+import { scheduledTakeOvers, sweepTakeOvers } from "../_shared/premier/renewal-control.ts";
+import { renewalStore } from "../_shared/premier/premier-subscriptions.ts";
 
 const DEFAULT_LIMIT = 200;
 const MAX_LIMIT = 500;
@@ -38,16 +45,24 @@ serveJson("cron-premier-renewal-reminders", async (req) => {
   const body = await readJsonOr<{ limit?: number }>(req, {});
   const limit = readLimit(body.limit, DEFAULT_LIMIT, MAX_LIMIT);
   const key = boostStripeKey();
+  const stripe = key ? stripeClient(key) : null;
+  const livemode = boostLivemode();
+  const seats = (placeId: string) => refillSeats(admin, placeId);
+  const on = await flagOn(admin, "premier_subscriptions");
+  const sweep = on
+    ? await sweepTakeOvers({ store: renewalStore(admin), stripe, livemode, now: () => Date.now(), seats, scheduledRows: scheduledTakeOvers(admin) }, limit)
+    : { checked: 0, canceled: 0, failed: 0 };
   const report = await runRenewalReminders({
     ...reminderStore(admin),
-    flagOn: () => flagOn(admin, "premier_subscriptions"),
-    stripe: key ? stripeClient(key) : null,
-    livemode: boostLivemode(),
+    flagOn: () => Promise.resolve(on),
+    stripe,
+    livemode,
     now: () => Date.now(),
-    seats: (placeId) => refillSeats(admin, placeId),
+    seats,
     prices: () => premierPackForCharge(admin),
   }, limit);
-  console.log("[cron-premier-renewal-reminders]", JSON.stringify(report));
-  if (!report.ok) return json({ ...report, code: "remind_failed" }, 500);
-  return json(report);
+  const answer = { ...report, ok: report.ok && sweep.failed === 0, take_overs: sweep };
+  console.log("[cron-premier-renewal-reminders]", JSON.stringify(answer));
+  if (!answer.ok) return json({ ...answer, code: "remind_failed" }, 500);
+  return json(answer);
 });

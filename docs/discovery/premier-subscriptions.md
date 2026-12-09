@@ -100,7 +100,7 @@ In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.
-- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy, no renewal toggle (MESITA-6467, MESITA-6468).
+- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy, and renewal can only be turned off by its payer (MESITA-6467, MESITA-6468, MESITA-6482).
 - <a id="not_payer"></a>`not_payer` 403: an owner turning a guest-paid renewal back on (MESITA-6473).
 - <a id="claim_required"></a>`claim_required` 403: nobody owns the place; only a verified owner changes its tier, so the claim comes first (the subscription start, MESITA-6467).
 - <a id="upgrade_blocked_past_due"></a>`upgrade_blocked_past_due` 409: Pro to Max is refused while `past_due`.

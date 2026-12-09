@@ -2,8 +2,12 @@
 // owner's take-over (money rule, MVP tests). The store is an in-memory twin;
 // Stripe answers from its own objects.
 //
-//   the payer's toggle works before a claim, is refused 403 after it, and
-//   comes back when the claim is revoked
+//   the payer's toggle works before a claim; after it renewal_on is refused
+//   403 and renewal_off still works (MESITA-6482: the cardholder can always
+//   stop their card); both come back when the claim is revoked
+//   MESITA-6482: the payer of a scheduled or pending take-over cancels it
+//   with renewal_off before it bills; the daily sweep cancels a scheduled
+//   take-over whose payer no longer owns the place
 //   the owner turns the payer's renewal off; turning it back on is refused
 //   while a take-over is scheduled, and always for a guest's card (403
 //   not_payer, MESITA-6473); the owner who pays turns their own back on
@@ -17,7 +21,8 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { ManagerRow } from "../business/place-access.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import type { RenewalStore, StripeState, SubscriptionRow } from "./premier-subscriptions.ts";
-import { handleRenewal, type RenewalDeps, TAKE_OVER_MIN_MS } from "./renewal-control.ts";
+import { handleRenewal, type RenewalDeps, sweepTakeOvers, TAKE_OVER_MIN_MS } from "./renewal-control.ts";
+import { StripeError } from "../integrations/stripe/stripe.ts";
 
 const NOW_MS = 1_800_000_000_000;
 const PLACE = "00000000-0000-4000-8000-0000000a6468";
@@ -68,7 +73,11 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
   const seats = o.seats ?? [];
   const calls: string[] = [];
   const posted: Obj[] = [];
-  const subs = new Map<string, Obj>([["sub_payer", { id: "sub_payer", status: "active", cancel_at_period_end: false, metadata: {} }]]);
+  const subs = new Map<string, Obj>([
+    ["sub_payer", { id: "sub_payer", status: "active", cancel_at_period_end: false, metadata: {} }],
+    ["sub_owner", { id: "sub_owner", status: "trialing", cancel_at_period_end: false, metadata: {} }],
+  ]);
+  const sessions = new Map<string, Obj>();
 
   const stripe: StripeCall = async (method, path, params) => {
     await Promise.resolve();
@@ -80,6 +89,19 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
       s.cancel_at_period_end = p.cancel_at_period_end;
       return structuredClone(s);
     }
+    if (method === "DELETE" && (m = path.match(/^subscriptions\/(.+)$/))) {
+      const s = subs.get(decodeURIComponent(m[1]))!;
+      if (s.status === "canceled") throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such subscription");
+      s.status = "canceled";
+      return structuredClone(s);
+    }
+    if (method === "GET" && (m = path.match(/^subscriptions\/(.+)$/))) return structuredClone(subs.get(decodeURIComponent(m[1]))!);
+    if (method === "GET" && (m = path.match(/^checkout\/sessions\/([^/]+)$/))) return structuredClone(sessions.get(decodeURIComponent(m[1]))!);
+    if (method === "POST" && (m = path.match(/^checkout\/sessions\/([^/]+)\/expire$/))) {
+      const cs = sessions.get(decodeURIComponent(m[1]))!;
+      cs.status = "expired";
+      return structuredClone(cs);
+    }
     if (method === "POST" && path === "checkout/sessions") {
       posted.push(p);
       return { id: "cs_take_over", url: "https://checkout.stripe.com/c/pay/cs_take_over", status: "open" };
@@ -90,8 +112,10 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
   const store: RenewalStore = {
     sync(rowId, s: StripeState) {
       const r = rows.get(rowId)!;
+      const from = r.status;
       r.cancel_at_period_end = s.cancel_at_period_end;
-      return Promise.resolve({ outcome: "synced", from: r.status, to: r.status });
+      if (s.status !== "keep") r.status = s.status;
+      return Promise.resolve({ outcome: "synced", from, to: r.status });
     },
     expire(rowId) {
       const r = rows.get(rowId);
@@ -140,7 +164,7 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
     customer: (userId) => Promise.resolve(`cus_${userId.slice(-4)}`),
     missingKeyVar: () => "STRIPE_SECRET_KEY",
   };
-  return { deps, rows, seats, calls, posted, subs };
+  return { deps, rows, seats, calls, posted, subs, sessions };
 }
 
 async function press(w: ReturnType<typeof world>, userId: string, body: Obj) {
@@ -148,20 +172,18 @@ async function press(w: ReturnType<typeof world>, userId: string, body: Obj) {
   return { status: res.status, body: await res.json() as Obj };
 }
 
-Deno.test("the payer's toggle: theirs before a claim, refused 403 after it, back when the claim is revoked", async () => {
+Deno.test("the payer's toggle: theirs before a claim, renewal_on refused 403 after it, back when the claim is revoked", async () => {
   const before = world();
   const off = await press(before, PAYER, { action: "renewal_off" });
   assertEquals([off.status, off.body.renews], [200, false]);
   assertEquals(before.subs.get("sub_payer")!.cancel_at_period_end, true, "Stripe first");
   assertEquals(before.rows.get(RES)!.cancel_at_period_end, true, "then the row");
 
-  const claimed = world({ seats: [seat(OWNER)] });
-  for (const action of ["renewal_off", "renewal_on"]) {
-    const r = await press(claimed, PAYER, { action });
-    assertEquals([r.status, r.body.code], [403, "place_managed_by_owner"]);
-  }
+  const claimed = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true })] });
+  const on = await press(claimed, PAYER, { action: "renewal_on" });
+  assertEquals([on.status, on.body.code], [403, "place_managed_by_owner"]);
   assertEquals(claimed.calls, [], "nothing reaches Stripe");
-  assertEquals(claimed.rows.get(RES)!.cancel_at_period_end, false);
+  assertEquals(claimed.rows.get(RES)!.cancel_at_period_end, true);
 
   const revoked = world({ seats: [seat(OWNER, { revoked_at: new Date(NOW_MS - 1000).toISOString() })] });
   const back = await press(revoked, PAYER, { action: "renewal_off" });
@@ -248,4 +270,100 @@ Deno.test("no take-over for a payer who owns the place, under 48 hours, for a no
   const r3 = await press(off, OWNER, { action: "renewal_off" });
   assertEquals([r3.status, r3.body.code], [404, "not_available"]);
   assertEquals(off.calls, []);
+});
+
+// ── MESITA-6482: whoever's card pays can always stop its renewal ──────────
+
+Deno.test("MESITA-6482 case 2: a guest payer turns their own renewal off after an owner claims the place", async () => {
+  const w = world({ seats: [seat(OWNER)] });
+  const off = await press(w, PAYER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.renews], [200, false]);
+  assertEquals(w.calls, ["POST subscriptions/sub_payer"], "Stripe first");
+  assertEquals(w.subs.get("sub_payer")!.cancel_at_period_end, true);
+  assertEquals(w.rows.get(RES)!.cancel_at_period_end, true, "then the row");
+
+  // Back on stays the owner's rule: refused, nothing sent.
+  const on = await press(w, PAYER, { action: "renewal_on" });
+  assertEquals([on.status, on.body.code], [403, "place_managed_by_owner"]);
+  assertEquals(w.calls.length, 1);
+
+  // Someone who does not pay still cannot turn it off on a claimed place.
+  const stranger = await press(world({ seats: [seat(OWNER)] }), "00000000-0000-4000-8000-0000000e6482", { action: "renewal_off" });
+  assertEquals([stranger.status, stranger.body.code], [403, "place_managed_by_owner"]);
+});
+
+Deno.test("MESITA-6482 case 1: the owner cancels their scheduled take-over before it bills; the guest's row is untouched", async () => {
+  const TO = "00000000-0000-4000-8000-0000000f6482";
+  const scheduled = paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "scheduled", stripe_subscription_id: "sub_owner", stripe_checkout_session_id: "cs_owner" });
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), scheduled] });
+  w.subs.get("sub_payer")!.cancel_at_period_end = true;
+
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals(off.status, 200);
+  assertEquals([off.body.renews, off.body.status, off.body.subscription_id, off.body.take_over], [false, "canceled", TO, true], "the answer reports the take-over");
+  assertEquals(w.calls, ["DELETE subscriptions/sub_owner"], "cancelled at Stripe, nothing else");
+  assertEquals(w.subs.get("sub_owner")!.status, "canceled");
+  assertEquals(w.rows.get(TO)!.status, "canceled", "the row from Stripe's answer");
+  assertEquals([w.rows.get(RES)!.status, w.rows.get(RES)!.cancel_at_period_end], ["active", true], "the guest's year runs on, never re-armed");
+
+  // A second press finds no take-over: the guest's row is the owner's to
+  // turn off (already off) and nothing is cancelled twice.
+  const again = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals(again.status, 200);
+  assertEquals(w.calls.filter((c) => c.startsWith("DELETE")).length, 1, "cancelled once");
+  assertEquals(w.subs.get("sub_payer")!.cancel_at_period_end, true, "the guest's renewal stays off");
+
+  // Already cancelled at Stripe (a retry after a lost answer): read back, synced.
+  const w2 = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), { ...scheduled }] });
+  w2.subs.get("sub_owner")!.status = "canceled";
+  const retry = await press(w2, OWNER, { action: "renewal_off" });
+  assertEquals([retry.status, retry.body.status], [200, "canceled"]);
+  assertEquals(w2.rows.get(TO)!.status, "canceled");
+});
+
+Deno.test("MESITA-6482 case 1: a pending take-over's open Checkout is expired and its row deleted; a paid one waits", async () => {
+  const TO = "00000000-0000-4000-8000-0000001f6482";
+  const pending = paidRow({
+    id: TO,
+    payer_id: OWNER,
+    status: "pending_scheduled",
+    stripe_subscription_id: null,
+    stripe_checkout_session_id: "cs_pending",
+    current_period_end: null,
+  });
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), pending] });
+  w.sessions.set("cs_pending", { id: "cs_pending", status: "open" });
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.status, off.body.subscription_id], [200, "canceled", TO]);
+  assertEquals(w.calls, ["GET checkout/sessions/cs_pending", "POST checkout/sessions/cs_pending/expire"]);
+  assertEquals(w.rows.has(TO), false, "the reservation is gone");
+
+  const paid = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), { ...pending }] });
+  paid.sessions.set("cs_pending", { id: "cs_pending", status: "complete" });
+  const wait = await press(paid, OWNER, { action: "renewal_off" });
+  assertEquals([wait.status, wait.body.code], [409, "in_progress"]);
+  assertEquals(paid.rows.get(TO)!.status, "pending_scheduled", "the webhook lands it; the next press cancels it");
+});
+
+Deno.test("MESITA-6482 case 1: the sweep cancels a scheduled take-over whose payer lost the owner seat, and keeps the owner's", async () => {
+  const LOST = "00000000-0000-4000-8000-0000002f6482";
+  const KEPT = "00000000-0000-4000-8000-0000003f6482";
+  const OTHER_PLACE = "00000000-0000-4000-8000-0000004f6482";
+  const lost = paidRow({ id: LOST, payer_id: OWNER, status: "scheduled", stripe_subscription_id: "sub_owner" });
+  const kept = paidRow({ id: KEPT, place_id: OTHER_PLACE, payer_id: OWNER, status: "scheduled", stripe_subscription_id: "sub_kept" });
+  const w = world({ rows: [lost, kept] });
+  w.subs.set("sub_kept", { id: "sub_kept", status: "trialing", cancel_at_period_end: false, metadata: {} });
+  const seatsByPlace: Record<string, ManagerRow[]> = {
+    [PLACE]: [seat(OWNER, { revoked_at: new Date(NOW_MS - 1000).toISOString() })],
+    [OTHER_PLACE]: [seat(OWNER, { place_id: OTHER_PLACE } as Partial<ManagerRow>)],
+  };
+  const report = await sweepTakeOvers({
+    ...w.deps,
+    seats: (placeId) => Promise.resolve(seatsByPlace[placeId] ?? []),
+    scheduledRows: () => Promise.resolve([...w.rows.values()].filter((r) => r.status === "scheduled").map((r) => ({ ...r }))),
+  });
+  assertEquals(report, { checked: 2, canceled: 1, failed: 0 });
+  assertEquals(w.calls, ["DELETE subscriptions/sub_owner"]);
+  assertEquals(w.rows.get(LOST)!.status, "canceled");
+  assertEquals(w.rows.get(KEPT)!.status, "scheduled", "the owner still owns it: it bills as planned");
 });
