@@ -12,6 +12,9 @@ import { guestWebOn } from "@/lib/guest-web";
 // the same page and headers [...path]/route.ts sends. With the switch on it
 // does nothing. Read on every request (the proxy runs on Node), so the switch
 // needs no rebuild for these addresses.
+// SEARCH WITH THE SWITCH OFF (MESITA-6438): app/(guest)/search/page.tsx
+// shadows [...path] for /search the same way, so /search and anything under
+// it get the same answer here too.
 
 const HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -30,5 +33,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ["/place/:path*"],
+  matcher: ["/place/:path*", "/search", "/search/:path*"],
 };

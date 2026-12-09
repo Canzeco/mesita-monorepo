@@ -2,7 +2,7 @@
 
 The one inventory Functions keeps, because a prefix is an ACL and a retired one must never come back. The set is closed (📜 [Rules §2](../../rules/README.md), MESITA-5447) and `CALLERS` in `supabase/supabase/functions/_shared/guards/ef-caller-acl.test.ts` holds it; every live function on `main` sits under one of its nine callers:
 
-- `consumer` — a guest: the phone app (`apps/mobile`), and, for anonymous reads with the publishable key only, the browse-only guest web in `apps/web-landing` (MESITA-6431; never a session, never a write)
+- `consumer` — a guest: the phone app (`apps/mobile`), and, for anonymous reads with the publishable key only, the browse-only guest web in `apps/web-landing` (MESITA-6431; never a session, and no write but the two anonymous counters the gate passes, a place view and a share open, MESITA-6454)
 - `business` — a member of the place (the Business console and the phone app's Business side)
 - `service` — a waiter with a place code (`apps/web-service`)
 - `admin` — a Mesita operator (`apps/web-admin`)

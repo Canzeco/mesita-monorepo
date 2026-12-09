@@ -21,6 +21,30 @@
       "appStore": "App Store",
       "googlePlay": "Google Play",
       "storeSoon": "Em breve"
+    },
+    "search": {
+      "placeholder": "Buscar lugares…",
+      "label": "Buscar lugares neste mapa",
+      "clear": "Limpar busca",
+      "open": "Abrir",
+      "noMatch": "Nenhum lugar com esse nome neste mapa",
+      "areaFailed": "Não foi possível carregar os lugares desta área.",
+      "tryAgain": "Tentar de novo",
+      "noMap": "O mapa não está disponível agora",
+      "youAreHere": "Você está aqui",
+      "menu": "Menu",
+      "menuFiltered": "Menu, uma família escolhida",
+      "families": "Famílias",
+      "askAiInApp": "Pergunte à IA, no app Mesita",
+      "previous": "Lugar anterior",
+      "next": "Próximo lugar",
+      "add": {
+        "headline": "Adicione um lugar novo ao Mesita",
+        "button": "Adicionar um lugar",
+        "nothingFor": "Nada de {{family}} aqui ainda. Adicione um no app Mesita.",
+        "nothing": "Nada aqui ainda. Adicione um no app Mesita.",
+        "notYet": "Ainda não está no Mesita? Adicione no app Mesita."
+      }
     }
   },
   "home": {

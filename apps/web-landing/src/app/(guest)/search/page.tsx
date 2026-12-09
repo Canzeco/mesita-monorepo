@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+
+import { SearchClient } from "@/components/guest/search/SearchClient";
+
+// /search (MESITA-6438): the map and its results, behind GUEST_WEB like every
+// guest page. Off, proxy.ts answers /search before this page with the "Open
+// Mesita" page [...path]/route.ts sent before it existed. On, the map fills the
+// centre column on a desktop (a place opens in the right one, J5) and the
+// whole width between the header and the bottom bar on a phone.
+//
+// The Maps key is public by design (NEXT_PUBLIC_, restricted by HTTP referrer
+// in Google Cloud). With none, SearchMap draws its plain fallback and the rail
+// still loads.
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Search",
+  alternates: { canonical: "/search" },
+};
+
+export default function SearchPage() {
+  const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
+  return (
+    // The phone: the screen less the 56px header and the bar (4.5rem plus the
+    // safe area). The desktop: the whole screen's height.
+    <div
+      className="guest-web bg-background flex h-[calc(100dvh-3.5rem-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col lg:h-dvh"
+      data-guest-search
+    >
+      <SearchClient apiKey={mapKey} />
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 # C. The landing
 
-`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). No sign-in and no writes, ever.
+`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). No sign-in, ever, and no writes but the two anonymous counters a place sends (a view and a share open, [C1](landing-place.md), MESITA-6454).
 
 **After wave J (MESITA-6431, Pato 2026-12-08)** it is also the browse-only guest web: `/` is Home, then Search, a place (`/place/<id>`), Sign in and About; the menu is Home · Search · Sign in · About, and About wears the Mesita mark. The landing described below moves to `/about`. `/app` is the one Get the app page the QR and store buttons point at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key, never a session; every action (like, reserve, buy, pay, gift) opens the app. The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442); switching it off is the rollback. J3 (MESITA-6435) built the frame, `/about` and `/app`, and J4 (MESITA-6436) Home; see the last sections.
 
@@ -55,6 +55,10 @@ J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every gu
 ## A place (MESITA-6437)
 
 J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).
+
+## Search on the web (MESITA-6438)
+
+J6 brought back `/search`, the map and its results: [C1.2 Search on the web](landing-search.md).
 
 ## Home › Social (MESITA-6440)
 
