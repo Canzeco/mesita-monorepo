@@ -1,7 +1,0 @@
-# History: Instagram on a profile (MESITA-4858, replaced the same day)
-
-- **Add now.** Onboarding's Instagram section (after the profile fields, same screen, with Skip) and Me › Instagram take a username, an @username or a profile link and show the handle it reads as. It is saved **Unverified**. Nothing is scraped, no photo or follower count is read, no message is sent.
-- **Show it.** "Show my Instagram on my profile" is off by default. On is the Public + Instagram level: photo and a link to the account for every member who sees Social, verified or not. Under 18, or with no birth year, it never shows. A handle another account verified is saved but cannot be shown.
-- **The verified badge** means Mesita verified ownership of the account: `consumers.instagram_proved_at`, read by `_shared/instagram-badge.ts`. It has nothing to do with followers.
-- **Verify by one DM** (still the rule; it proves the handle only): a 15-minute, single-use code tied to the guest and the handle. `consumer_instagram_prove` grants the badge only for the matching account; a wrong account or an expired code changes nothing and offers a retry. A changed or removed handle loses badge and code (trigger `consumers_instagram_reset`). Off until the META_IG\_\* secrets exist (MESITA-2579); the screen says verification isn't open yet.
-- **The server**: `consumer-instagram-claim` (`channel`, `set`, `disconnect`, `start_dm`, `dm_status`). `consumer-web-lookup-instagram` is retired.
