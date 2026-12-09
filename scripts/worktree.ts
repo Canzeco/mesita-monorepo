@@ -1841,6 +1841,9 @@ export function docsPathsFrom(changed: string[]): string[] {
   ].sort();
 }
 
+/** closes.yml's floor for a `Docs: none — <why>` reason (MESITA-6534): "none — wallet" is no reason. */
+export const DOCS_REASON_MIN_WORDS = 4;
+
 /**
  * I-8 made observable: the PR body names the docs/ files the change rewrote, or says `none — <why>`
  * when no product knowledge changed. closes.yml requires the line. Default: the docs/ files this
@@ -1855,6 +1858,20 @@ export function docsLineFrom(changedDocs: string[], docs?: string): string {
       return `Docs: ${paths.join(",")}`;
     }
     const none = d.match(/^none\s*[:—-]\s*(.+)$/);
+    // Words split on ASCII whitespace only, as closes.yml's [[:space:]] does: a no-break
+    // space joins two words there, so it joins them here too.
+    if (
+      none &&
+      none[1].trim().split(/[ \t\n\r\f\v]+/).length < DOCS_REASON_MIN_WORDS
+    ) {
+      throw new WtError(
+        "DOCS REASON TOO SHORT",
+        d,
+        `a none reason is one clause of at least ${DOCS_REASON_MIN_WORDS} words, and closes.yml refuses a shorter one`,
+        "pass --docs none:<why no product knowledge changed>, e.g. none:tooling only, no product behaviour changed",
+        "I-8",
+      );
+    }
     if (none) return `Docs: none — ${none[1].trim()}`;
     throw new WtError(
       "INVALID DOCS",

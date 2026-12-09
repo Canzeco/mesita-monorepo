@@ -10,7 +10,7 @@ The Business side is a **functional twin** of `apps/web-business`: the same page
 
 - The guest side stays as it is. Business is one root screen above the guest tabs, `/business`; the bottom bar is covered.
 - **Switch to Business** is an ink card on Me under the grid titled "Mesita Business", with a store icon and an arrow-left-right mark, after the pink Referrals card (MESITA-6520; `me-screen.tsx`); it pushes `/business`. With no place yet it opens Add a place.
-- **Switch to Mesita** ends the Business menu, under Account, as on the web (MESITA-6330): it closes `/business`, and the guest is where they left.
+- **Switch to Mesita** is the pink **Mesita app** tile at the foot of the Business menu, beside Account (MESITA-6536; MESITA-6330): it closes `/business`, and the guest is where they left.
 - The app remembers the last side and the last place on the device; reopened on Business, it pushes `/business` over Home at launch. Swipe-back is off on the Business root.
 - The guest place screen's "Is this your business?" opens `/business/claim/<placeId>` in the app.
 
@@ -51,7 +51,7 @@ src/app/business/
 The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawer:
 
 - **Top bar**, 56pt, the app's one header height (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
-- **Side menu**, 288pt from the left over a 40% scrim: the wordmark; **Place** card (photo, name, role; "Add a place"); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); pinned foot: **Account**, then **Switch to Mesita**. Rows, the lit pill, the news dots, the dark staff variant and the greyed rows before a place is chosen are the web's.
+- **Side menu**, 288pt from the left over a 40% scrim: near-black for everyone (MESITA-6536, Pato's pick of design B, dark): the wordmark; the place as a card one step lighter (photo, name, role) with **Change** (to `/places`) and **Add a place** pills inside it; **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); pinned foot: two tiles, **Account** (outlined) and the pink **Mesita app**; group labels in small caps. Rows, the lit pill, the news dots and the greyed rows before a place is chosen are the web's.
 - **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
 - The open row's icon is a heavier lucide stroke where the web fills its Phosphor icon.
 - Shared states: page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, forgetting the remembered place. Lists pull to refresh.
