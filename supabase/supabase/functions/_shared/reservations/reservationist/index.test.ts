@@ -58,9 +58,8 @@ Deno.test("knowledgeFor: the money facts, the typed name and the switch; never '
       const line of [
         "Mesita sí maneja dinero",
         "Créditos de la casa",
-        "App Payments",
-        "App Prepayments",
-        "código que le da el mesero",
+        "Comprar créditos",
+        "el mesero lo escanea",
         "personas (de 1 a 10), nombre y apellido",
         "La mesa queda a nombre del nombre y apellido escritos en la reservación",
         "interruptor de Reservaciones",
@@ -71,6 +70,11 @@ Deno.test("knowledgeFor: the money facts, the typed name and the switch; never '
     assert(kb.includes(agent.roleLines[0]), `${agent.key}: knowledge lacks its role`);
     assert(!/ticket/i.test(kb), `${agent.key}: knowledge says "ticket"`);
     assert(!/nunca toca el dinero/i.test(kb), `${agent.key}: knowledge says Mesita never touches money`);
+    // Retired money products (docs/vocabulary/banned.md; MESITA-5464, MESITA-6212, MESITA-6524).
+    assert(
+      !/App Payments|App Prepayments|c[oó]digo que le da el mesero|cashback|Welcome/i.test(kb),
+      `${agent.key}: knowledge names a retired money product`,
+    );
   }
 });
 

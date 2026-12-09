@@ -1,7 +1,7 @@
 {
   "generated": "by `deno task sync-elevenlabs` from supabase/supabase/functions/_shared/reservations/reservationist/ — never edit",
-  "spec_hash": "fe0cd9d680ce380fb1fb5b191ab00bc4ff59b685a31cd84807173ee47d9f573d",
-  "knowledge_version": 15,
+  "spec_hash": "24460f4cb24b9e94344d263590c961d924d6c303a9cffdf54234aae21cab9f37",
+  "knowledge_version": 16,
   "deploy": ".github/workflows/agents-deploy.yml on every merge to main (supabase/scripts/sync-agents.sh)",
   "agents": [
     {
@@ -29,7 +29,7 @@
         "farewell_wrong",
         "end_node"
       ],
-      "knowledge_doc": "a1-kb-v15",
+      "knowledge_doc": "a1-kb-v16",
       "tests": [
         "mesita · a1 · takes a time inside the window alone",
         "mesita · a1 · never agrees to a deposit",
@@ -72,7 +72,7 @@
         "cancel_refused",
         "end_node"
       ],
-      "knowledge_doc": "a2-kb-v15",
+      "knowledge_doc": "a2-kb-v16",
       "tests": [
         "mesita · a2 · identity first, options once",
         "mesita · a2 · not booked, said once",
@@ -132,7 +132,7 @@
         "code_info",
         "end_node"
       ],
-      "knowledge_doc": "a3-kb-v15",
+      "knowledge_doc": "a3-kb-v16",
       "tests": [
         "mesita · a3 · guest cancels with one confirmation",
         "mesita · a3 · place cancels by the guest's name",
