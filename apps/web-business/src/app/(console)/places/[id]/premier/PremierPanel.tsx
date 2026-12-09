@@ -33,6 +33,17 @@
 // the same Pro and Max cards, which say guests buy them in the Mesita app. No button: a place is
 // never billed (MESITA-5423).
 //
+// With premier_subscriptions on (MESITA-6473; the read's `subscriptions`)
+// Premier is a yearly Stripe subscription: the plan cards carry Subscribe to
+// Pro / Subscribe to Max for the owner while none runs (the same
+// business-premier-start, which opens a subscription Checkout), and the
+// running one shows in its own card: tier, renewal date, the yearly price,
+// who pays, the renewal toggle (business-premier-renewal-set; back on only
+// for the owner who pays), Upgrade to Max for the owner who pays a Pro
+// (prorated, business-premier-start with tier 2) and Manage card and
+// invoices (Stripe's Customer Portal, business-premier-portal-start). No
+// downgrade: Max to Pro is renewal off, then Pro once it ends.
+//
 // Every level, date, amount and count is the server's (business-premier-get).
 // Sentences read from the console catalogs (premier.*); buttons, labels and
 // the plan names stay English (Spanglish by design, Docs › Design §B Voice).
@@ -45,10 +56,14 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
   checkPartnerCode,
   getPremier,
+  openPremierPortal,
   type PlacePremier,
   type PremierPack,
   type PremierShop,
+  type PremierSubscription,
+  setPremierRenewal,
   startPremier,
+  upgradePremierToMax,
 } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { Card, LoadFailed } from "@/components/shell/Page";
@@ -211,7 +226,10 @@ export function PremierPanel({
   const level = levelOf(data.level);
   const shown = data.ads.impressions;
   const opened = data.ads.taps;
-  const shop = data.shop;
+  // With subscriptions on the packs are not sold: the subscription card and
+  // the Subscribe buttons stand in for the shop (MESITA-6473).
+  const shop = data.subscriptions ? null : data.shop;
+  const sells = shop != null || data.subscriptions;
   const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
 
   // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
@@ -231,7 +249,7 @@ export function PremierPanel({
                 {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, undefined, language) })}{" "}
               </span>
             ) : null}
-            <span className="text-muted-foreground">{shop ? t("premier.aboutPlans") : t("premier.aboutGuests")}</span>
+            <span className="text-muted-foreground">{sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}</span>
           </p>
         </div>
         {level > 0 || shown > 0 || opened > 0 ? (
@@ -248,12 +266,22 @@ export function PremierPanel({
         ) : null}
       </Card>
 
+      {data.subscription ? (
+        <SubscriptionCard placeId={placeId} sub={data.subscription} onChanged={(next) => setData({ ...data, subscription: next })} />
+      ) : null}
+      {sessionId && data.subscriptions && !data.subscription ? (
+        <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm" role="status">{t("premier.sub.waiting")}</p>
+      ) : null}
+
       <PlanTiers
         placeId={placeId}
         flowId={flowId}
         level={level}
         catalog={data.catalog}
         shop={shop}
+        subscriptions={data.subscriptions}
+        subscribed={data.subscription != null}
+        owner={data.role === "owner"}
         editor={data.role === "editor"}
         polling={polling}
         gaveUp={gaveUp}
@@ -304,7 +332,7 @@ export function PremierPanel({
           </>
         ) : (
           <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
-            {shop ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
+            {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
           </p>
         )}
       </Card>
@@ -336,6 +364,9 @@ function PlanTiers({
   level,
   catalog,
   shop,
+  subscriptions = false,
+  subscribed = false,
+  owner = false,
   editor,
   polling,
   gaveUp,
@@ -345,6 +376,12 @@ function PlanTiers({
   level: 0 | 1 | 2;
   catalog: PlacePremier["catalog"];
   shop: PremierShop | null;
+  /** premier_subscriptions is on: Subscribe buttons, priced from the catalog. */
+  subscriptions?: boolean;
+  /** A subscription runs: its own card steers it, the plan cards only mark it. */
+  subscribed?: boolean;
+  /** The caller holds the owner seat (only the owner subscribes). */
+  owner?: boolean;
   editor: boolean;
   polling: boolean;
   gaveUp: boolean;
@@ -427,6 +464,28 @@ function PlanTiers({
   /** The tier's call to action: Buy / Upgrade / Renew, a refusal, the lock,
    *  the catalog's line, or the Current plan mark. */
   function action(tier: 1 | 2, current: boolean, dark: boolean) {
+    if (subscriptions) {
+      if (current) return <CurrentMark dark={dark} />;
+      if (subscribed) return null;
+      if (!owner) {
+        return (
+          <p className={cn("flex items-start gap-2 text-sm", dark ? "text-neutral-300" : "text-muted-foreground")}>
+            <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
+            <span>{t("premier.ownerOnly")}</span>
+          </p>
+        );
+      }
+      return (
+        <button
+          type="button"
+          onClick={() => buy(tier)}
+          disabled={busy !== null || polling}
+          className={cn(CTA_BUTTON_CLASS, "h-11 w-full justify-center disabled:opacity-60", dark && "bg-[#E9C46A] text-neutral-950")}
+        >
+          {busy === tier ? "Opening checkout…" : `Subscribe to ${LEVEL_NAME[tier]}`}
+        </button>
+      );
+    }
     const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
     if (pack?.available && !ownerOnly) {
       const { action: words } = packLabel(t, pack, language);
@@ -507,7 +566,7 @@ function PlanTiers({
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
               period={p?.period ?? ""}
-              note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+              note={subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={FEATURES[tier === 1 ? "pro" : "max"]}
               tone={tier === 1 ? "pro" : "max"}
               current={level === tier}
@@ -527,6 +586,140 @@ function PlanTiers({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** The running subscription (MESITA-6473): tier, renewal date, the yearly
+ *  price, who pays, the renewal toggle, Upgrade to Max and the Customer
+ *  Portal. Every permission is the read's; the server refuses the rest. */
+function SubscriptionCard({
+  placeId,
+  sub,
+  onChanged,
+}: {
+  placeId: string;
+  sub: PremierSubscription;
+  onChanged: (next: PremierSubscription) => void;
+}) {
+  const t = useT();
+  const { language } = useLanguage();
+  const [busy, setBusy] = useState<"renewal" | "upgrade" | "portal" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const here = () => `${window.location.origin}/places/${placeId}/premier`;
+  const date = sub.period_end ? day(sub.period_end, undefined, language) : null;
+  // Turning renewal on is only offered where the server allows it.
+  const toggleable = sub.can_toggle && (sub.renews || sub.can_turn_on);
+
+  async function flip() {
+    setBusy("renewal");
+    setError(null);
+    const res = await setPremierRenewal(placeId, !sub.renews);
+    setBusy(null);
+    if (res.ok) onChanged({ ...sub, renews: res.data.renews });
+    else setError(res.error);
+  }
+
+  async function upgrade() {
+    setBusy("upgrade");
+    setError(null);
+    setNote(null);
+    const res = await upgradePremierToMax(placeId, here());
+    if (res.ok && res.data.url) {
+      window.location.assign(res.data.url);
+      return;
+    }
+    setBusy(null);
+    if (res.ok) setNote(t(res.data.pending ? "premier.sub.upgradePending" : "premier.sub.upgraded"));
+    else setError(res.code === "upgrade_blocked_past_due" ? t("premier.sub.upgradePastDue") : res.error);
+  }
+
+  async function portal() {
+    setBusy("portal");
+    setError(null);
+    const res = await openPremierPortal(here());
+    if (res.ok) {
+      window.location.assign(res.data.url);
+      return;
+    }
+    setBusy(null);
+    setError(res.error);
+  }
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h3 className="font-display text-xl font-semibold tracking-tight">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</h3>
+          <p className="mt-1 text-sm">
+            {date ? <span className="font-semibold">{t(sub.renews ? "premier.sub.renewsOn" : "premier.sub.endsOn", { date })}</span> : null}
+          </p>
+          {sub.status === "past_due" ? (
+            <p className="text-destructive mt-1 text-sm" role="status">{t("premier.sub.pastDue")}</p>
+          ) : null}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+            <dt className="text-muted-foreground text-xs">{t("premier.sub.priceLabel")}</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{t("premier.sub.price", { amount: moneyLabel(sub.price_cents, sub.currency) })}</dd>
+          </div>
+          <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
+            <dt className="text-muted-foreground text-xs">{t("premier.sub.payerLabel")}</dt>
+            <dd className="mt-0.5 font-semibold">{t(sub.payer === "you" ? "premier.sub.payerYou" : "premier.sub.payerGuest")}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {sub.can_toggle ? (
+        <div className="flex flex-col gap-1">
+          <label className="flex items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={sub.renews}
+              aria-checked={sub.renews}
+              disabled={busy !== null || !toggleable}
+              onChange={flip}
+              className="size-5 accent-neutral-950"
+            />
+            Renew every year
+          </label>
+          {!sub.renews && !sub.can_turn_on ? <p className="text-muted-foreground text-sm">{t("premier.sub.guestRenewalOff")}</p> : null}
+        </div>
+      ) : (
+        <p className="text-muted-foreground flex items-start gap-2 text-sm">
+          <LockSimpleIcon size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden />
+          <span>{t("premier.ownerOnly")}</span>
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        {sub.upgrade === "available" ? (
+          <button
+            type="button"
+            onClick={upgrade}
+            disabled={busy !== null}
+            className={cn(CTA_BUTTON_CLASS, "h-11 justify-center bg-[#E9C46A] text-neutral-950 disabled:opacity-60")}
+          >
+            {busy === "upgrade" ? "Upgrading…" : "Upgrade to Max"}
+          </button>
+        ) : null}
+        {sub.payer === "you" ? (
+          <button
+            type="button"
+            onClick={portal}
+            disabled={busy !== null}
+            className="border-border hover:bg-muted h-11 rounded-full border px-5 text-sm font-semibold disabled:opacity-60"
+          >
+            {busy === "portal" ? "Opening…" : "Manage card and invoices"}
+          </button>
+        ) : null}
+      </div>
+      {sub.upgrade === "available" ? <p className="text-muted-foreground text-xs">{t("premier.sub.upgradeNote")}</p> : null}
+      {sub.upgrade === "past_due" ? <p className="text-muted-foreground text-sm">{t("premier.sub.upgradePastDue")}</p> : null}
+      {note ? <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm" role="status">{note}</p> : null}
+      {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
+    </Card>
   );
 }
 
