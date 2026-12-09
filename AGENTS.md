@@ -8,7 +8,7 @@
 
 **The repo.** `Canzeco/mesita-monorepo` is the whole product: `apps/*` + `packages/place-profile` + `supabase/` + `render/` + `elevenlabs/` + `assets/` + `rules/` + `docs/`. Package law: that package's `CLAUDE.md`.
 
-**The blackboard.** Agents never talk to each other. **Linear** (team Mesita, `MESITA-`) carries intent — issues + comments ONLY; Linear documents and Claude Artifacts are prohibited. **git/GitHub** carries the work — branches and squash PRs; `Closes MESITA-<id>` is the join.
+**The blackboard.** Agents never talk to each other; a Redeye builder reports to its conductor. **Linear** (team Mesita, `MESITA-`) carries intent — issues + comments ONLY; Linear documents and Claude Artifacts are prohibited. **git/GitHub** carries the work — branches and squash PRs; `Closes MESITA-<id>` is the join.
 
 **The lock.** Claim = In Progress + one claim line (I-6). Workspace = a checkout a live claim names: one per issue that writes the repo. Issue header: Domain (Rules · Code · Docs · Mixed, also the label) · Footprint (paths, schema/EF) · Done (the named Integrates).
 
@@ -31,7 +31,7 @@
 
 **NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
 
-**Redeye.** A prompt from Pato that begins with `activate Redeye` arms mode 6 for 24 hours; a cloud session arms it at start. Then obey `rules/redeye.md` until he says stop: no question of any kind, every change committed and merged at once, then the next issue.
+**Redeye.** A prompt from Pato that begins with `activate Redeye` arms mode 6 for 24 hours; a cloud session arms it at start. Then obey `rules/redeye.md` until he says stop: no question of any kind, the whole queue planned as a tree, every change merged at once, then the next issue.
 
 **Hierarchy:** Pato's live instruction > the Linear issue > Rules > Docs > memory. Pato is the only human.
 

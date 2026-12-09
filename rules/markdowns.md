@@ -24,7 +24,7 @@ Every markdown file the repo may hold, and who reads it. Four kinds: the law (`r
 | root `AGENTS.md` | Cursor, Codex | byte-identical twin of `CLAUDE.md`; never a `CODEX.md` | — | generated |
 | each package's `CLAUDE.md` and `AGENTS.md` | same | package law only; a test a card names must exist (`sync-rules --check`); markers forbidden | its `TARGETS` row; a new package 220 | hand + generated twin |
 | `rules/chat-instructions.md` | Claude desktop Chat/Cowork, claude.ai and ChatGPT projects, pasted verbatim | Work-agent card: pointers at Rules, Docs, Main; the claim line; the door; the prohibitions | 250 | hand |
-| `rules/redeye.md` | any agent once a prompt from Pato begins with `activate Redeye`: Claude Code's prompt hook prints it; `autonomy.mdc`, `AGENTS.md` and the chat card point at it | the Redeye protocol (mode 6): asking is prohibited, the queue is the unit of work, what the bypass does not buy | 500 | hand |
+| `rules/redeye.md` | any agent once a prompt from Pato begins with `activate Redeye`: Claude Code's prompt hook prints it; `autonomy.mdc`, `AGENTS.md` and the chat card point at it | the Redeye protocol (mode 6): asking is prohibited, the conductor's loop over the whole queue, what the bypass does not buy | 750 | hand |
 | `.cursor/rules/autonomy.mdc` | Cursor | one pointer at Rules, and the Redeye clause | 128 | hand |
 | `.claude/skills/*/SKILL.md` | Claude Code | procedures (the doctor) | 1,500 per skill directory | hand |
 | `.github/README.md` | humans on GitHub; the repo is public | one paragraph on what Mesita is, pointers at Rules and Docs, contributions closed | 150 | hand |
