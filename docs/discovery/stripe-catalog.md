@@ -66,6 +66,10 @@ select id, place_id, status, tier, stripe_subscription_id, current_period_end, c
 select id, type, error_code, error_detail, processed_at
   from public.stripe_platform_events where error_code is not null order by received_at desc limit 10;
 
+-- What admin-premier-ops did (MESITA-6465): who, when, before and after.
+select created_at, actor_user_id, place_id, detail ->> 'action' as action, detail -> 'before' as before, detail -> 'after' as after
+  from public.admin_operator_events where source = 'admin-premier-ops' order by created_at desc limit 10;
+
 -- The Stripe Price each platform price charges, per mode.
 select price_key, livemode, stripe_product_id, stripe_price_id, unit_amount_cents, updated_at, updated_by
   from public.platform_stripe_prices order by price_key, livemode;
