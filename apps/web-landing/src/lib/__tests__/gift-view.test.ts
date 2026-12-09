@@ -6,7 +6,8 @@ import { giftView } from "@/lib/gift-view";
 
 // THE MONEY RULE (MESITA-6439): a gift link on the web never shows an amount
 // that can be taken unless the link is open, and Take only ever leads to the
-// download page. A taken-back link answers `gone`, as an unknown one does.
+// download page. A taken-back link says Taken back and nothing else
+// (MESITA-6455): no amount, no Take, even if an amount came with it.
 
 const gift = { amount_cents: 10000, currency: "MXN", placeName: "Orinoco", placePhoto: null, senderName: "Ana", senderPhoto: null };
 
@@ -18,7 +19,10 @@ describe("a gift link on the web", () => {
       readGiftAnswer(new EFError("That link isn't here.", { fn: "consumer-gift-preview-get", code: "gone", status: 404 })),
       readGiftAnswer(new EFError("token must be a credit link's key", { fn: "consumer-gift-preview-get", status: 400 })),
       readGiftAnswer(new EFError("boom", { fn: "consumer-gift-preview-get", status: 500 })),
+      { kind: "taken_back" },
+      readGiftAnswer({ gift: { status: "taken_back" } }),
       readGiftAnswer({ gift: { ...gift, status: "taken_back", amount_cents: 10000, currency: "MXN", place: null } }),
+      readGiftAnswer({ gift: { status: "expired", amount_cents: 10000, currency: "MXN", place: null } }),
       readGiftAnswer({ gift: { amount_cents: 10000, currency: "MXN", place: null } }),
       readGiftAnswer(null),
       null,
@@ -32,6 +36,22 @@ describe("a gift link on the web", () => {
     }
     expect(giftView(readGiftAnswer(new EFError("x", { fn: "f", code: "gone", status: 404 }))).state).toBe("gone");
     expect(giftView(readGiftAnswer(new EFError("x", { fn: "f", status: 503 }))).state).toBe("error");
+  });
+
+  it("says Taken back for a taken-back gift, with no amount and no Take", () => {
+    for (const answer of [
+      { gift: { status: "taken_back" } },
+      { gift: { status: "taken_back", amount_cents: 10000, currency: "MXN", place: { name: "Orinoco" } } },
+    ]) {
+      const read = readGiftAnswer(answer);
+      expect(read).toEqual({ kind: "taken_back" });
+      const view = giftView(read);
+      expect(view.state).toBe("taken_back");
+      expect(view.statusWord).toBe("Taken back");
+      expect(view.amountLabel).toBeNull();
+      expect(view.canTake).toBe(false);
+      expect(view.takeHref).toBeNull();
+    }
   });
 
   it("says Received for a claimed gift, with no Take", () => {

@@ -94,7 +94,8 @@ export function readPayPlaceName(placeId: string, signal?: AbortSignal): Promise
 }
 
 /** A friend's gift link before sign-in (MESITA-4229), for the sign-in
- *  headline: open or claimed, its amount and place. */
+ *  headline: open or claimed, its amount and place; null for any other
+ *  status (a taken-back link answers with no amount, MESITA-6455). */
 export type SignGift = { claimed: boolean; amountCents: number; currency: string; placeName: string | null };
 
 export function readGiftPreview(token: string, signal?: AbortSignal): Promise<SignGift | null> {
@@ -104,18 +105,22 @@ export function readGiftPreview(token: string, signal?: AbortSignal): Promise<Si
     z.object({
       gift: z.object({
         status: z.string().nullish().catch(null),
-        amount_cents: z.number(),
+        amount_cents: z.number().nullish().catch(null),
         currency: z.string().catch("mxn"),
         place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
       }),
     }),
     { signal },
-  ).then(({ gift }) => ({
-    claimed: gift.status === "claimed",
-    amountCents: gift.amount_cents,
-    currency: gift.currency,
-    placeName: gift.place?.name ?? null,
-  }));
+  ).then(({ gift }) => {
+    if (gift.status !== "open" && gift.status !== "claimed") return null;
+    if (typeof gift.amount_cents !== "number") return null;
+    return {
+      claimed: gift.status === "claimed",
+      amountCents: gift.amount_cents,
+      currency: gift.currency,
+      placeName: gift.place?.name ?? null,
+    };
+  });
 }
 
 /** A mutation with no request id: an account already closed answers 410. */

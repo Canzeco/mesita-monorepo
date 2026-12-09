@@ -7,11 +7,13 @@ import { EFError, invokeEF } from "@/lib/api/_invoke";
 // consumer-gift-preview-get (verify_jwt false, open in the anonymous gate),
 // run on the server only: the browser never sends the token to Supabase.
 //
-// Three answers, so the page can tell a missing link from a failed read:
+// Four answers, so the page can tell a missing link from a failed read:
 //   open / claimed  the gift's amount, place and sender
-//   gone            the function's 404 `gone` (unknown, taken back, the other
-//                   payments mode, the wrong-key cap) or its 400 for a key
-//                   that is not a gift key: the web cannot tell these apart
+//   taken_back      the sender took it back (MESITA-6455): the function
+//                   answers the status alone, with no amount, place or sender
+//   gone            the function's 404 `gone` (unknown, the other payments
+//                   mode, the wrong-key cap) or its 400 for a key that is not
+//                   a gift key: the web cannot tell these apart
 //   error           anything else, a timeout included: try again
 //
 // The token is a secret: nothing here logs it.
@@ -30,20 +32,21 @@ export type GiftPreview = {
 export type GiftPreviewResult =
   | ({ kind: "open" } & GiftPreview)
   | ({ kind: "claimed" } & GiftPreview)
+  | { kind: "taken_back" }
   | { kind: "gone" }
   | { kind: "error" };
 
 type PreviewAnswer = {
   gift: {
     status?: string;
-    amount_cents: number;
-    currency: string;
-    place: { name: string; photo?: string | null } | null;
+    amount_cents?: number;
+    currency?: string;
+    place?: { name: string; photo?: string | null } | null;
     sender?: { firstName: string; photo: string | null } | null;
   };
 };
 
-/** Map the function's answer (or its refusal) to the page's three states.
+/** Map the function's answer (or its refusal) to the page's four states.
  *  Exported for the test; an unknown status is an error, never an open gift. */
 export function readGiftAnswer(answer: PreviewAnswer | EFError | unknown): GiftPreviewResult {
   if (answer instanceof EFError) {
@@ -51,6 +54,8 @@ export function readGiftAnswer(answer: PreviewAnswer | EFError | unknown): GiftP
     return { kind: "error" };
   }
   const gift = (answer as PreviewAnswer | null)?.gift;
+  // Taken back carries nothing else: any amount sent with it is dropped.
+  if (gift?.status === "taken_back") return { kind: "taken_back" };
   if (!gift || typeof gift.amount_cents !== "number" || typeof gift.currency !== "string") return { kind: "error" };
   if (gift.status !== "open" && gift.status !== "claimed") return { kind: "error" };
   return {
