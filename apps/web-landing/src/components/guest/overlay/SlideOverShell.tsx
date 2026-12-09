@@ -31,8 +31,8 @@ import { OVERLAY_BACKDROP_CLASS, OVERLAY_EASE, useOverlayPresence } from "./over
 // POSITION. The old rule was `absolute` inside the MobileFrame card, never
 // `fixed`. The guest web has no card: the document scrolls, so a panel
 // `absolute` in the feed column would sit at the column's top, off screen
-// once the feed has scrolled. It is `fixed`, and starts right of the 72px
-// rail (shell/IconRail.tsx) so the rail stays usable.
+// once the feed has scrolled. It is `fixed`, and starts under the 64px top
+// menu (shell/TopNav.tsx, MESITA-6480) so the menu stays usable.
 
 /** The tablet's width, as Tailwind's md and lg say it. */
 const TABLET_QUERY = "(min-width: 48rem) and (max-width: 63.99rem)";
@@ -90,7 +90,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "contents md:max-lg:fixed md:max-lg:inset-y-0 md:max-lg:right-0 md:max-lg:left-[72px] md:max-lg:z-50 md:max-lg:block md:max-lg:overflow-hidden",
+        "contents md:max-lg:fixed md:max-lg:top-16 md:max-lg:bottom-0 md:max-lg:inset-x-0 md:max-lg:z-50 md:max-lg:block md:max-lg:overflow-hidden",
         !onPlaceRoute && "md:max-lg:hidden",
       )}
       data-slide-over

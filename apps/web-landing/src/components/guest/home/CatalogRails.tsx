@@ -8,7 +8,7 @@
 // THE WEB'S OWN LAYOUT (MESITA-6480, Pato 2026-12-09): one top bar, text
 // family chips and photo-on-top cards in a full-width grid.
 //
-//   [Nearby|Popular|Social] [⌖ Distrito Tec ⌄]   [Sign in] [Get the app]
+//   [Nearby|Popular|Social] [⌖ Distrito Tec ⌄]
 //   [▦] (All) (Restaurants) (Coffee) (Bar) …      the family inside the lens
 //   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
 //   │photo │ │photo │ │photo │ │photo │          as many 260px+ columns as
@@ -74,8 +74,6 @@ import { RowFallback } from "./DiscoverFallback";
 import { EmptyState } from "./EmptyState";
 import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
 import { LocationPicker } from "./LocationPicker";
-import { GetAppButton } from "../GetAppButton";
-import { routeHref } from "../routes";
 import { PlaceRowCard } from "./PlaceRowCard";
 import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
 import { Spinner } from "./Spinner";
@@ -157,9 +155,8 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   );
 }
 
-/** HOME'S TOP BAR (MESITA-6480): the lens switch, where Home looks from,
- *  and from lg up Sign in and Get the app at the right (the side menu has
- *  neither). Below lg the phone header and bottom bar carry those two. */
+/** HOME'S TOP BAR (MESITA-6480): the lens switch and where Home looks from.
+ *  Sign in and Get the app live in the top menu (shell/TopNav). */
 export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
@@ -171,16 +168,6 @@ export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key
       <HomeLensBar lens={lens} onSelect={onSelect} />
       <div className="flex min-w-0 flex-1 sm:flex-none [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
         <LocationPicker />
-      </div>
-      <div className="ml-auto hidden items-center gap-2 lg:flex">
-        <Link
-          href={routeHref("app")}
-          className="border-border text-foreground hover:bg-fill flex h-11 items-center rounded-xl border px-4 text-sm font-semibold transition"
-          data-home-sign
-        >
-          {t("guest.nav.sign")}
-        </Link>
-        <GetAppButton variant="bar" />
       </div>
     </div>
   );

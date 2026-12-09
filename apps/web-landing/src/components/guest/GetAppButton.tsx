@@ -8,11 +8,8 @@ import { cn } from "@/lib/utils";
 import { routeHref } from "./routes";
 
 // GET THE APP, AS A BUTTON (MESITA-6431, MESITA-6480): the phone header's
-// and the Home top bar's (`bar`, from lg up). Both open /app, the one
-// download page the QR and the store buttons point at. Get the app shows in
-// these two, the tablet rail's last button (shell/IconRail), the side menu's
-// QR card and /app itself. Each hides on /app, where the page already is the
-// thing.
+// and the top menu's (`bar`, from md up). Both open /app, the one download
+// page the QR and the store buttons point at, and both hide there.
 export function GetAppButton({
   variant,
   className,
