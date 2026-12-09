@@ -1,3 +1,15 @@
 # The caller registry
 
-The one inventory Functions keeps, because a prefix is an ACL and a retired one must never come back. The set is closed (📜 [Rules §2](../../rules/README.md)), and every live function on `main` sits under one of its six callers: `meta-instagram` (Meta's Instagram messaging webhook: verify_jwt off, gated by Meta's signature; MESITA-2575) · `admin-web` (the admin console) · `consumer-web` (the consumer app) · `eleven-a1`…`eleven-a4` and `eleven-agent` (the ElevenLabs voice agents) · `enricher-cron` and `enricher-edgefunc` (the Enricher; `enricher-cron` has no live function since MESITA-2424 but stays registered) · `supabase-cron` and `supabase-edgefunc` (internal: the pg_cron pollers, and one function calling another with the service-role JWT). Retired, never reused: `business-web` · `validate-web` · `staff-web` · `gift-web` · `consumer-mcp` · `stripe-webhook` (Second Stage, removed by MESITA-2090) · `consumer-mobile` · `business-mobile` (the deleted native apps) · `reservationist-agent` · `supabase-dbtrigger` · `business-whats` · `twilio-webhook` · `guest-web` · `check-web`. Nothing else is registered or reserved. Adding a caller is a Mixed issue that edits Rules §2 first.
+The one inventory Functions keeps, because a prefix is an ACL and a retired one must never come back. The set is closed (📜 [Rules §2](../../rules/README.md), MESITA-5447) and `CALLERS` in `supabase/supabase/functions/_shared/guards/ef-caller-acl.test.ts` holds it; every live function on `main` sits under one of its nine callers:
+
+- `consumer` — a guest: the phone app (`apps/mobile`), and, for anonymous reads with the publishable key only, the browse-only guest web in `apps/web-landing` (MESITA-6431; never a session, never a write)
+- `business` — a member of the place (the Business console and the phone app's Business side)
+- `service` — a waiter with a place code (`apps/web-service`)
+- `admin` — a Mesita operator (`apps/web-admin`)
+- `agent` — an ElevenLabs phone agent, then its lane
+- `webhook` — Stripe, Meta, ElevenLabs, Twilio, Supabase Auth
+- `cron` — pg_cron
+- `internal` — another Edge Function or the Render enricher
+- `public` — no identity, a token in the URL (`public-calendar-feed-get`)
+
+Retired, never reused. The pre-MESITA-5447 prefixes, renamed under MESITA-5449: `consumer-web` · `admin-web` · `business-web` · `visit-web` · `eleven-a1`…`eleven-a4` · `eleven-agent` · `meta-instagram` · `stripe-connect` · `supabase-auth` · `supabase-cron` · `supabase-edgefunc` · `enricher-cron` · `enricher-edgefunc`. Older: `validate-web` · `staff-web` · `gift-web` · `consumer-mcp` · `stripe-webhook` (Second Stage, removed by MESITA-2090) · `consumer-mobile` · `business-mobile` (the deleted native apps) · `reservationist-agent` · `supabase-dbtrigger` · `business-whats` · `twilio-webhook` · `guest-web` · `check-web`. Nothing else is registered or reserved. Adding a caller is a Mixed issue that edits Rules §2 first.

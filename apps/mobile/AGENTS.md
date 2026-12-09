@@ -10,4 +10,4 @@
 - **Commands:** the `package.json` scripts; `pnpm check` is CI. Add a package with `pnpm exec expo install`. An `eas` command carries `--non-interactive --json`; an SDK upgrade is its own issue.
 - **Expo first:** read the SDK's docs before using an API.
 - **Never:** a web target, Expo Go, `ios/` or `android/` in git, a secret in the bundle.
-- **Looks:** this app is the source of the guest look (no web twin since MESITA-6289); the bottom bar and headers are drawn, never the system's (MESITA-5102). Business: the web's function, this app's look.
+- **Looks:** this app sets the guest look; the web copies it; the bottom bar and headers are drawn, never the system's (MESITA-5102). Business: the web's function, this app's look.
