@@ -1,6 +1,6 @@
 # B. Me
 
-Me is the phone app's last tab (`features/settings/screens/me-screen.tsx`). Signed out, the tab is Sign. Signed in it shows the ink card, nine cells, then Switch to Business.
+Me is the phone app's last tab (`features/settings/screens/me-screen.tsx`). Signed out, the tab is Sign. Signed in it shows the ink card, eight cells, then two cards: Referrals and Mesita Business.
 
 ## The ink card
 
@@ -12,15 +12,14 @@ Me is the phone app's last tab (`features/settings/screens/me-screen.tsx`). Sign
 
 The card carries no Plan, no follower count and never the phone. A failed profile read shows the error with Retry, never guessed facts.
 
-## The nine cells
+## The eight cells
 
-`ME_TILES`, in pairs (MESITA-6331, MESITA-6340):
+`ME_TILES`, in pairs (MESITA-6331; Referrals left the grid for its card, MESITA-6520):
 
 - Profile · Plan
 - Instagram · Phone
 - Notifications · Tickets
 - Liked · Settings
-- Referrals, across the full last row
 
 Each cell is an icon chip and a label; no cell prints a guest fact. **Notifications** shows its unseen count and **Tickets** its open bills; no other cell carries a badge, and a read not landed yet, or failed, leaves the cell plain.
 
@@ -34,9 +33,13 @@ Each cell is an icon chip and a label; no cell prints a guest fact. **Notificati
 | Tickets | `/me/tickets`, below |
 | Liked | `/me/saved`, the places the guest liked |
 | Settings | `/me/settings`: Integrations, Account, Help, FAQs, Legal, then Sign out; Delete account opens its own page, which asks first |
-| Referrals | `/me/partners`, the referral program (internally "partners") |
 
-**Switch to Business**, under the grid at full width, is a quiet grey button with two arrows (MESITA-6340), the mirror of the Business side's Switch to Mesita (MESITA-6330). It opens the app's own Business side (`/business`) over the tabs.
+## The two cards
+
+Under the grid, full width, panel corners (MESITA-6520, Pato: "both referrals and business app must be better boxes"; option B of the design):
+
+- **Referrals**, on Mesita pink-600: "Referrals" small, "Earn 30%" big, "Bring restaurants to Mesita with your code.", and a white round arrow. It opens `/me/partners`, the referral program (internally "partners").
+- **Mesita Business**, on the ink: a shop icon tile, "Mesita Business", "Switch to your place", and the two-arrow swap mark, the mirror of the Business side's Switch to Mesita (MESITA-6330). It opens the app's own Business side (`/business`) over the tabs. It replaced the quiet grey Switch to Business button (MESITA-6340).
 
 **Not on Me:** the saved card (`/me/card`) opens from Pay's method card and from Buy's "Change"; there is no Welcome cell and no Method cell.
 

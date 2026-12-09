@@ -100,6 +100,10 @@ export const colors = {
    *  black, and the empty photo one step lighter so the initial has a ground. */
   meHero: "#141414",
   meHeroAvatar: "#2a2a2a",
+  /** Me's Referrals card (MESITA-6520): Mesita pink-600 under white words
+   *  (4.8:1), its small lines pink-100. */
+  meReferrals: "#e10069",
+  meReferralsSoft: "#ffe4ec",
   /** Search's card: white at 95% (the web's bg-card/95; its blur is not drawn). */
   paperGlass: "rgba(255, 255, 255, 0.95)",
   /** The web's bg-border/60: Search's grey Save and Share. */

@@ -38,11 +38,11 @@ export type MeNav = {
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: Exclude<keyof MeNav, "onBusiness">; label: string; icon: IconName };
+type Tile = { key: Exclude<keyof MeNav, "onBusiness" | "onPartners">; label: string; icon: IconName };
 
-/** THE GRID IS NINE CELLS (Pato 2026-12-07, MESITA-6331's order; the
- *  Businesses cell became the Switch to Business button under the grid,
- *  MESITA-6340). Four pairs, then Referrals across the last row.
+/** THE GRID IS EIGHT CELLS (Pato 2026-12-07, MESITA-6331's order): four
+ *  pairs. Referrals and Switch to Business are the two cards under it
+ *  (MESITA-6520).
  *  Welcome is gone (MESITA-6212), so its cell and list are too;
  *  Method left Me (Pay, and Buy when a card is saved, still open it);
  *  Referrals is the referral program. */
@@ -55,7 +55,6 @@ export const ME_TILES: readonly Tile[] = [
   { key: "onTickets", label: "Tickets", icon: "ticket" },
   { key: "onSaved", label: "Liked", icon: "heart" },
   { key: "onSettings", label: "Settings", icon: "settings" },
-  { key: "onPartners", label: "Referrals", icon: "hand-coins" },
 ];
 
 /** What the screen reader says for a cell: its name, then what its badge
@@ -73,7 +72,7 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the ink card, the nine cells, then Switch to Business. Signed out, the tab is Sign. */
+/** Me: the ink card, the eight cells, then the Referrals and Business cards. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useGate().member;
   const profile = useMyProfile();
@@ -211,21 +210,42 @@ export function MeView({
               );
             })}
           </View>
-          {/* SWITCH TO BUSINESS (MESITA-6340, Pato 2026-12-07: "for business,
-              is just a button to switch to internal business app there in
-              me"): the mirror of the business menu's Switch to Mesita
-              (MESITA-6330). One quiet grey button across the page under the
-              grid, two arrows: it opens the app's own Business side over the
-              tabs (A2 §13, MESITA-6348), so no arrow out of the app. */}
+          {/* THE TWO CARDS (MESITA-6520, Pato: "both referrals and business
+              app must be better boxes"; option B, his "your call"): Referrals
+              in Mesita pink with the 30% big, then Business on the ink.
+              Business opens the app's own Business side over the tabs (A2
+              §13, MESITA-6348), so its mark is the swap, not an arrow out. */}
+          <Pressable
+            testID="me-referrals"
+            accessibilityRole="button"
+            accessibilityLabel={`Referrals. ${t("mePartners.earn")} 30%`}
+            onPress={nav?.onPartners}
+            style={({ pressed }) => [styles.card, styles.referrals, pressed && pressedStyle]}
+          >
+            <View style={styles.cardText}>
+              <Text role="label" tone="meReferralsSoft">Referrals</Text>
+              <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 30%</Text>
+              <Text role="small" tone="meReferralsSoft">{t("me.cards.referralsLine")}</Text>
+            </View>
+            <View style={styles.go}>
+              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.meReferrals} />
+            </View>
+          </Pressable>
           <Pressable
             testID="me-switch-business"
             accessibilityRole="button"
             accessibilityLabel="Switch to Business"
             onPress={nav?.onBusiness}
-            style={({ pressed }) => [styles.switch, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.card, styles.business, pressed && pressedStyle]}
           >
-            <Icon strokeWidth={2.25} name="arrow-left-right" size={18} />
-            <Text role="label" numberOfLines={1} style={styles.tileLabel}>Switch to Business</Text>
+            <View style={styles.store}>
+              <Icon strokeWidth={2} name="store" size={22} color={colors.onInk} />
+            </View>
+            <View style={styles.cardText}>
+              <Text role="strong" tone="onInk" numberOfLines={1}>Mesita Business</Text>
+              <Text role="small" tone="onInkSoft" numberOfLines={1}>{t("me.cards.businessLine")}</Text>
+            </View>
+            <Icon strokeWidth={2.25} name="arrow-left-right" size={18} color={colors.onInkSoft} />
           </Pressable>
         </>
       ) : null}
@@ -297,17 +317,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  /** Quiet grey: the fill ground, no border, as tall as a cell. */
-  switch: {
-    minHeight: 48,
-    borderRadius: radius.xl,
-    backgroundColor: colors.fill,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-  },
+  /** The two cards under the grid (MESITA-6520): full width, panel corners. */
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.panel },
+  referrals: { backgroundColor: colors.meReferrals },
+  business: { backgroundColor: colors.meHero },
+  cardText: { flex: 1, gap: 2 },
+  earn: { letterSpacing: -0.6 },
+  go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onInk, alignItems: "center", justifyContent: "center" },
+  store: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.meHeroAvatar, alignItems: "center", justifyContent: "center" },
   chip: {
     width: 28,
     height: 28,
