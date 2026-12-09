@@ -20,6 +20,9 @@
 //   charge.refunded              a refund reaching the Premier line ends the
 //                                subscription now; a smaller one changes nothing
 //   charge.dispute.created       any dispute ends it now
+//   (either, on the Pro → Max proration invoice, billing_reason
+//   subscription_update: recorded only, the paid Pro year never ends;
+//   MESITA-6481)
 //
 // A failed renewal (MESITA-6472): Stripe's past_due keeps the tier while it
 // retries; its cancel after the last retry drops it. Each is told once to
@@ -53,7 +56,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { EventAnswer } from "../wallet/connect-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
-import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
+import { PREMIER_SUBSCRIPTION_KIND, RENEWAL_BEFORE_UPGRADE } from "./subscription-checkout.ts";
 import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND, type PremierTakeOverSender } from "./subscription-notices.ts";
 
 /** A reservation past its Checkout's expiry by this much is the cron's. */
@@ -199,7 +202,8 @@ async function rowOf(subs: SubscriptionEventStore, sub: Obj): Promise<Subscripti
 
 /** Hands the subscription's state to premier_subscription_sync and does what
  *  its answer asks: refund a duplicate, close a reservation's Checkout that
- *  stood in the way, turn renewal back on after Pro → Max. */
+ *  stood in the way, turn renewal back on after Pro → Max when it was on
+ *  before the upgrade and no take-over is scheduled. */
 export async function applySubscription(
   deps: SubDeps,
   eventId: string,
@@ -251,14 +255,25 @@ export async function applySubscription(
     await payerRenewalOff(deps, meta.take_over_of, row?.place_id ?? state.place_id);
   }
 
-  // Pro → Max went through: a pending update cannot carry
-  // cancel_at_period_end, so a second update turns renewal back on.
+  // Pro → Max went through (MESITA-6481): a pending update cannot carry
+  // cancel_at_period_end, so a renewal the upgrade turned off is turned back
+  // on by a second update. Only when upgradeToMax wrote that renewal was on
+  // before it (RENEWAL_BEFORE_UPGRADE = "on"): a payer who had turned it off
+  // is never charged a Max year they declined. Never while the place holds an
+  // owner's take-over, so two subscriptions never bill the same year.
   if (res.tier_from === 1 && res.tier_to === 2 && sub.cancel_at_period_end === true && subId && (res.to === "active" || res.to === "past_due")) {
-    const renewed = await deps.stripe("POST", `subscriptions/${encodeURIComponent(subId)}`, { cancel_at_period_end: false }, {
-      idempotencyKey: `premier-max-renew-${subId}-${eventId}`,
-    });
-    res = await deps.subs.sync(rowId, stateOf(renewed, { sessionId: opts.sessionId ?? null, adopt: false, livemode: deps.livemode }));
-    console.log("[premier-subscription] max_renewal_on", JSON.stringify({ row_id: rowId, subscription_id: subId }));
+    const placeId = row?.place_id ?? state.place_id;
+    const before = meta[RENEWAL_BEFORE_UPGRADE] === "on";
+    const takeOver = !placeId || !deps.subs.hasTakeOver || await deps.subs.hasTakeOver(placeId);
+    if (before && !takeOver) {
+      const renewed = await deps.stripe("POST", `subscriptions/${encodeURIComponent(subId)}`, { cancel_at_period_end: false }, {
+        idempotencyKey: `premier-max-renew-${subId}-${eventId}`,
+      });
+      res = await deps.subs.sync(rowId, stateOf(renewed, { sessionId: opts.sessionId ?? null, adopt: false, livemode: deps.livemode }));
+      console.log("[premier-subscription] max_renewal_on", JSON.stringify({ row_id: rowId, subscription_id: subId }));
+    } else {
+      console.log("[premier-subscription] max_renewal_kept_off", JSON.stringify({ row_id: rowId, subscription_id: subId, renewal_before: meta[RENEWAL_BEFORE_UPGRADE] ?? null, take_over: takeOver }));
+    }
   }
 
   await tell(deps, rowId, sub);
@@ -442,6 +457,21 @@ export function premierCentsOf(invoice: Obj): number {
   return Number(invoice.amount_paid ?? invoice.total ?? 0);
 }
 
+/** The Pro → Max proration invoice (upgradeToMax's always_invoice). */
+export function isUpgradeInvoice(invoice: Obj): boolean {
+  return invoice.billing_reason === "subscription_update";
+}
+
+/** A refund or dispute of the Pro → Max charge only (MESITA-6481): the paid
+ *  Pro year is not ended and nothing changes at Stripe or on the row. It is
+ *  recorded on the event row (error_code upgrade_refund_kept or
+ *  upgrade_dispute_kept) for an operator, who can override the tier
+ *  (admin-premier-ops). */
+function upgradeChargeKept(eventId: string, subscriptionId: string, why: "refunded" | "disputed", detail: Obj): EventAnswer {
+  const code = why === "refunded" ? "upgrade_refund_kept" : "upgrade_dispute_kept";
+  return noted(code, { event_id: eventId, subscription_id: subscriptionId, ...detail }, { subscription_id: subscriptionId });
+}
+
 /** charge.refunded on a Premier invoice: a refund reaching the Premier line
  *  ends the subscription; a smaller one (the US$10 of a combined add) is
  *  logged and changes nothing. Neither hides or removes the place. null: the
@@ -455,6 +485,7 @@ export async function premierChargeRefunded(deps: SubDeps, eventId: string, char
   const refunded = Number(charge.amount_refunded ?? 0);
   const premier = premierCentsOf(found.invoice);
   const detail = { charge_id: chargeId, invoice_id: idOfField(found.invoice.id), amount_refunded: refunded, premier_cents: premier };
+  if (isUpgradeInvoice(found.invoice)) return upgradeChargeKept(eventId, found.subscriptionId, "refunded", detail);
   if (refunded < premier) {
     console.log("[premier-subscription] partial_refund_kept", JSON.stringify({ event_id: eventId, subscription_id: found.subscriptionId, ...detail }));
     return ok({ subscription_id: found.subscriptionId, outcome: "partial_refund_kept", ...detail });
@@ -469,7 +500,9 @@ export async function premierDisputeCreated(deps: SubDeps, eventId: string, disp
   if (!found) return null;
   const sub = await deps.stripe("GET", `subscriptions/${encodeURIComponent(found.subscriptionId)}`);
   if (!isPremierMeta(metaOf(sub))) return null;
-  return await endNow(deps, eventId, sub, "disputed", { dispute_id: disputeId, invoice_id: idOfField(found.invoice.id) });
+  const detail = { dispute_id: disputeId, invoice_id: idOfField(found.invoice.id) };
+  if (isUpgradeInvoice(found.invoice)) return upgradeChargeKept(eventId, found.subscriptionId, "disputed", detail);
+  return await endNow(deps, eventId, sub, "disputed", detail);
 }
 
 // ── The events ─────────────────────────────────────────────────────────────

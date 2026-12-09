@@ -150,6 +150,11 @@ function world(opts: {
     product: () => Promise.resolve("mesita_premier_max"),
     createTimeoutMs: 50,
     funnel: opts.funnel,
+    takeOver: (placeId) =>
+      Promise.resolve(
+        store.rows.find((r) => r.place_id === placeId && r.status === "scheduled") ??
+          store.rows.find((r) => r.place_id === placeId && r.status === "pending_scheduled") ?? null,
+      ),
   };
   return { deps, store, calls };
 }
@@ -432,7 +437,7 @@ Deno.test("Pro → Max: only the owner who pays; refused while past_due; prorate
   const r3 = await start(w3, OWNER, { tier: 2 });
   assertEquals(r3.status, 200);
   assertEquals(r3.body.upgraded, true);
-  const update = w3.calls.find((c) => c.method === "POST")!;
+  const update = w3.calls.find((c) => c.method === "POST" && c.params?.items)!;
   assertEquals(update.params!.proration_behavior, "always_invoice");
   assertEquals(update.params!.payment_behavior, "pending_if_incomplete");
   assertEquals(update.params!.items, [{ id: "si_1", price: "price_max_year" }]);
@@ -497,4 +502,56 @@ Deno.test("a refused start writes no funnel step: someone else's place opens no 
   assertEquals(r.body.code, "place_managed_by_owner");
   assertEquals(w.calls, []);
   assertEquals(f.steps, []);
+});
+
+// ── MESITA-6481 ────────────────────────────────────────────────────────────
+
+const MAX_STORED: CatalogRead = {
+  ok: true,
+  price: { priceKey: "premier_max_cents", livemode: false, productId: "mesita_premier_max", priceId: "price_max_year", unitAmountCents: 100000 },
+};
+
+const proRow = (over: Partial<SubscriptionRow> = {}) =>
+  reservation({ status: "active", payer_id: OWNER, stripe_subscription_id: "sub_1", stripe_checkout_session_id: null, current_period_end: "2027-12-09T00:00:00.000Z", ...over });
+
+function upgradeStripe(renewing: boolean) {
+  return (c: Call) => {
+    if (c.method === "GET" && c.path === "subscriptions/sub_1") return { id: "sub_1", cancel_at_period_end: !renewing, items: { data: [{ id: "si_1" }] } };
+    if (c.method === "POST" && c.path === "subscriptions/sub_1") return { id: "sub_1", pending_update: null };
+    throw new Error(`unexpected ${c.method} ${c.path}`);
+  };
+}
+
+Deno.test("MESITA-6481 case 1: Pro → Max writes the renewal as it was (on or off) to the subscription before the upgrade", async () => {
+  for (const renewing of [true, false]) {
+    const w = world({ rows: [proRow({ cancel_at_period_end: !renewing })], seats: [ownerSeat(OWNER)], catalog: MAX_STORED, stripe: upgradeStripe(renewing) });
+    const r = await start(w, OWNER, { tier: 2 });
+    assertEquals(r.status, 200);
+    const posts = w.calls.filter((c) => c.method === "POST");
+    assertEquals(posts.length, 2, "the metadata first, then the upgrade");
+    assertEquals(posts[0].params, { metadata: { renewal_before_upgrade: renewing ? "on" : "off" } });
+    assert(posts[1].params?.items, "the second update is the upgrade");
+  }
+});
+
+Deno.test("MESITA-6481 case 2: Pro → Max is refused 409 take_over_scheduled while an owner's take-over is open or scheduled; no Stripe call", async () => {
+  for (const status of ["scheduled", "pending_scheduled"] as const) {
+    const takeOverRow = reservation({ status, payer_id: OTHER, tier: 2, stripe_checkout_session_id: "cs_take" });
+    const w = world({ rows: [proRow(), takeOverRow], seats: [ownerSeat(OWNER)], catalog: MAX_STORED, stripe: upgradeStripe(true) });
+    const r = await start(w, OWNER, { tier: 2 });
+    assertEquals([r.status, r.body.code], [409, "take_over_scheduled"]);
+    assertEquals(r.body.starts_at, status === "scheduled" ? "2027-12-09T00:00:00.000Z" : undefined);
+    assertEquals(w.calls, [], "nothing at Stripe");
+  }
+});
+
+Deno.test("MESITA-6481 case 4: the upgrade's Idempotency-Key names its line, so a retry once a Price is stored is a new request", async () => {
+  const inline = world({ rows: [proRow()], seats: [ownerSeat(OWNER)], catalog: { ok: false, stale: null } as unknown as CatalogRead, stripe: upgradeStripe(true) });
+  await start(inline, OWNER, { tier: 2 });
+  const stored = world({ rows: [proRow()], seats: [ownerSeat(OWNER)], catalog: MAX_STORED, stripe: upgradeStripe(true) });
+  await start(stored, OWNER, { tier: 2 });
+  const keyOf = (w: ReturnType<typeof world>) => w.calls.find((c) => c.method === "POST" && c.params?.items)!.key!;
+  const rowId = (w: ReturnType<typeof world>) => w.store.rows[0].id;
+  assertEquals(keyOf(inline), `premier-upgrade-${rowId(inline)}-100000-mesita_premier_max`);
+  assertEquals(keyOf(stored), `premier-upgrade-${rowId(stored)}-100000-price_max_year`);
 });
