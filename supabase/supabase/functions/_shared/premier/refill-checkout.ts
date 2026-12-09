@@ -65,6 +65,7 @@ import { ensureCustomer } from "./boost-writes.ts";
 import { flagOn } from "../core/flags.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
+import { startPremierSubscription, subscriptionDoorDeps } from "./subscription-checkout.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
 
@@ -196,6 +197,13 @@ export async function startRefill(
 ): Promise<Response> {
   const { admin, user } = ctx;
   const userId = user.id;
+
+  // MESITA-6462: on, Premier is a yearly Stripe subscription and the one-time
+  // packs (new, renew, upgrade) are no longer sold here. Off until the
+  // webhook handlers (MESITA-6463) land, so live sales do not change.
+  if (await flagOn(admin, "premier_subscriptions")) {
+    return await startPremierSubscription(subscriptionDoorDeps(admin, money, (placeId) => refillSeats(admin, placeId)), user, start, door);
+  }
 
   // MESITA-5703: on, the server sells upgrades for the difference and renewals.
   const plans = await flagOn(admin, "genesis_premier_plans");

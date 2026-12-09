@@ -47,6 +47,14 @@ export const FLAGS = {
     reader:
       "consumer-premier-refill-start and consumer-premier-refill-get (_shared/premier/refill-checkout.ts, refill-read.ts): on, the server names each purchase new, upgrade for the difference or renew, and a place holds one open purchase per tier (MESITA-5703); business-premier-start and business-premier-get (_shared/premier/refill-checkout.ts startOwnerRefill, place-premier-read.ts): on, the owner buys, upgrades or renews from the Business app, off the start answers 404 not_available and the read is the one from before (MESITA-5733); consumer-place-create-get and consumer-place-create-start (_shared/places/place-create-checkout.ts): on, the add-a-place checkout sells the place only, + a year of Pro or + a year of Max in one payment (MESITA-5712)",
   },
+  // Pricing plan step 2 (MESITA-6462): Premier as a yearly Stripe
+  // subscription. Stays off until the webhook handlers (MESITA-6463) turn a
+  // paid Checkout into an active row; turning it on stops the 365-day packs.
+  premier_subscriptions: {
+    about: "Premier: the doors sell a yearly Stripe subscription (one per place) instead of the one-time 365-day packs.",
+    reader:
+      "consumer-premier-refill-start and business-premier-start (_shared/premier/refill-checkout.ts startRefill → subscription-checkout.ts startPremierSubscription): on, a Checkout in mode subscription with the stored yearly Pro or Max Price, a pending_checkout reservation in premier_subscriptions first, no pack, renewal or partner code; off, the packs as before (MESITA-6462)",
+  },
   // Spec M2: partner codes, commissions, the partners site, Me › Partners.
   genesis_partners: {
     about: "Partners: partner codes in the checkouts, commissions, the partners site and the Me › Partners box.",

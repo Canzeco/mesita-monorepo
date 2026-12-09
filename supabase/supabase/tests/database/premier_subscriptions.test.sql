@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(20);
+select plan(21);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000646100', 'mesita-646100-probe', 'active', 'ready', 'USD', 'Subs One Active'),
@@ -34,6 +34,9 @@ select ok(
 );
 select has_index('public', 'premier_subscriptions', 'premier_subscriptions_status_period_end_idx',
   array['status', 'current_period_end'], 'the cron reads by (status, current_period_end)');
+-- MESITA-6462: each row names its Stripe mode, so reset counts a live row.
+select col_not_null('public', 'premier_subscriptions', 'livemode',
+  'livemode is not null: every row names the Stripe mode of its ids');
 
 -- ━━━ One active row per place ━━━
 select is(public.premier_active('00000000-0000-4000-8000-000000646100'), false,

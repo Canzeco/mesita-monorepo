@@ -34,6 +34,19 @@
 // no purchase, no Checkout. Applied: the answer adds partner_code, list_cents,
 // discount_cents. Flag off: a sent code is refused with partner_codes_off.
 // A discounted amount under Stripe's minimum: { ok: false, code: "below_minimum" }.
+//
+// MESITA-6462, behind the `premier_subscriptions` flag (off until the webhook
+// handlers, MESITA-6463, land): on, this door sells Premier as a yearly Stripe
+// subscription instead (_shared/premier/subscription-checkout.ts): a
+// pending_checkout reservation in premier_subscriptions first, then a Checkout
+// in mode subscription with the stored yearly Price. Body adds price_key?
+// ("default" only). Answers { ok: true, url, mode: "subscription", flow_id,
+// expires_at, resumed? } or, Pro → Max for the owner who pays,
+// { ok: true, upgraded, pending, url? }; refusals 400 price_key_not_default ·
+// 403 owner_only · 409 premier_already_active (retry_after?) ·
+// 409 premier_pack_active (ends_at) · 409 upgrade_blocked_past_due ·
+// 502 checkout_create_failed (retryable, flow_id) · 503 not_configured
+// (env_var) · 503 prices_unavailable · partner_codes_off (HTTP 200).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readJson, serveJson } from "../_shared/core/http.ts";

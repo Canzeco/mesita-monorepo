@@ -42,6 +42,8 @@ const LIVEMODE_TABLES = [
   "place_credit_lines",
   "place_payment_accounts",
   "premier_refill_purchases",
+  // MESITA-6462: Premier subscriptions and their Checkout reservations.
+  "premier_subscriptions",
   "wallet_dispute_holds",
   "wallet_entries",
   "wallet_gifts",
