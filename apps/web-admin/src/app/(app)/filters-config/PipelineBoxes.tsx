@@ -1123,7 +1123,7 @@ export function SearchbarsBox(seed: ConfigSeed<DiscoveryConfig>) {
               max={POPULARITY_ROOT_MAX}
               decimals
               disabled={off}
-              hint="The exponent of Google score: 0.33 is the cube root, 1 the plain count. Moves Minimum Google, the Map and Chat."
+              hint="The exponent of Google score: 0.33 is the cube root, 1 the plain count. Moves Minimum Google only; the Map, Home and Chat do not read it."
               onChange={root}
             />
           </div>

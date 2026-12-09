@@ -74,11 +74,12 @@
 // ad cadence) are what the Map, the Catalog and Chat read now. Seeded by
 // migration 20261119060000; a missing key reads its default. The keys they
 // replace (`params.proximity`, `params.popularity.starsPower`,
-// `params.shuffle.temperature`, `map.popularityRoot`) are still normalized
-// and kept, but UNREAD, until a follow-up migration deletes them (F8).
+// `params.shuffle.temperature`, `map.popularityRoot`) are UNREAD: MESITA-6531
+// stripped them from the stored row, and the normalizers still emit them, so
+// a save writes them back at their defaults.
 // `params.popularity.root` is NOT unread: the Name floor reads it
-// (name-pipeline.ts, demoteGoogleUnderFloor) and no editor sets it, so it
-// stays at its default.
+// (name-pipeline.ts, demoteGoogleUnderFloor), and the Search bars card edits
+// it (MESITA-6210); the Map, Home and Chat do not read it.
 //
 // UNKNOWN KEYS SURVIVE (H-2): under `params` and `map` the normalized object
 // is the raw one with the typed keys overlaid, so a key this build does not
@@ -302,7 +303,8 @@ export type MapConfig = {
    * (1 + reviews × stars)^popularityRoot × the Premier factor, so the root
    * only sets how much a Premier plan outweighs reviews there (two plain
    * places keep their order at any root). `POPULARITY_ROOT_MIN`..`MAX`, two
-   * decimals, default 0.33. The Catalog's root is `params.popularity.root`.
+   * decimals, default 0.33. UNREAD since MESITA-4454; the Search bar's
+   * root is `params.popularity.root`.
    */
   popularityRoot: number;
   // `proximityWeight` and `popularityWeight` (the exponents a and b,
@@ -373,7 +375,7 @@ export type NameConfig = {
   /**
    * MINIMUM POPULARITY (MESITA-2714; Name-only since MESITA-3086): on the
    * guest Search bar, Google-only places whose Popularity, read at the
-   * Catalog's root (`params.popularity.root`), is under it sort after the
+   * Popularity root (`params.popularity.root`), is under it sort after the
    * rest; none are removed. `NAME_POPULARITY_FLOOR_MIN`..`MAX`, one
    * decimal, default 2.7 (≈ 4★ × 5 reviews at the cube root); 0 is off.
    */
