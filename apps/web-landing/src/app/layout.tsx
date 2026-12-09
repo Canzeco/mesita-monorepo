@@ -13,7 +13,7 @@ const DESCRIPTION =
   "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://landing.mesita.ai"),
+  metadataBase: new URL("https://mesita.ai"),
   title: {
     default: "Mesita — the app for going out",
     template: "%s · Mesita",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     siteName: "Mesita",
     locale: "en_US",
     type: "website",
-    url: "https://landing.mesita.ai",
+    url: "https://mesita.ai",
   },
   twitter: {
     card: "summary_large_image",

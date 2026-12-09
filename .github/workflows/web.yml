@@ -50,6 +50,8 @@ jobs:
               - '.github/actions/pnpm-check/**'
             web-landing:
               - 'apps/web-landing/**'
+              # The guest web draws the place screen (MESITA-6434).
+              - 'packages/place-profile/**'
               - '.github/workflows/web.yml'
               - '.github/actions/pnpm-check/**'
             web-business:
