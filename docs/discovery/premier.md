@@ -5,7 +5,7 @@ Premier is a plan a place pays Mesita for, one year at a time: **Mesita Pro** or
 ## What it buys
 
 - **Promoted spots on Home and the Map, not a higher organic rank.** Every place enters each feed's Inorganic lane; a Pro place scores ×4 and a Max place ×9 there at the default Premier exponent 2, so Pro and Max fill the ad slots first ([Lanes and feeds](lanes-and-feeds.md)). Organic lanes ignore the plan.
-- **Premier only re-orders places that already pass the discovery quality floors.** A Pro or Max place ranks higher among the places every gate and floor already lets through; Premier never shows a place the floors hide and never hides one. The pricing page links this line.
+- **Premier only re-orders places that already pass the discovery quality floors.** A Pro or Max place ranks higher among the places every gate and floor already lets through; Premier never shows a place the floors hide and never hides one. The pricing page (`mesita.ai/pricing`, [The landing](../apps/landing.md), MESITA-6470) says this line and links here.
 - Each ad slot counts: one impression when it reaches a screen, one tap when the guest opens it, once per app launch (the server counts once per viewer a day anyway). Business › Premier shows Shown and Opened. Only a Pro or Max place in an ad slot moves the counters.
 - Owner copy names where the place shows up, never reach in kilometres, because reach depends on Admin settings.
 
@@ -13,7 +13,7 @@ Premier is a plan a place pays Mesita for, one year at a time: **Mesita Pro** or
 
 No multiplier reaches a reader (MESITA-6389): no screen, landing page or Stripe line names one.
 
-- **The plans** read Free "Shows up as usual", Pro "Shows up higher", Max "Shows up highest" (es-MX "Aparece como siempre · más arriba · hasta arriba", pt-BR "Aparece como sempre · mais acima · no topo"): on Business › Premier (`apps/web-business/src/i18n/locales/premier/`), the phone's Upgrade page (`upgrade.perk.*`), the add-a-place plan lines (`search.paid.plan.*.line`), the landing page's pricing table, and Stripe's Checkout line (`refillPerk` in `_shared/premier/premier-purchase.ts`).
+- **The plans** read Free "Shows up as usual", Pro "Shows up higher", Max "Shows up highest" (es-MX "Aparece como siempre · más arriba · hasta arriba", pt-BR "Aparece como sempre · mais acima · no topo"): on Business › Premier (`apps/web-business/src/i18n/locales/premier/`), the phone's Upgrade page (`upgrade.perk.*`), the add-a-place plan lines (`search.paid.plan.*.line`), the landing page's pricing table and `/pricing`, and Stripe's Checkout line (`refillPerk` in `_shared/premier/premier-purchase.ts`).
 - **The mark.** A Pro or Max place is marked with a small **Promoted** label (es-MX "Promocionado", pt-BR "Promovido"): the gold pill on Home and Search cards, the place screen's first fact, Search's result rows (phone key `place.promoted`), and place-profile's `PremierBadge` and profile facts (`PROMOTED_LABEL`); a Premier pin on the map ([The Map](the-map.md)). Never a level. Google-only rows never carry it.
 - Business › All, the Premier tab and its plan cards say "marked Promoted"; Free says "Not promoted" and "No Promoted label". The Business plan cards carry no level badge; the State card and Find results show chips Off · Pro · Max, and a tier the build does not know reads plain "Premier", never a wrong level.
 - The ranking's multipliers (`PREMIER_FACTOR`, the Inorganic lanes' exponents) are internal; the score overlay keeps its debug words.
