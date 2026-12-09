@@ -19,6 +19,7 @@
   "dependencies": {
     "@mesita/place-profile": "file:../../packages/place-profile",
     "@supabase/supabase-js": "^2.120.0",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "i18next": "^27.2.11",
