@@ -11,13 +11,13 @@ A ticket is one thing the guest did that moved money or booked a table. Mesita h
   - Voucher: Processing · Paid, bonus pending · Completed · Failed · Disputed · Refunded.
   - Gift: Sent · Received · Taken back.
 - **The words stay English** in every language. They are glossary words, and `test:rules` fails a translated one.
-- **One status box.** Every ticket row and every ticket page wears one `StatusBox` on the right: the catalog's word in the catalog's colour (green, amber, blue, grey or red).
+- **One status box.** Every ticket row wears one `StatusBox` on its right, and every ticket page one under its headline: the catalog's word in the catalog's colour (green, amber, blue, grey or red).
 - **The server sends the status** as `ticket_status` where it can. When an older answer has none, the catalog's mappers (`visitTicketStatus`, `voucherTicketStatus`, `giftTicketStatus`, `reservationTicketStatus`) read the stored column instead. The stored columns are `pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status` and `reservations.status`.
 
 ## Where the tickets live
 
 - **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has three tabs: **Vouchers · Visits · Gifts**. Visits opens first. A link can pick a tab with `?tab=`.
-- **Bookings** (`/me/reservations`) holds the reservation tickets.
+- **Bookings** (the Bookings tab, `/bookings`) holds the reservation tickets. The old `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
 - **Visits** comes from `consumer-visits-list`, 50 at a time, with Load more. Vouchers, Gifts and the payments on Visits come from the one wallet read, `consumer-wallet-get`. A payment that paid a visit is written on that visit, so one meal is one ticket. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
 - An empty tab shows its icon, one line and the one action that fills it.
 
@@ -27,7 +27,7 @@ A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The
 
 What the page shows at each step:
 
-- **Live** (In progress, not signing): the visit page hands over at once to Pay Bill's QR screen (`/pay/code?billId=`), which follows the bill. Pay Bill's own steps are on [pay-bill-three-steps.md](pay-bill-three-steps.md) and A2 §17.
+- **Live** (In progress, not signing): the visit page hands over at once to Pay Bill's QR screen (`/pay/code?billId=`), which follows the bill. Pay Bill's own screens are on [17. Buy Credits and Pay Bill on the phone](mobile-app-buy-and-pay-screens.md).
 - **Confirming** (the waiter pressed Confirm): a spinner and "Confirming…", reading the bill every 2 seconds while the app is in front. After 20 seconds a line says the guest may leave.
 - **Paid** (Completed): the receipt.
   - The top block: the total, the status box, the place with its photo, and the date.
@@ -35,10 +35,10 @@ What the page shows at each step:
   - Paid with: credit, card and cash, each with its own state. A paid part opens its receipt.
   - "Confirmed by staff" with a green tick once the waiter signs.
   - A prepay hint when a voucher would have saved money (`prepay_tip`), which opens the place's Offers.
-  - Details (who typed the bill, ticket number, visit number with a copy button) and the Timeline.
+  - Details (ticket number, visit number with a copy button) and the Timeline. The "Typed by" line shows only on a bill the waiter typed, and none does since waiter tabs went: every bill is the guest's.
 - **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English, Spanish or Portuguese. Under it goes "Nothing was paid", or a softer line when cash may have been handed over. **New ticket** opens the QR again.
 
-The row and the page add one quiet line the status does not say. On an open bill it reads "Waiting for the bill." On a sent or declined bill it reads "Not paid yet." On a guest-typed paid bill still unsigned it reads "Waiting for the waiter's signature."
+The row and the page add one quiet line the status does not say. On an open bill it reads "Waiting for the bill." On a sent or declined bill it reads "Not paid yet." On a paid bill the waiter has not signed yet it reads "Waiting for the waiter's signature."
 
 The **Timeline** panel lists what happened, oldest first: opened, billed, chose, each part started, paid or failed, paid, confirmed by the waiter, and Expired or Cancelled at the end.
 
@@ -50,7 +50,7 @@ A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line o
 
 - **Your credit** (`voucherParts` in `packages/place-profile/src/lib/offers.ts`):
   - **Paid**: what the guest paid. It reads "Processing" while the card is still going through, then "Available now".
-  - **Bonus**: the extra. It reads "Available at 18:40" (the place's clock) with a countdown while it is on hold, "Available soon" once that time has passed but the server still holds it, then "Available".
+  - **Bonus**: the extra. It reads "Available at 18:40" (the place's clock) and the time left, counted when the page opens, while it is on hold, "Available soon" once that time has passed but the server still holds it, then "Available".
   - **Total**: the two added together.
 - **The bonus waits** the catalog line's `bonus_after_sec`, 3 hours by default. The server writes `bonus_available_at` when the purchase settles (`availableAtFor` in `_shared/wallet/wallet.ts`).
 - **Whether a part is on hold** comes from the wallet line's own `pending`, never the phone's clock.
@@ -73,7 +73,7 @@ On the Vouchers tab, a row whose bonus is still on hold reads **Paid, bonus pend
 
 A gift is credit sent to a friend. It is read from the wallet read's `gifts`, and `gift-screen.tsx` draws it as three tabs along the foot: **Send · Receive · Receipt** ("Enviar · Recibir · Recibo" in es-MX).
 
-- **Where it opens:** a gift still open opens on Receive. A taken or taken-back gift opens on Receipt. The guest can tap back to an earlier tab, and **Next** moves forward until the gift's own step.
+- **Where it opens:** a gift still open opens on Receive. A taken or taken-back gift opens on Receipt. The guest can tap any tab, and **Next** moves forward until the gift's own step.
 - **Send:** the "Sent" panel with From, When and Amount.
 - **Receive:** the "Received" panel.
   - An open gift shows "nobody yet".
