@@ -114,7 +114,7 @@ export function SearchHeader({
     <div
       // From md the header docks at the top of the left column, over the
       // list (MESITA-6485); on a phone it floats over the map.
-      className="pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:border-b md:border-border md:bg-card md:pb-1"
+      className="pointer-events-none absolute inset-x-0 top-0 z-30"
       data-search-header
     >
       {/* Row one: the bar, locate joined at its left end and

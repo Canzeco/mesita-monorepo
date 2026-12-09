@@ -33,7 +33,14 @@
 //     @place slot draws in the right column on a desktop and full screen on a
 //     phone.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 
@@ -73,7 +80,12 @@ import {
 } from "./camera-intent";
 import { apiFetchNearbyCatalog, type MapDot } from "./catalog-api";
 import { filterByName, MIN_QUERY } from "./name-filter";
-import { RAIL_LEAD_PAGES, RAIL_PAGE_SIZE, railPageWidth, SearchRailOverlay } from "./search-catalog-overlays";
+import {
+  RAIL_LEAD_PAGES,
+  RAIL_PAGE_SIZE,
+  railPageWidth,
+  SearchRailOverlay,
+} from "./search-catalog-overlays";
 import { catalogPlaceOnMesita, pinGesture } from "./search-pins";
 import {
   boxAtSight,
@@ -89,15 +101,26 @@ import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchLocateButton } from "./SearchLocateButton";
-import { mapFingerIsDown, SearchMap, type ViewportBox, type ViewportMeta } from "./SearchMap";
+import {
+  mapFingerIsDown,
+  SearchMap,
+  type ViewportBox,
+  type ViewportMeta,
+} from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
-import { getSightFrame, setSightFrame, writeSightFrameVars } from "./sight-frame";
+import {
+  getSightFrame,
+  setSightFrame,
+  writeSightFrameVars,
+} from "./sight-frame";
 
 /** A due reload under a resting finger checks again this often. */
 const FINGER_RECHECK_MS = 250;
 
 /** Omit over each member of a union, keeping it a union. */
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
 
 export function SearchClient({ apiKey }: { apiKey: string }) {
   const t = useT();
@@ -132,10 +155,13 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // THE ONE CAMERA CHANNEL (MESITA-2440).
   const [cameraIntent, setCameraIntent] = useState<CameraIntent | null>(null);
   const cameraGen = useRef(0);
-  const askCamera = useCallback((intent: DistributiveOmit<CameraIntent, "gen">) => {
-    cameraGen.current += 1;
-    setCameraIntent({ ...intent, gen: cameraGen.current } as CameraIntent);
-  }, []);
+  const askCamera = useCallback(
+    (intent: DistributiveOmit<CameraIntent, "gen">) => {
+      cameraGen.current += 1;
+      setCameraIntent({ ...intent, gen: cameraGen.current } as CameraIntent);
+    },
+    [],
+  );
   // Has the visitor moved the map or picked a result? Then the first GPS fix
   // no longer gets to centre it.
   const userMovedRef = useRef(false);
@@ -147,7 +173,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   const distanceCenter = cameraCenter ?? location;
   // ONLY MESITA PLACES ON THE MAP AND THE RAIL (MESITA-2941).
   const catalog = useMemo(
-    () => withDistances(places.filter(catalogPlaceOnMesita).map(enrichPlaceOverview), distanceCenter),
+    () =>
+      withDistances(
+        places.filter(catalogPlaceOnMesita).map(enrichPlaceOverview),
+        distanceCenter,
+      ),
     [places, distanceCenter],
   );
   // A dot never doubles a pin (MESITA-3980).
@@ -160,7 +190,10 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // THE BAR: a local filter over the loaded places (name-filter.ts).
   const [query, setQuery] = useState("");
   const querying = query.trim().length >= MIN_QUERY;
-  const matches = useMemo(() => (querying ? filterByName(catalog, query) : []), [querying, catalog, query]);
+  const matches = useMemo(
+    () => (querying ? filterByName(catalog, query) : []),
+    [querying, catalog, query],
+  );
   // THE CHROME REACTS TO THE KEYBOARD, not to the query length; a live query
   // keeps it open after blur.
   const [barFocused, setBarFocused] = useState(false);
@@ -211,10 +244,18 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       setCatalogLoading(true);
       setFetchFailed(false);
       try {
-        const result = await apiFetchNearbyCatalog(supabase, nextCenter, sightBounds(box), filters.familyKeys);
+        const result = await apiFetchNearbyCatalog(
+          supabase,
+          nextCenter,
+          sightBounds(box),
+          filters.familyKeys,
+        );
         if (gen !== viewportGen.current) return;
-        reloadIdleMsRef.current = clampReloadIdleSec(result.reloadIdleSec) * 1000;
-        reloadMinViewportPctRef.current = clampReloadMinViewportPct(result.reloadMinViewportPct);
+        reloadIdleMsRef.current =
+          clampReloadIdleSec(result.reloadIdleSec) * 1000;
+        reloadMinViewportPctRef.current = clampReloadMinViewportPct(
+          result.reloadMinViewportPct,
+        );
         setCameraCenter(nextCenter);
         setPlaces(result.places);
         setDots(result.dots);
@@ -241,10 +282,20 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       pendingReload.current = null;
       const box = lastBoxRef.current;
       if (!box) return;
-      if (!reloadMoveMeetsMin(lastReloadBoxRef.current, box, reloadMinViewportPctRef.current)) return;
+      if (
+        !reloadMoveMeetsMin(
+          lastReloadBoxRef.current,
+          box,
+          reloadMinViewportPctRef.current,
+        )
+      )
+        return;
       void loadAt(viewportSight(box), box);
     };
-    pendingReload.current = setTimeout(fire, reloadWaitMs(lastLoadAtRef.current, Date.now(), reloadIdleMsRef.current));
+    pendingReload.current = setTimeout(
+      fire,
+      reloadWaitMs(lastLoadAtRef.current, Date.now(), reloadIdleMsRef.current),
+    );
   }, [clearPendingReload, loadAt]);
 
   const onFirstViewport = useCallback(
@@ -322,7 +373,12 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
         askCamera(
           asked
             ? { kind: "center", lat: fix.lat, lng: fix.lng }
-            : { kind: "center", lat: fix.lat, lng: fix.lng, minZoom: MAP_USER_ZOOM },
+            : {
+                kind: "center",
+                lat: fix.lat,
+                lng: fix.lng,
+                minZoom: MAP_USER_ZOOM,
+              },
         );
         if (catalogIsStale(lastFetchedCenter.current, fix)) {
           clearPendingReload();
@@ -359,7 +415,10 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
 
   // A tap asks the camera to REVEAL the place: a pan only if it is off-screen
   // (or under the rail), never a zoom.
-  const revealSelection = (source: SelectionSource, at: { lat?: number | null; lng?: number | null }) => {
+  const revealSelection = (
+    source: SelectionSource,
+    at: { lat?: number | null; lng?: number | null },
+  ) => {
     if (!selectionMovesCamera(source)) return;
     if (typeof at.lat !== "number" || typeof at.lng !== "number") return;
     askCamera({ kind: "reveal", lat: at.lat, lng: at.lng });
@@ -429,7 +488,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     if (page <= 0) return;
     // The Add card is scroll page 0 (MESITA-2886): place page n is scroll page n + 1.
     const placePages = Math.ceil(catalog.length / RAIL_PAGE_SIZE);
-    const scrolled = railCenterIndex(el.scrollLeft, page, placePages + RAIL_LEAD_PAGES);
+    const scrolled = railCenterIndex(
+      el.scrollLeft,
+      page,
+      placePages + RAIL_LEAD_PAGES,
+    );
     if (scrolled < RAIL_LEAD_PAGES) return;
     const next = scrolled - RAIL_LEAD_PAGES;
     setRailIndex(next);
@@ -451,9 +514,16 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     if (!railSelectedId) return;
     const idx = catalog.findIndex((p) => p.id === railSelectedId);
     const pageIdx = idx < 0 ? idx : Math.floor(idx / RAIL_PAGE_SIZE);
-    if (!shouldCenterRailCard(pageIdx, railIndex, centerOnSelect.current)) return;
+    if (!shouldCenterRailCard(pageIdx, railIndex, centerOnSelect.current))
+      return;
     centerOnSelect.current = false;
-    railRefs.current.get(railSelectedId)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    railRefs.current
+      .get(railSelectedId)
+      ?.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
   }, [railSelectedId, catalog, railIndex]);
 
   // THE RAIL RESTS ON THE SELECTED CARD'S PAGE before paint, on a new set or
@@ -483,16 +553,31 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       if (box.height <= 0) return;
       const last = clearInsetsRef.current;
       const root = frame.parentElement ?? frame;
-      // From md the bar and the list sit beside the map: nothing covers it.
+      // From md the rail is hidden (the catalog sits beside the map): only
+      // the floating bar and chips cover it.
       const wide = window.matchMedia("(min-width: 48rem)").matches;
-      const chips = wide ? null : root.querySelector<HTMLElement>("[data-search-chip-band]");
+      const chips = root.querySelector<HTMLElement>("[data-search-chip-band]");
       const chipsBox = chips?.getBoundingClientRect();
-      const top = wide ? 0 : chipsBox && chipsBox.height > 0 ? chipsBox.bottom - box.top : (last?.top ?? 0);
-      const rail = wide ? null : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
+      const top =
+        chipsBox && chipsBox.height > 0
+          ? chipsBox.bottom - box.top
+          : (last?.top ?? 0);
+      const rail = wide
+        ? null
+        : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
       const railBox = rail?.getBoundingClientRect();
-      const bottom = wide ? 0 : railBox && railBox.height > 0 ? box.bottom - railBox.top : (last?.bottom ?? 0);
+      const bottom = wide
+        ? 0
+        : railBox && railBox.height > 0
+          ? box.bottom - railBox.top
+          : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
-      if (setSightFrame({ top: top / box.height, bottom: 1 - bottom / box.height })) {
+      if (
+        setSightFrame({
+          top: top / box.height,
+          bottom: 1 - bottom / box.height,
+        })
+      ) {
         writeSightFrameVars(frame, getSightFrame());
       }
     };
@@ -508,10 +593,15 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   }, [searchMode, catalogLoading]);
 
   return (
-    // FROM md: THE LIST LEFT, THE MAP RIGHT (MESITA-6485). The left column is
-    // `contents` on a phone, so the header floats over the map as before.
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
-      <div className="contents md:border-border md:flex md:min-h-0 md:flex-col md:border-r" data-search-left>
+    // FROM md: THE MAP LEFT, THE CATALOG RIGHT (MESITA-6489, Pato
+    // 2026-12-09: "map at the left, with search bar and categories on map,
+    // then at the right the places list in a catalog"). The bar and chips
+    // float on the map at every width, as on the phone.
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div
+        className="relative flex min-h-0 flex-1 flex-col"
+        data-search-map-col
+      >
         <SearchHeader
           locate={
             <SearchLocateButton
@@ -549,7 +639,13 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
 
           {fetchFailed && (
             <div className="flex flex-col items-center gap-2">
-              <p role="alert" className={cn(ERROR_BOX_CLASS, "w-full rounded-xl backdrop-blur")}>
+              <p
+                role="alert"
+                className={cn(
+                  ERROR_BOX_CLASS,
+                  "w-full rounded-xl backdrop-blur",
+                )}
+              >
                 {t("guest.search.areaFailed")}
               </p>
               <button
@@ -563,53 +659,60 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             </div>
           )}
         </SearchHeader>
-        {!querying && (
-          <div className="hidden min-h-0 flex-1 flex-col md:flex">
-            <SearchListPanel
+        <div
+          ref={mapFrameRef}
+          className="relative min-h-0 flex-1 overflow-hidden"
+        >
+          <SearchMap
+            apiKey={apiKey}
+            places={catalog}
+            dots={mapDots}
+            userLocation={userLocation}
+            chosenLocation={chosen}
+            selectedId={railSelectedId}
+            searching={catalogLoading}
+            cameraIntent={cameraIntent}
+            onTapPlacePin={handleTapPlacePin}
+            onFirstViewport={onFirstViewport}
+            onMapFailed={onMapFailed}
+            onUserViewport={onUserViewport}
+            onCameraMoveStart={clearPendingReload}
+          />
+          {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
+            it: its cards are the catalog, not the results. */}
+          {!searchMode && (
+            <SearchRailOverlay
               places={catalog}
-              loading={catalogLoading}
+              filterLabel={
+                FILTERABLE_PLACE_FAMILIES.find(
+                  (f) => f.key === filters.familyKeys[0],
+                )?.label ?? null
+              }
+              catalogLoading={catalogLoading}
               failed={fetchFailed}
               selectedId={railSelectedId}
-              filterLabel={FILTERABLE_PLACE_FAMILIES.find((f) => f.key === filters.familyKeys[0])?.label ?? null}
+              railScrollRef={railScrollRef}
+              onRailScroll={handleRailScroll}
               onOpenPlace={openPlace}
+              setRailCardRef={(placeId, el) => {
+                if (el) railRefs.current.set(placeId, el);
+                else railRefs.current.delete(placeId);
+              }}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
-      <div ref={mapFrameRef} className="relative min-h-0 flex-1 overflow-hidden">
-        <SearchMap
-          apiKey={apiKey}
+      <div className="bg-card border-border hidden min-h-0 flex-col md:flex md:border-l">
+        <SearchListPanel
           places={catalog}
-          dots={mapDots}
-          userLocation={userLocation}
-          chosenLocation={chosen}
-          selectedId={railSelectedId}
-          searching={catalogLoading}
-          cameraIntent={cameraIntent}
-          onTapPlacePin={handleTapPlacePin}
-          onFirstViewport={onFirstViewport}
-          onMapFailed={onMapFailed}
-          onUserViewport={onUserViewport}
-          onCameraMoveStart={clearPendingReload}
+          loading={catalogLoading}
+          failed={fetchFailed}
+          filterLabel={
+            FILTERABLE_PLACE_FAMILIES.find(
+              (f) => f.key === filters.familyKeys[0],
+            )?.label ?? null
+          }
         />
-        {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
-            it: its cards are the catalog, not the results. */}
-        {!searchMode && (
-          <SearchRailOverlay
-            places={catalog}
-            filterLabel={FILTERABLE_PLACE_FAMILIES.find((f) => f.key === filters.familyKeys[0])?.label ?? null}
-            catalogLoading={catalogLoading}
-            failed={fetchFailed}
-            selectedId={railSelectedId}
-            railScrollRef={railScrollRef}
-            onRailScroll={handleRailScroll}
-            onOpenPlace={openPlace}
-            setRailCardRef={(placeId, el) => {
-              if (el) railRefs.current.set(placeId, el);
-              else railRefs.current.delete(placeId);
-            }}
-          />
-        )}
       </div>
     </div>
   );
