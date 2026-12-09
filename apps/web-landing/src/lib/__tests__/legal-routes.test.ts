@@ -32,6 +32,12 @@ function staticRoutes(): string[] {
       if (statSync(full).isDirectory()) {
         // "[code]" segments have no fixed URL, so they cannot be sitemapped.
         if (entry.startsWith("[")) continue;
+        // A "(group)" folder is no URL segment: its pages live at the
+        // parent's path (the guest web's "(guest)", MESITA-6435).
+        if (entry.startsWith("(") && entry.endsWith(")")) {
+          walk(full, rel);
+          continue;
+        }
         walk(full, `${rel}/${entry}`);
       } else if (entry === "page.tsx") {
         out.push(rel === "" ? "/" : rel);
