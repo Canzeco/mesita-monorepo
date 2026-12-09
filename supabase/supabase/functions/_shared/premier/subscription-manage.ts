@@ -22,6 +22,9 @@
 // is off):
 //   - nobody owns the place: the payer
 //   - a live owner seat: the owner; the payer reads "Managed by the owner"
+//   - the payer may ALWAYS turn renewal OFF on a row they pay (MESITA-6482):
+//     after a claim too, and on their scheduled take-over, which it cancels
+//     before the first charge. Back ON keeps the owner rules above
 //   - the owner turns renewal OFF on any live subscription of the place, but
 //     ON only when the owner pays it (403 not_payer): Mesita never re-arms a
 //     guest's card on someone else's word
@@ -82,8 +85,12 @@ export type PayerView = {
   status: "active" | "past_due" | "scheduled";
   renews: boolean;
   period_end: string | null;
-  /** Someone else holds the place's live owner seat: no toggle here. */
+  /** Someone else holds the place's live owner seat: renewal can still be
+   *  turned off here, never back on. */
   managed_by_owner: boolean;
+  /** The toggle works in the direction it points: off while the row renews
+   *  (always the payer's, MESITA-6482), on only when nobody else owns the
+   *  place and the row is not a scheduled take-over. */
   can_toggle: boolean;
 };
 
@@ -137,7 +144,9 @@ export function payerView(
     renews: !row.cancel_at_period_end,
     period_end: row.current_period_end,
     managed_by_owner: managed,
-    can_toggle: !managed && status !== "scheduled",
+    // The cardholder can always stop future charges (MESITA-6482); turning
+    // back on keeps the owner rules, and a cancelled take-over is gone.
+    can_toggle: !row.cancel_at_period_end || (!managed && status !== "scheduled"),
   };
 }
 

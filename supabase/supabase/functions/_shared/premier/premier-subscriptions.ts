@@ -135,6 +135,10 @@ export type SubscriptionEventStore = {
   renewingOf(payerId: string): Promise<SubscriptionRow[]>;
   renewalOff(id: string): Promise<void>;
   customerOf(payerId: string, livemode: boolean): Promise<string | null>;
+  /** MESITA-6481: the place holds an owner's take-over (scheduled or
+   *  pending_scheduled). Absent, the webhook assumes one may exist and never
+   *  turns a renewal back on. Throws. */
+  hasTakeOver?(placeId: string): Promise<boolean>;
 };
 
 /** The event store on the database. */
@@ -206,6 +210,17 @@ export function subscriptionEventStore(admin: SupabaseClient): SubscriptionEvent
 
     customerOf(payerId, livemode) {
       return readCustomer(admin, payerId, livemode);
+    },
+
+    async hasTakeOver(placeId) {
+      const { data, error } = await admin
+        .from("premier_subscriptions")
+        .select("id")
+        .eq("place_id", placeId)
+        .in("status", ["scheduled", "pending_scheduled"])
+        .limit(1);
+      if (error) throw new Error(`premier_subscriptions take-over read: ${error.message}`);
+      return (data ?? []).length > 0;
     },
   };
 }

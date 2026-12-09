@@ -168,3 +168,22 @@ Deno.test("a stored row becomes its push; a row missing its words is not pushed"
   assertEquals(event?.subjectId, SUB);
   assertEquals(premierRenewalPushEvent({ notificationId: "x", consumerId: PAYER, payload: {} }), null);
 });
+
+Deno.test("MESITA-6482: a scheduled take-over's first charge is reminded once, to its payer, who can cancel it in Me › Plan", async () => {
+  // The owner scheduled it; Stripe holds it `trialing` until the period end.
+  const scheduled = row({ payer_id: OWNER, status: "scheduled", tier: 2 });
+  const h = harness({
+    rows: [scheduled],
+    seats: [ownerSeat(OWNER)],
+    sub: stripeSub({ status: "trialing", metadata: { place_id: PLACE, payer_id: OWNER } }),
+  });
+  const first = await runRenewalReminders(h.deps);
+  assertEquals([first.sent, first.stripe_differs], [1, 0]);
+  assertEquals(h.notifications.map((n) => [n.consumerId, n.role, n.amountCents]), [[OWNER, "payer", 2900]]);
+  const second = await runRenewalReminders(h.deps);
+  assertEquals([second.sent, second.already], [0, 1], "never twice");
+
+  // Stripe no longer trialing (cancelled): nothing.
+  const gone = harness({ rows: [scheduled], sub: stripeSub({ status: "canceled" }) });
+  assertEquals((await runRenewalReminders(gone.deps)).sent, 0);
+});

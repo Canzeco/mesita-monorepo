@@ -5,12 +5,17 @@
 // Checked against the phone (apps/mobile discovery: lens-bar, family-strip,
 // location-context), which wins where they differ.
 //
-//   [⌖ Distrito Tec ⌄]                      where Home looks from
-//   [ Nearby ] [ Popular ] [ Social ]       the lens (Social: /home/social)
-//   [▦] (All) (☕) (🍺) (🍳) …               the family inside it
-//   ┌──────────┬──────────┐ ┌──────────┬──────────┐
-//   │  photo   │  facts   │ │  photo   │  facts   │   two columns from a
-//   └──────────┴──────────┘ └──────────┴──────────┘   720px centre, else one
+// THE WEB'S OWN LAYOUT (MESITA-6480, Pato 2026-12-09): one top bar, text
+// family chips and photo-on-top cards in a full-width grid.
+//
+//   [Nearby|Popular|Social] [⌖ Distrito Tec ⌄]
+//   [▦] (All) (Restaurants) (Coffee) (Bar) …      the family inside the lens
+//   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
+//   │photo │ │photo │ │photo │ │photo │          as many 260px+ columns as
+//   │facts │ │facts │ │facts │ │facts │          the centre holds
+//
+// ONE PLACE IN THE ANSWER: the card draws wide, and on Nearby a row under it
+// says that is all so far and offers Popular.
 //
 // THE QUESTION IS LENS × FAMILY (MESITA-5176): Nearby or Popular, every
 // family (All) or one. Each pair asks consumer-catalog-list its own
@@ -59,7 +64,6 @@ import {
   updateModePool,
 } from "@/lib/catalog-modes";
 import { useHomePoint } from "@/lib/active-location";
-import { FamilyMark } from "@/lib/family-icons";
 import { withUserDistance } from "@/lib/place-distance";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -74,15 +78,13 @@ import { PlaceRowCard } from "./PlaceRowCard";
 import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
 import { Spinner } from "./Spinner";
 
-// The families row (MESITA-4410 … MESITA-5220): a 44px white circle with a
-// hairline ring per family, its flat picture inside (MESITA-4782), the name
-// at 10px under it; the chosen circle is ink. Menu is pinned at the left.
-const CAT =
-  "flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1 type-meta transition active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg";
-const CAT_EMOJI = "flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none transition";
-const CAT_EMOJI_OFF = "bg-card border-border border";
-const CAT_EMOJI_ON = "bg-foreground border border-transparent";
-const CAT_NAME = "relative w-full truncate text-center";
+// The families row (MESITA-6480): one scrolling row of text chips, 40px
+// pills with a hairline ring; the chosen one is ink. No pictures. The Menu
+// button, an icon chip, is pinned at the left and opens every family.
+const CHIP =
+  "flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
+const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill";
+const CHIP_ON = "bg-foreground border-foreground text-card font-semibold";
 
 /** Every family (the families row's first circle, MESITA-5176). */
 export const EVERY_CHIP = "every";
@@ -114,48 +116,60 @@ export function homeLensPath(lens: HomeLens): string {
   return lens === ALL_CHIP ? "/home/popular" : "/";
 }
 
-const LENS_CLASS =
-  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97]";
+const SEGMENT =
+  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center rounded-[10px] px-4 text-sm transition outline-none focus-visible:ring-2 sm:flex-none";
 
-/** THE TOP BAR (MESITA-5176, the phone's lens-bar): Nearby · Popular ·
- *  Social, equal segments, the chosen one ink, the others white with the
- *  hairline ring. Nearby and Popular swap in place (`onSelect`) on the
- *  places screen; every other segment is a link to its lens's address. */
+/** THE LENS SWITCH (MESITA-5176, MESITA-6480): Nearby · Popular · Social as
+ *  one small segmented control; the chosen segment is white on the grey
+ *  track. Nearby and Popular swap in place (`onSelect`) on the places
+ *  screen; every other segment is a link to its lens's address. */
 export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="bg-card border-border flex h-14 shrink-0 items-center gap-1 border-b px-2"
+      className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto"
       data-home-lenses
     >
       {LENSES.map((l) => {
         const on = lens === l.key;
         const className = cn(
-          LENS_CLASS,
-          on ? "bg-foreground text-card border-foreground" : "bg-card border-border text-muted-foreground",
-        );
-        const inner = (
-          <>
-            <FamilyMark name={l.key} size={18} className="shrink-0" />
-            <span className="truncate">{t(l.label)}</span>
-          </>
+          SEGMENT,
+          on ? "bg-card text-foreground font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground font-medium",
         );
         const key = l.key;
         if (onSelect && key !== SOCIAL_LENS) {
           return (
             <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={on} className={className}>
-              {inner}
+              {t(l.label)}
             </button>
           );
         }
         return (
           <Link key={key} href={homeLensPath(key)} aria-current={on ? "page" : undefined} className={className}>
-            {inner}
+            {t(l.label)}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+/** HOME'S TOP BAR (MESITA-6480): the lens switch and where Home looks from.
+ *  Sign in and Get the app live in the top menu (shell/TopNav). */
+export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
+  const t = useT();
+  return (
+    <div
+      className="bg-card flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 lg:px-6 lg:pt-5"
+      data-home-header
+    >
+      <h1 className="sr-only">{t("home.title")}</h1>
+      <HomeLensBar lens={lens} onSelect={onSelect} />
+      <div className="flex min-w-0 flex-1 sm:flex-none [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
+        <LocationPicker />
+      </div>
+    </div>
   );
 }
 
@@ -489,70 +503,46 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         }}
         aria-pressed={on}
         data-on={on ? "" : undefined}
-        className={cn(CAT, inMenu && "min-w-0")}
+        className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
       >
-        <span aria-hidden className={cn(CAT_EMOJI, on ? CAT_EMOJI_ON : CAT_EMOJI_OFF)}>
-          <FamilyMark name={c.key} />
-        </span>
-        <span className={cn(CAT_NAME, "font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
-          {c.label}
-        </span>
+        {c.label}
       </button>
     );
   };
 
-  // The location band: the phone's home-header without the word Mesita,
-  // which the shell's menu and header already say.
-  const header = (
-    <div className="bg-card border-border flex h-14 shrink-0 items-center gap-3 border-b pr-2 pl-4" data-home-header>
-      <h1 className="sr-only">{t("home.title")}</h1>
-      <LocationPicker />
-    </div>
-  );
-  // THE TOP BAR (MESITA-5176, the phone's lens-bar): HomeLensBar below.
-  const lensBar = <HomeLensBar lens={lens} onSelect={selectLens} />;
+  // THE TOP BAR (MESITA-6480): the lens switch and the location, one band.
+  const topBar = <HomeTopBar lens={lens} onSelect={selectLens} />;
   const filtered = chip !== EVERY_CHIP;
   const strip = (
-    <div className="bg-card border-border flex h-21 shrink-0 items-center border-b" data-places-strip>
-      <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((o) => !o)}
-          aria-label={
-            menuOpen
-              ? t("home.families.close")
-              : filtered
-                ? t("home.families.menuFiltered")
-                : t("home.families.menu")
-          }
-          aria-expanded={menuOpen}
-          className={CAT}
-          data-places-menu-button
-        >
-          <span
-            aria-hidden
-            className={cn(
-              CAT_EMOJI,
-              menuOpen
-                ? cn(CAT_EMOJI_ON, "text-card")
-                : filtered
-                  ? "border-destructive bg-destructive text-destructive-foreground border"
-                  : cn(CAT_EMOJI_OFF, "text-foreground"),
-            )}
-          >
-            {menuOpen ? (
-              <X className="h-4 w-4" strokeWidth={2.5} />
-            ) : (
-              <LayoutGrid className="h-4 w-4" strokeWidth={2.25} />
-            )}
-          </span>
-          <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>Menu</span>
-        </button>
-      </div>
+    <div className="bg-card border-border flex shrink-0 items-center gap-2 border-b pt-1 pb-3 pl-4 lg:pl-6" data-places-strip>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((o) => !o)}
+        aria-label={
+          menuOpen
+            ? t("home.families.close")
+            : filtered
+              ? t("home.families.menuFiltered")
+              : t("home.families.menu")
+        }
+        aria-expanded={menuOpen}
+        className={cn(
+          CHIP,
+          "w-10 px-0",
+          menuOpen ? CHIP_ON : filtered ? "border-primary bg-primary text-primary-foreground" : CHIP_OFF,
+        )}
+        data-places-menu-button
+      >
+        {menuOpen ? (
+          <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+        ) : (
+          <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+        )}
+      </button>
       <nav
         ref={stripRef}
         aria-label={t("home.families.label")}
-        className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
+        className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1"
       >
         {chips.map((c) => pill(c, false))}
       </nav>
@@ -562,6 +552,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <CategoriesModal
       open={menuOpen}
       onClose={() => setMenuOpen(false)}
+      layout="chips"
       title={t("home.families.title")}
       closeLabel={t("home.families.close")}
       specials={chips.filter((c) => c.key === EVERY_CHIP).map((c) => pill(c, true))}
@@ -596,12 +587,38 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           description={t("home.catalog.familyEmptyLine")}
         />
       );
-  else if (pool)
+  else if (pool) {
+    // ONE PLACE IN THE WHOLE ANSWER (MESITA-6480): the card draws wide, and
+    // on Nearby a row under it says that is all so far and offers Popular.
+    const onlyOne = shown.length === 1 && !hasMore;
     body = (
       <ul role="list" aria-label={label} className={ROW_LIST}>
         {shown.map((place, i) => (
           <Fragment key={place.id}>
-            <PlaceRowCard place={withUserDistance(place, here)} ad={pool.adIds.includes(place.id)} likesBar />
+            <PlaceRowCard
+              place={withUserDistance(place, here)}
+              ad={pool.adIds.includes(place.id)}
+              likesBar
+              wide={onlyOne}
+            />
+            {onlyOne && lens === NEAR_CHIP ? (
+              <li
+                className="bg-fill col-span-full flex list-none flex-wrap items-center gap-4 rounded-2xl p-5"
+                data-home-only-one
+              >
+                <span className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
+                  <span className="text-base font-semibold">{t("home.catalog.onlyOneTitle")}</span>
+                  <span className="text-muted-foreground text-sm">{t("home.catalog.onlyOneLine")}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => selectLens(ALL_CHIP)}
+                  className="bg-card border-border text-foreground hover:bg-muted focus-visible:ring-primary h-11 rounded-xl border px-4 text-sm font-semibold transition outline-none focus-visible:ring-2"
+                >
+                  {t("home.catalog.seePopular")}
+                </button>
+              </li>
+            ) : null}
             {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283). */}
             {closesBatch(pool, shown, i, hasMore) ? <HomeAddPlaceRow /> : null}
           </Fragment>
@@ -609,7 +626,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         {hasMore ? (
           <li
             ref={sentinel}
-            className="flex aspect-[4/1] w-full list-none items-center justify-center @[720px]:col-span-2 @[720px]:aspect-auto @[720px]:h-24"
+            className="col-span-full flex h-24 w-full list-none items-center justify-center"
             data-places-more
           >
             <Spinner label={t("home.catalog.loadingMore")} />
@@ -617,11 +634,11 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         ) : null}
       </ul>
     );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-home>
-      {header}
-      {lensBar}
+      {topBar}
       {strip}
       <div className="relative flex min-h-0 flex-1">
         {menu}
