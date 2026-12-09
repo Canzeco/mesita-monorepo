@@ -1,3 +1,5 @@
+// Supabase Edge Function — consumer-memo-ask
+//
 // consumer-memo-ask — Memo, the consumer Chat concierge.
 //
 // Stateless OpenAI turn (MESITA-1337): the client resends the full thread on

@@ -1,3 +1,5 @@
+// Supabase Edge Function — admin-pricing-get
+//
 // admin-pricing-get — Admin › Pricing's read (MESITA-6354): every price on
 // the platform as Pato sets it.
 //
