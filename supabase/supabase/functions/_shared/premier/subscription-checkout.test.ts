@@ -555,3 +555,29 @@ Deno.test("MESITA-6481 case 4: the upgrade's Idempotency-Key names its line, so 
   assertEquals(keyOf(inline), `premier-upgrade-${rowId(inline)}-100000-mesita_premier_max`);
   assertEquals(keyOf(stored), `premier-upgrade-${rowId(stored)}-100000-price_max_year`);
 });
+
+Deno.test("MESITA-6481 case 1: retries within Stripe's 24 hours (off, on, off) leave the renewal as it is now, never a replayed \"on\"", async () => {
+  // A Stripe that replays a repeated Idempotency-Key, as the real one does.
+  const meta: Record<string, unknown> = {};
+  const replay = new Map<string, Record<string, unknown>>();
+  let renewing = false;
+  const stripe = (c: Call) => {
+    if (c.key && replay.has(c.key)) return replay.get(c.key)!;
+    let out: Record<string, unknown>;
+    if (c.method === "GET") out = { id: "sub_1", cancel_at_period_end: !renewing, items: { data: [{ id: "si_1" }] } };
+    else {
+      if (c.params?.metadata) Object.assign(meta, c.params.metadata);
+      // The upgrade waits on its payment, so the payer can retry.
+      out = { id: "sub_1", pending_update: c.params?.items ? { expires_at: 1 } : null, metadata: { ...meta } };
+    }
+    if (c.key) replay.set(c.key, out);
+    return out;
+  };
+  const id = crypto.randomUUID();
+  for (const r of [false, true, false]) {
+    renewing = r;
+    const w = world({ rows: [proRow({ id, cancel_at_period_end: !r })], seats: [ownerSeat(OWNER)], catalog: MAX_STORED, stripe });
+    assertEquals((await start(w, OWNER, { tier: 2 })).status, 200);
+  }
+  assertEquals(meta.renewal_before_upgrade, "off");
+});
