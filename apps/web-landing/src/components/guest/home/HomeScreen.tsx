@@ -3,6 +3,7 @@ import { CatalogRails, type Lens } from "./CatalogRails";
 import { HomeLoadingFrame } from "./HomeLoadingFrame";
 import { PlaceGoneNotice } from "../place/PlaceGoneNotice";
 import { WideSearch } from "../search/WideSearch";
+import { PhoneOnly } from "../use-wide";
 
 /** Home's box: the window's height less the bottom bar (Home draws its own
  *  header, MESITA-6485) (4.5rem and the safe area); on a tablet or a desktop the window less the
@@ -20,12 +21,14 @@ export function HomeScreen({ lens }: { lens: Lens }) {
   return (
     <>
       {/* Below md the phone app's Home; from md Search's screen (MESITA-6489). */}
-      <div className={`${HOME_FRAME} md:hidden`} data-guest-home>
-        <Suspense fallback={<HomeLoadingFrame />}>
-          <CatalogRails initialLens={lens} />
-        </Suspense>
-      </div>
-      <WideSearch />
+      <PhoneOnly>
+        <div className={`${HOME_FRAME} md:hidden`} data-guest-home>
+          <Suspense fallback={<HomeLoadingFrame />}>
+            <CatalogRails initialLens={lens} />
+          </Suspense>
+        </div>
+      </PhoneOnly>
+      <WideSearch lens={lens} />
       {/* A place that is gone lands here with ?gone= (MESITA-6437). */}
       <Suspense>
         <PlaceGoneNotice />

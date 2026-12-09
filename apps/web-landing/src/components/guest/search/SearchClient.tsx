@@ -40,6 +40,7 @@ import {
   useMemo,
   useRef,
   useState,
+  Suspense,
 } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
@@ -99,7 +100,9 @@ import {
 } from "./search-utils";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
-import { SearchListPanel } from "./SearchListPanel";
+import { CatalogRails, type Lens } from "../home/CatalogRails";
+import { HomeLoadingFrame } from "../home/HomeLoadingFrame";
+import { useWide } from "../use-wide";
 import { SearchLocateButton } from "./SearchLocateButton";
 import {
   mapFingerIsDown,
@@ -122,8 +125,15 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
-export function SearchClient({ apiKey }: { apiKey: string }) {
+export function SearchClient({
+  apiKey,
+  lens = "near",
+}: {
+  apiKey: string;
+  lens?: Lens;
+}) {
   const t = useT();
+  const wide = useWide();
   const router = useRouter();
   const supabase = useMemo(() => browserSupabase(), []);
   const userLocation = useUserLocation();
@@ -593,7 +603,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   return (
     // FROM md: THE MAP LEFT, THE CATALOG RIGHT (MESITA-6489, Pato
     // 2026-12-09: "map at the left, with search bar and categories on map,
-    // then at the right the places list in a catalog"). The bar and chips
+    // then at the right the places list in a catalog"; the catalog is Home's, MESITA-6493). The bar and chips
     // float on the map at every width, as on the phone. The map takes the
     // width; the catalog is one narrow column (MESITA-6490, Pato: "map must
     // be way wider than catalog").
@@ -702,17 +712,19 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
           )}
         </div>
       </div>
-      <div className="bg-card border-border hidden min-h-0 flex-col md:flex md:border-l">
-        <SearchListPanel
-          places={catalog}
-          loading={catalogLoading}
-          failed={fetchFailed}
-          filterLabel={
-            FILTERABLE_PLACE_FAMILIES.find(
-              (f) => f.key === filters.familyKeys[0],
-            )?.label ?? null
-          }
-        />
+      {/* HOME'S CATALOG, FROM md (MESITA-6493, Pato: "use Home's"): the
+          Nearby · Popular · Social switch, the location, the families and the
+          ranked cards, mounted only on a wide window (the phone has the
+          rail). The map keeps its own pins and chips. */}
+      <div
+        className="bg-card border-border hidden min-h-0 flex-col md:flex md:border-l"
+        data-search-catalog
+      >
+        {wide && (
+          <Suspense fallback={<HomeLoadingFrame />}>
+            <CatalogRails initialLens={lens} />
+          </Suspense>
+        )}
       </div>
     </div>
   );

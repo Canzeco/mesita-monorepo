@@ -1,29 +1,26 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import type { Lens } from "../home/CatalogRails";
+import { useWide } from "../use-wide";
 import { SearchClient } from "./SearchClient";
 
 // HOME FROM md IS SEARCH'S SCREEN (MESITA-6489, Pato 2026-12-09: "both home
-// and search are shown in the same screen"): the map left, the catalog right.
-// Below md Home stays the phone app's Home. The map mounts only on a wide
-// window, so a phone never loads Google Maps for a hidden box.
-const WIDE = "(min-width: 48rem)";
-
-function subscribe(onChange: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-export function WideSearch() {
-  const wide = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
+// and search are shown in the same screen"): the map left, Home's catalog
+// right (MESITA-6493). Below md Home stays the phone app's Home. The screen
+// mounts only on a wide window, so a phone never loads it hidden.
+export function WideSearch({ lens }: { lens: Lens }) {
+  const wide = useWide();
   return (
-    <div className="guest-web bg-card hidden h-[calc(100dvh-4rem)] min-h-[28rem] flex-col md:flex" data-guest-search>
-      {wide && <SearchClient apiKey={process.env.NEXT_PUBLIC_GMP_KEY ?? ""} />}
+    <div
+      className="guest-web bg-card hidden h-[calc(100dvh-4rem)] min-h-[28rem] flex-col md:flex"
+      data-guest-search
+    >
+      {wide && (
+        <SearchClient
+          apiKey={process.env.NEXT_PUBLIC_GMP_KEY ?? ""}
+          lens={lens}
+        />
+      )}
     </div>
   );
 }
