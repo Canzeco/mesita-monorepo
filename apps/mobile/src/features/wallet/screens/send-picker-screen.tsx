@@ -37,7 +37,7 @@ export function SendPickerScreen() {
   } else if (wallet.data.cards.length === 0) {
     body = <EmptyState icon="gift" title={t("pay.wallet.noCards")} message={t("pay.wallet.buyFirst")} action={{ label: "Buy Credits", onPress: () => router.replace("/pay?tab=prepay") }} />;
   } else {
-    // The list ends with Add Loyalty Card and its explainer (MESITA-6292,
+    // The list ends with Add loyalty card and its explainer (MESITA-6292,
     // the web's WalletPickers, MESITA-4115).
     body = [...wallet.data.cards.map((card) => (
       <Pressable

@@ -49,7 +49,7 @@ export function AddCardRow() {
   return (
     <>
       <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => [styles.row, pressed && pressedStyle]}>
-        <Text role="strong">Add Loyalty Card</Text>
+        <Text role="strong">Add loyalty card</Text>
       </Pressable>
       <AddCardDialog open={open} onClose={() => setOpen(false)} />
     </>
