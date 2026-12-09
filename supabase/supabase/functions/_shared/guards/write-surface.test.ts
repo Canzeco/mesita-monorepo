@@ -249,6 +249,8 @@ const ONE_WRITER: Record<string, string> = {
   pay_bills: "_shared/consumers/delete-history-free.ts",
   // MESITA-6390: every step is written by funnel_step (SQL); a closed account's user_id is nulled here.
   funnel_events: "_shared/consumers/delete-history-free.ts",
+  // MESITA-6472: written by premier_subscription_notice (SQL); a closed account's rows are deleted here.
+  premier_owner_emails: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
   saved_locations: "_shared/consumers/saved-location-write.ts",
   super_admins: "_shared/core/auth-super-admin.ts",
