@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { titledMetadata } from "@/lib/request-language";
 import { notFound, redirect } from "next/navigation";
 import { AppHandoff } from "@/components/guest/AppHandoff";
 import { guestAppLink } from "@/lib/app-return";
@@ -22,11 +22,11 @@ import { guestAppLink } from "@/lib/app-return";
 // next.config.ts.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Get the app",
+// The title in the request's language (MESITA-6456).
+export const generateMetadata = titledMetadata("getApp", {
   robots: { index: false, follow: false },
   alternates: { canonical: null },
-};
+});
 
 type Props = {
   params: Promise<{ path: string[] }>;

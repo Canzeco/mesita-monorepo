@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "../../lib/cn";
+import { usePlaceProfileT } from "../../i18n";
 import {
   PLACE_BODY_CLASS,
   PLACE_BONE_CLASS,
@@ -229,9 +230,10 @@ export function PlaceDetailBodySkeleton({
 }: {
   creating?: boolean;
 }) {
+  const t = usePlaceProfileT();
   return (
     <div className="flex flex-col pb-4">
-      <span className="sr-only">Loading place</span>
+      <span className="sr-only">{t("loadingPlace")}</span>
       <ProfileSummarySkeleton />
       <div aria-hidden className="flex flex-col gap-3 px-4">
         {/* The sticky block (MESITA-3330): Reserve · Offers bones, halves the tiles' height (MESITA-5163), then the strip

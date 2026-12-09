@@ -6,8 +6,9 @@ import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { Z_BOTTOM_NAV } from "./chrome";
+import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
-import { barShowsOn, tabFor } from "./routes";
+import { barShowsOn } from "./routes";
 
 // THE PHONE'S BOTTOM BAR (MESITA-6435): Home · Search · Sign in · About.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
@@ -17,6 +18,7 @@ import { barShowsOn, tabFor } from "./routes";
 // the icon rail (MESITA-6442), a desktop the side menu.
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
+  const litTab = useLitTab();
   const router = useRouter();
   const t = useT();
   // THE BAR NAVIGATES ON FINGER-DOWN, NOT ON CLICK (MESITA-2837, 2846): the
@@ -40,7 +42,7 @@ export function BottomBar() {
         {NAV_ITEMS.map((item) => {
           const { Icon } = item;
           const label = t(item.labelKey);
-          const active = tabFor(pathname) === item.tab;
+          const active = litTab === item.tab;
           // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid ink circle
           // with a paper icon, a semibold ink label and a 4px bar on top.
           const className = cn(

@@ -8,8 +8,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
-
-const FAMILIES = ["Restaurants", "Tacos", "Dinner"];
+import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
 // The hero is 🦚 Main § 2 (MESITA-4994): what Mesita is, then how the catalog
 // works. Claim your place leads; Open Mesita is the quieter second.
@@ -17,7 +16,9 @@ const FAMILIES = ["Restaurants", "Tacos", "Dinner"];
 // one place profile on the right with a chip from each side of Mesita on it
 // (a guest's confirmed booking, the place's Premier mark). The card is drawn
 // in code, never a screenshot, so it cannot go stale inside an image.
-function Hero() {
+function Hero({ lang = "en" }: { lang?: LandingLang }) {
+  const w = LANDING_WORDS[lang];
+  const h = w.hero;
   return (
     <section className="bg-hero relative overflow-hidden">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-14 px-5 pt-14 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-24 md:pb-28">
@@ -30,32 +31,27 @@ function Hero() {
               className="bg-primary inline-block h-1.5 w-1.5 rounded-full"
               aria-hidden
             />
-            Launching in Monterrey
+            {h.badge}
           </Badge>
 
           <h1 className="font-display text-5xl leading-[1.02] font-semibold tracking-tight md:text-7xl">
-            The app for
+            {h.titleA}
             <br />
-            <span className="text-primary">going out.</span>
+            <span className="text-primary">{h.titleB}</span>
           </h1>
 
           <p className="text-muted-foreground max-w-xl text-lg leading-relaxed md:text-xl">
-            Guests use it to find a place, book a table, save by paying ahead,
-            and give credit to friends. Restaurants use it to get discovered,
-            bring guests back, and get paid before the meal.
+            {h.lede}
           </p>
 
           <p className="text-muted-foreground max-w-xl text-[15px] leading-relaxed">
-            Mesita lists restaurants, cafés and bars in the city from public
-            sources, so a place is listed before it signs up. Restaurants claim
-            their profile for free, and can pay for Premier to rank higher. Paid
-            placements are always labeled Promoted.
+            {h.catalog}
           </p>
 
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button asChild size="lg" className="min-h-11 rounded-full">
               <a href={BUSINESS_URL}>
-                Claim your place
+                {w.cta.claim}
                 <ArrowRight />
               </a>
             </Button>
@@ -65,7 +61,7 @@ function Hero() {
               variant="outline"
               className="bg-background/60 min-h-11 rounded-full"
             >
-              <a href={CONSUMER_URL}>Open Mesita</a>
+              <a href={CONSUMER_URL}>{w.cta.open}</a>
             </Button>
           </div>
         </div>
@@ -91,10 +87,10 @@ function Hero() {
                   <MapPin className="h-3.5 w-3.5" />
                   1.2 km
                 </span>
-                <span>Open until 2 am</span>
+                <span>{h.openUntil}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {FAMILIES.map((f) => (
+                {h.families.map((f) => (
                   <span
                     key={f}
                     className="bg-primary/10 text-secondary rounded-full px-2.5 py-1 text-xs font-medium"
@@ -117,9 +113,9 @@ function Hero() {
           <span className="border-border/60 bg-background/90 absolute -top-4 -left-4 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-left-10">
             <CalendarCheck className="text-confirmed h-4 w-4" />
             <span className="text-[13px] leading-tight font-semibold">
-              Table for 4 · Fri 9:00 pm
+              {h.table}
               <span className="text-confirmed block text-[11px] font-medium">
-                Confirmed by phone ✓
+                {h.confirmed}
               </span>
             </span>
           </span>
@@ -128,9 +124,9 @@ function Hero() {
               Max
             </span>
             <span className="text-[13px] leading-tight font-semibold">
-              Promoted
+              {h.promoted}
               <span className="text-muted-foreground block text-[11px] font-medium">
-                Shows up highest
+                {h.highest}
               </span>
             </span>
           </span>

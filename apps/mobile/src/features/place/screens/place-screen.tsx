@@ -203,7 +203,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
             {price ? <Fact icon="banknote" iconColor={colors.placeGreen} label={price} /> : null}
             {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.placeStar} label={place.google.count != null ? `${formatRating(place.google.rating)} (${formatCompactCount(place.google.count, false)})` : formatRating(place.google.rating) ?? ""} /> : null}
-            {open !== null ? <Fact icon="clock" iconColor={open ? colors.placeGreen : colors.placeRed} label={when ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(when) }) : t(open ? "place.hours.open" : "place.hours.closed")} /> : null}
+            {open !== null ? <Fact icon="clock" iconColor={open ? colors.placeGreen : colors.placeRed} label={when ? pt(open ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(when) }) : pt(open ? "stateOpen" : "stateClosed")} /> : null}
             {/* The zone stops at 180pt (max-w-[180px] truncate). */}
             {place.zone ? <Fact icon="map-pin" iconColor={colors.zone} label={place.zone} narrow /> : null}
             {distance != null ? <Fact icon="navigation" iconColor={colors.distance} label={formatDistanceKm(distance)} /> : null}
@@ -294,10 +294,11 @@ function TopBar({ title, onBack, loading = false, children }: { title: string; o
  *  inert with Overview selected, then Overview's cards: Photos,
  *  Presentation, Location, Hours, Links, Tags (MESITA-6373). */
 function PlaceSkeleton({ onBack }: { onBack: () => void }) {
+  const pt = usePlaceT();
   return (
     <View style={styles.screen}>
       <TopBar title="" loading onBack={onBack} />
-      <ScrollView style={styles.fill} contentContainerStyle={styles.content} accessibilityLabel="Loading place">
+      <ScrollView style={styles.fill} contentContainerStyle={styles.content} accessibilityLabel={pt("loadingPlace")}>
         <View style={styles.band} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={styles.identity}>
             <Skeleton style={styles.boneAvatar} />

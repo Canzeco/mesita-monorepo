@@ -1350,12 +1350,6 @@
     "report": {
       "thanks": "Gracias por avisarnos"
     },
-    "hours": {
-      "open": "Abierto",
-      "closed": "Cerrado",
-      "openUntil": "Abierto hasta las {{time}}",
-      "closedUntil": "Cerrado hasta las {{time}}"
-    },
     "spoken": {
       "reserve": "Reservar una mesa",
       "reserveOff": "Reservar, apagado: este lugar no ofrece reservaciones",

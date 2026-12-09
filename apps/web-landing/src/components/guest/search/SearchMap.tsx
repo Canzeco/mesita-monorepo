@@ -241,11 +241,13 @@ export function SearchMap({
   }, [noKey, onMapFailed]);
 
   // No key → the overlays (search, Ask AI, rail) still work; the base
-  // layer degrades to a branded hero wash instead of a dead screen.
+  // layer degrades to a branded hero wash instead of a dead screen. The line
+  // sits in the middle of the wash (MESITA-6456): at the foot, a phone's card
+  // rail covered it.
   if (!apiKey) {
     return (
       <div className="bg-hero absolute inset-0">
-        <div className="text-muted-foreground bg-card/90 shadow-elev type-label absolute bottom-40 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold backdrop-blur">
+        <div className="text-muted-foreground bg-card/90 shadow-elev type-label absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold whitespace-nowrap backdrop-blur">
           <MapPin className="h-3 w-3" />
           {t("guest.search.noMap")}
         </div>

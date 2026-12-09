@@ -69,6 +69,17 @@
     },
     "slideOver": {
       "close": "Cerrar"
+    },
+    "title": {
+      "site": "Mesita — la app para salir",
+      "description": "Mesita es la app para salir. Encuentra un lugar, reserva una mesa y ahorra pagando por adelantado. Restaurantes: aparezcan y cobren antes de la comida. Llegando a Monterrey.",
+      "about": "Acerca de",
+      "search": "Search",
+      "getApp": "Descarga la app",
+      "nearby": "Cerca",
+      "popular": "Popular",
+      "social": "Social",
+      "gift": "Regalo"
     }
   },
   "home": {

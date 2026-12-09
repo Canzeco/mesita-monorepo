@@ -5,7 +5,9 @@ import { guestAppLink } from "@/lib/app-return";
 import { GIFT_PREVIEW_PAGE_TIMEOUT_MS, giftLine, giftMetadata } from "@/lib/gift-link-card";
 import { getGiftPreview } from "@/lib/gift-preview";
 import { giftView } from "@/lib/gift-view";
+import { requestLanguage } from "@/lib/request-language";
 import { safeDecode } from "@/lib/safe-decode";
+import { say } from "@/i18n/say";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // /g/<token>, A FRIEND'S GIFT LINK (MESITA-6439): the address the phone
@@ -30,7 +32,8 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
   const token = safeDecode((await params).token);
   const gift = await preview(token);
   const robots = { index: false, follow: false };
-  if (gift.kind !== "open" && gift.kind !== "claimed") return { title: "Gift", robots };
+  const lang = await requestLanguage();
+  if (gift.kind !== "open" && gift.kind !== "claimed") return { title: say("guest.title.gift", undefined, lang), robots };
   const view = giftView(gift);
   const claimed = gift.kind === "claimed";
   const { openGraph, twitter } = await parent;
@@ -39,6 +42,15 @@ export async function generateMetadata({ params }: Props, parent: ResolvingMetad
       { line: giftLine(view.amountLabel ?? "", gift.placeName, claimed), token, senderName: gift.senderName, claimed },
       { openGraph: openGraph as Metadata["openGraph"], twitter: twitter as Metadata["twitter"] },
     ),
+    // The tab in the request's language (MESITA-6456); the share card above
+    // keeps its English line, as a crawler reads it.
+    ...(lang === "en"
+      ? {}
+      : {
+          title: gift.placeName && view.amountLabel
+            ? say("guest.gift.cardLabel", { amount: view.amountLabel, place: gift.placeName }, lang)
+            : say("guest.title.gift", undefined, lang),
+        }),
     alternates: { canonical: null },
     robots,
   };

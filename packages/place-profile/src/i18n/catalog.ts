@@ -175,7 +175,16 @@ export type PlaceProfileCatalogKey =
   | "signGateGiftTitle"
   | "signGateGiftLine"
   | "signGatePlainTitle"
-  | "signGatePlainLine";
+  | "signGatePlainLine"
+  // THE OPEN STATE (MESITA-6456): the summary's facts row and the Hours
+  // box's Now row, in the phone's words (apps/mobile place.hours.*). The
+  // home card's "Open · until" stays English, as the phone's card does.
+  | "stateOpen"
+  | "stateClosed"
+  | "stateOpenUntil"
+  | "stateClosedUntil"
+  // The skeleton's spoken line (sr-only).
+  | "loadingPlace";
 
 export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonly<Record<PlaceProfileCatalogKey, string>>>> = {
   en: {
@@ -320,6 +329,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     signGateGiftLine: "A friend sent you credit. Sign in to keep it.",
     signGatePlainTitle: "Sign in to continue",
     signGatePlainLine: "Like places, book tables and get offers.",
+    stateOpen: "Open",
+    stateClosed: "Closed",
+    stateOpenUntil: "Open until {time}",
+    stateClosedUntil: "Closed until {time}",
+    loadingPlace: "Loading place",
   },
   "es-MX": {
     selectOffer: "Elige una oferta",
@@ -463,6 +477,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     signGateGiftLine: "Un amigo te envió crédito. Inicia sesión para quedártelo.",
     signGatePlainTitle: "Inicia sesión para continuar",
     signGatePlainLine: "Dale me gusta a lugares, reserva mesas y obtén ofertas.",
+    stateOpen: "Abierto",
+    stateClosed: "Cerrado",
+    stateOpenUntil: "Abierto hasta las {time}",
+    stateClosedUntil: "Cerrado hasta las {time}",
+    loadingPlace: "Cargando el lugar",
   },
   "pt-BR": {
     selectOffer: "Escolha uma oferta",
@@ -606,6 +625,11 @@ export const PLACE_PROFILE_CATALOGS: Readonly<Record<PlaceProfileLocale, Readonl
     signGateGiftLine: "Um amigo enviou crédito para você. Entre para ficar com ele.",
     signGatePlainTitle: "Entre para continuar",
     signGatePlainLine: "Curta lugares, reserve mesas e ganhe ofertas.",
+    stateOpen: "Aberto",
+    stateClosed: "Fechado",
+    stateOpenUntil: "Aberto até {time}",
+    stateClosedUntil: "Fechado até {time}",
+    loadingPlace: "Carregando o lugar",
   },
 };
 

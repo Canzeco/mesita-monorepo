@@ -69,6 +69,17 @@
     },
     "slideOver": {
       "close": "Close"
+    },
+    "title": {
+      "site": "Mesita — the app for going out",
+      "description": "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.",
+      "about": "About",
+      "search": "Search",
+      "getApp": "Get the app",
+      "nearby": "Nearby",
+      "popular": "Popular",
+      "social": "Social",
+      "gift": "Gift"
     }
   },
   "home": {

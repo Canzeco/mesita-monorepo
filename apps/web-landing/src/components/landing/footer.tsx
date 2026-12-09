@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { NAV_LINKS } from "@/components/landing/nav";
 import { MesitaLogo } from "@/components/brand/MesitaLogo";
+import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
-const LEGAL_LINKS = [
-  { href: "/terms", label: "Terms" },
-  { href: "/privacy", label: "Privacy" },
-];
 
 /** `sectionsAt` is the page the section links point into: `/` for the
  *  landing, `/about` where the guest web draws it (MESITA-6435), so About's
  *  links never leave About. */
-function Footer({ sectionsAt = "/" }: { sectionsAt?: string }) {
+function Footer({ sectionsAt = "/", lang = "en" }: { sectionsAt?: string; lang?: LandingLang }) {
+  const w = LANDING_WORDS[lang];
+  const LEGAL_LINKS = [
+    { href: "/terms", label: w.footer.terms },
+    { href: "/privacy", label: w.footer.privacy },
+  ];
   const sections = NAV_LINKS.map((link) => ({
     ...link,
+    label: w.nav[link.key],
     href: link.href.replace(/^\/#/, `${sectionsAt}#`),
   }));
   return (
@@ -25,10 +28,10 @@ function Footer({ sectionsAt = "/" }: { sectionsAt?: string }) {
           <MesitaLogo className="h-6 w-auto" />
         </Link>
         <p className="text-muted-foreground text-[12px]">
-          © Canzeco Inc · Launching in Monterrey
+          {w.footer.tagline}
         </p>
         <nav
-          aria-label="Footer"
+          aria-label={w.footer.label}
           className="text-muted-foreground flex flex-wrap items-center gap-4 text-[12px]"
         >
           {[...sections, ...LEGAL_LINKS].map((link) => (

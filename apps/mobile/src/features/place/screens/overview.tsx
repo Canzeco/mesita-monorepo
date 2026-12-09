@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { useT } from "@/lib/i18n/useT";
+import { usePlaceT } from "@/lib/i18n/place-catalog";
 import type { ComponentRef, ReactNode } from "react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -191,16 +192,17 @@ function weekdayThere(tz: string): string {
 const rangeAmPm = (range: string) => range.replace(/\d{1,2}:\d{2}/g, (time) => toAmPm(time));
 
 function Hours({ place }: { place: PlaceDetail }) {
-  const t = useT();
   const today = place.timezone ? weekdayThere(place.timezone) : "";
   const until = place.open_now ? place.closes_at : place.opens_at;
-  // In the guest's language (MESITA-5954): "Abierto hasta las 11:00 PM".
+  // In the guest's language (MESITA-5954): "Abierto hasta las 11:00 PM",
+  // from the catalog the web's place screen reads too (MESITA-6456).
+  const pt = usePlaceT();
   const open = place.open_now;
   const now =
     open === true || open === false
       ? until
-        ? t(open ? "place.hours.openUntil" : "place.hours.closedUntil", { time: toAmPm(until) })
-        : t(open ? "place.hours.open" : "place.hours.closed")
+        ? pt(open ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(until) })
+        : pt(open ? "stateOpen" : "stateClosed")
       : null;
   const rows = [
     ...(now ? [{ key: "now", day: "Now", range: now, now: true }] : []),

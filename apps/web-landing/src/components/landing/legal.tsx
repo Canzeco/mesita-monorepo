@@ -78,7 +78,9 @@ function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-background min-h-screen">
+    // English only (the draft has no translation): with GUEST_WEB on, <html
+    // lang> follows the request (MESITA-6456), so the page says its own.
+    <div lang="en" className="bg-background min-h-screen">
       <Nav />
       <main id="main" className="scroll-mt-16">
         <DraftNotice />

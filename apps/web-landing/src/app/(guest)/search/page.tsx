@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { titledMetadata } from "@/lib/request-language";
 
 import { SearchClient } from "@/components/guest/search/SearchClient";
 
@@ -13,10 +13,10 @@ import { SearchClient } from "@/components/guest/search/SearchClient";
 // still loads.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Search",
+// The title in the request's language (MESITA-6456).
+export const generateMetadata = titledMetadata("search", {
   alternates: { canonical: "/search" },
-};
+});
 
 export default function SearchPage() {
   const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";

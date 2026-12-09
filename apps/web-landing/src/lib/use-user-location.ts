@@ -96,13 +96,41 @@ function writeLastFix(fix: Coords, now = Date.now()): void {
   }
 }
 
+/** NO FIX, REMEMBERED FOR THE TAB'S SESSION TOO (MESITA-6456). A visitor
+ *  whose browser gave nothing (denied, or no answer by STALL_MS) waited that
+ *  long again on every page load (a place opened from `/` is a full load),
+ *  before Home fell back to Distrito Tec. The tab remembers the failure, so
+ *  the next load starts on Distrito Tec at once while it asks again; a fix
+ *  still wins when it lands, and clears this. */
+const NO_FIX_KEY = "mesita:no-fix";
+
+function readNoFix(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(NO_FIX_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeNoFix(failed: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (failed) window.sessionStorage.setItem(NO_FIX_KEY, "1");
+    else window.sessionStorage.removeItem(NO_FIX_KEY);
+  } catch {
+    /* storage blocked: the stall still answers */
+  }
+}
+
 let coordsState: Coords | null = readLastFix();
 let locatingState = false;
 let errorState: LocationError | null = null;
 let asked = false;
-// An ask has ended with no fix. It stays true through a later ask, so what
-// stands in for the fix (MESITA-4558) does not flicker while one runs.
-let failedOnce = false;
+// An ask has ended with no fix (in this tab's session, MESITA-6456). It
+// stays true through a later ask, so what stands in for the fix
+// (MESITA-4558) does not flicker while one runs.
+let failedOnce = coordsState === null && readNoFix();
 let inflight: Promise<Coords | null> | null = null;
 // Which ask is the newest (MESITA-2617): only it may report a failure.
 let generation = 0;
@@ -164,6 +192,7 @@ function watchPermission() {
 function deviceGaveNothing(reason: LocationError, gen: number) {
   if (gen !== generation) return;
   failedOnce = true;
+  writeNoFix(true);
   errorState = reason;
   locatingState = false;
   emit();
@@ -257,6 +286,7 @@ export function requestUserLocation(): Promise<Coords | null> {
     coordsState = fix;
     errorState = null;
     writeLastFix(fix);
+    writeNoFix(false);
     emit();
     for (const listener of fixListeners) listener(fix);
     return fix;
