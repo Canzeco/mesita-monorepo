@@ -82,6 +82,8 @@ describe("a guest link on the web", () => {
     expect(guest("https://mesita.ai/place/9f2c-taqueria?s=XY12")).toBe("mesita://place/9f2c-taqueria?s=XY12");
     expect(guest("https://mesita.ai/pay/place/9f2c")).toBe("mesita://pay/place/9f2c");
     expect(guest("https://mesita.ai/me/reservations")).toBe("mesita://me/reservations");
+    // A Referrals link (MESITA-6283) opens Add a place with its code.
+    expect(guest("https://mesita.ai/r/BCDFGH23")).toBe("mesita://r/BCDFGH23");
   });
 
   it("leaves every other path to this site's 404", () => {

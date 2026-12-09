@@ -13,6 +13,8 @@ import { siteUrl } from "@/lib/site";
 // it is reached some other way. With the switch off, today's rules.
 const APP_ONLY = [
   "/g/",
+  // A Referrals link (MESITA-6283): one person's code, never indexed.
+  "/r/",
   "/app/return",
   "/pay/",
   "/wallet/",

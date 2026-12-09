@@ -96,6 +96,8 @@ const nextConfig: NextConfig = {
       // Private addresses never enter a search index (MESITA-6441): a gift
       // link and the return from a hosted flow. Both switch states.
       { source: "/g/:path*", headers: NOINDEX },
+      // A Referrals link (MESITA-6283): one person's code.
+      { source: "/r/:path*", headers: NOINDEX },
       { source: "/app/return", headers: NOINDEX },
     ];
   },

@@ -77,6 +77,8 @@ export function appReturnPage(link: string): string {
 // first segments are sent on; anything else stays a 404 of this site.
 const GUEST_ROOTS = new Set([
   "g",
+  // A Referrals link (MESITA-6283): the app opens Add a place with the code.
+  "r",
   "place",
   "pay",
   "wallet",
@@ -98,7 +100,8 @@ const GUEST_ROOTS = new Set([
 // left with J5 (MESITA-6437), /place/<id> is the place's own page and a bare
 // /place is this site's 404; `search` left with J6 (MESITA-6438), whose page
 // is the map. `g` stays: the gift's page (MESITA-6439) still offers its
-// mesita://g/<token> to a phone that has the app.
+// mesita://g/<token> to a phone that has the app; so does `r`, a Referrals
+// link's page (MESITA-6283), its mesita://r/<CODE>.
 // Each other root leaves in the issue that builds its page.
 const GUEST_WEB_ROOTS = new Set(["sign", "home", "place", "search"]);
 
