@@ -50,9 +50,10 @@
 // members and minors never; a name, photo and handle only at the instagram
 // level; else first name, age and sex), never this file's. The guest's own row counts like anyone's,
 // third person (MESITA-3051). What this file decides is whether the VIEWER
-// sees full handles (MESITA-2594, seesHandles): only with their own Instagram
-// verified and their own handle shown (MESITA-4659); otherwise every other
-// member's handle leaves masked ("per***").
+// sees full handles (MESITA-2594, seesHandles): every viewer the social
+// gate does not block (socialBlocked is null, MESITA-4858), with no need of
+// their own Instagram. A blocked member sees no items and the anonymous
+// view no handle at all (both above).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
