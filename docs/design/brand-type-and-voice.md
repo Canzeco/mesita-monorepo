@@ -5,8 +5,8 @@
 **One decision**, in `assets/brand/brand.json` `type`, recorded as the screens rendered on 2026-12-04.
 
 - **Body = Inter**, every word of every product.
-- **Display = Fraunces** (`h1`–`h3`, `.font-display`; tracking −0.015em), on the two consoles only (web-admin, web-business). **web-landing and the phone are Inter only:** no Fraunces, no `font-display`; titles are Inter semibold at their own size.
-- **The written word "Mesita" = Outfit 700**, tracking −0.03em, in the apps of `type.wordmark.apps` (web-admin, web-business and the phone): the guest app's header, both consoles' rails, the sign-in covers, the share card; the Business sign-in page also sets its headlines in it. The landing draws the logo instead and does not load Outfit. The drawn wordmark's outlines were traced from Red Hat Display ExtraBold, which no product loads.
+- **Display = Fraunces** (`h1`–`h3`, `.font-display`; tracking −0.015em), on the two consoles only (web-admin, web-business). **web-landing and the phone are Inter only:** no Fraunces; the landing's sections still write `.font-display`, which its `globals.css` maps to Inter; titles are Inter semibold at their own size.
+- **The written word "Mesita" = Outfit 700**, tracking −0.03em, in the apps of `type.wordmark.apps` (web-admin, web-landing, web-business and the phone): the guest app's header, the guest web's menu and header on mesita.ai, both consoles' rails, the sign-in covers, the share card; the Business sign-in page also sets its headlines in it. The landing's own sections draw the logo; its root layout loads Outfit (`preload: false`) for the guest web's word. The drawn wordmark's outlines were traced from Red Hat Display ExtraBold, which no product loads.
 
 Each web app's root `layout.tsx` loads its families with `next/font/google` and puts each one's custom property on `<html>`: `--font-body`, `--font-display` and, where given, `--font-wordmark`. The Business rail reads `--font-wordmark`; moving every component that writes the word onto it is the design pass.
 
