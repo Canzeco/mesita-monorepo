@@ -30,6 +30,7 @@
 - [Premier](premier.md): what it buys, what owners and guests read ("Promoted"), plans and prices, who may buy, the level
 - [Premier purchases](premier-purchases.md): the days, upgrades, a purchase from open to granted, the guest's Edge Functions, Stripe
 - [The Upgrade page](premier-upgrade-page.md): the guest app's door
+- [The Stripe catalog and its test harness](stripe-catalog.md): Mesita Standard, Premier Pro and Max as Stripe Products and Prices made by Admin › Pricing's save, the stored Price a Checkout charges, the webhook harness commands and the rows to read
 
 **F. Admin Discovery**
 

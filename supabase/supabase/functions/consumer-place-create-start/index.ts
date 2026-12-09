@@ -38,6 +38,11 @@
 //     (Google look-ups per day), never a count of adds: a paid add takes no
 //     daily slot, so a guest may pay to add any number a day (MESITA-6299)
 //   503 { ok: false, code: "stripe_unavailable" | "partner_code_unavailable", error }
+//   503 { ok: false, code: "not_configured", env_var | price_key, error }
+//     (MESITA-6460) no Stripe key in STRIPE_MODE's universe, or no Stripe
+//     Price stored for the saved add-a-place price (platform_stripe_prices;
+//     Admin › Pricing's save makes it): nothing opens. The place line
+//     charges that stored Price, "Mesita Standard".
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
