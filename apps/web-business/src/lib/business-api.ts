@@ -369,11 +369,36 @@ export type PlacePremier = {
    *  read-only: a place is never billed. */
   catalog: PremierCatalogLine[];
   shop: PremierShop | null;
+  /** premier_subscriptions is on (MESITA-6473): the page shows the
+   *  subscription and its Subscribe buttons instead of the packs. */
+  subscriptions: boolean;
+  /** The place's live subscription; null for none (or the flag off). */
+  subscription: PremierSubscription | null;
+};
+
+/** The place's yearly Premier subscription as its owner sees it
+ *  (business-premier-get, MESITA-6473). Every field is the server's. */
+export type PremierSubscription = {
+  id: string;
+  tier: 1 | 2;
+  status: "active" | "past_due";
+  /** Renewal on. */
+  renews: boolean;
+  /** The renewal date, or the last day when renewal is off. */
+  period_end: string | null;
+  price_cents: number;
+  currency: string;
+  payer: "you" | "guest";
+  can_toggle: boolean;
+  can_turn_on: boolean;
+  upgrade: "available" | "past_due" | null;
 };
 
 export type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
 
-type PremierRead = Omit<PlacePremier, "shop" | "catalog"> & {
+type PremierRead = Omit<PlacePremier, "shop" | "catalog" | "subscriptions" | "subscription"> & {
+  subscriptions?: boolean;
+  subscription?: PremierSubscription | null;
   catalog?: PremierCatalogLine[];
   plans?: boolean;
   plan?: PremierShop["plan"];
@@ -410,6 +435,8 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       ads: { impressions: Number(d.ads?.impressions) || 0, taps: Number(d.ads?.taps) || 0 },
       catalog: Array.isArray(d.catalog) ? d.catalog.filter((c) => (c.tier === 1 || c.tier === 2) && c.price_cents > 0) : [],
       shop,
+      subscriptions: d.subscriptions === true,
+      subscription: d.subscriptions === true && d.subscription ? d.subscription : null,
     },
   };
 }
@@ -457,6 +484,40 @@ export async function startPremier(
   });
   if (!r.ok) return fail(r);
   if (typeof r.data.url !== "string") return { ok: false, error: "The purchase didn't start.", code: null };
+  return { ok: true, data: { url: r.data.url } };
+}
+
+/** The renewal toggle (business-premier-renewal, MESITA-6468; the card is
+ *  MESITA-6473's): the place's owner, or the payer while nobody owns it;
+ *  back on only for the card that is the caller's own (403 not_payer). */
+export async function setPremierRenewal(placeId: string, renew: boolean): Promise<Result<{ renews: boolean }>> {
+  const r = await efInvoke<{ renews?: boolean }>("business-premier-renewal", { place_id: placeId, action: renew ? "renewal_on" : "renewal_off" });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { renews: r.data.renews === true } };
+}
+
+/** Pro → Max on the running subscription (business-premier-start with tier
+ *  2, MESITA-6473): prorated at once, or `url` the invoice to pay when Stripe
+ *  holds the change. The tier changes when Stripe confirms. */
+export async function upgradePremierToMax(
+  placeId: string,
+  returnUrl: string,
+): Promise<Result<{ upgraded: boolean; pending: boolean; url: string | null }>> {
+  const r = await efInvoke<{ upgraded?: boolean; pending?: boolean; url?: string }>("business-premier-start", {
+    place_id: placeId,
+    tier: 2,
+    return_url: returnUrl,
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { upgraded: r.data.upgraded === true, pending: r.data.pending === true, url: typeof r.data.url === "string" ? r.data.url : null } };
+}
+
+/** Stripe's Customer Portal for the caller's own card and invoices
+ *  (business-premier-portal-start, MESITA-6473). */
+export async function openPremierPortal(returnUrl: string): Promise<Result<{ url: string }>> {
+  const r = await efInvoke<{ url?: string }>("business-premier-portal-start", { return_url: returnUrl });
+  if (!r.ok) return fail(r);
+  if (typeof r.data.url !== "string") return { ok: false, error: "The card page didn't open.", code: null };
   return { ok: true, data: { url: r.data.url } };
 }
 

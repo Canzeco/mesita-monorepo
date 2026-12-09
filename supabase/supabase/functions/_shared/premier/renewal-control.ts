@@ -16,6 +16,9 @@
 //       answer (premier_subscription_sync). Turning renewal back on is
 //       refused while the owner's take-over is open or scheduled (409
 //       take_over_scheduled): two subscriptions would bill the same year.
+//       An owner turns a guest-paid renewal OFF, never back ON (403
+//       not_payer, MESITA-6473): Mesita never re-arms a guest's card on
+//       someone else's word; the owner takes over or subscribes instead.
 //   take_over   the owner takes billing over from a payer who is someone
 //       else. Stripe cannot move a subscription to another customer, so the
 //       payer's keeps running to its period end with renewal off, and the
@@ -101,6 +104,12 @@ const refuse = (code: string, error: string, status: number, extra: Record<strin
 const notAvailable = () => refuse("not_available", "Premier subscriptions aren't available yet.", 404);
 const noSubscription = () => refuse("no_subscription", "This place has no Premier subscription.", 404);
 const payerOnly = () => refuse("payer_only", "Only the guest who pays this Premier can change its renewal.", 403);
+const notPayer = () =>
+  refuse(
+    "not_payer",
+    "A guest pays this Premier, so only they can turn its renewal back on. You can take it over from its end date instead.",
+    403,
+  );
 const takeOverScheduled = (startsAt: string | null) =>
   refuse(
     "take_over_scheduled",
@@ -171,6 +180,8 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
   const gate = renewalGate(live, await deps.seats(placeId), userId, nowMs);
   if (gate) return gate;
   if (renews && takeOver) return takeOverScheduled(takeOver.status === "scheduled" ? live.current_period_end : null);
+  // The gate let an owner through: on only for the card that is their own.
+  if (renews && live.payer_id !== userId) return notPayer();
   if (!deps.stripe) return json(keyNotConfigured((deps.missingKeyVar ?? missingStripeKeyVar)()), 503);
   try {
     const sub = await writeRenewal(deps, deps.stripe, live, renews);

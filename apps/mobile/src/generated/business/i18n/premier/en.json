@@ -69,5 +69,23 @@
   "featNo": {
     "1": "Not promoted",
     "2": "No Promoted label"
+  },
+  "sub": {
+    "title": "Your {{plan}} subscription",
+    "renewsOn": "Renews on {{date}}.",
+    "endsOn": "Ends on {{date}}. Renewal is off.",
+    "pastDue": "The last payment failed. Stripe tries the card again; update it to keep Premier.",
+    "priceLabel": "Price",
+    "price": "{{amount}} a year",
+    "payerLabel": "Who pays",
+    "payerYou": "You",
+    "payerGuest": "A guest",
+    "guestRenewalOff": "A guest pays this plan, so only they can turn renewal back on. You can subscribe yourself once it ends.",
+    "upgradeNote": "You pay the difference for the rest of this year now; the renewal date stays the same.",
+    "upgradePastDue": "The last payment failed: update the card before moving to Max.",
+    "upgradePending": "Stripe opened an invoice for the difference; Max starts once it is settled.",
+    "upgraded": "Moving to Max. It shows here once Stripe confirms the payment.",
+    "renewsYearly": "Renews every year until you turn renewal off.",
+    "waiting": "Paid? Your subscription shows here within a few minutes."
   }
 }
