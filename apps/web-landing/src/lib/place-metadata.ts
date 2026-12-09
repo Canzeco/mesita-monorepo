@@ -48,3 +48,21 @@ export async function placeMetadata({
     },
   };
 }
+
+/** A PAGE UNDER A PLACE NAMES THE PLACE (MESITA-6456): Contact and a menu
+ *  file keep the place's name in the tab, not the generic title. Their
+ *  canonical is the place's own address; a failed read keeps the root's. */
+export async function placeTitleMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const record = await readPlaceRecordOnce(id).catch(() => null);
+  if (!record) return {};
+  const ref = placeCanonicalRef(id, record.row);
+  return {
+    title: record.detail.name,
+    alternates: { canonical: `/place/${encodeURIComponent(ref)}` },
+  };
+}

@@ -49,8 +49,10 @@ const CSP = [
   // blob: in some browsers), and a Drive or Docs menu is Google's own
   // /preview frame. A PDF menu is read from Mesita's storage (the Supabase
   // origin above); one on any other host falls back to "open in a new tab".
+  // The Overview's Location box is Google's maps embed (MESITA-6456), from
+  // maps.google.com or www.google.com/maps, as web-business allows.
   "worker-src 'self' blob:",
-  "frame-src https://drive.google.com https://docs.google.com",
+  "frame-src https://drive.google.com https://docs.google.com https://maps.google.com https://www.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
