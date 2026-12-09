@@ -249,6 +249,7 @@ function fakeStripe() {
     if (method === "POST" && (m = path.match(/^subscriptions\/(.+)$/))) {
       const s = subs.get(decodeURIComponent(m[1]))!;
       if (typeof p.cancel_at_period_end === "boolean") s.cancel_at_period_end = p.cancel_at_period_end;
+      if (p.metadata) s.metadata = { ...(s.metadata as Obj), ...(p.metadata as Obj) };
       return structuredClone(s);
     }
     if (method === "DELETE" && (m = path.match(/^subscriptions\/(.+)$/))) {
@@ -812,4 +813,23 @@ Deno.test("MESITA-6481 case 3: a refund or a dispute of the Pro → Max charge i
     assertEquals(w.subs.get("sub_1")!.status, "active", "the subscription is not ended at Stripe");
     assert(!w.calls.some((c) => c.startsWith("DELETE")), "no endNow");
   }
+});
+
+// ── MESITA-6488 ────────────────────────────────────────────────────────────
+
+Deno.test("MESITA-6488 case 3: closing the account writes renewal_before_upgrade off, so a pending Pro → Max paid after the close never re-arms renewal", async () => {
+  const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, payer_id: OWNER }]);
+  // An upgrade waits on its payment, written while renewal was on.
+  const s = upgraded(w, "on");
+  s.cancel_at_period_end = false;
+  const done = await turnOffPayerRenewals(w.store, () => w.stripe, OWNER);
+  assertEquals(done, { ok: true, turnedOff: 1 });
+  assertEquals((s.metadata as Obj).renewal_before_upgrade, "off", "the close writes the renewal the webhook reads");
+  assertEquals(s.cancel_at_period_end, true);
+
+  // The upgrade is paid after the close: Stripe confirms Max.
+  const r = await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: s.metadata }));
+  assertEquals([r.status, r.body.tier], [200, 2]);
+  assertEquals(s.cancel_at_period_end, true, "a closed account's card is never re-armed");
+  assertEquals(w.rows.get(RES)!.cancel_at_period_end, true);
 });

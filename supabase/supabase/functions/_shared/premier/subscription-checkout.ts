@@ -372,11 +372,15 @@ async function upgradeToMax(
     };
     if (!read?.ok) console.warn("[premier-subscription] catalog_price_missing", JSON.stringify({ price_key: TIER_PRICE_KEY[2], why: "upgrade" }));
     // The renewal as it is now, for the webhook: it turns renewal back on
-    // after the upgrade only when it was on here. A pending update takes no
-    // metadata, so it is its own update first. No Idempotency-Key: setting a
-    // value is safe to repeat, and a key per value would replay a stale write
-    // within Stripe's 24 hours (off, on, off again would leave "on").
-    const renewalBefore = sub.cancel_at_period_end === true ? "off" : "on";
+    // after the upgrade only when it was on here. Read again right before
+    // the write (MESITA-6488): a renewal_off that landed during the catalog
+    // calls above is never overwritten with the first read's "on". A pending
+    // update takes no metadata, so it is its own update first. No
+    // Idempotency-Key: setting a value is safe to repeat, and a key per value
+    // would replay a stale write within Stripe's 24 hours (off, on, off
+    // again would leave "on").
+    const fresh = await stripe("GET", subPath);
+    const renewalBefore = fresh.cancel_at_period_end === true ? "off" : "on";
     await stripe("POST", subPath, { metadata: { [RENEWAL_BEFORE_UPGRADE]: renewalBefore } });
     // The key names the line it sends (the stored Price, else the Product of
     // its price_data): a retry once a Price is stored is a new request.

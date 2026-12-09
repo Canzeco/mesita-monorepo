@@ -63,7 +63,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 Two starts at once both pass the read in step 6; the one-active index lets one insert through and the other answers 409 `premier_already_active`, never a second Checkout.
 
-**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` while an owner's take-over is open or scheduled. The door records the renewal (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the tier ([Premier subscription events](premier-subscription-events.md), MESITA-6481).
+**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` while an owner's take-over is open or scheduled. The door re-reads and records the renewal (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the tier ([Premier subscription events](premier-subscription-events.md), MESITA-6481).
 
 A reservation left behind is settled by the next start on the place (step 6) or by the cron net ([below](#the-cron-net)), whichever comes first.
 

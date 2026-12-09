@@ -56,7 +56,8 @@ function world(rows: SubscriptionRow[], subs: Record<string, Obj | "gone" | "dow
   const fake = fakeAdmin({
     table: (op) => {
       reads.push(op);
-      return { data: rows };
+      const want = op.filters["status:in"] as string[] | undefined;
+      return { data: rows.filter((r) => want ? want.includes(r.status) : r.status === op.filters.status) };
     },
     rpc: (name, args) => {
       if (name !== "premier_subscription_sync") throw new Error(`unexpected rpc ${name}`);
@@ -101,7 +102,7 @@ const ROW_B = "00000000-0000-4000-8000-0000006483b1";
 Deno.test("the cron reads only live rows of its mode whose period ended more than 3 hours ago, oldest first", async () => {
   const w = world([], {});
   await repairLapsed(w.deps, w.read, 50);
-  assertEquals(w.reads.length, 1);
+  assertEquals(w.reads.length, 2);
   const op = w.reads[0];
   assertEquals(op.table, "premier_subscriptions");
   assertEquals(op.filters["status:in"], ["active", "past_due"]);
@@ -109,6 +110,13 @@ Deno.test("the cron reads only live rows of its mode whose period ended more tha
   assertEquals(op.filters["current_period_end:lt"], new Date(NOW - LAPSED_AFTER_MS).toISOString());
   assertEquals(op.order, [{ column: "current_period_end", ascending: true }]);
   assertEquals(op.limit, 50);
+  // MESITA-6488: then take-overs still scheduled past their first charge.
+  const sched = w.reads[1];
+  assertEquals(sched.filters.status, "scheduled");
+  assertEquals(sched.filters.livemode, false);
+  assertEquals(sched.filters["starts_at:lt"], new Date(NOW - LAPSED_AFTER_MS).toISOString());
+  assertEquals(sched.order, [{ column: "starts_at", ascending: true }]);
+  assertEquals(sched.limit, 50);
 });
 
 Deno.test("a renewal whose invoice.paid was lost: the row is re-read and lands its new period, the tier kept", async () => {
@@ -157,4 +165,15 @@ Deno.test("a live row with no subscription id is skipped, never read from Stripe
   const counts = await repairLapsed(w.deps, w.read, 100);
   assertEquals(counts, { reread: 0, gone: 0, failed: 0 });
   assertEquals(w.calls, []);
+});
+
+Deno.test("MESITA-6488 case 1: a take-over still scheduled past its trial end (its webhook lost) is re-read and lands active, so no cancel deletes a paid year", async () => {
+  const trialEnd = Date.parse(ENDED) / 1000;
+  const w = world([row(ROW_A, "sub_6488_take", { status: "scheduled", tier: 2, current_period_end: ENDED })], {
+    sub_6488_take: stripeSub("sub_6488_take", "active", NEXT_END, { trial_end: trialEnd }),
+  });
+  const counts = await repairLapsed(w.deps, w.read, 100);
+  assertEquals(counts, { reread: 1, gone: 0, failed: 0 });
+  assertEquals(w.calls, ["GET subscriptions/sub_6488_take"]);
+  assertEquals(w.syncs.map((s) => [s.rowId, s.state.status]), [[ROW_A, "active"]]);
 });

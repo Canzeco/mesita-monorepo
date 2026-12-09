@@ -581,3 +581,26 @@ Deno.test("MESITA-6481 case 1: retries within Stripe's 24 hours (off, on, off) l
   }
   assertEquals(meta.renewal_before_upgrade, "off");
 });
+
+// ── MESITA-6488 ────────────────────────────────────────────────────────────
+
+Deno.test("MESITA-6488 case 2: a renewal_off that lands during the upgrade's catalog calls is never overwritten with the first read's \"on\"", async () => {
+  let gets = 0;
+  const stripe = (c: Call) => {
+    if (c.method === "GET" && c.path === "subscriptions/sub_1") {
+      gets++;
+      // The first read sees renewal on; the payer turns it off before the
+      // metadata write, so every later read sees it off.
+      return { id: "sub_1", cancel_at_period_end: gets > 1, items: { data: [{ id: "si_1" }] } };
+    }
+    if (c.method === "POST" && c.path === "subscriptions/sub_1") return { id: "sub_1", pending_update: null };
+    throw new Error(`unexpected ${c.method} ${c.path}`);
+  };
+  const w = world({ rows: [proRow()], seats: [ownerSeat(OWNER)], catalog: MAX_STORED, stripe });
+  const r = await start(w, OWNER, { tier: 2 });
+  assertEquals(r.status, 200);
+  const meta = w.calls.find((c) => c.method === "POST" && c.params?.metadata)!;
+  assertEquals(meta.params, { metadata: { renewal_before_upgrade: "off" } }, "the value from the read right before the write");
+  const at = w.calls.indexOf(meta);
+  assertEquals([w.calls[at - 1].method, w.calls[at - 1].path], ["GET", "subscriptions/sub_1"], "read again just before it");
+});
