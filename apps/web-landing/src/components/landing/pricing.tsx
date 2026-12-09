@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
@@ -76,6 +77,12 @@ function Pricing({ lang = "en" }: { lang?: LandingLang }) {
             ))}
           </table>
         </div>
+        <Link
+          href={lang === "es" ? "/pricing?lang=es-MX" : "/pricing"}
+          className="text-foreground -mt-6 text-sm underline underline-offset-4"
+        >
+          {w.more}
+        </Link>
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button asChild size="lg" className="min-h-11 rounded-full">

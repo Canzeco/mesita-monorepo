@@ -6,6 +6,7 @@ import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import Home from "@/app/page";
 import { AboutBody } from "@/components/landing/about-body";
+import { PricingPage } from "@/components/landing/pricing-page";
 import AppPage from "@/app/(guest)/app/page";
 
 // RETIRED NAMES STAY OFF landing.mesita.ai. The page sells 🦚 Main's eleven products
@@ -38,6 +39,9 @@ describe("landing.mesita.ai names no retired product", () => {
     ["/about", <AboutBody key="about" lang="en" />],
     ["/about (es-MX)", <AboutBody key="about-es" lang="es" />],
     ["/app", <AppPage key="app" />],
+    ["/pricing", <PricingPage key="pricing" lang="en" />],
+    ["/pricing (es-MX)", <PricingPage key="pricing-es" lang="es-MX" />],
+    ["/pricing (pt-BR)", <PricingPage key="pricing-pt" lang="pt-BR" />],
     ["/terms", <TermsPage key="terms" />],
     ["/privacy", <PrivacyPage key="privacy" />],
   ];
