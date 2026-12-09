@@ -44,7 +44,7 @@ The **Timeline** panel lists what happened, oldest first: opened, billed, chose,
 
 ## Voucher (`/me/credit?placeId=&entry=`)
 
-A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id. The vouchers sold are Small · Medium · Big. A voucher has no step list. Its progress is two credit parts plus the status box.
+A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id: `entry` names the row's id, so two same-kind movements in one millisecond (a refund's two reversals) never share an address (MESITA-5989, MESITA-6106). An older link's `<kind>.<ms>` still opens, the biggest amount winning a tie. The vouchers sold are Small · Medium · Big. A voucher has no step list. Its progress is two credit parts plus the status box.
 
 - **Your credit** (`voucherParts` in `packages/place-profile/src/lib/offers.ts`):
   - **Paid**: what the guest paid. It reads "Processing" while the card is still going through, then "Available now".
