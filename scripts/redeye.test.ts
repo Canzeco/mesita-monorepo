@@ -205,7 +205,11 @@ Deno.test("the card follows the worktree loop and still forbids asking and stopp
   // builder from merging its own work.
   assertStringIncludes(card, "deno task redeye-tree");
   assertStringIncludes(card, "never merge");
-  assert(words <= 750, `rules/redeye.md is ${words} words`);
+  // Parallel builders (MESITA-6452): the cap, and the two lines that keep them from colliding.
+  assertStringIncludes(card, "Up to three builders at once");
+  assertStringIncludes(card, "--outside");
+  assertStringIncludes(card, "gh pr update-branch");
+  assert(words <= 900, `rules/redeye.md is ${words} words`);
 });
 
 Deno.test("the expiry line says this session started armed and the next one prompts", () => {

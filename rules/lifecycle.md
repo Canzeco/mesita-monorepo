@@ -58,7 +58,7 @@ Symptom → cause → fix. A row that becomes a gate leaves.
 
 ## Fan-out
 
-Three or more parallel units → child issues with blocked-by wiring, each in its own workspace, at most five; the parent merges. Under Redeye the conductor is that parent for the whole queue, unrelated issues included: its builders stop at a green PR, and `deno task redeye-tree` gives the order. A small cross-package change is one issue.
+Three or more parallel units → child issues with blocked-by wiring, each in its own workspace, at most five; the parent merges. Under Redeye the conductor is that parent for the whole queue, unrelated issues included: its builders, at most three at once, stop at a green PR, `deno task redeye-tree` gives the order, and it merges one PR at a time. A small cross-package change is one issue.
 
 # KADLC
 

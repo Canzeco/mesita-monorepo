@@ -85,7 +85,9 @@ export const CHAT_INSTRUCTIONS_WORD_BUDGET = 250;
 // and a line that drifts from them is worse than a line that is missing.
 // 500 → 750 (Pato, 2026-12-08, MESITA-6445): the loop grew from one agent taking the top issue to
 // a conductor that reads the queue, checks it, builds the tree and hands issues to builders.
-export const REDEYE_WORD_BUDGET = 750;
+// 750 → 900 (Pato, 2026-12-08, MESITA-6452): three builders at once, so the card also carries the
+// merge line and the conditions that stop it.
+export const REDEYE_WORD_BUDGET = 900;
 
 // ── Tooling cards (Markdowns) ───────────────────────────────────────────────
 // The tooling dirs are allowlisted wholesale (MD_ALLOW_DIRS), and an allowed
