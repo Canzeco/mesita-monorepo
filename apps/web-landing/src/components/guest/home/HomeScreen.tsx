@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CatalogRails, type Lens } from "./CatalogRails";
 import { HomeLoadingFrame } from "./HomeLoadingFrame";
 import { PlaceGoneNotice } from "../place/PlaceGoneNotice";
+import { WideSearch } from "../search/WideSearch";
 
 /** Home's box: the window's height less the bottom bar (Home draws its own
  *  header, MESITA-6485) (4.5rem and the safe area); on a tablet or a desktop the window less the
@@ -14,14 +15,21 @@ export const HOME_FRAME =
 // guest web on. The lens comes from the address the server rendered; the
 // screen swaps it in place after that. Suspense, because the screen reads
 // ?row= (useSearchParams).
+// From md the same routes draw Search's screen instead (MESITA-6489).
 export function HomeScreen({ lens }: { lens: Lens }) {
   return (
-    <div className={HOME_FRAME} data-guest-home>
-      <Suspense fallback={<HomeLoadingFrame />}>
-        <CatalogRails initialLens={lens} />
+    <>
+      {/* Below md the phone app's Home; from md Search's screen (MESITA-6489). */}
+      <div className={`${HOME_FRAME} md:hidden`} data-guest-home>
+        <Suspense fallback={<HomeLoadingFrame />}>
+          <CatalogRails initialLens={lens} />
+        </Suspense>
+      </div>
+      <WideSearch />
       {/* A place that is gone lands here with ?gone= (MESITA-6437). */}
-      <PlaceGoneNotice />
+      <Suspense>
+        <PlaceGoneNotice />
       </Suspense>
-    </div>
+    </>
   );
 }
