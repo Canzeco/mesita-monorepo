@@ -88,10 +88,10 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     const buy = vi.fn(async (_items: VoucherBasketItem[], _card: string | null): Promise<VoucherBuyOutcome> => "paid");
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" });
     // MEDIUM IS PICKED ON OPEN (MESITA-6219, D7): the button is a real
-    // "Pay X · Get Y" at once, and opening charges nothing.
+    // "Pay MX$1,000" at once (MESITA-6429: the price only), and opening charges nothing.
     expect(pickedKeys()).toEqual(["voucher_1000"]);
     expect(q("[data-offer-select]")).toBeNull();
-    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$1,000 · Get MX$1,150");
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$1,000");
     expect(buy).not.toHaveBeenCalled();
     // SINGLE SELECT (MESITA-5584): a second tap on the same row adds
     // nothing, and a tap on another row replaces the pick.
@@ -100,8 +100,8 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     expect(pickedKeys()).toEqual(["voucher_200"]);
     pick("voucher_5000");
     expect(pickedKeys()).toEqual(["voucher_5000"]);
-    // The button names the row's pay and get amounts.
-    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$10,000 · Get MX$15,000");
+    // The button names the picked card's price.
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$10,000");
     // CONFIRM FIRST (MESITA-5354): Pay opens the confirmation and charges
     // nothing; Cancel keeps the basket and charges nothing.
     act(() => {
@@ -171,7 +171,7 @@ describe("the Offers shop's charge (MESITA-4647)", () => {
     mount({ onBuyVoucher: buy, payCards: { state: "ready", cards: CARDS }, payCardId: "pm_pick" }, { pick: "voucher_200" });
     expect(document.querySelector("[data-offers-tab]")).toBeNull();
     expect(pickedKeys()).toEqual(["voucher_200"]);
-    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$100 · Get MX$110");
+    expect(q("[data-offer-pay]")!.textContent).toBe("Pay MX$100");
     pick("voucher_1000");
     expect(pickedKeys()).toEqual(["voucher_1000"]);
     payTap();

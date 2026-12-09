@@ -165,6 +165,10 @@ export function prepayPreviewPct(o: OfferInput | null | undefined): number {
 // The Story offer is gone (MESITA-4641). The Welcome offer is back
 // (MESITA-4645; gone 2026-11-21, MESITA-4636), green like every offer.
 const GREEN = "bg-[#00D66F] text-neutral-950";
+/** A Sold-out voucher card (MESITA-6429): the same green at half strength,
+ *  the words at full ink so they stay readable. A literal string, so
+ *  Tailwind generates it. */
+export const GREEN_FADED = "bg-[#00D66F]/50 text-neutral-950";
 
 /** THE ONE COLOUR MAP (autoplan F5, MESITA-4207): the slides, the Home chips
  *  and the Offers page rows (vouchers.tsx FACES) all read it, so the next
@@ -361,76 +365,50 @@ export function prepaySplitWords(
   return `${now} · ${bonus}`;
 }
 
-/** "in 3h", "in 30m", "now": the Offers row's short bonus wait. */
-export function bonusWaitShort(sec: number | null | undefined): string {
-  const s = bonusWaitSec(sec);
-  if (s === 0) return "now";
-  if (s % 3600 === 0) return `in ${s / 3600}h`;
-  return `in ${Math.round(s / 60)}m`;
-}
-
-/** "in 3 h", "in 30 min", "now": the catalog row's bonus wait (MESITA-5584),
- *  in the guest's language (MESITA-5923; English with no locale). */
-export function bonusWaitRow(sec: number | null | undefined, locale?: string | null): string {
-  const s = bonusWaitSec(sec);
-  if (s === 0) return placeProfileWord(locale, "waitNow");
-  if (s % 3600 === 0) return placeProfileWord(locale, "waitRowHours", { n: s / 3600 });
-  return placeProfileWord(locale, "waitRowMinutes", { n: Math.round(s / 60) });
-}
-
-/** A Prepay row in words. MESITA-5206 made the row explain itself; Pato,
- *  2026-11-30, MESITA-5291: "Pay X, Get Y+Z (title) · Get Y like rn · Get Z
- *  in 3h". The title is ALWAYS "Pay X · Get Y", Y the whole credit (Pato,
- *  2026-11-30, MESITA-5333: "must ALWAYS BE pay X, get Y. not Get X + Z, is
- *  clearer"); the two lines under it split Y and say when each part arrives. Whole amounts, no cents. `later` is null with no bonus. Web and phone read the same words.
- *  `split` reads in the guest's language (MESITA-5923); the Pay and Get
- *  words stay English. */
+/** A voucher card in words (Pato, 2026-12-08, MESITA-6429, the "H1" card):
+ *  "Pay MX$1,000" / "Get MX$1,000 right now" / "Get MX$150 in 3 hours", and
+ *  "+15%" for the black Bonus square. Web and phone read the same words, in
+ *  the guest's language; "Pay" stays English (MESITA-5951 glossary). Whole
+ *  amounts, no cents.
+ *
+ *  THE CARD NEVER PROMISES MORE THAN THE LEDGER GRANTS: the two Get lines
+ *  add up to the line's `credit_cents` (nowCents + laterCents), the server's
+ *  number, never a price plus a percent worked out here. `later` is null
+ *  when there is no bonus, or when the bonus lands at once: then the now line
+ *  carries the whole credit. `pct` is null with no price (callers draw "…").
+ *  The "Pay X · Get Y" row of MESITA-5333/5584/6219 went with this card. */
 export function prepayRowWords(
   line: Pick<VoucherCatalogLine, "price_cents" | "bonus_cents" | "credit_cents" | "bonus_after_sec">,
   currency: string,
   locale?: string | null,
 ): {
+  /** "Pay MX$1,000". */
   pay: string;
-  get: string;
+  /** "MX$1,000", the bare price, drawn bold after "Pay ". */
+  payAmount: string;
+  /** "Get MX$1,000 right now". */
   now: string;
+  nowCents: number;
+  /** "Get MX$150 in 3 hours", or null. */
   later: string | null;
-  /** The row's two tiles (MESITA-5333): "MX$100" now; "+MX$50" and "In 3h" later. */
-  tiles: { now: string; later: string | null; when: string | null };
-  /** The catalog row and the pay button, one line (Pato, 2026-12-04,
-   *  MESITA-5584): "Pay MX$1,000 · Get MX$1,150". */
-  title: string;
-  /** Under it, what lands when: "MX$1,000 now · +MX$150 in 3 h"; with no
-   *  bonus, "MX$1,000 now". */
-  split: string;
-  /** THE ROW LEADS WITH WHAT YOU GET (Pato, 2026-12-06, MESITA-6219, D2):
-   *  the whole credit, "MX$1,150", the row's one big number. */
-  credit: string;
-  /** Under it, the price said once: "You pay MX$1,000 · +MX$150 bonus in
-   *  3 h"; with no bonus, "You pay MX$1,000". */
-  paid: string;
+  laterCents: number | null;
+  /** "+15%", or null with no price. */
+  pct: string | null;
 } {
   const whole = (cents: number) => moneyLabel(cents, currency);
-  const bonus = line.bonus_cents > 0;
-  const wait = bonusWaitShort(bonusAfterSec(line));
-  const pay = `Pay ${whole(line.price_cents)}`;
-  const get = `Get ${whole(line.credit_cents)}`;
-  const nowPart = placeProfileWord(locale, "splitNow", { amount: whole(line.price_cents) });
+  const wait = bonusWaitSec(bonusAfterSec(line));
+  const hasLater = line.bonus_cents > 0 && wait > 0 && line.credit_cents > line.price_cents;
+  const nowCents = hasLater ? line.price_cents : line.credit_cents;
+  const laterCents = hasLater ? line.credit_cents - line.price_cents : null;
+  const payAmount = whole(line.price_cents);
   return {
-    title: `${pay} · ${get}`,
-    credit: whole(line.credit_cents),
-    paid: bonus
-      ? `${placeProfileWord(locale, "rowYouPay", { amount: whole(line.price_cents) })} · ${placeProfileWord(locale, "splitBonus", { amount: whole(line.bonus_cents), wait: bonusWaitRow(bonusAfterSec(line), locale) })}`
-      : placeProfileWord(locale, "rowYouPay", { amount: whole(line.price_cents) }),
-    split: bonus ? `${nowPart} · +${whole(line.bonus_cents)} ${bonusWaitRow(bonusAfterSec(line), locale)}` : nowPart,
-    tiles: {
-      now: whole(line.price_cents),
-      later: bonus ? `+${whole(line.bonus_cents)}` : null,
-      when: bonus ? wait.charAt(0).toUpperCase() + wait.slice(1) : null,
-    },
-    pay,
-    get,
-    now: `Get ${whole(line.price_cents)} now`,
-    later: bonus ? `Get ${whole(line.bonus_cents)} ${bonusWaitShort(bonusAfterSec(line))}` : null,
+    pay: `Pay ${payAmount}`,
+    payAmount,
+    now: placeProfileWord(locale, "cardNow", { amount: whole(nowCents) }),
+    nowCents,
+    later: laterCents === null ? null : placeProfileWord(locale, "cardLater", { amount: whole(laterCents), wait: bonusWaitSpan(bonusAfterSec(line), locale) }),
+    laterCents,
+    pct: line.price_cents > 0 ? `+${Math.round((line.bonus_cents * 100) / line.price_cents)}%` : null,
   };
 }
 
