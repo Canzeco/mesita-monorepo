@@ -44,6 +44,8 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // wallet_credit_purchase, once per purchase.
 // bill_paid (MESITA-5809): a bill paid, written in SQL by pay_bill_pay, once per bill.
 // premier_renewal (MESITA-6471): a Premier year renews in seven days, written in SQL by premier_renewal_remind.
+// premier_renewal_failed · premier_ended (MESITA-6472): the payer's Premier
+// renewal failed, or Stripe's retries ran out; premier_subscription_notice.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -51,6 +53,8 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "credit_arrived",
   "bill_paid",
   "premier_renewal",
+  "premier_renewal_failed",
+  "premier_ended",
 ] as const;
 
 export type ReservationOutcome =

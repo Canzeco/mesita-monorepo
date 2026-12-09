@@ -88,6 +88,8 @@ export const PERSONAL = [
   ["social_blocks", "blocked_id"],
   ["social_reports", "consumer_id"],
   ["business_search_attempts", "account_id"],
+  // MESITA-6472: Mesita emails owed to a place's owner; none to a closed account.
+  ["premier_owner_emails", "owner_id"],
   ["consumer_stripe_customers", "consumer_id"],
 ] as const;
 

@@ -13,9 +13,9 @@ Mesita's own account sends its events to `webhook-stripe-platform-event`; `_shar
 | `checkout.session.completed` | the session is read back; `pending_checkout` / `unknown` → `active` (`pending_scheduled` → `scheduled`); a second live row for the place → refunded in full, `refunded_duplicate` |
 | `checkout.session.expired` | the reservation row is deleted, while it still names that session |
 | `customer.subscription.updated` | tier, period and `cancel_at_period_end` rewritten; Stripe `past_due` → `past_due`; `trialing` is `scheduled`; `scheduled` → `active` retires the payer's live row first |
-| `customer.subscription.deleted` | → `canceled`, the level drops |
+| `customer.subscription.deleted` | → `canceled`, the level drops; ended after failed retries, the payer and owner are told ([A failed Premier renewal](premier-failed-renewal.md)) |
 | `invoice.paid` | the subscription read through `invoice.parent.subscription_details`: the period moves on, `past_due` → `active` |
-| `invoice.payment_failed` | the same read: Stripe's `past_due` → `past_due`, the tier kept through Stripe's retries |
+| `invoice.payment_failed` | the same read: Stripe's `past_due` → `past_due`, the tier kept through Stripe's retries; told once per invoice ([A failed Premier renewal](premier-failed-renewal.md)) |
 | `charge.refunded` | a refund reaching the Premier line ends the subscription now (`canceled`, the level drops, Stripe's subscription is cancelled); a smaller refund (the US$10 of a combined add invoice) changes nothing |
 | `charge.dispute.created` | any dispute ends it now, as a full refund does |
 

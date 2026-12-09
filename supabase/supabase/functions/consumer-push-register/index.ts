@@ -24,6 +24,7 @@ import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 import { premierRenewalCatchUp } from "../_shared/premier/renewal-reminder.ts";
+import { premierEndedCatchUp, premierRenewalFailedCatchUp } from "../_shared/premier/subscription-notices.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -49,6 +50,14 @@ serveJson("consumer-push-register", async (req) => {
   const capped = await capPushInstalls(admin, user.id);
   if (capped.error) console.error("[consumer-push-register] install_cap", capped.error.message);
   // Reservations and credits (MESITA-5757) in one catch-up, oldest first.
-  runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp, billPaidCatchUp, premierRenewalCatchUp]));
+  runInBackground(offerUnsentPushes(admin, user.id, [
+    reservationCatchUp,
+    creditArrivedCatchUp,
+    bonusReadyCatchUp,
+    billPaidCatchUp,
+    premierRenewalCatchUp,
+    premierRenewalFailedCatchUp,
+    premierEndedCatchUp,
+  ]));
   return json({ ok: true });
 });

@@ -109,6 +109,7 @@ import {
 } from "../places/place-create-payment.ts";
 import { subscriptionEventStore, type SubscriptionEventStore } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
+import { premierNoticeSender, type PremierNoticeSender } from "./subscription-notices.ts";
 import {
   premierChargeRefunded,
   premierDisputeCreated,
@@ -146,10 +147,19 @@ export type PlatformDeps = {
   /** premier_subscriptions' event store (MESITA-6463); absent, the real one
    *  on `admin`. */
   subs?: SubscriptionEventStore;
+  /** Who is told of a failed Premier renewal (MESITA-6472); absent, the real
+   *  sender on `admin`. */
+  notices?: PremierNoticeSender;
 };
 
 function subDeps(deps: PlatformDeps): SubDeps {
-  return { subs: deps.subs ?? subscriptionEventStore(deps.admin), stripe: deps.stripe, livemode: deps.livemode, nowMs: deps.nowMs };
+  return {
+    subs: deps.subs ?? subscriptionEventStore(deps.admin),
+    stripe: deps.stripe,
+    livemode: deps.livemode,
+    nowMs: deps.nowMs,
+    notices: deps.notices ?? premierNoticeSender(deps.admin),
+  };
 }
 
 // ── The door ───────────────────────────────────────────────────────────────
