@@ -55,3 +55,7 @@ J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every gu
 ## A place (MESITA-6437)
 
 J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).
+
+## Search on the web (MESITA-6438)
+
+J6 brought back `/search`, the map and its results: [C1.2 Search on the web](landing-search.md).
