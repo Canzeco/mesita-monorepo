@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The phone app's place screen, drawn by the guest web (MESITA-6431). */
+@source "../../../../packages/place-profile/src";
 
 :root {
   --radius: 0.875rem;
@@ -183,6 +185,44 @@
   --color-ring: var(--ring);
   --font-sans: var(--font-body);
   --font-display: var(--font-body);
+  /* The guest web's own words (MESITA-6435). Each reads a token only
+     `.guest-web` defines (below), so the landing never draws with them. */
+  --font-wordmark: var(--font-wordmark);
+  --radius-panel: 24px;
+  --color-paper: var(--paper);
+  --color-page: var(--page);
+  --color-fill: var(--fill);
+  --color-bone: var(--bone);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-reserve: var(--reserve);
+  --color-reserve-foreground: var(--reserve-foreground);
+  --color-on-media: var(--on-media);
+  --color-on-media-muted: var(--on-media-muted);
+  --color-media-glass: var(--media-glass);
+  --color-fact-open: var(--fact-open);
+  --color-fact-closed: var(--fact-closed);
+  --color-fact-distance: var(--fact-distance);
+  --color-fact-star: var(--fact-star);
+  --color-fact-price: var(--fact-price);
+  --color-premier: var(--premier);
+  --color-premier-foreground: var(--premier-foreground);
+  --color-premier-strong: var(--premier-strong);
+  --color-premier-deep: var(--premier-deep);
+  --color-premier-soft: var(--premier-soft);
+  --color-premier-soft-foreground: var(--premier-soft-foreground);
+  --color-status-green: var(--status-green);
+  --color-status-green-foreground: var(--status-green-foreground);
+  --color-status-amber: var(--status-amber);
+  --color-status-amber-foreground: var(--status-amber-foreground);
+  --color-status-blue: var(--status-blue);
+  --color-status-blue-foreground: var(--status-blue-foreground);
+  --color-status-grey: var(--status-grey);
+  --color-status-grey-foreground: var(--status-grey-foreground);
+  --color-status-red: var(--status-red);
+  --color-status-red-foreground: var(--status-red-foreground);
+  --drop-shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);
+  --drop-shadow-media-lg: 0 8px 32px oklch(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -216,4 +256,151 @@
   .text-confirmed {
     color: var(--confirmed);
   }
+}
+
+/* THE GUEST WEB'S GREYS (MESITA-6435). The phone app is the source of the
+   look: these are apps/mobile/src/design-tokens.ts WEB_COLORS, value for
+   value (page #f2f2f2, paper #fff, fill #efefef, border #dbdbdb, ink
+   #171717, muted words #5d5d5d, destructive #e31418), and WEB_RADII is the
+   radius scale above (14px base, panel 24px). Scoped like web-business's
+   `.member-phone`: the menu, the bar, the phone header, the right column
+   and each guest page's centre wear `.guest-web`; the shell root does not,
+   so About (the landing at /about) keeps its pink tokens. */
+.guest-web {
+  --paper: #ffffff;
+  --page: #f2f2f2;
+  --fill: #efefef;
+  --bone: #e5e5e5;
+  --background: var(--page);
+  --foreground: #171717;
+  --card: var(--paper);
+  --card-foreground: #171717;
+  --popover: var(--paper);
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: var(--paper);
+  --secondary: #404040;
+  --secondary-foreground: var(--paper);
+  --muted: var(--fill);
+  --muted-foreground: #5d5d5d;
+  --accent: var(--fill);
+  --accent-foreground: #171717;
+  --destructive: #e31418;
+  --destructive-foreground: var(--paper);
+  --reserve: var(--action-reserve);
+  --reserve-foreground: var(--action-reserve-foreground);
+  --border: #dbdbdb;
+  --input: var(--fill);
+  --ring: #171717;
+  --on-media: #ffffff;
+  --on-media-muted: rgba(255, 255, 255, 0.85);
+  --media-glass: rgba(0, 0, 0, 0.55);
+  --media-scrim: linear-gradient(
+    to top,
+    oklch(0 0 0 / 0.72) 0%,
+    oklch(0 0 0 / 0.34) 38%,
+    transparent 70%
+  );
+  --fact-open: #00a447;
+  --fact-closed: #e30117;
+  --fact-distance: #155dfc;
+  --fact-star: #fabc00;
+  --fact-price: #00813a;
+  --premier: #e9c46a;
+  --premier-foreground: #141414;
+  --premier-strong: #e9c46a;
+  --premier-deep: #ffc700;
+  --premier-soft: #fbf3dc;
+  --premier-soft-foreground: #5c4300;
+  --gradient-pink: #171717;
+  --gradient-brand: #171717;
+  --shadow-rest:
+    0 1px 2px oklch(0 0 0 / 0.05), 0 6px 16px -10px oklch(0 0 0 / 0.2);
+  --shadow-elev: 0 25px 60px -15px oklch(0 0 0 / 0.14);
+  --shadow-glow-sm: 0 14px 32px -16px oklch(0 0 0 / 0.22);
+  --shadow-glow: 0 30px 80px -20px oklch(0 0 0 / 0.14);
+  --shadow-media: 0 1px 4px oklch(0 0 0 / 0.5);
+  --shadow-float:
+    0 1px 2px oklch(0 0 0 / 0.3), 0 2px 6px 2px oklch(0 0 0 / 0.15);
+  --shadow-tile: 0 18px 14px -14px oklch(0 0 0 / 0.45);
+  --shadow-sheet-left: -16px 0 40px oklch(0 0 0 / 0.25);
+  --shadow-danger: 0 2px 10px -2px oklch(0.58 0.245 27 / 0.5);
+  color: var(--foreground);
+}
+
+/* The guest web's utilities, as the old guest web had them (MESITA-6435). */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* A thin floating bar: hidden on every scroller but Home's
+   (data-home-scroller), which keeps a 3px mid-grey thumb. */
+@utility scrollbar-thin-dark {
+  &:not([data-home-scroller]) {
+    scrollbar-width: none;
+  }
+  &:not([data-home-scroller])::-webkit-scrollbar {
+    display: none;
+  }
+  &[data-home-scroller]::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+  }
+  &[data-home-scroller]::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &[data-home-scroller]::-webkit-scrollbar-thumb {
+    background: oklch(0.72 0 0);
+    border-radius: 9999px;
+  }
+}
+/* The type roles below xs (brand.json type.scale): named `type-*`, never
+   `text-*`, so tailwind-merge does not take them for a colour. */
+@utility type-meta {
+  font-size: 0.625rem; /* 10px, the floor */
+  line-height: 1.4;
+}
+@utility type-label {
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1.4;
+}
+@utility type-body {
+  font-size: 0.8125rem; /* 13px */
+  line-height: 1.5;
+}
+@utility type-eyebrow {
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+@utility shadow-rest {
+  box-shadow: var(--shadow-rest);
+}
+@utility shadow-glow-sm {
+  box-shadow: var(--shadow-glow-sm);
+}
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+@utility shadow-media {
+  box-shadow: var(--shadow-media);
+}
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
+}
+@utility shadow-tile {
+  box-shadow: var(--shadow-tile);
+}
+@utility shadow-sheet-left {
+  box-shadow: var(--shadow-sheet-left);
+}
+@utility shadow-danger {
+  box-shadow: var(--shadow-danger);
+}
+@utility bg-media-scrim {
+  background-image: var(--media-scrim);
 }

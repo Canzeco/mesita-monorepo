@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { GuestShell } from "@/components/guest/GuestShell";
+import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
+import { acceptLanguage } from "@/i18n/language";
+import { guestWebOn } from "@/lib/guest-web";
+
+// THE GUEST WEB (MESITA-6431, MESITA-6435): every page in this group sits
+// behind GUEST_WEB. Off (production until J10), each answers 404, as it did
+// before the group existed. On, the page is drawn in the guest frame, in the
+// visitor's language (the request's Accept-Language, then the browser's).
+//
+// Reading the request's headers makes every page here render per request, so
+// GUEST_WEB is read at request time; Vercel still binds env vars to a
+// deployment, so switching it on or off takes a redeploy.
+// `place` is the right column's slot (@place, MESITA-6437): a selected place,
+// else Get the app.
+export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
+  if (!guestWebOn()) notFound();
+  const device = acceptLanguage((await headers()).get("accept-language"));
+  return (
+    <GuestLanguageProvider device={device}>
+      <GuestShell place={place}>{children}</GuestShell>
+    </GuestLanguageProvider>
+  );
+}

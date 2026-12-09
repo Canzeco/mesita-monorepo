@@ -1,0 +1,102 @@
+"use client";
+
+// THE VISITOR'S LANGUAGE, FOR THE WHOLE GUEST WEB (MESITA-6435), imported from
+// the old guest web's provider (MESITA-5734) and stripped: the web has no
+// account, so there is no saved choice, no profile read and no write, and no
+// picker. The language is the device's: the request's Accept-Language on the
+// server (the guest layout passes it in), then the browser's own list.
+//
+// It drives the three readers at once: every useT() string (useT asks
+// i18next for this language by name, so the server render and the first
+// paint are already in it), the place screen's own catalog
+// (PlaceProfileI18nProvider), and <html lang>. Leaving the guest web puts
+// both back to English, as the rest of the site is.
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { PlaceProfileI18nProvider } from "@mesita/place-profile";
+import i18n from "./config";
+import { deviceLanguage, type AppLanguage } from "./language";
+
+export type GuestLanguage = {
+  /** The language the guest web reads in now. */
+  active: AppLanguage;
+};
+
+const ENGLISH: GuestLanguage = { active: "en" };
+
+const GuestLanguageContext = createContext<GuestLanguage>(ENGLISH);
+
+/** The visitor's language; English outside the provider. */
+export function useGuestLanguage(): GuestLanguage {
+  return useContext(GuestLanguageContext);
+}
+
+function subscribeDeviceLanguage(onChange: () => void): () => void {
+  window.addEventListener("languagechange", onChange);
+  return () => window.removeEventListener("languagechange", onChange);
+}
+
+function readDeviceLanguage(): AppLanguage {
+  return deviceLanguage(
+    navigator.languages?.length ? navigator.languages : [navigator.language],
+  );
+}
+
+/** The browser's language. `server` is what the request's Accept-Language
+ *  said (the server render and hydration use it, so they agree); after
+ *  hydration the browser's own list, and its changes, are read. */
+function useDeviceLanguage(server: AppLanguage | null): AppLanguage | null {
+  return useSyncExternalStore(
+    subscribeDeviceLanguage,
+    readDeviceLanguage,
+    () => server,
+  );
+}
+
+// useLayoutEffect warns on the server; the server has no <html> to set.
+const useClientLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export function GuestLanguageProvider({
+  device = null,
+  children,
+}: {
+  /** The request's Accept-Language, read on the server (language.ts). */
+  device?: AppLanguage | null;
+  children: ReactNode;
+}) {
+  const active = useDeviceLanguage(device) ?? "en";
+
+  // Before the browser paints: <html lang> and the shared instance.
+  useClientLayoutEffect(() => {
+    if (i18n.language !== active) void i18n.changeLanguage(active);
+    document.documentElement.lang = active;
+  }, [active]);
+
+  // Leaving the guest web: English again, as the rest of the site is.
+  useClientLayoutEffect(
+    () => () => {
+      if (i18n.language !== "en") void i18n.changeLanguage("en");
+      document.documentElement.lang = "en";
+    },
+    [],
+  );
+
+  const value = useMemo<GuestLanguage>(() => ({ active }), [active]);
+
+  return (
+    <GuestLanguageContext.Provider value={value}>
+      <PlaceProfileI18nProvider locale={active}>
+        {children}
+      </PlaceProfileI18nProvider>
+    </GuestLanguageContext.Provider>
+  );
+}

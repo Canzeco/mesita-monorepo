@@ -1,0 +1,26 @@
+{
+  "guest": {
+    "nav": {
+      "label": "Menú",
+      "home": "Home",
+      "search": "Search",
+      "sign": "Iniciar sesión",
+      "about": "Acerca de"
+    },
+    "getApp": {
+      "button": "Descarga la app",
+      "title": "Descarga la app",
+      "body": "Escanea el código con la cámara de tu teléfono para tener Mesita.",
+      "qr": "Código QR a mesita.ai/app"
+    },
+    "app": {
+      "title": "La app de Mesita ya viene",
+      "body": "Mesita es una app para el teléfono. Iniciar sesión, reservar, comprar créditos y pagar en la mesa, todo pasa en la app.",
+      "soon": "Llega pronto al App Store y a Google Play. Esta página te llevará a la tienda correcta.",
+      "scan": "¿Estás en una computadora? Escanea este código con tu teléfono.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "storeSoon": "Muy pronto"
+    }
+  }
+}

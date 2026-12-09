@@ -90,11 +90,24 @@ const GUEST_ROOTS = new Set([
   "sign",
 ]);
 
+// THE GUEST WEB TAKES ROOTS BACK (MESITA-6431). With GUEST_WEB on, a root
+// whose page the web draws again is no longer sent to the app: `sign` left
+// with J3 (MESITA-6435), Sign in is /app now and [...path] answers /sign with
+// a 307 there. `place` left with J5 (MESITA-6437): /place/<id> is the place's
+// own page, and a bare /place is this site's 404. Each other root leaves in
+// the issue that builds its page.
+const GUEST_WEB_ROOTS = new Set(["sign", "place"]);
+
 /** The app link for a guest path and its query, or null when the path is not
- *  the guest app's. */
-export function guestAppLink(pathname: string, query: URLSearchParams): string | null {
+ *  the guest app's. `guestWeb` is the GUEST_WEB switch (lib/guest-web.ts). */
+export function guestAppLink(
+  pathname: string,
+  query: URLSearchParams,
+  { guestWeb = false }: { guestWeb?: boolean } = {},
+): string | null {
   const root = pathname.split("/")[1] ?? "";
   if (!GUEST_ROOTS.has(root)) return null;
+  if (guestWeb && GUEST_WEB_ROOTS.has(root)) return null;
   const rest = query.toString();
   const to = rest ? `${pathname}?${rest}` : pathname;
   return isAppPath(to) ? `${APP_SCHEME}://${to.slice(1)}` : null;

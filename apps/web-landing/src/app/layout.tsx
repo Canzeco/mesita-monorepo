@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -7,6 +7,17 @@ const inter = Inter({
   // One family, Inter, headings included (Pato 2026-11-19; MESITA-4994).
   subsets: ["latin"],
   display: "swap",
+});
+
+// The written word "Mesita" (assets/brand/brand.json type.wordmark): Outfit
+// 700 as --font-wordmark, for the guest web's menu and phone header
+// (MESITA-6435). Not preloaded: the landing at / never draws it.
+const outfit = Outfit({
+  variable: "--font-wordmark",
+  subsets: ["latin"],
+  weight: "700",
+  display: "swap",
+  preload: false,
 });
 
 const DESCRIPTION =
@@ -42,7 +53,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

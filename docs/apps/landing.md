@@ -2,7 +2,7 @@
 
 `apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). No sign-in and no writes, ever.
 
-**After wave J (MESITA-6431, Pato 2026-12-08)** it is also the browse-only guest web: `/` is Home, then Search, a place (`/place/<id>`), Sign in and About; the menu is Home · Search · Sign in · About, and About wears the Mesita mark. The landing described below moves to `/about`. `/app` is the one Get the app page the QR and store buttons point at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key, never a session; every action (like, reserve, buy, pay, gift) opens the app. The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442); switching it off is the rollback. Until J2 (MESITA-6434) lands, the site still calls no Supabase and reads no env vars.
+**After wave J (MESITA-6431, Pato 2026-12-08)** it is also the browse-only guest web: `/` is Home, then Search, a place (`/place/<id>`), Sign in and About; the menu is Home · Search · Sign in · About, and About wears the Mesita mark. The landing described below moves to `/about`. `/app` is the one Get the app page the QR and store buttons point at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key, never a session; every action (like, reserve, buy, pay, gift) opens the app. The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442); switching it off is the rollback. J3 (MESITA-6435) built the frame, `/about` and `/app`; see the last section.
 
 The landing is written to 🦚 Main (MESITA-3106): a badge says it is launching in Monterrey, "Open Mesita" links `mesita.ai` and "Claim your place" links `business.mesita.ai`.
 
@@ -19,6 +19,19 @@ Wave J (MESITA-6431) brings the browse-only guest web into this app; J2 laid the
 - **The switch.** `GUEST_WEB` (server only, read in `src/lib/guest-web.ts`): `on` shows the guest web, anything else keeps `/` the landing and every old guest address the "Open Mesita" page. It stays off until J10; switching it off is the rollback.
 - **One host.** `metadataBase`, `sitemap.ts` and `robots.ts` say `https://mesita.ai`; `landing.mesita.ai` keeps answering, because Stripe returns and the phone's terms links use it.
 - **Builds.** The Vercel `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`.
+
+## The guest web's frame (MESITA-6435)
+
+J3 built the empty frame every guest page fills, all of it behind `GUEST_WEB`.
+
+- **Where.** The route group `src/app/(guest)/`: its `layout.tsx` calls `notFound()` while the switch is off, so `/about` and `/app` answer 404 exactly as before, and draws `GuestShell` while it is on. The layout reads the request's `Accept-Language`, so every guest page renders per request; Vercel binds env vars to a deployment, so switching `GUEST_WEB` on or off takes a redeploy.
+- **The frame.** `src/components/guest/`: from `lg` (1024px) up, three columns, the side menu (240px: the wordmark, Home · Search · Sign in · About, Get the app pinned at the bottom), the page, and the right column (380px). Below `lg`, one column: a 56px header (the wordmark, a Get the app button) and the bottom bar Home · Search · Sign in · About, which navigates on finger-down as the old guest web's did. Home wears lucide's House and About the Mesita mark. The tablet's icon menu is J10's.
+- **The right column** is the place column (J5 fills it); with nothing selected it shows Get the app, a QR to `https://mesita.ai/app` (`qrcode.react`). On `/app` it stays empty.
+- **Get the app** shows in four places only: the menu's button, the empty right column, the phone header's button (hidden on `/app`) and `/app`.
+- **`/app`** (Sign in) says the app is coming, with the QR and two inert store buttons (`aria-disabled`, no link) until J11 (MESITA-6443). **`/about`** is the landing's sections without its `Nav`, in the centre column, its footer's section links pointing into `/about`. `/` stays the landing until J4.
+- **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and `[...path]` answers `/sign` with a 307 to `/app`; off, it still offers the app.
+- **Routes and words.** `components/guest/routes.ts` is the one route table (imported from the old guest web's, open rows only); `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs of the shell's keys only (`guest.nav`, `guest.getApp`, `guest.app`). The language is the device's: `Accept-Language` on the server, then the browser's list; there is no picker and nothing is saved.
+- **`sitemap.ts`** lists `/about` and `/app` in both switch states; `legal-routes.test.ts` skips `(group)` folders when it walks `src/app`.
 
 ## A place (MESITA-6437)
 

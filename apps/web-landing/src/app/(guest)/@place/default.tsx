@@ -1,5 +1,7 @@
-// Nothing selected: the right column's own panel (MESITA-6437). Replaced by
-// the shell's Get the app once it lands.
+import { RightColumnIdle } from "@/components/guest/RightColumn";
+
+// Nothing selected (MESITA-6437): the right column's Get the app (none on
+// /app), from lg up.
 export default function PlaceSlotDefault() {
-  return null;
+  return <RightColumnIdle />;
 }
