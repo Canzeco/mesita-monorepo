@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
-import { placeCreatePrice, useAddPricing, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
+import { useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
 
@@ -27,7 +27,7 @@ import {
 } from "../components/generate-sheet";
 import { HomeHeader } from "../components/home-header";
 import { LensBar } from "../components/lens-bar";
-import { HomePromoCard, promoFor, type HomePromo } from "../components/add-place-row";
+import { HomeBanner } from "../components/add-place-row";
 import { Gap } from "../components/list-gap";
 import { PlaceCard, type CardTable } from "../components/place-card";
 import {
@@ -97,10 +97,6 @@ export function HomeScreen(nav: Nav) {
   // An account mid-onboarding browses as anonymous (MESITA-5522); only a
   // guest with no account at all is welcomed.
   const { signedIn } = useGate();
-  // The Add button's price (MESITA-6469): Admin › Pricing's, through the
-  // add's own read; a guest without an account, free or unknown shows none.
-  const pricing = useAddPricing();
-  const addPrice = pricing?.paid && pricing.price_cents > 0 ? placeCreatePrice(pricing.price_cents) : null;
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social asks nothing.
   const question = questionOf(rankLens, chip);
@@ -204,10 +200,6 @@ export function HomeScreen(nav: Nav) {
           if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError)
             void catalog.fetchNextPage();
         }}
-        onAddPlace={() => {
-          nav.onAdd(location ? { lat: location.lat, lng: location.lng } : null);
-        }}
-        addPrice={addPrice}
       />
     </>
   );
@@ -249,11 +241,6 @@ type ViewProps = Nav & {
   /** Bumps on each reload so the list remounts at the top. */
   generation: number;
   onEnd: () => void;
-  /** The black row between batches (MESITA-5257). */
-  onAddPlace: () => void;
-  /** What adding a place costs, on the Add button (MESITA-6469); null when
-   *  it is free or unknown. */
-  addPrice: string | null;
 };
 
 export function HomeView(props: ViewProps) {
@@ -450,18 +437,13 @@ function Body({
                 : undefined
             }
           />
-          {/* A BLACK CARD CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
+          {/* A BANNER CLOSES EACH BATCH (MESITA-5257, MESITA-5283, the
             web's CatalogRails): after every page of ranked places, before
             the next loads, and after the last row once nothing is left.
-            It alternates Add a place · Referrals (MESITA-6300). */}
+            One banner, Your place beside Referrals (MESITA-6533). */}
           {promos.has(index) ? (
             <View style={styles.addRow}>
-              <HomePromoCard
-                kind={promos.get(index)!}
-                onPress={promos.get(index) === "add" ? props.onAddPlace : props.onReferrals}
-                onUpgrade={props.onUpgrade}
-                addPrice={props.addPrice}
-              />
+              <HomeBanner onPlace={props.onUpgrade} onReferrals={props.onReferrals} />
             </View>
           ) : null}
         </>
@@ -510,19 +492,18 @@ function roundsOf(rank: CatalogRank | null): Map<string, number> {
   return rounds;
 }
 
-const NO_PROMOS: ReadonlyMap<number, HomePromo> = new Map();
+const NO_PROMOS: ReadonlySet<number> = new Set();
 
-/** Each batch-closing row's card (MESITA-6300): the first batch Add a
- *  place, the next Referrals, and so on, so two in a row never match. */
+/** The rows that close a batch, each followed by the banner. */
 function promosOf(
   rank: CatalogRank,
   rounds: ReadonlyMap<string, number>,
   places: readonly CatalogPlace[],
   more: boolean,
-): Map<number, HomePromo> {
-  const promos = new Map<number, HomePromo>();
+): Set<number> {
+  const promos = new Set<number>();
   for (let i = 0; i < places.length; i++) {
-    if (closesBatch(rank, rounds, places, i, more)) promos.set(i, promoFor(promos.size));
+    if (closesBatch(rank, rounds, places, i, more)) promos.add(i);
   }
   return promos;
 }

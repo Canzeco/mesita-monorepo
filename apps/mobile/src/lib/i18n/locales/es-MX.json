@@ -498,14 +498,7 @@
     "addPlace": {
       "aiBuilds": "Agrégalo y una IA arma su perfil",
       "notYet": "¿Aún no está en Mesita?",
-      "cta": "Agregar un lugar",
-      "ctaPrice": "Agregar un lugar · {{price}}",
-      "title": "¿Tienes un café, bar o restaurante?",
-      "line": "Agrégalo a Mesita, o haz Claim y aparece más arriba.",
-      "upgrade": "Haz Upgrade a tu lugar",
-      "addShort": "Agregar",
-      "addShortPrice": "Agregar · {{price}}",
-      "upgradeShort": "Upgrade"
+      "cta": "Agregar un lugar"
     },
     "upgradeFind": {
       "title": "Encuentra tu lugar",
@@ -524,10 +517,13 @@
       "noAddress": "Sin dirección aquí",
       "openSettings": "Abrir Configuración"
     },
-    "referrals": {
-      "title": "Gana 50% con Referrals",
-      "line": "Agrega o recomienda un lugar y gana el 50% de lo que paga a Mesita.",
-      "cta": "Referrals"
+    "banner": {
+      "placeEyebrow": "¿Tienes un restaurante o bar?",
+      "placeTitle": "Tu lugar",
+      "placeLine": "Agrégalo o haz Upgrade",
+      "refEyebrow": "Referrals",
+      "refTitle": "Gana 50%",
+      "refLine": "¿Conoces restaurantes que no están en Mesita?"
     }
   },
   "notifications": {
