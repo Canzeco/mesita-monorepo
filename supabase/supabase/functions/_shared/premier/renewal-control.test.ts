@@ -392,11 +392,13 @@ Deno.test("MESITA-6488 case 1: the owner's Turn off on a take-over Stripe alread
   // moved the subscription out of its trial and billed it.
   const scheduled = paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "scheduled", stripe_subscription_id: "sub_owner" });
   const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), scheduled] });
-  Object.assign(w.subs.get("sub_owner")!, { status: "active", trial_end: Math.floor((NOW_MS - DAY) / 1000) });
+  const yearEnd = Math.floor((NOW_MS + 364 * DAY) / 1000);
+  Object.assign(w.subs.get("sub_owner")!, { status: "active", trial_end: Math.floor((NOW_MS - DAY) / 1000), current_period_end: yearEnd });
 
   const off = await press(w, OWNER, { action: "renewal_off" });
   assertEquals(off.status, 200);
   assertEquals([off.body.renews, off.body.status, off.body.billed], [false, "active", true]);
+  assertEquals(off.body.current_period_end, new Date(yearEnd * 1000).toISOString(), "the paid year's end, not the trial's");
   assertEquals(w.calls.filter((c) => c.startsWith("DELETE")), [], "a paid year is never deleted");
   assertEquals(w.subs.get("sub_owner")!.status, "active");
   assertEquals(w.subs.get("sub_owner")!.cancel_at_period_end, true, "its renewal is off instead");

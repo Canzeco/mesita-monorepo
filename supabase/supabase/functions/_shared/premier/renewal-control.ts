@@ -221,7 +221,7 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
 
 export type TakeOverCancel =
   | { outcome: "canceled"; status: string }
-  | { outcome: "renewal_off"; status: string }
+  | { outcome: "renewal_off"; status: string; current_period_end: string | null }
   | { outcome: "billed"; status: string }
   | { outcome: "in_progress" };
 
@@ -262,7 +262,8 @@ export async function cancelTakeOver(
       await deps.store.sync(row.id, nowState);
       if (onBilled === "skip") return { outcome: "billed", status: nowState.status };
       const sub = await writeRenewal(deps, stripe, row, false);
-      return { outcome: "renewal_off", status: stateOf(sub, { adopt: false, livemode: deps.livemode }).status };
+      const off = stateOf(sub, { adopt: false, livemode: deps.livemode });
+      return { outcome: "renewal_off", status: off.status, current_period_end: off.current_period_end };
     }
     let sub: Record<string, unknown>;
     try {
@@ -306,7 +307,8 @@ async function answerTakeOverCancel(deps: RenewalDeps, stripe: StripeCall, row: 
     if (done.outcome === "renewal_off") {
       // Billed before the press: the year stands, only its renewal stops.
       console.log(`[${door}] take_over_billed_renewal_off`, JSON.stringify({ row_id: row.id, place_id: row.place_id }));
-      return json({ ok: true, renews: false, status: done.status, current_period_end: row.current_period_end, subscription_id: row.id, take_over: true, billed: true });
+      // The paid year's end, from Stripe: the row's was the trial's end.
+      return json({ ok: true, renews: false, status: done.status, current_period_end: done.current_period_end ?? row.current_period_end, subscription_id: row.id, take_over: true, billed: true });
     }
     console.log(`[${door}] take_over_canceled`, JSON.stringify({ row_id: row.id, place_id: row.place_id, from: row.status }));
     return json({ ok: true, renews: false, status: done.status, current_period_end: row.current_period_end, subscription_id: row.id, take_over: true });

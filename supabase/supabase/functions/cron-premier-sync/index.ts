@@ -16,7 +16,11 @@
 //      hours ago are read back from Stripe and applied (MESITA-6483,
 //      lapsed.ts repairLapsed): a lost invoice.paid or
 //      customer.subscription.deleted is put right within one run, long
-//      before place_premier_recompute's 3-day bound stops the tier;
+//      before place_premier_recompute's 3-day bound stops the tier; an
+//      owner's take-over still `scheduled` more than 3 hours past its
+//      starts_at (Stripe's trial_end) is read back the same way
+//      (MESITA-6488): a lost trial-end webhook never leaves a paid year
+//      looking unbilled;
 //   4. closed guests' Stripe customers (MESITA-6477): an account close keeps
 //      the customer a running Premier subscription bills (deleting it would
 //      cancel the paid year at once); once no subscription of that guest in
