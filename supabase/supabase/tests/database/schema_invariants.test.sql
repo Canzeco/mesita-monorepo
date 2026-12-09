@@ -1580,6 +1580,11 @@ select ok(
       -- still carry it until the next Save rebuilds the blob.
       and (coalesce(discovery_config #> '{params,popularity}', '{}'::jsonb) - 'root' - 'halfReviews' - 'starsPower') = '{}'::jsonb
       and (coalesce(discovery_config #> '{params,proximity}', '{}'::jsonb) - 'halfKm' - 'exponent') = '{}'::jsonb
+      -- MESITA-6531: the Foursquare factor (MESITA-6210) is on no lane, and
+      -- the retired monthly-cap switch (MESITA-6329) is gone.
+      and not exists (select 1 from jsonb_each(coalesce(discovery_config #> '{params,recipes}', '{}'::jsonb)) e(k, v)
+                       where jsonb_typeof(v) = 'object' and v ? 'foursquareFactor')
+      and not (reservations_config ? 'unlimitedReservations')
       and not (enrichment_config ? 'atlasPerRunCostCapUsd')
       -- MESITA-2831: the Atlas prefix is gone from every Enrichment key.
       and not exists (select 1 from jsonb_object_keys(enrichment_config) k where k like 'atlas%')
