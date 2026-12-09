@@ -68,6 +68,7 @@ const SECURITY_HEADERS = [
 // The app-only guest roots the [...path] page answers (lib/app-return.ts
 // GUEST_ROOTS without the pages the web draws itself).
 const GUEST_LINK_ROOTS = ["pay", "wallet", "me", "reserve", "reservation", "reservations", "saved", "sign"];
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   agentRules: false,
@@ -90,6 +91,10 @@ const nextConfig: NextConfig = {
         source: `/${root}/:path*`,
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       })),
+      // Private addresses never enter a search index (MESITA-6441): a gift
+      // link and the return from a hosted flow. Both switch states.
+      { source: "/g/:path*", headers: NOINDEX },
+      { source: "/app/return", headers: NOINDEX },
     ];
   },
   // The guest web draws the phone app's place screen (MESITA-6431).

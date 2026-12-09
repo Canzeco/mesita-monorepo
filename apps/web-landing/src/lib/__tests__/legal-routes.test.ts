@@ -2,10 +2,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import sitemap from "@/app/sitemap";
 import * as privacyPage from "@/app/privacy/page";
 import * as termsPage from "@/app/terms/page";
 import { DRAFT_DATE } from "@/components/landing/legal";
+import { SITE_URL } from "@/lib/site";
+import { staticSitemap } from "@/lib/sitemap-static";
 
 // /terms and /privacy exist, and the sitemap knows it (MESITA-1888).
 //
@@ -21,7 +22,7 @@ import { DRAFT_DATE } from "@/components/landing/legal";
 // which is the proof that it is not vacuous.
 
 const APP_DIR = join(__dirname, "..", "..", "app");
-const HOST = "https://mesita.ai";
+const HOST = SITE_URL;
 
 /** Static routes as URL paths ("/" , "/terms"). Dynamic segments excluded. */
 function staticRoutes(): string[] {
@@ -32,6 +33,9 @@ function staticRoutes(): string[] {
       if (statSync(full).isDirectory()) {
         // "[code]" segments have no fixed URL, so they cannot be sitemapped.
         if (entry.startsWith("[")) continue;
+        // An "@slot" folder is a parallel route (the place column,
+        // MESITA-6437): its pages draw beside an address, they add none.
+        if (entry.startsWith("@")) continue;
         // A "(group)" folder is no URL segment: its pages live at the
         // parent's path (the guest web's "(guest)", MESITA-6435).
         if (entry.startsWith("(") && entry.endsWith(")")) {
@@ -48,8 +52,11 @@ function staticRoutes(): string[] {
   return out.sort();
 }
 
+// The static list with GUEST_WEB on, the switch's full set of pages (place
+// pages are dynamic entries, lib/sitemap-places.ts, MESITA-6441). With the
+// switch off only Home's change frequency differs.
 function sitemapPaths(): string[] {
-  return sitemap()
+  return staticSitemap({ guestWeb: true })
     .map((e) => {
       const url = String(e.url);
       expect(url.startsWith(`${HOST}/`) || url === HOST).toBe(true);

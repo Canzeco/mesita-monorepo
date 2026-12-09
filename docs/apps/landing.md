@@ -67,3 +67,7 @@ J7 answers the links the phone shares, a gift at `/g/<token>` and every app-only
 ## Home › Social (MESITA-6440)
 
 J8 gave Home its third lens, Social, and the place screen its Social tab: [C1.4 Home › Social on the web](landing-social.md).
+
+## Google can find places (MESITA-6441)
+
+J9 tells search engines what the guest web is: the sitemap, one address per place, structured data, robots.txt and noindex: [C1.5 Google can find places](landing-seo.md).
