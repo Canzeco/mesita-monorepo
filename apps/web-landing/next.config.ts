@@ -51,10 +51,18 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
 ];
 
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // Private addresses never enter a search index (MESITA-6441): a gift
+      // link and the return from a hosted flow. Both switch states.
+      { source: "/g/:path*", headers: NOINDEX },
+      { source: "/app/return", headers: NOINDEX },
+    ];
   },
   // The guest web draws the phone app's place screen (MESITA-6431).
   transpilePackages: ["@mesita/place-profile"],
