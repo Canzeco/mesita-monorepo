@@ -499,8 +499,11 @@
       "cta": "Add a place",
       "ctaPrice": "Add a place · {{price}}",
       "title": "Run a café, bar or restaurant?",
-      "line": "Add it and it stays listed for good. Already here? Claim it and show up higher in the feed.",
-      "upgrade": "Upgrade your place"
+      "line": "Add it to Mesita, or claim it and show up higher.",
+      "upgrade": "Upgrade your place",
+      "addShort": "Add",
+      "addShortPrice": "Add · {{price}}",
+      "upgradeShort": "Upgrade"
     },
     "upgradeFind": {
       "title": "Find your place",

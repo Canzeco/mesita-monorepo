@@ -501,8 +501,11 @@
       "cta": "Adicionar um lugar",
       "ctaPrice": "Adicionar um lugar · {{price}}",
       "title": "Tem um café, bar ou restaurante?",
-      "line": "Adicione e ele fica no Mesita para sempre. Já está aqui? Faça o Claim e apareça mais acima no feed.",
-      "upgrade": "Faça Upgrade do seu lugar"
+      "line": "Adicione ao Mesita, ou faça o Claim e apareça mais acima.",
+      "upgrade": "Faça Upgrade do seu lugar",
+      "addShort": "Adicionar",
+      "addShortPrice": "Adicionar · {{price}}",
+      "upgradeShort": "Upgrade"
     },
     "upgradeFind": {
       "title": "Encontre seu lugar",
