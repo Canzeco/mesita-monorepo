@@ -73,14 +73,14 @@ The add-a-place checkout sells Pro or Max as a subscription of its own, adopted 
 
 ## The level
 
-`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due`: that row's `tier_override` while `tier_override_until` is in the future, else its own tier. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
+`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due` and under 3 days past its `current_period_end` ([why](premier-subscription-events.md#a-lost-end-event)): that row's `tier_override` while `tier_override_until` is in the future, else its own tier. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
 
 - **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
 - **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
 - **When.** The webhook handlers never write the level: every transition of a row (`premier_subscription_sync`, `premier_subscription_mark_duplicate`) calls `place_premier_recompute` for its place in the same transaction. `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 min) also sweeps every place with a live row, so a missed event reaches the place within one run, and every place with a level, so an ended row drops it.
 - Premier only re-orders places that already pass the discovery quality floors ([Premier](premier.md#what-it-buys)); the multipliers are unchanged.
 
-Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscription gives the higher tier, a reservation grants nothing, `past_due` keeps the tier, `canceled` drops it, and the sweep reaches a subscription-only place.
+Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscription gives the higher tier, a reservation grants nothing, `past_due` keeps the tier, `canceled` drops it, and the sweep reaches a subscription-only place; `premier_tier_time_bound.test.sql` pins the 3-day bound.
 
 ## Stripe event → transition
 
