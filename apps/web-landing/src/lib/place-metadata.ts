@@ -1,16 +1,27 @@
 import type { Metadata } from "next";
 
-import { readPlaceOnce, safeDecode } from "./load-place";
-import { PLACE_PREVIEW_SIZE, placePreviewImagePath, placePreviewLine } from "./place-preview";
+import { placeCanonicalRef, readPlaceRecordOnce } from "./load-place";
+import {
+  PLACE_PREVIEW_SIZE,
+  placePreviewImagePath,
+  placePreviewLine,
+} from "./place-preview";
 
 /** A SHARED PLACE LINK SHOWS THE PLACE (MESITA-4334): its name, its line and
  *  its own card, not Mesita's generic one. A failed read keeps the root's. */
-export async function placeMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function placeMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
   const { id } = await params;
-  const place = await readPlaceOnce(id).catch(() => null);
-  if (!place) return {};
+  const record = await readPlaceRecordOnce(id).catch(() => null);
+  if (!record) return {};
+  const place = record.detail;
   const line = placePreviewLine(place);
-  const ref = safeDecode(id).trim();
+  // ONE ADDRESS PER PLACE (MESITA-6441): the slug, never the id and never a
+  // `?s=` variant, so every spelling of the link points at one page.
+  const ref = placeCanonicalRef(id, record.row);
   const image = {
     // The address the link names (its slug), so the card reads the same place.
     url: placePreviewImagePath(ref),

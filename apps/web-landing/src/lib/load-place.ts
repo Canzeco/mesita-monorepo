@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import type { PlaceDetail } from "@mesita/place-profile";
 import { placeRowToDetail } from "@mesita/place-profile/map";
 
@@ -59,37 +59,102 @@ export function toCanonicalPlaceHrefOrNull(idOrSlug: string): string | null {
   return placeHref(idOrSlug.trim());
 }
 
+/** One place as the web reads it: the mapped screen shape, plus the raw
+ *  consumer-place-get row for what PlaceDetail does not carry (its slug,
+ *  `google_types`), which the canonical address and the structured data
+ *  read (MESITA-6441). */
+export type PlaceRecord = { detail: PlaceDetail; row: Record<string, unknown> };
+
 /** One place, by uuid or slug (consumer-place-get, OPEN to a visitor and
  *  verify_jwt=false). ONLY A 404 IS A GONE PLACE: it returns null. Any other
  *  failure (a 500, the network) throws to the place's error screen, so a
  *  blip never reads as a deleted place. */
-export async function fetchPlaceDetail(idOrSlug: string): Promise<PlaceDetail | null> {
+export async function fetchPlace(
+  idOrSlug: string,
+): Promise<PlaceRecord | null> {
   try {
     const { place, tags } = await invokeEF<{
       place: Record<string, unknown>;
       tags?: Parameters<typeof placeRowToDetail>[1];
-    }>(serverSupabase(), "consumer-place-get", { id: idOrSlug }, "Place not found");
-    return placeRowToDetail(place, tags);
+    }>(
+      serverSupabase(),
+      "consumer-place-get",
+      { id: idOrSlug },
+      "Place not found",
+    );
+    return { detail: placeRowToDetail(place, tags), row: place };
   } catch (err) {
     if (err instanceof EFError && err.status === 404) return null;
     throw err;
   }
 }
 
-/** One read per request: the page and its link-preview tags
- *  (generateMetadata) share it. Null for no place address or a 404; a failed
- *  read throws to place/error.tsx. */
-export const readPlaceOnce = cache(async (rawId: string): Promise<PlaceDetail | null> => {
-  const id = safeDecode(rawId).trim();
-  return toCanonicalPlaceHrefOrNull(id) ? fetchPlaceDetail(id) : null;
-});
+/** fetchPlace's screen shape only. */
+export async function fetchPlaceDetail(
+  idOrSlug: string,
+): Promise<PlaceDetail | null> {
+  return (await fetchPlace(idOrSlug))?.detail ?? null;
+}
+
+/** One read per request: the page, its link-preview tags
+ *  (generateMetadata) and its structured data share it. Null for no place
+ *  address or a 404; a failed read throws to place/error.tsx. */
+export const readPlaceRecordOnce = cache(
+  async (rawId: string): Promise<PlaceRecord | null> => {
+    const id = safeDecode(rawId).trim();
+    return toCanonicalPlaceHrefOrNull(id) ? fetchPlace(id) : null;
+  },
+);
+
+/** readPlaceRecordOnce's screen shape only. */
+export async function readPlaceOnce(
+  rawId: string,
+): Promise<PlaceDetail | null> {
+  return (await readPlaceRecordOnce(rawId))?.detail ?? null;
+}
+
+/** The place's slug, when it has one that is a place address. */
+export function placeSlug(row: Record<string, unknown>): string | null {
+  const slug = typeof row.slug === "string" ? row.slug.trim() : "";
+  return slug && toCanonicalPlaceHrefOrNull(slug) ? slug : null;
+}
+
+/** ONE ADDRESS PER PLACE (MESITA-6441): the address search engines are
+ *  given, `/place/<slug>`; the id or the address as written when the place
+ *  has no usable slug. */
+export function placeCanonicalRef(
+  rawId: string,
+  row: Record<string, unknown>,
+): string {
+  return placeSlug(row) ?? safeDecode(rawId).trim();
+}
+
+type Query = Record<string, string | string[] | undefined>;
 
 /** The place an /place/<id> address names, or a redirect Home: `/` for an id
- *  that is no place address, `/?gone=<id>` for a place that is gone. */
-export async function loadPlaceOrLeave(rawId: string): Promise<PlaceDetail> {
+ *  that is no place address, `/?gone=<id>` for a place that is gone. With
+ *  `canonical`, an address that is not the place's slug (its uuid, another
+ *  spelling) answers a permanent redirect to `/place/<slug>`, its query kept
+ *  so a share link's `?s=` is still counted there (MESITA-5060). */
+export async function loadPlaceOrLeave(
+  rawId: string,
+  opts: { canonical?: { query: Query } } = {},
+): Promise<PlaceDetail> {
   const id = safeDecode(rawId).trim();
   if (!toCanonicalPlaceHrefOrNull(id)) redirect("/");
-  const place = await readPlaceOnce(rawId);
-  if (!place) redirect(`/?${new URLSearchParams({ gone: id }).toString()}`);
-  return place;
+  const record = await readPlaceRecordOnce(rawId);
+  if (!record) redirect(`/?${new URLSearchParams({ gone: id }).toString()}`);
+  if (opts.canonical) {
+    const slug = placeSlug(record.row);
+    if (slug && slug !== id) {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(opts.canonical.query)) {
+        for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v])
+          qs.append(k, one);
+      }
+      const rest = qs.toString();
+      permanentRedirect(`${placeHref(slug)}${rest ? `?${rest}` : ""}`);
+    }
+  }
+  return record.detail;
 }
