@@ -3,7 +3,9 @@
 // One Monitor list (MESITA-4538, Pato: "SIMPLE LISTS. NOTHING ELSE … the
 // lists have ids and those ids redirect to other tickets"). One card, newest
 // first, 50 at a time with Older; every kind is a table (MESITA-4682, the
-// credit ledger list gone since MESITA-6038). No buttons on a row (Pato:
+// credit ledger list gone since MESITA-6038); since MESITA-6549 the card has
+// a title and count on top and "Showing N of M" with Older at the bottom, on
+// every Monitor page. No buttons on a row (Pato:
 // "don't add button to refund"). The server names guests (masked) and refuses
 // editors before this renders. Since MESITA-5379 a click on a row opens its
 // modal, and the row's links live there.
@@ -14,6 +16,7 @@ import { useLivePage } from "@/lib/realtime/live-page";
 import { Card, LoadFailed } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
+  customerCode,
   customerHref,
   CURRENCY_MISSING,
   customerListHref,
@@ -39,7 +42,7 @@ import {
 } from "@/lib/monitor";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { GuestAvatar } from "./GuestAvatar";
+import { GuestAvatar, type GuestFace } from "./GuestAvatar";
 import { MonitorTable } from "./MonitorTable";
 import { MONITOR_COLUMNS } from "@/lib/monitor-columns";
 import { CardBadge, CashBadge, CreditBadge, StatusBox, VisitBadge, VoucherBadge } from "./VoucherBadge";
@@ -185,13 +188,110 @@ export function MonitorRowModal({
 /** A table's guest cell: the face and the name. The row opens the guest's
  *  links in its modal (MESITA-5379), so the name is not a link. */
 export function GuestCell({ row }: { row: MonitorRow }) {
-  const name = row.guest ?? "Deleted guest";
+  return <GuestName face={row.customer ? (row.face ?? null) : null} name={row.guest ?? "Deleted guest"} customer={row.customer} />;
+}
+
+/** Every Monitor table's guest column (MESITA-6549): the face, the name and
+ *  under it the guest's #code; a guest with no key (deleted, signed out)
+ *  reads quiet with no code. */
+export function GuestName({ face, name, customer, avatar }: { face: GuestFace; name: string; customer: string | null; avatar?: React.ReactNode }) {
   return (
     <span className="flex items-center gap-2.5">
-      <GuestAvatar face={row.customer ? (row.face ?? null) : null} size={28} />
-      <span className={cn("max-w-[12rem] truncate font-medium", !row.customer && "text-muted-foreground")}>{name}</span>
+      {avatar ?? <GuestAvatar face={face} size={28} />}
+      <span className="flex min-w-0 flex-col">
+        <span className={cn("max-w-[12rem] truncate font-medium", !customer && "text-muted-foreground")}>{name}</span>
+        {customer ? <span className="text-muted-foreground text-xs tabular-nums">{customerCode(customer)}</span> : null}
+      </span>
     </span>
   );
+}
+
+/** The whole count a table can say (MESITA-6549): what is loaded once nothing
+ *  older is left, else the server's own count when it says one that is not
+ *  below what is loaded; null when neither is known. */
+export function knownTotal(server: number | null | undefined, shown: number, more: boolean): number | null {
+  if (!more) return shown;
+  return server != null && server >= shown ? server : null;
+}
+
+/** The table card's top (MESITA-6549): its title and how many rows there are. */
+export function TableHead({ title, total }: { title: string; total: number | null }) {
+  return (
+    <div className="border-border flex items-baseline justify-between gap-3 border-b px-5 py-3.5 sm:px-6">
+      <h2 className="font-semibold">{title}</h2>
+      {total !== null ? <span className="text-muted-foreground text-sm tabular-nums">{total.toLocaleString("en-US")}</span> : null}
+    </div>
+  );
+}
+
+/** The table card's bottom (MESITA-6549): "Showing N of M" on the left and
+ *  Older on the right while older rows are left; a failed Older's error sits
+ *  above it. */
+export function TableFoot({
+  shown,
+  total,
+  more,
+  busy,
+  error,
+  onOlder,
+}: {
+  shown: number;
+  total: number | null;
+  more: boolean;
+  busy: boolean;
+  error?: string | null;
+  onOlder: () => void;
+}) {
+  const t = useT();
+  if (shown === 0 && !error) return null;
+  return (
+    <>
+      {error ? (
+        <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")}>
+          {error}
+        </p>
+      ) : null}
+      <div className="border-border flex min-h-11 items-center justify-between gap-3 border-t px-5 py-1.5 sm:px-6">
+        <p className="text-muted-foreground text-sm tabular-nums">
+          {total !== null
+            ? t("monitor.shown", { n: shown.toLocaleString("en-US"), m: total.toLocaleString("en-US") })
+            : t("monitor.shownSome", { n: shown.toLocaleString("en-US") })}
+        </p>
+        {more ? (
+          <button
+            type="button"
+            className={cn(
+              "text-muted-foreground hover:text-foreground hover:bg-muted/40 -mr-3 min-h-11 rounded-md px-3 text-sm font-semibold disabled:opacity-60",
+              FOCUS_RING_CLASS,
+            )}
+            disabled={busy}
+            aria-busy={busy}
+            onClick={onOlder}
+          >
+            {busy ? "Loading…" : "Older"}
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+/** Each Monitor kind's table title (MESITA-6549). */
+const TABLE_TITLE: Record<MonitorKind, string> = {
+  visits: "Visits",
+  vouchers: "Vouchers",
+  gifts: "Gifts",
+  payments: "Card payments",
+};
+
+/** The server's whole count for a kind, from its numbers on the first,
+ *  unfiltered page (MESITA-6549). Card payments carry none. */
+export function serverTotal(kind: MonitorKind, page: MonitorPage): number | null {
+  const a = page.analytics as Record<string, unknown> | undefined;
+  if (!a) return null;
+  const key = kind === "visits" ? "visits" : kind === "vouchers" ? "vouchers" : kind === "gifts" ? "gifts" : null;
+  const v = key ? a[key] : null;
+  return typeof v === "number" ? v : null;
 }
 
 /** "Showing Ana's visits" with a Show all button (MESITA-4683, Pato: "the
@@ -260,11 +360,13 @@ export function MonitorList({
     const r = await attempt(listMonitor(placeId, kind, filter, page.next));
     setBusy(false);
     if (!r.ok) return setError(monitorErrorText(t, r));
-    setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });
+    // A later page carries no numbers: keep the first page's, for the count.
+    setPage({ ...r.data, analytics: page.analytics, rows: [...page.rows, ...r.data.rows] });
   }
 
   return (
     <div className="flex min-w-0 flex-col">
+      <TableHead title={TABLE_TITLE[kind]} total={knownTotal(serverTotal(kind, page), page.rows.length, Boolean(page.next))} />
       {filtered ? (
         <FilterBanner
           text={filter.id ? t(`monitor.showingId.${kind}`, { id: shortId(filter.id) }) : t(`monitor.showingGuest.${kind}`, { guest })}
@@ -286,17 +388,14 @@ export function MonitorList({
           fresh={(row) => fresh.has(row.id)}
         />
       )}
-      {error ? <p className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")}>{error}</p> : null}
-      {page.next ? (
-        <button
-          type="button"
-          className={cn("text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6", FOCUS_RING_CLASS)}
-          disabled={busy}
-          onClick={() => void older()}
-        >
-          {busy ? "Loading…" : "Older"}
-        </button>
-      ) : null}
+      <TableFoot
+        shown={page.rows.length}
+        total={knownTotal(serverTotal(kind, page), page.rows.length, Boolean(page.next))}
+        more={Boolean(page.next)}
+        busy={busy}
+        error={error}
+        onOlder={() => void older()}
+      />
       {openRow ? (
         <MonitorRowModal
           placeId={placeId}

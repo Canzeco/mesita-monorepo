@@ -1,49 +1,45 @@
-import { money, moneyLines, type CustomersAnalytics, type MonitorAnalytics as Analytics, type PayoutsAnalytics } from "@/lib/monitor";
-import { AnalyticsCard, count, type AnalyticsRow } from "./AnalyticsCard";
+"use client";
 
-// Visits and Vouchers analytics (MESITA-4677, Pato: "add analytics to visits
-// and vouchers too"), Gifts, Customers and Payouts since MESITA-5368 ("do the
-// same grid for Customers, Gifts and Payouts"). The server synthesizes them.
+import { money, moneyLines, type CustomersAnalytics, type MonitorAnalytics as Analytics, type PayoutsAnalytics } from "@/lib/monitor";
+import { useT } from "@/i18n/useT";
+import { AnalyticsCard, count, type FourNumbers } from "./AnalyticsCard";
+
+// The four numbers on top of every Monitor page (MESITA-6549, Pato: "one row
+// of exactly four numbers"). The server synthesizes them; the numbers today's
+// pages showed beyond these four (Last 7/30 days, Returning, Average, Open now,
+// Guests who gave, Failed…) were dropped on purpose. A figure an older server
+// does not send yet reads "—", never a zero it did not say.
+
+const maybe = (cents: number | undefined, currency: string) => (cents === undefined ? "—" : money(cents, currency));
+
 export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics; currency: string }) {
-  let rows: AnalyticsRow[];
+  const t = useT();
+  let rows: FourNumbers;
   if (analytics.kind === "visits") {
     const a = analytics;
     rows = [
       ["Visits", count(a.visits)],
-      ["Open now", count(a.open)],
-      ["Guests who visited", count(a.guests)],
-      ["Returning guests", count(a.returning)],
-      ["Last 7 days", count(a.visits7d)],
-      ["Last 30 days", count(a.visits30d)],
-      ["Billed", money(a.billed_cents, currency), "wide"],
-      ["Average bill", money(a.average_bill_cents, currency), "wide"],
-      ["Tips", money(a.tips_cents, currency), "wide"],
+      ["Bills", money(a.billed_cents, currency)],
+      ["Paid in credit", maybe(a.credit_cents, currency)],
+      ["Tips", money(a.tips_cents, currency)],
     ];
   } else if (analytics.kind === "gifts") {
     const a = analytics;
     rows = [
       ["Gifts sent", count(a.gifts)],
-      ["Claimed", count(a.claimed)],
+      ["Received", count(a.claimed)],
       ["Waiting", count(a.waiting)],
       ["Taken back", count(a.taken_back)],
-      ["Guests who gave", count(a.senders)],
-      ["Friends reached", count(a.friends)],
-      ["Last 30 days", count(a.gifts30d)],
-      // Each total in its own currency, never the place's (MESITA-5868).
-      ["Claimed value", moneyLines(a.claimed_value), "wide"],
-      ["Waiting value", moneyLines(a.waiting_value), "wide"],
     ];
   } else {
     const a = analytics;
     rows = [
       ["Vouchers sold", count(a.vouchers)],
-      ["Guests who bought", count(a.guests)],
-      ["Returning buyers", count(a.returning)],
-      ["Last 7 days", count(a.vouchers7d)],
-      ["Last 30 days", count(a.vouchers30d)],
-      ["Paid", money(a.paid_cents, currency), "wide"],
-      ["Bonus given", money(a.bonus_cents, currency), "wide"],
-      ["Refunded", money(a.refunded_cents, currency), "wide"],
+      // What guests paid, and under it what the place got of it: the price
+      // less Mesita's share, the voucher ticket's own split.
+      ["Guests paid", money(a.paid_cents, currency), a.place_cents === undefined ? null : t("monitor.youGot", { amount: money(a.place_cents, currency) })],
+      ["Bonus given", money(a.bonus_cents, currency)],
+      ["Refunded", money(a.refunded_cents, currency)],
     ];
   }
   return <AnalyticsCard rows={rows} />;
@@ -54,14 +50,10 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
     <AnalyticsCard
       rows={[
         ["Customers", count(a.customers)],
-        ["Liked your place", count(a.saved)],
-        ["Visited", count(a.visited)],
-        ["Returning", count(a.returning)],
-        ["Bought vouchers", count(a.bought)],
         ["Visits", count(a.visits)],
-        ["Spent", money(a.spent_cents, currency), "wide"],
-        ["Average spent", money(a.average_spent_cents, currency), "wide"],
-        ["You owe", money(a.owed_cents, currency), "wide"],
+        ["Spent", money(a.spent_cents, currency)],
+        // The credit guests hold here: what the place owes them.
+        ["You owe", money(a.owed_cents, currency)],
       ]}
     />
   );
@@ -73,14 +65,10 @@ export function PayoutsAnalyticsCard({ a }: { a: PayoutsAnalytics }) {
   return (
     <AnalyticsCard
       rows={[
-        ["Available", moneyLines(a.available), "wide"],
-        ["Pending", moneyLines(a.pending), "wide"],
-        ["On the way", moneyLines(a.in_transit), "wide"],
-        ["Paid out", moneyLines(a.paid), "wide"],
-        ["Payouts", count(a.payouts)],
-        ["Failed", count(a.failed)],
-        ["Last 7 days", moneyLines(a.paid7d), "wide"],
-        ["Last 30 days", moneyLines(a.paid30d), "wide"],
+        ["Available", moneyLines(a.available)],
+        ["Pending", moneyLines(a.pending)],
+        ["On the way", moneyLines(a.in_transit)],
+        ["Paid out", moneyLines(a.paid)],
       ]}
     />
   );

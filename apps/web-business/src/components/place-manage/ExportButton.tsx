@@ -9,10 +9,11 @@
 // no analytics (`no_analytics`), which an export would throw away.
 import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { listCustomers, listMonitor, listPlaceViewsLog } from "@/lib/business-api";
+import { getPayouts, listCustomers, listMonitor, listPlaceViewsLog } from "@/lib/business-api";
 import {
   customerLabel,
   isoLocal,
+  payoutStatus,
   type CustomerCursor,
   type MonitorCursor,
   type MonitorFilter,
@@ -30,7 +31,7 @@ const WHO = ["Guest name", "Customer no."];
  *  first (MESITA-6026). */
 const REVOKE_AFTER_MS = 10_000;
 
-export type ExportKind = MonitorKind | "customers" | "views";
+export type ExportKind = MonitorKind | "customers" | "views" | "payouts";
 
 function csv(rows: string[][]): string {
   // A cell a spreadsheet would run as a formula is quoted first (MESITA-4682).
@@ -85,6 +86,34 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
   return out;
 }
 
+/** Payouts (MESITA-6549: Export on every Monitor page): live from Stripe,
+ *  page by page. A payout has no guest, so no Guest name or Customer no.;
+ *  Started is ISO-8601 in the place's time, Arrives Stripe's own date, the
+ *  amount in its minor unit with its currency, as Stripe holds it. */
+async function payoutRows(placeId: string, timezone: string): Promise<string[][]> {
+  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
+  let before: string | null = null;
+  do {
+    const r = await getPayouts(placeId, before);
+    if (!r.ok) throw new Error(r.error);
+    if (r.data.state !== "ok") throw new Error(r.data.state === "no_account" ? "No Stripe account" : "Stripe did not answer");
+    for (const p of r.data.payouts) {
+      out.push([
+        p.bank ?? "",
+        p.created ? isoLocal(p.created, timezone) : "",
+        p.arrival_date ? p.arrival_date.slice(0, 10) : "",
+        String(p.amount_cents),
+        p.currency.toUpperCase(),
+        payoutStatus(p.status),
+        p.failure_message ?? "",
+        p.id,
+      ]);
+    }
+    before = r.data.next;
+  } while (before && out.length <= MAX);
+  return out;
+}
+
 export function ExportButton({
   placeId,
   kind,
@@ -97,7 +126,7 @@ export function ExportButton({
   filter?: MonitorFilter;
   /** The file's name, e.g. "visits". */
   name: string;
-  /** The place's timezone, for a list whose read does not answer one (Views). */
+  /** The place's timezone, for a list whose read does not answer one (Views, Payouts). */
   timezone?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -128,7 +157,9 @@ export function ExportButton({
                 ? await customerRows(placeId, filter.id ?? null)
                 : kind === "views"
                   ? await viewRows(placeId, filter.customer ?? null, timezone)
-                  : await monitorRows(placeId, kind, filter);
+                  : kind === "payouts"
+                    ? await payoutRows(placeId, timezone)
+                    : await monitorRows(placeId, kind, filter);
             const blob = new Blob([csv(rows)], { type: "text/csv;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");

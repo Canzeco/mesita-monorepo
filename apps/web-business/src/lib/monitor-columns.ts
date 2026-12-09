@@ -35,6 +35,8 @@ export type Column<R> = {
   /** The cell is a ticket's status box in this catalog colour (the CSV keeps
    *  the word). */
   tone?: (row: R) => StatusColor | null;
+  /** In the CSV export only, never on screen (MESITA-6549). */
+  csvOnly?: true;
   /** Columns that share this name sit under one header above them. */
   group?: string;
   /** The CSV's value when it differs from the screen's: a date column writes
@@ -70,7 +72,6 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   // stands apart.
   visits: [
     whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
     // CREDIT OR CASH, NEVER CARD (Pato, 2026-11-22, MESITA-4703: "credits or
     // cash, but never mesita pay, mesita pay only for vouchers"): no Card
     // column; Cash is what was paid outside (cash or the place's terminal).
@@ -90,9 +91,11 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     // The credit this bill earned (MESITA-4698), from the bill's cashback entry.
     // The CSV keeps it (MESITA-6032); the Visits screen is VisitRows, whose
     // modal shows it only on a visit that earned one (MESITA-6065).
-    { label: "Cashback", numeric: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
-    { label: "Ticket", text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
+    { label: "Cashback", numeric: true, csvOnly: true, text: (r) => dash(n(r, "cashback_cents"), r.currency) },
+    { label: "Ticket", csvOnly: true, text: (r) => (r.payload.ticket ? String(r.payload.ticket) : "—") },
     { label: "ID", text: (r) => shortId(r.id) },
+    // The one status box, at the right of every table (MESITA-6549).
+    { label: "Status", text: (r) => (isSplit(r) ? `Split · ${n(r, "shares")}` : rowStatus("visits", r)), tone: tone("visits") },
   ],
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
@@ -100,24 +103,25 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents"), r.currency) },
     { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents"), r.currency) },
-    { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
     { label: "ID", text: (r) => shortId(r.id) },
+    { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
   ],
   gifts: [
     { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
     whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
-    { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
     { label: "ID", text: (r) => shortId(r.id) },
+    { label: "Status", text: (r) => rowStatus("gifts", r), tone: tone("gifts") },
   ],
   // Stripe card charges only (MESITA-4682, Pato: "just mention the Stripe
   // Payments events"): no refund columns.
   payments: [
     whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Amount", numeric: true, text: (r) => money(paymentCents(r), r.currency) },
-    { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
     { label: "Visit", text: (r) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—" },
     { label: "ID", text: (r) => shortId(r.id) },
+    // A card payment is not a ticket: its status is a word, not a box.
+    { label: "Status", text: (r) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r)) },
   ],
 };
 

@@ -5,6 +5,9 @@
 // rendered, so a slow Stripe never holds the page. Its own Older. Its own card,
 // the right column beside card payments (MESITA-4564, Pato: "two columns.
 // payments left, payouts right"). A click on a payout opens its modal (MESITA-5379).
+// Since MESITA-6549 the Monitor pattern's one table: Bank · Started · Arrives
+// · Amount · Status, title and count on top, "Showing N of M" and Older at
+// the bottom; the count is Stripe's own, from the first answer.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -25,11 +28,12 @@ import type { TFunction } from "i18next";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { placeTabHref } from "@/lib/routes";
 import { LoadFailed } from "@/components/shell/Page";
-import { MonitorCard, MonitorEmpty, ROW } from "./MonitorList";
-import { Line, OPENS, RowModal, useOpenRow } from "./RowModal";
+import { knownTotal, MonitorCard, MonitorEmpty, ROW, TableFoot, TableHead } from "./MonitorList";
+import { MonitorTable } from "./MonitorTable";
+import type { Column } from "@/lib/monitor-columns";
+import { Line, RowModal, useOpenRow } from "./RowModal";
 import { cn } from "@/lib/utils";
 import { PayoutsAnalyticsCard } from "./MonitorAnalytics";
-import { StatusBox } from "./VoucherBadge";
 
 const BANK = (size: number) => (
   <span className="bg-muted text-muted-foreground grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size }}>
@@ -48,10 +52,6 @@ const PAYOUT_TONE: Record<string, StatusColor> = {
   canceled: "grey",
 };
 
-function PayoutState({ status }: { status: string }) {
-  return <StatusBox label={payoutStatus(status)} color={PAYOUT_TONE[status] ?? "grey"} />;
-}
-
 // Stripe's arrival_date is a calendar date at midnight UTC, never a place
 // time: it reads in UTC. `created` is an instant: it reads in the place's.
 function arrival(p: Payout, t: TFunction, lng: string): string | null {
@@ -59,35 +59,24 @@ function arrival(p: Payout, t: TFunction, lng: string): string | null {
   return t(p.status === "paid" ? "payouts.arrived" : "payouts.arrives", { date: day(p.arrival_date, "UTC", lng) });
 }
 
-/** One payout at every width: the bank over its state and arrival, the
- *  amount with its currency on the right; Stripe's reason for a failure on
- *  its own line, wrapping, so nothing widens the row at 375 px. */
-function PayoutRow({ p, onOpen }: { p: Payout; onOpen: () => void }) {
+/** Payouts' columns, after the bank (MESITA-6549): Started (the place's
+ *  time) · Arrives (Stripe's calendar date, read in UTC) · Amount · Status,
+ *  the status box at the right. A failed amount is struck in its modal. */
+const PAYOUT_COLUMNS: Column<Payout>[] = [
+  { label: "Started", text: (p, tz, lng) => (p.created ? when(p.created, tz, lng) : "—") },
+  { label: "Arrives", text: (p, _tz, lng) => (p.arrival_date ? day(p.arrival_date, "UTC", lng) : "—") },
+  { label: "Amount", numeric: true, text: (p) => money(p.amount_cents, p.currency) },
+  { label: "Status", text: (p) => payoutStatus(p.status), tone: (p) => PAYOUT_TONE[p.status] ?? "grey" },
+];
+
+/** The table's bank cell: the bank mark and the bank's name. */
+function BankCell({ p }: { p: Payout }) {
   const t = useT();
-  const { language } = useLanguage();
-  const when = arrival(p, t, language);
   return (
-    <li>
-      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, FOCUS_RING_CLASS, "min-h-14 w-full py-3 text-left")}>
-        {BANK(32)}
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-medium">{p.bank ?? t("payouts.yourBank")}</span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <PayoutState status={p.status} />
-            {when ? <span className="text-muted-foreground text-xs whitespace-nowrap">{when}</span> : null}
-          </span>
-          {p.failure_message ? <span className="text-destructive text-xs break-words">{p.failure_message}</span> : null}
-        </span>
-        <span
-          className={cn(
-            "self-start pt-0.5 font-semibold whitespace-nowrap tabular-nums",
-            p.status === "failed" && "text-muted-foreground line-through",
-          )}
-        >
-          {money(p.amount_cents, p.currency)}
-        </span>
-      </button>
-    </li>
+    <span className="flex items-center gap-2.5">
+      {BANK(28)}
+      <span className="max-w-[12rem] truncate font-medium">{p.bank ?? t("payouts.yourBank")}</span>
+    </span>
   );
 }
 
@@ -208,6 +197,10 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
       {analytics ? <PayoutsAnalyticsCard a={analytics} /> : null}
       <MonitorCard>
         <section className="flex min-w-0 flex-col" aria-label="Payouts">
+          <TableHead
+            title="Payouts"
+            total={answer?.state === "ok" ? knownTotal(answer.analytics?.payouts, rows.length, Boolean(answer.next)) : null}
+          />
           {answer === null && !error ? <PayoutBones /> : null}
           {answer?.state === "stripe_error" || (answer === null && error) ? (
             <PayoutsFailed message={error ?? t("payouts.stripeError")} retryHref={placeTabHref(placeId, "payouts")} />
@@ -217,11 +210,15 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
             rows.length === 0 ? (
               <MonitorEmpty text={t("payouts.empty")} />
             ) : (
-              <ul className="divide-border divide-y">
-                {rows.map((p) => (
-                  <PayoutRow key={p.id} p={p} onOpen={() => modal.open(p.id)} />
-                ))}
-              </ul>
+              <MonitorTable
+                rows={rows}
+                rowKey={(p) => p.id}
+                guestLabel="Bank"
+                guest={(p) => <BankCell p={p} />}
+                columns={PAYOUT_COLUMNS}
+                timezone={timezone}
+                onOpen={(p) => modal.open(p.id)}
+              />
             )
           ) : null}
           {/* Older payouts failed: the rows read so far stay, and Try again
@@ -232,18 +229,14 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
               onRetry={() => void older()}
             />
           ) : null}
-          {answer?.state === "ok" && answer.next && !error ? (
-            <button
-              type="button"
-              className={cn(
-                "text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6",
-                FOCUS_RING_CLASS,
-              )}
-              disabled={busy}
-              onClick={() => void older()}
-            >
-              {busy ? "Loading…" : "Older"}
-            </button>
+          {answer?.state === "ok" && !error ? (
+            <TableFoot
+              shown={rows.length}
+              total={knownTotal(answer.analytics?.payouts, rows.length, Boolean(answer.next))}
+              more={Boolean(answer.next)}
+              busy={busy}
+              onOlder={() => void older()}
+            />
           ) : null}
         </section>
       </MonitorCard>

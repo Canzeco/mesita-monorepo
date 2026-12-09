@@ -6,6 +6,8 @@
 // The whole row opens its modal (MESITA-5379); no cell links: a click
 // anywhere on the row opens it, and the guest cell holds the real <button>
 // a keyboard reaches, so the row stays a table row (MESITA-6030).
+// MESITA-6549: every Monitor page's one table; its status box is the last
+// column, at the right.
 
 import type { Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
@@ -35,7 +37,7 @@ export function MonitorTable<R>({
   rowId,
   guestLabel,
   guest,
-  columns,
+  columns: all,
   timezone,
   onOpen,
   fresh,
@@ -54,6 +56,8 @@ export function MonitorTable<R>({
   fresh?: (row: R) => boolean;
 }) {
   const { language } = useLanguage();
+  // A CSV-only column (Visits' Cashback and Ticket) never draws (MESITA-6549).
+  const columns = all.filter((c) => !c.csvOnly);
   return (
     <div className="overflow-x-auto [scrollbar-width:thin]">
       <table className="w-full border-collapse">
