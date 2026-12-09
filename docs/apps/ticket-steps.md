@@ -1,6 +1,6 @@
 # Ticket steps: how each ticket shows where it stands
 
-A ticket is one thing the guest did that moved money or booked a table. Mesita has four ticket types, and each stands on exactly one status from the ticket catalog. The phone app (`apps/mobile`) draws each type's progress its own way: a stepper, a pair of credit parts, a set of tabs or a timeline. This page says what each ticket shows today and where its data comes from.
+A ticket is one thing the guest did that moved money or booked a table. Mesita has five ticket types (the fifth, Bids, has no phone screen yet: MESITA-6543), and each stands on exactly one status from the ticket catalog. The phone app (`apps/mobile`) draws each type's progress its own way: a stepper, a pair of credit parts, a set of tabs or a timeline. This page says what each ticket shows today and where its data comes from.
 
 ## The catalog is the one source of status words
 
