@@ -6,7 +6,7 @@
 // mode only:
 //   1. a purchase paid with a partner code in the last 30 days whose
 //      commission a settle path missed gets its row (what Stripe charged,
-//      30% of it);
+//      PARTNER_COMMISSION_PERCENT of it);
 //   2. every pending commission is stepped against its purchase as it stands
 //      now: the transfer to the partner's account when the purchase is final
 //      and the partner can receive it, void when the purchase was refunded,
