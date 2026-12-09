@@ -82,13 +82,8 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
           {customer ? null : s && a ? (
             <StatGrid
               stats={[
-                { label: "Views", value: count(a.views), wide: true },
-                { label: "Anonymous views", value: count(a.anonymous) },
+                { label: "Views", value: count(a.views) },
                 { label: "Guests who viewed", value: count(a.viewers) },
-                { label: "Returning guests", value: count(a.returning) },
-                { label: "Last 7 days", value: count(a.views7d) },
-                { label: "Last 30 days", value: count(a.views30d) },
-                { label: "Guests, last 30 days", value: count(a.viewers30d) },
                 { label: "Likes", value: count(s.likes) },
                 { label: "Shares", value: count(s.shares) },
               ]}

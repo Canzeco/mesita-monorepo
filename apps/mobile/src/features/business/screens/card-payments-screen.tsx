@@ -34,9 +34,9 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
     },
     { key: "when", label: "When", width: 132, cell: (r) => when(r.at, timezone, lng) },
     { key: "amount", label: "Amount", width: 104, numeric: true, cell: (r) => money(paymentCents(r), r.currency) },
-    { key: "status", label: "Status", width: 120, cell: statusOf },
     { key: "visit", label: "Visit", width: 128, cell: visitsOf },
     { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
+    { key: "status", label: "Status", width: 120, cell: statusOf },
   ];
   return (
     <MonitorPage tab="card-payments" {...m.pageProps}>

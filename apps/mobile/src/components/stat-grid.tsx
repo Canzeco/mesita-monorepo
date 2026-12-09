@@ -3,10 +3,11 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { colors, radius, type } from "@/theme";
 
-export type Stat = { label: string; value: string; wide?: boolean };
+export type Stat = { label: string; value: string; wide?: boolean; note?: string | null };
 
-/** A Monitor page's analytics (web-business AnalyticsCard): label over a
- *  large value, two across; a wide one takes the whole row. */
+/** A Monitor page's numbers (web-business AnalyticsCard): four of them since
+ *  MESITA-6549, label over a large value, two by two; a wide one takes the
+ *  whole row; one quiet line may sit under a value. */
 export function StatGrid({ stats }: { stats: readonly Stat[] }) {
   return (
     <View style={styles.card}>
@@ -16,6 +17,11 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
             {s.label}
           </Text>
           <Text style={styles.value}>{s.value}</Text>
+          {s.note ? (
+            <Text role="small" tone="muted">
+              {s.note}
+            </Text>
+          ) : null}
         </View>
       ))}
     </View>

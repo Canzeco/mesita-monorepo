@@ -51,8 +51,8 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
     { key: "paid", label: "Paid", width: 96, numeric: true, cell: (r) => money(cents(r, "amount_cents"), r.currency) },
     { key: "bonus", label: "Bonus", width: 96, numeric: true, cell: (r) => dash(cents(r, "bonus_cents"), r.currency) },
     { key: "refunded", label: "Refunded", width: 96, numeric: true, cell: (r) => dash(cents(r, "refunded_cents"), r.currency) },
-    { key: "status", label: "Status", width: 132, cell: (r) => <StatusBox status={{ label: rowStatus("vouchers", r), tone: rowTicket("vouchers", r)?.color ?? "grey" }} /> },
     { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
+    { key: "status", label: "Status", width: 132, cell: (r) => <StatusBox status={{ label: rowStatus("vouchers", r), tone: rowTicket("vouchers", r)?.color ?? "grey" }} /> },
   ];
   const ticket = open ? voucherTicket(open, timezone, t, lng) : null;
   const refund = first ? noteIn(first.refund_note, lng) : null;
@@ -89,13 +89,13 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
               <StatGrid
                 stats={[
                   { label: "Vouchers sold", value: count(a.data.vouchers) },
-                  { label: "Guests who bought", value: count(a.data.guests) },
-                  { label: "Returning buyers", value: count(a.data.returning) },
-                  { label: "Last 7 days", value: count(a.data.vouchers7d) },
-                  { label: "Last 30 days", value: count(a.data.vouchers30d) },
-                  { label: "Paid", value: money(a.data.paid_cents, first.currency), wide: true },
-                  { label: "Bonus given", value: money(a.data.bonus_cents, first.currency), wide: true },
-                  { label: "Refunded", value: money(a.data.refunded_cents, first.currency), wide: true },
+                  {
+                    label: "Guests paid",
+                    value: money(a.data.paid_cents, first.currency),
+                    note: a.data.place_cents === undefined ? null : `you got ${money(a.data.place_cents, first.currency)}`,
+                  },
+                  { label: "Bonus given", value: money(a.data.bonus_cents, first.currency) },
+                  { label: "Refunded", value: money(a.data.refunded_cents, first.currency) },
                 ]}
               />
             ) : null}

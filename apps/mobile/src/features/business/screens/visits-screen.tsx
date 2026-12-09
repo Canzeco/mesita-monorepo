@@ -46,14 +46,9 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
             <StatGrid
               stats={[
                 { label: "Visits", value: count(a.data.visits) },
-                { label: "Open now", value: count(a.data.open) },
-                { label: "Guests who visited", value: count(a.data.guests) },
-                { label: "Returning guests", value: count(a.data.returning) },
-                { label: "Last 7 days", value: count(a.data.visits7d) },
-                { label: "Last 30 days", value: count(a.data.visits30d) },
-                { label: "Billed", value: money(a.data.billed_cents, first.currency), wide: true },
-                { label: "Average bill", value: money(a.data.average_bill_cents, first.currency), wide: true },
-                { label: "Tips", value: money(a.data.tips_cents, first.currency), wide: true },
+                { label: "Bills", value: money(a.data.billed_cents, first.currency) },
+                { label: "Paid in credit", value: a.data.credit_cents === undefined ? "—" : money(a.data.credit_cents, first.currency) },
+                { label: "Tips", value: money(a.data.tips_cents, first.currency) },
               ]}
             />
           ) : null}
