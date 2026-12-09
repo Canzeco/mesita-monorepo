@@ -82,4 +82,4 @@ History pages, kept so nobody rebuilds what they describe:
 - [Pay is Prepay | Pay Bill over Send Gift | Explore Offers; the lists preview each place's offers (MESITA-4748, 2026-11-23)](pay-send-gift-explore-offers.md)
 - [Pay is Pay Bill · Prepay | Send Gift · Explore Offers; offers say Voucher and Visit (MESITA-4731, 2026-11-23)](pay-voucher-and-visit-names.md)
 - [Business: Monitor has Stories and off states, Visits open as rows, Offers is six boxes (MESITA-4732, 2026-11-23)](business-monitor-visits-offers.md)
-- [A place's Offers page has three tabs: Prepay · Pay · Post (MESITA-4714, MESITA-4717, 2026-11-23) — Post is gone since MESITA-4766](place-offers-page-tabs.md)
+- [A place's Offers page has three tabs: Prepay · Pay · Post (MESITA-4714, MESITA-4717, 2026-11-23) — Post went with MESITA-4766, Pay's cashback with MESITA-6212](place-offers-page-tabs.md)
