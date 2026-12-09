@@ -2,7 +2,7 @@
 
 `apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). No sign-in, ever, and no writes but the two anonymous counters a place sends (a view and a share open, [C1](landing-place.md), MESITA-6454).
 
-**After wave J (MESITA-6431, Pato 2026-12-08)** it is also the browse-only guest web: `/` is Home, then Search, a place (`/place/<id>`), Sign in and About; the menu is Home · Search · Sign in · About, and About wears the Mesita mark. The landing described below moves to `/about`. `/app` is the one Get the app page the QR and store buttons point at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key, never a session; every action (like, reserve, buy, pay, gift) opens the app. The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442) turns it on; switching it off is the rollback. J3 (MESITA-6435) built the frame, `/about` and `/app`, J4 (MESITA-6436) Home, and J10 the tablet; see the last sections.
+**After wave J (MESITA-6431, Pato 2026-12-08)** it is also the browse-only guest web: `/` is Home, then Search, a place (`/place/<id>`), Sign in and About; the menu is Home · Search · Sign in · About, and About wears the Mesita mark. The landing described below moves to `/about`. `/app` is the one Get the app page the QR and store buttons point at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key, never a session; every action (like, reserve, buy, pay, gift) opens the app. The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442) turns it on; switching it off is the rollback. J3 (MESITA-6435) built the frame, `/about` and `/app`, J4 (MESITA-6436) Home, and J10 the tablet.
 
 The landing is written to 🦚 Main (MESITA-3106): a badge says it is launching in Monterrey, "Open Mesita" links `mesita.ai` and "Claim your place" links `business.mesita.ai`.
 
@@ -16,7 +16,7 @@ Wave J (MESITA-6431) brings the browse-only guest web into this app; J2 laid the
 
 - **Reads.** `src/lib/supabase/` makes a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (set on the Vercel project, every environment) and never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` is the one caller: it asks `@mesita/place-profile/lib/anonymous-gate` first, as an anonymous viewer with no session, so an open read goes out, a quiet one is answered without a call, and an action opens `/app` (`src/lib/anonymous.ts`), never a sign-in card. The CSP's `connect-src` names the Supabase project origin and nothing wider.
 - **Who may be called.** `consumer-*` functions have two callers, `mobile` and `web-landing` (`ef-caller-acl.test.ts`), and the landing may name only the functions the gate marks open or quiet; anything else fails that test.
-- **The switch.** `GUEST_WEB` (server only, read in `src/lib/guest-web.ts`): `on` shows the guest web, anything else keeps `/` the landing and every old guest address the "Open Mesita" page. It stays off until J10; switching it off is the rollback.
+- **The switch.** `GUEST_WEB` (server only, read in `src/lib/guest-web.ts`): `on` shows the guest web, anything else keeps `/` the landing and every old guest address the "Open Mesita" page.
 - **One host.** `metadataBase`, `sitemap.ts` and `robots.ts` say `https://mesita.ai`; `landing.mesita.ai` keeps answering, because Stripe returns and the phone's terms links use it.
 - **Builds.** The Vercel `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`.
 
@@ -68,6 +68,10 @@ J7 answers the links the phone shares, a gift at `/g/<token>` and every app-only
 
 J8 gave Home its third lens, Social, and the place screen its Social tab: [C1.4 Home › Social on the web](landing-social.md).
 
+## Google can find places (MESITA-6441)
+
+J9 tells search engines what the guest web is: the sitemap, one address per place, structured data, robots.txt and noindex: [C1.5 Google can find places](landing-seo.md).
+
 ## The tablet, and the switch (MESITA-6442)
 
-J10 gave the guest web its tablet, an icon rail with the place sliding over the feed ([C1. A place on the web](landing-place.md#the-tablet-mesita-6442)), and turns the guest web on: `GUEST_WEB=on` in the `mesita-web-landing` project's production env, then a production redeploy, after a walk at 375, 834 and 1440px in English and Spanish. Removing it and redeploying is the rollback.
+J10 gave the guest web its tablet, an icon rail with the place sliding over the feed ([C1. A place on the web](landing-place.md#the-tablet-mesita-6442)), and turns it on: `GUEST_WEB=on` in production, then a redeploy, after a walk at 375, 834 and 1440px.

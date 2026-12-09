@@ -34,6 +34,7 @@
       "after": "Depois de instalar, abra este link de novo.",
       "openInApp": "Já tem o app? Abra lá",
       "gone": "Esse link não está aqui.",
+      "takenBack": "Seu amigo pegou este crédito de volta.",
       "failed": "Não foi possível abrir este link",
       "failedBody": "Verifique sua conexão e tente de novo.",
       "retry": "Tentar de novo"

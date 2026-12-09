@@ -62,6 +62,15 @@ function SignedOutPreview({ token }: { token: string }) {
     return <ErrorState title={t("pay.claim.openFailed")} message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void preview.refetch()} />;
   }
   const gift = preview.data;
+  // A taken-back link answers its status alone (MESITA-6455): it reads as a
+  // gone link, with no amount, like any status this screen does not know.
+  if (gift.status !== "open" && gift.status !== "claimed") {
+    return (
+      <Frame>
+        <Text role="small">{GIFT_LINK_REFUSAL.gone}</Text>
+      </Frame>
+    );
+  }
   const amount = moneyLabel(gift.amountCents, gift.currency);
   const place = gift.placeName;
   const claimed = gift.status === "claimed";
@@ -73,7 +82,7 @@ function SignedOutPreview({ token }: { token: string }) {
           ? place ? t("pay.claim.claimed", { amount, place }) : t("pay.claim.claimedNoPlace", { amount })
           : place ? t("pay.claim.open", { amount, place }) : t("pay.claim.openNoPlace", { amount })}
       </Text>
-      {claimed || gift.status !== "open" ? null : (
+      {claimed ? null : (
         <Button label="Take the credit" onPress={() => void requireAccount(`/pay/gift/${encodeURIComponent(token)}`)} />
       )}
     </Frame>
