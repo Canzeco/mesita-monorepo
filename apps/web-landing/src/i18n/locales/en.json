@@ -72,7 +72,8 @@
     "lens": {
       "label": "Sort places",
       "nearby": "Nearby",
-      "popular": "Popular"
+      "popular": "Popular",
+      "social": "Social"
     },
     "families": {
       "label": "Families",
@@ -143,6 +144,35 @@
       "aiBuilds": "Add it, and an AI builds its profile",
       "button": "Add",
       "inApp": "Not on Mesita yet? Add a place in the Mesita app"
+    },
+    "social": {
+      "row": {
+        "saved": "<who>{{who}}</who> liked <place>{{place}}</place>",
+        "viewed": "<who>{{who}}</who> viewed <place>{{place}}</place>"
+      },
+      "profileOf": "{{name}}'s profile",
+      "failedTitle": "Couldn't load Social",
+      "emptyTitle": "No activity yet",
+      "emptyLine": "When members like or view a place, it shows up here."
+    }
+  },
+  "social": {
+    "newPosts_one": "{{count}} new post",
+    "newPosts_other": "{{count}} new posts",
+    "checkingEvents": "Checking for new events",
+    "upToDate": "Up to date",
+    "tryAgain": "Try again",
+    "showMore": "Show more",
+    "loading": "Loading…"
+  },
+  "place": {
+    "social": {
+      "loadFailed": "Couldn't load this place's activity.",
+      "loadMoreFailed": "Couldn't load more.",
+      "row": {
+        "saved": "<who>{{who}}</who> liked this place",
+        "viewed": "<who>{{who}}</who> viewed this place"
+      }
     }
   }
 }

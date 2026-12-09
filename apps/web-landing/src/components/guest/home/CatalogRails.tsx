@@ -6,7 +6,7 @@
 // location-context), which wins where they differ.
 //
 //   [⌖ Distrito Tec ⌄]                      where Home looks from
-//   [ Nearby ] [ Popular ]                  the lens (Social is J8)
+//   [ Nearby ] [ Popular ] [ Social ]       the lens (Social: /home/social)
 //   [▦] (All) (☕) (🍺) (🍳) …               the family inside it
 //   ┌──────────┬──────────┐ ┌──────────┬──────────┐
 //   │  photo   │  facts   │ │  photo   │  facts   │   two columns from a
@@ -22,7 +22,8 @@
 //
 // Cut from the old screen: the Saved row and its dialog, created and Google
 // places opened in place, live tables, the viewer and profile (a visitor is
-// always anonymous, so every pool is keyed "anon"), the Social lens, the
+// always anonymous, so every pool is keyed "anon"), the Social lens (its own
+// screen, /home/social, since MESITA-6440), the
 // wheel's pull-to-reload on a computer, and the analytics tracker (no new
 // tracking on the web; the Premier ad count stays, PremierAdBeacon).
 //
@@ -32,6 +33,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Compass, LayoutGrid, X } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   apiFillAreaPool,
@@ -86,14 +88,18 @@ const CAT_NAME = "relative w-full truncate text-center";
 export const EVERY_CHIP = "every";
 const EVERY_LABEL = "All";
 
-/** The two lenses on the web (MESITA-5176): Nearby and Popular. Social is
- *  J8 (MESITA-6440). The keys are the old chip keys. */
+/** The lenses on the web (MESITA-5176): Nearby and Popular rank places
+ *  here; Social is its own screen, /home/social (MESITA-6440). The keys are
+ *  the old chip keys. */
 export const NEAR_CHIP = "near";
 export const ALL_CHIP = "all";
+export const SOCIAL_LENS = "social";
 export type Lens = typeof NEAR_CHIP | typeof ALL_CHIP;
-const LENSES: readonly { key: Lens; label: string }[] = [
+export type HomeLens = Lens | typeof SOCIAL_LENS;
+const LENSES: readonly { key: HomeLens; label: string }[] = [
   { key: NEAR_CHIP, label: "home.lens.nearby" },
   { key: ALL_CHIP, label: "home.lens.popular" },
+  { key: SOCIAL_LENS, label: "home.lens.social" },
 ];
 
 /** The lens an address shows: Popular at /home/popular, Nearby anywhere
@@ -103,8 +109,54 @@ export function homeLensOf(pathname: string): Lens {
 }
 
 /** A lens's own address: Nearby is Home itself, `/`. */
-export function homeLensPath(lens: Lens): string {
+export function homeLensPath(lens: HomeLens): string {
+  if (lens === SOCIAL_LENS) return "/home/social";
   return lens === ALL_CHIP ? "/home/popular" : "/";
+}
+
+const LENS_CLASS =
+  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97]";
+
+/** THE TOP BAR (MESITA-5176, the phone's lens-bar): Nearby · Popular ·
+ *  Social, equal segments, the chosen one ink, the others white with the
+ *  hairline ring. Nearby and Popular swap in place (`onSelect`) on the
+ *  places screen; every other segment is a link to its lens's address. */
+export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
+  const t = useT();
+  return (
+    <nav
+      aria-label={t("home.lens.label")}
+      className="bg-card border-border flex h-14 shrink-0 items-center gap-1 border-b px-2"
+      data-home-lenses
+    >
+      {LENSES.map((l) => {
+        const on = lens === l.key;
+        const className = cn(
+          LENS_CLASS,
+          on ? "bg-foreground text-card border-foreground" : "bg-card border-border text-muted-foreground",
+        );
+        const inner = (
+          <>
+            <FamilyMark name={l.key} size={18} className="shrink-0" />
+            <span className="truncate">{t(l.label)}</span>
+          </>
+        );
+        const key = l.key;
+        if (onSelect && key !== SOCIAL_LENS) {
+          return (
+            <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={on} className={className}>
+              {inner}
+            </button>
+          );
+        }
+        return (
+          <Link key={key} href={homeLensPath(key)} aria-current={on ? "page" : undefined} className={className}>
+            {inner}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
 function familyChips(): { key: string; label: string }[] {
@@ -457,34 +509,8 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
       <LocationPicker />
     </div>
   );
-  // THE TOP BAR (MESITA-5176, the phone's lens-bar): equal segments, the
-  // chosen one ink, the others white with the hairline ring.
-  const lensBar = (
-    <nav
-      aria-label={t("home.lens.label")}
-      className="bg-card border-border flex h-14 shrink-0 items-center gap-1 border-b px-2"
-      data-home-lenses
-    >
-      {LENSES.map((l) => {
-        const on = lens === l.key;
-        return (
-          <button
-            key={l.key}
-            type="button"
-            onClick={() => selectLens(l.key)}
-            aria-pressed={on}
-            className={cn(
-              "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97]",
-              on ? "bg-foreground text-card border-foreground" : "bg-card border-border text-muted-foreground",
-            )}
-          >
-            <FamilyMark name={l.key} size={18} className="shrink-0" />
-            <span className="truncate">{t(l.label)}</span>
-          </button>
-        );
-      })}
-    </nav>
-  );
+  // THE TOP BAR (MESITA-5176, the phone's lens-bar): HomeLensBar below.
+  const lensBar = <HomeLensBar lens={lens} onSelect={selectLens} />;
   const filtered = chip !== EVERY_CHIP;
   const strip = (
     <div className="bg-card border-border flex h-21 shrink-0 items-center border-b" data-places-strip>
