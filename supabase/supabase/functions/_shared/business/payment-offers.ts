@@ -4,8 +4,8 @@
 import { type ContractView, type OfferSwitchKey, type PaymentSettings, SELLING_VOUCHER_KEYS, type StripeState } from "./payments.ts";
 
 export const NEEDS_STRIPE = { ok: false, code: "needs_stripe", error: "Connect Stripe first: offers need an account that takes cards." };
-export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the credits agreement first." };
-export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The credits agreement changed: sign the new version." };
+export const NEEDS_CONTRACT = { ok: false, code: "needs_contract", error: "Sign the Credit Account first." };
+export const NEEDS_NEW_CONTRACT = { ok: false, code: "needs_contract", error: "The Credit Account has new terms: sign the new version." };
 /** MESITA-5145: the loyalty_cards guard's `cashback_off:` (the old door during the deploy window). */
 export const OFFERS_ON = { ok: false, code: "offers_on", error: "Turn the offers off first: they need card payments." };
 export const CASHBACK_OFF = { ok: false, code: "cashback_off", error: "Cashback is off in the MVP." };

@@ -295,7 +295,7 @@ export type CreditLineCaseInputs = {
   currency: string;
   /** Stripe takes cards in the server's mode (the panel's one source). */
   takesCards: boolean;
-  /** The Credits Agreement is signed at the current version. */
+  /** The Credit Account is signed at the current version. */
   agreementSigned: boolean;
   /** The page's open time; "recent" is measured against it, never the clock. */
   now: number;
@@ -304,7 +304,7 @@ export type CreditLineCaseInputs = {
   /** Where "Connect Stripe first" goes: the Stripe card on Offers, a page
    *  away from the Credit page (MESITA-5460). */
   stripeHref?: string;
-  /** Where "Sign the Credits Agreement" goes when the agreement row is on
+  /** Where "Sign the Credit Account" goes when the agreement row is on
    *  another page; this page's own row by default. */
   agreementHref?: string;
   /** The catalogs' `t` in the owner's language (MESITA-5832); English by
@@ -360,7 +360,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // MESITA-5895: Mesita's reason stays on the row while the place re-signs.
   const keepReason = !pending && lastRejected ? { reason } : {};
   if (!i.agreementSigned && !live) {
-    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement first" }, action: "none", ...keepReason };
+    return { case: 4, line: "", link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credit Account first" }, action: "none", ...keepReason };
   }
 
   const fee = i.limit.fee_bps != null ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
@@ -387,7 +387,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   // The signature is missing or older than the current terms (MESITA-5577):
   // the server refuses a request, so the row offers the signature instead.
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
-    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credits Agreement to request more" }, action: "none", ...(approved ? {} : keepReason) };
+    return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credit Account to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = pending

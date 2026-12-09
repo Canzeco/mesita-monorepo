@@ -60,7 +60,7 @@ describe("place states", () => {
     expect(moneyPlaceStates({ ...base, account: acct(), settings: settings({ voucher_200: false }) }).mesitaPrepayments.chip).toBe("Off");
   });
 
-  it("reads the Credits Agreement", () => {
+  it("reads the Credit Account", () => {
     const m = moneyPlaceStates({ ...base, account: acct(), settings: settings() });
     expect(m.loyaltyCardsContract.chip).toBe("Signed");
   });

@@ -1,7 +1,7 @@
 "use client";
 
 // Request a credit line (MESITA-5409; a dialog since MESITA-5432, in the same
-// shell as the Credits Agreement dialog). Sending signs the request at the
+// shell as the Credit Account dialog). Sending signs the request at the
 // rate shown, frozen when sent; Mesita approves or rejects it.
 //
 // MESITA-5646: the request carries the questionnaire. The dialog draws the

@@ -154,7 +154,7 @@ describe("creditLineCase", () => {
     const c = creditLineCase(base({ agreementSigned: false, catalog: catalog({ can_request: false, blocked_by: "needs_contract" }) }));
     expect(c).toMatchObject({ case: 8, action: "none", link: { href: "#loyalty-cards-agreement" } });
     expect(c.line).toContain("MX$35,356 of MX$50,000 used");
-    expect(blockSentence("needs_contract")).toContain("Sign the Credits Agreement");
+    expect(blockSentence("needs_contract")).toContain("Sign the Credit Account");
     expect(blockSentence(null)).toBeNull();
   });
   it("5: no catalog offers nothing, but a live line keeps its usage", () => {
