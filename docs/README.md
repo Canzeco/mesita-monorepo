@@ -4,12 +4,12 @@
 
 **The domains:**
 
-- 📱 [**Apps**](apps/README.md) — the surfaces: the three apps and every page, really generally — the consumer app's five tabs (Home · Search · Pay · Bookings · Me) · the admin console · the landing.
+- 📱 [**Apps**](apps/README.md) — the surfaces: the five app packages and every page, really generally — the guest phone app's five tabs (Home · Search · Pay · Bookings · Me) · the admin console · the Business console · the landing and guest web · the waiter's page.
 - 🗺️ [**Atlas**](atlas/README.md) — the place profile: the catalog, the six place facts · who can edit each field · controlled vocabularies.
 - ✨ [**Create · Enrich · Edit**](create-enrich-edit/README.md) — the pipeline that fills profiles: one ladder of nine steps (0–8) run by Create and Enrich, the Edit box (Enable · Disable · Delete), sources and models. The Enricher is the agent. Search eligibility lives in Discovery, not here.
 - 🧭 [**Discovery**](discovery/README.md) — how a guest finds a place: four sources · four pipelines (Name · Map · Catalog · Deep) · three signals · two gates · one factor, Premier, the place's paid mark (marked Promoted; Pro shows up higher, Max highest) · Premier plans: Pro and Max a year at a time, new · upgrade for the difference · renew, who may buy before and after a claim.
 - 🪪 [**Identity**](identity/README.md) — who the guest is: the account · the member number · Instagram · an owner's claim on a place: the call switch, the hand check and Admin › Verifications.
-- 👥 [**Social**](social/README.md) — activity, not reviews: three events (saved · viewed · went) · who appears · the feed · the line on the place profile.
+- 👥 [**Social**](social/README.md) — activity, not reviews: two events (saved · viewed; `went` was dropped, MESITA-2567) · who appears · the feed · the line on the place profile.
 - 📞 [**Reservations**](reservations/README.md) — the Reservationist: fleet & lines · the legs lifecycle protocol · endpoint seeding.
 - 👛 [**Credits**](credits/README.md) — the money: how a place connects to Stripe · the Credit Account and credit lines · offers (Buy Credits, a voucher with a bonus) · Pay, the waiter-led bill · sending credit to a friend · refunds and disputes · Mesita's fee.
 - 🤝 [**Referrals**](referrals/README.md) — the referral program (internally `partners`): the deal (10% off for the payer, 50% for the referrer, on what a place pays Mesita, never vouchers) · one code per referrer, 12 months · the instant check and its answers · the discount at payment · the commission and its transfer · the referrer's Stripe account · Me › Referrals in the phone app · what Admin sees and switches off · the accountant's open question.

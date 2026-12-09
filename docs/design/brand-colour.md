@@ -27,4 +27,4 @@
 
 ## Gradients
 
-`--gradient-pink` (CTA — `.bg-pink-gradient`, `.btn-primary`) · `--gradient-brand` (three-stop wash — `.bg-brand`), both snapped to the sRGB chroma ceiling. Gradient TEXT is the `text-pink-gradient` utility — never hand-compose `bg-pink-gradient bg-clip-text` (the shorthand resets the clip and the glyphs go invisible).
+`--gradient-pink` (CTA — `.bg-pink-gradient`) · `--gradient-brand` (three-stop wash — `.bg-brand`), both snapped to the sRGB chroma ceiling, in the two consoles' `globals.css`. No app defines `.btn-primary` or a `text-pink-gradient` utility (the names survive only as a label on admin's `/brand` page); never hand-compose `bg-pink-gradient bg-clip-text` (the shorthand resets the clip and the glyphs go invisible).

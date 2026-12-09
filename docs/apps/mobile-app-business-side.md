@@ -9,7 +9,7 @@ The Business side is a **functional twin** of `apps/web-business`: the same page
 ## The two sides
 
 - The guest side stays as it is. Business is one root screen above the guest tabs, `/business`; the bottom bar is covered.
-- **Switch to Business** is a quiet grey button on Me, across the page under the grid, with the two-arrows icon (MESITA-6340); it pushes `/business`. With no place yet it opens Add a place.
+- **Switch to Business** is an ink card on Me under the grid titled "Mesita Business", with a store icon and an arrow-left-right mark, after the pink Referrals card (MESITA-6520; `me-screen.tsx`); it pushes `/business`. With no place yet it opens Add a place.
 - **Switch to Mesita** is the pink **Mesita app** tile at the foot of the Business menu, beside Account (MESITA-6536; MESITA-6330): it closes `/business`, and the guest is where they left.
 - The app remembers the last side and the last place on the device; reopened on Business, it pushes `/business` over Home at launch. Swipe-back is off on the Business root.
 - The guest place screen's "Is this your business?" opens `/business/claim/<placeId>` in the app.

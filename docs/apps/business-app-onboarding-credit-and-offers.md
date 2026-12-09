@@ -14,7 +14,7 @@ Stops 8 to 10 of the owner's path, from the Credit Account to the offers on sale
 ## 9. Request a credit line
 
 - **Route:** the same Payments page, step 3 (`#onboard-step-3`; after onboarding the Credit card's row at `#credit-lines`) (`payments/CreditLineRow.tsx`, `CreditLineRequestDialog.tsx`, `CreditLinesTable.tsx`).
-- **Screen:** the row "Credit line", one grey line, the room left as its value, one button. Request opens a dialog: the sizes as chips (US\$1,000 · 10,000 · 100,000, the server's catalog), the amount in the place's currency at the day's ECB rate, the questions about the business, Mesita's fee (5% of the price, never the bonus), Read terms, "Signing as" and the owner's name, Cancel and Sign and send.
+- **Screen:** the row "Credit line", one grey line, the room left as its value, one button. Request opens a dialog: the sizes as chips (US\$1,000 · 10,000, the server's catalog, `CREDIT_LINE_CATALOG_USD_CENTS` in `_shared/business/credit-lines.ts`), the amount in the place's currency at the day's ECB rate, the questions about the business, Mesita's fee (5% of the price, never the bonus), Read terms, "Signing as" and the owner's name, Cancel and Sign and send.
 - **The owner does:** picks a size, answers the questions, taps Sign and send. Sending is a signature: the rate, the fee and the terms are frozen on the request.
 - **Edge Functions:** `business-payments-get` (the lines, the limit and the request catalog with `can_request` and `blocked_by`), `business-credit-line-request`, `business-credit-line-withdraw`. Mesita decides in Admin › Places › Credit Lines with `admin-credit-line-decide`.
 - **States of the row** (`creditLineCase`, the first that matches): the limit could not be read; the currency is not supported (Contact Mesita); Stripe does not take payments ("Connect Stripe first", a link to the Stripe row); the agreement is not signed ("Sign the Credit Account first"); the catalog did not load; **waiting on Mesita** ("US\$10,000 sent 4 Dec · waiting for Mesita", button Withdraw, which asks first in the console's ConfirmDialog); no line (Request; "Last request not approved" after a rejection, with "Reason: …", Mesita's `decision_note`, under it); a live line ("X of Y used · Mesita fee N%", Request more).
@@ -54,7 +54,7 @@ Still open.
 
 - **R11.** While the `claim_calls_live` flag is off the code is always 123456, so any Google account can become the owner of any unclaimed place with a phone on its listing. Turning the flag on (a migration on `app_config.feature_flags`) ends it.
 - **R12.** The Sign button on the agreement is live before Stripe is ready; the refusal arrives only after Agree, in a red box at the bottom of the page.
-- **R13.** When the agreement's text fails to load the dialog says "Couldn't load the agreement. Reload the page." and Agree still works.
+- **R13.** When the agreement's text fails to load the dialog shows "The agreement didn't load." with Try again, which reloads the page, and Agree stays disabled until the text is there (`AgreementRow.tsx`).
 
 **At 375 px**
 

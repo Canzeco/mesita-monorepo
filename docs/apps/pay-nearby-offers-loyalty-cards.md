@@ -1,4 +1,6 @@
-# Pay is Prepay | Pay Bill, a black Send Gift, then Nearby Offers | Loyalty Cards (MESITA-4765, 2026-11-23)
+# Pay is Prepay | Pay Bill, a black Send Gift, then Nearby Offers | Loyalty Cards (MESITA-4765, 2026-11-23) — history
+
+> **History (checked 2026-12-09, MESITA-6535).** Nothing on this page is live. The web guest app it describes is deleted (MESITA-6289); there is no `/wallet/buy` route, and the Back and Story offers are gone, so an offer is a voucher only. The live Pay tab is the phone's `apps/mobile/src/features/pay/screens/pay-screen.tsx`: a grey ground, the Buy Credits and Pay Bill tiles, then the Payment Method and Loyalty Cards boxes, with no Nearby Offers switch ([Pay tab](mobile-app-pay-tab.md)). Current money rules: Docs › Credits.
 
 **This wins over every older line on this page about Pay's buttons below the two tiles, Explore Offers and the Loyalty Cards box on Pay.** Pato (/plan-design-review D1–D6): "Send gift below in dark 100%. then … one menu with two sections (Nearby Offers) (Loyalty Cards)".
 

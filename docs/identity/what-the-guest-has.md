@@ -21,7 +21,7 @@ The account itself, how a guest signs in and onboards, is [Sign-in and onboardin
 
 ## The photo
 
-`consumers.avatar_url`, in the `consumer-avatars` bucket under the guest's auth user id: `<uid>/<epoch ms>-<uuid>.jpg|png|webp`, the only name the bucket's insert and update policies accept (MESITA-6196) and the one the phone writes (`features/identity/avatar.ts`). The random `consumers.avatar_key` folder (MESITA-6174) is still a column and `consumer-profile-update` still accepts a URL under it, but nothing uploads there.
+`consumers.avatar_url`, in the `consumer-avatars` bucket under the guest's auth user id: `<uid>/<epoch ms>-<uuid>.jpg|png|webp`, the only name the bucket's insert and update policies accept (MESITA-6196) and the one the phone writes (`features/identity/avatar.ts`). The random `consumers.avatar_key` folder (MESITA-6174) is still a column, `consumer-profile-update` still accepts a URL under it, and the Instagram photo copy uploads there (`${avatarKey ?? consumerId}/instagram-photo-<ms>.<ext>`, `_shared/social/instagram-photo-store.ts`; [Instagram](instagram.md)); the phone's own photo upload does not.
 
 - **Me's ink card photo is a door** (MESITA-5382): one tap opens the native picker; the app shrinks the photo to a 512px square JPEG at 0.85 (`features/identity/avatar.ts`), uploads it and patches `avatar_url` through `consumer-profile-update`, which refuses any URL that is not a public object this account just uploaded (`update-profile-fields.ts`). Me › Profile's photo does the same.
 - **A replaced or cleared photo is deleted** with its sizes (MESITA-6074; [Data map and privacy](data-map-and-privacy.md)).

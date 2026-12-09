@@ -23,7 +23,7 @@ After Auth takes the code or the provider, `finish` (`features/auth/session.ts`)
 - **Verified is read, never stored:** `phone_verified` on `consumer-profile-get` / `consumer-profile-update` is true when `consumers.phone` is the Auth account's number (`phoneVerified`, `_shared/consumers/sign-in-code.ts`).
 - `consumer-profile-update` takes `phone` (+ and 8–15 digits, or null to remove).
 - **A reservation asks for its callback number**: "Call me back at", filled from the profile and editable, sent as `consumer_phone` and written to `reservations.consumer_phone` before the call starts.
-- The phone help line (`eleven-a3-verify-caller`) finds guests by phone only.
+- The phone help line (`agent-caller-identify`, which replaced `eleven-a3-verify-caller` and `eleven-a4-verify-caller`) matches the caller's number, by its last 10 digits, against both places and guests.
 
 ## Onboarding
 

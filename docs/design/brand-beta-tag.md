@@ -9,7 +9,9 @@
 **Where the tag shows, in one list:**
 
 - **The guest app (phone)** — beside every "Mesita" it writes: Home's header and `CoverWordmark` (the sign-in cover and the welcome card), through `components/beta-tag.tsx`. That file is written by hand and reads every length, the family, weight, tracking and word from the generated `BRAND_BETA_TAG` (passed through `theme.ts` as `betaTag`), taking the wordmark's size and colour. In Home's header the word and tag never shrink, so the location pill beside them gives way and a long place name truncates. At the 30px and 24px words the tag sits at its 10px floor. A screen reader hears one element labelled "Mesita Beta" (Home's keeps the header role).
-- **Mesita Business** — its sign-in header shows `MesitaBetaTag` after the word "Mesita" at every width, and its rail shows it inside the wordmark at `lg` and wider, where the link reads "Mesita Beta"; below `lg` the 64px rail keeps the bare mark, which takes no tag. In both places the tag sits inside the wordmark's own span, so it takes the word's size and colour.
+- **Mesita Business** — its sign-in header shows `MesitaBetaTag` after the word "Mesita" at every width, and its rail shows it inside the wordmark at `lg` and wider, where the link reads "Mesita Beta"; below `lg` a top header replaces the rail, and its menu button opens a `w-72` drawer that holds the word "Mesita" with the tag (`BusinessShell.tsx`). In both places the tag sits inside the wordmark's own span, so it takes the word's size and colour.
 - **Admin** — the sign-in shows it beside the pink `MesitaLogo`; `/brand` shows it beside the written word at its own size and at the floor.
 
-Nowhere else: the landing ([mesita.ai](https://mesita.ai)) and the staff page (web-service) draw no tag.
+- **The guest web** on [mesita.ai](https://mesita.ai) (web-landing) draws it after the word in its header (`components/guest/BrandHeader.tsx`); `brand.json` gives web-landing `MesitaBetaTag`.
+
+Nowhere else: the landing's own sections and the staff page (web-service) draw no tag.

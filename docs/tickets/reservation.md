@@ -1,12 +1,12 @@
 # 4. Reservation
 
-The most complex ticket (MESITA-5282). Four AI phone agents work it: **a1** calls the place (book, move, release), **a2** calls the guest (news, counter-offers, reminder), **a3** answers a place that calls Mesita (cancel, change). The server stores `reservations.status` (pending · confirmed · declined · cancelled · unreachable · unresolved) plus the call's own fields (`alternatives`, `cancelled_by`, `modification_of` on the row; the calls in `reservation_calls`, the place's proposals in `reservation_changes`; the functions still read them as one flat reservation with `attempts_state` and `change_state`); the app shows ONE status, the catalog's, from the list's `ticket_status` (MESITA-5580); the other fields only write the note under the booking (the phone's `features/reservations/notes.ts`). Code: the phone's `features/reservations/status.ts`.
+The most complex ticket (MESITA-5282). Three AI phone agents work it (`elevenlabs/fleet.json`): **a1** calls the place (book, move, release), **a2** calls the guest (news, counter-offers, reminder), **a3** answers inbound calls to Mesita, from guests and from places (cancel, change). The server stores `reservations.status` (pending · confirmed · declined · cancelled · unreachable · unresolved) plus the call's own fields (`alternatives`, `cancelled_by`, `modification_of` on the row; the calls in `reservation_calls`, the place's proposals in `reservation_changes`; the functions still read them as one flat reservation with `attempts_state` and `change_state`); the app shows ONE status, the catalog's, from the list's `ticket_status` (MESITA-5580); the other fields only write the note under the booking (the phone's `features/reservations/notes.ts`). Code: the phone's `features/reservations/status.ts`.
 
 ```mermaid
 flowchart TB
   RESERVE["Guest taps Reserve"] --> PENDING["PENDING: requested, no call on the line"]
   PENDING -->|"a1 calls the place, now or at the next try"| CALLING["CALLING: an agent is on the phone with the place"]
-  CALLING -->|"no answer: retry in 5 min, max 2 tries"| PENDING
+  CALLING -->|"no answer: retry; 6 tries by default (now, 5 min later, then four half-hourly while open; Admin sets 1 to 20)"| PENDING
   CALLING -->|"place offers other times: the guest picks, said in the note"| PENDING
   CALLING -->|"place says yes"| CONFIRMED["CONFIRMED"]
   PENDING -->|"guest picks one offered time"| CONFIRMED
