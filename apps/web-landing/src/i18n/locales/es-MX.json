@@ -22,5 +22,86 @@
       "googlePlay": "Google Play",
       "storeSoon": "Muy pronto"
     }
+  },
+  "home": {
+    "title": "Home",
+    "lens": {
+      "label": "Ordenar lugares",
+      "nearby": "Cerca",
+      "popular": "Popular"
+    },
+    "families": {
+      "label": "Familias",
+      "title": "Categorías",
+      "menu": "Todas las categorías",
+      "menuFiltered": "Todas las categorías, una familia elegida",
+      "close": "Cerrar categorías"
+    },
+    "card": {
+      "like": "Me gusta",
+      "share": "Compartir",
+      "copied": "Copiado",
+      "copyPrompt": "Copia este enlace",
+      "shareSpoken": "Compartir {{place}}",
+      "likeInApp": "Dale me gusta a {{place}} en la app de Mesita",
+      "reserveInApp": "Reserva en {{place}} en la app de Mesita",
+      "creditsInApp": "{{words}} en {{place}} en la app de Mesita",
+      "open": "Abrir {{place}}",
+      "promoted": "Promocionado"
+    },
+    "likes": {
+      "one": "A {{name}} le gusta esto",
+      "others_one": "A {{name}} y {{others}} más les gusta esto",
+      "others_other": "A {{name}} y {{others}} más les gusta esto",
+      "others_many": "A {{name}} y {{others}} más les gusta esto",
+      "noName_one": "le gusta esto",
+      "noName_other": "les gusta esto",
+      "noName_many": "les gusta esto",
+      "label_one": "A {{count}} persona le gusta esto",
+      "label_other": "A {{count}} personas les gusta esto",
+      "label_many": "A {{count}} personas les gusta esto"
+    },
+    "catalog": {
+      "loadingNew": "Cargando lugares nuevos",
+      "loadingMore": "Cargando más lugares",
+      "failedTitle": "No pudimos cargar el catálogo",
+      "failedLine": "Los lugares de hoy no llegaron. Inténtalo de nuevo en un momento.",
+      "emptyTitle": "Aún no hay lugares",
+      "emptyLine": "Vuelve pronto.",
+      "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
+      "familyEmptyLine": "Prueba otra familia u otra ubicación.",
+      "tryAgain": "Intentar de nuevo"
+    },
+    "location": {
+      "shareHint": "Toca para compartir dónde estás",
+      "title": "Ubicación",
+      "close": "Cerrar ubicación",
+      "change": "Ubicación: {{place}}. Cambiarla",
+      "chosen": "Elegida",
+      "current": "Ubicación actual",
+      "locating": "Ubicando…",
+      "pickOnMap": "Elegir en el mapa",
+      "pickHint": "Cualquier punto del mapa",
+      "pinned": "Punto marcado"
+    },
+    "pin": {
+      "adjust": "Mueve el mapa para ajustar el pin",
+      "place": "Mueve el mapa para colocar el pin",
+      "locationOff": "La ubicación está apagada",
+      "mapFailed": "El mapa no cargó",
+      "title": "Elige un punto",
+      "back": "Atrás",
+      "mapLabel": "Mapa: muévelo para colocar el pin",
+      "use": "Usar este punto",
+      "useMyLocation": "Usar mi ubicación",
+      "retry": "Reintentar",
+      "reload": "Recargar"
+    },
+    "addPlace": {
+      "notYet": "¿Aún no está en Mesita?",
+      "aiBuilds": "Agrégalo y una IA arma su perfil",
+      "button": "Agregar",
+      "inApp": "¿Aún no está en Mesita? Agrega un lugar en la app de Mesita"
+    }
   }
 }
