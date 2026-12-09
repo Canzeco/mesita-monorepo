@@ -221,10 +221,11 @@
       "drawnFrom": "Red Hat Display ExtraBold",
       "apps": [
         "web-admin",
+        "web-landing",
         "web-business",
         "mobile"
       ],
-      "use": "The word Mesita set as type, wherever a product writes its own name: the guest app's header, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing draws the logo and does not load it."
+      "use": "The word Mesita set as type, wherever a product writes its own name: the guest app's header, the guest web's menu and header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing's own sections (About) draw the logo."
     },
     "scale": {
       "_": "One scale. `size` and `line` are pixels at a 16px root: the web emits them in rem, the phone in points. xs to 5xl are Tailwind's own steps, which every web app renders unchanged; meta, label, body and eyebrow are the four type-* roles below xs (each app's src/lib/type-roles.ts). A size off this scale is not a brand size.",
@@ -447,7 +448,9 @@
     "components": {
       "_": "The brand components a web app is given, when not every one: only what its own code imports, so no app carries a generated file nothing uses (MESITA-6047). An app not named here gets them all.",
       "web-landing": [
-        "MesitaLogo"
+        "MesitaLogo",
+        "MesitaMark",
+        "MesitaBetaTag"
       ]
     }
   },

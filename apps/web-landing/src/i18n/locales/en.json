@@ -1,0 +1,26 @@
+{
+  "guest": {
+    "nav": {
+      "label": "Menu",
+      "home": "Home",
+      "search": "Search",
+      "sign": "Sign in",
+      "about": "About"
+    },
+    "getApp": {
+      "button": "Get the app",
+      "title": "Get the app",
+      "body": "Scan the code with your phone's camera to get Mesita.",
+      "qr": "QR code to mesita.ai/app"
+    },
+    "app": {
+      "title": "The Mesita app is coming",
+      "body": "Mesita is a phone app. Signing in, reserving, buying credits and paying at the table all happen in the app.",
+      "soon": "It arrives on the App Store and Google Play soon. This page will send you to the right store.",
+      "scan": "On a computer? Scan this code with your phone.",
+      "appStore": "App Store",
+      "googlePlay": "Google Play",
+      "storeSoon": "Coming soon"
+    }
+  }
+}
