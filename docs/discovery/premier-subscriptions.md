@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table and its one reader (MESITA-6461), and the checkout doors (MESITA-6462) **behind the `premier_subscriptions` flag, which is off**: until the webhook handlers (MESITA-6463) turn a paid Checkout into an `active` row, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written. The webhook handlers, the merge into the level recompute and the operator Edge Function land in their own issues (C8 to C10); each one rewrites this page.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), and the checkout doors (MESITA-6462) **behind the `premier_subscriptions` flag, which is off**. A live row would set the place's level, but until the webhook handlers (MESITA-6463) turn a paid Checkout into an `active` row, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The webhook handlers and the operator Edge Function land in their own issues (C8, C10); each one rewrites this page.
 
 ## Why not `place_backings`
 
@@ -63,6 +63,17 @@ Two starts at once both pass the read in step 6; the one-active index lets one i
 **Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due`. The door swaps the subscription's item to the yearly Max Price with `proration_behavior: always_invoice` and `payment_behavior: pending_if_incomplete`, and answers `{ok: true, upgraded, pending, url?}` (`url` is the invoice to pay when Stripe holds the change as a pending update). The door never writes the tier: the webhook does when Stripe confirms (C8), and a second update then clears `cancel_at_period_end`.
 
 **Not built yet:** the cron net that settles reservations past `expires_at` + 5 minutes (until then the next start on the place settles them), and the webhook transitions below.
+
+## The level
+
+`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due`. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
+
+- **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
+- **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
+- **When.** The webhook handlers (C8) never write the level: they call `place_premier_recompute` for the place on every transition. `place_premiers_recompute_due()` (pg_cron `recompute-premier`, every 5 min) also sweeps every place with a live row, so a missed event reaches the place within one run, and every place with a level, so an ended row drops it.
+- Premier only re-orders places that already pass the discovery quality floors ([Premier](premier.md#what-it-buys)); the multipliers are unchanged.
+
+Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscription gives the higher tier, a reservation grants nothing, `past_due` keeps the tier, `canceled` drops it, and the sweep reaches a subscription-only place.
 
 ## Stripe event → transition
 
