@@ -115,8 +115,11 @@ export function SearchHeader({
     // between the pills are the map's.
     <div
       // From md the header docks at the top of the left column, over the
-      // list (MESITA-6485); on a phone it floats over the map.
-      className="md:bg-card pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:pb-1"
+      // list (MESITA-6485); on a phone it floats over the map. There it is
+      // its own grey band with a hairline under it, the bar and the chips
+      // white on it (MESITA-6513, Pato: "searchbar and categories must have
+      // a different background").
+      className="md:bg-muted md:border-border pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:border-b md:pb-3"
       data-search-header
     >
       {/* Row one: the bar, locate joined at its left end and

@@ -31,7 +31,7 @@ export function SearchListPanel({
       aria-busy={loading}
       data-search-list
     >
-      <p className="text-muted-foreground px-2.5 pt-2 pb-1.5 text-[13px] font-semibold tracking-[0.04em] uppercase">
+      <p className="text-muted-foreground px-2.5 pt-4 pb-1.5 text-[13px] font-semibold tracking-[0.04em] uppercase">
         {t("guest.search.listTitle")}
       </p>
       {firstLoad ? (
