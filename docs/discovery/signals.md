@@ -34,4 +34,4 @@ The internal key is still `popularity` (`signals.popularity`, `params.popularity
 - The wire readout key is still `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map) and holds the Premier factor.
 - What owners buy and what guests read: [E. Premier](premier.md).
 
-**History.** Proximity's operator keys `params.proximity.halfKm` and `exponent` (one curve for all, 2026-10-29) became per-lane Half distance and Distance exponent with Ranking v2 (MESITA-4454, 2026-11-19); the cap rose from 4 to 10 (MESITA-5331, 2026-11-30). Google was **(1 + reviews × stars)^root** with an operator root until MESITA-4454, and Premier ×2 · ×5 on `boost_tier` until the fixed 1 · 2 · 3 (MESITA-5150, 2026-11-28).
+**History.** Proximity's operator keys `params.proximity.halfKm` and `exponent` (one curve for all, 2026-10-29) became per-lane Half distance and Distance exponent with Ranking v2 (MESITA-4454, 2026-11-19); the cap rose from 5 to 10 (MESITA-5331, 2026-11-30). Google was **(1 + reviews × stars)^root** with an operator root until MESITA-4454, and Premier ×2 · ×5 on `boost_tier` until the fixed 1 · 2 · 3 (MESITA-5150, 2026-11-28).

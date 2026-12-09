@@ -23,7 +23,7 @@ Home's pins. A saved location is a point Home ranks from ([The Home feed](home-f
 - Its search asks Google once typing rests 250 ms and from 2 characters, biased to the active point (Distrito Tec when there is none), shows at most 8 rows, and says "No matches" only when the search answered empty, never when it failed. A term is asked once per app run. One Google session token covers the typing; it renews after every pick (`consumer-places-suggest` does not yet forward it on the anchor call).
 - Each saved pin row has a trash button with a confirm: it hides the pin at once and puts it back if the call fails.
 - Use my location reads the permission first, so a guest who turned Location on in Settings goes straight to the fix, and the "Location is off" hint clears when the app returns to the foreground.
-- A chosen Current location follows the phone: at launch and on every return to the foreground (`discovery/device.ts`), when permission is already granted (it never asks) and the phone moved 100 m or more, it takes the new point, never overriding a choice made while the fix loaded.
+- A chosen Current location follows the phone: at launch and on every return to the foreground (`features/discovery/location-context.tsx`, `MOVED_M`; `device.ts` holds only the `findDevice` and `metresBetween` helpers), when permission is already granted (it never asks) and the phone moved 100 m or more, it takes the new point, never overriding a choice made while the fix loaded.
 
 ## `consumer-geocode-reverse`
 
