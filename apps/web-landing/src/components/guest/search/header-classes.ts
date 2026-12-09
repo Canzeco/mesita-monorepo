@@ -33,14 +33,14 @@ export const FLOAT = "bg-card text-foreground shadow-float";
 /** Search's bar on the map: a white floating pill holding locate, the
  *  query field and Ask AI (MESITA-4814). `overflow-hidden` clips both ends
  *  to the pill's round corners. */
-export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-muted md:h-[52px] md:rounded-2xl md:shadow-none`;
+export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-card md:h-[52px] md:rounded-2xl md:shadow-none`;
 
 /** Locate, the bar's left end: the full 48px tall, a hairline after it. */
 export const BAR_LOCATE =
-  "border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center border-r pr-3 pl-4 outline-none transition-colors md:border-transparent md:hover:bg-border/60";
+  "border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center border-r pr-3 pl-4 outline-none transition-colors md:border-transparent";
 
 /** Ask AI, the bar's right end: the full 48px tall, a hairline before it. */
-export const BAR_ACTION = `border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center gap-1.5 border-l pr-5 pl-4 ${HEADER_TEXT} whitespace-nowrap outline-none transition-colors md:border-transparent md:hover:bg-border/60`;
+export const BAR_ACTION = `border-border hover:bg-muted focus-visible:bg-muted active:bg-muted flex shrink-0 items-center justify-center gap-1.5 border-l pr-5 pl-4 ${HEADER_TEXT} whitespace-nowrap outline-none transition-colors md:border-transparent`;
 
 /** EVERY CHIP ON THE MAP IS A PILL, Menu too (Pato, 2026-11-24, MESITA-4829:
  *  "make the menu rounded, not squared"; a rounded square since MESITA-4466). */
