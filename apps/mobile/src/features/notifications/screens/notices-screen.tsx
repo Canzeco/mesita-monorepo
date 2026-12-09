@@ -55,6 +55,9 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   else if ("visitId" in view) router.push({ pathname: "/me/visit", params: { id: view.visitId } });
   // A paid bill with no visit id: Tickets › Visits (MESITA-6292).
   else if ("visits" in view) router.push({ pathname: "/me/tickets", params: { tab: "visits" } });
+  // A Premier year renewing in seven days (MESITA-6471): the renewal toggle.
+  else if ("plan" in view) router.push("/me/plan");
+  else if ("premierPlaceId" in view) router.push({ pathname: "/business/place/[placeId]/premier", params: { placeId: view.premierPlaceId } });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 

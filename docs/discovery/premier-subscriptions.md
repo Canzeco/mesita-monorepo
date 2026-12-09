@@ -88,7 +88,7 @@ The webhook that drives every row, its event → transition table, the duplicate
 
 ## Renewal control and views
 
-Payer before a claim, owner after, the take-over: [Premier renewal control](premier-renewal-control.md) (MESITA-6468). The pages that call those doors, Upgrade to Max and the Customer Portal: [Premier subscription views](premier-subscription-views.md) (MESITA-6473).
+Payer before a claim, owner after, the take-over: [Premier renewal control](premier-renewal-control.md) (MESITA-6468). The pages that call those doors, Upgrade to Max and the Customer Portal: [Premier subscription views](premier-subscription-views.md) (MESITA-6473). The seven-day reminder: [Premier renewal reminder](premier-renewal-reminder.md) (MESITA-6471).
 
 ## Operator actions
 

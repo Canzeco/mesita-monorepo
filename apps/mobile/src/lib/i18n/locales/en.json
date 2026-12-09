@@ -524,7 +524,9 @@
   },
   "notifications": {
     "billPaid": "{{amount}} paid.",
-    "billPaidNoAmount": "Your bill is paid."
+    "billPaidNoAmount": "Your bill is paid.",
+    "premierRenews": "Your Premier {{tier}} renews on {{date}} for {{amount}}.",
+    "premierRenewsSoon": "Your Premier {{tier}} renews in seven days."
   },
   "social": {
     "newPosts_one": "{{count}} new post",

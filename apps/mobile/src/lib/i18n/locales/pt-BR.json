@@ -526,7 +526,9 @@
   },
   "notifications": {
     "billPaid": "{{amount}} pagos.",
-    "billPaidNoAmount": "Sua conta está paga."
+    "billPaidNoAmount": "Sua conta está paga.",
+    "premierRenews": "Seu Premier {{tier}} renova em {{date}} por {{amount}}.",
+    "premierRenewsSoon": "Seu Premier {{tier}} renova em sete dias."
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",

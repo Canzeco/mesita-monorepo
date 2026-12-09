@@ -535,6 +535,12 @@ verify_jwt = true
 [functions.cron-premier-sync]
 verify_jwt = true
 
+# MESITA-6471: the seven-day Premier renewal reminder, daily at 16:00 UTC
+# (behind the premier_subscriptions flag).
+# Kill switch: select cron.unschedule('remind-premier-renewals');
+[functions.cron-premier-renewal-reminders]
+verify_jwt = true
+
 # MESITA-5180: paid place adds, every 5 minutes (open → paid/expired, paid →
 # create, stuck creates, refunds owed).
 # Kill switch: select cron.unschedule('sync-place-creates');

@@ -32,6 +32,7 @@
 - [Premier subscriptions](premier-subscriptions.md): the yearly Stripe subscription coming in; `premier_subscriptions`, its statuses, `premier_active`, the doors and the error codes
 - [Premier subscription events](premier-subscription-events.md): what each Stripe event does to a subscription row, the duplicate refund, the take-over, the payer's account close, the webhook contract and the cron net
 - [Premier renewal control](premier-renewal-control.md): who turns renewal on or off (the payer before a claim, the owner after; never a guest's card back on), the owner's take-over from the period end, its refusals
+- [Premier renewal reminder](premier-renewal-reminder.md): seven days before a year renews, one Me › Notifications row and push to the payer before a claim or the owner after; the daily cron, the never-twice row
 - [Premier subscription views](premier-subscription-views.md): the owner's subscription card, the payer's Me › Plan, Upgrade to Max and the Customer Portal; their toggles call the renewal-control doors
 - [Premier at add](premier-at-add.md): the add-a-place checkout's Standard / Pro / Max step; Pro or Max as one subscription Checkout, the place then its `premier_subscriptions` row, refunds that cancel first
 - [Upgrade through the claim](premier-upgrade-via-claim.md): only the verified owner changes a tier; Upgrade starts the claim, the upgrade funnel and its steps

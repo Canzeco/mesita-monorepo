@@ -10,8 +10,9 @@
 // Once the token is saved, the guest's recent notifications that were
 // never pushed are offered to it, behind their switches, after the answer
 // (MESITA-5621, MESITA-5723: _shared/notifications/push.ts): reservation
-// rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts) and paid
-// bills (MESITA-5809: _shared/bills/bill-paid-push.ts).
+// rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts), paid
+// bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and Premier renewal
+// reminders (MESITA-6471: _shared/premier/renewal-reminder.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";
@@ -22,6 +23,7 @@ import { offerUnsentPushes } from "../_shared/notifications/push.ts";
 import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
+import { premierRenewalCatchUp } from "../_shared/premier/renewal-reminder.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -47,6 +49,6 @@ serveJson("consumer-push-register", async (req) => {
   const capped = await capPushInstalls(admin, user.id);
   if (capped.error) console.error("[consumer-push-register] install_cap", capped.error.message);
   // Reservations and credits (MESITA-5757) in one catch-up, oldest first.
-  runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp, billPaidCatchUp]));
+  runInBackground(offerUnsentPushes(admin, user.id, [reservationCatchUp, creditArrivedCatchUp, bonusReadyCatchUp, billPaidCatchUp, premierRenewalCatchUp]));
   return json({ ok: true });
 });
