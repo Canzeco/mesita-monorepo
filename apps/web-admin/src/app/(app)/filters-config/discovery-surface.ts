@@ -257,7 +257,7 @@ export const DISCOVERY_PIPELINES: readonly DiscoveryPipelineFact[] = [
     signals: [],
     gates: [],
     factors: [],
-    scoring: "Google rows keep Google's order, except that on the guest bar Google places under the Name box's Minimum Google (read at the Catalog's root, MESITA-3086) sort after the rest (MESITA-2724). Autocomplete first, then Text Search; duplicates merge. A Google hit Mesita holds is shown as the Mesita place.",
+    scoring: "Google rows keep Google's order, except that on the guest bar Google places under the Name box's Minimum Google (read at the Popularity root, MESITA-3086) sort after the rest (MESITA-2724). Autocomplete first, then Text Search; duplicates merge. A Google hit Mesita holds is shown as the Mesita place.",
     keepsOrder: ["google_autocomplete", "google_text"],
     rules: [
       "Closed places never show (Discovery › General's active check).",

@@ -37,7 +37,8 @@
 // is a new seed. A place with 0 reviews or no stars ranks last.
 // UNREAD HERE: `params.proximity`, `params.popularity.starsPower` and
 // `params.shuffle.temperature` (no reader anywhere; MESITA-6531 stripped
-// them from the stored row). `params.popularity.root` is live, but only the
+// them from the stored row, and an Admin save writes them back at their
+// defaults). `params.popularity.root` is live, but only the
 // Name floor reads it (name-pipeline.ts, `demoteGoogleUnderFloor`); this
 // rank does not.
 //

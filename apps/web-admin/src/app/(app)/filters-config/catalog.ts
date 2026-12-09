@@ -118,9 +118,9 @@ export type SignalParams = {
    *  `starsPower`: × (stars ÷ 5)^k on the Catalog and Chat (MESITA-4153). */
   popularity: { root: number; starsPower: number };
   /** Home's shuffle after the sort; 0 = none (MESITA-4153). UNREAD since
-   *  MESITA-4454 (`mix.temperature` per mode replaces it); kept until the
-   *  follow-up migration deletes it. `proximity` and `popularity.starsPower`
-   *  likewise. `popularity.root` is still read: the guest search bar's
+   *  MESITA-4454 (`mix.temperature` per mode replaces it); MESITA-6531
+   *  stripped it from the stored row, and a save writes it back at its
+   *  default. `proximity` and `popularity.starsPower` likewise. `popularity.root` is still read: the guest search bar's
    *  Minimum Google compares each Google place at that exponent. The Search
    *  bars card edits it (MESITA-6210). */
   shuffle: { temperature: number };
