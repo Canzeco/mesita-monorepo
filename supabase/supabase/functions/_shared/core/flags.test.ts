@@ -19,6 +19,7 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     genesis_premier_plans: false,
     guest_language: false,
     instagram_verification: false,
+    premier_subscriptions: false,
     realtime: false,
     ...on,
   };

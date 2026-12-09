@@ -272,6 +272,9 @@ const ONE_WRITER: Record<string, string> = {
   place_media_assets: "_shared/places/store-place-images.ts",
   consumer_stripe_customers: "_shared/premier/boost-writes.ts",
   premier_refill_purchases: "_shared/premier/premier-purchase.ts",
+  // MESITA-6461 reserved it, MESITA-6462's doors write it first: the doors,
+  // the webhook handlers (C8) and admin-premier-ops (C10) all go through it.
+  premier_subscriptions: "_shared/premier/premier-subscriptions.ts",
   consumer_calendar_feeds: "_shared/reservations/calendar-feeds.ts",
   consumer_push_sends: "_shared/notifications/push.ts",
   reservations: "_shared/reservations/reservation-doc.ts",
@@ -307,11 +310,7 @@ const ONE_WRITER: Record<string, string> = {
 /** Tables whose one writer is named before any Edge Function writes them.
  *  A write from any other module fails; the first write from the named one
  *  fails too, until its line moves to ONE_WRITER. */
-const ONE_WRITER_RESERVED: Record<string, string> = {
-  // MESITA-6461: the Premier subscription row; the doors (C7), the webhook
-  // handlers (C8) and admin-premier-ops (C10) all write through this module.
-  premier_subscriptions: "_shared/premier/premier-subscriptions.ts",
-};
+const ONE_WRITER_RESERVED: Record<string, string> = {};
 
 const SKIP_DIRS = new Set(["guards", "testing"]);
 

@@ -66,8 +66,10 @@ export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" 
 /** What the plan gives, in the guest's words (MESITA-6389: Pro shows up higher, Max highest; never a multiplier). */
 export const refillPerk = (tier: number): string => (tier === 2 ? "Shows up highest" : "Shows up higher");
 
-/** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752). */
-export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown };
+/** `partnerCode` is the body's `partner_code`, unchecked (MESITA-5752).
+ *  `priceKey` is the body's `price_key`, unchecked: the subscription start
+ *  refuses anything but "default" (MESITA-6462, price_key_not_default). */
+export type RefillStart = { placeId: string; tier: RefillTier; returnUrl: string; partnerCode?: unknown; priceKey?: unknown };
 
 export function parseRefillStart(body: Record<string, unknown>): { ok: true; start: RefillStart } | { ok: false; code: string; error: string } {
   const placeId = body.place_id;
@@ -80,7 +82,13 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
   }
   return {
     ok: true,
-    start: { placeId, tier, returnUrl, ...(body.partner_code !== undefined ? { partnerCode: body.partner_code } : {}) },
+    start: {
+      placeId,
+      tier,
+      returnUrl,
+      ...(body.partner_code !== undefined ? { partnerCode: body.partner_code } : {}),
+      ...(body.price_key !== undefined ? { priceKey: body.price_key } : {}),
+    },
   };
 }
 
