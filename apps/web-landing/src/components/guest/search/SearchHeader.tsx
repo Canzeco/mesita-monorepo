@@ -54,8 +54,6 @@ import { FamilyMark } from "@/lib/family-icons";
 import { EVERY_CHIP } from "@/components/guest/home/CatalogRails";
 import { EVERY_LABEL } from "./FamilyFilterSheet";
 import { cn } from "@/lib/utils";
-import { Wordmark } from "../BrandHeader";
-import { routeHref } from "../routes";
 import {
   BAR_ACTION,
   CHIP,
@@ -120,22 +118,10 @@ export function SearchHeader({
       className="md:bg-card pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:pb-1"
       data-search-header
     >
-      {/* FROM md THE PANEL CARRIES THE MARK (MESITA-6506): the wordmark and
-          Get the app, where the top band was. */}
-      <div className="hidden items-center justify-between gap-3 px-5 pt-5 pb-3.5 md:flex">
-        <Wordmark />
-        <Link
-          href={routeHref("app")}
-          className="bg-foreground text-background focus-visible:ring-primary inline-flex h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition outline-none hover:opacity-90 focus-visible:ring-2 active:scale-[0.98]"
-          data-get-app
-        >
-          {t("guest.getApp.button")}
-        </Link>
-      </div>
       {/* Row one: the bar, locate joined at its left end and
           AI at its right (MESITA-4814). No bottom padding: the chip row's pt-1 + py-2 is the
           12px under it (MESITA-3012). */}
-      <div className="flex min-w-0 items-center px-3 pt-3 md:px-5 md:pt-0 [&>*]:pointer-events-auto">
+      <div className="flex min-w-0 items-center px-3 pt-3 md:px-5 md:pt-5 [&>*]:pointer-events-auto">
         <div className={cn(SEARCH_BAR, "flex-1")}>
           {locate}
           <div className="flex min-w-0 flex-1 pr-1 pl-3">{bar}</div>
