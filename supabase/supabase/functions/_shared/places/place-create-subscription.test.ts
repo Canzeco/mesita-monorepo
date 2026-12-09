@@ -384,6 +384,36 @@ Deno.test("a subscription that cannot be cancelled now (Stripe down) is not refu
   assertEquals(s.subscriptions.get("sub_down")!.status, "canceled");
 });
 
+Deno.test("MESITA-6495: cancelling an add's subscription keeps Stripe collecting the same customer's other failing renewal; a failed resume never blocks the refund", async () => {
+  for (const down of [false, true]) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    s.subscriptions.set("sub_add", { id: "sub_add", customer: "cus_1", status: "active", metadata: {} });
+    s.subscriptions.set("sub_b", { id: "sub_b", customer: "cus_1", status: "past_due", metadata: {} });
+    const inB = { id: "in_b", customer: "cus_1", status: "open", auto_advance: true, parent: { subscription_details: { subscription: "sub_b" } } };
+    // Stripe: a cancel stops automatic collection of every finalized invoice of the customer.
+    const stripe: StripeCall = async (method, path, params, opts) => {
+      const p = (params ?? {}) as Record<string, unknown>;
+      if (method === "GET" && path === "invoices") {
+        if (down) throw new StripeError(path, "api_error", "", 500, "down");
+        return { data: p.customer === "cus_1" ? [{ ...inB }] : [] };
+      }
+      if (method === "GET" && path === "subscriptions") return { data: [...s.subscriptions.values()].filter((x) => x.customer === p.customer) };
+      if (method === "POST" && path === "invoices/in_b") return Object.assign(inB, { auto_advance: p.auto_advance });
+      const out = await s.stripe(method, path, params, opts);
+      if (method === "DELETE") inB.auto_advance = false;
+      return out;
+    };
+    await m.db.open({ consumerId: GUEST, googlePlaceId: "g", name: null, amountCents: 11000, livemode: false, planTier: 1, placeCents: 1000, planCents: 10000, planMode: "subscription" });
+    const row = [...m.rows.values()][0];
+    Object.assign(m.rows.get(row.id)!, { status: "refund_pending", refund_reason: "already_exists", payment_intent_id: "pi_x", stripe_subscription_id: "sub_add" });
+    const done = await refundRow(m.db, stripe, m.rows.get(row.id)!);
+    assertEquals(done.status, "refunded", down ? "the refund never waits on the resume" : "refunded");
+    assertEquals(s.subscriptions.get("sub_add")!.status, "canceled");
+    assertEquals(inB.auto_advance, !down, down ? "Stripe down: stays stopped, logged" : "place B's renewal is retried again");
+  }
+});
+
 Deno.test("a place that already holds live Premier when the plan starts: the add's subscription is cancelled and the plan's part refunded, the place kept", async () => {
   const m = memoryDb();
   const s = fakeStripe();

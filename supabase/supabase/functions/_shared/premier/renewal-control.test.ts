@@ -17,6 +17,9 @@
 //   MESITA-6491: a take-over whose first charge failed and never paid is
 //   cancelled now by Turn off (scheduled or already synced past_due), so no
 //   retry charges the card; a past_due subscription that paid keeps renewal off
+//   MESITA-6495: Stripe's cancel stops collection of every invoice of the
+//   customer; after each Premier cancel the same customer's other live
+//   subscriptions' open invoices are collected again
 //   take-over: the payer's renewal off first, a pending_scheduled row, a
 //   Checkout whose subscription starts billing at the payer's period end
 //   no take-over for a payer who owns the place, nor under 48 hours
@@ -88,6 +91,9 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
   // Paid invoices by subscription (MESITA-6491); none listed: none paid.
   const invoices = new Map<string, Obj[]>();
   const deleted: Obj[] = [];
+  // The customer's open invoices across subscriptions (MESITA-6495).
+  const customerInvoices: Obj[] = [];
+  let failResume = false;
 
   const stripe: StripeCall = async (method, path, params) => {
     await Promise.resolve();
@@ -105,7 +111,22 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
       deleted.push(p);
       if (s.status === "canceled") throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such subscription");
       s.status = "canceled";
+      // Stripe: a cancel stops automatic collection of every finalized
+      // invoice of the customer, not just this subscription's.
+      for (const inv of customerInvoices) if (s.customer && inv.customer === s.customer && inv.status === "open") inv.auto_advance = false;
       return structuredClone(s);
+    }
+    if (method === "GET" && path === "invoices" && p.customer) {
+      if (failResume) throw new StripeError(path, "api_error", "", 500, "down");
+      return { data: customerInvoices.filter((i) => i.customer === p.customer && i.status === p.status).map((i) => structuredClone(i)), has_more: false };
+    }
+    if (method === "GET" && path === "subscriptions") {
+      return { data: [...subs.values()].filter((x) => x.customer === p.customer).map((x) => structuredClone(x)), has_more: false };
+    }
+    if (method === "POST" && (m = path.match(/^invoices\/(.+)$/))) {
+      const inv = customerInvoices.find((i) => i.id === decodeURIComponent(m![1]))!;
+      inv.auto_advance = p.auto_advance;
+      return structuredClone(inv);
     }
     if (method === "GET" && path === "invoices") {
       return { data: (invoices.get(String(p.subscription)) ?? []).filter((i) => i.status === p.status), has_more: false };
@@ -179,7 +200,10 @@ function world(o: { rows?: SubscriptionRow[]; seats?: ManagerRow[]; flag?: boole
     customer: (userId) => Promise.resolve(`cus_${userId.slice(-4)}`),
     missingKeyVar: () => "STRIPE_SECRET_KEY",
   };
-  return { deps, rows, seats, calls, posted, subs, sessions, invoices, deleted };
+  const resumeFails = () => {
+    failResume = true;
+  };
+  return { deps, rows, seats, calls, posted, subs, sessions, invoices, deleted, customerInvoices, resumeFails };
 }
 
 async function press(w: ReturnType<typeof world>, userId: string, body: Obj) {
@@ -514,4 +538,93 @@ Deno.test("MESITA-6491: the sweep cancels a scheduled take-over whose first char
   assertEquals(w.calls, ["GET subscriptions/sub_owner", "GET invoices", "DELETE subscriptions/sub_owner"]);
   assertEquals(w.deleted, [{ invoice_now: false, prorate: false }]);
   assertEquals(w.rows.get(LOST)!.status, "canceled");
+});
+
+// ── MESITA-6495: a cancel never stops another place's collection ──────────
+
+/** The owner (one Stripe customer) also pays place B, whose renewal is
+ *  failing: its open invoice is being retried. A second customer's invoice,
+ *  an `unpaid` subscription's and the cancelled subscription's own are there
+ *  too. */
+function otherPlaceFailing(w: ReturnType<typeof world>) {
+  const CUS = "cus_owner";
+  w.subs.get("sub_owner")!.customer = CUS;
+  w.subs.set("sub_b", { id: "sub_b", customer: CUS, status: "past_due", cancel_at_period_end: false, metadata: {} });
+  w.subs.set("sub_dead", { id: "sub_dead", customer: CUS, status: "unpaid", cancel_at_period_end: false, metadata: {} });
+  const inv = (id: string, sub: string, customer = CUS) => ({
+    id,
+    customer,
+    status: "open",
+    auto_advance: true,
+    parent: { type: "subscription_details", subscription_details: { subscription: sub } },
+  });
+  w.customerInvoices.push(inv("in_b", "sub_b"), inv("in_own", "sub_owner"), inv("in_dead", "sub_dead"), inv("in_stranger", "sub_x", "cus_other"));
+  // sub_dead's invoice was stopped by Stripe's own unpaid rule, not by us.
+  w.customerInvoices.find((i) => i.id === "in_dead")!.auto_advance = false;
+  return (id: string) => w.customerInvoices.find((i) => i.id === id)!.auto_advance;
+}
+
+Deno.test("MESITA-6495: cancelling a take-over in its trial keeps collecting the same customer's other place's failing renewal", async () => {
+  const TO = "00000000-0000-4000-8000-0000000f6495";
+  const scheduled = paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "scheduled", stripe_subscription_id: "sub_owner" });
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), scheduled] });
+  const autoAdvance = otherPlaceFailing(w);
+
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.status], [200, "canceled"]);
+  assertEquals(w.subs.get("sub_owner")!.status, "canceled");
+  assertEquals(autoAdvance("in_b"), true, "place B's renewal is retried again");
+  assertEquals(autoAdvance("in_own"), false, "the cancelled subscription's own invoice stays stopped");
+  assertEquals(autoAdvance("in_dead"), false, "an unpaid subscription is never revived");
+  assertEquals(autoAdvance("in_stranger"), true, "another customer is never touched");
+  assertEquals(w.calls.filter((c) => c.startsWith("POST invoices/")), ["POST invoices/in_b"], "only B's invoice is written");
+});
+
+Deno.test("MESITA-6495: cancelling a never-paid take-over keeps collecting the same customer's other place's failing renewal", async () => {
+  const TO = "00000000-0000-4000-8000-0000001f6495";
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "past_due", stripe_subscription_id: "sub_owner" })] });
+  unpaidTakeOver(w);
+  const autoAdvance = otherPlaceFailing(w);
+
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.status, off.body.unpaid_canceled], [200, "canceled", true]);
+  assertEquals(autoAdvance("in_b"), true, "place B's renewal is retried again");
+  assertEquals(autoAdvance("in_own"), false);
+});
+
+Deno.test("MESITA-6495: the sweep's cancel keeps collecting the other place too; a Stripe failure on the resume never undoes the cancel", async () => {
+  const LOST = "00000000-0000-4000-8000-0000002f6495";
+  const sweep = (w: ReturnType<typeof world>) =>
+    sweepTakeOvers({
+      ...w.deps,
+      seats: () => Promise.resolve([seat(OWNER, { revoked_at: new Date(NOW_MS - 1000).toISOString() })]),
+      scheduledRows: () => Promise.resolve([...w.rows.values()].filter((r) => r.status === "scheduled").map((r) => ({ ...r }))),
+    });
+  const w = world({ rows: [paidRow({ id: LOST, payer_id: OWNER, status: "scheduled", stripe_subscription_id: "sub_owner" })] });
+  const autoAdvance = otherPlaceFailing(w);
+  assertEquals(await sweep(w), { checked: 1, canceled: 1, billed: 0, failed: 0 });
+  assertEquals(autoAdvance("in_b"), true);
+
+  const down = world({ rows: [paidRow({ id: LOST, payer_id: OWNER, status: "scheduled", stripe_subscription_id: "sub_owner" })] });
+  otherPlaceFailing(down);
+  down.resumeFails();
+  assertEquals(await sweep(down), { checked: 1, canceled: 1, billed: 0, failed: 0 }, "the cancel stands and is counted");
+  assertEquals(down.rows.get(LOST)!.status, "canceled", "the row is synced from Stripe's answer");
+});
+
+Deno.test("MESITA-6495: a second press after a cancel whose answer was lost still gives the other place its collection back", async () => {
+  const TO = "00000000-0000-4000-8000-0000003f6495";
+  const scheduled = paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "scheduled", stripe_subscription_id: "sub_owner" });
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), scheduled] });
+  const autoAdvance = otherPlaceFailing(w);
+  // The first press cancelled at Stripe (which stopped B's invoice), then
+  // failed before the row and the resume were written.
+  w.subs.get("sub_owner")!.status = "canceled";
+  for (const id of ["in_b", "in_own"]) w.customerInvoices.find((i) => i.id === id)!.auto_advance = false;
+
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.status], [200, "canceled"]);
+  assertEquals(w.rows.get(TO)!.status, "canceled");
+  assertEquals(autoAdvance("in_b"), true, "place B's renewal is retried again");
+  assertEquals(autoAdvance("in_own"), false);
 });
