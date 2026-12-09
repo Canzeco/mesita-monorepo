@@ -17,6 +17,7 @@ Credits is the money: how a place comes to sell prepaid credit, how a guest buys
 - [7. Mesita's fee](mesitas-fee.md)
 - [8. Disputes and refunds](disputes-and-refunds.md)
 - [9. Closure](closure.md)
+- [9b. Closure: negative balances and the staff procedures](closure-procedures.md)
 - [10. Pay is waiter-led](pay-is-waiter-led.md)
 - [10b. Pay Bill: the waiter's side](pay-the-waiters-side.md)
 - [10c. Pay Bill: live screens and silence](pay-live-screens.md)
