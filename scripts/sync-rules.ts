@@ -214,17 +214,6 @@ export const DOC_FILE_WORD_BUDGET = 2000;
 // is ceilingFor() of the file as it arrived and is a debt: split the file by topic and delete
 // the row. A row is never raised and never added.
 export const DOC_OVERSIZE: Record<string, number> = {
-  "docs/apps/README.md": 12428,
-  "docs/apps/admin-console.md": 7702,
-  "docs/apps/business-app-onboarding.md": 4913,
-  "docs/apps/business-app.md": 11849,
-  "docs/apps/languages.md": 4746,
-  "docs/apps/mesita-service.md": 2934,
-  "docs/apps/mobile-app-data.md": 6956,
-  "docs/apps/mobile-app-design-system.md": 4927,
-  "docs/apps/mobile-app-environments-builds-release.md": 2249,
-  "docs/apps/mobile-app-routing.md": 2296,
-  "docs/apps/vendors-access-secrets.md": 4515,
   "docs/atlas/README.md": 3227,
   "docs/atlas/profile-spec.md": 2342,
   "docs/atlas/taxonomy.md": 2662,
