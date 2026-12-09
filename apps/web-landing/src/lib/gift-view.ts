@@ -8,22 +8,22 @@ import type { GiftPreviewResult } from "@/lib/gift-preview";
 // every other state shows no amount that could be taken.
 //
 // The status words are the ticket catalog's, in English in every language
-// (docs/tickets/gift.md): an open link is Sent, a claimed one Received.
-// Taken back cannot be shown: consumer-gift-preview-get answers it with the
-// same 404 `gone` as an unknown key, so it reads "That link isn't here."
+// (docs/tickets/gift.md): an open link is Sent, a claimed one Received, a
+// taken-back one Taken back (MESITA-6455), with no amount and no Take.
 
-export type GiftStatusWord = "Sent" | "Received";
+export type GiftStatusWord = "Sent" | "Received" | "Taken back";
 
 export type GiftView =
   | {
       state: "open" | "claimed";
-      statusWord: GiftStatusWord;
+      statusWord: "Sent" | "Received";
       /** "MX$100". A claimed gift's is drawn struck through. */
       amountLabel: string;
       /** The one place the button leads: the download page. */
       takeHref: "/app" | null;
       canTake: boolean;
     }
+  | { state: "taken_back"; statusWord: "Taken back"; amountLabel: null; takeHref: null; canTake: false }
   | { state: "gone"; statusWord: null; amountLabel: null; takeHref: null; canTake: false }
   | { state: "error"; statusWord: null; amountLabel: null; takeHref: null; canTake: false };
 
@@ -42,6 +42,9 @@ export function giftView(preview: GiftPreviewResult | null | undefined): GiftVie
       takeHref: open ? GIFT_TAKE_HREF : null,
       canTake: open,
     };
+  }
+  if (kind === "taken_back") {
+    return { state: "taken_back", statusWord: "Taken back", amountLabel: null, takeHref: null, canTake: false };
   }
   return {
     state: kind === "gone" ? ("gone" as const) : ("error" as const),

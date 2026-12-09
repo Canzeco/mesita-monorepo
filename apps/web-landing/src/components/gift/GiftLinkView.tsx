@@ -10,7 +10,8 @@ import { GiftCardFace } from "./GiftCardFace";
 // The card, who sent it, the status pill, the line; for an open gift the one
 // button, Get the app to take it (to /app), the line "After installing, open
 // this link again." and the mesita:// hand-off for a phone that has the app.
-// Nothing can be taken here. Gone and error show no amount and no place.
+// Nothing can be taken here. Taken back, gone and error show no amount and
+// no place.
 
 export type GiftLinkData = {
   view: GiftView;
@@ -23,10 +24,12 @@ export type GiftLinkData = {
 };
 
 /** The ticket catalog's colours (docs/tickets/gift.md): Sent amber,
- *  Received green. The words stay English in every language. */
-const PILL: Record<"Sent" | "Received", string> = {
+ *  Received green, Taken back grey. The words stay English in every
+ *  language. */
+const PILL: Record<"Sent" | "Received" | "Taken back", string> = {
   Sent: "bg-amber-100 text-amber-900",
   Received: "bg-emerald-100 text-emerald-900",
+  "Taken back": "bg-muted text-muted-foreground",
 };
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -48,6 +51,17 @@ export function GiftLinkView({ view, placeName, placePhoto, senderName, appLink 
         <p className="text-base" data-gift-state="gone">
           {t("guest.gift.gone")}
         </p>
+      </Frame>
+    );
+  }
+
+  if (view.state === "taken_back") {
+    return (
+      <Frame>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${PILL[view.statusWord]}`} data-gift-state="taken_back">
+          {view.statusWord}
+        </span>
+        <p className="text-muted-foreground text-sm">{t("guest.gift.takenBack")}</p>
       </Frame>
     );
   }
