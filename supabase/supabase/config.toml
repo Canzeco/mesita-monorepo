@@ -475,9 +475,6 @@ verify_jwt = true
 [functions.consumer-visits-list]
 verify_jwt = true
 
-[functions.consumer-bill-cancel]
-verify_jwt = true
-
 # MESITA-4823 (waiter-led pay): the guest's QR and answer (signed in); the
 # waiter's side has no sign-in: the place's scan token is the gate.
 [functions.consumer-pay-code-get]
