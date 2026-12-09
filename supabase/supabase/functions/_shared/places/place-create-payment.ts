@@ -102,6 +102,7 @@ import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
 import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
 import { PREMIER_SUBSCRIPTION_KIND, subscriptionLine } from "../premier/subscription-checkout.ts";
 import { idOfField, stateOf } from "../premier/subscription-events.ts";
+import { resumeOtherCollection } from "../premier/keep-collection.ts";
 import { type StripeState, subscriptionEventStore, type SyncResult } from "../premier/premier-subscriptions.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
@@ -1243,8 +1244,16 @@ export async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreate
   const subId = row.stripe_subscription_id;
   if (!subId) return true;
   try {
-    await stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: subscriptionCancelKey(row.id) });
+    const sub = await stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: subscriptionCancelKey(row.id) });
     logEvent("subscription_cancelled", { row_id: row.id, subscription_id: subId });
+    // Stripe's cancel stops every invoice of the customer (MESITA-6495): the
+    // same user's other Premier renewals get their collection back. The
+    // cancel stands either way, so a failure here is logged only.
+    try {
+      await resumeOtherCollection(stripe, sub.customer, subId);
+    } catch (err) {
+      logEvent("collection_resume_failed", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
+    }
     return true;
   } catch (err) {
     if (err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) {

@@ -51,7 +51,9 @@ export async function resumeOtherCollection(stripe: StripeCall, customer: unknow
     return inv.auto_advance === false && sub !== null && sub !== canceledSubId;
   });
   if (stopped.length === 0) return [];
-  const subs = await stripe("GET", "subscriptions", { customer: customerId, status: "all", limit: 100 });
+  // No status: Stripe lists every subscription not canceled, so ended ones
+  // never crowd the live ones off the page.
+  const subs = await stripe("GET", "subscriptions", { customer: customerId, limit: 100 });
   const live = new Set(((subs.data ?? []) as Obj[]).filter((s) => COLLECTING.has(String(s.status))).map((s) => idOf(s.id)));
   const resumed: string[] = [];
   for (const inv of stopped) {

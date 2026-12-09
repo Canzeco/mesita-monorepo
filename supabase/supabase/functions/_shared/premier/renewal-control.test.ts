@@ -611,3 +611,20 @@ Deno.test("MESITA-6495: the sweep's cancel keeps collecting the other place too;
   assertEquals(await sweep(down), { checked: 1, canceled: 1, billed: 0, failed: 0 }, "the cancel stands and is counted");
   assertEquals(down.rows.get(LOST)!.status, "canceled", "the row is synced from Stripe's answer");
 });
+
+Deno.test("MESITA-6495: a second press after a cancel whose answer was lost still gives the other place its collection back", async () => {
+  const TO = "00000000-0000-4000-8000-0000003f6495";
+  const scheduled = paidRow({ id: TO, payer_id: OWNER, tier: 2, status: "scheduled", stripe_subscription_id: "sub_owner" });
+  const w = world({ seats: [seat(OWNER)], rows: [paidRow({ cancel_at_period_end: true }), scheduled] });
+  const autoAdvance = otherPlaceFailing(w);
+  // The first press cancelled at Stripe (which stopped B's invoice), then
+  // failed before the row and the resume were written.
+  w.subs.get("sub_owner")!.status = "canceled";
+  for (const id of ["in_b", "in_own"]) w.customerInvoices.find((i) => i.id === id)!.auto_advance = false;
+
+  const off = await press(w, OWNER, { action: "renewal_off" });
+  assertEquals([off.status, off.body.status], [200, "canceled"]);
+  assertEquals(w.rows.get(TO)!.status, "canceled");
+  assertEquals(autoAdvance("in_b"), true, "place B's renewal is retried again");
+  assertEquals(autoAdvance("in_own"), false);
+});

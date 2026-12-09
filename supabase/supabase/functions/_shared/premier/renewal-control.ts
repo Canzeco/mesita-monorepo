@@ -332,6 +332,9 @@ export async function cancelTakeOver(
     const nowState = stateOf(now, { adopt: false, livemode: deps.livemode });
     if (nowState.status === "canceled") {
       await deps.store.sync(row.id, nowState);
+      // A press after a cancel whose answer was lost (MESITA-6495): the
+      // other places' collection still comes back.
+      await keepOtherCollection(stripe, now, row);
       return { outcome: "canceled", status: nowState.status };
     }
     if (!stillInTrial(now, deps.now()) && (await neverPaid(stripe, now))) {
