@@ -72,7 +72,7 @@ import { useT } from "@/i18n/useT";
 import { CategoriesModal } from "./CategoriesModal";
 import { RowFallback } from "./DiscoverFallback";
 import { EmptyState } from "./EmptyState";
-import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
+import { HomeBanner } from "./HomeBanner";
 import { LocationPicker } from "./LocationPicker";
 import { PlaceRowCard } from "./PlaceRowCard";
 import { PhoneRowCard } from "./PhoneRowCard";
@@ -716,8 +716,8 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
                 </button>
               </li>
             ) : null}
-            {/* ADD A PLACE CLOSES EACH BATCH (MESITA-5257, MESITA-5283). */}
-            {closesBatch(pool, shown, i, hasMore) ? <HomeAddPlaceRow /> : null}
+            {/* ONE BANNER CLOSES EACH BATCH (MESITA-5257, MESITA-5283, MESITA-6556). */}
+            {closesBatch(pool, shown, i, hasMore) ? <HomeBanner /> : null}
           </Fragment>
         ))}
         {hasMore ? (
