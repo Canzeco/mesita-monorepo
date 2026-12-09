@@ -4,7 +4,7 @@ The one inventory Functions keeps, because a prefix is an ACL and a retired one 
 
 - `consumer` — a guest: the phone app (`apps/mobile`), and, for anonymous reads with the publishable key only, the browse-only guest web in `apps/web-landing` (MESITA-6431; never a session, and no write but the two anonymous counters the gate passes, a place view and a share open, MESITA-6454)
 - `business` — a member of the place (the Business console and the phone app's Business side)
-- `service` — a waiter on the waiter page (`apps/web-service`), opened by scanning the guest's QR: no sign-in and no code
+- `service` — a waiter on the waiter page (`apps/web-service`): scanning the guest's QR signs the tab in for that place (`service-sign-in`), with no account and no code
 - `admin` — a Mesita operator (`apps/web-admin`)
 - `agent` — an ElevenLabs phone agent, then its lane
 - `webhook` — Stripe, Meta, ElevenLabs, Twilio, Supabase Auth
