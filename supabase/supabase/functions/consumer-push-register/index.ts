@@ -12,7 +12,9 @@
 // (MESITA-5621, MESITA-5723: _shared/notifications/push.ts): reservation
 // rows, credit rows (MESITA-5757: _shared/wallet/credit-push.ts), paid
 // bills (MESITA-5809: _shared/bills/bill-paid-push.ts) and Premier renewal
-// reminders (MESITA-6471: _shared/premier/renewal-reminder.ts).
+// reminders (MESITA-6471: _shared/premier/renewal-reminder.ts), failed
+// renewals and their end (MESITA-6472) and the owner's take-over offer
+// (MESITA-6479: _shared/premier/subscription-notices.ts).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { runInBackground } from "../_shared/core/background.ts";
@@ -24,7 +26,7 @@ import { reservationCatchUp } from "../_shared/reservations/push.ts";
 import { bonusReadyCatchUp, creditArrivedCatchUp } from "../_shared/wallet/credit-push.ts";
 import { billPaidCatchUp } from "../_shared/bills/bill-paid-push.ts";
 import { premierRenewalCatchUp } from "../_shared/premier/renewal-reminder.ts";
-import { premierEndedCatchUp, premierRenewalFailedCatchUp } from "../_shared/premier/subscription-notices.ts";
+import { premierEndedCatchUp, premierRenewalFailedCatchUp, premierTakeOverCatchUp } from "../_shared/premier/subscription-notices.ts";
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -58,6 +60,7 @@ serveJson("consumer-push-register", async (req) => {
     premierRenewalCatchUp,
     premierRenewalFailedCatchUp,
     premierEndedCatchUp,
+    premierTakeOverCatchUp,
   ]));
   return json({ ok: true });
 });

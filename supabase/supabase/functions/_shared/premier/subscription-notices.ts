@@ -139,3 +139,80 @@ function noticeCatchUp(kind: PremierNoticeKind): CatchUpSource {
 
 export const premierRenewalFailedCatchUp: CatchUpSource = noticeCatchUp(RENEWAL_FAILED_KIND);
 export const premierEndedCatchUp: CatchUpSource = noticeCatchUp(PREMIER_ENDED_KIND);
+
+// ── The owner's take-over offer (MESITA-6479) ───────────────────────────────
+//
+// A guest's subscription on a claimed place ended (canceled at Stripe) and
+// the owner scheduled no take-over: the place is Standard until the owner
+// subscribes. premier_take_over_notice writes the owner's Me › Notifications
+// row once per ended row (and nothing when the place has no live owner, the
+// owner paid it, or a take-over or another live row holds the place); then
+// the owner is pushed, behind the same premier_billing switch. The row opens
+// Business › Premier, the normal subscription Checkout.
+
+export const TAKE_OVER_KIND = "premier_take_over";
+
+/** Offers the owner the ended row's place once. Throws only when the offer
+ *  could not be written, so the event is delivered again. */
+export type PremierTakeOverSender = (rowId: string) => Promise<void>;
+
+/** The locked-screen text: the place's name over premier.take_over. `data`
+ *  holds the kind and the place's name only. */
+export function premierTakeOverMessage(placeName: string | null, locale: PushLocale = "en"): PushMessage {
+  const name = (placeName ?? "").trim().slice(0, 80);
+  const data: Record<string, string> = { kind: TAKE_OVER_KIND };
+  if (name && name !== "(unnamed)") data.place_name = name;
+  return { title: data.place_name ?? "Mesita", body: pushText(locale, "premier.take_over"), data };
+}
+
+/** One premier_take_over row as a push; null when it does not name what it
+ *  needs. The subject is the ended subscription row. */
+export function premierTakeOverPushEvent(row: { notificationId: string; consumerId: string; payload: Obj }): PushEvent | null {
+  const subjectId = text(row.payload.subscription_id);
+  if (!UUID.test(row.notificationId) || !UUID.test(row.consumerId) || !UUID.test(subjectId) || !UUID.test(text(row.payload.place_id))) return null;
+  const placeName = text(row.payload.place_name) || null;
+  return {
+    notificationId: row.notificationId,
+    consumerId: row.consumerId,
+    eventType: "premier_billing",
+    subjectId,
+    message: (locale) => premierTakeOverMessage(placeName, locale),
+  };
+}
+
+type TakeOverAnswer = { ok?: boolean; code?: string; owner_id?: string | null; notification_id?: string | null; new?: boolean };
+
+/** The sender on the database: premier_take_over_notice writes the owner's
+ *  row once, then it is pushed (the one sender claims it once). */
+export function premierTakeOverSender(admin: SupabaseClient, post: Post = expoPost): PremierTakeOverSender {
+  return async (rowId) => {
+    if (!UUID.test(rowId)) return;
+    const { data, error } = await admin.rpc("premier_take_over_notice", { p_row_id: rowId });
+    if (error) throw new Error(`premier_take_over_notice: ${error.message}`);
+    const answer = (data ?? {}) as TakeOverAnswer;
+    console.log("[premier-take-over]", JSON.stringify({ row_id: rowId, ok: answer.ok ?? false, code: answer.code ?? null, new: answer.new ?? false }));
+    const nid = text(answer.notification_id);
+    const owner = text(answer.owner_id);
+    if (answer.ok !== true || !nid || !owner) return;
+    const read = await admin.from("consumer_notifications").select("payload").eq("id", nid).maybeSingle();
+    if (read.error || !read.data) return;
+    const payload = ((read.data as { payload?: unknown }).payload ?? {}) as Obj;
+    const event = premierTakeOverPushEvent({ notificationId: nid, consumerId: owner, payload });
+    if (event) await sendPush(admin, event, post);
+  };
+}
+
+/** The catch-up (a device registering): the owner's recent offers. */
+export const premierTakeOverCatchUp: CatchUpSource = {
+  kind: TAKE_OVER_KIND,
+  pick(_admin, consumerId, rows, _now, allowed, max) {
+    if (!allowed("premier_billing")) return Promise.resolve([]);
+    const owed: PushEvent[] = [];
+    for (const row of rows) {
+      if (owed.length >= max) break;
+      const event = premierTakeOverPushEvent({ notificationId: row.id, consumerId, payload: row.payload });
+      if (event) owed.push(event);
+    }
+    return Promise.resolve(owed);
+  },
+};

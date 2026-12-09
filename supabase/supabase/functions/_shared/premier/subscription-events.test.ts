@@ -14,6 +14,7 @@
 //   metadata disagreeing with our row → 200, nothing written, recorded
 //   Pro → Max → renewal back on; owner's scheduled → active retires the payer's
 //   payer closes the account → renewal off at Stripe, then the row
+//   a guest's Premier ends with no take-over → the owner offered once
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { signPayload } from "../wallet/connect-events.ts";
@@ -22,7 +23,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { handlePlatformEvent, type PlatformDeps, type PlatformEvent, receivePlatformEvent } from "./platform-events.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { settleDueReservations, turnOffPayerRenewals } from "./subscription-events.ts";
-import { premierNoticeOf, type PremierNoticeSender } from "./subscription-notices.ts";
+import { premierNoticeOf, type PremierNoticeSender, premierTakeOverMessage, type PremierTakeOverSender } from "./subscription-notices.ts";
 
 const SECRET = "whsec_test_6463";
 const NOW_SEC = 1_800_000_000;
@@ -342,6 +343,19 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
     told.push({ ...n, owner: owner.id !== null && owner.id !== rows.get(n.rowId)?.payer_id });
   };
   const owner: { id: string | null } = { id: null };
+  // premier_take_over_notice's twin: once per ended row, only a canceled row
+  // of a place whose live owner is not the payer and that holds no
+  // scheduled, active or past_due row (pinned in SQL by
+  // tests/database/premier_take_over_notice.test.sql).
+  const offered: { rowId: string; owner: string }[] = [];
+  const takeOver: PremierTakeOverSender = async (rowId) => {
+    await tick();
+    const r = rows.get(rowId);
+    if (!r || r.status !== "canceled" || !owner.id || owner.id === r.payer_id) return;
+    if ([...rows.values()].some((o) => o.place_id === r.place_id && o.id !== r.id && ["scheduled", "active", "past_due"].includes(o.status))) return;
+    if (offered.some((o) => o.rowId === rowId)) return;
+    offered.push({ rowId, owner: owner.id });
+  };
   const deps: PlatformDeps = {
     admin: admin.client,
     stripe: st.stripe,
@@ -352,8 +366,9 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
     background: () => {},
     subs: t.store,
     notices,
+    takeOver,
   };
-  return { deps, rows, events, told, owner, ...t, ...st };
+  return { deps, rows, events, told, offered, owner, ...t, ...st };
 }
 
 let seq = 0;
@@ -659,4 +674,74 @@ Deno.test("subscription events of another kind are ignored, unread", async () =>
   const i = await deliver(w.deps, event("invoice.paid", { id: "in_x", parent: { subscription_details: { subscription: "sub_guest", metadata: {} } } }));
   assertEquals(i.body, { ok: true, ignored: "not_mesita" });
   assertEquals(w.calls, []);
+});
+
+Deno.test("MESITA-6479: a guest's Premier ending on a claimed place with no take-over offers the owner once, replays included; the place stays Standard", async () => {
+  const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, cancel_at_period_end: true }]);
+  w.owner.id = OWNER;
+  w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  Object.assign(w.subs.get("sub_1")!, { status: "canceled", cancellation_details: { reason: "cancellation_requested" } });
+  const deleted = event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata });
+  const first = await deliver(w.deps, deleted);
+  assertEquals([first.status, w.rows.get(RES)!.status, w.tiers.at(-1)], [200, "canceled", 0], "the place drops to Standard");
+  assertEquals(w.offered, [{ rowId: RES, owner: OWNER }], "the owner is offered the place");
+  // The same event again (a replay) and a second delivery of the end.
+  await deliver(w.deps, deleted);
+  await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
+  await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
+  assertEquals(w.offered.length, 1, "one offer per ended subscription");
+  assertEquals(w.level(), 0, "Standard until the owner pays");
+  assertEquals(w.told, [], "a cancellation asked for tells the payer nothing");
+
+  // Retries ran out: the payer is told the end, the owner is offered once.
+  const w2 = world([{ id: RES, status: "past_due", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w2.owner.id = OWNER;
+  w2.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  Object.assign(w2.subs.get("sub_1")!, { status: "canceled", cancellation_details: { reason: "payment_failed" } });
+  const d2 = event("customer.subscription.deleted", { id: "sub_1", metadata: w2.subs.get("sub_1")!.metadata });
+  await deliver(w2.deps, d2);
+  await deliver(w2.deps, d2);
+  assertEquals([w2.told.map((n) => n.kind), w2.offered.length], [["premier_ended"], 1]);
+});
+
+Deno.test("MESITA-6479: no offer when a take-over was scheduled, the place is unclaimed, or the owner paid; a live row of the place is never offered", async () => {
+  // A take-over scheduled: the payer's end retires into the owner's year.
+  const w = world([
+    { id: RES, status: "active", stripe_subscription_id: "sub_payer", expires_at: null, cancel_at_period_end: true },
+    { id: RES2, status: "scheduled", stripe_subscription_id: "sub_owner", payer_id: OWNER, expires_at: null, tier: 2 },
+  ]);
+  w.owner.id = OWNER;
+  w.paidCheckout({ session: "cs_p", sub: "sub_payer", reservation: RES, pi: "pi_p" });
+  w.subs.get("sub_payer")!.status = "canceled";
+  assertEquals((await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_payer", metadata: w.subs.get("sub_payer")!.metadata }))).status, 200);
+  assertEquals([w.rows.get(RES)!.status, w.offered.length], ["canceled", 0], "a scheduled take-over: no offer");
+
+  // Unclaimed: nobody to offer.
+  const w2 = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w2.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w2.subs.get("sub_1")!.status = "canceled";
+  await deliver(w2.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w2.subs.get("sub_1")!.metadata }));
+  assertEquals([w2.rows.get(RES)!.status, w2.offered.length], ["canceled", 0], "an unclaimed place: no offer");
+
+  // The owner paid it themselves.
+  const w3 = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w3.owner.id = PAYER;
+  w3.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w3.subs.get("sub_1")!.status = "canceled";
+  await deliver(w3.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w3.subs.get("sub_1")!.metadata }));
+  assertEquals([w3.rows.get(RES)!.status, w3.offered.length], ["canceled", 0], "payer == owner: no offer");
+
+  // A renewal that failed (still past_due, Premier kept): no offer.
+  const w4 = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w4.owner.id = OWNER;
+  w4.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w4.subs.get("sub_1")!.status = "past_due";
+  await deliver(w4.deps, event("invoice.payment_failed", w4.invoices.get("in_sub_1")!));
+  assertEquals([w4.rows.get(RES)!.status, w4.offered.length], ["past_due", 0]);
+
+  // The push's words: the place's name over the sentence, no ids or links.
+  const m = premierTakeOverMessage("Café Uno", "es-MX");
+  assertEquals(m.title, "Café Uno");
+  assertEquals(m.data, { kind: "premier_take_over", place_name: "Café Uno" });
+  assert(m.body.includes("Standard"));
 });

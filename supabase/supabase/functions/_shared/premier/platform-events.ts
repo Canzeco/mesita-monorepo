@@ -109,7 +109,7 @@ import {
 } from "../places/place-create-payment.ts";
 import { subscriptionEventStore, type SubscriptionEventStore } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
-import { premierNoticeSender, type PremierNoticeSender } from "./subscription-notices.ts";
+import { premierNoticeSender, type PremierNoticeSender, premierTakeOverSender, type PremierTakeOverSender } from "./subscription-notices.ts";
 import {
   premierChargeRefunded,
   premierDisputeCreated,
@@ -150,6 +150,9 @@ export type PlatformDeps = {
   /** Who is told of a failed Premier renewal (MESITA-6472); absent, the real
    *  sender on `admin`. */
   notices?: PremierNoticeSender;
+  /** Who is offered a guest's ended Premier (MESITA-6479); absent, the real
+   *  sender on `admin`. */
+  takeOver?: PremierTakeOverSender;
 };
 
 function subDeps(deps: PlatformDeps): SubDeps {
@@ -159,6 +162,7 @@ function subDeps(deps: PlatformDeps): SubDeps {
     livemode: deps.livemode,
     nowMs: deps.nowMs,
     notices: deps.notices ?? premierNoticeSender(deps.admin),
+    takeOver: deps.takeOver ?? premierTakeOverSender(deps.admin),
   };
 }
 

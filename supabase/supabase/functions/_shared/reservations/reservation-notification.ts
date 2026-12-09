@@ -46,6 +46,8 @@ export const RESERVATION_NOTIFICATION_KINDS = ["reservation", "booking"] as cons
 // premier_renewal (MESITA-6471): a Premier year renews in seven days, written in SQL by premier_renewal_remind.
 // premier_renewal_failed · premier_ended (MESITA-6472): the payer's Premier
 // renewal failed, or Stripe's retries ran out; premier_subscription_notice.
+// premier_take_over (MESITA-6479): to the owner, a guest's Premier ended with
+// no take-over; premier_take_over_notice.
 export const CONSUMER_NOTIFICATION_KINDS = [
   ...RESERVATION_NOTIFICATION_KINDS,
   "credit_ready",
@@ -55,6 +57,7 @@ export const CONSUMER_NOTIFICATION_KINDS = [
   "premier_renewal",
   "premier_renewal_failed",
   "premier_ended",
+  "premier_take_over",
 ] as const;
 
 export type ReservationOutcome =
