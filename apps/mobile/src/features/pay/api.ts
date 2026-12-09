@@ -223,8 +223,9 @@ export function lookGiftLink(token: string, signal?: AbortSignal): Promise<GiftL
 }
 
 /** A friend's link before sign-in (consumer-gift-preview-get, MESITA-4229):
- *  open or claimed, the amount, the place and who sent it. Anything else
- *  answers 404 `gone`. Callable without an account. */
+ *  open or claimed, the amount, the place and who sent it. A taken-back link
+ *  answers its status alone (MESITA-6455), read here as "unknown" with no
+ *  amount; anything else answers 404 `gone`. Callable without an account. */
 export type GiftPreview = {
   status: "open" | "claimed" | "unknown";
   amountCents: number;
