@@ -56,11 +56,12 @@ describe("Vouchers tab", () => {
   it("the pay button reads in Spanish for a Spanish guest, with both amounts filled", () => {
     const live = { ...OFFER, test_mode: false };
     const pane = <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} />;
-    // Medium is picked on open (MESITA-6219, D7): the button names it.
-    expect(renderToStaticMarkup(pane)).toContain("Pay MX$1,000 · Get MX$1,150");
+    // Medium is picked on open (MESITA-6219, D7): the button names its price
+    // (MESITA-6429), the card says what lands now and in 3 hours.
+    expect(renderToStaticMarkup(pane)).toContain("Get MX$1,000 right now");
     const spanish = renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX">{pane}</PlaceProfileI18nProvider>);
-    expect(spanish).toContain("Pay MX$1,000 · Recibe MX$1,150");
-    expect(spanish).toContain("Pagas MX$1,000");
+    expect(spanish).toContain("Recibe MX$1,000 ahora");
+    expect(spanish).toContain("Recibe MX$150 en 3 horas");
     expect(spanish).not.toContain("Get MX$");
     function Label() {
       return <>{usePlaceProfileT()("payGet", { pay: "MX$100", get: "MX$110" })}</>;
@@ -82,11 +83,11 @@ describe("Vouchers tab", () => {
     expect(row(html, "voucher_1000")).toContain("data-picked");
     const deal = row(html, "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(deal).toContain("MX$1,000");
-    expect(deal).toContain("MX$1,150");
+    expect(deal).toContain("MX$150");
     const at = html.indexOf('data-offer-pay="');
     expect(at).toBeGreaterThan(-1);
     const button = html.slice(html.indexOf(">", at) + 1, html.indexOf("</button>", at));
-    expect(button).toBe("Pay MX$1,000 · Recibe MX$1,150");
+    expect(button).toBe("Pay MX$1,000");
     expect(payGetAmounts({ price_cents: 100000, bonus_cents: 15000 }, "mxn")).toEqual({ pay: "MX$1,000", get: "MX$1,150" });
     expect(payGetAmounts({ price_cents: 10000, bonus_cents: 0 }, "mxn")).toEqual({ pay: "MX$100", get: "MX$100" });
   });
@@ -174,14 +175,12 @@ describe("Vouchers tab", () => {
     expect(pesos(22000, "mxn")).toBe("MX$220");
     expect(pesos(120000, "mxn")).toBe("MX$1,200");
     expect(pesos(1050, "mxn")).toBe("MX$10.50");
-    // The row (MESITA-6219, D2): the credit you get, then the price once
-    // with the bonus and when it lands.
+    // The H1 card (MESITA-6429): the price, what lands now, the bonus and
+    // when it lands.
     const medium = row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(medium).toContain("MX$1,150");
-    expect(medium).toContain("You pay MX$1,000 · +MX$150 bonus in 3 h");
-    expect(medium.match(/MX\$1,000/g)).toHaveLength(1);
+    expect(medium).toContain("Pay MX$1,000 Get MX$1,000 right now Get MX$150 in 3 hours");
     expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
-    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("You pay MX$100");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Pay MX$100");
   });
 
   it("no amount on the page reads without its currency (MESITA-5559)", () => {

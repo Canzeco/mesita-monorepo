@@ -1,7 +1,8 @@
 // MESITA-5602: the voucher ticket says which credit can be spent now. A part
 // read as available while the server still holds it is a wrong balance.
 import { describe, expect, it } from "vitest";
-import { bonusWaitSec, bonusWaitWords, offerSlides, voucherParts } from "./offers";
+import { bonusWaitSec, bonusWaitWords, offerSlides, prepayRowWords, voucherParts } from "./offers";
+import { moneyLabel } from "./money";
 
 const now = new Date("2026-12-04T21:40:00.000Z");
 const base = { paidCents: 100_000, paidPending: false, bonusCents: 15_000, currency: "mxn" };
