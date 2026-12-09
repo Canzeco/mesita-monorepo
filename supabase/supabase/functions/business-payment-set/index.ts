@@ -6,8 +6,8 @@
 // MESITA-5134, ONE PACKAGE, A SWITCH PER OFFER (Pato's spec change,
 // 2026-11-28: "each offer is its own per-place switch"). The rates are the
 // package's, the same at every place; each place switches Cashback
-// (`loyalty_cards`) and each voucher (`voucher_welcome`, `voucher_200`,
-// `voucher_1000`, `voucher_5000`) On or Off by itself. Turning any of them
+// (`loyalty_cards`) and each voucher (`voucher_200`, `voucher_1000`,
+// `voucher_5000`) On or Off by itself. Turning any of them
 // On needs the credits agreement signed at the CURRENT terms version
 // (needs_contract) and the place's Stripe account charging in the server's
 // payments mode (needs_stripe; the SQL guards refuse too, in either mode:
@@ -16,7 +16,7 @@
 // pause later stops voucher sales and nothing else.
 //
 // `prepayments` (Mesita Prepayments) is DERIVED: the same update sets it On
-// exactly while one of the four vouchers is. Sent as a key of its own it is
+// exactly while one of the three vouchers is. Sent as a key of its own it is
 // refused (400 unknown_switch, "This page changed"): a stale tab can never
 // make it disagree with the vouchers. `voucher_vip` left with VIP
 // (MESITA-5455): an unknown key, refused the same way.
@@ -33,14 +33,14 @@
 // `loyalty_cards` is refused as a key (400 unknown_switch); the SQL guard
 // raises cashback_off: on any attempt to turn it on.
 //
-// MESITA-6212, WELCOME IS GONE FOR THE MVP: `voucher_welcome` On is refused
-// (400 unknown_switch); Off is still taken, so a stale On can be cleared.
-// Its stored value sells nothing either way (moneyState never lists it).
+// MESITA-6212, WELCOME IS GONE FOR THE MVP, and MESITA-6514 took its switch
+// out of the schema: `voucher_welcome` is no key (400 unknown_switch, On or
+// Off). The answer's settings still carry it as false.
 //
 // MESITA-5727: "Is this your guest?" is asked on every checkout
 // (service-bill-get); no place switch decides it.
 //
-// Body: { place_id: uuid, key: voucher_welcome (Off only)|voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
+// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }
@@ -74,7 +74,6 @@ serveJson("business-payment-set", async (req) => {
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }
-  if (key === "voucher_welcome" && enabled) return json(UNKNOWN_SWITCH, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

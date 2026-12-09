@@ -46,7 +46,6 @@ export const PAYMENT_KEYS = [
   "cash_payments",
   "pay_cards",
   "prepayments",
-  "voucher_welcome",
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
@@ -62,7 +61,6 @@ export const NEEDS_STRIPE_KEYS = [
   "loyalty_cards",
   "pay_cards",
   "prepayments",
-  "voucher_welcome",
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
@@ -80,7 +78,6 @@ export function needsStripe(key: string): boolean {
  *  of its own. */
 export const OFFER_SWITCH_KEYS = [
   "loyalty_cards",
-  "voucher_welcome",
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
@@ -90,8 +87,8 @@ export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
   return typeof v === "string" && (OFFER_SWITCH_KEYS as readonly string[]).includes(v);
 }
 /** The voucher switches that sell; `prepayments` is On exactly while one is.
- *  MESITA-6212: Welcome is off sale for the MVP, so its stored switch
- *  neither keeps Prepayments on nor counts as an offer. */
+ *  MESITA-6514: Welcome's switch left the schema (MESITA-6212 took it off
+ *  sale), so it is no key, no column read and no offer. */
 export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
 
 export function isPaymentKey(v: unknown): v is PaymentKey {
@@ -109,8 +106,12 @@ export type AdminOffKey = (typeof ADMIN_OFF_KEYS)[number];
 export const SETTINGS_COLUMNS = [...PAYMENT_KEYS, ...ADMIN_OFF_KEYS].join(", ");
 
 /** The admin pair is optional in the type (a hand-built settings object
- *  need not name it; absent reads not set); settingsFromRow always sets it. */
-export type PaymentSettings = Record<PaymentKey, boolean> & Partial<Record<AdminOffKey, boolean>>;
+ *  need not name it; absent reads not set); settingsFromRow always sets it.
+ *  `voucher_welcome` is no column since MESITA-6514: settingsFromRow sets it
+ *  false, so every answer that carries settings still names it Off for a
+ *  shipped phone build, and moneyState (which lists it as an off-sale
+ *  catalog key) reads it. */
+export type PaymentSettings = Record<PaymentKey, boolean> & { voucher_welcome: boolean } & Partial<Record<AdminOffKey, boolean>>;
 
 /** No row = everything Off (MESITA-3599, Pato: "neither Mesita Pay nor
  *  Mesita Payments can be enabled without the Stripe Account"): Mesita Payments
@@ -124,6 +125,8 @@ export function settingsFromRow(row: Partial<Record<PaymentKey | AdminOffKey, un
   // Accept Stripe Payments defaults On, as its column (MESITA-3946): only an
   // explicit false turns it off. The card switches under it still read Off.
   out.stripe_payments = row?.stripe_payments !== false;
+  // MESITA-6514: Welcome's switch is no column; it reads Off everywhere.
+  out.voucher_welcome = false;
   return out;
 }
 

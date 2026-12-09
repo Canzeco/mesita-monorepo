@@ -286,7 +286,7 @@ select ok(
 
 select is_empty(
   $$select c from unnest(array['pay_cards', 'loyalty_cards', 'cash_payments', 'prepayments', 'stripe_payments',
-                               'voucher_200', 'voucher_1000', 'voucher_5000', 'voucher_welcome']) c
+                               'voucher_200', 'voucher_1000', 'voucher_5000']) c
      where has_column_privilege('anon', 'public.place_settings', c, 'SELECT')
         or has_column_privilege('authenticated', 'public.place_settings', c, 'SELECT')$$,
   'the payment switches on place_settings stay EF-only'
