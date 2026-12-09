@@ -30,7 +30,7 @@ What the program is, the same for everyone.
 
 Two numbered cards, each with its status. Either can be done first.
 
-- **① Your code** (To do, Active, Ended, Turned off). One Generate button; the drawn code then shows grouped XXXX-XXXX with Copy, Share (the phone's share sheet, text only) and "Valid until", which is hidden while the code is in its renewal grace. An expired or turned-off code says so and offers Generate again. Each refusal reads in the app's own words. A new code reaches the other tabs at once.
+- **① Your code** (To do, Active, Ended, Turned off). One Generate button; the drawn code then shows grouped XXXX-XXXX with Copy, Share (the phone's share sheet: one line with the code and its link, `https://mesita.ai/r/<CODE>`, MESITA-6283; see [Code](code.md)) and "Valid until", which is hidden while the code is in its renewal grace. An expired or turned-off code says so and offers Generate again. Each refusal reads in the app's own words. A new code reaches the other tabs at once.
 - **② Stripe account** (Not started, Setting up, Ready). The card says what Stripe asks before the guest leaves: a legal name, a website or social profile, a bank account (CLABE); later, perhaps a birth date, home address and RFC. "Mesita never stores your bank details." While commissions wait: "Connect Stripe to receive {amount}", one sum per currency. Connect Stripe or Continue on Stripe opens Stripe's page in an in-app browser that returns to `/me/partners`; the guest stays on Setup. Ready reads "Stripe is ready. Your commissions are sent there." with a See payouts button.
 - **Off:** both cards say what they will hold, with the Opening soon pill and no button.
 - **Left:** one card, "You've left Referrals", replaces both.

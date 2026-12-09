@@ -43,6 +43,13 @@
       "title": "Este link se abre en la app de Mesita.",
       "open": "¿Ya tienes la app? Ábrelo ahí"
     },
+    "referral": {
+      "title": "Un código de Referrals de Mesita",
+      "body": "Escríbelo al pagar en la app de Mesita cuando agregues tu lugar o lo mejores, y tendrás un descuento.",
+      "copy": "Copiar código",
+      "copied": "Copiado",
+      "open": "¿Ya tienes la app? Ábrelo ahí"
+    },
     "search": {
       "placeholder": "Buscar lugares…",
       "label": "Buscar lugares en este mapa",
@@ -79,7 +86,8 @@
       "nearby": "Cerca",
       "popular": "Popular",
       "social": "Social",
-      "gift": "Regalo"
+      "gift": "Regalo",
+      "referral": "Código de Referrals"
     }
   },
   "home": {

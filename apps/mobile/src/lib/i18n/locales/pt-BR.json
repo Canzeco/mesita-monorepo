@@ -361,7 +361,7 @@
     "generateAgain": "Gerar um código novo",
     "validUntil": "Válido até {{date}}",
     "share": "Compartilhar",
-    "shareText": "Use meu código Mesita {{code}} para ter 10% de desconto na Mesita.",
+    "shareText": "Use meu código Mesita {{code}} para ter 10% de desconto na Mesita: {{link}}",
     "expired": "Seu código {{code}} venceu em {{date}}.",
     "turnedOff": "Seu código {{code}} foi desativado em {{date}}.",
     "busy": "Não deu para criar seu código agora. Tente de novo.",

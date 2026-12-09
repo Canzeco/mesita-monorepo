@@ -153,6 +153,13 @@ export function displayPartnerCode(code: string): string {
   return DRAWN_CODE_RE.test(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
 
+/** The code's Referrals link (MESITA-6283): the phone app opens it on Add a
+ *  place with the code typed (@/features/auth links.ts); the web shows the
+ *  code with Copy code (apps/web-landing app/(guest)/r/[code]). */
+export function referralLink(code: string): string {
+  return `https://mesita.ai/r/${encodeURIComponent(code)}`;
+}
+
 // ── The purchases and the payouts ───────────────────────────────────────────
 // Every amount is integer minor units with its currency, the server's.
 

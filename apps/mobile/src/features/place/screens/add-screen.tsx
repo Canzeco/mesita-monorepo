@@ -10,6 +10,7 @@ import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import { createPlace, suggestPlaces } from "../api";
 import { PaidAddCard, type PaidAddTarget } from "../components/paid-add-card";
+import { holdReferralCode } from "../partner-code";
 import { placeCreatePrice } from "../place-create";
 import { useAddPricing } from "../queries";
 import { useT } from "@/lib/i18n/useT";
@@ -24,6 +25,7 @@ export function AddPlaceScreen({
   onCreated,
   near = null,
   initialTerm = "",
+  referralCode = null,
 }: {
   onSignIn: () => void;
   onCreated: (id: string) => void;
@@ -31,8 +33,12 @@ export function AddPlaceScreen({
   near?: { lat: number; lng: number } | null;
   /** What the guest typed in Search before tapping Add (MESITA-5258). */
   initialTerm?: string;
+  /** A Referrals link's code (MESITA-6283): the checkout starts with it. */
+  referralCode?: string | null;
 }) {
   const t = useT();
+  // Held before the paid card can open, so its field starts with the code.
+  useState(() => holdReferralCode(referralCode));
   const member = useGate().member;
   const [term, setTerm] = useState(initialTerm);
   const [token] = useState(() => Crypto.randomUUID());

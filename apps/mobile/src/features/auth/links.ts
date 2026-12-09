@@ -59,7 +59,16 @@ function segment(raw: string): string {
   return encodeURIComponent(value);
 }
 
-/** A Mesita row id: the only thing a bare /pay/<x> or /wallet/<x> takes for
+/** A Referrals code as the server stores it, or null (the rules of
+ *  supabase/functions/_shared/partners/code.ts normalizePartnerCode: spaces,
+ *  dashes and zero-width characters dropped, ASCII letters and digits only,
+ *  4 to 15, upper-cased). The checkout checks it again with the server. */
+export function referralCodeOf(raw: string): string | null {
+  const typed = raw.replace(/[\s ‐-―​-‍﻿-]/g, "");
+  return /^[A-Za-z0-9]{4,15}$/.test(typed) ? typed.toUpperCase() : null;
+}
+
+/** A Mesita row id:the only thing a bare /pay/<x> or /wallet/<x> takes for
  *  a place (the web's legacy-redirects.ts ROW_ID). */
 const ROW_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -190,6 +199,14 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // A friend's gift link (MESITA-5387): the web's /wallet/gift/<token> and
   // its short /g/<token> (next.config's redirect to it) both open the native
   // claim screen, never the in-app browser.
+  // A Referrals link (MESITA-6283): mesita.ai/r/<CODE>, what Me › Referrals
+  // shares, opens Add a place with the code in the checkout's field. A
+  // string no code could be opens Add a place without one.
+  const referral = bare.match(/^\/r\/([^/]+)$/);
+  if (referral) {
+    const code = referralCodeOf(decodeURIComponent(segment(referral[1])));
+    return { kind: "path", path: code ? `/place/add?code=${code}` : "/place/add" };
+  }
   const gift = bare.match(/^\/wallet\/gift\/([^/]+)$/) ?? bare.match(/^\/g\/([^/]+)$/);
   if (gift) return { kind: "path", path: `/pay/gift/${segment(gift[1])}${url.search}` };
   // The web's Me › Gift is the card picker (MESITA-5428); mobile's /me/gift

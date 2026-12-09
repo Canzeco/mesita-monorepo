@@ -92,6 +92,19 @@ async function checkCode(code: string, listCents: readonly number[], placeId: st
 
 const CHECK_AFTER_MS = 600;
 
+// A CODE FROM A REFERRALS LINK (MESITA-6283): mesita.ai/r/<CODE> opens Add a
+// place with ?code= (@/features/auth links.ts). The screen holds it here, in
+// memory, for this run of the app: the next checkout field that opens, Add
+// a place's or the Upgrade page's, starts with it typed, and checks it as a
+// typed code. Nothing is stored on the phone.
+let heldCode: string | null = null;
+
+/** Keep a code from a link for the next checkout field (already normalized). */
+export function holdReferralCode(code: string | null | undefined): void {
+  const typed = code ? normalizeTypedCode(code) : "";
+  if (couldBeCode(typed)) heldCode = typed;
+}
+
 export type PartnerCode = {
   on: boolean;
   text: string;
@@ -112,7 +125,7 @@ export type PartnerCode = {
  *  `listCents`: every list amount the screen can charge. */
 export function usePartnerCode({ enabled, placeId = null, listCents }: { enabled: boolean; placeId?: string | null; listCents: readonly number[] }): PartnerCode {
   const [on, setOn] = useState(false);
-  const [text, setTextRaw] = useState("");
+  const [text, setTextRaw] = useState(() => heldCode ?? "");
   const [checked, setChecked] = useState<{ code: string; amounts: string; answer: PartnerCodeAnswer } | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
   const seq = useRef(0);

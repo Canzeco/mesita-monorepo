@@ -8,7 +8,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
-import { displayPartnerCode, type PartnerCode } from "../partners";
+import { displayPartnerCode, referralLink, type PartnerCode } from "../partners";
 
 // The pieces the three Referrals tabs share (MESITA-6341).
 
@@ -119,7 +119,10 @@ export function Dot({ children }: { children: string }) {
 }
 
 /** The live code with Copy and Share: large with how long it works (Setup),
- *  or one compact row (Payouts). Copy and Share send the code itself. */
+ *  or one compact row (Payouts). Copy sends the code itself; Share sends a
+ *  line with the code and its link, mesita.ai/r/<CODE> (MESITA-6283), which
+ *  opens Add a place with the code typed in the app, and the code with Copy
+ *  code on the web. */
 export function LiveCode({ code, compact = false }: { code: PartnerCode; compact?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
@@ -137,7 +140,7 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
       () => undefined,
     );
   // A closed share sheet is the guest's choice: silent.
-  const share = () => void Share.share({ message: t("mePartners.shareText", { code: code.code }) }).catch(() => undefined);
+  const share = () => void Share.share({ message: t("mePartners.shareText", { code: code.code, link: referralLink(code.code) }) }).catch(() => undefined);
   // In its renewal grace a code still works, but its old end is past: no date.
   const showExpiry = !compact && Date.parse(code.expires_at) > shownAt;
 

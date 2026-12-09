@@ -43,6 +43,13 @@
       "title": "This link opens in the Mesita app.",
       "open": "Have the app? Open it there"
     },
+    "referral": {
+      "title": "A Mesita Referrals code",
+      "body": "Type it at checkout in the Mesita app when you add your place or upgrade it, and you get a discount.",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "open": "Have the app? Open it there"
+    },
     "search": {
       "placeholder": "Search places…",
       "label": "Search places on this map",
@@ -79,7 +86,8 @@
       "nearby": "Nearby",
       "popular": "Popular",
       "social": "Social",
-      "gift": "Gift"
+      "gift": "Gift",
+      "referral": "Referrals code"
     }
   },
   "home": {
