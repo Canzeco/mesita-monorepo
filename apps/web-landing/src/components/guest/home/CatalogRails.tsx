@@ -75,6 +75,9 @@ import { EmptyState } from "./EmptyState";
 import { HomeAddPlaceRow } from "./HomeAddPlaceRow";
 import { LocationPicker } from "./LocationPicker";
 import { PlaceRowCard } from "./PlaceRowCard";
+import { PhoneRowCard } from "./PhoneRowCard";
+import { FamilyMark } from "@/lib/family-icons";
+import { Wordmark } from "../BrandHeader";
 import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
 import { Spinner } from "./Spinner";
 
@@ -85,6 +88,16 @@ const CHIP =
   "flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
 const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill";
 const CHIP_ON = "bg-foreground border-foreground text-card font-semibold";
+
+// BELOW md THE ROW IS THE PHONE APP'S (MESITA-6485, MESITA-4410 … 5220): a
+// 44px white circle with a hairline ring per family, its flat picture
+// inside, the name at 10px under it; the chosen circle is ink.
+const CAT =
+  "flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1 type-meta transition active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg";
+const CAT_EMOJI = "flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none transition";
+const CAT_EMOJI_OFF = "bg-card border-border border";
+const CAT_EMOJI_ON = "bg-foreground border border-transparent";
+const CAT_NAME = "relative w-full truncate text-center";
 
 /** Every family (the families row's first circle, MESITA-5176). */
 export const EVERY_CHIP = "every";
@@ -116,38 +129,50 @@ export function homeLensPath(lens: HomeLens): string {
   return lens === ALL_CHIP ? "/home/popular" : "/";
 }
 
+// THE LENS SWITCH, TWO LOOKS BY WIDTH (MESITA-6485). Below md the phone
+// app's lens bar: three equal boxes, each with its picture, the chosen one
+// ink, the rest white with the hairline ring. From md one small segmented
+// control: the chosen segment is white on the grey track.
 const SEGMENT =
-  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center rounded-[10px] px-4 text-sm transition outline-none focus-visible:ring-2 sm:flex-none";
+  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4";
+const SEGMENT_ON = "bg-foreground text-card border-foreground md:bg-card md:text-foreground md:shadow-sm";
+const SEGMENT_OFF =
+  "bg-card border-border text-muted-foreground md:bg-transparent md:font-medium md:hover:text-foreground";
 
-/** THE LENS SWITCH (MESITA-5176, MESITA-6480): Nearby · Popular · Social as
- *  one small segmented control; the chosen segment is white on the grey
- *  track. Nearby and Popular swap in place (`onSelect`) on the places
- *  screen; every other segment is a link to its lens's address. */
+/** Nearby · Popular · Social. Nearby and Popular swap in place (`onSelect`)
+ *  on the places screen; every other segment is a link to its lens's
+ *  address. */
 export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto"
+      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1"
       data-home-lenses
     >
       {LENSES.map((l) => {
         const on = lens === l.key;
-        const className = cn(
-          SEGMENT,
-          on ? "bg-card text-foreground font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground font-medium",
+        const className = cn(SEGMENT, on ? SEGMENT_ON : SEGMENT_OFF);
+        const inner = (
+          <>
+            {/* A span carries md:hidden: the img's inline display:block would win. */}
+            <span className="shrink-0 md:hidden">
+              <FamilyMark name={l.key} size={18} />
+            </span>
+            <span className="truncate">{t(l.label)}</span>
+          </>
         );
         const key = l.key;
         if (onSelect && key !== SOCIAL_LENS) {
           return (
             <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={on} className={className}>
-              {t(l.label)}
+              {inner}
             </button>
           );
         }
         return (
           <Link key={key} href={homeLensPath(key)} aria-current={on ? "page" : undefined} className={className}>
-            {t(l.label)}
+            {inner}
           </Link>
         );
       })}
@@ -155,19 +180,25 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   );
 }
 
-/** HOME'S TOP BAR (MESITA-6480): the lens switch and where Home looks from.
- *  Sign in and Get the app live in the top menu (shell/TopNav). */
+/** HOME'S TOP BAR (MESITA-6480, MESITA-6485). Below md the phone app's
+ *  header (the wordmark, the location box at the right) over its lens bar;
+ *  from md one band: the lens switch, then the location. */
 export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
     <div
-      className="bg-card flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 lg:px-6 lg:pt-5"
+      className="bg-card flex shrink-0 flex-col md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:gap-y-2 md:px-4 md:pt-3 md:pb-2 lg:px-6 lg:pt-5"
       data-home-header
     >
       <h1 className="sr-only">{t("home.title")}</h1>
-      <HomeLensBar lens={lens} onSelect={onSelect} />
-      <div className="flex min-w-0 flex-1 sm:flex-none [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
-        <LocationPicker />
+      <div className="flex h-14 items-center gap-3 pr-2 pl-4 md:contents">
+        <Wordmark className="md:hidden" />
+        <div className="ml-auto flex min-w-0 md:order-2 md:ml-0 [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
+          <LocationPicker />
+        </div>
+      </div>
+      <div className="md:order-1">
+        <HomeLensBar lens={lens} onSelect={onSelect} />
       </div>
     </div>
   );
@@ -482,7 +513,9 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
   }, [hereKey]);
   // The chosen circle stays in view.
   useEffect(() => {
-    const row = stripRef.current;
+    // Two rows, one per width (MESITA-6485): scroll the one showing.
+    const rows = stripRef.current?.closest("[data-places-strip]")?.querySelectorAll<HTMLElement>("nav[data-family-row]");
+    const row = [...(rows ?? [])].find((n) => n.offsetParent !== null);
     const on = row?.querySelector<HTMLElement>("[data-on]");
     if (!row || !on) return;
     const left = on.offsetLeft - 8;
@@ -510,42 +543,102 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     );
   };
 
+  // The phone app's circle (MESITA-6485), below md only.
+  const circle = (c: { key: string; label: string }) => {
+    const on = chip === c.key;
+    return (
+      <button
+        key={c.key}
+        type="button"
+        onClick={() => selectFamily(c.key)}
+        aria-pressed={on}
+        data-on={on ? "" : undefined}
+        className={CAT}
+      >
+        <span aria-hidden className={cn(CAT_EMOJI, on ? CAT_EMOJI_ON : CAT_EMOJI_OFF)}>
+          <FamilyMark name={c.key} />
+        </span>
+        <span className={cn(CAT_NAME, "font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
+          {c.label}
+        </span>
+      </button>
+    );
+  };
+
   // THE TOP BAR (MESITA-6480): the lens switch and the location, one band.
   const topBar = <HomeTopBar lens={lens} onSelect={selectLens} />;
   const filtered = chip !== EVERY_CHIP;
+  const menuLabel = menuOpen
+    ? t("home.families.close")
+    : filtered
+      ? t("home.families.menuFiltered")
+      : t("home.families.menu");
+  const menuIcon = menuOpen ? (
+    <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+  ) : (
+    <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+  );
   const strip = (
-    <div className="bg-card border-border flex shrink-0 items-center gap-2 border-b pt-1 pb-3 pl-4 lg:pl-6" data-places-strip>
-      <button
-        type="button"
-        onClick={() => setMenuOpen((o) => !o)}
-        aria-label={
-          menuOpen
-            ? t("home.families.close")
-            : filtered
-              ? t("home.families.menuFiltered")
-              : t("home.families.menu")
-        }
-        aria-expanded={menuOpen}
-        className={cn(
-          CHIP,
-          "w-10 px-0",
-          menuOpen ? CHIP_ON : filtered ? "border-primary bg-primary text-primary-foreground" : CHIP_OFF,
-        )}
-        data-places-menu-button
-      >
-        {menuOpen ? (
-          <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-        ) : (
-          <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-        )}
-      </button>
-      <nav
-        ref={stripRef}
-        aria-label={t("home.families.label")}
-        className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1"
-      >
-        {chips.map((c) => pill(c, false))}
-      </nav>
+    <div className="bg-card border-border shrink-0 border-b" data-places-strip>
+      {/* Below md: the phone app's circles (MESITA-6485). */}
+      <div className="flex h-21 items-center md:hidden">
+        <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuLabel}
+            aria-expanded={menuOpen}
+            className={CAT}
+            data-places-menu-button
+          >
+            <span
+              aria-hidden
+              className={cn(
+                CAT_EMOJI,
+                menuOpen
+                  ? cn(CAT_EMOJI_ON, "text-card")
+                  : filtered
+                    ? "border-primary bg-primary text-primary-foreground border"
+                    : cn(CAT_EMOJI_OFF, "text-foreground"),
+              )}
+            >
+              {menuIcon}
+            </span>
+            <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>Menu</span>
+          </button>
+        </div>
+        <nav
+          aria-label={t("home.families.label")}
+          className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
+          data-family-row
+        >
+          {chips.map((c) => circle(c))}
+        </nav>
+      </div>
+      {/* From md: text chips (MESITA-6480). */}
+      <div className="hidden items-center gap-2 pt-1 pb-3 pl-4 md:flex lg:pl-6">
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label={menuLabel}
+          aria-expanded={menuOpen}
+          className={cn(
+            CHIP,
+            "w-10 px-0",
+            menuOpen ? CHIP_ON : filtered ? "border-primary bg-primary text-primary-foreground" : CHIP_OFF,
+          )}
+        >
+          {menuIcon}
+        </button>
+        <nav
+          ref={stripRef}
+          aria-label={t("home.families.label")}
+          className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1"
+          data-family-row
+        >
+          {chips.map((c) => pill(c, false))}
+        </nav>
+      </div>
     </div>
   );
   const menu = (
@@ -595,6 +688,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
       <ul role="list" aria-label={label} className={ROW_LIST}>
         {shown.map((place, i) => (
           <Fragment key={place.id}>
+            <PhoneRowCard place={withUserDistance(place, here)} ad={pool.adIds.includes(place.id)} likesBar />
             <PlaceRowCard
               place={withUserDistance(place, here)}
               ad={pool.adIds.includes(place.id)}

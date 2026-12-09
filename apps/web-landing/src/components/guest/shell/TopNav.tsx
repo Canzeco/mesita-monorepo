@@ -4,23 +4,17 @@ import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "../BrandHeader";
-import { GetAppButton } from "../GetAppButton";
 import { useLitTab } from "../use-lit-tab";
 import { NAV_ITEMS } from "../nav-items";
-import { routeHref } from "../routes";
 
 /** The top menu's height, for every box that fills the window under it. */
 export const TOP_NAV_H = "4rem";
 
-// THE TOP MENU (MESITA-6480, Pato 2026-12-09: "try using a top menu instead.
-// lateral menu really looks like shit"): from md (768px) up, one 64px band
-// across the window in place of the side menu and the tablet's icon rail.
-//
-//   Mesita Beta   Home  Search  About                [Sign in] [Get the app]
-//
-// The lit item is ink and semibold with a 2px ink line under it; the others
-// are muted. Sign in opens /app (the web never signs anyone in); Get the app
-// is the ink button. Below md the phone header and the bottom bar stay.
+// THE TOP MENU (MESITA-6480, MESITA-6485): from md (768px) up, one 64px band
+// across the window: the wordmark, then Home · Search · App as words. The
+// lit item is ink and semibold with a 2px ink line under it; the others are
+// muted. No Sign in and no Get the app (Pato 2026-12-09): App is the way to
+// every Mesita app. Below md the phone header and the bottom bar stay.
 export function TopNav() {
   const litTab = useLitTab();
   const t = useT();
@@ -31,7 +25,7 @@ export function TopNav() {
     >
       <Wordmark />
       <nav aria-label={t("guest.nav.label")} className="flex h-full items-stretch gap-6">
-        {NAV_ITEMS.filter((item) => item.tab !== "sign").map((item) => {
+        {NAV_ITEMS.map((item) => {
           const active = litTab === item.tab;
           return (
             <Link
@@ -50,17 +44,6 @@ export function TopNav() {
           );
         })}
       </nav>
-      <div className="ml-auto flex items-center gap-2">
-        <Link
-          href={routeHref("app")}
-          aria-current={litTab === "sign" ? "page" : undefined}
-          className="border-border text-foreground hover:bg-fill focus-visible:ring-primary flex h-11 items-center rounded-xl border px-4 text-sm font-semibold transition outline-none focus-visible:ring-2"
-          data-top-sign
-        >
-          {t("guest.nav.sign")}
-        </Link>
-        <GetAppButton variant="bar" />
-      </div>
     </header>
   );
 }
