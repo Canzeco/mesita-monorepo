@@ -67,8 +67,9 @@ import {
 
 // A chip's mark is its family's Fluent Flat picture, the same one Home's
 // strip wears (MESITA-4782; the phone's emoji since MESITA-3760).
-// From md the chips are plain words (MESITA-6506, the canvas).
-const CHIP_MARK = "shrink-0 md:hidden";
+// From md the chips are plain words (MESITA-6506, the canvas). Important,
+// because FamilyMark sets its own display inline (MESITA-6509).
+const CHIP_MARK = "shrink-0 md:hidden!";
 
 
 export function SearchHeader({
