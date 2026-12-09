@@ -35,7 +35,7 @@ export const PUSH_EVENTS = {
     default: true,
   },
   bonus_credited: {
-    label: "Bonus or cashback credited",
+    label: "Bonus credited",
     default: true,
   },
   bill_payment_completed: {

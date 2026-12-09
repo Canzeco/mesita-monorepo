@@ -343,7 +343,7 @@ export function recipeScore(
     rating?: number | null;
     reviewCount?: number | null;
     foursquarePopularity?: number | null;
-    /** Vouchers on, 0-4 (place_vouchers_on). Absent counts as 0. */
+    /** Vouchers on, 0-3: Small, Medium, Big (place_vouchers_on; Welcome counts nothing since MESITA-6512). Absent counts as 0. */
     offerPoints?: number | null;
     /** Rush now (MESITA-5421; local-time.ts availability); null or
      *  absent = no hours, read as closed. */
