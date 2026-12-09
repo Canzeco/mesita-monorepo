@@ -6,7 +6,7 @@ import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { ClaimForm } from "@/components/claim/ClaimForm";
 import { OnboardingSteps } from "@/components/claim/OnboardingSteps";
-import { PLACES, placeTabHref } from "@/lib/routes";
+import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Claim your place" };
@@ -20,10 +20,13 @@ export default async function ClaimPlacePage({
   searchParams,
 }: {
   params: Promise<{ placeId: string }>;
-  searchParams: Promise<{ added?: string }>;
+  searchParams: Promise<{ added?: string; flow?: string }>;
 }) {
   const { placeId } = await params;
-  const { added } = await searchParams;
+  const { added, flow } = await searchParams;
+  // MESITA-6467: Upgrade's claim carries its flow, so a verified claim
+  // continues to the tier (the place's Premier page) on the same flow.
+  const flowId = typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;
   const [found, t] = await Promise.all([findPlaces({ placeId }), getServerT()]);
   if (!found.ok) throw new Error(found.error);
   const hit = found.data[0];
@@ -31,7 +34,7 @@ export default async function ClaimPlacePage({
   const place = hit as ClaimablePlace;
   // Consumer's "Manage this place" comes through here (MESITA-3194): an owner
   // has nothing to claim, so they land on the place.
-  if (place.mine === "owner") redirect(placeTabHref(place.id, "profile"));
+  if (place.mine === "owner") redirect(flowId ? premierWithFlow(place.id, flowId) : placeTabHref(place.id, "profile"));
 
   return (
     <>
@@ -46,7 +49,7 @@ export default async function ClaimPlacePage({
             {t("claim.added", { name: place.name ?? t("claim.yourPlace") })}
           </p>
         ) : null}
-        <ClaimForm place={place} />
+        <ClaimForm place={place} flowId={flowId} />
       </div>
     </>
   );

@@ -30,6 +30,7 @@ import {
   samePack,
   startRefill,
   suitePlanName,
+  upgradeStart,
   type PlaceBoost,
   type TierRank,
 } from "../premier";
@@ -51,11 +52,14 @@ const boostKey = (placeId: string) => ["premier", placeId] as const;
 export function UpgradeScreen({
   placeId,
   refill,
+  flowId = null,
   onSettled,
 }: {
   placeId: string;
   /** Checkout's return session (?refill=), from the address or the sheet. */
   refill: string | null;
+  /** The upgrade flow a verified claim came back with (?flow=, MESITA-6467). */
+  flowId?: string | null;
   /** The session was settled: the route drops it from its address. */
   onSettled: () => void;
 }) {
@@ -159,8 +163,26 @@ export function UpgradeScreen({
         );
         return;
       }
+      // MESITA-6467: an Upgrade goes through the place's claim. A press with
+      // no flow asks the server what comes next; nobody owns the place → the
+      // claim first, carrying the flow, and back here once it is verified.
+      let flow = flowId;
+      if (!flow) {
+        const up = await upgradeStart(placeId);
+        if (up.next === "claim") {
+          openBusinessClaim(placeId, up.flowId);
+          return;
+        }
+        flow = up.flowId;
+      }
       const appPath = `/place/${encodeURIComponent(placeId)}/upgrade`;
-      const res = await startRefill({ placeId, tier, returnUrl: webReturnUrl(appPath), partnerCode: plans ? (partner.applied?.code ?? null) : null });
+      const res = await startRefill({
+        placeId,
+        tier,
+        returnUrl: webReturnUrl(appPath),
+        partnerCode: plans ? (partner.applied?.code ?? null) : null,
+        flowId: flow,
+      });
       const end = await openCheckout(res.url, appPath);
       if (end.kind === "returned" && end.params.refill) setSession(end.params.refill);
       else void boost.refetch();

@@ -82,6 +82,20 @@ export async function getBoost(placeId: string, sessionId?: string | null, signa
   return { ...row, no_refund: row.no_refund ?? null, purchase: row.purchase ?? null };
 }
 
+/** consumer-premier-upgrade-start (MESITA-6467): an Upgrade press goes
+ *  through the place's claim. `tier`: pick a plan and pay; `claim`: claim the
+ *  place first, carrying `flow_id`. Someone else's place throws an EdgeError
+ *  with code place_managed_by_owner. */
+export async function upgradeStart(placeId: string): Promise<{ next: "tier" | "claim"; flowId: string | null }> {
+  const r = await callEdge(
+    "consumer-premier-upgrade-start",
+    { place_id: placeId },
+    z.object({ next: z.enum(["tier", "claim"]), flow_id: z.string().nullish().catch(null) }),
+    { mutation: true },
+  );
+  return { next: r.next, flowId: r.flow_id ?? null };
+}
+
 /** consumer-premier-refill-start: the Checkout page to open. A refusal
  *  throws an EdgeError whose `code` is a refusedKey code, or a refused
  *  partner code (partner-code.ts partnerRefusalOf). */
@@ -90,6 +104,8 @@ export async function startRefill(input: {
   tier: TierRank;
   returnUrl: string;
   partnerCode?: string | null;
+  /** The upgrade flow (MESITA-6467). */
+  flowId?: string | null;
 }): Promise<{ url: string }> {
   return callEdge(
     "consumer-premier-refill-start",
@@ -98,6 +114,7 @@ export async function startRefill(input: {
       tier: input.tier,
       return_url: input.returnUrl,
       ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
+      ...(input.flowId ? { flow_id: input.flowId } : {}),
     },
     z.object({ url: z.string().url() }),
     { mutation: true },
@@ -124,6 +141,8 @@ const REFUSED = new Set([
   "in_progress",
   "stripe_unavailable",
   "owner_only",
+  "place_managed_by_owner",
+  "claim_required",
   "partner_code_unavailable",
 ]);
 

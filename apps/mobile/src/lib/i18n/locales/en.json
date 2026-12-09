@@ -1475,6 +1475,8 @@
     },
     "refused": {
       "cap_reached": "One more year is already queued.",
+      "place_managed_by_owner": "This place is managed by its owner. There's nothing to buy here.",
+      "claim_required": "Claim this place first: only its verified owner can change its plan.",
       "owner_only": "The owner manages this place's plan from Mesita Business.",
       "archived": "This place is closed on Mesita.",
       "unlisted": "This place is hidden on Mesita right now.",

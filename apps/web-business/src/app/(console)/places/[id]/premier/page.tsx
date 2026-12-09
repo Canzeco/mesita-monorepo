@@ -13,10 +13,12 @@ export default async function PremierPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ refill?: string | string[] }>;
+  searchParams: Promise<{ refill?: string | string[]; flow?: string | string[] }>;
 }) {
   const { id } = await params;
-  const { refill } = await searchParams;
+  const { refill, flow } = await searchParams;
+  // MESITA-6467: the upgrade flow a verified claim continued here with.
+  const flowId = typeof flow === "string" && /^[0-9a-f-]{36}$/i.test(flow) ? flow : null;
   const sessionId = typeof refill === "string" && refill ? refill : null;
   const res = await getPremier(id, sessionId);
   return (
@@ -24,6 +26,7 @@ export default async function PremierPage({
       <PremierPanel
         placeId={id}
         sessionId={sessionId}
+        flowId={flowId}
         data={res.ok ? res.data : null}
         loadError={res.ok ? null : res.error}
       />

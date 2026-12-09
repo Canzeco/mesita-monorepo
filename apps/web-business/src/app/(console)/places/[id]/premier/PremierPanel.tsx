@@ -147,11 +147,14 @@ function Seal() {
 export function PremierPanel({
   placeId,
   sessionId,
+  flowId = null,
   data: initial,
   loadError,
 }: {
   placeId: string;
   sessionId: string | null;
+  /** The upgrade flow (MESITA-6467), carried to business-premier-start. */
+  flowId?: string | null;
   data: PlacePremier | null;
   loadError: string | null;
 }) {
@@ -247,6 +250,7 @@ export function PremierPanel({
 
       <PlanTiers
         placeId={placeId}
+        flowId={flowId}
         level={level}
         catalog={data.catalog}
         shop={shop}
@@ -328,6 +332,7 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
  *  the Partner code and the no-refunds line sit with the plans. */
 function PlanTiers({
   placeId,
+  flowId,
   level,
   catalog,
   shop,
@@ -336,6 +341,7 @@ function PlanTiers({
   gaveUp,
 }: {
   placeId: string;
+  flowId: string | null;
   level: 0 | 1 | 2;
   catalog: PlacePremier["catalog"];
   shop: PremierShop | null;
@@ -397,7 +403,7 @@ function PlanTiers({
     setBusy(tier);
     setError(null);
     const code = withCode && codeState.kind === "ok" ? codeState.code : null;
-    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, code);
+    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, code, flowId);
     if (res.ok) {
       window.location.assign(res.data.url);
       return;
