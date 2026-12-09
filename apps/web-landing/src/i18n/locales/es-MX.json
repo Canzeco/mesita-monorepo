@@ -73,7 +73,8 @@
     "lens": {
       "label": "Ordenar lugares",
       "nearby": "Cerca",
-      "popular": "Popular"
+      "popular": "Popular",
+      "social": "Social"
     },
     "families": {
       "label": "Familias",
@@ -147,6 +148,36 @@
       "aiBuilds": "Agrégalo y una IA arma su perfil",
       "button": "Agregar",
       "inApp": "¿Aún no está en Mesita? Agrega un lugar en la app de Mesita"
+    },
+    "social": {
+      "row": {
+        "saved": "A <who>{{who}}</who> le gustó <place>{{place}}</place>",
+        "viewed": "<who>{{who}}</who> vio <place>{{place}}</place>"
+      },
+      "profileOf": "Perfil de {{name}}",
+      "failedTitle": "No pudimos cargar Social",
+      "emptyTitle": "Aún no hay actividad",
+      "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí."
+    }
+  },
+  "social": {
+    "newPosts_one": "{{count}} publicación nueva",
+    "newPosts_many": "{{count}} publicaciones nuevas",
+    "newPosts_other": "{{count}} publicaciones nuevas",
+    "checkingEvents": "Buscando eventos nuevos",
+    "upToDate": "Al día",
+    "tryAgain": "Intentar de nuevo",
+    "showMore": "Ver más",
+    "loading": "Cargando…"
+  },
+  "place": {
+    "social": {
+      "loadFailed": "No pudimos cargar la actividad de este lugar.",
+      "loadMoreFailed": "No se pudo cargar más.",
+      "row": {
+        "saved": "A <who>{{who}}</who> le gustó este lugar",
+        "viewed": "<who>{{who}}</who> vio este lugar"
+      }
     }
   }
 }
