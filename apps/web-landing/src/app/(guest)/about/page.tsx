@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { titledMetadata } from "@/lib/request-language";
 import {
   Close,
   Footer,
@@ -16,10 +16,10 @@ import {
 // landing keeps its pink tokens. The footer's section links stay on this
 // page (#guests …), never back to `/`, which becomes Home at J4.
 
-export const metadata: Metadata = {
-  title: "About",
+// The title in the request's language (MESITA-6456).
+export const generateMetadata = titledMetadata("about", {
   alternates: { canonical: "/about" },
-};
+});
 
 export default function AboutPage() {
   return (

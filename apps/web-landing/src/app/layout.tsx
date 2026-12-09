@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
+import { say } from "@/i18n/say";
+import { guestWebOn } from "@/lib/guest-web";
+import { requestLanguage } from "@/lib/request-language";
 
 const inter = Inter({
   variable: "--font-body",
@@ -23,7 +26,7 @@ const outfit = Outfit({
 const DESCRIPTION =
   "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
-export const metadata: Metadata = {
+const METADATA: Metadata = {
   metadataBase: new URL("https://mesita.ai"),
   title: {
     default: "Mesita — the app for going out",
@@ -47,13 +50,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+// IN THE GUEST'S LANGUAGE (MESITA-6456): with GUEST_WEB on, <html lang>
+// and the default title and description follow the request's
+// Accept-Language, as the guest pages' words do. Off, nothing reads the
+// request, so the landing at `/` stays static and English. The share card
+// (openGraph, twitter) stays English: a crawler reads it.
+export async function generateMetadata(): Promise<Metadata> {
+  if (!guestWebOn()) return METADATA;
+  const lang = await requestLanguage();
+  if (lang === "en") return METADATA;
+  return {
+    ...METADATA,
+    title: { default: say("guest.title.site", undefined, lang), template: "%s · Mesita" },
+    description: say("guest.title.description", undefined, lang),
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = guestWebOn() ? await requestLanguage() : "en";
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full antialiased`}>
+    <html lang={lang} className={`${inter.variable} ${outfit.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
