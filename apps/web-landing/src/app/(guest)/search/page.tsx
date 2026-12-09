@@ -24,7 +24,7 @@ export default function SearchPage() {
     // The phone: the screen less the 56px header and the bar (4.5rem plus the
     // safe area). A tablet or a desktop: the whole screen's height.
     <div
-      className="guest-web bg-background flex h-[calc(100dvh-3.5rem-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-dvh"
+      className="guest-web bg-background flex h-[calc(100dvh-3.5rem-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-[calc(100dvh-4rem)]"
       data-guest-search
     >
       <SearchClient apiKey={mapKey} />

@@ -135,7 +135,10 @@
       "emptyLine": "Check back soon.",
       "familyEmptyTitle": "Nothing in {{family}} here yet",
       "familyEmptyLine": "Try another family, or another location.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "onlyOneTitle": "That's every place nearby so far.",
+      "onlyOneLine": "See what's popular in the city, or move where Home looks from.",
+      "seePopular": "See Popular"
     },
     "location": {
       "shareHint": "Tap to share where you are",
