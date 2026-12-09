@@ -49,7 +49,7 @@ function hidesBar(route: { name: string } & Nested): boolean {
   return leaf !== undefined && (NO_BAR[route.name] ?? []).includes(leaf);
 }
 
-function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+function Bar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const { member } = useGate();
   const avatarUrl = useMyProfile().data?.avatarUrl ?? null;
   const unseen = useUnseenCount(member);
@@ -64,9 +64,15 @@ function Bar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     // from another tab, or from Home's Popular or Social. A tap on Home
     // while on Nearby does nothing.
     const home = route.name === CHROME.home.route;
-    if (isFocused && !(home && lens !== "nearby")) return;
+    // A TAP OPENS THE TAB'S FIRST PAGE (MESITA-6532, Pato: "when i click me,
+    // i get redirected to referrals, not me"): a tab whose stack has pages
+    // pushed pops back to its first page, from that tab or another one.
+    const inner = (route as { state?: { key?: string; index?: number } }).state;
+    const deep = inner?.key !== undefined && (inner.index ?? 0) > 0;
+    if (deep) descriptors[route.key]?.navigation.dispatch({ type: "POP_TO_TOP", target: inner.key });
+    if (isFocused && !deep && !(home && lens !== "nearby")) return;
     if (home) openHome();
-    navigateToTab(route.key);
+    if (!isFocused) navigateToTab(route.key);
   };
   return (
     <TabBarBoundary
