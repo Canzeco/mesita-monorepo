@@ -4,6 +4,7 @@ import type { PlaceDetail } from "@mesita/place-profile";
 import { placeRowToDetail } from "@mesita/place-profile/map";
 
 import { EFError, invokeEF } from "@/lib/api/_invoke";
+import { safeDecode } from "@/lib/safe-decode";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // ONE PLACE READ FOR EVERY PLACE ROUTE (MESITA-6437, from the old guest web's
@@ -14,16 +15,8 @@ import { serverSupabase } from "@/lib/supabase/server";
 // The read runs on the server with the publishable key and no cookie: the
 // visitor is always anonymous.
 
-/** A route param is the visitor's text: a stray "%" ("%zz") makes
- *  decodeURIComponent throw, which would be a 500 (MESITA-6080). This returns
- *  the raw text instead, so the read asks for an id that matches nothing. */
-export function safeDecode(v: string): string {
-  try {
-    return decodeURIComponent(v);
-  } catch {
-    return v;
-  }
-}
+// One copy, shared with the gift routes (MESITA-6439).
+export { safeDecode };
 
 // Every word that is (or was) a route segment, so a place slug can never mint
 // an address that collides with one.

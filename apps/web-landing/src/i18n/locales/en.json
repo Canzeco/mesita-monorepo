@@ -22,6 +22,26 @@
       "googlePlay": "Google Play",
       "storeSoon": "Coming soon"
     },
+    "gift": {
+      "cardLabel": "Gift card, {{amount}} at {{place}}",
+      "from": "From {{name}}",
+      "fromFriend": "From a friend",
+      "open": "{{amount}} of credit at {{place}}.",
+      "openNoPlace": "{{amount}} of credit.",
+      "claimed": "Claimed: {{amount}} of credit at {{place}}. Someone already took it.",
+      "claimedNoPlace": "Claimed: {{amount}} of credit. Someone already took it.",
+      "take": "Get the app to take it",
+      "after": "After installing, open this link again.",
+      "openInApp": "Have the app? Open it there",
+      "gone": "That link isn't here.",
+      "failed": "Couldn't open this link",
+      "failedBody": "Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "handoff": {
+      "title": "This link opens in the Mesita app.",
+      "open": "Have the app? Open it there"
+    },
     "search": {
       "placeholder": "Search places…",
       "label": "Search places on this map",

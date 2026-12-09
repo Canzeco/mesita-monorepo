@@ -29,13 +29,13 @@ J3 built the empty frame every guest page fills, all of it behind `GUEST_WEB`.
 - **The right column** is the place column (J5 fills it); with nothing selected it shows Get the app, a QR to `https://mesita.ai/app` (`qrcode.react`). On `/app` it stays empty.
 - **Get the app** shows in four places only: the menu's button, the empty right column, the phone header's button (hidden on `/app`) and `/app`.
 - **`/app`** (Sign in) says the app is coming, with the QR and two inert store buttons (`aria-disabled`, no link) until J11 (MESITA-6443). **`/about`** is the landing's sections without its `Nav`, in the centre column, its footer's section links pointing into `/about`. With the switch on, `/` is Home (below); off, it is still the landing.
-- **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and `[...path]` answers `/sign` with a 307 to `/app`; off, it still offers the app.
+- **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and the `(guest)/[...path]` page answers `/sign` with a 307 to `/app`; off, it still offers the app.
 - **Routes and words.** `components/guest/routes.ts` is the one route table (imported from the old guest web's, open rows only); `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs of the shell's keys only (`guest.nav`, `guest.getApp`, `guest.app`). The language is the device's: `Accept-Language` on the server, then the browser's list; there is no picker and nothing is saved.
 - **`sitemap.ts`** lists `/about` and `/app` in both switch states; `legal-routes.test.ts` skips `(group)` folders when it walks `src/app`.
 
 ## Home on the web (MESITA-6436)
 
-J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every guest page. Off, `/` is the landing, still prerendered static, and `/home/*` answers 404.
+J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every guest page. Off, `/` is the landing, still prerendered static, and `/home/*` answers the old "Open Mesita" page (`proxy.ts`, MESITA-6439).
 
 - **Addresses.** `/` and `/home/nearby` open on Nearby, `/home/popular` on Popular; a lens tap swaps the address in place (`history.replaceState`), and `?row=<family>` opens one family. `/` draws the frame itself (`app/page.tsx`: it cannot sit in the `(guest)` group beside the landing) and reads the request only when the switch is on; the lenses live in `app/(guest)/home/`. With the switch on, `home` leaves the guest roots in `lib/app-return.ts`, and `routes.ts` lights the Home tab on both lenses.
 - **The screen.** `src/components/guest/home/`, cut from the old guest web's Home and checked against the phone (`apps/mobile` discovery), which wins: a 56px band with the location box, the Nearby · Popular · Social bar (Social is J8's, below), the families strip (Menu, All, then the families; the pictures are the phone's, in `public/families/`), then the cards. Two columns once the centre column is 720px wide (a container query on the list, not the window), one below. Touch pull-to-reload stays; the computer's wheel reload does not.
@@ -59,6 +59,10 @@ J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).
 ## Search on the web (MESITA-6438)
 
 J6 brought back `/search`, the map and its results: [C1.2 Search on the web](landing-search.md).
+
+## Shared links (MESITA-6439)
+
+J7 answers the links the phone shares, a gift at `/g/<token>` and every app-only address: [C1.3 Shared links on the web](landing-links.md).
 
 ## Home › Social (MESITA-6440)
 

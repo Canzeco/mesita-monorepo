@@ -65,10 +65,32 @@ const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
 ];
 
+// The app-only guest roots the [...path] page answers (lib/app-return.ts
+// GUEST_ROOTS without the pages the web draws itself).
+const GUEST_LINK_ROOTS = ["pay", "wallet", "me", "reserve", "reservation", "reservations", "saved", "sign"];
+
 const nextConfig: NextConfig = {
   agentRules: false,
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // A gift link's address carries its key (MESITA-6439): never cached,
+      // never sent on as a Referer. After the general rule, so it wins.
+      {
+        source: "/g/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      // The other old guest addresses can carry a key too (/pay/join/<token>):
+      // the [...path] page that answers them with GUEST_WEB on sends no
+      // Referer, as the route handler it replaced did.
+      ...GUEST_LINK_ROOTS.map((root) => ({
+        source: `/${root}/:path*`,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
+    ];
   },
   // The guest web draws the phone app's place screen (MESITA-6431).
   transpilePackages: ["@mesita/place-profile"],
