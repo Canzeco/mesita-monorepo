@@ -1,3 +1,5 @@
+// Supabase Edge Function — admin-pricing-save
+//
 // admin-pricing-save — Admin › Pricing's one save (MESITA-6354, Pato,
 // 2026-12-08): the voucher prices and bonuses, and the prices to add a place
 // and for Premier Pro and Max per country. The fee is not here: it is 5 %,

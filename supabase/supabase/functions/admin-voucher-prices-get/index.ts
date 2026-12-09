@@ -1,3 +1,5 @@
+// Supabase Edge Function — admin-voucher-prices-get
+//
 // admin-voucher-prices-get — the voucher catalog, read-only, for Admin ›
 // Offers (MESITA-3918). One row per voucher: its bonus, its wait, whether it
 // is on sale, and its price in every currency that sells vouchers

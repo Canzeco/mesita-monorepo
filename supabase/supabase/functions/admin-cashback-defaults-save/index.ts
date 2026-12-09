@@ -1,3 +1,5 @@
+// Supabase Edge Function — admin-cashback-defaults-save
+//
 // admin-cashback-defaults-save — the one door onto THE PACKAGE (MESITA-5134,
 // Pato, 2026-11-28: "only one package fits all"): the five numbers every
 // place gives, saved for all places at once in the cashback_defaults row
