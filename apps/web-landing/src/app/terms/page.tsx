@@ -115,8 +115,8 @@ export default function TermsPage() {
         <p>
           Do not sign in as someone else, do not book tables you do not mean to
           keep, and do not try to break, overload or take apart the service. Do
-          not use Mesita to harass anyone, a place included. Do not type or
-          guess a waiter&apos;s code, or confirm a bill you did not pay.
+          not use Mesita to harass anyone, a place included. Do not show
+          someone else&apos;s QR code, or confirm a bill you did not pay.
         </p>
       </LegalSection>
 

@@ -85,7 +85,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Checkout",
-    body: "Cerrar la cuenta de una visita, guiado por el mesero. El invitado muestra un QR; el mesero lo escanea y manda la cuenta con el código de seis dígitos del lugar. Primero paga el crédito del invitado, y lo que falta se paga en el lugar, en efectivo o en su propia terminal.",
+    body: "Cerrar la cuenta de una visita, guiado por el mesero. El invitado muestra un QR; el mesero lo escanea, lo que abre la cuenta, escribe el monto y la manda, y el invitado la confirma en la app. Primero paga el crédito del invitado, y lo que falta se paga en el lugar, en efectivo o en su propia terminal.",
   },
   {
     name: "Customers",
