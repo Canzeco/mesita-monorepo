@@ -4,7 +4,7 @@ The account itself, how a guest signs in and onboards, is [Sign-in and onboardin
 
 ## The member number
 
-`consumers.code`, canonical `0000-0000`, assigned by `consumer_code_generate()` (the sequence `consumer_code_seq`) on the first profile read. It is the one key that finds a guest without collisions (a name can match several people). The phone app does not print it: neither Me's ink card nor Me › Profile (MESITA-6342) shows it.
+`consumers.code`, canonical `0000-0000`, assigned by `consumer_code_generate()` (the sequence `consumer_code_seq`) on the first profile read. A code already stored is skipped: when the sequence has fallen behind the stored codes, it jumps past the highest once (MESITA-6530), never a 500. It is the one key that finds a guest without collisions (a name can match several people). The phone app does not print it: neither Me's ink card nor Me › Profile (MESITA-6342) shows it.
 
 ## Plan: Free or Mesita One
 

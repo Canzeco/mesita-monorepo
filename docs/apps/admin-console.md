@@ -26,7 +26,7 @@ The rail is five groups (MESITA-6255, Pato 2026-12-06: "sort this in a better wa
 
 ## Database
 
-`/manage-database` resets the whole environment, behind a typed confirmation. It refuses while live money is open or a live Stripe object exists; a signed credit line (only the reset may delete one) and a checkout that never took money and carries no Stripe id do not count (MESITA-6250: a live credit line had deadlocked the reset). The wipe is one call; the file purge runs in slices, and when it stops the card offers "Finish clearing files" instead of another reset. On load the page asks `admin-database-reset` with `{ status: true }` (read-only, no phrase) whether files are left with no place and no guest to own them, so a reload after a stalled purge still offers Finish clearing files.
+`/manage-database` resets the whole environment, behind a typed confirmation. It refuses while live money is open or a live Stripe object exists; a signed credit line (only the reset may delete one) and a checkout that never took money and carries no Stripe id do not count (MESITA-6250: a live credit line had deadlocked the reset), and neither does a table the reset keeps (every `admin_reset_preserve` row, such as `platform_stripe_prices`, the live Stripe Prices after pricing go-live; MESITA-6530). The wipe is one call; the file purge runs in slices, and when it stops the card offers "Finish clearing files" instead of another reset. On load the page asks `admin-database-reset` with `{ status: true }` (read-only, no phrase) whether files are left with no place and no guest to own them, so a reload after a stalled purge still offers Finish clearing files.
 
 ## Activity
 

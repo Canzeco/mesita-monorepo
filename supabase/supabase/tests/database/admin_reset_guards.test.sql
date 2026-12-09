@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(21);
+select plan(24);
 
 insert into public.super_admins (email)
   select 'reset-guard-probe@mesita.test'
@@ -113,6 +113,11 @@ values ('00000000-0000-4000-8000-0000000c6250', '00000000-0000-4000-8000-0000000
         'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
         'approved', now(), now());
 
+-- MESITA-6530: a live Stripe Price is configuration the reset keeps.
+insert into public.platform_stripe_prices (price_key, livemode, stripe_product_id, stripe_price_id, unit_amount_cents)
+  values ('place_create_cents', true, 'mesita_standard', 'price_live6530', 1000)
+  on conflict (price_key, livemode) do update set stripe_price_id = excluded.stripe_price_id;
+
 -- The live customer keeps the reset refused, so r2 wipes nothing.
 create temp table r2 as select public.admin_reset_database() as r;
 
@@ -130,6 +135,10 @@ select ok(
 select ok(
   not (select r->'livemode_rows' from r2) @> '[{"table": "place_credit_lines"}]'::jsonb,
   'a live approved credit line does not refuse the reset'
+);
+select ok(
+  not (select r->'livemode_rows' from r2) @> '[{"table": "platform_stripe_prices"}]'::jsonb,
+  'a live Stripe Price does not refuse the reset (a preserved table strands nothing)'
 );
 update public.premier_refill_purchases set livemode = false where id = '00000000-0000-4000-8000-0000000f3590';
 
@@ -178,7 +187,17 @@ select ok(
   (select r->'stripe_left_behind'->'customers' from r3) ? 'cus_test3590',
   'the reset returns the customer it left in Stripe'
 );
+select ok(
+  exists (select 1 from public.platform_stripe_prices where stripe_price_id = 'price_live6530'),
+  'the reset keeps platform_stripe_prices'
+);
 select is(public.consumer_code_generate(), '0000-0000', 'guest codes start again at 0000-0000 (consumer_code_seq, MESITA-5453)');
+
+-- MESITA-6530: a code already stored (a seed that bypassed the sequence) is
+-- skipped, never a 500.
+insert into auth.users (id) values ('00000000-0000-4000-8000-000000006530');
+insert into public.consumers (id, code) values ('00000000-0000-4000-8000-000000006530', '0000-0001');
+select is(public.consumer_code_generate(), '0000-0002', 'a taken guest code is skipped');
 
 select * from finish();
 
