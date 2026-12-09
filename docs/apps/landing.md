@@ -32,3 +32,14 @@ J3 built the empty frame every guest page fills, all of it behind `GUEST_WEB`.
 - **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and `[...path]` answers `/sign` with a 307 to `/app`; off, it still offers the app.
 - **Routes and words.** `components/guest/routes.ts` is the one route table (imported from the old guest web's, open rows only); `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs of the shell's keys only (`guest.nav`, `guest.getApp`, `guest.app`). The language is the device's: `Accept-Language` on the server, then the browser's list; there is no picker and nothing is saved.
 - **`sitemap.ts`** lists `/about` and `/app` in both switch states; `legal-routes.test.ts` skips `(group)` folders when it walks `src/app`.
+
+## Home › Social (MESITA-6440)
+
+J8 gave Home its third lens, Nearby · Popular · **Social** (`/home/social`), and the place screen its Social tab, behind `GUEST_WEB` like every guest page.
+
+- **The read.** `src/lib/api/activity.ts` has one call, `consumer-activity-list` (open in the anonymous gate), with Home's point as `lat`/`lng` (none without a point), or a `place_id` for one place. A visitor is paged by `shown`, how many events the list already holds; `next` only says another page follows. The function is `verify_jwt = true` and the publishable key passes its gateway (probed 2026-12-08: 200, `viewer: "anonymous"`).
+- **What a visitor sees** is what the server sends anyone without an account: every person "Guest", their age on their sex's colour (the phone's pink, blue and black; a grey disc without an age), the place's distance, and the time cut to its day, shown with the phone's clock ("14h", "3d"). The web draws no photo and no handle of a person even if one ever arrives, and adds nothing. "Views" and "likes", never "visits".
+- **Taps.** A row's face and name open `/app`: a person's card is the phone's, and there is no `/home/social/person` on the web. The place's name and photo open `/place/<slug>`. A Google-only place shows its initial, never a photo.
+- **No Realtime and no timer.** The feed never asks by itself: the grey strip ("Up to date") reads the newest page again when tapped, and the list's foot asks for the next page. The CSP needs no `wss:`, and an idle tab makes no calls.
+- **The place's Social tab** (`SocialPlaceList`, passed to the package's `renderSocial`) lists the same reduced rows for one place in a white card, "Guest liked this place", with Show more; nobody yet shows the package's "No activity here".
+- **Files.** `src/components/guest/home/Social*.tsx` (the feed, the row sentence, the face, the place list, the screen) and `src/app/(guest)/home/social/page.tsx`. The words are `home.social.*`, `social.*` and `place.social.*` in the three catalogs, the phone's where it has them.
