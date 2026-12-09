@@ -252,10 +252,10 @@ select is(
             c.discovery_config #> '{params,recipes,nearbyPremier}',
             c.discovery_config #> '{params,recipes,popularPremier}')
      from public.app_config c where c.id = 1),
-  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "foursquareFactor": 1, "foursquareExponent": 20, "premierExp": 0, "offersExp": 0, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "foursquareFactor": 1, "foursquareExponent": 0.5, "premierExp": 2, "offersExp": 0, "batch": 10},
-    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "foursquareFactor": 1, "foursquareExponent": 0.5, "premierExp": 2, "offersExp": 0, "batch": 10}]'::jsonb,
-  'both Premier lanes copy the old Premier row; Premier squares the plan (MESITA-5150, MESITA-5176)');
+  '[{"halfKm": 0.5, "distanceExp": 4, "googleExp": 0.33, "starsExp": 12, "foursquareExponent": 20, "batch": 10},
+    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 12, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10},
+    {"halfKm": 5, "distanceExp": 4, "googleExp": 0.17, "starsExp": 12, "foursquareExponent": 0.5, "premierExp": 2, "batch": 10}]'::jsonb,
+  'both Premier lanes copy the old Premier row; Premier squares the plan (MESITA-5150, MESITA-5176); MESITA-6531 wrote starsExp and stripped the forced and unread numbers');
 
 select is(
   (select c.discovery_config #> '{params,mix}' from public.app_config c where c.id = 1),
