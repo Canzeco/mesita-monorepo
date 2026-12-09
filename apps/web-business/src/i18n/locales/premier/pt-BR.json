@@ -36,6 +36,16 @@
     "below_minimum": "Este valor é pequeno demais para pagar com cartão usando um código."
   },
   "codeUnchecked": "Não foi possível verificar o código",
+  "savedCodeLabel": "Código de indicação",
+  "withSavedCode": "{{percent}}% de desconto com seu código salvo",
+  "savedCodeNote": "Salvo para este lugar: toda compra de Premier aqui o aplica sozinha.",
+  "codeSaved": "Salvo para este lugar. Na próxima vez ele se aplica sozinho.",
+  "codeNotSaved": "O código funciona, mas não foi possível salvá-lo. Ele vale para esta compra.",
+  "savedRefused": {
+    "not_found": "Seu código salvo não existe mais. Troque ou remova para comprar.",
+    "expired": "Seu código salvo expirou. Troque ou remova para comprar.",
+    "own_code": "Este é o seu próprio código, então não pode ser usado aqui. Troque ou remova para comprar."
+  },
   "origin": {
     "mesita": "Dado pela Mesita",
     "guest": "Comprado por um cliente",
