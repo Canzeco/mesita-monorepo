@@ -2222,6 +2222,136 @@ Deno.test("repair-lobby resets a stranded shared checkout, saves edits under a n
   );
 });
 
+async function exists(p: string): Promise<boolean> {
+  try {
+    await Deno.lstat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+Deno.test("repair-lobby moves a deleted app's untracked folder to the Trash, never a folder with a tracked file or a worktree, and a second run is a no-op", async () => {
+  const f = await makeFixture();
+  const trash = join(f.tmp, "Trash");
+  await Deno.mkdir(trash);
+  const day = "2026-12-09";
+  const env = {
+    ...makeEnv(f, { now: () => new Date(`${day}T12:00:00Z`) }),
+    trash,
+  };
+  await commitFile(f.main, "apps/live/package.json", "{}\n", "a live app");
+  await git(f.main, "push", "-q", "origin", "main");
+  // A deleted app's leftovers: ignored files only, nothing git tracks.
+  await write(join(f.main, "apps/old-app/node_modules/x/index.js"), "x\n");
+  await write(join(f.main, "apps/old-app/.env.local"), "KEY=1\n");
+  // An untracked-only folder under packages/ goes too.
+  await write(join(f.main, "packages/gone/a.txt"), "a\n");
+  // A folder that holds a git worktree is never moved.
+  await git(
+    f.main,
+    "worktree",
+    "add",
+    "-q",
+    "--detach",
+    join(f.main, "apps/holds-wt"),
+  );
+  // A worktree one level down: the folder has no .git of its own, only git's worktree list knows.
+  await Deno.mkdir(join(f.main, "apps/nests-wt"));
+  await git(
+    f.main,
+    "worktree",
+    "add",
+    "-q",
+    "--detach",
+    join(f.main, "apps/nests-wt/inner"),
+  );
+  // Make apps/web (the fixture's .env.local-only folder) already have a dated Trash twin.
+  await Deno.mkdir(join(trash, `web-${day}`));
+
+  const dry = (await repairLobby(env, f.main, { apply: false })).join("\n");
+  assertStringIncludes(
+    dry,
+    `would move apps/old-app to ${join(trash, `old-app-${day}`)}`,
+  );
+  assert(await exists(join(f.main, "apps/old-app")), "dry run moved nothing");
+
+  const notes = (await repairLobby(env, f.main, { apply: true })).join("\n");
+  assertStringIncludes(notes, "holds no work of its own");
+  assertStringIncludes(
+    notes,
+    `moved apps/old-app to ${join(trash, `old-app-${day}`)}`,
+  );
+  assertStringIncludes(
+    notes,
+    `moved apps/web to ${join(trash, `web-${day}-2`)}`,
+  );
+  assertStringIncludes(notes, "kept apps/holds-wt");
+  assertStringIncludes(notes, "kept apps/nests-wt");
+  assert(
+    await exists(join(f.main, "apps/nests-wt/inner/.git")),
+    "a worktree one level down stays",
+  );
+  assertEquals(
+    await Deno.readTextFile(join(trash, `old-app-${day}`, ".env.local")),
+    "KEY=1\n",
+    "moved whole, restorable",
+  );
+  assert(!(await exists(join(f.main, "apps/old-app"))));
+  assert(
+    await exists(join(f.main, "apps/live/package.json")),
+    "a folder on origin/main stays",
+  );
+  assert(await exists(join(f.main, "apps/holds-wt/.git")), "a worktree stays");
+  assertStringIncludes(notes, "moved packages/gone");
+
+  // A folder origin/main lacks but git tracks a file in (intent-to-add puts it in the index).
+  await write(join(f.main, "packages/tracked/a.txt"), "a\n");
+  await git(f.main, "add", "-N", "packages/tracked/a.txt");
+  const kept = (await repairLobby(env, f.main, { apply: false })).join("\n");
+  assert(!kept.includes("packages/tracked"), kept);
+  assert(
+    await exists(join(f.main, "packages/tracked/a.txt")),
+    "a tracked file's folder is untouched",
+  );
+  await git(f.main, "rm", "-q", "--cached", "packages/tracked/a.txt");
+  await Deno.remove(join(f.main, "packages/tracked"), { recursive: true });
+
+  await git(
+    f.main,
+    "worktree",
+    "remove",
+    "--force",
+    join(f.main, "apps/holds-wt"),
+  );
+  await git(
+    f.main,
+    "worktree",
+    "remove",
+    "--force",
+    join(f.main, "apps/nests-wt/inner"),
+  );
+  await Deno.remove(join(f.main, "apps/nests-wt"), { recursive: true });
+  const before = [...Deno.readDirSync(trash)].map((e) => e.name).sort();
+  const again = await repairLobby(env, f.main, { apply: true });
+  assertEquals(again, [
+    "shared checkout holds no work of its own: HEAD == origin/main, index == HEAD, working tree == index",
+  ]);
+  assertEquals(
+    [...Deno.readDirSync(trash)].map((e) => e.name).sort(),
+    before,
+    "a second run moves nothing",
+  );
+});
+
+Deno.test("repair-lobby without a Trash folder only reports a dead folder", async () => {
+  const f = await makeFixture();
+  const env = { ...makeEnv(f), trash: join(f.tmp, "no-trash-here") };
+  const notes = (await repairLobby(env, f.main, { apply: true })).join("\n");
+  assertStringIncludes(notes, "DEAD FOLDER: apps/web");
+  assert(await exists(join(f.main, "apps/web/.env.local")), "nothing moved");
+});
+
 // ── pr (SHIP) ───────────────────────────────────────────────────────────────
 
 Deno.test("pr adopts an open PR and adds Closes and Docs, or creates one with both in the body; no Docs page and no --docs is refused", async () => {
