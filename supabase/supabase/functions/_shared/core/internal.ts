@@ -21,6 +21,7 @@
 //   cron-partner-transfers-sync
 //   cron-place-creates-sync
 //   cron-premier-sync
+//   cron-premier-renewal-reminders
 //   internal-places-deep-update
 //   internal-places-discover
 //   internal-memo-config-get

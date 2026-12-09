@@ -57,6 +57,12 @@ export const PUSH_EVENTS = {
     label: "Reservation needs the guest's answer: counter-offer, change proposed",
     default: true,
   },
+  // MESITA-6471: a Premier year renews in seven days; the guest who
+  // controls its renewal can still turn it off, so it is on.
+  premier_renewal_reminder: {
+    label: "Premier renews in seven days",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,

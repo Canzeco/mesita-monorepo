@@ -82,6 +82,9 @@ const EN = {
   "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in 3 hours.",
   "credit.bonus": "Your bonus of {amount} in credits arrived.",
   "bill.paid": "{amount} paid.",
+  // Premier (MESITA-6471): the place's name is the title; {tier} is Pro or
+  // Max, {date} the renewal day as the sender writes it in this language.
+  "premier.renews": "Your Premier {tier} renews on {date} for {amount}.",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -111,6 +114,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en 3 horas.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
+    "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -135,16 +139,18 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em 3 horas.",
     "credit.bonus": "Chegou seu bônus de {amount} em créditos.",
     "bill.paid": "{amount} pagos.",
+    "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
   },
 };
 
-/** The values a sentence's slots take: amounts as moneyLabel wrote them. */
-export type PushTextValues = Partial<Record<"amount" | "bonus", string>>;
+/** The values a sentence's slots take: amounts as moneyLabel wrote them, a
+ *  day as the sender wrote it, a tier's English name. */
+export type PushTextValues = Partial<Record<"amount" | "bonus" | "date" | "tier", string>>;
 
 /** One sentence in one language, its slots filled. A slot with no value is
  *  left as it is written, so a missing amount is visible in a test, never a
  *  guessed number. English is the fallback for a key a catalog lacks. */
 export function pushText(locale: PushLocale, key: PushTextKey, values: PushTextValues = {}): string {
   const sentence = PUSH_TEXT[locale]?.[key] ?? EN[key];
-  return sentence.replace(/\{(amount|bonus)\}/g, (slot, name: "amount" | "bonus") => values[name] ?? slot);
+  return sentence.replace(/\{(amount|bonus|date|tier)\}/g, (slot, name: "amount" | "bonus" | "date" | "tier") => values[name] ?? slot);
 }
