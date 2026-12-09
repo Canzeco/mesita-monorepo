@@ -27,7 +27,7 @@ export function SearchListPanel({
   const firstLoad = loading && places.length === 0;
   return (
     <div
-      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-5"
+      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-4"
       aria-busy={loading}
       data-search-list
     >

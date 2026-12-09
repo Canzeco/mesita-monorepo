@@ -31,6 +31,27 @@ const mercatorY = (lat: number) =>
 const latOfMercatorY = (y: number) =>
   ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 
+/** The box a map of `width`×`height` px shows centred on `target` at web
+ *  Mercator zoom `zoom` (256px tiles): the cities shortcut loads the view it
+ *  is about to show (MESITA-6518). */
+export function boxAtZoom(
+  target: { lat: number; lng: number },
+  zoom: number,
+  width: number,
+  height: number,
+): Box {
+  const world = 256 * 2 ** zoom;
+  const halfLng = (180 * width) / world;
+  const halfY = (Math.PI * height) / world;
+  const y = mercatorY(target.lat);
+  return {
+    south: latOfMercatorY(y - halfY),
+    north: latOfMercatorY(y + halfY),
+    west: target.lng - halfLng,
+    east: target.lng + halfLng,
+  };
+}
+
 /** The point under the sight: sightY() down the view, Mercator-exact. */
 export function viewportSight(box: {
   south: number;

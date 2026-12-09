@@ -119,19 +119,19 @@ export function SearchHeader({
       // its own grey band with a hairline under it, the bar and the chips
       // white on it (MESITA-6513, Pato: "searchbar and categories must have
       // a different background").
-      className="md:bg-muted md:border-border pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:border-b md:pb-3"
+      className="md:bg-muted md:border-border pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:border-b md:pb-2"
       data-search-header
     >
       {/* Row one: the bar, locate joined at its left end and
           AI at its right (MESITA-4814). No bottom padding: the chip row's pt-1 + py-2 is the
           12px under it (MESITA-3012). */}
-      <div className="flex min-w-0 items-center px-3 pt-3 md:px-5 md:pt-5 [&>*]:pointer-events-auto">
+      <div className="flex min-w-0 items-center px-3 pt-3 md:px-4 md:pt-4 [&>*]:pointer-events-auto">
         <div className={cn(SEARCH_BAR, "flex-1")}>
           {/* FROM md ONLY THE SEARCH FIELD (MESITA-6516, Pato: "remove ask
               ai button from this bar and location button too … only the
               search bar"). The phone keeps both. */}
           <span className="contents md:hidden">{locate}</span>
-          <div className="flex min-w-0 flex-1 pr-1 pl-3 md:pl-5">{bar}</div>
+          <div className="flex min-w-0 flex-1 pr-1 pl-3 md:pl-4">{bar}</div>
           {/* The sparkle and the short word "AI" (Pato, MESITA-4496), the
               phone mark after it: Ask AI is the app's (MESITA-6431). */}
           <Link
@@ -152,7 +152,7 @@ export function SearchHeader({
             at the sides (MESITA-3012); every gap on this row is 8px. */}
         <div
           className={cn(
-            "flex min-w-0 items-center gap-2 pt-1 pl-3 md:pl-5 [&>*]:pointer-events-auto",
+            "flex min-w-0 items-center gap-2 pt-1 pl-3 md:pl-4 [&>*]:pointer-events-auto",
             chipsHidden && "hidden",
           )}
         >
