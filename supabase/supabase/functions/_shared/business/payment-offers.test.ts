@@ -14,8 +14,8 @@ const code = (b: Record<string, unknown> | null) => (b ? [b.code, b.error] : nul
 Deno.test("each offer switch on needs the agreement at the current version, then Stripe charging", () => {
   for (const key of OFFER_SWITCH_KEYS) {
     const stripe = (s: StripeState) => () => s;
-    assertEquals(code(offerGate(true, () => NONE, stripe("charging"))), ["needs_contract", "Sign the credits agreement first."], key);
-    assertEquals(code(offerGate(true, () => V1, stripe("charging"))), ["needs_contract", "The credits agreement changed: sign the new version."], key);
+    assertEquals(code(offerGate(true, () => NONE, stripe("charging"))), ["needs_contract", "Sign the Credit Account first."], key);
+    assertEquals(code(offerGate(true, () => V1, stripe("charging"))), ["needs_contract", "The Credit Account has new terms: sign the new version."], key);
     for (const s of ["none", "onboarding"] as const) {
       assertEquals(offerGate(true, () => SIGNED, stripe(s))?.code, "needs_stripe", `${key} ${s}`);
     }
