@@ -14,7 +14,7 @@ How the add-a-place checkout sells Standard, Premier Pro or Premier Max (pricing
 
 Pro and Max carry `renews: true`, `renewal_cents` and `renews_on` (a year from today, `YYYY-MM-DD`, UTC); the body adds `mode: "subscription"` and `partner_codes: false`. The phone's paid-add card (`apps/mobile/src/features/place/components/paid-add-card.tsx`) shows each option's total and, under Pro and Max, "Renews {date} at {price} a year, until you turn renewal off" (`search.paid.renews`); it hides the partner code field. The read still writes `tier_shown` on the add flow ([The add funnel](../create-enrich-edit/add-funnel.md)).
 
-**The doors.** The phone's Add a place (consumer add, and create-on-open's 402 `payment_required`, which opens the same card) is the one door today. Business › Add and claim is still the free create (`business-place-create`); its tier step is a follow-up issue (the Business app and the phone's Business side are other workspaces' footprint). The guest web is browse-only and has no add door.
+**The doors.** Two: the phone's Add a place (consumer add, and create-on-open's 402 `payment_required`, which opens the same card), and Business › Add and claim on the web and on the phone's Business side ([The Business door](#the-business-door), MESITA-6478). The guest web is browse-only and has no add door.
 
 ## The start
 
@@ -47,9 +47,26 @@ Until step 3, the subscription's own events (`invoice.paid`, `customer.subscript
 
 ## Pinned by
 
-`_shared/places/place-create-subscription.test.ts` (the Checkout's shape and metadata, the code refusal, flag off unchanged, paid → place → adopted row, two payers, cancel-before-refund), `platform-events.test.ts` (the US$10 and the full refund of an add invoice) and `tests/database/place_create_subscription.test.sql` (the columns, the CHECKs, one function, the adoption, migration `20270128230000`).
+`_shared/places/place-create-subscription.test.ts` (the Checkout's shape and metadata, the code refusal, flag off unchanged, paid → place → adopted row, two payers, cancel-before-refund, and the Business door charging the consumer door's lines at every tier), `platform-events.test.ts` (the US$10 and the full refund of an add invoice) and `tests/database/place_create_subscription.test.sql` (the columns, the CHECKs, one function, the adoption, migration `20270128230000`).
+
+## The Business door
+
+Business › Add and claim (web-business `/add`, `ClaimSearch` + `AddPlaceDialog` + `AddTierStep`; the phone's Business › Add a place, `features/business/screens/add-screen.tsx`) sells the same three, through `business-place-create` and the same shared code with `door: "business"` (MESITA-6478). Its body without `action` is still the free create of [Opens from Google](../create-enrich-edit/opens-from-google.md).
+
+- `{ action: "pricing" }`: flag off, `{ tiers: false }` and nothing is written. On, `placeCreatePricing`'s answer plus `tiers: paid`; it mints the flow (door business) and writes `tier_shown`. The dialog reads it each time it opens, never on page load.
+- `{ action: "start", google_place_id, plan, return_url, flow_id }`: flag off, 409 `tiers_off`. On, `startPlaceCreateCheckout` with door business: the same rows, prices and Checkout lines as the consumer door (pinned by the test below). `addDoorConfig` drops one switch: "guests may add places" (`create_on_open`) never gated the Business door. Charging off answers `free_mode` and the client adds for free. No partner code is sent.
+- `{ action: "status", row_id[, cancel] }`: the caller's own row, moved along as `consumer-place-create-get` moves it; another user's is 404.
+
+The screens: the three rows (Standard, Premier Pro, Premier Max, each with its total; Pro and Max with "Renews {date} at {price} a year, until you turn renewal off"), Standard picked, "Paying adds the place; it doesn't make it yours", the no-refund line, and "Pay US$10 · Add and claim". The web goes to Checkout and comes back to `/add?place_create=<row>`; the phone opens Checkout in the system sheet (`openCheckout`, back to `/business/add`). Both ask every 2 s for up to 30 s; created opens the new place's claim; expired, refunded or disputed says so. Choosing Pro or Max grants no control: the place has no owner and the claim is reviewed as for any place.
+
+The payment row's later steps (`add_paid`, `place_added`, `add_abandoned`) take the door of the flow's `add_started` (`flowDoor`), so a Business payment counts as Business in Admin › Pricing.
+
+## The adds alarm
+
+`cron-adds-alarm` (job `alarm-adds`, Mondays 15:05 UTC, migration `20270128243000`; kill switch `select cron.unschedule('alarm-adds')`), `_shared/places/adds-alarm.ts`. It counts the add funnel's `place_added` rows (every door) over the last 14 days against the 28 days before, and rings when the 14 days added under half the baseline's 14-day rate, with a baseline of at least 4 per 14 days. Ringing files one Linear issue for Pato with the numbers (`LINEAR_API_KEY`; `LINEAR_TEAM_ID`, default the Mesita team; `LINEAR_ASSIGNEE_ID`, optional). It changes no switch: turning free adds back on is Pato's call.
+
+**Fails closed.** No `LINEAR_API_KEY` (needs-human: a secret), or a Linear refusal: nothing is filed, an error line `[cron-adds-alarm] linear_key_missing` (or `linear_refused`, `linear_unreachable`) carries the numbers, and the run answers 503, which `cron_http_failures_scan` lists. A quiet week logs `quiet` and answers 200.
 
 ## Not yet
 
-- Business › Add and claim's tier step (Business app, phone Business side).
-- The weekly alarm that files a Linear issue when adds fall more than 50% against the four-week baseline over 14 days: it only matters once go-live (C20) turns the free paths off, and needs a Linear key in EF secrets.
+- `LINEAR_API_KEY` in the EF secrets, so a ringing alarm files its issue.
