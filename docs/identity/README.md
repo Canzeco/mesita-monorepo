@@ -6,7 +6,7 @@
 
 The other guest tables carry guest names: `consumer_stripe_customers` (one Stripe customer per guest and mode, used by cards and the plan), `consumer_suspensions`, `consumer_bill_closures` (recorded by `consumer_bill_closed()`; five closed bills at one place in 30 days suspend the guest). The member number comes from the sequence `consumer_code_seq` through `consumer_code_generate()`; admin Reset restarts it at 0000-0000.
 
-**No operator screen edits a guest.** Admin › Manage › Guests is deleted (MESITA-3846), and so are the operator writers of Plan and the reservation cap. Nothing in any console sets a guest's Plan or cap.
+**No operator screen edits a guest.** Admin's Guests page (once Manage › Guests) is deleted (MESITA-3846); Admin › People › Consumers only lists guests (`admin-consumers-list`), and so are the operator writers of Plan and the reservation cap. Nothing in any console sets a guest's Plan or cap.
 
 **History.** Second Stage (the Bronze/Silver/Gold ladder, invite PINs, the Passport card, staff-facing identity) was cut on 2026-10-10 (history at `1305c4b2`). Class (Regular or VIP), invitation codes, VIP partners and Admin › VIP were deleted on 2026-12-03 (MESITA-5446). Diamond, Premium, Premier and Pro were earlier Plan words; Pro was renamed Mesita One on 2026-11-29 (MESITA-5167). The web guest app (`apps/web-consumer`) and its `/sign`, `/onboard` and `/me/*` pages were deleted (MESITA-6289); five Me pages and Me › Profile on the phone copy its last look.
 

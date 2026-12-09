@@ -1,21 +1,21 @@
 # F1. The pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app` on main, read on 2026-12-05: 34 in Admin (26 pages that get a pass, `/brand`, 7 redirects; `/money-issues` and 4 old redirects are removed) and 23 in Business (19 pages, 4 redirects). Kind is **page**, **redirect** (it only sends the visitor elsewhere and gets no pass) or **removed**. A label is the rail or menu row, from each route's `nav.ts` and `components/Sidebar.tsx` in Admin, and from `PLACE_TAB_META` in `components/shell/place-tab-meta.ts` in Business. A route added later joins this table in the session that adds it.
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app` on main, read on 2026-12-05 and checked again on 2026-12-08: 33 in Admin (25 pages that get a pass, `/brand`, 7 redirects; `/money-issues`, `/flags-config`, `/feedback` and 4 old redirects are removed; `/pricing` came later) and 23 in Business (19 pages, 4 redirects). Kind is **page**, **redirect** (it only sends the visitor elsewhere and gets no pass) or **removed**. A label is the rail or menu row, from each route's `nav.ts` and `components/Sidebar.tsx` in Admin, and from `PLACE_TAB_META` in `components/shell/place-tab-meta.ts` in Business. A route added later joins this table in the session that adds it.
 
 **Admin console** — directories under `apps/web-admin/src/app/`; the rail groups are Places · People · Configurations · System · Activity, with Account at its foot (MESITA-6255).
 
 | Path | Label (group) | Directory | Kind | Purpose | Pass |
 | --- | --- | --- | --- | --- | --- |
 | `/` | Sign-in (no rail) | `page.tsx` | page | Google sign-in for Mesita staff; a signed-in admin goes on to the console | [MESITA-5676](https://linear.app/canzeco/issue/MESITA-5676) |
-| `/admin-config` | Admins (Manage) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email | [MESITA-5678](https://linear.app/canzeco/issue/MESITA-5678) |
-| `/manage-database` | Database (Manage) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database | [MESITA-5679](https://linear.app/canzeco/issue/MESITA-5679) |
-| `/manage-multiple` | Multiple Places (Manage) | `(app)/manage-multiple` | page | Work on many places at once: Google Search · Mesita Search · Create · Enrich · Edit | [MESITA-5680](https://linear.app/canzeco/issue/MESITA-5680) |
-| `/manage-single` | Single Place (Manage) | `(app)/manage-single` | page | Find one place by name or Google Place ID, then edit it: Profile · Reviews · Preview · Admin | [MESITA-5682](https://linear.app/canzeco/issue/MESITA-5682) |
-| `/manage-reservations` | Reservations (Manage) | `(app)/manage-reservations` | page | Every reservation ticket, newest first, with its calls | [MESITA-5684](https://linear.app/canzeco/issue/MESITA-5684) |
-| `/consumers` | Consumers (Manage) | `(app)/consumers` | page | Every guest on Mesita, newest first | [MESITA-5689](https://linear.app/canzeco/issue/MESITA-5689) |
-| `/managers` | Managers (Manage) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one block per person with each place they run | [MESITA-5692](https://linear.app/canzeco/issue/MESITA-5692) |
-| `/money-issues` | Money issues (Manage) | `(app)/money-issues` | removed by Genesis M | Stuck or failed payments and the nightly money check's findings | none |
-| `/credit-lines` | Credit lines (Manage, with a count) | `(app)/credit-lines` | page | Credit line requests, live lines and history: approve, reject, end | [MESITA-5696](https://linear.app/canzeco/issue/MESITA-5696) |
+| `/admin-config` | Admins (People) | `(app)/admin-config` | page | The super-admin allowlist: add or remove a person by email | [MESITA-5678](https://linear.app/canzeco/issue/MESITA-5678) |
+| `/manage-database` | Database (System) | `(app)/manage-database` | page | Delete one guest or one place, or reset the database | [MESITA-5679](https://linear.app/canzeco/issue/MESITA-5679) |
+| `/manage-multiple` | Multiple Places (Places) | `(app)/manage-multiple` | page | Work on many places at once: Google Search · Mesita Search · Create · Enrich · Edit | [MESITA-5680](https://linear.app/canzeco/issue/MESITA-5680) |
+| `/manage-single` | Single Place (Places) | `(app)/manage-single` | page | Find one place by name or Google Place ID, then edit it: Profile · Reviews · Preview · Admin | [MESITA-5682](https://linear.app/canzeco/issue/MESITA-5682) |
+| `/manage-reservations` | Reservations (Places) | `(app)/manage-reservations` | page | Every reservation ticket, newest first, with its calls | [MESITA-5684](https://linear.app/canzeco/issue/MESITA-5684) |
+| `/consumers` | Consumers (People) | `(app)/consumers` | page | Every guest on Mesita, newest first | [MESITA-5689](https://linear.app/canzeco/issue/MESITA-5689) |
+| `/managers` | Managers (People) | `(app)/managers` | page | Everyone who runs a place on Mesita Business, one block per person with each place they run | [MESITA-5692](https://linear.app/canzeco/issue/MESITA-5692) |
+| `/money-issues` | Money issues (was Manage) | `(app)/money-issues` | removed by Genesis M | Stuck or failed payments and the nightly money check's findings | none |
+| `/credit-lines` | Credit Lines (Places, with a count) | `(app)/credit-lines` | page | Credit line requests, live lines and history: approve, reject, end | [MESITA-5696](https://linear.app/canzeco/issue/MESITA-5696) |
 | `/models-config` | Models (Configurations) | `(app)/models-config` | page | Which AI model each job runs on, and what a run costs | [MESITA-5698](https://linear.app/canzeco/issue/MESITA-5698) |
 | `/families` | Atlas (Configurations) | `(app)/families` | page | Which Google categories are allowed on Mesita | [MESITA-5701](https://linear.app/canzeco/issue/MESITA-5701) |
 | `/enricher-config/creation` | Creation (Configurations) | `(app)/enricher-config/creation` | page | The Create function: its steps and their settings | [MESITA-5705](https://linear.app/canzeco/issue/MESITA-5705) |
@@ -23,12 +23,13 @@ Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app` 
 | `/filters-config` | Discovery (Configurations) | `(app)/filters-config` | page | Discovery's lanes and feeds: the numbers in each score | [MESITA-5711](https://linear.app/canzeco/issue/MESITA-5711) |
 | `/reservations-config` | Reservations (Configurations) | `(app)/reservations-config` | page | The Reservationist's settings: call cost, retries | [MESITA-5714](https://linear.app/canzeco/issue/MESITA-5714) |
 | `/payments-config` | Offers (Configurations) | `(app)/payments-config` | page | The voucher package every place offers, the Pay Bill offer and its numbers | [MESITA-5718](https://linear.app/canzeco/issue/MESITA-5718) |
-| `/flags-config` | Flags (Configurations) | `(app)/flags-config` | page | Feature flags: unfinished work ships dark and is turned on here | [MESITA-5721](https://linear.app/canzeco/issue/MESITA-5721) |
-| `/security` | Limits (Security) | `(app)/security` | page | The abuse limits with their hits, recent hits, suspended guests, the last closed tickets | [MESITA-5725](https://linear.app/canzeco/issue/MESITA-5725) |
+| `/pricing` | Pricing (Configurations) | `(app)/pricing` | page | Every price on the platform, set by hand (MESITA-6354) | none |
+| `/flags-config` | Flags (was Configurations) | `(app)/flags-config` | removed by [MESITA-6253](https://linear.app/canzeco/issue/MESITA-6253) | Feature flags; a flag now changes by a migration on `app_config.feature_flags` | [MESITA-5721](https://linear.app/canzeco/issue/MESITA-5721) |
+| `/security` | Limits (System) | `(app)/security` | page | The abuse limits with their hits, recent hits, suspended guests, the last closed tickets | [MESITA-5725](https://linear.app/canzeco/issue/MESITA-5725) |
 | `/logs` | Logs (Activity) | `(app)/logs` | page | The recent activity feed | [MESITA-5729](https://linear.app/canzeco/issue/MESITA-5729) |
-| `/feedback` | Feedback (Activity) | `(app)/feedback` | page | Everything guests send, newest first | [MESITA-5738](https://linear.app/canzeco/issue/MESITA-5738) |
-| `/billing-test` | Ping (Extra) | `(app)/billing-test` | page | Runs every probe; the Apify scrapers' runs and cost | [MESITA-5742](https://linear.app/canzeco/issue/MESITA-5742) |
-| `/cost` | Cost (Extra) | `(app)/cost` | page | US dollars per place after Google's free cap | [MESITA-5742](https://linear.app/canzeco/issue/MESITA-5742) |
+| `/feedback` | Feedback (was Activity) | `(app)/feedback` | removed by [MESITA-6254](https://linear.app/canzeco/issue/MESITA-6254) | Everything guests send, newest first | [MESITA-5738](https://linear.app/canzeco/issue/MESITA-5738) |
+| `/billing-test` | Ping (Activity) | `(app)/billing-test` | page | Runs every probe; the Apify scrapers' runs and cost | [MESITA-5742](https://linear.app/canzeco/issue/MESITA-5742) |
+| `/cost` | Cost (Activity) | `(app)/cost` | page | US dollars per place after Google's free cap | [MESITA-5742](https://linear.app/canzeco/issue/MESITA-5742) |
 | `/account` | Account (rail foot) | `(app)/account` | page | The signed-in operator and sign-out | [MESITA-5676](https://linear.app/canzeco/issue/MESITA-5676) |
 | `/brand` | none (unlisted) | `(app)/brand` | page, no pass | The brand guidelines page (§B), drawn from the generated tokens: the reference every pass reads, changed only through `brand.json` | none |
 | `/adea-config/[[...slug]]` | — | — | removed | answers 404 ([MESITA-5759](https://linear.app/canzeco/issue/MESITA-5759)) | none |
@@ -43,7 +44,7 @@ Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app` 
 | `/sourcing-config` | — | — | removed | answers 404 ([MESITA-5759](https://linear.app/canzeco/issue/MESITA-5759)) | none |
 | `/sourcing-config/[...slug]` | — | — | removed | answers 404 ([MESITA-5759](https://linear.app/canzeco/issue/MESITA-5759)) | none |
 
-The admin pages Genesis adds (Verifications, Notifications, Partners) (`(app)/verifications/`, `(app)/notifications/`, `(app)/partners/`) share one pass, [MESITA-5751](https://linear.app/canzeco/issue/MESITA-5751); its line is in §F4.
+The admin pages Genesis adds (People › Verifications, System › Notifications, People › Referrals) (`(app)/verifications/`, `(app)/notifications/`, `(app)/partners/`) share one pass, [MESITA-5751](https://linear.app/canzeco/issue/MESITA-5751); its line is in §F4.
 
 **Business Console** — directories under `apps/web-business/src/app/`; a place's pages are `PLACE_TABS` in `src/lib/routes.ts`, at `/places/[id]/&lt;tab&gt;`.
 
