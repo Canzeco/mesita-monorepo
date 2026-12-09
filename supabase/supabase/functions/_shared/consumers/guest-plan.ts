@@ -21,6 +21,7 @@ import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { type ConsumerPlanPatch, writeConsumerPlan } from "./consumer-doc.ts";
+import { resumeOtherCollection } from "../premier/keep-collection.ts";
 
 /** Pro's price: $1.00 a month (MESITA-5135, Pato: "make the plan $1/month
  *  not $3"; $3.00 under MESITA-5022, $1.00 under MESITA-3881, $2.00 under
@@ -261,17 +262,36 @@ export type EndPlanResult =
 /** Ends one subscription now. A cancel that fails is read back: a
  *  subscription already over (another close got there first, or it lapsed)
  *  counts as ended. Returns true when this call ended it; throws when it may
- *  still bill. */
+ *  still bill.
+ *
+ *  Every cancel is followed by resumeOtherCollection (MESITA-6498,
+ *  keep-collection.ts): Stripe's cancel stops automatic collection of every
+ *  open invoice of the customer, and a guest's Mesita One shares its
+ *  customer with that person's Premier payments, so a failing Premier
+ *  renewal gets its retries back. Best effort: a failure is logged and the
+ *  cancel still counts. */
 async function endSubscription(stripe: StripeCall, id: string): Promise<boolean> {
   const path = `subscriptions/${encodeURIComponent(id)}`;
   try {
-    await stripe("DELETE", path, undefined, { idempotencyKey: `guest-plan-end-${id}` });
+    const sub = await stripe("DELETE", path, undefined, { idempotencyKey: `guest-plan-end-${id}` });
+    await keepOtherCollection(stripe, sub, id);
     return true;
   } catch (err) {
     if (err instanceof StripeError && err.code === "resource_missing") return false;
     const sub = await stripe("GET", path);
     if (CLOSE_OVER.has(String(sub.status ?? ""))) return false;
     throw err;
+  }
+}
+
+/** After `id` was cancelled: the customer's other live subscriptions' open
+ *  invoices get automatic collection back. Never throws. */
+async function keepOtherCollection(stripe: StripeCall, sub: Record<string, unknown>, id: string): Promise<void> {
+  try {
+    const resumed = await resumeOtherCollection(stripe, sub.customer, id);
+    if (resumed.length) console.log("[guest-plan] collection_resumed", JSON.stringify({ subscription: id, invoices: resumed }));
+  } catch (err) {
+    console.error("[guest-plan] collection_resume_failed", JSON.stringify({ subscription: id, error: String(err) }));
   }
 }
 
