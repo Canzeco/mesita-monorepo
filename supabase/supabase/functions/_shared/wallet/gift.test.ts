@@ -79,8 +79,13 @@ Deno.test("giftPreview: a claimed link says so, and never who took it", () => {
   );
 });
 
-Deno.test("giftPreview: taken back, the other mode and no row all show nothing", () => {
-  assertEquals(giftPreview({ ...ROW, status: "taken_back" }, false), null);
+Deno.test("giftPreview: a taken-back link says so, with no amount (MESITA-6455)", () => {
+  assertEquals(giftPreview({ ...ROW, status: "taken_back" }, false), { status: "taken_back" });
+});
+
+Deno.test("giftPreview: the other mode, an unknown status and no row all show nothing", () => {
+  assertEquals(giftPreview({ ...ROW, status: "taken_back" }, true), null);
+  assertEquals(giftPreview({ ...ROW, status: "expired" }, false), null);
   assertEquals(giftPreview({ ...ROW, status: "claimed" }, true), null);
   assertEquals(giftPreview(ROW, true), null);
   assertEquals(giftPreview(null, false), null);

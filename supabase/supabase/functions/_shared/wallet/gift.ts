@@ -147,11 +147,17 @@ export type GiftRow = {
   recipient_id?: string | null;
 };
 
-export type GiftPreview = { status: "open" | "claimed"; amount_cents: number; currency: string };
+export type GiftPreview =
+  | { status: "open" | "claimed"; amount_cents: number; currency: string }
+  | { status: "taken_back" };
 
-/** What a link may show before sign-in, or null when it shows nothing. */
+/** What a link may show before sign-in, or null when it shows nothing.
+ *  MESITA-6455: a taken-back link of this mode says only that, with no
+ *  amount (and the caller adds no place or sender): the key is a long
+ *  secret, so its holder learns nothing they could not infer. */
 export function giftPreview(row: GiftRow | null, livemode: boolean): GiftPreview | null {
   if (!row || row.livemode !== livemode) return null;
+  if (row.status === "taken_back") return { status: "taken_back" };
   if (row.status !== "open" && row.status !== "claimed") return null;
   return { status: row.status, amount_cents: row.amount_cents, currency: row.currency };
 }

@@ -1,5 +1,6 @@
 // A gift link's card before sign-in: state, amount, place and sender, behind
-// the shared cap on wrong keys (consumer-gift-preview-get, MESITA-5448).
+// the shared cap on wrong keys (consumer-gift-preview-get, MESITA-5448). A
+// taken-back link answers its status alone (MESITA-6455).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -42,6 +43,9 @@ export async function previewGift(env: EFEnv, admin: SupabaseClient, token: stri
   if (row) await giftGuardHit(admin, "preview");
   const preview = giftPreview(row, paymentsLivemode());
   if (!row || !preview) return gone();
+  // MESITA-6455: a taken-back link says only that: no amount, no place, no
+  // sender, and neither is read.
+  if (preview.status === "taken_back") return noStore(json({ ok: true, gift: { status: "taken_back" } }));
 
   // The place and the sender are niceties: a failed read still answers,
   // without them. THE LINK'S CARD (Pato, 2026-11-18, MESITA-4363: "the
