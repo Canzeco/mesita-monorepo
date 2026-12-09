@@ -214,8 +214,6 @@ export const DOC_FILE_WORD_BUDGET = 2000;
 // is ceilingFor() of the file as it arrived and is a debt: split the file by topic and delete
 // the row. A row is never raised and never added.
 export const DOC_OVERSIZE: Record<string, number> = {
-  "docs/create-enrich-edit/four-verbs.md": 2400,
-  "docs/create-enrich-edit/ladder-enrich.md": 2758,
   "docs/credits/pay-is-waiter-led.md": 3674,
   "docs/design/brand-system.md": 2683,
   "docs/design/design-pass-log.md": 6697,
