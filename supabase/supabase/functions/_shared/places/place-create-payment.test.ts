@@ -41,6 +41,9 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { addVerdict } from "./consumer-create-verdict.ts";
 import { platformPricesFrom } from "../pricing/platform-prices.ts";
 import type { StartPartnerCode } from "../partners/code.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { adminPricingSave, platformStamp } from "../pricing/pricing-admin.ts";
+import { readCatalogPrice } from "../pricing/stripe-catalog.ts";
 
 const T0 = Date.parse("2026-11-29T12:00:00Z");
 const GUEST = "00000000-0000-4000-8000-00000000a001";
@@ -179,6 +182,9 @@ function fakeStripe() {
   let refunds = 0;
   let made = 0;
   const failNext = (key: string, err: unknown) => (failures[key] ??= []).push(err);
+  // MESITA-6460: the Stripe catalog, Products by id and Prices by lookup_key.
+  const products = new Map<string, Record<string, unknown>>();
+  const catalogPrices = new Map<string, { id: string; product: string; unit_amount: number; currency: string; active: boolean; lookup_key: string | null; recurring: unknown }>();
   const stripe: StripeCall = async (method, path, params, opts) => {
     await new Promise((r) => setTimeout(r, 0));
     const key = `${method} ${path}`;
@@ -198,8 +204,8 @@ function fakeStripe() {
         status: "open",
         payment_status: "unpaid",
         metadata: meta,
-        amount_total: (p.line_items as Array<{ price_data: { unit_amount: number } }>)
-          .reduce((sum, l) => sum + l.price_data.unit_amount, 0),
+        amount_total: (p.line_items as Array<{ price?: string; price_data?: { unit_amount: number } }>)
+          .reduce((sum, l) => sum + (l.price_data?.unit_amount ?? catalogPrices.get(String(l.price))?.unit_amount ?? NaN), 0),
         currency: "usd",
         livemode: false,
         params: p,
@@ -224,6 +230,37 @@ function fakeStripe() {
       return { id: `re_${refunds}` };
     }
     if (method === "POST" && path === "customers") return { id: "cus_1" };
+    const prod = path.match(/^products\/(.+)$/);
+    if (method === "GET" && prod) {
+      const found = products.get(decodeURIComponent(prod[1]));
+      if (!found) throw new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such product");
+      return found;
+    }
+    if (method === "POST" && path === "products") {
+      const p = params as Record<string, unknown>;
+      const made = { id: String(p.id), name: p.name, active: true };
+      products.set(made.id, made);
+      return made;
+    }
+    if (method === "GET" && path === "prices") {
+      const lk = ((params as { lookup_keys: string[] }).lookup_keys)[0];
+      return { data: [...catalogPrices.values()].filter((x) => x.lookup_key === lk && x.active) };
+    }
+    if (method === "POST" && path === "prices") {
+      const p = params as Record<string, unknown>;
+      if (p.transfer_lookup_key) for (const x of catalogPrices.values()) if (x.lookup_key === p.lookup_key) x.lookup_key = null;
+      const made = {
+        id: `price_${catalogPrices.size + 1}`,
+        product: String(p.product),
+        unit_amount: Number(p.unit_amount),
+        currency: String(p.currency),
+        active: true,
+        lookup_key: String(p.lookup_key),
+        recurring: p.recurring ?? null,
+      };
+      catalogPrices.set(made.id, made);
+      return made;
+    }
     return {};
   };
   const pay = (id: string) => {
@@ -232,7 +269,7 @@ function fakeStripe() {
     s.payment_status = "paid";
     s.payment_intent = { id: `pi_${id}`, latest_charge: `ch_${id}` };
   };
-  return { stripe, sessions, calls, refundKeys, refundParams, failNext, pay, refundCount: () => refunds };
+  return { stripe, sessions, calls, refundKeys, refundParams, failNext, pay, refundCount: () => refunds, catalogPrices };
 }
 
 // ── The catalog ─────────────────────────────────────────────────────────
@@ -1296,4 +1333,145 @@ Deno.test("sweep: a paid row past the create budget is neither run nor counted",
   const counts = await sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 1 });
   assertEquals(counts.paid, 1);
   assertEquals(counts.created, 1);
+});
+
+// ═══ The Stripe catalog (MESITA-6460, money) ════════════════════════════
+// Admin › Pricing's save makes a Stripe Price and stores its id; the next
+// add-a-place Checkout charges that Price. No key or no stored Price for the
+// saved amount opens nothing: 503 not_configured, naming the fix.
+
+/** platform_prices and platform_stripe_prices in memory, as the save and
+ *  the Checkout read and write them. */
+function pricingAdmin(start = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000 }, premier_max_cents: { default: 100000 } }) {
+  let row: Record<string, unknown> = { id: true, ...structuredClone(start), updated_at: "2026-12-09T00:00:00.000Z", updated_by: "seed" };
+  const stored = new Map<string, Record<string, unknown>>();
+  let n = 0;
+  const from = (table: string) => {
+    const eqs: Array<[string, unknown]> = [];
+    let patch: Record<string, unknown> | null = null;
+    const q: Record<string, unknown> = {};
+    q.select = () => q;
+    q.eq = (k: string, v: unknown) => (eqs.push([k, v]), q);
+    q.update = (p: Record<string, unknown>) => ((patch = p), q);
+    q.upsert = (rows: Record<string, unknown>[]) => {
+      for (const r of rows) stored.set(`${r.price_key}|${r.livemode}`, r);
+      return Promise.resolve({ error: null });
+    };
+    q.maybeSingle = () => {
+      if (table !== "platform_prices") throw new Error(table);
+      if (patch) {
+        if (!eqs.every(([k, v]) => k === "id" || row[k] === v)) return Promise.resolve({ data: null, error: null });
+        row = { ...row, ...patch, updated_at: `2026-12-09T00:00:0${++n}.000Z` };
+        return Promise.resolve({ data: { updated_at: row.updated_at }, error: null });
+      }
+      return Promise.resolve({ data: row, error: null });
+    };
+    // readCatalogPrices awaits the chain itself.
+    q.then = (ok: (v: unknown) => unknown) =>
+      ok({ data: [...stored.values()].filter((r) => eqs.every(([k, v]) => r[k] === v)), error: null });
+    return q;
+  };
+  return { admin: { from } as unknown as SupabaseClient, stored, row: () => row };
+}
+
+const ADMIN_USER = { id: "00000000-0000-4000-8000-0000000ad111", email: "pato@mesita.ai" };
+const TEST_STRIPE = (s: ReturnType<typeof fakeStripe>) => ({ stripe: s.stripe, livemode: false, keyVar: "STRIPE_SECRET_KEY_TEST" });
+
+async function savePrice(a: ReturnType<typeof pricingAdmin>, s: ReturnType<typeof fakeStripe>, cents: number) {
+  const stamp = platformStamp(platformPricesFrom(a.row() as never));
+  const res = await adminPricingSave({ admin: a.admin, user: ADMIN_USER }, { place_create_cents: { default: cents }, expected_platform_stamp: stamp }, TEST_STRIPE(s));
+  return { status: res.status, body: await res.json() };
+}
+
+function catalogStart(m: ReturnType<typeof memoryDb>, s: ReturnType<typeof fakeStripe>, a: ReturnType<typeof pricingAdmin>): StartDeps {
+  const deps = startDeps(m, s, fakePlaces().places);
+  return {
+    ...deps,
+    prices: platformPricesFrom(a.row() as never),
+    catalog: (cents) => readCatalogPrice(a.admin, "place_create_cents", cents, false),
+  };
+}
+
+Deno.test("catalog (money): a saved price is the Stripe Price the next add-a-place Checkout charges", async () => {
+  const a = pricingAdmin();
+  const s = fakeStripe();
+  const m = memoryDb();
+
+  const first = await savePrice(a, s, 1500);
+  assertEquals(first.status, 200, JSON.stringify(first.body));
+  const firstId = String(first.body.stripe_prices.place_create_cents.price_id);
+  assertEquals(a.stored.get("place_create_cents|false")?.stripe_price_id, firstId);
+  assertEquals(a.stored.get("place_create_cents|false")?.unit_amount_cents, 1500);
+  assertEquals(s.catalogPrices.get(firstId)?.unit_amount, 1500);
+  assertEquals(s.catalogPrices.get(firstId)?.product, "mesita_standard");
+
+  const one = await startPlaceCreate(catalogStart(m, s, a), START);
+  assertEquals(one.status, 200, JSON.stringify(one.body));
+  const session1 = [...s.sessions.values()][0];
+  const lines1 = (session1.params as Record<string, unknown>).line_items as Array<Record<string, unknown>>;
+  assertEquals(lines1, [{ quantity: 1, price: firstId }]);
+  assertEquals(session1.amount_total, 1500);
+  assertEquals(one.body.amount_cents, 1500);
+  const meta = (session1.params as Record<string, unknown>).metadata as Record<string, string>;
+  assertEquals([meta.mesita_kind, meta.place_id, meta.payer_id], ["place_create", String(one.body.row_id), GUEST]);
+
+  // A new price is a new Stripe Price; the next Checkout charges it.
+  const second = await savePrice(a, s, 2000);
+  assertEquals(second.status, 200);
+  const secondId = String(second.body.stripe_prices.place_create_cents.price_id);
+  assert(secondId !== firstId);
+  const two = await startPlaceCreate(catalogStart(m, s, a), { ...START, googlePlaceId: "gid_2" });
+  assertEquals(two.status, 200);
+  const session2 = [...s.sessions.values()][1];
+  assertEquals(((session2.params as Record<string, unknown>).line_items as Array<Record<string, unknown>>)[0].price, secondId);
+  assertEquals(session2.amount_total, 2000);
+
+  // Saving an amount the active Price already charges reuses it (idempotent by lookup_key).
+  const pricesMade = s.calls.filter((c) => c.startsWith("POST prices")).length;
+  const again = await savePrice(a, s, 2000);
+  assertEquals(again.body.stripe_prices.place_create_cents.price_id, secondId);
+  assertEquals(s.calls.filter((c) => c.startsWith("POST prices")).length, pricesMade);
+  assertEquals(s.calls.filter((c) => c.startsWith("POST products")).length, 1, "the Product is made once");
+});
+
+Deno.test("catalog (money): no stored Price for the saved amount, or no key, is 503 not_configured and opens nothing", async () => {
+  const a = pricingAdmin();
+  const s = fakeStripe();
+  const m = memoryDb();
+
+  // Nothing saved yet: no Price in this mode.
+  const none = await startPlaceCreate(catalogStart(m, s, a), START);
+  assertEquals([none.status, none.body.code, none.body.price_key], [503, "not_configured", "place_create_cents"]);
+  assertEquals(m.rows.size, 0);
+  assertEquals(s.sessions.size, 0);
+
+  // A stored Price for another amount (the save's store failed after the
+  // price moved) is not charged.
+  a.stored.set("place_create_cents|false", { price_key: "place_create_cents", livemode: false, stripe_product_id: "mesita_standard", stripe_price_id: "price_old", unit_amount_cents: 900 });
+  const stale = await startPlaceCreate(catalogStart(m, s, a), START);
+  assertEquals([stale.status, stale.body.code], [503, "not_configured"]);
+  assertEquals(s.sessions.size, 0);
+
+  // No secret key: the env var is named, never a value.
+  const noKey = await startPlaceCreate({ ...catalogStart(m, s, a), stripe: null, stripeKeyVar: "STRIPE_SECRET_KEY_TEST" }, START);
+  assertEquals([noKey.status, noKey.body.code, noKey.body.env_var], [503, "not_configured", "STRIPE_SECRET_KEY_TEST"]);
+  assert(String(noKey.body.error).includes("STRIPE_SECRET_KEY_TEST"));
+
+  // The admin save with no key writes nothing.
+  const before = structuredClone(a.row());
+  const stamp = platformStamp(platformPricesFrom(a.row() as never));
+  const res = await adminPricingSave(
+    { admin: a.admin, user: ADMIN_USER },
+    { place_create_cents: { default: 1500 }, expected_platform_stamp: stamp },
+    { stripe: null, livemode: false, keyVar: "STRIPE_SECRET_KEY_TEST" },
+  );
+  const body = await res.json();
+  assertEquals([res.status, body.code, body.env_var], [503, "not_configured", "STRIPE_SECRET_KEY_TEST"]);
+  assertEquals(a.row(), before);
+
+  // Stripe refusing the new Price writes nothing either.
+  s.failNext("prices", new StripeError("prices", "api_error", "", 500, "down"));
+  const down = await savePrice(a, s, 1500);
+  assertEquals([down.status, down.body.code], [502, "stripe_unavailable"]);
+  assertEquals(a.row(), before);
 });

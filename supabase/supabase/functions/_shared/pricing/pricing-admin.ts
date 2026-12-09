@@ -53,6 +53,26 @@ import {
   premierOrderBroken,
   readPlatformPrices,
 } from "./platform-prices.ts";
+import { boostLivemode, boostStripeKey, type StripeCall, stripeClient } from "../integrations/stripe/stripe.ts";
+import {
+  type CatalogPrice,
+  ensureCatalogPrice,
+  keyNotConfigured,
+  missingStripeKeyVar,
+  readCatalogPrices,
+  STRIPE_CATALOG,
+  storeCatalogPrices,
+} from "./stripe-catalog.ts";
+
+/** The Stripe a save makes Prices with (MESITA-6460): Premier's universe,
+ *  STRIPE_MODE as Pato set it, never forced. `stripe` null: the key is
+ *  missing and `keyVar` names the env var that fixes it. */
+export type PricingStripe = { stripe: StripeCall | null; livemode: boolean; keyVar: string };
+
+export function envPricingStripe(): PricingStripe {
+  const key = boostStripeKey();
+  return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode(), keyVar: missingStripeKeyVar() };
+}
 
 /** Each priced voucher's bonus column. */
 export const BONUS_COLUMN: Record<PricedVoucher, "small_bonus_bps" | "medium_bonus_bps" | "big_bonus_bps"> = {
@@ -118,7 +138,7 @@ export const PRICING_LIMITS = {
 } as const;
 
 /** admin-pricing-get's answer. */
-export async function adminPricingGet(admin: SupabaseClient): Promise<Response> {
+export async function adminPricingGet(admin: SupabaseClient, livemode: boolean = boostLivemode()): Promise<Response> {
   let vouchers: VoucherState;
   let platform: Awaited<ReturnType<typeof readPlatformPrices>>;
   try {
@@ -134,9 +154,23 @@ export async function adminPricingGet(admin: SupabaseClient): Promise<Response> 
   } catch (err) {
     console.error("[admin-pricing] add_funnel", JSON.stringify({ error: errorMessage(err) }));
   }
+  // MESITA-6460: the Stripe Price each price charges in this mode; a failed
+  // read leaves the prices standing (null), the page then offers no hint.
+  let stripePrices: Record<string, { price_id: string; product_id: string; unit_amount_cents: number } | null> | null = null;
+  try {
+    const stored = await readCatalogPrices(admin, livemode);
+    stripePrices = Object.fromEntries(PLATFORM_PRICE_KEYS.map((k) => {
+      const r = stored[k];
+      return [k, r ? { price_id: r.priceId, product_id: r.productId, unit_amount_cents: r.unitAmountCents } : null];
+    }));
+  } catch (err) {
+    console.error("[admin-pricing] stripe_prices", JSON.stringify({ error: errorMessage(err) }));
+  }
   return json({
     ok: true,
     add_funnel: addFunnel,
+    stripe_prices: stripePrices,
+    stripe_livemode: livemode,
     currencies: VOUCHER_CURRENCY_LIST.map((r) => ({ code: r.code.toLowerCase(), country: r.country })),
     vouchers: vouchers.section,
     voucher_stamp: voucherStamp(vouchers.section),
@@ -238,6 +272,7 @@ export function mergePlatformInput(
 export async function adminPricingSave(
   ctx: { admin: SupabaseClient; user: { id: string; email?: string | null } },
   body: Record<string, unknown>,
+  pay: PricingStripe = envPricingStripe(),
 ): Promise<Response> {
   if (["fee_bps", "voucher_fee_bps", "voucher_fee_min_bps", "voucher_fee_max_bps"].some((k) => body[k] !== undefined)) {
     return json({ ok: false, code: "fee_locked", error: "Mesita's fee is 5% everywhere and cannot be changed." }, 400);
@@ -273,6 +308,24 @@ export async function adminPricingSave(
   const now = new Date().toISOString();
   const answer: Record<string, unknown> = { ok: true };
 
+  // MESITA-6460: every saved platform price is a Stripe Price first, so the
+  // stored row and the Price the next Checkout charges never disagree. No
+  // key, or Stripe refusing, writes nothing.
+  const catalog: CatalogPrice[] = [];
+  if (pState && p?.ok && p.changed.length > 0) {
+    if (!pay.stripe) {
+      console.error("[admin-pricing-save] not_configured", JSON.stringify({ env_var: pay.keyVar }));
+      return json(keyNotConfigured(pay.keyVar), 503);
+    }
+    const tag = `${pay.livemode ? "live" : "test"}-${Date.parse(pState.updatedAt ?? "") || 0}`;
+    try {
+      for (const k of p.changed) catalog.push(await ensureCatalogPrice(pay.stripe, k, p.prices[k].default, pay.livemode, tag));
+    } catch (err) {
+      console.error("[admin-pricing-save] stripe", JSON.stringify({ changed: p.changed, error: errorMessage(err) }));
+      return json({ ok: false, code: "stripe_unavailable", error: "Stripe could not make the new price. Nothing was saved; try again." }, 502);
+    }
+  }
+
   if (vState && v?.ok) {
     const s = v.section;
     const patch = {
@@ -305,6 +358,17 @@ export async function adminPricingSave(
     answer.platform = p.prices;
     answer.platform_stamp = platformStamp(p.prices);
     console.log("[admin-pricing-save] platform", JSON.stringify({ changed: p.changed, prices: p.prices, by }));
+    // The price is saved; its Stripe Price is stored next. Should this write
+    // fail, a Checkout finds no Price for the saved amount and refuses with
+    // 503 not_configured until the next save (fail closed).
+    try {
+      await storeCatalogPrices(ctx.admin, catalog, by);
+    } catch (err) {
+      return internal("platform_stripe_prices", err);
+    }
+    answer.stripe_prices = Object.fromEntries(catalog.map((c) => [c.priceKey, { price_id: c.priceId, product_id: c.productId, unit_amount_cents: c.unitAmountCents }]));
+    answer.stripe_livemode = pay.livemode;
+    console.log("[admin-pricing-save] stripe_prices", JSON.stringify({ livemode: pay.livemode, prices: catalog.map((c) => [c.priceKey, c.priceId, c.unitAmountCents, STRIPE_CATALOG[c.priceKey].lookupKey]) }));
   }
   return json(answer);
 }

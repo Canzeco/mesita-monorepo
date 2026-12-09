@@ -34,11 +34,11 @@ export async function savePlatformPrice(
   key: PlatformKey,
   prices: CountryPrices,
   stamp: string,
-): Promise<ActionResult<{ platform_stamp: string; platform: Pricing["platform"] }>> {
-  const r = await efInvoke<{ platform_stamp: string; platform: Pricing["platform"] }>("admin-pricing-save", {
+): Promise<ActionResult<{ platform_stamp: string; platform: Pricing["platform"]; stripe_prices: NonNullable<Pricing["stripe_prices"]> }>> {
+  const r = await efInvoke<{ platform_stamp: string; platform: Pricing["platform"]; stripe_prices?: Pricing["stripe_prices"] }>("admin-pricing-save", {
     [key]: prices,
     expected_platform_stamp: stamp,
   });
   if (!r.ok) return { ok: false, error: r.status === 409 || r.code === "config_conflict" ? CHANGED : r.error };
-  return { ok: true, platform_stamp: r.data.platform_stamp, platform: r.data.platform };
+  return { ok: true, platform_stamp: r.data.platform_stamp, platform: r.data.platform, stripe_prices: r.data.stripe_prices ?? {} };
 }

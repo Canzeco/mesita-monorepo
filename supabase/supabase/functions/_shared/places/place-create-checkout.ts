@@ -14,6 +14,7 @@ import { consumePreviewQuota } from "./create-quota.ts";
 import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
 import { premierPackCentsFor, PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
+import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import { runInBackground } from "../core/background.ts";
 import { type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
@@ -91,6 +92,10 @@ export async function startPlaceCreateCheckout(
         : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
     },
     prices,
+    // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
+    // Price; a missing key or Price is 503 not_configured, naming the fix.
+    catalog: (placeCents) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
+    stripeKeyVar: key ? undefined : missingStripeKeyVar(),
     nowMs: Date.now(),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
   const rowId = answer.status === 200 ? (answer.body as { url?: unknown; row_id?: unknown }).row_id : undefined;
