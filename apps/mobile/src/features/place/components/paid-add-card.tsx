@@ -26,7 +26,9 @@ import { PartnerCodeField } from "./partner-code-field";
 // THE PAID ADD (MESITA-6289, the web's GeneratePlaceDialog paid card,
 // MESITA-5180/5745/5761). "Add {name} to Mesita", the price (or the three
 // products to pick from, Pro recommended), the optional partner code, then
-// "Pay {price} · Add to Mesita". Only the start's Checkout answer opens
+// "Pay {price} · Add to Mesita". With Premier as a subscription (MESITA-6466)
+// Standard is picked first, Pro and Max say when and at what they renew, and
+// the partner code field is gone (referral discounts do not apply). Only the start's Checkout answer opens
 // Stripe; Checkout comes back to /place/add-done?place_create=<row>, and a
 // guest who closes the sheet is sent there with cancel, which ends the
 // unfinished session (or keeps a completed one). An existing place opens,
@@ -83,7 +85,8 @@ function Card({
   const picked = options ? (options.find((o) => o.plan === (plan ?? defaultPlan(options))) ?? null) : null;
   const placeCents = pricing?.paid ? pricing.price_cents : priceCents;
   const listCents = picked ? picked.total_cents : placeCents;
-  const partner = usePartnerCode({ enabled: true, listCents: [...(placeCents ? [placeCents] : []), ...(options ?? []).map((o) => o.total_cents)] });
+  // MESITA-6466: referral codes do not apply when the server says so.
+  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: [...(placeCents ? [placeCents] : []), ...(options ?? []).map((o) => o.total_cents)] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
   const price = listCents ? placeCreatePrice(partner.charge(listCents)) : null;
@@ -171,6 +174,11 @@ function Card({
                     <View style={styles.words}>
                       <Text role="strong">{t(`search.paid.plan.${o.plan}.title`)}</Text>
                       <Text role="caption" tone="muted">{t(`search.paid.plan.${o.plan}.line`)}</Text>
+                      {o.renewal ? (
+                        <Text role="caption" tone="muted">
+                          {t("search.paid.renews", { date: renewalDay(o.renewal.on, locale), price: placeCreatePrice(o.renewal.cents) })}
+                        </Text>
+                      ) : null}
                       {o.recommended ? <Text role="caption">{t("search.paid.recommended")}</Text> : null}
                     </View>
                     <View style={styles.total}>
@@ -182,7 +190,7 @@ function Card({
               })}
             </View>
           ) : null}
-          <PartnerCodeField state={partner} disabled={busy} />
+          {pricing?.partnerCodes !== false ? <PartnerCodeField state={partner} disabled={busy} /> : null}
           <View style={styles.stack}>
             <Pressable
               accessibilityRole="button"
@@ -202,6 +210,12 @@ function Card({
       </View>
     </View>
   );
+}
+
+/** "Dec 9, 2027" in the guest's language, the day the server named (UTC). */
+function renewalDay(on: string, locale: string): string {
+  const d = new Date(`${on}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? on : d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
 const styles = StyleSheet.create({

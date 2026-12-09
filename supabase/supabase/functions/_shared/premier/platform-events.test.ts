@@ -13,6 +13,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import type { CreatePlaceOutcome } from "../places/create-place.ts";
 import type { PlaceCreateDb, PlaceCreateRow, PlaceDeps, Where } from "../places/place-create-payment.ts";
 import type { RefillPurchase } from "./premier-purchase.ts";
+import type { StripeState, SubscriptionEventStore, SubscriptionRow } from "./premier-subscriptions.ts";
 import { handlePlatformEvent, type PlatformDeps, type PlatformEvent, receivePlatformEvent } from "./platform-events.ts";
 
 const SECRET = "whsec_test_5672";
@@ -871,4 +872,98 @@ Deno.test("fee created: a fee read that fails answers 500 so Stripe delivers aga
   assertEquals((await handlePlatformEvent(stranger.deps, feeCreated())).body, { ok: true, ignored: "unknown_account" });
   const gone = feeWorld({ chargeError: new StripeError("charges/ch_fee", "invalid_request_error", "resource_missing", 404, "No such charge") });
   assertEquals((await handlePlatformEvent(gone.deps, feeCreated())).body, { ok: true, ignored: "charge_unreadable" });
+});
+
+// ═══ MESITA-6466: an add sold with a yearly subscription ═══════════════════
+
+Deno.test("MESITA-6466: an add sold with Pro as a subscription: a US$10 refund keeps Premier; a full refund ends it and stamps the add", async () => {
+  const w = world({
+    row: {
+      status: "created",
+      payment_intent_id: "pi_add",
+      place_id: PLACE,
+      plan_tier: 1,
+      plan_mode: "subscription",
+      stripe_subscription_id: "sub_add",
+      amount_cents: 11000,
+      place_amount_cents: 1000,
+      plan_amount_cents: 10000,
+      plan_status: "granted",
+    },
+  });
+  const meta = { mesita_kind: "premier_subscription", place_id: PLACE, payer_id: GUEST, tier: "1" };
+  const sub: Record<string, unknown> = {
+    id: "sub_add",
+    status: "active",
+    cancel_at_period_end: false,
+    metadata: meta,
+    items: { data: [{ price: { product: "mesita_premier_pro" }, current_period_end: NOW_SEC + 365 * 86400 }] },
+  };
+  let refunded = 1000;
+  const calls: string[] = [];
+  w.deps.stripe = async (method, path) => {
+    await tick();
+    calls.push(`${method} ${path}`);
+    if (method === "GET" && path === "invoice_payments") return { data: [{ invoice: "in_add", status: "paid", payment: { payment_intent: "pi_add" } }] };
+    if (method === "GET" && path === "invoices/in_add") {
+      return {
+        id: "in_add",
+        parent: { subscription_details: { subscription: "sub_add", metadata: meta } },
+        lines: { data: [{ amount: 1000, parent: { type: "invoice_item_details" } }, { amount: 10000, parent: { type: "subscription_item_details" } }] },
+      };
+    }
+    if (method === "GET" && path === "subscriptions/sub_add") return { ...sub };
+    if (method === "GET" && path === "charges/ch_pi_add") return { id: "ch_pi_add", amount_refunded: refunded };
+    if (method === "DELETE" && path === "subscriptions/sub_add") {
+      sub.status = "canceled";
+      return { ...sub };
+    }
+    throw new Error(`unexpected Stripe call ${method} ${path}`);
+  };
+  // The add's premier_subscriptions row, adopted under the payment row's id.
+  const premier: SubscriptionRow = {
+    id: ROW,
+    place_id: PLACE,
+    payer_id: GUEST,
+    tier: 1,
+    status: "active",
+    stripe_subscription_id: "sub_add",
+    stripe_checkout_session_id: "cs_row",
+    flow_id: null,
+    expires_at: null,
+    current_period_end: null,
+    cancel_at_period_end: false,
+    livemode: false,
+    created_at: new Date(NOW_SEC * 1000).toISOString(),
+  };
+  const never = () => Promise.reject(new Error("not this test's store call"));
+  const subs: SubscriptionEventStore = {
+    byId: (id) => Promise.resolve(id === premier.id ? { ...premier } : null),
+    bySubscription: (id) => Promise.resolve(id === premier.stripe_subscription_id ? { ...premier } : null),
+    bySession: () => Promise.resolve(null),
+    sync(rowId, state: StripeState) {
+      const from = premier.status;
+      if (state.status !== "keep") premier.status = state.status;
+      return Promise.resolve({ outcome: "synced", from, to: premier.status, place_id: PLACE });
+    },
+    markDuplicate: never,
+    expire: never,
+    dueReservations: never,
+    renewingOf: never,
+    renewalOff: never,
+    customerOf: never,
+  };
+  w.deps.subs = subs;
+
+  // The US$10 back: the add keeps its status, Premier keeps running.
+  const small = await handlePlatformEvent(w.deps, event("charge.refunded", charge({}, "pi_add", { amount: 11000, amount_refunded: 1000, refunded: false })));
+  assertEquals([small.status, small.body.outcome, (small.body.premier as Record<string, unknown>).outcome], [200, "partial_refund_logged", "partial_refund_kept"]);
+  assertEquals([w.rows.get(ROW)!.status, premier.status, sub.status], ["created", "active", "active"]);
+
+  // All of it back: the add is stamped refunded, Premier ends now.
+  refunded = 11000;
+  const full = await handlePlatformEvent(w.deps, event("charge.refunded", charge({}, "pi_add", { amount: 11000, amount_refunded: 11000 })));
+  assertEquals([full.status, full.body.outcome, (full.body.premier as Record<string, unknown>).outcome], [200, "refunded", "canceled"]);
+  assertEquals([w.rows.get(ROW)!.status, premier.status, sub.status], ["refunded", "canceled", "canceled"]);
+  assert(calls.includes("DELETE subscriptions/sub_add"));
 });
