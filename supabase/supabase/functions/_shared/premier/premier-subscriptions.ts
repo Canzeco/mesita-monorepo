@@ -204,6 +204,9 @@ export type NewReservation = {
   flowId: string;
   expiresAt: string;
   livemode: boolean;
+  /** MESITA-6467: the caller's upgrade flow, only when upgrade_flow_check
+   *  said ok; its move to active writes upgrade_paid (a trigger). */
+  funnelFlowId?: string | null;
 };
 
 /** What the door reads and writes; `subscriptionStore` is the real one. */
@@ -253,6 +256,7 @@ export function subscriptionStore(admin: SupabaseClient): SubscriptionStore {
           flow_id: r.flowId,
           expires_at: r.expiresAt,
           livemode: r.livemode,
+          funnel_flow_id: r.funnelFlowId ?? null,
         })
         .select(SUBSCRIPTION_COLUMNS)
         .single();

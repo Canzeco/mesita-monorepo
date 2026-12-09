@@ -350,6 +350,11 @@ verify_jwt = true
 [functions.consumer-premier-refill-get]
 verify_jwt = true
 
+# MESITA-6467: an Upgrade press goes through the place's claim; this says
+# what comes next (tier, claim, or managed by its owner) and mints the flow.
+[functions.consumer-premier-upgrade-start]
+verify_jwt = true
+
 # MESITA-5180: adding a new place costs US$1 (Creation's price). start = the
 # ledger row + Stripe Checkout on Mesita's own account; get = the pricing
 # read and Checkout's return (paid → create past the answer, cancel →

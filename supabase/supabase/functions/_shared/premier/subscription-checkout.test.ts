@@ -5,6 +5,11 @@
 // reconciled by flow_id and retried at most twice, a restart after expiry
 // opens a new session, the same payer gets their open session back, a
 // running one-time year refuses, and Pro → Max is only for the owner who pays.
+// MESITA-6467: only the place's verified owner starts at all (claim_required ·
+// owner_only · place_managed_by_owner, no row, no Stripe call), and the
+// upgrade flow is kept and stepped only when it is the caller's own. The
+// reservation tests below seat PAYER and OTHER as owners, so they pin the
+// reservation logic and not the gate.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { ManagerRow } from "../business/place-access.ts";
@@ -13,6 +18,7 @@ import type { CatalogRead } from "../pricing/stripe-catalog.ts";
 import type { RefillStart } from "./premier-purchase.ts";
 import { ACTIVE_STATUSES, RESERVATION_STATUSES, type SubscriptionRow, type SubscriptionStore } from "./premier-subscriptions.ts";
 import { MAX_CREATE_RETRIES, RECONCILE_AFTER_MS, startPremierSubscription, type SubscriptionDoorDeps } from "./subscription-checkout.ts";
+import type { FlowCheck, UpgradeFunnel } from "./upgrade-funnel.ts";
 
 const PLACE = "00000000-0000-4000-8000-000000006462";
 const PAYER = "00000000-0000-4000-8000-00000000a001";
@@ -25,8 +31,9 @@ type Call = { method: string; path: string; params?: Record<string, unknown>; ke
 
 /** premier_subscriptions with its unique index on active rows. */
 function memoryStore(rows: SubscriptionRow[] = [], opts: { packEndsAt?: string; customer?: string } = {}) {
-  const store: SubscriptionStore & { rows: SubscriptionRow[] } = {
+  const store: SubscriptionStore & { rows: SubscriptionRow[]; funnelFlows: Record<string, string | null> } = {
     rows,
+    funnelFlows: {},
     activeRow: (placeId) => Promise.resolve(rows.find((r) => r.place_id === placeId && ACTIVE_STATUSES.includes(r.status)) ?? null),
     insertReservation(r) {
       if (rows.some((x) => x.place_id === r.placeId && ACTIVE_STATUSES.includes(x.status))) return Promise.resolve({ ok: false, conflict: true });
@@ -46,6 +53,7 @@ function memoryStore(rows: SubscriptionRow[] = [], opts: { packEndsAt?: string; 
         created_at: new Date(NOW).toISOString(),
       };
       rows.push(row);
+      store.funnelFlows[row.id] = r.funnelFlowId ?? null;
       return Promise.resolve({ ok: true, row });
     },
     setSession(id, sessionId, expiresAt) {
@@ -90,16 +98,18 @@ const reservation = (over: Partial<SubscriptionRow> = {}): SubscriptionRow => ({
   ...over,
 });
 
-const ownerSeat = (consumer_id: string): ManagerRow => ({
+const seat = (consumer_id: string, role: "owner" | "editor"): ManagerRow => ({
   id: crypto.randomUUID(),
   place_id: PLACE,
   consumer_id,
   method: "phone_code",
-  role: "owner",
+  role,
   verified_at: "2026-11-01T00:00:00Z",
   expires_at: "infinity",
   revoked_at: null,
 } as unknown as ManagerRow);
+
+const ownerSeat = (consumer_id: string) => seat(consumer_id, "owner");
 
 const STORED: CatalogRead = {
   ok: true,
@@ -112,6 +122,7 @@ function world(opts: {
   seats?: ManagerRow[];
   catalog?: CatalogRead;
   stripe?: (c: Call) => Record<string, unknown> | Promise<Record<string, unknown>>;
+  funnel?: UpgradeFunnel;
 } = {}) {
   const store = memoryStore(opts.rows ?? [], { packEndsAt: opts.packEndsAt });
   const calls: Call[] = [];
@@ -132,12 +143,13 @@ function world(opts: {
     livemode: false,
     now: () => NOW,
     place: () => Promise.resolve({ result: "ok", level: 0, name: "Taqueria", already: false, until: "2027-12-09T00:00:00Z" }),
-    seats: () => Promise.resolve(opts.seats ?? []),
+    seats: () => Promise.resolve(opts.seats ?? [ownerSeat(PAYER), ownerSeat(OTHER)]),
     prices: () => Promise.resolve({ 1: 10000, 2: 100000 }),
     catalog: () => Promise.resolve(opts.catalog ?? STORED),
     customer: () => Promise.resolve("cus_payer"),
     product: () => Promise.resolve("mesita_premier_max"),
     createTimeoutMs: 50,
+    funnel: opts.funnel,
   };
   return { deps, store, calls };
 }
@@ -343,12 +355,35 @@ Deno.test("a running one-time year refuses premier_pack_active with its end date
   assertEquals(w.store.rows, []);
 });
 
-Deno.test("claimed: only the owner may start; price_key and partner codes are refused before anything", async () => {
+Deno.test("only the verified owner starts: unclaimed, an editor and someone else are refused before any row or Stripe call", async () => {
+  // Nobody owns it: the claim comes first (MESITA-6467).
+  const w0 = world({ seats: [] });
+  const r0 = await start(w0, PAYER);
+  assertEquals(r0.status, 403);
+  assertEquals(r0.body.code, "claim_required");
+  assertEquals(w0.calls, []);
+  assertEquals(w0.store.rows, []);
+
+  // Claimed by someone else: managed by its owner, nothing to buy.
   const w = world({ seats: [ownerSeat(OWNER)] });
   const r = await start(w, PAYER);
   assertEquals(r.status, 403);
-  assertEquals(r.body.code, "owner_only");
+  assertEquals(r.body.code, "place_managed_by_owner");
   assertEquals(w.calls, []);
+  assertEquals(w.store.rows, []);
+
+  // An editor of the owner's place: the plan is the owner's alone.
+  const we = world({ seats: [ownerSeat(OWNER), seat(PAYER, "editor")] });
+  const re = await start(we, PAYER);
+  assertEquals(re.status, 403);
+  assertEquals(re.body.code, "owner_only");
+  assertEquals(we.calls, []);
+  assertEquals(we.store.rows, []);
+
+  // A revoked owner seat is no seat: the place reads unclaimed.
+  const wr = world({ seats: [{ ...ownerSeat(PAYER), revoked_at: "2026-12-01T00:00:00Z" } as ManagerRow] });
+  assertEquals((await start(wr, PAYER)).body.code, "claim_required");
+  assertEquals(wr.calls, []);
 
   const k = await start(world(), PAYER, { priceKey: "MX" });
   assertEquals(k.status, 400);
@@ -373,7 +408,7 @@ Deno.test("Pro → Max: only the owner who pays; refused while past_due; prorate
   assertEquals(w1.calls, []);
 
   // Unclaimed: the payer is no owner either.
-  const w1b = world({ rows: [pro({ payer_id: PAYER })] });
+  const w1b = world({ rows: [pro({ payer_id: PAYER })], seats: [] });
   const r1b = await start(w1b, PAYER, { tier: 2 });
   assertEquals(r1b.status, 403);
   assertEquals(w1b.calls, []);
@@ -402,4 +437,64 @@ Deno.test("Pro → Max: only the owner who pays; refused while past_due; prorate
   assertEquals(update.params!.payment_behavior, "pending_if_incomplete");
   assertEquals(update.params!.items, [{ id: "si_1", price: "price_max_year" }]);
   assertEquals(w3.store.rows[0].tier, 1, "the tier is the webhook's to write");
+});
+
+/** A funnel twin: flows minted per user and place, steps recorded. */
+function memoryFunnel(flows: Record<string, { user: string; place: string }>) {
+  const steps: Array<{ flowId: string; step: string }> = [];
+  const check = (flowId: string, userId: string, placeId: string): FlowCheck => {
+    const f = flows[flowId];
+    if (!f) return "unknown_flow";
+    if (f.user !== userId) return "not_yours";
+    return f.place === placeId ? "ok" : "wrong_place";
+  };
+  const funnel: UpgradeFunnel = {
+    mint: () => Promise.resolve(null),
+    check: (flowId, userId, placeId) => Promise.resolve(check(flowId, userId, placeId)),
+    step(flowId, userId, step, placeId) {
+      const code = check(flowId, userId, placeId);
+      if (code === "ok") steps.push({ flowId, step });
+      return Promise.resolve(code === "ok" ? "written" : code);
+    },
+    verified: () => Promise.resolve("no_flow"),
+  };
+  return { funnel, steps };
+}
+
+Deno.test("the upgrade flow: the caller's own is kept on the reservation and checkout_started is written once the Checkout opens", async () => {
+  const FLOW = "00000000-0000-4000-8000-00000000f001";
+  const f = memoryFunnel({ [FLOW]: { user: PAYER, place: PLACE } });
+  const w = world({ funnel: f.funnel });
+  const r = await start(w, PAYER, { flowId: FLOW });
+  assertEquals(r.status, 200);
+  assertEquals(w.store.funnelFlows[w.store.rows[0].id], FLOW);
+  assertEquals(f.steps, [{ flowId: FLOW, step: "checkout_started" }]);
+});
+
+Deno.test("a flow minted for another user (or another place) is refused: not kept, no step, and the sale itself goes on", async () => {
+  const THEIRS = "00000000-0000-4000-8000-00000000f002";
+  const ELSEWHERE = "00000000-0000-4000-8000-00000000f003";
+  const f = memoryFunnel({
+    [THEIRS]: { user: OTHER, place: PLACE },
+    [ELSEWHERE]: { user: PAYER, place: "00000000-0000-4000-8000-00000000beef" },
+  });
+  const w = world({ funnel: f.funnel });
+  const r = await start(w, PAYER, { flowId: THEIRS });
+  assertEquals(r.status, 200);
+  assertEquals(w.store.funnelFlows[w.store.rows[0].id], null);
+
+  const w2 = world({ funnel: f.funnel });
+  await start(w2, PAYER, { flowId: ELSEWHERE });
+  assertEquals(w2.store.funnelFlows[w2.store.rows[0].id], null);
+  assertEquals(f.steps, []);
+});
+
+Deno.test("a refused start writes no funnel step: someone else's place opens no Checkout and steps nothing", async () => {
+  const FLOW = "00000000-0000-4000-8000-00000000f004";
+  const f = memoryFunnel({ [FLOW]: { user: PAYER, place: PLACE } });
+  const w = world({ funnel: f.funnel, seats: [ownerSeat(OWNER)] });
+  const r = await start(w, PAYER, { flowId: FLOW });
+  assertEquals(r.body.code, "place_managed_by_owner");
+  assertEquals(w.calls, []);
+  assertEquals(f.steps, []);
 });

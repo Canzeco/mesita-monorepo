@@ -8,7 +8,10 @@
 // number Mesita writes to while it checks (MESITA-3127); the other way in is
 // the claim call (business-place-code-call).
 //
-// Body: { place_id: uuid, name?: string, role?: string, contact?: string, note?: string }
+// Body: { place_id: uuid, name?: string, role?: string, contact?: string, note?: string, flow_id?: uuid }
+//   flow_id (MESITA-6467): the caller's upgrade flow for this place; a filed
+//   request writes claim_started on it, and the approval claim_verified
+//   (business-verification-decide). Another user's flow writes nothing.
 //   contact is stored in E.164 (MESITA-5909): a local number takes the place's
 //   country (MXN → +52, USD → +1); one that cannot be read is invalid_contact.
 // Response: { ok: true, outcome: "pending" | "already_pending" | "already_owner" | "needs_details" }
@@ -20,6 +23,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { requestVerification } from "../_shared/business/place-verification.ts";
+import { afterClaimStart, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-verification-request", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -34,5 +38,6 @@ serveJson("business-verification-request", async (req) => {
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, error: consumer.error, code: consumer.code ?? null }, consumer.status);
 
-  return await requestVerification(admin, user.id, placeId, bodyRes.body);
+  const res = await requestVerification(admin, user.id, placeId, bodyRes.body);
+  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: bodyRes.body.flow_id, userId: user.id, placeId, started: ["pending"] });
 });

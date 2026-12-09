@@ -7,6 +7,20 @@ import { json } from "../core/http.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { VERIFICATION_DAYS } from "./place-verification.ts";
 import { decideVerificationRpc } from "./place-managers.ts";
+import { upgradeFunnel } from "../premier/upgrade-funnel.ts";
+
+/** MESITA-6467: an approval that made the guest the owner writes
+ *  claim_verified on their open upgrade flow for the place (found by user and
+ *  place). Best effort: a failed read or step never undoes the approval. */
+async function upgradeClaimVerified(admin: SupabaseClient, requestId: string): Promise<void> {
+  const { data, error } = await admin.from("place_verification_requests").select("consumer_id, place_id").eq("id", requestId).maybeSingle();
+  if (error || !data) {
+    console.error("[upgrade-funnel] claim_verified request read failed", JSON.stringify({ request_id: requestId, error: error?.message ?? "missing" }));
+    return;
+  }
+  const row = data as { consumer_id: string; place_id: string };
+  await upgradeFunnel(admin).verified(row.consumer_id, row.place_id);
+}
 
 /** One checked decision by a super-admin. Answers `{ ok: true, role }` on an
  *  approval (the role the guest now holds: "editor" when the place already had
@@ -45,7 +59,10 @@ export async function decideVerification(
     return json({ ok: false, code: "not_pending", error: "This request was already decided" }, 409);
   }
   const d = data as { role?: string | null; successor_id?: string | null };
-  if (input.decision === "approve") return json({ ok: true, role: d.role ?? null });
+  if (input.decision === "approve") {
+    if (d.role === "owner") await upgradeClaimVerified(admin, input.requestId);
+    return json({ ok: true, role: d.role ?? null });
+  }
   if (revoke) return json({ ok: true, successor_id: d.successor_id ?? null });
   return json({ ok: true });
 }
