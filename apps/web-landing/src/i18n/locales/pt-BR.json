@@ -61,7 +61,8 @@
         "nothing": "Nada aqui ainda. Adicione um no app Mesita.",
         "notYet": "Ainda não está no Mesita? Adicione no app Mesita."
       },
-      "listTitle": "Lugares nesta parte do mapa"
+      "listTitle": "Lugares nesta parte do mapa",
+      "resizeColumn": "Arraste para mudar a largura da lista"
     },
     "slideOver": {
       "close": "Fechar"
