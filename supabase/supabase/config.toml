@@ -355,6 +355,11 @@ verify_jwt = true
 [functions.consumer-premier-upgrade-start]
 verify_jwt = true
 
+# MESITA-6473: Me › Plan lists the Premier subscriptions the guest pays
+# (its renewal toggle is consumer-premier-renewal, below).
+[functions.consumer-premier-subscriptions-list]
+verify_jwt = true
+
 # MESITA-6468: a Premier subscription's renewal on or off (the payer before a
 # claim, the owner after) and the owner's take-over from the period end.
 [functions.consumer-premier-renewal]
@@ -890,6 +895,12 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-premier-get]
+verify_jwt = true
+
+# MESITA-6473: Business › Premier's "Manage card and invoices" (Stripe's
+# Customer Portal for the caller's own customer). Its renewal toggle is
+# business-premier-renewal (MESITA-6468).
+[functions.business-premier-portal-start]
 verify_jwt = true
 
 # MESITA-5733: the owner buys, upgrades or renews Premier from the Business Console (genesis_premier_plans).

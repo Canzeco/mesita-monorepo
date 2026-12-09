@@ -39,6 +39,7 @@ import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases 
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { partnerDiscountCents } from "../partners/code.ts";
+import { type OwnerView, readOwnerSubscription } from "./subscription-manage.ts";
 
 /** The plan running now: its tier and the end of its days, the renewals
  *  queued right behind it counted. Null when no day of the current level
@@ -140,6 +141,9 @@ export async function readPlacePremier(
       taps: typeof row?.taps === "number" ? row.taps : 0,
     },
     catalog: premierCatalog(await premierPackCents(admin)),
+    // MESITA-6473: with premier_subscriptions on, the place's live
+    // subscription as its owner sees it (null for none); off, nothing added.
+    ...(await subscriptionFields(admin, placeId, opts.user?.id ?? null, seatsRead)),
   };
   if (!plans) return json(base);
 
@@ -185,6 +189,20 @@ export function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CE
     price_cents: pack[tier],
     currency: PREMIER_CURRENCY,
   }));
+}
+
+/** `subscriptions: true` and `subscription` while premier_subscriptions is
+ *  on; nothing while off, so the read is the one from before. A failed read
+ *  of the row is a failed page, never a missing subscription. */
+async function subscriptionFields(
+  admin: SupabaseClient,
+  placeId: string,
+  viewerId: string | null,
+  seats: ManagerRow[] | null,
+): Promise<{ subscriptions?: true; subscription?: OwnerView | null }> {
+  if (!(await flagOn(admin, "premier_subscriptions"))) return {};
+  const live = seats ?? await refillSeats(admin, placeId);
+  return { subscriptions: true, subscription: await readOwnerSubscription(admin, placeId, viewerId, live) };
 }
 
 function envMoney(): RefillStripe {
