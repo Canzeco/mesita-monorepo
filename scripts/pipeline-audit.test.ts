@@ -87,6 +87,7 @@ function world() {
       { slug: "internal-enricher-sources-sync", version: 68, updated_at: T - 1_582_000, status: "ACTIVE" },
     ],
     deletedAt: {} as Record<string, string>,
+    keep: undefined as string | undefined,
     touchedAt: {} as Record<string, string>,
     functionCommits: [
       {
@@ -238,6 +239,9 @@ function ioFor(w: World): Io & { calls: string[] } {
     if (a === "show origin/main:.github/required-checks.json") return Promise.resolve(out(JSON.stringify(w.required)));
     if (a === "log --first-parent --since=7.days.ago --format=%H origin/main") return Promise.resolve(out(w.merges.map((x) => x.sha).join("\n") + "\n"));
     if (a === "ls-tree --name-only origin/main:.github/workflows") return Promise.resolve(out([...Object.keys(w.workflows), "pipeline-audit.yml"].join("\n")));
+    if (a === "show origin/main:supabase/scripts/retired-efs-keep.txt") {
+      return Promise.resolve(w.keep === undefined ? missing("supabase/scripts/retired-efs-keep.txt") : out(w.keep));
+    }
     if (a === `ls-tree -d --name-only origin/main:${F}`) return Promise.resolve(out(["_shared", ...w.folders].join("\n")));
     if ((m = new RegExp(`^log -1 --no-renames --diff-filter=D --format=%ct origin/main -- ${F}/(.+)$`).exec(a))) {
       return Promise.resolve(out(w.deletedAt[m[1]] ? `${secs(w.deletedAt[m[1]])}\n` : ""));
@@ -434,7 +438,7 @@ Deno.test("--ef-deploy fails on a changed function that did not redeploy", async
   assertStringIncludes(r.lines.join("\n"), "admin-config-get: version 447, updated 2026-10-18T21:44:26.000Z, NOT redeployed since the merge");
 });
 
-Deno.test("windows: a retired slug inside 10 days, a folder or a merge under an hour, too few PR runs are notes", async () => {
+Deno.test("windows: a retired slug inside 4 days, a folder or a merge under an hour, too few PR runs are notes", async () => {
   const w = world();
   w.cloud.push({ slug: "admin-web-old", version: 9, updated_at: T, status: "ACTIVE" });
   w.deletedAt["admin-web-old"] = "2026-10-17T00:00:00Z";
@@ -451,6 +455,19 @@ Deno.test("windows: a retired slug inside 10 days, a folder or a merge under an 
   const r2 = await audit(io, {});
   assertEquals(codes(r2), []);
   assertStringIncludes(r2.notes.join("\n"), "under an hour old");
+});
+
+// MESITA-6238: the cleanup never deletes a kept slug, so the audit never calls it overdue.
+Deno.test("a retired slug on main's keep list is a note, not drift; one off the list is drift", async () => {
+  const w = world();
+  for (const slug of ["consumer-web-old-kept", "consumer-web-old-dropped"]) {
+    w.cloud.push({ slug, version: 9, updated_at: T, status: "ACTIVE" });
+    w.deletedAt[slug] = "2026-10-05T00:00:00Z";
+  }
+  w.keep = "# callers outside the repo\nconsumer-web-old-kept  # an old phone build\n";
+  const r = await audit(ioFor(w), {});
+  assertEquals(codes(r).filter((c) => c.startsWith("PA-EF-DRIFT")), ["PA-EF-DRIFT:consumer-web-old-dropped"]);
+  assertStringIncludes(r.notes.join("\n"), "consumer-web-old-kept: retired, kept deployed by supabase/scripts/retired-efs-keep.txt");
 });
 
 // ── Accepted findings ───────────────────────────────────────────────────────

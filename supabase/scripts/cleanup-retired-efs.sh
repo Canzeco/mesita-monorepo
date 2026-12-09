@@ -16,7 +16,10 @@
 #     window, so reverting a deletion finds the function still deployed;
 #   · origin/main still has at least 30 folders (a moved or empty tree is an
 #     error, never "every function is retired");
-#   · no more than MAX_DELETE slugs (default 5) qualify in this run.
+#   · it is among the MAX_DELETE (default 5) oldest that qualify: a run
+#     deletes the slugs whose folders left main first and leaves the rest for
+#     the next run (daily, and after every merge that touches functions), so
+#     a backlog drains a few at a time and never wedges the job (MESITA-6238).
 # A cloud slug whose folder never existed on origin/main is reported, never
 # deleted: it was deployed outside a merge. A slug listed in
 # supabase/scripts/retired-efs-keep.txt on origin/main is kept on purpose (a
@@ -68,7 +71,7 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) dry_run=1 ;;
     *)
-      echo "usage: $0 [--dry-run]   (MAX_DELETE=<n> raises the cap of 5)" >&2
+      echo "usage: $0 [--dry-run]   (MAX_DELETE=<n> raises the per-run cap of 5)" >&2
       exit 2
       ;;
   esac
@@ -126,7 +129,7 @@ bad=$(printf '%s\n' "$cloud" | awk 'NF && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/')
 say "origin/main has $folder_count function folders; the cloud has $(printf '%s\n' "$cloud" | awk 'NF' | wc -l | tr -d ' ') functions"
 
 now=$(date +%s)
-qualifying=""
+aged="" # "<deletion time> <slug>" per qualifying slug
 count=0
 for slug in $cloud; do
   # Whole-line, fixed-string match: a slug never matches part of another.
@@ -147,19 +150,18 @@ for slug in $cloud; do
     say "wait $slug: its folder was deleted ${age_hours}h ago; deletable after ${GRACE_HOURS}h"
     continue
   fi
-  qualifying="$qualifying $slug"
+  aged="$aged$deleted_at $slug"$'\n'
   count=$((count + 1))
 done
-qualifying="${qualifying# }"
+# Oldest deletion first, then by slug; the first MAX_DELETE go this run.
+ordered=$(printf '%s' "$aged" | awk 'NF' | LC_ALL=C sort -k1,1n -k2,2 | awk '{ print $2 }')
+qualifying=$(printf '%s\n' "$ordered" | awk 'NF' | head -n "$MAX_DELETE" | paste -sd ' ' -)
+later=$(printf '%s\n' "$ordered" | awk 'NF' | tail -n "+$((MAX_DELETE + 1))" | paste -sd ' ' -)
 
-say "$(qualify_line "$count")${qualifying:+: $qualifying}"
-if [ "$count" -gt "$MAX_DELETE" ]; then
-  cap="$(qualify_line "$count") (cap $MAX_DELETE): $qualifying. Run --dry-run, then rerun with max_delete=$count via workflow_dispatch"
-  if [ "$dry_run" -eq 1 ]; then
-    say "a real run refuses this: $cap"
-  else
-    die "$cap"
-  fi
+say "$(qualify_line "$count")${ordered:+: $(printf '%s\n' "$ordered" | paste -sd ' ' -)}"
+if [ -n "$later" ]; then
+  say "cap $MAX_DELETE: this run takes the $MAX_DELETE oldest; the next run takes $later (or dispatch the workflow with max_delete=$count)"
+  summary "- cap $MAX_DELETE: left for the next run: $later"
 fi
 if [ "$dry_run" -eq 1 ]; then
   say "dry run: nothing deleted"

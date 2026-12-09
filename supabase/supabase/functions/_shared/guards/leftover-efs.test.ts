@@ -5,7 +5,7 @@
 // (.github/workflows/supabase-deploy.yml runs it on main). These tests run
 // the real script against throwaway git repos and a fake `supabase` CLI, and
 // pin every guard that stands between a merge and a deleted live function:
-// the 3-day wait, the folder floor, the cap, the fresh fetch before each
+// the 3-day wait, the folder floor, the per-run cap, the fresh fetch before each
 // delete, whole-slug matching, the "does not exist" tolerance, and the list
 // after the deletes that catches a "Deleted" slug still in the cloud.
 
@@ -217,28 +217,32 @@ Deno.test("cleanup: a slug on origin/main's keep list is never deleted and never
   assertStringIncludes(r.output, "1 slug qualifies: admin-web-old");
 });
 
-Deno.test("cleanup: more than MAX_DELETE qualifying refuses and deletes nothing", async () => {
-  const retired = ["a", "b", "c", "d", "e", "f"].map((x): [string, number] => [`admin-web-gone-${x}`, 10]);
+// MESITA-6238: a backlog above the cap used to refuse every run until someone
+// dispatched max_delete; now each run takes the oldest few and the rest wait.
+Deno.test("cleanup: more than MAX_DELETE qualifying deletes the oldest MAX_DELETE and leaves the rest for the next run", async () => {
+  const retired = ["a", "b", "c", "d", "e", "f", "g"].map((x, i): [string, number] => [`admin-web-gone-${x}`, 4 + i]);
   const setup = { retired, cloud: [...LIVE, ...retired.map(([s]) => s)] };
-  const refused = await run(await fixture(setup));
-  assertEquals(refused.code, 1, refused.output);
-  assertEquals(refused.deletes, []);
-  assertStringIncludes(refused.output, "6 slugs qualify (cap 5)");
-  assertStringIncludes(refused.output, "rerun with max_delete=6 via workflow_dispatch");
-  assertStringIncludes(refused.summary, "cleanup refused");
+  const capped = await run(await fixture(setup));
+  assertEquals(capped.code, 0, capped.output);
+  // g left main 10 days ago, a 4: oldest first.
+  assertEquals(capped.deletes, ["admin-web-gone-g", "admin-web-gone-f", "admin-web-gone-e", "admin-web-gone-d", "admin-web-gone-c"]);
+  assertStringIncludes(capped.output, "7 slugs qualify");
+  assertStringIncludes(capped.output, "the next run takes admin-web-gone-b admin-web-gone-a (or dispatch the workflow with max_delete=7)");
+  assertStringIncludes(capped.output, "deleted 5 of 7");
+  assertStringIncludes(capped.summary, "left for the next run: admin-web-gone-b admin-web-gone-a");
 
-  const raised = await run(await fixture(setup), [], { MAX_DELETE: "6" });
+  const raised = await run(await fixture(setup), [], { MAX_DELETE: "7" });
   assertEquals(raised.code, 0, raised.output);
-  assertEquals(raised.deletes.length, 6);
+  assertEquals(raised.deletes.length, 7);
 });
 
-Deno.test("cleanup: --dry-run prints the set, deletes nothing, even above the cap", async () => {
+Deno.test("cleanup: --dry-run prints the set and what the cap leaves, deletes nothing", async () => {
   const retired = ["a", "b", "c", "d", "e", "f"].map((x): [string, number] => [`admin-web-gone-${x}`, 10]);
   const r = await run(await fixture({ retired, cloud: [...LIVE, ...retired.map(([s]) => s)] }), ["--dry-run"]);
   assertEquals(r.code, 0, r.output);
   assertEquals(r.deletes, []);
   assertStringIncludes(r.output, "6 slugs qualify: admin-web-gone-a");
-  assertStringIncludes(r.output, "a real run refuses this");
+  assertStringIncludes(r.output, "the next run takes admin-web-gone-f");
   assertStringIncludes(r.output, "dry run: nothing deleted");
 });
 
