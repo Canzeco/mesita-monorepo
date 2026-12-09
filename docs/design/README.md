@@ -1,19 +1,26 @@
 # Design
 
-> **Four action colours, one per thing a person does (MESITA-5560).** Buy Credits is green (#00D66F, ink words), Pay Bill is sky blue (#38BDF8, ink words), Reserve is red (#DA3743, white words), Mesita Business is near-black (#1A0708, page-ground words). `assets/brand/brand.json` `color.action` names them; the table is in §B.
+**How Mesita looks — the brand, the theme, and the design maps of the apps.** The maps say when to use what; token VALUES live in each app's `globals.css`, generated from `assets/brand/brand.json`. A token or pattern change updates the map here in the same PR, or the pattern doesn't ship.
 
-**How Mesita looks — the brand, the theme, and the design maps of the three apps.** A 📚 Docs domain page governed by KADLC — Pato owns it; agents mirror every shipped change here the same session; on any conflict, Rules win. The maps say when to use what; token VALUES live in each app's `globals.css`. A token or pattern change updates the map here in the same session, or the pattern doesn't ship.
-
-The apps on main are **web-admin** (Admin, [admin.mesita.ai](https://admin.mesita.ai)), **web-business** (the Business Console, [business.mesita.ai](https://business.mesita.ai)), **mobile** (the guest app; the web guest app, web-consumer, was deleted by MESITA-6289), **web-landing** ([mesita.ai](http://mesita.ai)) and **web-visit** (the staff proof page, [service.mesita.ai](http://service.mesita.ai)). This page carries a design map for web-admin (§C) and web-landing (§E); §D, web-consumer's map, went with that app, and the phone's look is Docs › Apps › A2 and its `theme.ts`. The Business Console has no design map of its own: it wears the console voice of §C, its look lives in its shell (`apps/web-business/src/components/shell/`) and its `globals.css` tokens, which MESITA-5673 sets, and its page list is §F1.
+The apps on main are **web-admin** (Admin, [admin.mesita.ai](https://admin.mesita.ai)), **web-business** (Mesita Business, [business.mesita.ai](https://business.mesita.ai)), **mobile** (the guest app), **web-landing** ([mesita.ai](https://mesita.ai)) and **web-service** (the staff page, [service.mesita.ai](https://service.mesita.ai)). This domain carries a design map for web-admin (§C) and web-landing (§E). The phone's look is Docs › Apps and its `theme.ts`. Mesita Business has no design map of its own: it wears the console voice of §C, its look lives in its shell (`apps/web-business/src/components/shell/`) and its `globals.css` tokens, and its page list is §F1. Four action colours, one per thing a person does, are in §B2.
 
 ## Topics
 
 - [A. The theme law](theme-law.md)
 - [B. Brand system — the guide (`brand.json` wins on any disagreement)](brand-system.md)
+  - [B1. The Beta tag](brand-beta-tag.md)
+  - [B2. Colour — pink, actions, statuses, gradients](brand-colour.md)
+  - [B3. Type and voice](brand-type-and-voice.md)
 - [C. Design map — web-admin](design-map-web-admin.md)
 - [E. Design map — web-landing (mesita.ai)](design-map-web-landing.md)
 - [F. Design pass — every console page, its brief and its rules](design-pass.md)
   - [F1. The pages](design-pass-pages.md)
   - [F2. The brief every page session receives](design-pass-brief.md)
   - [F3. The rules of the pass](design-pass-rules.md)
-  - [F4. The log](design-pass-log.md)
+  - [F4. The log — Admin, manage pages](design-pass-log.md)
+  - [F4a. The log — Admin, configuration pages](design-pass-log-admin-config.md)
+  - [F4b. The log — Mesita Business, place and account pages](design-pass-log-business.md)
+  - [F4c. The log — Mesita Business, money and guest pages](design-pass-log-business-money.md)
+  - [F5. The kits — what every page inherits](design-pass-kits.md)
+
+**History.** §D, the web guest app's design map, was deleted with `apps/web-consumer` (MESITA-6289).

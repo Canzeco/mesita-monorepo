@@ -1,0 +1,13 @@
+# A1. The gallery and the profile picture
+
+**One gallery.** `places.photos` is the one gallery every reader shows, the first photo the hero. Create writes Google's hero, one photo. Enrich overwrites the gallery with the Mesita ranking ([the Images step](../create-enrich-edit/ladder-images.md)); an empty ranking keeps the saved gallery. Google Update never touches the gallery: it asks Google for no photo, so a never-enriched place keeps the hero Create mirrored. On a place with no owner photos are Enrich's; on an owned one, the owner's.
+
+**The place edits it on Business › Profile › Photos:** add, reorder, make the cover, remove, up to `ENRICH_FIELD_LIMITS.photos.max` (10). `business-place-update` accepts `photos` for owners and staff, but only URLs the gallery already holds or the place uploaded (`business-place-photo-upload`, under the place's own folder of `place-images`), else 400 `photo_not_ours`. An upload is stored at once but reaches the gallery only on Save, so each upload also sweeps its place's folder (`_shared/places/business-photo-sweep.ts`): an original that neither `photos` nor the profile picture names and that is more than a day old is deleted with its sized copies; a file not named like an upload is never touched.
+
+**A saved gallery sticks.** A saved, non-empty gallery is an operator field: `enrichment_sources.operator_fields` lists `photos`, every Enrich commit writes around it (all gallery keys dropped, analyses too). The Photos card says "Enrich keeps it" beside a **Reset** (`reset_fields: ["photos"]`) that hands the gallery back to the next Enrich. Saving an empty gallery marks nothing. Admin has no gallery editor of its own.
+
+**Sizes.** Every stored original gets three WebP sizes beside it (`@160.webp`, `@640.webp`, `@1280.webp`, `_shared/places/photo-sizes.ts`). `photos` keeps the original URL; screens ask `photoUrl` / `SizedImage` / `SizedImg` (`@mesita/place-profile`) for a size and fall back to the original.
+
+**The profile picture** is `places.profile_photo`, the place's own pick, null until it chooses. The place reader answers `profile_photo` = coalesce(pick, `photos[1]`), so a new place's picture is its cover with no backfill and follows the cover until a pick. Create, Enrich and Google Update never write it, so a pick sticks through all of them and through reordering; "Use the cover" writes null. Owners and staff save it through `business-place-update` with the same guard as `photos` (a gallery photo or the place's own upload, else `photo_not_ours`). The place read also returns `profile_photo_pick`, the raw pick, for the Profile picture card.
+
+**History.** A split into `google_photos` and `mesita_photos` (2026-10-23) was undone the next day; both columns are dropped.
