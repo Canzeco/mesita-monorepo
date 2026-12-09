@@ -12,7 +12,13 @@
 //      a paid session lands as checkout.session.completed would, any other
 //      is closed and its row deleted, so a lost checkout.session.expired
 //      frees the place within one run;
-//   3. tiers are recomputed (also its own pg_cron job, recompute-premier).
+//   3. closed guests' Stripe customers (MESITA-6477): an account close keeps
+//      the customer a running Premier subscription bills (deleting it would
+//      cancel the paid year at once); once no subscription of that guest in
+//      this mode is live, reserved or scheduled, the customer is deleted at
+//      Stripe and its consumer_stripe_customers row goes
+//      (delete-history-free.ts sweepClosedPayerCustomers);
+//   4. tiers are recomputed (also its own pg_cron job, recompute-premier).
 // The business plan's steps (left Checkouts, charges in flight, renewals)
 // left with the plans (MESITA-5423): Mesita never bills a place.
 //
@@ -29,6 +35,7 @@ import { requireInternalRequest } from "../_shared/core/request.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/premier-purchase.ts";
 import { subscriptionEventStore } from "../_shared/premier/premier-subscriptions.ts";
 import { settleDueReservations } from "../_shared/premier/subscription-events.ts";
+import { sweepClosedPayerCustomers } from "../_shared/consumers/delete-history-free.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 const DEFAULT_LIMIT = 100;
@@ -79,12 +86,15 @@ serveJson("cron-premier-sync", async (req) => {
     console.error("[cron-premier-sync] subscriptions", err);
   }
 
-  // 3. Tiers follow time.
+  // 3. Closed guests' customers whose Premier subscription is over.
+  const customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
+
+  // 4. Tiers follow time.
   const { error: recErr } = await admin.rpc("place_premiers_recompute_due");
   if (recErr) {
     console.error("[cron-premier-sync] recompute", recErr.message);
-    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts, subscriptions }, 500);
+    return json({ ok: false, error: `recompute_failed: ${recErr.message}`, ...counts, subscriptions, customers }, 500);
   }
 
-  return json({ ok: true, ...counts, subscriptions });
+  return json({ ok: true, ...counts, subscriptions, customers });
 });
