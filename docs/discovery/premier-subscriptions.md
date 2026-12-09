@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462) and the webhook handlers with their cron net (MESITA-6463), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator Edge Function `admin-premier-ops` lands in its own issue (C10), and rewrites this page. The public pricing page (`mesita.ai/pricing`, MESITA-6470) says Premier does not renew by itself while the flag is off; the PR that turns the flag on also sets `PREMIER_RENEWS` in `apps/web-landing/src/components/landing/pricing-page.tsx`, so the page then says it renews every year until renewal is turned off.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462) and the webhook handlers with their cron net (MESITA-6463), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [Premier operator actions](premier-operator-actions.md)). The public pricing page (`mesita.ai/pricing`, MESITA-6470) says Premier does not renew by itself while the flag is off; the PR that turns the flag on also sets `PREMIER_RENEWS` in `apps/web-landing/src/components/landing/pricing-page.tsx`, so the page then says it renews every year until renewal is turned off.
 
 ## Why not `place_backings`
 
@@ -27,8 +27,9 @@ The business's own Premier purchase (`place_backings` pledges and `place_premier
 | `cancel_at_period_end` | renewal off |
 | `livemode` | the Stripe mode of the row's session and subscription (MESITA-6462); admin reset counts a live row as live money |
 | `stripe_refund_id` | the refund of a duplicate payment (`refunded_duplicate`, MESITA-6463) |
+| `tier_override`, `tier_override_until` | an operator's tier for a live row, counted until the date (MESITA-6465, [Premier operator actions](premier-operator-actions.md)); both set or both null |
 
-Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors, the webhook handlers and the cron net write through it, and `admin-premier-ops` will.
+Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors, the webhook handlers, the cron net and `admin-premier-ops` write through it.
 
 ## Statuses
 
@@ -67,7 +68,7 @@ A reservation left behind is settled by the next start on the place (step 6) or 
 
 ## The level
 
-`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due`. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
+`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due`: that row's `tier_override` while `tier_override_until` is in the future, else its own tier. Both sources are read until the last one-time year expires; then the pack queue is removed (C21).
 
 - **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
 - **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
@@ -80,9 +81,13 @@ Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscript
 
 The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md) (MESITA-6463).
 
+## Operator actions
+
+`admin-premier-ops` (MESITA-6465, Admin › Pricing › Premier subscriptions): `resync`, `release_reservation` and `set_tier_override`, each audited. See [Premier operator actions](premier-operator-actions.md).
+
 ## Error codes
 
-In the repo's EF error-body shape. `resync` (`admin-premier-ops`, C10) is the fix line of every webhook error code ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
+In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-operator-actions.md)) is the fix line of every webhook error code ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.

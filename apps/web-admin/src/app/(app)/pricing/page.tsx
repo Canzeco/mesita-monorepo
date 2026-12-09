@@ -2,6 +2,7 @@ import { Notice, PageContainer, PageHeader } from "@/components/admin-ui";
 import { getPricing } from "./actions";
 import { PricingClient } from "./PricingClient";
 import { AddsPerWeekCard } from "./AddsPerWeekCard";
+import { PremierOpsCard } from "./PremierOpsCard";
 
 // ADMIN › PRICING (MESITA-6354, Pato, 2026-12-08: "one page where Pato sets
 // every price on the platform by hand"). Eight boxes: the three vouchers
@@ -11,7 +12,9 @@ import { AddsPerWeekCard } from "./AddsPerWeekCard";
 // admin-pricing-save and is the price at the next read everywhere: the
 // guest's Offers screen, the Business console, the add-a-place checkout and
 // the Premier shop. Under them, Places added per week (MESITA-6390): the
-// add funnel counted from its raw events on each load.
+// add funnel counted from its raw events on each load. Last, Premier
+// subscriptions (MESITA-6465): resync, release and override through
+// admin-premier-ops, each audited.
 export const dynamic = "force-dynamic";
 
 export default async function PricingPage() {
@@ -26,6 +29,7 @@ export default async function PricingPage() {
         <>
           <PricingClient initial={res.pricing} />
           <AddsPerWeekCard funnel={res.pricing.add_funnel ?? null} />
+          <PremierOpsCard />
         </>
       ) : (
         <Notice>Couldn&apos;t load the prices: {res.error}</Notice>

@@ -33,7 +33,7 @@ Stripe's statuses, mapped: `active` → `active`; `trialing` → `scheduled`; `p
 
 ## The webhook contract
 
-400 for a bad or stale signature; a non-2xx only for a transient failure (the database or Stripe unreachable), so Stripe retries; 200 for a replay or a permanent mismatch. A 200 that is not a clean success stores `error_code` and `error_detail` (the ids involved as JSON, never an email or card data) on the event's `stripe_platform_events` row:
+400 for a bad or stale signature; a non-2xx only for a transient failure (the database or Stripe unreachable), so Stripe retries; 200 for a replay or a permanent mismatch. A 200 that is not a clean success stores `error_code` and `error_detail` (the ids involved as JSON, never an email or card data) on the event's `stripe_platform_events` row. The fix line of each is the same: **resync the row** named in `error_detail` (Admin › Pricing › Premier subscriptions, `admin-premier-ops` `resync`, [Premier operator actions](premier-operator-actions.md)), after correcting what the code names:
 
 - `metadata_mismatch`: the metadata names another place or payer than our row; nothing written; both ids recorded.
 - `unknown_row`: no row by subscription id or reservation id, and nothing to write back.
