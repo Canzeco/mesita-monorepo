@@ -69,13 +69,13 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
 - [F. Vendors, access and secrets](vendors-access-secrets.md)
   - [Mesita Service (service.mesita.ai)](mesita-service.md)
   - [Tickets, outside and inside (MESITA-5215, 2026-11-29)](tickets-outside-and-inside.md)
+  - [Ticket steps: how each ticket shows where it stands](ticket-steps.md)
 
 History pages, kept so nobody rebuilds what they describe:
 
 - [Pay Bill's steps; Loyalty Cards show pending in green](pay-bill-three-steps.md)
 - [Me's header is Name | Class over Instagram; VIP is a tile (MESITA-4774, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](me-header-name-class.md)
 - [VIP is back; Offers is Prepay | Pay; Instagram Stories are gone (MESITA-4766, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](vip-back-offers-prepay-pay.md)
-- [Every ticket is a list of steps; the Story ticket has five (MESITA-4747, 2026-11-23) — the Story ticket is gone since MESITA-4766](ticket-steps.md)
 - [Me's Cards box reads Card (MESITA-4742, 2026-11-23)](me-cards-box-reads-card.md)
 - [Me › Tickets is Vouchers · Visits · Stories · Gifts (MESITA-4738, 2026-11-23) — Stories left Tickets with MESITA-4766](me-tickets-tabs.md)
 - [Pay is Prepay | Pay Bill, a black Send Gift, then Nearby Offers | Loyalty Cards (MESITA-4765, 2026-11-23)](pay-nearby-offers-loyalty-cards.md)
