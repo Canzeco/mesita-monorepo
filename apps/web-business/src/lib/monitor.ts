@@ -110,6 +110,9 @@ export type PayoutsAnalytics = {
   in_transit: CurrencyTotal[];
   paid: CurrencyTotal[];
   payouts: number;
+  /** Every payout Stripe lists, any status (MESITA-6549): the table's count;
+   *  absent from a server older than it. `payouts` is the paid ones only. */
+  listed?: number;
   paid7d: CurrencyTotal[];
   paid30d: CurrencyTotal[];
   failed: number;

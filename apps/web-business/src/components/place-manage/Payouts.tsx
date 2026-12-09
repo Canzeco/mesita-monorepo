@@ -7,7 +7,7 @@
 // payments left, payouts right"). A click on a payout opens its modal (MESITA-5379).
 // Since MESITA-6549 the Monitor pattern's one table: Bank · Started · Arrives
 // · Amount · Status, title and count on top, "Showing N of M" and Older at
-// the bottom; the count is Stripe's own, from the first answer.
+// the bottom; the count is every payout Stripe lists (`listed`, any status), from the first answer.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -199,7 +199,7 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
         <section className="flex min-w-0 flex-col" aria-label="Payouts">
           <TableHead
             title="Payouts"
-            total={answer?.state === "ok" ? knownTotal(answer.analytics?.payouts, rows.length, Boolean(answer.next)) : null}
+            total={answer?.state === "ok" ? knownTotal(answer.analytics?.listed, rows.length, Boolean(answer.next)) : null}
           />
           {answer === null && !error ? <PayoutBones /> : null}
           {answer?.state === "stripe_error" || (answer === null && error) ? (
@@ -232,7 +232,7 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
           {answer?.state === "ok" && !error ? (
             <TableFoot
               shown={rows.length}
-              total={knownTotal(answer.analytics?.payouts, rows.length, Boolean(answer.next))}
+              total={knownTotal(answer.analytics?.listed, rows.length, Boolean(answer.next))}
               more={Boolean(answer.next)}
               busy={busy}
               onOlder={() => void older()}

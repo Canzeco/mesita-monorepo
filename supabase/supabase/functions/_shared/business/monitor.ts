@@ -227,6 +227,9 @@ export type PayoutsAnalytics = {
   in_transit: CurrencyTotal[];
   paid: CurrencyTotal[];
   payouts: number;
+  /** Every payout Stripe lists, any status: the Payouts table's whole count
+   *  (MESITA-6549); `payouts` counts the paid ones only. */
+  listed: number;
   paid7d: CurrencyTotal[];
   paid30d: CurrencyTotal[];
   failed: number;
@@ -262,6 +265,7 @@ export function synthesizePayouts(
     in_transit: sum(money(payouts.filter((p) => p.status === "in_transit" || p.status === "pending"))),
     paid: sum(money(paid)),
     payouts: paid.length,
+    listed: payouts.length,
     paid7d: paidSince(7),
     paid30d: paidSince(30),
     failed: payouts.filter((p) => p.status === "failed").length,
