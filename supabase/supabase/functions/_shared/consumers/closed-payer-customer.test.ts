@@ -166,3 +166,12 @@ Deno.test("a customer Stripe will not delete keeps its row for the next sweep (M
   assertEquals(res, { deleted: 0, kept: 0, failed: 1 });
   assertEquals(customers.length, 1);
 });
+
+Deno.test("a sweep whose Premier read fails deletes nothing (MESITA-6477)", async () => {
+  const customers = [customer("2026-12-09T10:00:00.000Z")];
+  const w = world({ subs: [], customers, premierReadFails: true });
+  const res = await sweepClosedPayerCustomers(w.admin, w.stripe, false, 100);
+  assertEquals(res, { deleted: 0, kept: 0, failed: 1 });
+  assertEquals(w.calls, []);
+  assertEquals(customers.length, 1);
+});

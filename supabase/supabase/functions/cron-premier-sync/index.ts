@@ -35,7 +35,7 @@ import { requireInternalRequest } from "../_shared/core/request.ts";
 import { PURCHASE_COLUMNS, type RefillPurchase, settleRefillPurchase } from "../_shared/premier/premier-purchase.ts";
 import { subscriptionEventStore } from "../_shared/premier/premier-subscriptions.ts";
 import { settleDueReservations } from "../_shared/premier/subscription-events.ts";
-import { type CustomerSweep, sweepClosedPayerCustomers } from "../_shared/consumers/delete-history-free.ts";
+import { sweepClosedPayerCustomers } from "../_shared/consumers/delete-history-free.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 
 const DEFAULT_LIMIT = 100;
@@ -87,13 +87,7 @@ serveJson("cron-premier-sync", async (req) => {
   }
 
   // 3. Closed guests' customers whose Premier subscription is over.
-  let customers: CustomerSweep = { deleted: 0, kept: 0, failed: 0 };
-  try {
-    customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
-  } catch (err) {
-    counts.failed++;
-    console.error("[cron-premier-sync] closed customers", err);
-  }
+  const customers = await sweepClosedPayerCustomers(admin, stripe, livemode, limit);
 
   // 4. Tiers follow time.
   const { error: recErr } = await admin.rpc("place_premiers_recompute_due");

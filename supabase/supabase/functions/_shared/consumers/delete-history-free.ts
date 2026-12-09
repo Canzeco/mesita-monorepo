@@ -264,6 +264,7 @@ export type CustomerSweep = { deleted: number; kept: number; failed: number };
  * subscription, or could not delete, in this mode. Each one whose guest has no
  * subscription in CUSTOMER_HOLDING_STATUSES left is deleted at Stripe, then
  * its mapping row; the rest wait for the next run. At most `limit` deletes.
+ * Never throws: a read that fails deletes nothing and counts one failure.
  */
 export async function sweepClosedPayerCustomers(
   admin: SupabaseClient,
@@ -279,9 +280,16 @@ export async function sweepClosedPayerCustomers(
     .not("consumers.deleted_at", "is", null)
     .order("created_at", { ascending: true })
     .limit(SWEEP_SCAN);
-  if (error) throw new Error(`closed customers read: ${error.message}`);
   const rows = (data ?? []) as Array<{ consumer_id: string; stripe_customer: string }>;
-  const holders = await premierHolders(admin, [...new Set(rows.map((r) => r.consumer_id))], livemode);
+  let holders: Set<string>;
+  try {
+    if (error) throw new Error(`closed customers read: ${error.message}`);
+    holders = await premierHolders(admin, [...new Set(rows.map((r) => r.consumer_id))], livemode);
+  } catch (err) {
+    // Unread is not over: every customer waits for the next run.
+    console.error("[delete-account] closed customers sweep", String(err));
+    return { ...counts, failed: 1 };
+  }
   for (const row of rows) {
     if (holders.has(row.consumer_id)) {
       counts.kept++;
