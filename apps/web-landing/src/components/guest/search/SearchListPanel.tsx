@@ -27,17 +27,17 @@ export function SearchListPanel({
   const firstLoad = loading && places.length === 0;
   return (
     <div
-      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5"
+      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-5"
       aria-busy={loading}
       data-search-list
     >
-      <p className="text-muted-foreground px-2.5 pt-4 pb-1.5 text-[13px] font-semibold tracking-[0.04em] uppercase">
+      <p className="text-muted-foreground pt-4 pb-2 text-[13px] font-semibold tracking-[0.04em] uppercase">
         {t("guest.search.listTitle")}
       </p>
       {firstLoad ? (
         <ul role="list" aria-hidden className="flex flex-col gap-2">
           {[0, 1, 2, 3].map((i) => (
-            <li key={i} className="flex gap-3.5 p-2.5">
+            <li key={i} className="border-border flex gap-3.5 rounded-[20px] border p-2.5">
               <Skeleton className="h-[104px] w-[104px] shrink-0 rounded-[14px]" />
               <span className="flex flex-1 flex-col gap-2 py-1.5">
                 <Skeleton className="h-4 w-3/4 rounded" />
@@ -49,7 +49,7 @@ export function SearchListPanel({
         </ul>
       ) : places.length === 0 ? (
         failed ? null : (
-          <p className="text-muted-foreground px-2.5 py-6 text-[15px]">
+          <p className="text-muted-foreground py-6 text-[15px]">
             {filterLabel
               ? t("guest.search.add.nothingFor", { family: filterLabel })
               : t("guest.search.add.nothing")}

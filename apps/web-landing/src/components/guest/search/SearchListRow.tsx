@@ -14,9 +14,10 @@ import { PlaceFactsLines } from "../home/place-facts";
 // ONE PLACE IN THE WIDE LIST (MESITA-6506; the canvas "Mesita web app"):
 // a quiet row, the whole of it a link to the place. A 104px photo with
 // rounded corners, the name, then the card's three fact lines, the last one
-// (Open or Closed) in semibold. No border and no buttons: Reserve, Buy
+// (Open or Closed) in semibold. Each row is its own box with a hairline
+// border (MESITA-6515, Pato: "put places inside a box with borders"). No buttons: Reserve, Buy
 // Credits, Like and Share live on the place, which opens beside the list.
-// The open place's row is tinted.
+// The open place's box is tinted, its border ink.
 export function SearchListRow({ place }: { place: Place }) {
   const pathname = usePathname() ?? "";
   const target = placeHref(place.slug || place.id);
@@ -38,8 +39,8 @@ export function SearchListRow({ place }: { place: Place }) {
         href={target}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "hover:bg-muted focus-visible:ring-primary flex items-stretch gap-3.5 rounded-[20px] p-2.5 transition outline-none focus-visible:ring-2",
-          selected && "bg-muted",
+          "border-border bg-card hover:border-foreground/40 hover:bg-muted focus-visible:ring-primary flex items-stretch gap-3.5 rounded-[20px] border p-2.5 transition outline-none focus-visible:ring-2",
+          selected && "border-foreground bg-muted",
         )}
       >
         <span className="bg-muted relative block h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[14px]">
