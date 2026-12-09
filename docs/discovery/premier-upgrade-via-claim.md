@@ -1,6 +1,6 @@
 # Upgrade through the claim
 
-Pricing plan step 4 (MESITA-6467): after a place exists, changing its tier requires claiming it. Upgrade on an unclaimed place starts the claim and, once it is verified, continues into tier selection and payment on one flow; Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Renewal control: the payer before a claim, the owner after (C13).
+Pricing plan step 4 (MESITA-6467): after a place exists, changing its tier requires claiming it. Upgrade on an unclaimed place starts the claim and, once it is verified, continues into tier selection and payment on one flow; Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Renewal control: the payer before a claim, the owner after ([Premier renewal control](premier-renewal-control.md)).
 
 ## The press
 

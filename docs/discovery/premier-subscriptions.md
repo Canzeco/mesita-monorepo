@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462), the webhook handlers with their cron net (MESITA-6463) and the claim-gated upgrade ([Upgrade through the claim](premier-upgrade-via-claim.md), MESITA-6467), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [Premier operator actions](premier-operator-actions.md)). The public pricing page (`mesita.ai/pricing`, MESITA-6470) says Premier does not renew by itself while the flag is off; the PR that turns the flag on also sets `PREMIER_RENEWS` in `apps/web-landing/src/components/landing/pricing-page.tsx`, so the page then says it renews every year until renewal is turned off.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462), the webhook handlers with their cron net (MESITA-6463) and the claim-gated upgrade ([Upgrade through the claim](premier-upgrade-via-claim.md), MESITA-6467), the renewal control (MESITA-6468), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [Premier operator actions](premier-operator-actions.md)). The public pricing page (`mesita.ai/pricing`, MESITA-6470) says Premier does not renew by itself while the flag is off; the PR that turns the flag on also sets `PREMIER_RENEWS` in `apps/web-landing/src/components/landing/pricing-page.tsx`, so the page then says it renews every year until renewal is turned off.
 
 ## Why not `place_backings`
 
@@ -86,6 +86,10 @@ Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscript
 
 The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md) (MESITA-6463).
 
+## Renewal control
+
+Payer before a claim, owner after, and the owner's take-over: [Premier renewal control](premier-renewal-control.md).
+
 ## Operator actions
 
 `admin-premier-ops` (MESITA-6465, Admin › Pricing › Premier subscriptions): `resync`, `release_reservation` and `set_tier_override`, each audited. See [Premier operator actions](premier-operator-actions.md).
@@ -96,7 +100,7 @@ In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.
-- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy (the subscription start and `consumer-premier-upgrade-start`, MESITA-6467).
+- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy, no renewal toggle (MESITA-6467, MESITA-6468).
 - <a id="claim_required"></a>`claim_required` 403: nobody owns the place; only a verified owner changes its tier, so the claim comes first (the subscription start, MESITA-6467).
 - <a id="upgrade_blocked_past_due"></a>`upgrade_blocked_past_due` 409: Pro to Max is refused while `past_due`.
 - <a id="price_key_not_default"></a>`price_key_not_default` 400: a price key other than `default`.
