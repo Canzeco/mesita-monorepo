@@ -1,5 +1,5 @@
 import { Skeleton } from "./Skeleton";
-import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, CARD_PHOTO, ROW_INFO, ROW_LIST, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
+import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, CARD_PHOTO, ROW_COLUMN, ROW_INFO, ROW_LIST, ROW_PAIR, ROW_PHOTO } from "./place-grid-classes";
 
 // HOME › PLACES WHILE ITS POOL LOADS (Pato, MESITA-2701: "the placeholders
 // must be similar to the page you are loading, like the sizes"): the cards
@@ -9,9 +9,9 @@ import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, CARD_PHOTO, ROW_INFO, ROW_LIST, ROW_
 
 /** PhoneRowCard's silhouette, below md only: the photo square, and the info
  *  box with its name, three fact lines and Like · Share at its bottom. */
-function PhoneRowSkeleton() {
+function PhoneRowSkeleton({ always = false }: { always?: boolean }) {
   return (
-    <li className={`${ROW_PAIR} md:hidden`}>
+    <li className={always ? ROW_PAIR : `${ROW_PAIR} md:hidden`}>
       <div className={ROW_PHOTO}>
         <div aria-hidden className="aspect-square w-full" />
         <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
@@ -46,7 +46,17 @@ function PlaceCardSkeleton() {
 }
 
 /** Home while its pool loads: four phone rows below md, eight cards from md. */
-export function RowFallback() {
+export function RowFallback({ column = false }: { column?: boolean }) {
+  if (column)
+    return (
+      <div aria-busy>
+        <ul aria-hidden className={ROW_COLUMN}>
+          {Array.from({ length: 4 }, (_, i) => (
+            <PhoneRowSkeleton key={i} always />
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <div aria-busy>
       <ul aria-hidden className={ROW_LIST}>

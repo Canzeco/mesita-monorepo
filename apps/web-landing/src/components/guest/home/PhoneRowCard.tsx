@@ -42,6 +42,7 @@ export function PhoneRowCard({
   place,
   ad = false,
   likesBar = false,
+  always = false,
 }: {
   place: Place;
   /** The row sits in an ad slot (MESITA-4454, H4): its id is in the rank's
@@ -49,6 +50,8 @@ export function PhoneRowCard({
   ad?: boolean;
   /** Home's ranked rows (MESITA-5226): the like bar when someone liked it. */
   likesBar?: boolean;
+  /** Shown at every width: Home's catalog beside the map (MESITA-6494). */
+  always?: boolean;
 }) {
   const t = useT();
   const photo = cardPhoto(place);
@@ -91,7 +94,7 @@ export function PhoneRowCard({
 
   return (
     <li
-      className={cn(ROW_PAIR, "relative md:hidden")}
+      className={cn(ROW_PAIR, "relative", !always && "md:hidden")}
       data-row-card
       data-selected={selected || undefined}
     >

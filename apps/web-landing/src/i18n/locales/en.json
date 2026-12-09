@@ -7,6 +7,7 @@
       "app": "App"
     },
     "getApp": {
+      "button": "Get the app",
       "qr": "QR code to mesita.ai/app"
     },
     "gift": {
