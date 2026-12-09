@@ -10,6 +10,7 @@ import { FLAG_NAMES, type FlagName, flagOn, FLAGS, flagsFrom, type FlagStates, r
 /** Every flag off, with `on` laid over it. */
 function states(on: Partial<FlagStates> = {}): FlagStates {
   return {
+    bids: false,
     bill_realtime: false,
     business_language: false,
     claim_calls_live: false,

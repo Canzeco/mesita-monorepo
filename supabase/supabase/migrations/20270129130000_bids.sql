@@ -193,7 +193,7 @@ begin
      select 1 from public.places p
        left join public.place_settings s on s.place_id = p.id
       where p.id = x and p.status = 'active' and lower(p.currency) = 'mxn'
-        and coalesce(s.bids, true));
+        and coalesce(s.bids, false));
   if cardinality(v_bad) > 0 then
     return jsonb_build_object('ok', false, 'code', 'place_unavailable', 'place_ids', to_jsonb(v_bad));
   end if;

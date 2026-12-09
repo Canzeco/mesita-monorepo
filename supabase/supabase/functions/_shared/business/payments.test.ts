@@ -124,7 +124,12 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // every checkout (MESITA-5727).
   // Eleven keys with Mesita's two switches above them (MESITA-5557): not set
   // with no row, set only by an outright true, and never an owner's key.
-  assertEquals(Object.keys(off).length, 11);
+  // Twelve with Bids (MESITA-6542): Off with no row, On on a row unless the
+  // row says false, like its column's default.
+  assertEquals(Object.keys(off).length, 12);
+  assertEquals(off.bids, false);
+  assertEquals(settingsFromRow({}).bids, true);
+  assertEquals(settingsFromRow({ bids: false }).bids, false);
   assertEquals([off.admin_vouchers_off, off.admin_pay_off], [false, false]);
   assertEquals(settingsFromRow({ admin_vouchers_off: true }).admin_vouchers_off, true);
   assertEquals(settingsFromRow({ admin_pay_off: "yes" } as Record<string, unknown>).admin_pay_off, false);

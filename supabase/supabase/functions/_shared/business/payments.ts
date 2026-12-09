@@ -133,8 +133,9 @@ export function settingsFromRow(row: Partial<Record<PaymentKey | AdminOffKey, un
   // Accept Stripe Payments defaults On, as its column (MESITA-3946): only an
   // explicit false turns it off. The card switches under it still read Off.
   out.stripe_payments = row?.stripe_payments !== false;
-  // Bids default On too, as their column (MESITA-6542).
-  out.bids = row?.bids !== false;
+  // Bids default On, as their column (MESITA-6542), on a place's row; no row
+  // is everything Off.
+  out.bids = row ? row.bids !== false : false;
   return out;
 }
 
