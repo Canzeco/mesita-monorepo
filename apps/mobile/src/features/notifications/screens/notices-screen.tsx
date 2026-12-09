@@ -14,6 +14,7 @@ import { useErrorCopy } from "@/lib/error-copy";
 import { ago } from "@/lib/when";
 import { colors, radius, space } from "@/theme";
 
+import { openWebFlow } from "@/lib/open-web-flow";
 import { listNotices, type Notice } from "../api";
 import { noticeSentence } from "../copy";
 import { askForPush, pushPermission, usePhoneLanguages, type PushPermission } from "../push";
@@ -60,6 +61,9 @@ function openNotice(router: ReturnType<typeof useRouter>, row: Notice) {
   // A Premier year renewing in seven days (MESITA-6471): the renewal toggle.
   else if ("plan" in view) router.push("/me/plan");
   else if ("premierPlaceId" in view) router.push({ pathname: "/business/place/[placeId]/premier", params: { placeId: view.premierPlaceId } });
+  // A guest's Premier ended with no take-over (MESITA-6479): Business ›
+  // Premier on the web, the normal subscription Checkout, in the sheet.
+  else if ("subscribePlaceId" in view) void openWebFlow(`https://business.mesita.ai/places/${encodeURIComponent(view.subscribePlaceId)}/premier`, () => undefined, { delaysMs: [] });
   else router.push({ pathname: "/wallet/place/[id]", params: { id: view.placeId } });
 }
 

@@ -4,7 +4,7 @@ import { callEdge } from "@/lib/edge";
 
 import { noticeView, type NoticeView } from "./copy";
 
-const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid", "premier_renewal", "premier_renewal_failed", "premier_ended"]);
+const SHOWN = new Set(["reservation", "booking", "credit_ready", "credit_arrived", "ticket_ended", "bill_paid", "premier_renewal", "premier_renewal_failed", "premier_ended", "premier_take_over"]);
 
 /** A notice as read: its words are not here but drawn from kind + payload
  *  (noticeSentence), so they follow the app's language (MESITA-5941). */
