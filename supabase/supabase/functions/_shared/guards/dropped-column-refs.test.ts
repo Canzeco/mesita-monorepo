@@ -313,6 +313,13 @@ const CONSUMER_INSTAGRAM_DROPPED_COLUMNS = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
+/** MESITA-6517 (MESITA-6514 step 2) — Welcome's switch column:
+ *  20270129113000_place_settings_drop_voucher_welcome.sql. 'voucher_welcome'
+ *  stays a voucher VALUE (a `.eq("voucher", …)` value is no column). */
+const WELCOME_SWITCH_DROPPED_COLUMNS = {
+  place_settings: ["voucher_welcome"],
+} as const satisfies Record<string, readonly string[]>;
+
 /** What consumerSelect embeds as consumer_instagram(…). */
 const INSTAGRAM_EMBEDDED = new Set<string>(CONSUMER_INSTAGRAM_DROPPED_COLUMNS.consumers);
 
@@ -335,6 +342,7 @@ for (
     PAY_BILL_LEFTOVERS_DROPPED_COLUMNS,
     BILLS_MERGE_DROPPED_COLUMNS,
     CONSUMER_INSTAGRAM_DROPPED_COLUMNS,
+    WELCOME_SWITCH_DROPPED_COLUMNS,
   ]
 ) {
   for (const [table, cols] of Object.entries(list)) {

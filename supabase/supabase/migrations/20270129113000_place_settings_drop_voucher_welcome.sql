@@ -1,0 +1,21 @@
+-- MESITA-6517, step 2 of 2 (contract) after MESITA-6514 (#6352,
+-- 20270129100000_welcome_column_readers_out.sql): place_settings loses its
+-- Welcome switch column.
+--
+-- Welcome is gone for the MVP (MESITA-6212). #6352 removed every SQL and Edge
+-- Function reader of the column and is live. Production, read 2026-12-09
+-- after that deploy: 20270129100000 is applied, 0 rows have the column on, no
+-- pg_proc body, trigger or view names the column, and pg_depend on it holds
+-- only its own default. The Edge Functions' settings reads (SETTINGS_COLUMNS
+-- in _shared/business/payments.ts) do not select it; settingsFromRow still
+-- answers voucher_welcome false for shipped phone builds, without a column.
+--
+-- 'voucher_welcome' stays a voucher VALUE (wallet_purchases rows, the
+-- wallet_open_purchase door, cashback_defaults.preview_order); only the
+-- column goes.
+--
+-- Rollback: alter table public.place_settings add column voucher_welcome
+-- boolean not null default false. Every row was false, so nothing is lost.
+
+-- contract-drop-ok: #6352
+alter table public.place_settings drop column if exists voucher_welcome;

@@ -146,6 +146,9 @@ export type VoucherReason =
 //  it on, once per guest per place.
 //  VIP IS DELETED (Pato, 2026-12-02, MESITA-5455): voucher_vip left the
 //  catalog, so nothing is listed here now.
+//  WELCOME'S COLUMN IS DROPPED (MESITA-6514, MESITA-6517, 2026-12-09):
+//  place_settings.voucher_welcome is gone; settingsFromRow answers it false
+//  with no column behind it, and the key stays an off-sale catalog value.
 export const NOT_YET_SELLABLE: Partial<Record<MoneyVoucherKey, VoucherReason>> = {};
 
 export type PayWay = "credit" | "card" | "both" | "none";

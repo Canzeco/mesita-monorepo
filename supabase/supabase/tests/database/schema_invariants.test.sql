@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(185);
+select plan(186);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1799,6 +1799,9 @@ select hasnt_table('public', 'sign_in_calls',
   'sign_in_calls is gone (MESITA-4318: phone sign-in is a text code only)');
 select hasnt_table('public', 'sign_in_codes',
   'sign_in_codes is gone (dropped with the call path, 20261109010000)');
+
+-- MESITA-6517: Welcome's switch column is dropped (its readers left in MESITA-6514).
+select hasnt_column('public', 'place_settings', 'voucher_welcome', 'place_settings.voucher_welcome is gone (MESITA-6517)');
 
 select * from finish();
 
