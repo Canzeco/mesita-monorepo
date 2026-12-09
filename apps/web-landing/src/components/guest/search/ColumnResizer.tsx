@@ -6,11 +6,11 @@ import { useT } from "@/i18n/useT";
 
 // THE LEFT COLUMN'S EDGE DRAGS (MESITA-6499, Pato 2026-12-09: "make the
 // searchbar wider, maybe 33% … or enable me to grab and drop [the] lateral
-// bar"): the column starts at a third of the screen; dragging this handle, or
+// bar"): the column starts 420px wide (MESITA-6506; a third until then); dragging this handle, or
 // the arrow keys on it, sets `--search-left` on the grid, held between 320px
 // and 60% by the grid's own clamp. The width the guest picks is kept on this
 // device.
-const KEY = "mesita.search-left";
+const KEY = "mesita.search-left.2";
 const MIN = 20;
 const MAX = 60;
 const DEFAULT = 33;
@@ -54,6 +54,19 @@ export function ColumnResizer() {
     if (Number.isFinite(saved) && saved > 0) set(saved, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back to the design's 420px: drop the override and forget the width.
+  const reset = () => {
+    grid()?.style.removeProperty("--search-left");
+    document.documentElement.style.removeProperty("--search-left");
+    const box = grid()?.getBoundingClientRect();
+    pct.current = box && box.width > 0 ? clamp((420 / box.width) * 100) : DEFAULT;
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Nothing was kept.
+    }
+  };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = grid()?.getBoundingClientRect();
@@ -100,7 +113,7 @@ export function ColumnResizer() {
       tabIndex={0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-      onDoubleClick={() => set(DEFAULT, true)}
+      onDoubleClick={reset}
       className="group absolute inset-y-0 right-0 z-40 hidden w-3 cursor-col-resize touch-none items-center justify-center outline-none md:flex"
       data-search-resizer
     >

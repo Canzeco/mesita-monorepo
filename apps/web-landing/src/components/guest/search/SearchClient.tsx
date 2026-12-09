@@ -98,6 +98,7 @@ import {
   withDistances,
 } from "./search-utils";
 import type { City } from "@/lib/cities";
+import { openAddPlace } from "../add/open-add-place";
 import { ColumnResizer } from "./ColumnResizer";
 import { SearchCities } from "./SearchCities";
 import { SearchBar } from "./SearchBar";
@@ -643,14 +644,14 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // places the map loaded (MESITA-6496); an open place floats beside it
     // (RightColumn); the cities shortcut sits at the map's top right. The
     // left panel is `contents` on a phone, so the bar and chips float over
-    // the map there as before. It starts at a third of the width and its
+    // the map there as before. It starts 420px wide (MESITA-6506) and its
     // edge drags (MESITA-6499, `ColumnResizer`).
     <div
       className="relative flex min-h-0 flex-1 flex-col md:block"
       data-search-grid
     >
       <div
-        className="md:border-border md:bg-card contents md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:flex md:min-h-0 md:w-[clamp(320px,var(--search-left,33%),60%)] md:flex-col md:overflow-hidden md:rounded-[28px] md:border md:shadow-[0_10px_40px_rgba(0,0,0,0.16)]"
+        className="md:border-border md:bg-card contents md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:flex md:min-h-0 md:w-[clamp(320px,var(--search-left,420px),60%)] md:flex-col md:overflow-hidden md:rounded-[28px] md:border md:shadow-[0_10px_40px_rgba(0,0,0,0.16)]"
         data-search-left
       >
         <SearchHeader
@@ -722,6 +723,19 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                 )?.label ?? null
               }
             />
+          </div>
+        )}
+        {wide && (
+          // PINNED AT THE PANEL'S FOOT (MESITA-6506): Add a place, always.
+          <div className="hidden shrink-0 px-5 pt-2 pb-5 md:block">
+            <button
+              type="button"
+              onClick={() => openAddPlace()}
+              className="border-border text-foreground hover:bg-muted focus-visible:ring-primary h-12 w-full rounded-2xl border border-dashed text-[15px] font-semibold transition outline-none focus-visible:ring-2"
+              data-search-add
+            >
+              {t("guest.search.add.notYet")}
+            </button>
           </div>
         )}
         <ColumnResizer />

@@ -67,7 +67,8 @@ import {
 
 // A chip's mark is its family's Fluent Flat picture, the same one Home's
 // strip wears (MESITA-4782; the phone's emoji since MESITA-3760).
-const CHIP_MARK = "shrink-0";
+// From md the chips are plain words (MESITA-6506, the canvas).
+const CHIP_MARK = "shrink-0 md:hidden";
 
 
 export function SearchHeader({
@@ -120,7 +121,7 @@ export function SearchHeader({
       {/* Row one: the bar, locate joined at its left end and
           AI at its right (MESITA-4814). No bottom padding: the chip row's pt-1 + py-2 is the
           12px under it (MESITA-3012). */}
-      <div className="flex min-w-0 items-center px-3 pt-3 [&>*]:pointer-events-auto">
+      <div className="flex min-w-0 items-center px-3 pt-3 md:px-5 md:pt-5 [&>*]:pointer-events-auto">
         <div className={cn(SEARCH_BAR, "flex-1")}>
           {locate}
           <div className="flex min-w-0 flex-1 pr-1 pl-3">{bar}</div>
@@ -144,7 +145,7 @@ export function SearchHeader({
             at the sides (MESITA-3012); every gap on this row is 8px. */}
         <div
           className={cn(
-            "flex min-w-0 items-center gap-2 pt-1 pl-3 [&>*]:pointer-events-auto",
+            "flex min-w-0 items-center gap-2 pt-1 pl-3 md:pl-5 [&>*]:pointer-events-auto",
             chipsHidden && "hidden",
           )}
         >
