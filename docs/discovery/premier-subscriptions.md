@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462) and the webhook handlers with their cron net (MESITA-6463), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [below](#operator-actions)).
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462) and the webhook handlers with their cron net (MESITA-6463), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [Premier operator actions](premier-operator-actions.md)).
 
 ## Why not `place_backings`
 
@@ -27,7 +27,7 @@ The business's own Premier purchase (`place_backings` pledges and `place_premier
 | `cancel_at_period_end` | renewal off |
 | `livemode` | the Stripe mode of the row's session and subscription (MESITA-6462); admin reset counts a live row as live money |
 | `stripe_refund_id` | the refund of a duplicate payment (`refunded_duplicate`, MESITA-6463) |
-| `tier_override`, `tier_override_until` | an operator's tier for a live row, counted until the date (MESITA-6465, [Operator actions](#operator-actions)); both set or both null |
+| `tier_override`, `tier_override_until` | an operator's tier for a live row, counted until the date (MESITA-6465, [Premier operator actions](premier-operator-actions.md)); both set or both null |
 
 Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors, the webhook handlers, the cron net and `admin-premier-ops` write through it.
 
@@ -83,17 +83,11 @@ The webhook that drives every row, its event → transition table, the duplicate
 
 ## Operator actions
 
-`admin-premier-ops` (MESITA-6465), super-admins only, is the operator's hand on a row: Admin › Pricing › **Premier subscriptions** (`PremierOpsCard.tsx`) lists a place's rows (or the newest 50 of every place) with status, tier, period end, override and Stripe ids, and offers each action on its row. Every action writes an `admin_operator_events` row: `verb` `edit`, `source` `admin-premier-ops`, `actor_user_id` (who), `created_at` (when), and `detail` `{action, row_id, before, after, note}` (ids and state only). A failed resync is logged `failed` with the error. A row of the other Stripe mode is refused 409 `other_mode`; no Stripe key, 503 `not_configured` with `env_var`.
-
-- **`resync`** `{row_id, note?}`: the subscription and its latest invoice are read back from Stripe and handed to `premier_subscription_sync` through the webhook's own `applySubscription`, as an event would be (a duplicate refund it triggers is keyed `admin-resync-<row_id>`, so a second run returns the same refund). A reservation with no subscription is settled as the cron net settles it: a paid Checkout lands, an open one is left (`checkout_open`), a row younger than two minutes with no Checkout is left (`too_new`), any other is deleted. Idempotent: run twice, the same row. The answer carries Stripe's status, the latest invoice and the row before and after. **This is the fix line of every webhook error code** ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
-- **`release_reservation`** `{row_id, note}`: deletes a stuck `pending_checkout`, `pending_scheduled` or `unknown` row after checking Stripe. A paid Checkout is refused 409 `checkout_paid` (resync lands it); an open one is closed first (`checkout/sessions/…/expire`; Stripe refusing is `checkout_paid` too); a row that moved meanwhile is 409 `row_moved`; a live row is 409 `not_a_reservation`.
-- **`set_tier_override`** `{row_id, tier: 1 | 2 | null, until, note}`: the tier a live row (`active`, `past_due`) grants until `until` (in the future, at most 366 days out), or `tier: null` to clear it. One SQL call, `premier_subscription_set_override`, locks the row, writes the override, recomputes the place's level and writes the audit row in the same transaction. Any other status is 409 `not_live`: an override never grants a level to a place with no paid subscription. Stripe is not changed, and a resync keeps the override; one past its date stops counting at the next recompute (the 5-minute sweep reaches every place with a level).
-
-Pinned by `_shared/premier/admin-premier-ops.test.ts` (a non-operator gets 403 and nothing is read; resync twice leaves the same row and only reads Stripe; a paid Checkout is never released) and `tests/database/premier_subscription_admin_ops.test.sql` (the override counts only on a live row and only until its date, with its audit row; the same Stripe state synced twice leaves the same row).
+`admin-premier-ops` (MESITA-6465, Admin › Pricing › Premier subscriptions): `resync`, `release_reservation` and `set_tier_override`, each audited. See [Premier operator actions](premier-operator-actions.md).
 
 ## Error codes
 
-In the repo's EF error-body shape. `resync` ([Operator actions](#operator-actions)) is the fix line of every webhook error code ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
+In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-operator-actions.md)) is the fix line of every webhook error code ([Premier subscription events](premier-subscription-events.md#the-webhook-contract)).
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.
