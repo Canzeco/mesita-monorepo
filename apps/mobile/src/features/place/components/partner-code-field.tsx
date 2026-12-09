@@ -9,7 +9,9 @@ import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 import type { PartnerCode } from "../partner-code";
 
 /** The partner code field (the web's PartnerCodeField): the label, the
- *  input in capitals, one status line. Shown only while codes are on. */
+ *  input in capitals, one status line. Shown only while codes are on. The
+ *  place's saved code (MESITA-6554) starts in it, its line adding "Saved for
+ *  this place". */
 export function PartnerCodeField({ state, disabled = false }: { state: PartnerCode; disabled?: boolean }) {
   const t = useT();
   const lang = useLocale().slice(0, 2);
@@ -19,12 +21,14 @@ export function PartnerCodeField({ state, disabled = false }: { state: PartnerCo
   const line = state.checking
     ? t("upgrade.partnerCode.checking")
     : answer?.status === "ok"
-      ? t("upgrade.partnerCode.off", { pct: answer.discountPercent })
+      ? `${t("upgrade.partnerCode.off", { pct: answer.discountPercent })}${state.fromSaved ? ` · ${t("upgrade.partnerCode.saved")}` : ""}`
       : refused
         ? ((lang === "en" || lang === "es" ? refused.message?.[lang] : undefined) ?? t(`upgrade.partnerCode.refused.${refused.status}`))
         : answer?.status === "error"
           ? t("upgrade.partnerCode.failed")
-          : null;
+          : state.savedCleared
+            ? t("upgrade.partnerCode.savedCleared")
+            : null;
   const bad = refused !== null || answer?.status === "error";
   return (
     <View style={styles.box} testID="partner-code">

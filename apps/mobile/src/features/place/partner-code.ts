@@ -13,6 +13,13 @@ import { EdgeError, callEdge } from "@/lib/edge";
 //                                limit with the sentence in { en, es }.
 // The starts check the code again and price the payment; the discounted
 // total on screen is the server's own charge, never computed here.
+//
+// A SAVED CODE (MESITA-6554): the place's owner reads the place's saved code
+// in consumer-premier-refill-get (`saved_code`); the field starts with it and
+// checks it like a typed one, so the owner never types it twice. A valid code
+// the owner pays with is saved by the start itself. A cleared field keeps Pay
+// off (the server would apply the saved code the screen no longer shows): the
+// Business Console's Remove is where a saved code goes away.
 
 const CHECK = "consumer-partner-code-check";
 
@@ -116,6 +123,10 @@ export type PartnerCode = {
   applied: { code: string; discountPercent: number } | null;
   /** A typed code is not good yet: Pay stays off. */
   blocking: boolean;
+  /** The text is the place's saved code, untouched (MESITA-6554). */
+  fromSaved: boolean;
+  /** The field was cleared while the place has a saved code. */
+  savedCleared: boolean;
   /** What a list amount charges with the applied code: the server's figure. */
   charge: (listCents: number) => number;
   refuse: (status: PartnerCodeRefusal, message: PartnerSentence | null) => void;
@@ -123,9 +134,21 @@ export type PartnerCode = {
 
 /** The field's state for one checkout. `enabled`: the screen sells now.
  *  `listCents`: every list amount the screen can charge. */
-export function usePartnerCode({ enabled, placeId = null, listCents }: { enabled: boolean; placeId?: string | null; listCents: readonly number[] }): PartnerCode {
+export function usePartnerCode({ enabled, placeId = null, listCents, savedCode = null }: {
+  enabled: boolean;
+  placeId?: string | null;
+  listCents: readonly number[];
+  /** The place's saved code (MESITA-6554): the field starts with it, checked
+   *  as a typed code, until the guest types. */
+  savedCode?: string | null;
+}): PartnerCode {
   const [on, setOn] = useState(false);
-  const [text, setTextRaw] = useState(() => heldCode ?? "");
+  const [typedText, setTextRaw] = useState(() => heldCode ?? "");
+  const [touched, setTouched] = useState(false);
+  // The saved code arrives with the read: until the guest types, an empty
+  // field shows it.
+  const seeded = !touched && savedCode && couldBeCode(savedCode) ? normalizeTypedCode(savedCode) : null;
+  const text = !touched && typedText === "" && seeded ? seeded : typedText;
   const [checked, setChecked] = useState<{ code: string; amounts: string; answer: PartnerCodeAnswer } | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
   const seq = useRef(0);
@@ -174,7 +197,9 @@ export function usePartnerCode({ enabled, placeId = null, listCents }: { enabled
   return {
     on,
     text,
+    fromSaved: seeded !== null && code === seeded,
     setText: (next) => {
+      setTouched(true);
       setTextRaw(next.replace(/[a-z]/g, (c) => c.toUpperCase()));
       if (!normalizeTypedCode(next)) {
         seq.current += 1;
@@ -194,7 +219,10 @@ export function usePartnerCode({ enabled, placeId = null, listCents }: { enabled
     checking: checking !== null && checking === code,
     answer,
     applied: ok ? { code: ok.code, discountPercent: ok.discountPercent } : null,
-    blocking: on && code !== "" && ok === null,
+    // A cleared field with a saved code: the start would apply the saved one
+    // the screen no longer shows, so Pay waits for a code.
+    blocking: on && ((code !== "" && ok === null) || (code === "" && !!savedCode)),
+    savedCleared: on && code === "" && !!savedCode,
     charge: (list) => (ok ? (ok.prices.get(list) ?? list) : list),
     refuse: (status, message) => {
       seq.current += 1;
