@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/skeleton";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { useGate, useRequireAccount } from "@/features/auth";
-import { openBusinessFind, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
+import { placeCreatePrice, useAddPricing, useCreatedPlaceIds, type CreatedPlaceIds } from "@/features/place";
 import { notePremierAd, trackEvent } from "@/lib/track";
 import { colors, pressedStyle, radius, text } from "@/theme";
 
@@ -62,6 +62,9 @@ type Nav = {
   onAdd: (at: Point | null) => void;
   /** Me › Referrals, from the card closing every other batch (MESITA-6300). */
   onReferrals: () => void;
+  /** The Add a place card's Upgrade your place (MESITA-6469): find your
+   *  place, then its claim and the tier. */
+  onUpgrade: () => void;
   /** The Categories window is up (Menu wears its open state). */
   menuOpen?: boolean;
   /** The Social segment's body: the feed, in Home's own scroller (MESITA-4758). */
@@ -94,6 +97,10 @@ export function HomeScreen(nav: Nav) {
   // An account mid-onboarding browses as anonymous (MESITA-5522); only a
   // guest with no account at all is welcomed.
   const { signedIn } = useGate();
+  // The Add button's price (MESITA-6469): Admin › Pricing's, through the
+  // add's own read; a guest without an account, free or unknown shows none.
+  const pricing = useAddPricing();
+  const addPrice = pricing?.paid && pricing.price_cents > 0 ? placeCreatePrice(pricing.price_cents) : null;
   const onSocial = lens === "social";
   // The lens times the family (MESITA-5176); Social asks nothing.
   const question = questionOf(rankLens, chip);
@@ -200,6 +207,7 @@ export function HomeScreen(nav: Nav) {
         onAddPlace={() => {
           nav.onAdd(location ? { lat: location.lat, lng: location.lng } : null);
         }}
+        addPrice={addPrice}
       />
     </>
   );
@@ -243,6 +251,9 @@ type ViewProps = Nav & {
   onEnd: () => void;
   /** The black row between batches (MESITA-5257). */
   onAddPlace: () => void;
+  /** What adding a place costs, on the Add button (MESITA-6469); null when
+   *  it is free or unknown. */
+  addPrice: string | null;
 };
 
 export function HomeView(props: ViewProps) {
@@ -448,7 +459,8 @@ function Body({
               <HomePromoCard
                 kind={promos.get(index)!}
                 onPress={promos.get(index) === "add" ? props.onAddPlace : props.onReferrals}
-                onUpgrade={openBusinessFind}
+                onUpgrade={props.onUpgrade}
+                addPrice={props.addPrice}
               />
             </View>
           ) : null}

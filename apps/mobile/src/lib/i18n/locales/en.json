@@ -494,9 +494,18 @@
       "aiBuilds": "Add it, and an AI builds its profile",
       "notYet": "Not on Mesita yet?",
       "cta": "Add a place",
+      "ctaPrice": "Add a place · {{price}}",
       "title": "Run a café, bar or restaurant?",
       "line": "Add it and it stays listed for good. Already here? Claim it and show up higher in the feed.",
       "upgrade": "Upgrade your place"
+    },
+    "upgradeFind": {
+      "title": "Find your place",
+      "line": "Look it up on Mesita. You claim it first, then choose how high it shows up.",
+      "placeholder": "Your place's name",
+      "none": "Not on Mesita yet? Add it first.",
+      "failed": "The search didn't load. Try again.",
+      "openFailed": "Couldn't open this place's upgrade. Try again."
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",
