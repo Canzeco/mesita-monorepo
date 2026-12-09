@@ -2256,6 +2256,16 @@ Deno.test("repair-lobby moves a deleted app's untracked folder to the Trash, nev
     "--detach",
     join(f.main, "apps/holds-wt"),
   );
+  // A worktree one level down: the folder has no .git of its own, only git's worktree list knows.
+  await Deno.mkdir(join(f.main, "apps/nests-wt"));
+  await git(
+    f.main,
+    "worktree",
+    "add",
+    "-q",
+    "--detach",
+    join(f.main, "apps/nests-wt/inner"),
+  );
   // Make apps/web (the fixture's .env.local-only folder) already have a dated Trash twin.
   await Deno.mkdir(join(trash, `web-${day}`));
 
@@ -2277,6 +2287,11 @@ Deno.test("repair-lobby moves a deleted app's untracked folder to the Trash, nev
     `moved apps/web to ${join(trash, `web-${day}-2`)}`,
   );
   assertStringIncludes(notes, "kept apps/holds-wt");
+  assertStringIncludes(notes, "kept apps/nests-wt");
+  assert(
+    await exists(join(f.main, "apps/nests-wt/inner/.git")),
+    "a worktree one level down stays",
+  );
   assertEquals(
     await Deno.readTextFile(join(trash, `old-app-${day}`, ".env.local")),
     "KEY=1\n",
@@ -2309,6 +2324,14 @@ Deno.test("repair-lobby moves a deleted app's untracked folder to the Trash, nev
     "--force",
     join(f.main, "apps/holds-wt"),
   );
+  await git(
+    f.main,
+    "worktree",
+    "remove",
+    "--force",
+    join(f.main, "apps/nests-wt/inner"),
+  );
+  await Deno.remove(join(f.main, "apps/nests-wt"), { recursive: true });
   const before = [...Deno.readDirSync(trash)].map((e) => e.name).sort();
   const again = await repairLobby(env, f.main, { apply: true });
   assertEquals(again, [
