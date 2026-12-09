@@ -18,6 +18,6 @@
     "notFinished": "The payment wasn't finished. Nothing was charged.",
     "refunded": "We couldn't add this place, so the payment was refunded.",
     "review": "This payment is under review. We'll be in touch.",
-    "slow": "Your payment went through; the place is still being added. Search for it again in a minute."
+    "slow": "Your payment went through; the place is still being added. Look for it again in a minute."
   }
 }
