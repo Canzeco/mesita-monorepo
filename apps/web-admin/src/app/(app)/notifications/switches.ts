@@ -15,7 +15,7 @@ export type PushSwitchRow = {
  *  map learns it shows its name alone. */
 export const WHEN_IT_FIRES: Record<string, string> = {
   voucher_principal_credited: "When a guest's voucher purchase lands in their balance.",
-  bonus_credited: "When a bonus or cashback is added to a guest's balance.",
+  bonus_credited: "When a voucher's bonus is added to a guest's balance.",
   bill_payment_completed: "When a guest finishes paying a bill at a place.",
   reservation_made: "When a guest's reservation request reaches the place.",
   reservation_finished: "When the place confirms or declines, the request expires, or the place cancels.",
