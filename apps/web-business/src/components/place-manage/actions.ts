@@ -312,20 +312,12 @@ export type ResolvedFamily = {
   text: string;
 };
 
-export type PlaceCategoryOption = {
-  slug: string;
-  label: string;
-  section: string;
-  sort_order: number;
-};
-
 /** Everything the profile editor needs besides the place row. One read. */
 export type ProfileRead = {
   /** Mesita Families: the stored 1–7 (ENRICH_FIELD_LIMITS), inferred by the Description step (MESITA-2891). */
   familyStored: ResolvedFamily;
   /** The twenty-five the operator may pick from, in catalog (day-arc) order (MESITA-2893). */
   families: PlaceFamilyOption[];
-  categories: PlaceCategoryOption[];
   tags: PlaceTagOption[];
   facets: PlaceTagFacet[];
   fieldLimits: PlaceFieldLimits;
@@ -366,28 +358,13 @@ function readProfile(value: unknown): ProfileRead | null {
   const row = value as {
     familyStored?: unknown;
     families?: unknown;
-    categories?: unknown;
     tags?: unknown;
     facets?: unknown;
     fieldLimits?: Record<string, { max: number }>;
   };
   const familyStored = readResolvedFamily(row.familyStored);
   if (!familyStored) return null;
-  if (!Array.isArray(row.categories) || row.categories.length === 0) return null;
   if (!Array.isArray(row.tags) || !Array.isArray(row.facets)) return null;
-  const categories: PlaceCategoryOption[] = [];
-  for (const item of row.categories) {
-    if (!item || typeof item !== "object") return null;
-    const c = item as PlaceCategoryOption;
-    if (
-      typeof c.slug !== "string" ||
-      typeof c.label !== "string" ||
-      typeof c.section !== "string"
-    ) {
-      return null;
-    }
-    categories.push(c);
-  }
   // The family vocabulary (MESITA-2893): a payload without it still paints;
   // the editor then offers nothing to add.
   const families: PlaceFamilyOption[] = Array.isArray(row.families)
@@ -401,7 +378,6 @@ function readProfile(value: unknown): ProfileRead | null {
   return {
     familyStored,
     families,
-    categories,
     tags: row.tags as PlaceTagOption[],
     facets: row.facets as PlaceTagFacet[],
     fieldLimits: readPlaceFieldLimits(row.fieldLimits),

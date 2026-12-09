@@ -42,7 +42,6 @@ import {
   statNum,
   verifiedAction,
   weekdayName,
-  withoutEmoji,
   zoneLabel,
   type ChannelKey,
   type Day,
@@ -264,7 +263,7 @@ function Editor({
               )}
             </ReadField>
             <ReadField label="Google category" auto>
-              {main ? withoutEmoji(data.categories.get(main) || main.replaceAll("_", " ")) : "—"}
+              {main ? main.replaceAll("_", " ") : "—"}
             </ReadField>
             <ReadField label="Mesita name" labelRight={resetControl("name")}>
               <TextInput

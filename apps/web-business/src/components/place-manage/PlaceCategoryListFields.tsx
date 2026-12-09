@@ -7,9 +7,8 @@ import { PlaceTagsPicker } from "./PlaceTagsPicker";
 // Read-only until MESITA-2829. google_types is the place's 1–3 Google
 // categories (Google's canonical list), picked by a model on Create and every
 // Enrich, the shown one first (MESITA-2827). tags is the Mesita tags the same
-// runs pick from place_tags. Labels come from the
-// vocabularies the overview already joined. A stored category label leads
-// with an emoji; it is dropped here, since only families wear one.
+// runs pick from place_tags. The Google category shows as its own slug in
+// words (MESITA-6529: the place_categories labels are gone from the read).
 
 // Google's Table B: generic markers it returns beside the real types
 // (point_of_interest, establishment, food, the address parts). They name no
@@ -56,11 +55,6 @@ const GOOGLE_TABLE_B = new Set([
   "town_square",
 ]);
 
-function withoutEmoji(label: string): string {
-  const start = label.search(/[\p{L}\p{N}]/u);
-  return start > 0 ? label.slice(start).trim() : label.trim();
-}
-
 function slugsOf(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -94,37 +88,19 @@ export function ChipList({ items }: { items: string[] }) {
   );
 }
 
-function Chips({
-  slugs,
-  labels,
-}: {
-  slugs: string[];
-  labels: Map<string, string>;
-}) {
-  return (
-    <ChipList
-      items={slugs.map((slug) =>
-        withoutEmoji(labels.get(slug) || slug.replaceAll("_", " ")),
-      )}
-    />
-  );
-}
-
-function useCategoryLabels(): Map<string, string> {
-  const { profile } = usePlaceContext();
-  return new Map(profile.categories.map((c) => [c.slug, c.label]));
+function Chips({ slugs }: { slugs: string[] }) {
+  return <ChipList items={slugs.map((slug) => slug.replaceAll("_", " "))} />;
 }
 
 // The main Google category only (Pato, 2026-10-27: "Google Category (only
 // the main one)"): the first of Google's own types, the stored `category`.
 export function PlaceGoogleCategoriesField() {
   const { place } = usePlaceContext();
-  const labels = useCategoryLabels();
   const main = slugsOf(place.google_types).filter((s) => !GOOGLE_TABLE_B.has(s))[0] ??
     (typeof place.category === "string" ? place.category : null);
   return (
     <ReadField label="Google category" auto boxed>
-      <Chips slugs={main ? [main] : []} labels={labels} />
+      <Chips slugs={main ? [main] : []} />
     </ReadField>
   );
 }

@@ -1,13 +1,7 @@
-// Place category / family vocabulary — live reads of public.place_categories
-// and public.place_families.
+// Place family and Google category vocabulary — live reads of
+// public.place_families and catalog_membership. Nothing reads
+// public.place_categories any more (MESITA-6529).
 //
-// Mesita's category vocabulary lives in public.place_categories (migration
-// 0061) and is intentionally editable: categories get added or removed over
-// time. So nothing here hardcodes the list. Every inference reads the live
-// table at run time, hands the candidate slugs to the classifier, and accepts
-// the answer only if it is one of those live slugs. Both the create path
-// (_shared/places/create-place.ts) and the enrich path (the Enricher) call this
-// so a place's category is always a canonical slug, never free text.
 // Google categories Mesita allows are catalog_membership, the allow-list
 // (MESITA-2891; MESITA-4576 deleted every row that was not allowed);
 // fetchGoogleCategories reads it.
@@ -17,13 +11,6 @@
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { humanizeCategorySlug } from "../core/parse-utils.ts";
 
-export type PlaceCategory = {
-  slug: string;
-  label: string;
-  section: string;
-  sort_order: number;
-};
-
 export type PlaceFamily = {
   slug: string;
   label: string;
@@ -31,20 +18,10 @@ export type PlaceFamily = {
   sort_order: number;
 };
 
-// Reads the full, live category vocabulary ordered by sort_order. Returns []
-// on error so callers degrade gracefully (keep their prior behaviour) rather
-// than failing the whole create/enrich over a category lookup.
-export async function fetchPlaceCategories(
-  admin: SupabaseClient,
-): Promise<PlaceCategory[]> {
-  const { data, error } = await admin
-    .from("place_categories")
-    .select("slug, label, section, sort_order")
-    .order("sort_order", { ascending: true });
-  if (error || !data) return [];
-  return data as PlaceCategory[];
-}
-
+// Reads the family vocabulary ordered by sort_order. Returns [] on error so
+// callers degrade gracefully rather than failing the whole read. (The
+// place_categories reader is gone, MESITA-6529: the table holds only
+// `undefined`, and no caller needs its labels.)
 export async function fetchPlaceFamilies(
   admin: SupabaseClient,
 ): Promise<PlaceFamily[]> {

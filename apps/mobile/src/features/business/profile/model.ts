@@ -200,12 +200,6 @@ export function googleMainType(place: ProfilePlace): string | null {
   return slugs.filter((s) => !GOOGLE_TABLE_B.has(s))[0] ?? place.category ?? null;
 }
 
-/** A label with its leading emoji dropped. */
-export function withoutEmoji(label: string): string {
-  const start = label.search(/[\p{L}\p{N}]/u);
-  return start > 0 ? label.slice(start).trim() : label.trim();
-}
-
 export function googleAddress(place: ProfilePlace): string {
   const g = place.google_address;
   const formatted = g && typeof g === "object" && !Array.isArray(g) ? (g as { formattedAddress?: unknown }).formattedAddress : null;
