@@ -44,12 +44,15 @@ jobs:
           fi
           # A `none` reason is one clause, at least four words (MESITA-6534): "none — wallet"
           # says nothing a reviewer can check, and it is how product changes slipped past I-8.
-          if printf '%s\n' "$BODY" | grep -Eq '^Docs: none (—|-) ' && ! printf '%s\n' "$BODY" | grep -Eq '^Docs: none (—|-) [[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){3,}[[:space:]]*$'; then
-            echo "::error::DOCS REASON TOO SHORT: '$(printf '%s\n' "$BODY" | grep -E '^Docs: none' | head -1)' — a 'none' reason is one clause of at least four words that says why no product knowledge changed — rewrite it, e.g. 'Docs: none — tooling only, no product behaviour changed', or name the docs/ files the change rewrote (Rules I-8)"
-            exit 1
-          fi
-          if ! printf '%s\n' "$BODY" | grep -Eq '^Docs: (docs/[A-Za-z0-9._/-]*(,docs/[A-Za-z0-9._/-]*)*|none (—|-) .+|notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|handoff notion:[0-9a-f]{32})[[:space:]]*$'; then
-            echo "::error::DOCS LINE MISSING: the PR body has no 'Docs:' line — I-8 is read before, rewrite after, and this line is where a PR says which files — 'Docs: docs/<path>[,…]' for the docs/ files the change rewrote, 'Docs: none — <why>' when no product knowledge changed — run deno task worktree pr (it reads the line off the diff), or add the line by hand (Rules I-8)"
+          # The short-reason error fires only when no other line is a valid Docs line, so a
+          # body that quotes a refused example under its own valid line still passes.
+          DOCS_OK='^Docs: (docs/[A-Za-z0-9._/-]*(,docs/[A-Za-z0-9._/-]*)*|none (—|-) [[:space:]]*[^[:space:]]+([[:space:]]+[^[:space:]]+){3,}|notion:[0-9a-f]{32}(,notion:[0-9a-f]{32})*|handoff notion:[0-9a-f]{32})[[:space:]]*$'
+          if ! printf '%s\n' "$BODY" | grep -Eq "$DOCS_OK"; then
+            if printf '%s\n' "$BODY" | grep -Eq '^Docs: none (—|-) '; then
+              echo "::error::DOCS REASON TOO SHORT: '$(printf '%s\n' "$BODY" | grep -E '^Docs: none' | head -1)' — a 'none' reason is one clause of at least four words that says why no product knowledge changed — rewrite it, e.g. 'Docs: none — tooling only, no product behaviour changed', or name the docs/ files the change rewrote (Rules I-8)"
+            else
+              echo "::error::DOCS LINE MISSING: the PR body has no 'Docs:' line — I-8 is read before, rewrite after, and this line is where a PR says which files — 'Docs: docs/<path>[,…]' for the docs/ files the change rewrote, 'Docs: none — <why>' when no product knowledge changed — run deno task worktree pr (it reads the line off the diff), or add the line by hand (Rules I-8)"
+            fi
             exit 1
           fi
           ID=$CLOSES

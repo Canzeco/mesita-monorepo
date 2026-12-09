@@ -2672,7 +2672,14 @@ Deno.test("docsLineFrom reads the line off the changed docs/ files, accepts path
     "Docs: none — tooling only, no product knowledge",
   );
   // MESITA-6534: closes.yml refuses a cut-off reason, so the tool refuses it first.
-  for (const short of ["none: tooling", "none — wallet", "none:a b c"]) {
+  for (
+    const short of [
+      "none: tooling",
+      "none — wallet",
+      "none:a b c",
+      "none: tooling\u00a0only,\u00a0no\u00a0docs",
+    ]
+  ) {
     try {
       docsLineFrom([], short);
       throw new Error("unreachable");

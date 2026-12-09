@@ -70,6 +70,20 @@ Deno.test("closes.yml: a Docs: none reason under four words is refused (MESITA-6
   }
 });
 
+Deno.test("closes.yml: a quoted short example under a valid Docs line still passes", async () => {
+  for (
+    const valid of [
+      "Docs: docs/apps/landing.md",
+      "Docs: none — tooling only, no product knowledge changed",
+    ]
+  ) {
+    const r = await check(
+      `Closes MESITA-1\n${valid}\n\nThe rule now refuses:\n\`\`\`\nDocs: none — wallet\n\`\`\``,
+    );
+    assert(r.ok, `${JSON.stringify(valid)}: ${r.out}`);
+  }
+});
+
 Deno.test("closes.yml: the other refusals still fire", async () => {
   const cases: [string, string, string?][] = [
     ["Docs: docs/apps/landing.md", "CLOSES MISSING"],

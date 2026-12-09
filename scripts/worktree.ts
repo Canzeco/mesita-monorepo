@@ -1858,7 +1858,12 @@ export function docsLineFrom(changedDocs: string[], docs?: string): string {
       return `Docs: ${paths.join(",")}`;
     }
     const none = d.match(/^none\s*[:—-]\s*(.+)$/);
-    if (none && none[1].trim().split(/\s+/).length < DOCS_REASON_MIN_WORDS) {
+    // Words split on ASCII whitespace only, as closes.yml's [[:space:]] does: a no-break
+    // space joins two words there, so it joins them here too.
+    if (
+      none &&
+      none[1].trim().split(/[ \t\n\r\f\v]+/).length < DOCS_REASON_MIN_WORDS
+    ) {
       throw new WtError(
         "DOCS REASON TOO SHORT",
         d,
