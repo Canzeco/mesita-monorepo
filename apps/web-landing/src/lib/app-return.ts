@@ -94,9 +94,10 @@ const GUEST_ROOTS = new Set([
 // whose page the web draws again is no longer sent to the app: `sign` left
 // with J3 (MESITA-6435), Sign in is /app now and [...path] answers /sign with
 // a 307 there; `home` left with J4 (MESITA-6436), /home/nearby and
-// /home/popular are Home's lenses. Each other root leaves in the issue that
-// builds its page.
-const GUEST_WEB_ROOTS = new Set(["sign", "home"]);
+// /home/popular are Home's lenses; `place` left with J5 (MESITA-6437),
+// /place/<id> is the place's own page and a bare /place is this site's 404.
+// Each other root leaves in the issue that builds its page.
+const GUEST_WEB_ROOTS = new Set(["sign", "home", "place"]);
 
 /** The app link for a guest path and its query, or null when the path is not
  *  the guest app's. `guestWeb` is the GUEST_WEB switch (lib/guest-web.ts). */
