@@ -501,7 +501,7 @@
     },
     "upgradeFind": {
       "title": "Find your place",
-      "line": "Search for it on Mesita. You claim it first, then choose how high it shows up.",
+      "line": "Look it up on Mesita. You claim it first, then choose how high it shows up.",
       "placeholder": "Your place's name",
       "none": "Not on Mesita yet? Add it first.",
       "failed": "The search didn't load. Try again.",
