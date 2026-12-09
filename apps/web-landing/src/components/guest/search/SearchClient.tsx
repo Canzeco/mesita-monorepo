@@ -101,7 +101,8 @@ import {
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { CatalogRails, type Lens } from "../home/CatalogRails";
-import { HomeLoadingFrame } from "../home/HomeLoadingFrame";
+import { RowFallback } from "../home/DiscoverFallback";
+import { CatalogColumn } from "../home/catalog-column";
 import { useWide } from "../use-wide";
 import { SearchLocateButton } from "./SearchLocateButton";
 import {
@@ -721,9 +722,11 @@ export function SearchClient({
         data-search-catalog
       >
         {wide && (
-          <Suspense fallback={<HomeLoadingFrame />}>
-            <CatalogRails initialLens={lens} />
-          </Suspense>
+          <CatalogColumn value>
+            <Suspense fallback={<RowFallback column />}>
+              <CatalogRails initialLens={lens} />
+            </Suspense>
+          </CatalogColumn>
         )}
       </div>
     </div>

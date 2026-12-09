@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-// THE DESKTOP'S RIGHT COLUMN (MESITA-6431, MESITA-6435): 380px, from lg up.
+// THE DESKTOP'S RIGHT COLUMN (MESITA-6431, MESITA-6435): 440px from lg, 520px from xl (MESITA-6494: Pato, "too narrow").
 // It is the place column: the @place slot (MESITA-6437) fills it with a
 // selected place, which scrolls on its own. With nothing selected the column
 // is gone (MESITA-6480): the idle marker below tells the shell to drop the
@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 export function RightColumn({ children }: { children?: ReactNode }) {
   return (
     <aside
-      className="guest-web contents lg:border-border lg:bg-background lg:sticky lg:top-16 lg:block lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-l scrollbar-thin-dark lg:has-[[data-right-idle]]:hidden"
+      className="guest-web lg:border-border lg:bg-background scrollbar-thin-dark contents lg:sticky lg:top-16 lg:block lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-l lg:has-[[data-right-idle]]:hidden"
       data-guest-right
     >
       {children ?? <RightColumnIdle />}
