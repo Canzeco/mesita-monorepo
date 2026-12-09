@@ -242,6 +242,13 @@ describe("links", () => {
     expect(path("https://mesita.ai/g/t%C3%A9")).toEqual({ kind: "path", path: "/pay/gift/t%C3%A9" });
     expect(path("https://mesita.ai/g/a%3Fb")).toEqual({ kind: "path", path: "/pay/gift/a%3Fb" });
   });
+  // A Referrals link (MESITA-6283) opens Add a place with the code as stored.
+  test("a Referrals link opens Add a place with its code", () => {
+    expect(path("https://mesita.ai/r/BCDFGH23")).toEqual({ kind: "path", path: "/place/add?code=BCDFGH23" });
+    expect(path("mesita://r/bcdf-gh23")).toEqual({ kind: "path", path: "/place/add?code=BCDFGH23" });
+    expect(path("https://mesita.ai/r/a%26b%3Dc")).toEqual({ kind: "path", path: "/place/add" });
+    expect(path("https://mesita.ai/r/stra%C3%9Fe")).toEqual({ kind: "path", path: "/place/add" });
+  });
   test("Stripe's return and another site are not the app's", () => {
     expect(path("mesita://stripe-redirect?payment_intent=pi_1")).toEqual({ kind: "ignore" });
     expect(path("https://evil.test/me")).toEqual({ kind: "ignore" });
