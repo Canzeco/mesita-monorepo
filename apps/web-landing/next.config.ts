@@ -28,14 +28,18 @@ const SUPABASE_ORIGIN = new URL(
 // since MESITA-6059. The page may only be framed by itself. It talks to one
 // other origin, the Supabase project, for the guest reads (MESITA-6434).
 // Scripts keep 'unsafe-inline': there is no per-request nonce for Next's
-// inline bootstrap.
+// inline bootstrap. Home's pin step (MESITA-6436) loads the Maps JavaScript
+// API: its script and its tile and metadata calls come from
+// maps.googleapis.com, its fonts and stylesheet from Google's font hosts;
+// the tiles are images, which `https:` already allows.
+const MAPS_ORIGIN = "https://maps.googleapis.com";
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${MAPS_ORIGIN}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  `connect-src 'self' ${SUPABASE_ORIGIN}`,
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${MAPS_ORIGIN}`,
   // A place's menu (MESITA-6437): pdf.js runs its worker from this site (a
   // blob: in some browsers), and a Drive or Docs menu is Google's own
   // /preview frame. A PDF menu is read from Mesita's storage (the Supabase
