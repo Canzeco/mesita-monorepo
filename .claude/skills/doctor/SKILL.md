@@ -35,7 +35,7 @@ Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Me
 2.2 **Schema drift.** A live table, column, view, function or policy no migration creates.
 2.3 **Applied, not live.** A ledger row records intent, not execution. Derive the data-only migrations each run (an `update` or `insert into public.` that creates nothing) and re-check the values they assert; confirm a moved column or renamed table first. P0 when a shipped surface advertises the value.
 2.4 **Reset coverage.** `admin_reset_database` still reads `public.admin_reset_preserve` and asserts its survivors (`app_config`, `super_admins`, the vocabularies) before truncating; every registry row is a real base table; every other base table is wiped.
-2.5 **Client-readable views must read.** A `security_invoker` view is only as readable as its body; `profiles` must stay `security_invoker = true`. Any row is a P0:
+2.5 **Client-readable views must read.** List the `public` views first (`select relname, reloptions from pg_class where relkind = 'v' and relnamespace = 'public'::regnamespace`) and report the count: none is a real answer (the place views were dropped, `20261203100000_drop_place_views.sql`), and the checks below then pass with nothing to check, so say so. A view `anon` or `authenticated` can select that is not `security_invoker = true` is a P1. A `security_invoker` view is only as readable as its body; any row of this query is a P0:
 
 ```sql
 select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attname
@@ -64,9 +64,9 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 ## Scope 4 — Data integrity · P1
 
 4.1 **Orphans.** Rows pointing at a deleted place, profile or reservation.
-4.2 **Taxonomy.** Every category, family and tag value is in `place_categories`, `place_families` or `place_tags`.
+4.2 **Taxonomy.** Every slug in `places.google_types` (so `category` too) is an allowed row of `catalog_membership` (📚 Docs › Atlas › Google categories; `place_categories` holds only `undefined`); every `family_keys` slug is in `place_families`, every `tags` slug in `place_tags`.
 4.3 **Places.** Coordinates inside Mexico, parseable hours, a `google_place_id`, and no `google_place_id` or name-and-location pair on two places.
-4.4 **Media.** References that 404 in `place-images`, `menu-images` or `menu-pdfs`; objects nothing references; a file in the wrong bucket.
+4.4 **Media.** List `storage.buckets` first (today `place-images` and `consumer-avatars`; a bucket missing or new is itself a finding against 📚 Docs › Apps › Environment). References that 404 in them; objects nothing references; a file in the wrong bucket. Menus are links, not uploads (📚 Docs › Atlas › Field rules).
 4.5 **Enrichment.** Places stuck in `content_state = generating`; runs with no terminal state.
 
 ## Scope 5 — Config and boundaries · P1
