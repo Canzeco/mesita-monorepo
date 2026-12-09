@@ -1,0 +1,24 @@
+import { Suspense } from "react";
+import { CatalogRails, type Lens } from "./CatalogRails";
+import { HomeLoadingFrame } from "./HomeLoadingFrame";
+
+/** Home's box: the window's height less the phone header (56px) and the
+ *  bottom bar (4.5rem and the safe area); on a desktop the whole window, as
+ *  the side menu is. The list scrolls inside it, so the bands stay put and
+ *  pull-to-reload reads the list's own scroll. */
+export const HOME_FRAME =
+  "guest-web flex h-[calc(100dvh-3.5rem-4.5rem-env(safe-area-inset-bottom))] min-h-0 flex-col lg:h-dvh";
+
+// HOME (MESITA-6436): what `/`, /home/nearby and /home/popular draw with the
+// guest web on. The lens comes from the address the server rendered; the
+// screen swaps it in place after that. Suspense, because the screen reads
+// ?row= (useSearchParams).
+export function HomeScreen({ lens }: { lens: Lens }) {
+  return (
+    <div className={HOME_FRAME} data-guest-home>
+      <Suspense fallback={<HomeLoadingFrame />}>
+        <CatalogRails initialLens={lens} />
+      </Suspense>
+    </div>
+  );
+}
