@@ -47,6 +47,26 @@
 // and never reaches the plan; a plan that cannot start never refunds the
 // place.
 //
+// Premier as a subscription at add (MESITA-6466, pricing plan step 3; behind
+// the `premier_subscriptions` flag, off): Standard / Pro / Max is shown at
+// every add, Standard first. Pro or Max is ONE Checkout in mode
+// `subscription`: the one-time Standard line plus the yearly Pro or Max
+// line, charged together now (no trial). The row is `plan_mode
+// subscription`; Stripe's subscription id lands on it when it is paid. The
+// machine above is the same; only the plan's track differs once the place is
+// created:
+//
+//   plan_status pending ──subscription's place_id → the place, then
+//                         premier_subscription_sync (adopt, id = this row's)──► granted
+//                 │ error: stays pending, retried by every runner
+//                 └ the place already has Premier ──► refund_pending ──► refunded
+//                     (the subscription is cancelled, the plan's part refunded)
+//
+// Every refund of a subscription row (the whole payment or the plan's part)
+// cancels the subscription first, so a refunded add never renews. A partner
+// code never reaches a subscription start: referral discounts do not apply
+// to these products (`partner_codes_off`).
+//
 // A payment made with a partner code owes its partner a commission
 // (MESITA-5768, _shared/partners/commission.ts): recorded when the row is
 // paid, transferred once the place is created, void when the payment refunds
@@ -80,6 +100,9 @@ import {
 } from "../partners/code.ts";
 import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
 import { type AddStep, recordStep, supabaseFunnel } from "./add-funnel.ts";
+import { PREMIER_SUBSCRIPTION_KIND, subscriptionLine } from "../premier/subscription-checkout.ts";
+import { idOfField, stateOf } from "../premier/subscription-events.ts";
+import { type StripeState, subscriptionEventStore, type SyncResult } from "../premier/premier-subscriptions.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -116,6 +139,12 @@ export type PlaceCreateOption = {
   total_cents: number;
   currency: "usd";
   recommended: boolean;
+  /** MESITA-6466, `premier_subscriptions` on: Pro and Max renew every year
+   *  at `renewal_cents` from `renews_on` (YYYY-MM-DD, UTC) until renewal is
+   *  turned off. Absent: a one-time year (or the place only). */
+  renews?: true;
+  renewal_cents?: number;
+  renews_on?: string;
 };
 
 /** The parts of one product: the place at its price, the plan at its
@@ -127,20 +156,43 @@ export function placeCreateParts(placeCents: number, plan: PlanTier, pack: Recor
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
 
-/** The three products the add-a-place checkout sells, cheapest first. */
-export function placeCreateOptions(placeCents: number, pack: Record<1 | 2, number> = REFILL_PACK_CENTS): PlaceCreateOption[] {
+/** The three products the add-a-place checkout sells, cheapest first. With
+ *  `subscription` (MESITA-6466) Standard is the one picked first and Pro and
+ *  Max say when and at what they renew. */
+export function placeCreateOptions(
+  placeCents: number,
+  pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
+  subscription?: { nowMs: number },
+): PlaceCreateOption[] {
+  const recommended: PlanTier = subscription ? 0 : RECOMMENDED_PLAN;
   return PLAN_TIERS.map((plan) => {
     const p = placeCreateParts(placeCents, plan, pack);
-    return {
+    const option: PlaceCreateOption = {
       plan,
       place_cents: p.placeCents,
       plan_cents: p.planCents,
       total_cents: p.totalCents,
       currency: PLACE_CREATE_CURRENCY,
-      recommended: plan === RECOMMENDED_PLAN,
+      recommended: plan === recommended,
     };
+    if (subscription && plan > 0) {
+      option.renews = true;
+      option.renewal_cents = p.planCents;
+      option.renews_on = renewsOn(subscription.nowMs);
+    }
+    return option;
   });
 }
+
+/** A yearly subscription paid now renews a year from today: "2027-12-09". */
+export function renewsOn(nowMs: number): string {
+  const d = new Date(nowMs);
+  d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** How the plan is sold: a one-time year, or (MESITA-6466) a yearly subscription. */
+export type PlanMode = "pack" | "subscription";
 
 /** The start body's `plan`: missing is 0; anything but 0, 1 or 2 is null. */
 export function parsePlan(raw: unknown): PlanTier | null {
@@ -209,10 +261,17 @@ export type PlaceCreateRow = {
   discount_cents?: number;
   /** MESITA-6390: the add flow (funnel_events.flow_id) this payment belongs to. */
   funnel_flow_id?: string | null;
+  /** MESITA-6466: how the plan is sold; absent reads `pack`. */
+  plan_mode?: PlanMode;
+  /** MESITA-6466: the subscription a subscription-mode Checkout made, set when paid. */
+  stripe_subscription_id?: string | null;
 };
 
+/** A row whose plan is a yearly Stripe subscription (MESITA-6466). */
+export const isSubscriptionRow = (row: Pick<PlaceCreateRow, "plan_mode">): boolean => row.plan_mode === "subscription";
+
 export const ROW_COLUMNS =
-  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id";
+  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, plan_mode, stripe_subscription_id";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
 export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
@@ -280,6 +339,8 @@ export type OpenArgs = {
   partnerCode?: string | null;
   listCents?: number | null;
   discountCents?: number;
+  /** MESITA-6466: absent or `pack` calls place_create_open exactly as before. */
+  planMode?: PlanMode;
 };
 
 const TABLE = "place_creation_payments";
@@ -363,6 +424,8 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         ...(args.partnerCode
           ? { p_partner_code: args.partnerCode, p_list_amount_cents: args.listCents, p_discount_cents: args.discountCents ?? 0 }
           : {}),
+        // MESITA-6466: sent only for a subscription, so the flag off calls it as before.
+        ...(args.planMode === "subscription" ? { p_plan_mode: "subscription" } : {}),
       });
       if (error) throw new Error(`place_create_open: ${error.message}`);
       const res = (data ?? {}) as { outcome?: string; row?: PlaceCreateRow };
@@ -433,6 +496,11 @@ export type PlaceDeps = {
    *  grant that landed after a refusal is never refunded too (MESITA-5893).
    *  Absent: never asked. */
   planDaysStand?(placeId: string, requestId: string): Promise<boolean>;
+  /** MESITA-6466: premier_subscription_sync through premier-subscriptions.ts
+   *  (the one writer), with adopt: writes the place's premier_subscriptions
+   *  row under `rowId` (the payment row's id), or rewrites it when it is
+   *  there. Absent: a subscription row's plan stays pending. */
+  syncSubscription?(rowId: string, state: StripeState): Promise<SyncResult>;
 };
 
 export type PlanGrantResult = { result: "ok"; replayed: boolean } | { result: "refused"; code: string };
@@ -493,6 +561,9 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
       if (error) throw new Error(`place_manual_premier: ${error.message}`);
       return (data ?? []).length > 0;
     },
+    syncSubscription(rowId, state) {
+      return subscriptionEventStore(admin).sync(rowId, state);
+    },
   };
 }
 
@@ -545,6 +616,10 @@ export function placeCreateCheckoutParams(args: {
    *  own amount on the same Product. Absent: the line names itself (rows and
    *  tests from before the catalog). */
   standard?: CatalogPrice;
+  /** MESITA-6466: a subscription row's yearly line (subscriptionLine: the
+   *  stored yearly Pro or Max Price, or recurring price_data). Absent on a
+   *  subscription row: recurring price_data at the row's plan amount. */
+  planLine?: Record<string, unknown>;
 }): Record<string, unknown> {
   const { row, standard } = args;
   const urls = returnUrls(args.returnUrl, row.id);
@@ -573,6 +648,45 @@ export function placeCreateCheckoutParams(args: {
         },
       },
   ];
+  if (isSubscriptionRow(row) && (plan === 1 || plan === 2)) {
+    // MESITA-6466: one Checkout in mode subscription, the one-time Standard
+    // line beside the yearly plan line, both charged now (no trial_end).
+    metadata.plan_tier = String(plan);
+    metadata.plan_mode = "subscription";
+    const subscriptionMeta: Record<string, string> = {
+      // C5: the subscription names the payment row as its place until the
+      // place exists; the plan's start points it at the place.
+      ...planCheckoutMetadata({ kind: PREMIER_SUBSCRIPTION_KIND, placeId: row.id, payerId: row.consumer_id, flowId: row.funnel_flow_id ?? null }),
+      tier: String(plan),
+      place_create_row_id: row.id,
+    };
+    lineItems.push({
+      quantity: 1,
+      ...(args.planLine ?? {
+        price_data: {
+          currency: PLACE_CREATE_CURRENCY,
+          unit_amount: toStripeAmount(row.plan_amount_cents, PLACE_CREATE_CURRENCY),
+          recurring: { interval: "year", interval_count: 1 },
+          product_data: { name: `${checkoutPlanLineName(plan)}, renews yearly` },
+        },
+      }),
+    });
+    return {
+      mode: "subscription",
+      payment_method_types: ["card"],
+      customer: args.customer,
+      client_reference_id: row.id,
+      success_url: urls.success,
+      cancel_url: urls.cancel,
+      expires_at: sessionExpiresSec(row),
+      metadata,
+      line_items: lineItems,
+      subscription_data: {
+        metadata: subscriptionMeta,
+        description: `${refillLabel(plan)} · ${refillPerk(plan)} · ${(row.name ?? "").trim() || "a new place"}`.slice(0, 500),
+      },
+    };
+  }
   if (plan > 0) {
     // One line per part, one payment (MESITA-5712).
     metadata.plan_tier = String(plan);
@@ -600,7 +714,14 @@ export function placeCreateCheckoutParams(args: {
 }
 
 export type SessionRead =
-  | { kind: "paid"; paymentIntent: string | null; charge: string | null }
+  | {
+    kind: "paid";
+    paymentIntent: string | null;
+    charge: string | null;
+    /** MESITA-6466: a subscription-mode session's subscription, and the invoice that paid it. */
+    subscription?: string | null;
+    invoice?: string | null;
+  }
   /** Stripe still takes payment (`open`) or completed without payment (M1). */
   | { kind: "pending"; open: boolean; url: string | null }
   | { kind: "expired" }
@@ -631,6 +752,16 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
   if ((meta.partner_code ?? "") !== (row.partner_code ?? "")) return { kind: "mismatch", why: "partner_code" };
   if (String(session.currency ?? "").toLowerCase() !== row.currency) return { kind: "mismatch", why: "currency" };
   if (session.livemode !== row.livemode) return { kind: "mismatch", why: "livemode" };
+  // MESITA-6466: a subscription row is paid only by a subscription session,
+  // and a one-time row never by one (a session that names no mode is the
+  // one-time kind, as every session before).
+  const subscription = isSubscriptionRow(row);
+  if ((session.mode === "subscription") !== subscription) return { kind: "mismatch", why: "mode" };
+  if (subscription && session.payment_status === "paid") {
+    const sub = idOfField(session.subscription);
+    if (!sub) return { kind: "mismatch", why: "no_subscription" };
+    return { kind: "paid", paymentIntent: null, charge: null, subscription: sub, invoice: idOfField(session.invoice) };
+  }
   if (session.payment_status === "paid") {
     const pi = session.payment_intent;
     let paymentIntent: string | null = null;
@@ -657,20 +788,42 @@ export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreat
   if (!id) return { kind: "mismatch", why: "no_session" };
   const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(id)}`, { expand: ["payment_intent"] });
   const read = classifyPlaceCreateSession(session, row);
+  if (read.kind === "paid" && read.subscription && read.invoice) {
+    // The first invoice's PaymentIntent, so a refund of the add can be made
+    // (the session of a subscription names none).
+    return { ...read, paymentIntent: await paymentIntentOfInvoice(stripe, read.invoice) };
+  }
   if (read.kind !== "mismatch") return read;
   return { ...read, settled: session.status === "complete" || session.payment_status === "paid" };
+}
+
+/** The PaymentIntent that paid an invoice (invoice_payments on this API
+ *  version; the invoice's own field before it), or null. */
+export async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: string): Promise<string | null> {
+  const list = await stripe("GET", "invoice_payments", { invoice: invoiceId, limit: 10 });
+  for (const p of (list.data ?? []) as Record<string, unknown>[]) {
+    const pi = idOfField(((p.payment ?? {}) as Record<string, unknown>).payment_intent);
+    if (pi && (p.status === undefined || p.status === "paid")) return pi;
+  }
+  const invoice = await stripe("GET", `invoices/${encodeURIComponent(invoiceId)}`);
+  return idOfField(invoice.payment_intent);
 }
 
 // ── Transitions (one conditional UPDATE each) ────────────────────────────
 
 const nowIso = () => new Date().toISOString();
 
-export function markPaid(db: PlaceCreateDb, row: PlaceCreateRow, paid: { paymentIntent: string | null; charge: string | null }) {
+export function markPaid(
+  db: PlaceCreateDb,
+  row: PlaceCreateRow,
+  paid: { paymentIntent: string | null; charge: string | null; subscription?: string | null },
+) {
   return db.move(row.id, { status: "open" }, {
     status: "paid",
     payment_intent_id: paid.paymentIntent,
     stripe_charge_id: paid.charge,
     paid_at: nowIso(),
+    ...(paid.subscription ? { stripe_subscription_id: paid.subscription } : {}),
   });
 }
 
@@ -959,6 +1112,7 @@ export async function grantPlan(
   if (row.status !== "created" || row.plan_status !== "pending" || !row.place_id) return row;
   const tier = row.plan_tier;
   if (tier !== 1 && tier !== 2) return row;
+  if (isSubscriptionRow(row)) return await startSubscriptionPlan(db, stripe, places, row, tier);
   const where: Where = { status: "created", plan_status: "pending" };
   let res: PlanGrantResult;
   try {
@@ -1012,6 +1166,96 @@ export async function grantPlan(
   return await refundPlan(db, stripe, pending, places);
 }
 
+/** Stripe's idempotency keys of a subscription row's steps (MESITA-6466). */
+export const subscriptionPlaceKey = (rowId: string) => `place-create-sub-place-${rowId}`;
+export const subscriptionCancelKey = (rowId: string) => `place-create-sub-cancel-${rowId}`;
+
+/** A subscription row's plan, once its place exists (MESITA-6466): the
+ *  subscription's metadata.place_id moves from the payment row to the place
+ *  (so the webhook's cross-check matches the premier_subscriptions row),
+ *  then premier_subscription_sync adopts it under this row's id, from what
+ *  Stripe says now; the place, payer and tier are this row's, never the
+ *  metadata's. A second runner rewrites the same row (no second row). The
+ *  place already holding live Premier (it cannot, for a place just made)
+ *  cancels this subscription and refunds the plan's part. Anything else
+ *  stays pending, counted, for the next runner. */
+async function startSubscriptionPlan(
+  db: PlaceCreateDb,
+  stripe: StripeCall,
+  places: PlaceDeps,
+  row: PlaceCreateRow,
+  tier: 1 | 2,
+): Promise<PlaceCreateRow> {
+  const where: Where = { status: "created", plan_status: "pending" };
+  const retry = async (why: string): Promise<PlaceCreateRow> => {
+    const count = row.plan_grant_attempts + 1;
+    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
+    const fields = { row_id: row.id, place_id: row.place_id, subscription_id: row.stripe_subscription_id ?? null, plan_grant_attempts: count, error: why };
+    logEvent(count >= PLAN_GRANT_ALERT_AT ? "subscription_start_failed" : "subscription_start_retry", fields, count >= PLAN_GRANT_ALERT_AT ? "error" : "log");
+    return moved ?? (await db.get(row.id)) ?? row;
+  };
+  const subId = row.stripe_subscription_id;
+  if (!subId || !row.place_id) return await retry("no_subscription");
+  if (!places.syncSubscription) return await retry("no_writer");
+  let res: SyncResult;
+  try {
+    const sub = await stripe(
+      "POST",
+      `subscriptions/${encodeURIComponent(subId)}`,
+      { metadata: { place_id: row.place_id } },
+      { idempotencyKey: subscriptionPlaceKey(row.id) },
+    );
+    const state = stateOf(sub, { sessionId: row.checkout_session_id, adopt: true, livemode: row.livemode });
+    res = await places.syncSubscription(row.id, {
+      ...state,
+      subscription_id: state.subscription_id ?? subId,
+      place_id: row.place_id,
+      payer_id: row.consumer_id,
+      tier: state.tier ?? tier,
+    });
+  } catch (err) {
+    return await retry(String(err));
+  }
+  if (res.outcome === "synced" || res.outcome === "terminal") {
+    // terminal: the row was written and has ended since (a refund, a
+    // dispute); the plan did start.
+    const done = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
+    if (done) logEvent("subscription_started", { row_id: row.id, place_id: row.place_id, tier, subscription_id: subId, status: res.to ?? res.status ?? null });
+    return done ?? (await db.get(row.id)) ?? row;
+  }
+  if (res.outcome === "duplicate") {
+    const pending = await db.move(row.id, where, { plan_status: "refund_pending", plan_refund_code: "premier_already_active" });
+    if (!pending) return (await db.get(row.id)) ?? row;
+    logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: "premier_already_active" }, "error");
+    return await refundPlan(db, stripe, pending, places);
+  }
+  // unknown_row (Stripe's subscription is not live: incomplete, or ended
+  // before the place was made) or a mismatch: a person looks at the alert.
+  return await retry(`sync_${res.outcome}`);
+}
+
+/** Cancels a subscription row's subscription now, before any refund of it,
+ *  so a refunded add never renews. A Stripe refusal (4xx other than 429:
+ *  already cancelled, gone) counts as done and is logged; any other failure
+ *  answers false and the refund waits for the next pass. A row with no
+ *  subscription answers true. */
+export async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
+  const subId = row.stripe_subscription_id;
+  if (!subId) return true;
+  try {
+    await stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: subscriptionCancelKey(row.id) });
+    logEvent("subscription_cancelled", { row_id: row.id, subscription_id: subId });
+    return true;
+  } catch (err) {
+    if (err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) {
+      logEvent("subscription_cancel_refused", { row_id: row.id, subscription_id: subId, code: err.code ?? null }, "warn");
+      return true;
+    }
+    logEvent("subscription_cancel_retry", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
+    return false;
+  }
+}
+
 /** Refunds plan_amount_cents of the row's payment, once (Stripe idempotency
  *  key per row), then refund_pending → refunded. `charge_already_refunded`
  *  (the whole charge went back by hand) → refunded; a disputed charge →
@@ -1027,7 +1271,11 @@ export async function refundPlan(
 ): Promise<PlaceCreateRow> {
   if (row.status !== "created" || row.plan_status !== "refund_pending") return row;
   const where: Where = { status: "created", plan_status: "refund_pending" };
-  if (places?.planDaysStand && row.place_id) {
+  if (isSubscriptionRow(row)) {
+    // MESITA-6466: the plan's part goes back only once the subscription is
+    // cancelled, so it never renews.
+    if (!(await cancelRowSubscription(stripe, row))) return row;
+  } else if (places?.planDaysStand && row.place_id) {
     let stand: boolean;
     try {
       stand = await places.planDaysStand(row.place_id, planRequestId(row.id));
@@ -1119,6 +1367,9 @@ export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: Plac
     return moved ?? (await db.get(row.id)) ?? row;
   };
   if (!row.payment_intent_id && !row.stripe_charge_id) return await failed("no_payment_intent", false);
+  // MESITA-6466: a subscription add refunded in full (the place was already
+  // there, or could not be made) never renews: cancelled first.
+  if (!(await cancelRowSubscription(stripe, row))) return await failed("subscription_cancel_failed", true);
   try {
     const refund = await stripe(
       "POST",
@@ -1333,7 +1584,7 @@ export type PlaceCreateView = {
   name: string | null;
   place: { id: string; slug: string } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
-  plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number };
+  plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
   /** Only on a row paid with a partner code (MESITA-5752). */
   partner_code?: string;
   list_cents?: number;
@@ -1360,6 +1611,7 @@ export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<Pl
       status: row.plan_status,
       place_cents: row.place_amount_cents ?? row.amount_cents - row.plan_amount_cents,
       plan_cents: row.plan_amount_cents,
+      ...(isSubscriptionRow(row) ? { renews: true as const } : {}),
     };
   }
   if (row.partner_code && row.list_amount_cents != null) {
@@ -1393,6 +1645,11 @@ export type StartDeps = {
     startsPerIpHour: number;
     /** The `genesis_premier_plans` flag: off, only the place is sold. */
     plansOn: boolean;
+    /** MESITA-6466, the `premier_subscriptions` flag: on, Pro and Max are a
+     *  yearly subscription (one Checkout in mode subscription), the tiers are
+     *  on sale whatever `plansOn` says, and partner codes are refused. Absent
+     *  or off: exactly as before. */
+    subscriptionsOn?: boolean;
   };
   /** The keyed hash of the caller's address (the door refuses a call with none). */
   ipKey: string;
@@ -1413,6 +1670,10 @@ export type StartDeps = {
   /** MESITA-6460: the env var that fixes a missing Stripe key (named in the
    *  503 not_configured). Absent: 503 stripe_unavailable. */
   stripeKeyVar?: string;
+  /** MESITA-6466: the stored yearly Pro or Max Price for the saved amount
+   *  (subscription starts only). A miss or a failed read still opens the
+   *  Checkout: recurring price_data, with a `catalog_price_missing` line. */
+  planCatalog?: (tier: 1 | 2, cents: number) => Promise<CatalogRead>;
   nowMs: number;
 };
 
@@ -1429,7 +1690,7 @@ export type StartInput = {
 
 /** The start once its code was checked: the stored code, or null; and the
  *  stored "Mesita Standard" Price the place line charges (MESITA-6460). */
-type CheckedInput = StartInput & { code: string | null; standard?: CatalogPrice };
+type CheckedInput = StartInput & { code: string | null; standard?: CatalogPrice; planLine?: Record<string, unknown> };
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
 function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
@@ -1438,6 +1699,11 @@ function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
     body.plan = row.plan_tier;
     body.place_cents = row.place_amount_cents;
     body.plan_cents = row.plan_amount_cents;
+    // MESITA-6466: the plan renews yearly at its own price.
+    if (isSubscriptionRow(row)) {
+      body.mode = "subscription";
+      body.renews_on = renewsOn(Date.parse(row.created_at));
+    }
   }
   if (row.partner_code && row.list_amount_cents != null) {
     Object.assign(body, partnerAnswerFields({ status: "ok", code: row.partner_code }, {
@@ -1467,9 +1733,17 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
-  if (plan > 0 && !config.plansOn) {
+  const subscriptionsOn = config.subscriptionsOn === true;
+  if (plan > 0 && !config.plansOn && !subscriptionsOn) {
     return refuse("plans_off", "A Premier plan can't be added with a place right now.");
   }
+  // MESITA-6466: referral discounts do not apply to Standard, Pro or Max
+  // sold as the pricing plan sells them; a sent code opens nothing.
+  if (subscriptionsOn && partnerCodeSent(raw.partnerCode)) {
+    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: "partner_codes_off", why: "subscriptions" });
+    return refuse("partner_codes_off", "Partner codes don't apply to adding a place.");
+  }
+  const planMode: PlanMode = subscriptionsOn && plan > 0 ? "subscription" : "pack";
 
   const stripe = deps.stripe;
   if (!stripe) {
@@ -1532,6 +1806,21 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     }
     input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
   }
+  // MESITA-6466: the yearly line charges the stored Pro or Max Price, as the
+  // Premier door does; a miss falls back to recurring price_data.
+  if (planMode === "subscription" && (plan === 1 || plan === 2)) {
+    const planCents = premierPackCentsFor(prices)[plan];
+    let read: CatalogRead | null = null;
+    if (deps.planCatalog) {
+      try {
+        read = await deps.planCatalog(plan, planCents);
+      } catch (err) {
+        logEvent("catalog_price_missing", { price_key: plan === 1 ? "premier_pro_cents" : "premier_max_cents", why: "read_failed", error: String(err) }, "warn");
+      }
+      if (read && !read.ok) logEvent("catalog_price_missing", { price_key: read.body.price_key, why: read.stale ? "stale" : "none" }, "warn");
+    }
+    input.planLine = subscriptionLine(read, plan, planCents);
+  }
   const price = partnerPrice(parts.totalCents, input.code);
   // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
@@ -1557,6 +1846,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     placeCents: placeCharge,
     planCents: planCharge,
     ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
+    ...(planMode === "subscription" ? { planMode } : {}),
   };
   return await openAndCheckout(deps, stripe, openArgs, input);
 }
@@ -1611,7 +1901,11 @@ async function reuseOpen(
   const ok = (url: string): StartAnswer => ({ status: 200, body: startBody(row, url) });
   // Another plan, or another code (or a code now and none then): the open
   // row's price is not this start's, so it closes first.
-  if ((row.plan_tier ?? 0) !== (input.plan ?? 0) || (row.partner_code ?? null) !== input.code) {
+  if (
+    (row.plan_tier ?? 0) !== (input.plan ?? 0) || (row.partner_code ?? null) !== input.code ||
+    // MESITA-6466: the flag turned while a Checkout was open: another sale.
+    isSubscriptionRow(row) !== (input.planLine !== undefined)
+  ) {
     return await closeForPlanChange(deps, stripe, row, back);
   }
   if (!row.checkout_session_id) {
@@ -1692,7 +1986,7 @@ async function openCheckout(
     const session = await stripe(
       "POST",
       "checkout/sessions",
-      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard }),
+      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard, planLine: input.planLine }),
       { idempotencyKey: checkoutKey(row.id) },
     );
     sessionId = String(session.id ?? "");

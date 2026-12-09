@@ -16,6 +16,15 @@
 //         of Premier Pro (1) or Max (2), one payment (MESITA-5712); the
 //         server prices both parts, the client never sends a price. A plan
 //         while genesis_premier_plans is off answers `plans_off`.
+//         MESITA-6466: with premier_subscriptions on, plan 1 or 2 is ONE
+//         Checkout in mode `subscription` (the one-time Standard line + the
+//         yearly Pro or Max line, both charged now, no trial; renews yearly
+//         until renewal is turned off), plans are on sale whatever
+//         genesis_premier_plans says, and a sent partner_code is refused
+//         `partner_codes_off` (referral discounts do not apply). The answer
+//         adds mode: "subscription" and renews_on. The place is still made
+//         only from the paid row; its premier_subscriptions row is written
+//         once the place exists. Off: exactly as before.
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
 //         partner's code: 10% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
