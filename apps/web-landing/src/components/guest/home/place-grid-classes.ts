@@ -6,21 +6,22 @@
 // places land where the silhouettes stood. A plain module: a server loading
 // frame reads these strings too.
 
-/** One column of rows, full width under the family strip (MESITA-4410): each
- *  row is HALF PHOTO, HALF INFO (ROW_PAIR). ONE 8px step
- *  (MESITA-4035, Pato: "make all margins smaller and same size"): the same
- *  on every side of the list, between rows, and inside a row. */
-export const ROW_LIST = "grid grid-cols-1 content-start gap-2 p-2 @[720px]:grid-cols-2";
+/** HOME'S GRID (MESITA-6480): as many columns of 260px or more as the centre
+ *  holds (one on a phone, four on a 1440px desktop with no place open), 16px
+ *  apart, 24px between rows. The width the grid measures is its own box, so
+ *  an open place's column narrows it by itself. */
+export const ROW_LIST =
+  "grid grid-cols-1 content-start gap-2 p-2 md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:px-6";
 
-/** TWO COLUMNS ON A WIDE CENTRE (MESITA-6436, the guest web): the list's
- *  scroller is a size container (`@container`), and ROW_LIST steps to two
- *  columns once that box is 720px or wider. A viewport breakpoint (`lg:`)
- *  would measure the window, not the centre column between the menu and
- *  the place, so it would split too early. The phone layout stays one
- *  column. */
+/** The list's scroller is a size container, so the one-place card can step
+ *  to photo beside facts on a wide centre (`@[640px]:`). */
 export const ROW_SCROLLER = "@container";
 
-/** The two squares side by side, touching: one card (Pato, MESITA-3664:
+/** A card's photo (MESITA-6480): 4:3, 16px corners, on top of its facts. */
+export const CARD_PHOTO = "bg-muted relative block aspect-[4/3] w-full overflow-hidden rounded-2xl";
+
+/** SEARCH'S RAIL CARD keeps the phone's row (below): the two squares side
+ *  by side, touching: one card (Pato, MESITA-3664:
  *  "unify the left image with the right box … making the adjacent borders
  *  squared"). */
 export const ROW_PAIR = "grid grid-cols-2";

@@ -3,12 +3,12 @@ import { CatalogRails, type Lens } from "./CatalogRails";
 import { HomeLoadingFrame } from "./HomeLoadingFrame";
 import { PlaceGoneNotice } from "../place/PlaceGoneNotice";
 
-/** Home's box: the window's height less the phone header (56px) and the
- *  bottom bar (4.5rem and the safe area); on a tablet or a desktop the whole window, as
- *  the rail and the side menu are. The list scrolls inside it, so the bands stay put and
+/** Home's box: the window's height less the bottom bar (Home draws its own
+ *  header, MESITA-6485) (4.5rem and the safe area); on a tablet or a desktop the window less the
+ *  64px top menu (MESITA-6480). The list scrolls inside it, so the bands stay put and
  *  pull-to-reload reads the list's own scroll. */
 export const HOME_FRAME =
-  "guest-web flex h-[calc(100dvh-3.5rem-4.5rem-env(safe-area-inset-bottom))] min-h-0 flex-col md:h-dvh";
+  "guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-0 flex-col md:h-[calc(100dvh-4rem)]";
 
 // HOME (MESITA-6436): what `/`, /home/nearby and /home/popular draw with the
 // guest web on. The lens comes from the address the server rendered; the

@@ -55,6 +55,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
     - [Credit and offers](business-app-onboarding-credit-and-offers.md)
 - [C. The landing](landing.md)
   - [C1. A place on the web](landing-place.md)
+  - [C1.1 Home on the web](landing-home.md)
   - [C1.2 Search on the web](landing-search.md)
   - [C1.3 Shared links on the web](landing-links.md)
   - [C1.4 Home › Social on the web](landing-social.md)

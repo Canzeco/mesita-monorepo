@@ -21,7 +21,13 @@
 //        active / past_due  409 premier_already_active; Max asked over Pro
 //                           by the owner who also pays it → Stripe proration
 //                           (always_invoice, pending_if_incomplete), refused
-//                           409 upgrade_blocked_past_due while past_due
+//                           409 upgrade_blocked_past_due while past_due and
+//                           409 take_over_scheduled while an owner's
+//                           take-over is open or scheduled (MESITA-6481);
+//                           the renewal as it was is written to the
+//                           subscription's metadata first
+//                           (renewal_before_upgrade), so the webhook never
+//                           turns on a renewal the payer had turned off
 //        a reservation      the same payer's open Checkout for the same tier
 //                           is answered again (resumed); one that expired or
 //                           never opened is released; another payer's live
@@ -62,10 +68,15 @@ import {
 import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { checkRefill, type RefillCheck, refillLabel, refillPerk, type RefillStart, type RefillTier, REFILL_REFUSED } from "./premier-purchase.ts";
-import { type SubscriptionRow, type SubscriptionStore, subscriptionStore } from "./premier-subscriptions.ts";
+import { renewalStore, type SubscriptionRow, type SubscriptionStore, subscriptionStore } from "./premier-subscriptions.ts";
 import { claimRequired, parseUpgradeFlow, placeManagedByOwner, type UpgradeFunnel, upgradeFunnel } from "./upgrade-funnel.ts";
 
 export const PREMIER_SUBSCRIPTION_KIND = "premier_subscription";
+
+/** Subscription metadata upgradeToMax writes before Pro → Max: "on" or
+ *  "off", the renewal as it was. The webhook turns renewal back on after the
+ *  upgrade only when it was "on" (MESITA-6481). */
+export const RENEWAL_BEFORE_UPGRADE = "renewal_before_upgrade";
 
 /** The price key a tier charges (platform_prices, platform_stripe_prices). */
 export const TIER_PRICE_KEY = { 1: "premier_pro_cents", 2: "premier_max_cents" } as const;
@@ -97,6 +108,9 @@ export type SubscriptionDoorDeps = {
   missingKeyVar?: () => string;
   /** The upgrade funnel (MESITA-6467); absent, nothing is tracked. */
   funnel?: UpgradeFunnel;
+  /** The place's owner's take-over row (scheduled, else pending_scheduled),
+   *  or null (MESITA-6481). Throws. */
+  takeOver: (placeId: string) => Promise<SubscriptionRow | null>;
 };
 
 export function subscriptionDoorDeps(
@@ -116,6 +130,10 @@ export function subscriptionDoorDeps(
     customer: (userId, email) => ensureCustomer(admin, money.stripe!, userId, email, money.livemode),
     product: (tier) => ensureCatalogProduct(money.stripe!, TIER_PRICE_KEY[tier]),
     funnel: upgradeFunnel(admin),
+    takeOver: async (placeId) => {
+      const rows = await renewalStore(admin).placeRows(placeId);
+      return rows.find((r) => r.status === "scheduled") ?? rows.find((r) => r.status === "pending_scheduled") ?? null;
+    },
   };
 }
 
@@ -150,6 +168,17 @@ export function packActive(endsAt: string): Response {
     code: "premier_pack_active",
     error: `Your current Premier year runs until ${longDay(endsAt)}; you can subscribe from then.`,
     ends_at: endsAt,
+  }, 409);
+}
+
+/** The owner's take-over is open or scheduled (MESITA-6481): Pro → Max
+ *  would bill a year the take-over bills too. */
+export function takeOverScheduled(startsAt: string | null): Response {
+  return json({
+    ok: false,
+    code: "take_over_scheduled",
+    error: startsAt ? `The owner's Premier starts on ${longDay(startsAt)}.` : "The owner is taking over this Premier.",
+    ...(startsAt ? { starts_at: startsAt } : {}),
   }, 409);
 }
 
@@ -311,6 +340,9 @@ async function upgradeToMax(
     return json({ ok: false, code: "upgrade_blocked_past_due", error: "The last Premier payment failed; update the card before moving to Mesita Max." }, 409);
   }
   if (row.status !== "active" || !row.stripe_subscription_id) return alreadyActive();
+  // An owner's take-over open or scheduled: refused before any Stripe call.
+  const takeOver = await deps.takeOver(row.place_id);
+  if (takeOver) return takeOverScheduled(takeOver.status === "scheduled" ? row.current_period_end : null);
 
   let pack: Record<RefillTier, number>;
   try {
@@ -339,12 +371,22 @@ async function upgradeToMax(
       },
     };
     if (!read?.ok) console.warn("[premier-subscription] catalog_price_missing", JSON.stringify({ price_key: TIER_PRICE_KEY[2], why: "upgrade" }));
+    // The renewal as it is now, for the webhook: it turns renewal back on
+    // after the upgrade only when it was on here. A pending update takes no
+    // metadata, so it is its own update first. No Idempotency-Key: setting a
+    // value is safe to repeat, and a key per value would replay a stale write
+    // within Stripe's 24 hours (off, on, off again would leave "on").
+    const renewalBefore = sub.cancel_at_period_end === true ? "off" : "on";
+    await stripe("POST", subPath, { metadata: { [RENEWAL_BEFORE_UPGRADE]: renewalBefore } });
+    // The key names the line it sends (the stored Price, else the Product of
+    // its price_data): a retry once a Price is stored is a new request.
+    const lineId = "price" in price ? price.price : price.price_data.product;
     const updated = await stripe("POST", subPath, {
       items: [{ id: item.id, ...price }],
       proration_behavior: "always_invoice",
       payment_behavior: "pending_if_incomplete",
       expand: ["latest_invoice"],
-    }, { idempotencyKey: `premier-upgrade-${row.id}-${pack[2]}` });
+    }, { idempotencyKey: `premier-upgrade-${row.id}-${pack[2]}-${lineId}` });
     const pending = updated.pending_update !== null && updated.pending_update !== undefined;
     const invoice = updated.latest_invoice as Record<string, unknown> | null | undefined;
     const url = pending && typeof invoice?.hosted_invoice_url === "string" ? invoice.hosted_invoice_url : undefined;

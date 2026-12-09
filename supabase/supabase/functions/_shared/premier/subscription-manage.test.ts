@@ -108,5 +108,18 @@ Deno.test("Views: Upgrade to Max only for the owner who pays a Pro; the payer re
   assertEquals(ownerView(sub(), EDITOR, [seat(OWNER), seat(EDITOR, "editor")], prices, NOW).can_toggle, false);
   assertEquals(payerView(sub(), PAYER, "Casa", [], NOW).managed_by_owner, false);
   const managed = payerView(sub(), PAYER, "Casa", [seat(OWNER)], NOW);
-  assertEquals([managed.managed_by_owner, managed.can_toggle], [true, false]);
+  assertEquals([managed.managed_by_owner, managed.can_toggle], [true, true], "MESITA-6482: the payer can still turn it off");
+});
+
+Deno.test("MESITA-6482 payerView: the cardholder can always turn renewal off, never back on once someone else owns the place", () => {
+  // A claimed place: off while it renews; once off, no way back on here.
+  const renewing = payerView(sub(), PAYER, "Casa", [seat(OWNER)], NOW);
+  assertEquals([renewing.managed_by_owner, renewing.can_toggle], [true, true]);
+  const stopped = payerView(sub({ cancel_at_period_end: true }), PAYER, "Casa", [seat(OWNER)], NOW);
+  assertEquals([stopped.managed_by_owner, stopped.can_toggle], [true, false]);
+  // Unclaimed: both ways, as before.
+  assertEquals(payerView(sub({ cancel_at_period_end: true }), PAYER, "Casa", [], NOW).can_toggle, true);
+  // The owner's own scheduled take-over: cancellable before it bills.
+  const scheduled = payerView(sub({ payer_id: OWNER, status: "scheduled" }), OWNER, "Casa", [seat(OWNER)], NOW);
+  assertEquals([scheduled.status, scheduled.managed_by_owner, scheduled.can_toggle], ["scheduled", false, true]);
 });

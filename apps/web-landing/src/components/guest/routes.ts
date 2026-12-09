@@ -12,11 +12,13 @@
 //   label     tab key   tab address
 //   Home      home      /  (and its lenses /home/nearby, /home/popular, /home/social)
 //   Search    search    /search
-//   Sign in   sign      /app (the download page: the web never signs in)
-//   About     about     /about (the landing)
+//   App       app       /app (every Mesita app; the web never signs in)
+//
+// About (/about, the landing) is no tab since MESITA-6485: the App page
+// links it, and it lights App.
 
 /** The menu's tabs, in order. */
-export type GuestTab = "home" | "search" | "sign" | "about";
+export type GuestTab = "home" | "search" | "app";
 
 /** How a screen arrives: a menu `tab`, a pushed `page`, or a `panel`. */
 export type RouteKind = "tab" | "page" | "panel";
@@ -54,9 +56,10 @@ export const ROUTE_MAP = {
   placeContact: row("/place/:id/contact", "home", "page", "place", false),
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
-  // Sign in is the download page: the web never signs anyone in.
-  app: row("/app", "sign", "tab", null),
-  about: row("/about", "about", "tab", null),
+  // The App page lists every Mesita app (MESITA-6485): the web never signs
+  // anyone in. About is opened from it.
+  app: row("/app", "app", "tab", null),
+  about: row("/about", "app", "page", "app"),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;

@@ -6,10 +6,17 @@
 //
 // Control is read, never stored: the place's live owner seat decides it
 // when the toggle is pressed. A place nobody owns: the payer. A place with
-// a verified owner: the owner, whoever pays. So a claim takes the toggle
+// a verified owner: the owner, whoever pays. So a claim takes renewal_on
 // from the payer at once ("Managed by the owner", 403
 // place_managed_by_owner), a revoked claim gives it back, and a payer who
 // becomes the owner keeps paying with nothing cancelled.
+//
+// Whoever's card pays can always stop it (MESITA-6482): renewal_off from the
+// payer is never refused, claim or no claim, and the payer of a take-over
+// (scheduled or pending_scheduled) cancels it with renewal_off before its
+// first charge. A scheduled take-over whose payer no longer holds the owner
+// seat is cancelled by the daily sweep (sweepTakeOvers, run by
+// cron-premier-renewal-reminders).
 //
 //   renewal_on · renewal_off   the place's paid row (active or past_due):
 //       Stripe's cancel_at_period_end first, then the row from Stripe's
@@ -47,8 +54,8 @@ import { type CatalogRead, keyNotConfigured, missingStripeKeyVar, readCatalogPri
 import { CHECKOUT_TTL_SEC } from "./boost.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { checkRefill, type RefillCheck, type RefillTier, REFILL_REFUSED } from "./premier-purchase.ts";
-import { type RenewalStore, renewalStore, type SubscriptionRow } from "./premier-subscriptions.ts";
-import { longDay, ownerGate, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
+import { type RenewalStore, renewalStore, SUBSCRIPTION_COLUMNS, type SubscriptionRow } from "./premier-subscriptions.ts";
+import { longDay, ownerGate, RENEWAL_BEFORE_UPGRADE, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
 import { stateOf } from "./subscription-events.ts";
 import { placeManagedByOwner } from "./upgrade-funnel.ts";
 
@@ -130,11 +137,20 @@ export function liveOwnerOf(seats: readonly ManagerRow[], nowMs: number): string
   return seats.find((s) => s.role === "owner" && isLiveManager(s, nowMs))?.consumer_id ?? null;
 }
 
-/** Pure. null when the caller controls the row's renewal: the place's live
- *  owner, else (nobody owns it) the payer. Else the refusal: a payer of a
- *  claimed place, or anyone else on it → place_managed_by_owner; anyone but
- *  the payer on an unclaimed place → payer_only. */
-export function renewalGate(row: Pick<SubscriptionRow, "payer_id">, seats: readonly ManagerRow[], userId: string, nowMs: number): Response | null {
+/** Pure. null when the caller may make this change: the payer turning
+ *  renewal OFF, always (MESITA-6482: a cardholder can always stop future
+ *  charges on their own card); otherwise the place's live owner, else
+ *  (nobody owns it) the payer. Else the refusal: a payer of a claimed place
+ *  turning renewal on, or anyone else on it → place_managed_by_owner; anyone
+ *  but the payer on an unclaimed place → payer_only. */
+export function renewalGate(
+  row: Pick<SubscriptionRow, "payer_id">,
+  seats: readonly ManagerRow[],
+  userId: string,
+  nowMs: number,
+  renews: boolean,
+): Response | null {
+  if (!renews && row.payer_id === userId) return null;
   const owner = liveOwnerOf(seats, nowMs);
   if (owner) return owner === userId ? null : placeManagedByOwner();
   return row.payer_id === userId ? null : payerOnly();
@@ -166,7 +182,10 @@ export async function writeRenewal(
   const sub = await stripe(
     "POST",
     `subscriptions/${encodeURIComponent(row.stripe_subscription_id!)}`,
-    { cancel_at_period_end: !renews },
+    // The renewal the webhook reads after Pro → Max is kept with it
+    // (MESITA-6481): a toggle while an upgrade waits on its payment is never
+    // undone by the value upgradeToMax wrote before it.
+    { cancel_at_period_end: !renews, metadata: { [RENEWAL_BEFORE_UPGRADE]: renews ? "on" : "off" } },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
   await deps.store.sync(row.id, stateOf(sub, { adopt: false, livemode: deps.livemode }));
@@ -176,8 +195,13 @@ export async function writeRenewal(
 async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, renews: boolean, door: string): Promise<Response> {
   const nowMs = deps.now();
   const { live, takeOver } = placeState(await deps.store.placeRows(placeId));
+  // The payer of a take-over stops it before it bills (MESITA-6482).
+  if (!renews && takeOver && takeOver.payer_id === userId) {
+    if (!deps.stripe) return json(keyNotConfigured((deps.missingKeyVar ?? missingStripeKeyVar)()), 503);
+    return await answerTakeOverCancel(deps, deps.stripe, takeOver, door);
+  }
   if (!live || !live.stripe_subscription_id) return noSubscription();
-  const gate = renewalGate(live, await deps.seats(placeId), userId, nowMs);
+  const gate = renewalGate(live, await deps.seats(placeId), userId, nowMs, renews);
   if (gate) return gate;
   if (renews && takeOver) return takeOverScheduled(takeOver.status === "scheduled" ? live.current_period_end : null);
   // The gate let an owner through: on only for the card that is their own.
@@ -191,6 +215,123 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
     console.error(`[${door}] renewal_failed`, JSON.stringify({ row_id: live.id, error: String(err) }));
     return refuse("stripe_unavailable", "We couldn't change the renewal right now. Try again later.", 503);
   }
+}
+
+// ── Cancelling a take-over (MESITA-6482) ───────────────────────────────────
+
+export type TakeOverCancel =
+  | { outcome: "canceled"; status: string }
+  | { outcome: "in_progress" };
+
+/** Cancels a take-over before its first charge. `scheduled` (Stripe
+ *  `trialing`, nothing charged yet): the subscription is cancelled at Stripe
+ *  now, then the row from Stripe's answer (premier_subscription_sync, →
+ *  canceled). `pending_scheduled`: its Checkout is expired at Stripe and the
+ *  row deleted; a Checkout already paid is the webhook's a moment from now
+ *  (`in_progress`, press again). Throws on a Stripe or database failure. */
+export async function cancelTakeOver(
+  deps: Pick<RenewalDeps, "store" | "livemode">,
+  stripe: StripeCall,
+  row: SubscriptionRow,
+): Promise<TakeOverCancel> {
+  if (row.status === "scheduled" && row.stripe_subscription_id) {
+    const path = `subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`;
+    let sub: Record<string, unknown>;
+    try {
+      sub = await stripe("DELETE", path, undefined, { idempotencyKey: `premier-take-over-cancel-${row.id}` });
+    } catch (err) {
+      // Already cancelled at Stripe: read it back and write what it says.
+      if (!(err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429)) throw err;
+      sub = await stripe("GET", path);
+      if (stateOf(sub, { adopt: false, livemode: deps.livemode }).status !== "canceled") throw err;
+    }
+    const state = stateOf(sub, { adopt: false, livemode: deps.livemode });
+    await deps.store.sync(row.id, state);
+    return { outcome: "canceled", status: state.status };
+  }
+  if (row.status === "pending_scheduled") {
+    const sessionId = row.stripe_checkout_session_id;
+    if (sessionId) {
+      let session: Record<string, unknown> | null = null;
+      try {
+        session = await stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`);
+      } catch (err) {
+        if (!(err instanceof StripeError && err.httpStatus === 404)) throw err;
+      }
+      if (session?.status === "complete") return { outcome: "in_progress" };
+      if (session?.status === "open") await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
+    }
+    // No session yet: the take-over's own create sees the row gone and
+    // expires whatever Stripe opened (setTakeOverSession answers false).
+    await deps.store.expire(row.id, sessionId);
+    return { outcome: "canceled", status: "canceled" };
+  }
+  return { outcome: "in_progress" };
+}
+
+async function answerTakeOverCancel(deps: RenewalDeps, stripe: StripeCall, row: SubscriptionRow, door: string): Promise<Response> {
+  try {
+    const done = await cancelTakeOver(deps, stripe, row);
+    if (done.outcome === "in_progress") {
+      return refuse("in_progress", "Your take-over is being set up. Try again in a minute.", 409);
+    }
+    console.log(`[${door}] take_over_canceled`, JSON.stringify({ row_id: row.id, place_id: row.place_id, from: row.status }));
+    return json({ ok: true, renews: false, status: done.status, current_period_end: row.current_period_end, subscription_id: row.id, take_over: true });
+  } catch (err) {
+    console.error(`[${door}] take_over_cancel_failed`, JSON.stringify({ row_id: row.id, error: String(err) }));
+    return refuse("stripe_unavailable", "We couldn't change the renewal right now. Try again later.", 503);
+  }
+}
+
+/** The sweep's deps: a scheduled take-over's payer is checked against the
+ *  place's owner seat today. */
+export type SweepDeps = Pick<RenewalDeps, "store" | "stripe" | "livemode" | "now" | "seats"> & {
+  /** `scheduled` rows of this mode, oldest first, at most `limit`. */
+  scheduledRows: (livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
+};
+
+export type SweepReport = { checked: number; canceled: number; failed: number };
+
+/** A scheduled take-over whose payer no longer holds the place's live owner
+ *  seat (the claim was revoked or expired) is cancelled before it bills
+ *  (MESITA-6482). Never throws for one row; a failure is counted and the
+ *  next run tries again. */
+export async function sweepTakeOvers(deps: SweepDeps, limit = 200): Promise<SweepReport> {
+  const report: SweepReport = { checked: 0, canceled: 0, failed: 0 };
+  if (!deps.stripe) return report;
+  const nowMs = deps.now();
+  const rows = await deps.scheduledRows(deps.livemode, limit);
+  for (const row of rows) {
+    report.checked++;
+    try {
+      if (row.status !== "scheduled") continue;
+      if (row.payer_id && liveOwnerOf(await deps.seats(row.place_id), nowMs) === row.payer_id) continue;
+      const done = await cancelTakeOver(deps, deps.stripe, row);
+      if (done.outcome === "canceled") {
+        report.canceled++;
+        console.log("[premier-take-over-sweep] canceled", JSON.stringify({ row_id: row.id, place_id: row.place_id }));
+      }
+    } catch (err) {
+      report.failed++;
+      console.error("[premier-take-over-sweep] row", row.id, err instanceof Error ? err.message : String(err));
+    }
+  }
+  return report;
+}
+
+/** The sweep's read on the database. */
+export function scheduledTakeOvers(admin: SupabaseClient): SweepDeps["scheduledRows"] {
+  return async (livemode, limit) => {
+    const { data, error } = await admin
+      .from("premier_subscriptions")
+      .select(SUBSCRIPTION_COLUMNS)
+      .eq("status", "scheduled")
+      .eq("livemode", livemode)
+      .order("created_at", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(`premier_subscriptions scheduled read: ${error.message}`);
+    return (data ?? []) as SubscriptionRow[];
+  };
 }
 
 // ── The owner's take-over ──────────────────────────────────────────────────
