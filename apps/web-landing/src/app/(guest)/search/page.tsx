@@ -9,8 +9,10 @@ import { SearchClient } from "@/components/guest/search/SearchClient";
 // whole width between the header and the bottom bar on a phone.
 //
 // The Maps key is public by design (NEXT_PUBLIC_, restricted by HTTP referrer
-// in Google Cloud). With none, SearchMap draws its plain fallback and the rail
-// still loads.
+// in Google Cloud). It lives on the mesita-web-landing Vercel project as a
+// Config variable and is inlined at build time, so setting it needs a rebuild
+// (MESITA-6484, MESITA-6487). With none, SearchMap draws its plain fallback
+// and the rail still loads.
 export const dynamic = "force-dynamic";
 
 // The title in the request's language (MESITA-6456).
