@@ -221,7 +221,7 @@ export function CreditBox({
                 <Icon name="pen-line" size={18} />
               </View>
               <View style={styles.flex}>
-                <Text role="label">Agreement</Text>
+                <Text role="label">Credit Account</Text>
                 <Text role="small" tone="muted">
                   {resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}
                 </Text>
@@ -329,7 +329,7 @@ export function CreditBox({
       <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
         <ScrollView contentContainerStyle={styles.sheet}>
           <Text role="heading" accessibilityRole="header">
-            Credits Agreement
+            Credit Account
           </Text>
           {contract.text ? (
             <Text role="small" tone="muted">
@@ -353,7 +353,7 @@ export function CreditBox({
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet}>
           <Text role="heading" accessibilityRole="header">
-            Credits Agreement
+            Credit Account
           </Text>
           <Text role="caption" tone="muted">
             {`${contract.signed_at ? t("credit.signed.on", { date: fullDay(contract.signed_at, lng) }) : "Signed"}${

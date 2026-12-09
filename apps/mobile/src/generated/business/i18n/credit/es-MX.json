@@ -25,7 +25,7 @@
   "agreementTextMissing": "El texto de esta versión no está disponible aquí. Pídele una copia a Mesita.",
   "fxError": "Tipo de cambio no disponible, inténtalo más tarde",
   "block": {
-    "needs_contract": "Primero firma el Credits Agreement: una solicitud necesita tu firma en sus términos actuales.",
+    "needs_contract": "Primero firma la Credit Account: una solicitud necesita tu firma en sus términos actuales.",
     "stripe_not_charging": "Primero conecta Stripe: una solicitud necesita que Stripe reciba pagos.",
     "not_owner": "Solo el dueño puede solicitar una línea de crédito.",
     "currency_unsupported": "Las líneas de crédito aún no están disponibles en tu moneda.",

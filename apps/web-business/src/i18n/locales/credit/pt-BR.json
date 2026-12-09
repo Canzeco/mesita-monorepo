@@ -25,7 +25,7 @@
   "agreementTextMissing": "O texto desta versão não está disponível aqui. Peça uma cópia à Mesita.",
   "fxError": "Câmbio indisponível, tente mais tarde",
   "block": {
-    "needs_contract": "Assine o Credits Agreement primeiro: um pedido precisa da sua assinatura nos termos atuais.",
+    "needs_contract": "Assine a Credit Account primeiro: um pedido precisa da sua assinatura nos termos atuais.",
     "stripe_not_charging": "Conecte o Stripe primeiro: um pedido precisa do Stripe recebendo pagamentos.",
     "not_owner": "Só o dono pode pedir uma linha de crédito.",
     "currency_unsupported": "As linhas de crédito ainda não estão disponíveis na sua moeda.",

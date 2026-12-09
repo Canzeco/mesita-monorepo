@@ -8,7 +8,7 @@ import { readCreditLines, type AnswerValue, type CreditLineView } from "./credit
 // Credit's doors (web-business lib/business-api.ts: signLoyaltyCardsContract,
 // requestCreditLine, withdrawCreditLine, markCreditDecisionSeen).
 
-/** The Credits Agreement; `signed` only at the current terms version. */
+/** The Credit Account; `signed` only at the current terms version. */
 export type LoyaltyCardsContract = {
   signed: boolean;
   outdated?: boolean;

@@ -121,7 +121,7 @@ export function AgreementRow({
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="font-medium">Agreement</p>
+          <p className="font-medium">Credit Account</p>
           <p className="text-muted-foreground break-words">
             {resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}
             {onView && hasSignature(contract) ? (
@@ -166,7 +166,7 @@ export function AgreementDialog({ contract, currency, flow }: { contract: Loyalt
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-agreement-title" className="text-base font-semibold">
-          Credits Agreement
+          Credit Account
         </h2>
         {/* MESITA-5948: no text is the shell's failure, inline; Try again
             reads the page afresh (the dialog lives on Credit and Onboard). */}
@@ -219,7 +219,7 @@ export function SignedAgreementDialog({ contract, open, onClose }: { contract: L
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="hc-signed-agreement-title" className="text-base font-semibold">
-          Credits Agreement
+          Credit Account
         </h2>
         <p className="text-muted-foreground mt-1 text-xs break-words" data-signed-agreement-meta>
           {`${signedOn(contract, t, language)}${by} · ${t("credit.signed.version", { version: contract.terms_version })}`}

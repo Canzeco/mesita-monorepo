@@ -25,7 +25,7 @@
   "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
   "fxError": "Exchange rate unavailable, try again later",
   "block": {
-    "needs_contract": "Sign the Credits Agreement first: a request needs your signature on its current terms.",
+    "needs_contract": "Sign the Credit Account first: a request needs your signature on its current terms.",
     "stripe_not_charging": "Connect Stripe first: a request needs Stripe taking payments.",
     "not_owner": "Only the owner can request a credit line.",
     "currency_unsupported": "Credit lines aren't available in your currency yet.",

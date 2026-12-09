@@ -280,7 +280,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     return owner ? { case: 3, line: "", link: { to: "stripe", label: "Connect Stripe first" }, action: "none" } : { case: 3, line: t("credit.row.ownerStripe"), link: null, action: "none" };
   }
   const keepReason = !pending && lastRejected ? { reason } : {};
-  if (!i.agreementSigned && !live) return { case: 4, line: "", link: { to: "agreement", label: "Sign the Credits Agreement first" }, action: "none", ...keepReason };
+  if (!i.agreementSigned && !live) return { case: 4, line: "", link: { to: "agreement", label: "Sign the Credit Account first" }, action: "none", ...keepReason };
 
   const fee = i.limit.fee_bps != null ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
   const usage = live && i.limit.limit_cents != null ? `${t("credit.row.used", { used: money(i.limit.outstanding_cents, i.currency), limit: money(i.limit.limit_cents, i.currency) })}${fee}` : "";
@@ -297,7 +297,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const approved =
     signed.filter((l) => l.state === "live" && l.decided_at && i.now - Date.parse(l.decided_at) < WEEK_MS).sort((a, b) => Date.parse(b.decided_at ?? "") - Date.parse(a.decided_at ?? ""))[0] ?? null;
   if (owner && !pending && i.catalog.blocked_by === "needs_contract") {
-    return { case: 8, line: usage, link: { to: "agreement", label: "Sign the Credits Agreement to request more" }, action: "none", ...(approved ? {} : keepReason) };
+    return { case: 8, line: usage, link: { to: "agreement", label: "Sign the Credit Account to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
   const suffix = pending
