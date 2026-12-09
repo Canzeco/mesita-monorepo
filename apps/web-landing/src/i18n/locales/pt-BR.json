@@ -24,9 +24,9 @@
     }
   },
   "home": {
-    "title": "Início",
+    "title": "Home",
     "lens": {
-      "label": "Visão do Início",
+      "label": "Ordenar lugares",
       "nearby": "Perto",
       "popular": "Popular"
     },
