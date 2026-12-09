@@ -1317,8 +1317,7 @@
       "partFailed": "El pago con {{name}} falló",
       "confirmedByWaiter": "Confirmed por el mesero",
       "discount": "Descuento",
-      "youPaid": "Pagaste",
-      "waitHour": "Espera 1 hora"
+      "youPaid": "Pagaste"
     },
     "entry": {
       "prepay": "Prepagado",

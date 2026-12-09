@@ -42,8 +42,6 @@ The row and the page add one quiet line the status does not say. On an open bill
 
 The **Timeline** panel lists what happened, oldest first: opened, billed, chose, each part started, paid or failed, paid, confirmed by the waiter, and Expired or Cancelled at the end.
 
-Older paid bills may still carry a `back` amount from `consumer-bill-get`. For those, the page draws a three-line panel above the receipt: Pay, Wait 1 hour, then the amount back. New bills never earn one, because Mesita only processes prepayments.
-
 ## Voucher (`/me/credit?placeId=&entry=`)
 
 A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id. The vouchers sold are Small · Medium · Big. A voucher has no step list. Its progress is two credit parts plus the status box.
@@ -101,3 +99,5 @@ Two moves come only from the clock:
 ## History
 
 This page once described more ticket types and steps than these four. They are gone: since 2026-12-04 Mesita only processes prepayments, so the voucher, the visit receipt and the gift are the money tickets left.
+
+The visit page once drew a three-step cashback panel (Pay · Wait 1 hour · Get Cashback) above the receipt of an old paid bill that had earned cashback. MESITA-6507 removed it, and `consumer-bill-get` no longer sends that bill's `back` amount. Every paid visit now shows the same receipt. The server still subtracts an old bill's cashback from its prepay hint's saving.

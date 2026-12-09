@@ -1308,8 +1308,7 @@
       "partFailed": "{{name}} payment failed",
       "confirmedByWaiter": "Confirmed by the waiter",
       "discount": "Discount",
-      "youPaid": "You paid",
-      "waitHour": "Wait 1 hour"
+      "youPaid": "You paid"
     },
     "entry": {
       "prepay": "Prepaid",

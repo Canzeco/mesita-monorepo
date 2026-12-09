@@ -1317,8 +1317,7 @@
       "partFailed": "O pagamento com {{name}} falhou",
       "confirmedByWaiter": "Confirmed pelo garçom",
       "discount": "Desconto",
-      "youPaid": "Você pagou",
-      "waitHour": "Espere 1 hora"
+      "youPaid": "Você pagou"
     },
     "entry": {
       "prepay": "Pré-pago",

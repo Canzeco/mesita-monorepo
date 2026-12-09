@@ -17,7 +17,6 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
 import { CopyId } from "../components/copy-id";
-import { readyIn } from "../gift";
 import { getVisit, partState, VISIT_READ_MS, visitPhase, visitTimeline, type Visit } from "../visit";
 import { useT } from "@/lib/i18n/useT";
 import { when } from "@/lib/when";
@@ -87,36 +86,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A step that is done. */
-const DONE = <Icon name="circle-check" size={16} color={colors.good} />;
-
-/** Pay · Wait 1 hour · Get Cashback (the web's BackSteps, MESITA-4747;
- *  ported MESITA-6292): only a bill accepted before cashback went off still
- *  carries `back` (Mesita only processes prepayments since 2026-12-04). */
-function BackSteps({ back, paid, now }: { back: NonNullable<Visit["back"]>; paid: string; now: number }) {
-  const t = useT();
-  const waiting = back.pending && back.availableAt != null && Date.parse(back.availableAt) > now;
-  const amount = `+${moneyLabel(back.cents, back.currency)}`;
-  return (
-    <View style={styles.panel}>
-      <Line icon={<Icon name="badge-dollar-sign" size={16} />} label="Pay" value={paid} trailing={DONE} />
-      <Line
-        icon={<Icon name="clock" size={16} />}
-        label={t("tickets.visit.waitHour")}
-        sub={waiting && back.availableAt ? t("tickets.gift.readyIn", { time: readyIn(back.availableAt, now) }) : null}
-        value=""
-        trailing={waiting ? null : DONE}
-      />
-      <Line
-        icon={<Icon name="rotate-ccw" size={16} />}
-        label="Get Cashback"
-        value={<Text role="label" tone={waiting ? "ink" : "good"}>{amount}</Text>}
-        trailing={waiting ? null : DONE}
-      />
-    </View>
-  );
-}
-
 /** The timeline, its own box (the web's TimelinePanel). */
 function TimelinePanel({ visit }: { visit: Visit }) {
   const t = useT();
@@ -159,10 +128,10 @@ export function VisitScreen({ id }: { id: string }) {
   const left = visit?.placeId ? (wallet.data?.cards.find((c) => c.placeId === visit.placeId) ?? null) : null;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (phase !== "confirming" && !(phase === "paid" && visit?.back?.pending)) return;
+    if (phase !== "confirming") return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [phase, visit?.back?.pending]);
+  }, [phase]);
   // A bill still open is the waiter's (MESITA-4823): Pay Bill's QR screen follows it.
   useEffect(() => {
     if (phase === "live" && visit) router.replace({ pathname: "/pay/code", params: { billId: visit.id } });
@@ -226,9 +195,6 @@ export function VisitScreen({ id }: { id: string }) {
         // NOT PAID: never "nothing was charged" on cash the guest may have handed over (MESITA-4524).
         <Text role="small" tone="muted">{visit.cashCents > 0 ? t("pay.guest.notConfirmed") : t("pay.guest.nothingPaid")}</Text>
       ) : null}
-      {/* HISTORY IS HISTORY (MESITA-5145): only a bill accepted before
-          cashback went off still shows its three steps. */}
-      {paid && visit.back ? <BackSteps back={visit.back} paid={visit.total} now={now} /> : null}
       {visit.bill ? (
         <Panel title={paid ? "Receipt" : t("tickets.visit.theBill")}>
           <Line label="Bill" value={visit.bill} />

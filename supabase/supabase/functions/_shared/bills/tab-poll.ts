@@ -1,5 +1,5 @@
 // The guest's poll of one accepted or paid bill, read as a tab: moves the
-// ticket on, reissues its QR on ask, and reads its parts, credit, Back and
+// ticket on, reissues its QR on ask, and reads its parts, credit and
 // prepay tip (consumer-bill-get, MESITA-5448). MESITA-5452: `tabId` is the
 // bill's id (the app's attempt and tab ids are one row now).
 
@@ -53,25 +53,26 @@ export async function pollGuestTab(
   const paid = tab.status === "paid";
   const parts = await readBillParts(admin, bill);
 
-  const [settings, placeRes, balance, backRes] = await Promise.all([
+  const [settings, placeRes, balance, cashbackRes] = await Promise.all([
     readSettings(admin, tab.place_id),
     readVoucherPlace(admin, tab.place_id),
     readPlaceBalance(admin, user.id, tab.place_id, tab.currency, tab.livemode),
-    // MESITA-4747: the Back this bill earned (pay_bill_pay writes it at the
-    // payment, Available one hour later). Only a paid bill has one.
+    // The cashback an old paid bill earned before cashback went off
+    // (MESITA-4747); the prepay tip takes it off the saving. The answer no
+    // longer carries it (MESITA-6507). New bills earn none.
     paid
       ? admin
         .from("wallet_entries")
-        .select("amount_cents, currency, available_at")
+        .select("amount_cents")
         .eq("consumer_id", user.id)
         .eq("bill_id", tab.id)
         .eq("kind", "cashback")
       : Promise.resolve({ data: [], error: null }),
   ]);
-  if (backRes.error) throw new Error(`wallet_entries: ${backRes.error.message}`);
+  if (cashbackRes.error) throw new Error(`wallet_entries: ${cashbackRes.error.message}`);
   if (!placeRes.ok) throw new Error(placeRes.error);
 
-  const back = backOf((backRes.data ?? []) as BackLine[], nowMs);
+  const cashbackCents = ((cashbackRes.data ?? []) as { amount_cents: number }[]).reduce((n, l) => n + (l.amount_cents > 0 ? l.amount_cents : 0), 0);
   // Paid: the screen stops polling, so this runs about once a receipt.
   let tip: ReturnType<typeof prepayTip> = null;
   if (paid && placeRes.place) {
@@ -80,7 +81,7 @@ export async function pollGuestTab(
       tip = offer.currency === tab.currency
         ? prepayTip(
           tab.cash_bill_cents,
-          back?.amount_cents ?? 0,
+          cashbackCents,
           offer.sell.map((k) => ({ voucher: k, price_cents: offer.catalog[k].price_cents, credit_cents: offer.catalog[k].credit_cents })),
         )
         : null;
@@ -102,24 +103,8 @@ export async function pollGuestTab(
       ticket: billTicket(bill, nowMs),
       state: billState(bill, nowMs),
     }),
-    back,
     prepay_tip: tip,
     ...(reminted ?? {}),
     server_now: new Date(nowMs).toISOString(),
   });
-}
-
-type BackLine = { amount_cents: number; currency: string | null; available_at: string | null };
-
-/** The bill's Back, its lines summed; it lands when the last line does. */
-function backOf(lines: BackLine[], nowMs: number) {
-  const cents = lines.reduce((n, l) => n + (l.amount_cents > 0 ? l.amount_cents : 0), 0);
-  if (cents <= 0) return null;
-  const at = lines.map((l) => l.available_at).filter((x): x is string => !!x).sort().at(-1) ?? null;
-  return {
-    amount_cents: cents,
-    currency: (lines[0]?.currency ?? "mxn").toLowerCase(),
-    available_at: at,
-    pending: at != null && Date.parse(at) > nowMs,
-  };
 }

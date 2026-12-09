@@ -135,9 +135,6 @@ export type Visit = {
   /** Each payment of the bill, oldest first, as the server sends them. */
   parts: VisitPart[];
   photo: string | null;
-  /** Cashback a bill accepted before cashback went off still earned; null
-   *  when none (the server sends none for a new bill). */
-  back: { cents: number; currency: string; pending: boolean; availableAt: string | null } | null;
   /** What buying credits here would have saved (MESITA-4878), the server's. */
   prepayTip: { voucher: string; priceCents: number; creditCents: number; savingCents: number } | null;
 };
@@ -210,10 +207,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         })
         .nullish()
         .catch(null),
-      back: z
-        .object({ amount_cents: z.number().catch(0), currency: z.string().catch("mxn"), pending: z.boolean().catch(false), available_at: z.string().nullish().catch(null) })
-        .nullish()
-        .catch(null),
       prepay_tip: z
         .object({ voucher: z.string(), price_cents: z.number(), credit_cents: z.number(), saving_cents: z.number() })
         .nullish()
@@ -279,9 +272,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         amountCents: (p.card_cents ?? 0) + (p.cash_cents ?? 0) + (p.credit_cents ?? 0) + (p.tip_cents ?? 0),
       })),
       photo: tab.place?.photo_url ?? null,
-      back: answer.back && answer.back.amount_cents > 0
-        ? { cents: answer.back.amount_cents, currency: answer.back.currency, pending: answer.back.pending, availableAt: answer.back.available_at ?? null }
-        : null,
       prepayTip: answer.prepay_tip
         ? { voucher: answer.prepay_tip.voucher, priceCents: answer.prepay_tip.price_cents, creditCents: answer.prepay_tip.credit_cents, savingCents: answer.prepay_tip.saving_cents }
         : null,
