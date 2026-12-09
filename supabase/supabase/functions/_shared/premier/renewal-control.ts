@@ -221,21 +221,49 @@ async function setRenewal(deps: RenewalDeps, userId: string, placeId: string, re
 
 export type TakeOverCancel =
   | { outcome: "canceled"; status: string }
+  | { outcome: "renewal_off"; status: string }
+  | { outcome: "billed"; status: string }
   | { outcome: "in_progress" };
 
-/** Cancels a take-over before its first charge. `scheduled` (Stripe
- *  `trialing`, nothing charged yet): the subscription is cancelled at Stripe
- *  now, then the row from Stripe's answer (premier_subscription_sync, →
- *  canceled). `pending_scheduled`: its Checkout is expired at Stripe and the
- *  row deleted; a Checkout already paid is the webhook's a moment from now
- *  (`in_progress`, press again). Throws on a Stripe or database failure. */
+/** Pure. Stripe may still delete this subscription with nothing charged:
+ *  it is `trialing` and its trial ends in the future (MESITA-6488). */
+export function stillInTrial(sub: Record<string, unknown>, nowMs: number): boolean {
+  return sub.status === "trialing" && typeof sub.trial_end === "number" && sub.trial_end * 1000 > nowMs;
+}
+
+/** Cancels a take-over before its first charge. `scheduled`: Stripe is read
+ *  first (MESITA-6488), never the row's word alone. Still `trialing` with
+ *  its trial_end ahead (nothing charged): cancelled at Stripe now, then the
+ *  row from Stripe's answer (premier_subscription_sync, → canceled). Already
+ *  canceled at Stripe: the row from that. Billed already (a late or lost
+ *  trial-end webhook): never deleted, so a paid year is never lost; the row
+ *  is synced from Stripe, and then `onBilled` decides: "renewal_off" (the
+ *  payer's own Turn off) turns its renewal off, as for any paid row;
+ *  "skip" (the sweep) leaves it. `pending_scheduled`: its Checkout is
+ *  expired at Stripe and the row deleted; a Checkout already paid is the
+ *  webhook's a moment from now (`in_progress`, press again). Throws on a
+ *  Stripe or database failure. */
 export async function cancelTakeOver(
-  deps: Pick<RenewalDeps, "store" | "livemode">,
+  deps: Pick<RenewalDeps, "store" | "livemode" | "now">,
   stripe: StripeCall,
   row: SubscriptionRow,
+  onBilled: "renewal_off" | "skip" = "renewal_off",
 ): Promise<TakeOverCancel> {
   if (row.status === "scheduled" && row.stripe_subscription_id) {
     const path = `subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`;
+    const now = await stripe("GET", path);
+    const nowState = stateOf(now, { adopt: false, livemode: deps.livemode });
+    if (nowState.status === "canceled") {
+      await deps.store.sync(row.id, nowState);
+      return { outcome: "canceled", status: nowState.status };
+    }
+    if (!stillInTrial(now, deps.now())) {
+      // Stripe moved it out of its trial: the year is paid (or being paid).
+      await deps.store.sync(row.id, nowState);
+      if (onBilled === "skip") return { outcome: "billed", status: nowState.status };
+      const sub = await writeRenewal(deps, stripe, row, false);
+      return { outcome: "renewal_off", status: stateOf(sub, { adopt: false, livemode: deps.livemode }).status };
+    }
     let sub: Record<string, unknown>;
     try {
       sub = await stripe("DELETE", path, undefined, { idempotencyKey: `premier-take-over-cancel-${row.id}` });
@@ -275,6 +303,11 @@ async function answerTakeOverCancel(deps: RenewalDeps, stripe: StripeCall, row: 
     if (done.outcome === "in_progress") {
       return refuse("in_progress", "Your take-over is being set up. Try again in a minute.", 409);
     }
+    if (done.outcome === "renewal_off") {
+      // Billed before the press: the year stands, only its renewal stops.
+      console.log(`[${door}] take_over_billed_renewal_off`, JSON.stringify({ row_id: row.id, place_id: row.place_id }));
+      return json({ ok: true, renews: false, status: done.status, current_period_end: row.current_period_end, subscription_id: row.id, take_over: true, billed: true });
+    }
     console.log(`[${door}] take_over_canceled`, JSON.stringify({ row_id: row.id, place_id: row.place_id, from: row.status }));
     return json({ ok: true, renews: false, status: done.status, current_period_end: row.current_period_end, subscription_id: row.id, take_over: true });
   } catch (err) {
@@ -290,14 +323,15 @@ export type SweepDeps = Pick<RenewalDeps, "store" | "stripe" | "livemode" | "now
   scheduledRows: (livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
 };
 
-export type SweepReport = { checked: number; canceled: number; failed: number };
+export type SweepReport = { checked: number; canceled: number; billed: number; failed: number };
 
 /** A scheduled take-over whose payer no longer holds the place's live owner
  *  seat (the claim was revoked or expired) is cancelled before it bills
- *  (MESITA-6482). Never throws for one row; a failure is counted and the
+ *  (MESITA-6482); one Stripe already billed is synced and kept (`billed`,
+ *  MESITA-6488). Never throws for one row; a failure is counted and the
  *  next run tries again. */
 export async function sweepTakeOvers(deps: SweepDeps, limit = 200): Promise<SweepReport> {
-  const report: SweepReport = { checked: 0, canceled: 0, failed: 0 };
+  const report: SweepReport = { checked: 0, canceled: 0, billed: 0, failed: 0 };
   if (!deps.stripe) return report;
   const nowMs = deps.now();
   const rows = await deps.scheduledRows(deps.livemode, limit);
@@ -306,10 +340,15 @@ export async function sweepTakeOvers(deps: SweepDeps, limit = 200): Promise<Swee
     try {
       if (row.status !== "scheduled") continue;
       if (row.payer_id && liveOwnerOf(await deps.seats(row.place_id), nowMs) === row.payer_id) continue;
-      const done = await cancelTakeOver(deps, deps.stripe, row);
+      const done = await cancelTakeOver(deps, deps.stripe, row, "skip");
       if (done.outcome === "canceled") {
         report.canceled++;
         console.log("[premier-take-over-sweep] canceled", JSON.stringify({ row_id: row.id, place_id: row.place_id }));
+      } else if (done.outcome === "billed") {
+        // Stripe already billed it (its trial-end webhook late or lost): a
+        // paid year is never deleted; the row now says what Stripe says.
+        report.billed++;
+        console.log("[premier-take-over-sweep] billed_kept", JSON.stringify({ row_id: row.id, place_id: row.place_id, status: done.status }));
       }
     } catch (err) {
       report.failed++;

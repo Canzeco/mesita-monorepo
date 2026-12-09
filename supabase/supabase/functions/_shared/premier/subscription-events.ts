@@ -652,8 +652,14 @@ export async function turnOffPayerRenewals(
         return { ok: false, status: 503, code: "stripe_unavailable", error: "We couldn't turn off your Premier renewal right now, so your account is still open. Try again later." };
       }
       try {
-        await stripe("POST", `subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`, { cancel_at_period_end: true }, {
-          idempotencyKey: `premier-payer-closed-${row.id}`,
+        // The renewal the webhook reads after Pro → Max goes off with it
+        // (MESITA-6488), as writeRenewal writes it: an upgrade paid after the
+        // close never re-arms a closed account's card.
+        await stripe("POST", `subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`, {
+          cancel_at_period_end: true,
+          metadata: { [RENEWAL_BEFORE_UPGRADE]: "off" },
+        }, {
+          idempotencyKey: `premier-payer-closed-v2-${row.id}`,
         });
       } catch (err) {
         if (!isGone(err)) {

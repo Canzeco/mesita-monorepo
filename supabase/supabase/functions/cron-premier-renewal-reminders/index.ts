@@ -51,7 +51,7 @@ serveJson("cron-premier-renewal-reminders", async (req) => {
   const on = await flagOn(admin, "premier_subscriptions");
   const sweep = on
     ? await sweepTakeOvers({ store: renewalStore(admin), stripe, livemode, now: () => Date.now(), seats, scheduledRows: scheduledTakeOvers(admin) }, limit)
-    : { checked: 0, canceled: 0, failed: 0 };
+    : { checked: 0, canceled: 0, billed: 0, failed: 0 };
   const report = await runRenewalReminders({
     ...reminderStore(admin),
     flagOn: () => Promise.resolve(on),

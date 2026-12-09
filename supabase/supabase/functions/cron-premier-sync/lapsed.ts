@@ -11,6 +11,11 @@
 // period (the tier stays); an ended subscription lands `canceled` (the tier
 // drops, and the payer and owner are told as the webhook would tell them).
 //
+// An owner's take-over still `scheduled` past its first charge (MESITA-6488)
+// is re-read the same way: a lost trial-end webhook would otherwise leave a
+// year Stripe has billed looking unbilled. Stripe's answer lands it
+// (scheduled → active retires the payer's row, as the webhook does).
+//
 // A subscription Stripe no longer has is left to the SQL bound and logged; a
 // row with no subscription id is skipped (a live row always has one).
 
@@ -26,7 +31,10 @@ import { premierNoticeSender, premierTakeOverSender } from "../_shared/premier/s
 export const LAPSED_AFTER_MS = 3 * 60 * 60 * 1000;
 
 /** Live rows (active, past_due) in this mode whose current_period_end is
- *  before `endedBefore`, oldest first. */
+ *  before `endedBefore`, oldest first; then owners' take-overs still
+ *  `scheduled` whose first charge (starts_at, Stripe's trial_end) is before
+ *  it (MESITA-6488): a lost trial-end webhook leaves a paid year looking
+ *  unbilled, which a cancel must never delete. */
 export type LapsedReader = (endedBefore: string, livemode: boolean, limit: number) => Promise<SubscriptionRow[]>;
 
 export function lapsedReader(admin: SupabaseClient): LapsedReader {
@@ -40,7 +48,19 @@ export function lapsedReader(admin: SupabaseClient): LapsedReader {
       .order("current_period_end", { ascending: true })
       .limit(limit);
     if (error) throw new Error(`premier_subscriptions lapsed: ${error.message}`);
-    return (data ?? []) as SubscriptionRow[];
+    const live = (data ?? []) as SubscriptionRow[];
+    const room = limit - live.length;
+    if (room <= 0) return live;
+    const sched = await admin
+      .from("premier_subscriptions")
+      .select(SUBSCRIPTION_COLUMNS)
+      .eq("status", "scheduled")
+      .eq("livemode", livemode)
+      .lt("starts_at", endedBefore)
+      .order("starts_at", { ascending: true })
+      .limit(room);
+    if (sched.error) throw new Error(`premier_subscriptions lapsed scheduled: ${sched.error.message}`);
+    return [...live, ...((sched.data ?? []) as SubscriptionRow[])];
   };
 }
 
