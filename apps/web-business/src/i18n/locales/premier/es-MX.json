@@ -83,7 +83,7 @@
     "guestRenewalOff": "Un cliente paga este plan, así que solo él puede volver a encender la renovación. Puedes suscribirte tú cuando termine.",
     "upgradeNote": "Pagas ahora la diferencia por lo que queda de este año; la fecha de renovación no cambia.",
     "upgradePastDue": "El último pago falló: actualiza la tarjeta antes de pasar a Max.",
-    "upgradePending": "Paga la factura para terminar de pasar a Max.",
+    "upgradePending": "Stripe abrió una factura por la diferencia; Max empieza cuando se liquide.",
     "upgraded": "Pasando a Max. Aparece aquí cuando Stripe confirme el pago.",
     "renewsYearly": "Se renueva cada año hasta que apagues la renovación.",
     "waiting": "¿Ya pagaste? Tu suscripción aparece aquí en unos minutos."
