@@ -79,7 +79,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Checkout",
-    body: "Closing the bill of a visit, led by the waiter. The guest shows a QR; the waiter scans it, which opens the bill, types the amount and sends it, and the guest confirms it in the app. The guest’s credit pays first, and what is left is paid at the place, in cash or on its own terminal.",
+    body: "Closing the bill of a visit, led by the waiter. The guest shows a QR; the waiter scans it to open the bill, types the amount and sends it, and the guest confirms it in the app. The guest’s credit pays first, and what is left is paid at the place, in cash or on its own terminal.",
   },
   {
     name: "Customers",
