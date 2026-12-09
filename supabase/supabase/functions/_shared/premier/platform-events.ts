@@ -52,6 +52,12 @@
 //       A 200 that is not a clean success (metadata_mismatch, unknown_row,
 //       refunded_duplicate, …) is stored as the event row's error_code and
 //       error_detail (ids only).
+//   place_create with a subscription  (MESITA-6466)
+//       an add that bought Pro or Max as a yearly subscription is paid on a
+//       subscription invoice: its session is place_create (the add's row),
+//       its subscription premier_subscription. A refund or a dispute of that
+//       charge stamps the add's row AND runs the Premier rule above, so a
+//       US$10 refund keeps Premier and a full one (or a dispute) ends it.
 //   the replay guard  stripe_platform_events: the event id is inserted
 //       before the work and marked processed after it; a duplicate id whose
 //       work finished is a replay (200, ignored). On a 5xx the row stays
@@ -92,6 +98,7 @@ import { purchasesByPaymentIntent } from "../wallet/purchase-pi.ts";
 import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
 import {
   advanceForPoll,
+  isSubscriptionRow,
   logEvent,
   PLACE_CREATE_STAMP_FROM,
   placeCreateByPaymentIntent,
@@ -404,13 +411,33 @@ async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: str
     console.log("[platform-events] not_mesita", tag);
     return ignored("not_mesita");
   }
+  let answer: EventAnswer;
   if (charge.refunded !== true) {
     // Part of the charge went back: the sale stands, the row keeps its status.
     console.log("[platform-events] partial_refund", tag, JSON.stringify({ ...idOf(target), amount_refunded: charge.amount_refunded ?? null }));
-    const answer: EventAnswer = { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } };
-    return await withCommission(deps, target, "refund", answer);
+    answer = await withCommission(deps, target, "refund", { status: 200, body: { ok: true, kind: target.kind, ...idOf(target), outcome: "partial_refund_logged" } });
+  } else {
+    answer = await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
   }
-  return await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
+  return await withAddSubscription(target, answer, () =>
+    pi && typeof charge.id === "string" ? premierChargeRefunded(subDeps(deps), event.id, charge.id, pi) : Promise.resolve(null));
+}
+
+/** MESITA-6466: an add sold with a subscription also runs the Premier rule
+ *  for the same charge (premierChargeRefunded · premierDisputeCreated): a
+ *  refund under the Premier line keeps it, a full one or a dispute ends it.
+ *  Its answer rides as `premier`; a 5xx of its own is the event's 5xx, so
+ *  Stripe delivers it again (the add's stamp is a no-op the second time). */
+async function withAddSubscription(
+  target: Target,
+  answer: EventAnswer,
+  premier: () => Promise<EventAnswer | null>,
+): Promise<EventAnswer> {
+  if (answer.status !== 200 || target.kind !== "place_create" || !isSubscriptionRow(target.row) || !target.row.stripe_subscription_id) return answer;
+  const sub = await premier();
+  if (!sub) return answer;
+  if (sub.status >= 500) return sub;
+  return { ...answer, body: { ...answer.body, premier: sub.body } };
 }
 
 async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
@@ -423,8 +450,9 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
     console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
     return ignored("dispute_unmatched");
   }
-  const answer = await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
-  return await withCommission(deps, target, "dispute", answer);
+  const disputeId = typeof dispute.id === "string" ? dispute.id : null;
+  const answer = await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
+  return await withAddSubscription(target, answer, () => pi ? premierDisputeCreated(subDeps(deps), event.id, disputeId, pi) : Promise.resolve(null));
 }
 
 /** A charge no ledger here knows may be a subscription invoice's (it carries

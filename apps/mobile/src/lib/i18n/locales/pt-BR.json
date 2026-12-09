@@ -1132,6 +1132,7 @@
       "pickOne": "Escolha uma opção. Um só pagamento.",
       "options": "O que comprar",
       "recommended": "Recomendado",
+      "renews": "Renova em {{date}} por {{price}} por ano, até você desligar a renovação",
       "pay": "Pague {{price}} · Adicionar ao Mesita",
       "cancel": "Cancelar",
       "tryAgain": "Tentar de novo",
@@ -1160,7 +1161,8 @@
         "stripe_unavailable": "Os pagamentos não estão disponíveis agora. Tente em breve.",
         "network": "Não foi possível falar com o Mesita. Verifique sua conexão e tente de novo.",
         "plans_off": "Os planos não estão à venda com um lugar novo agora. Feche isto e tente de novo.",
-        "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo."
+        "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo.",
+        "partner_codes_off": "Códigos de parceiro não valem para adicionar um lugar."
       }
     }
   },
