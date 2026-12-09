@@ -41,6 +41,17 @@
 //       balance transaction, which exists only once the fee does: the
 //       purchase rows store it now (stripe-fee.ts recordStripeFee), not
 //       when an admin first opens the ticket. Same universe, same 4xx rule.
+//   premier_subscription  (MESITA-6463, subscription-events.ts)
+//       Premier as a yearly subscription: checkout.session.completed /
+//       expired, customer.subscription.updated / deleted, invoice.paid /
+//       payment_failed rewrite the premier_subscriptions row from Stripe
+//       (premier_subscription_sync); charge.refunded reaching the Premier line
+//       and charge.dispute.created end it now. A subscription invoice's charge
+//       carries no metadata: a charge no ledger here knows is resolved
+//       PaymentIntent → invoice_payments → invoice → subscription.
+//       A 200 that is not a clean success (metadata_mismatch, unknown_row,
+//       refunded_duplicate, …) is stored as the event row's error_code and
+//       error_detail (ids only).
 //   the replay guard  stripe_platform_events: the event id is inserted
 //       before the work and marked processed after it; a duplicate id whose
 //       work finished is a replay (200, ignored). On a 5xx the row stays
@@ -89,6 +100,16 @@ import {
   type PlaceDeps,
   stampFromStripe,
 } from "../places/place-create-payment.ts";
+import { subscriptionEventStore, type SubscriptionEventStore } from "./premier-subscriptions.ts";
+import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
+import {
+  premierChargeRefunded,
+  premierDisputeCreated,
+  premierInvoiceEvent,
+  premierSessionEvent,
+  premierSubscriptionEvent,
+  type SubDeps,
+} from "./subscription-events.ts";
 import {
   readRefillPurchase,
   REFILL_STAMP_FROM,
@@ -115,7 +136,14 @@ export type PlatformDeps = {
    *  where a voucher charge's ApplicationFee lives (MESITA-5839). null or
    *  absent: that key is not set, and a payments event answers 503. */
   payments?: { stripe: StripeCall; livemode: boolean } | null;
+  /** premier_subscriptions' event store (MESITA-6463); absent, the real one
+   *  on `admin`. */
+  subs?: SubscriptionEventStore;
 };
+
+function subDeps(deps: PlatformDeps): SubDeps {
+  return { subs: deps.subs ?? subscriptionEventStore(deps.admin), stripe: deps.stripe, livemode: deps.livemode, nowMs: deps.nowMs };
+}
 
 // ── The door ───────────────────────────────────────────────────────────────
 
@@ -169,6 +197,10 @@ const HANDLERS: Record<string, Handler> = {
   "charge.dispute.closed": disputeClosed,
   "application_fee.refunded": applicationFeeRefunded,
   "application_fee.created": applicationFeeCreated,
+  "customer.subscription.updated": subscriptionEvent,
+  "customer.subscription.deleted": subscriptionEvent,
+  "invoice.paid": invoiceEvent,
+  "invoice.payment_failed": invoiceEvent,
 };
 
 export const PLATFORM_EVENT_TYPES = Object.keys(HANDLERS);
@@ -238,7 +270,12 @@ export async function handlePlatformEvent(deps: PlatformDeps, event: PlatformEve
     await noteFailure(deps.admin, event.id, String(answer.body.error ?? answer.body.reason ?? "failed"));
     return answer;
   }
-  const { error: doneErr } = await deps.admin.from("stripe_platform_events").update({ processed_at: new Date().toISOString() }).eq("id", event.id);
+  const errorCode = typeof answer.body.error_code === "string" ? answer.body.error_code : null;
+  const errorDetail = typeof answer.body.error_detail === "string" ? answer.body.error_detail.slice(0, 1000) : null;
+  const { error: doneErr } = await deps.admin.from("stripe_platform_events").update({
+    processed_at: new Date().toISOString(),
+    ...(errorCode ? { error_code: errorCode, error_detail: errorDetail } : {}),
+  }).eq("id", event.id);
   if (doneErr) console.error("[platform-events] processed_at", tag, doneErr.message);
   console.log("[platform-events] done", tag, JSON.stringify(answer.body));
   return answer;
@@ -317,6 +354,9 @@ async function targetOfCharge(deps: PlatformDeps, meta: Record<string, unknown>,
 
 async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const session = event.data?.object ?? {};
+  if (metadataOf(session).mesita_kind === PREMIER_SUBSCRIPTION_KIND) {
+    return await premierSessionEvent(subDeps(deps), event.id, event.type, session);
+  }
   const target = await targetOfSession(deps, metadataOf(session));
   if (!target) {
     console.log("[platform-events] not_mesita", tag);
@@ -353,8 +393,14 @@ async function sessionEvent(deps: PlatformDeps, event: PlatformEvent, tag: strin
 
 async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
   const charge = event.data?.object ?? {};
-  const target = await targetOfCharge(deps, metadataOf(charge), paymentIntentOf(charge));
+  const meta = metadataOf(charge);
+  const pi = paymentIntentOf(charge);
+  const target = await targetOfCharge(deps, meta, pi);
   if (!target) {
+    const premier = pi && mayBeSubscriptionCharge(meta) && typeof charge.id === "string"
+      ? await premierChargeRefunded(subDeps(deps), event.id, charge.id, pi)
+      : null;
+    if (premier) return premier;
     console.log("[platform-events] not_mesita", tag);
     return ignored("not_mesita");
   }
@@ -372,11 +418,37 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
   const pi = paymentIntentOf(dispute);
   const target = pi ? await targetOfCharge(deps, {}, pi) : null;
   if (!target) {
+    const premier = pi ? await premierDisputeCreated(subDeps(deps), event.id, typeof dispute.id === "string" ? dispute.id : null, pi) : null;
+    if (premier) return premier;
     console.log("[platform-events] dispute_unmatched", tag, pi ?? "");
     return ignored("dispute_unmatched");
   }
   const answer = await stamp(deps, event, target, "disputed", typeof dispute.id === "string" ? dispute.id : null);
   return await withCommission(deps, target, "dispute", answer);
+}
+
+/** A charge no ledger here knows may be a subscription invoice's (it carries
+ *  no metadata) or say it is one; a charge of another kind is never looked
+ *  up. */
+function mayBeSubscriptionCharge(meta: Record<string, unknown>): boolean {
+  const kind = meta.mesita_kind;
+  return kind === undefined || kind === null || kind === "" || kind === PREMIER_SUBSCRIPTION_KIND;
+}
+
+// ── customer.subscription.* · invoice.paid · invoice.payment_failed ────────
+
+async function subscriptionEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const answer = await premierSubscriptionEvent(subDeps(deps), event.id, event.data?.object ?? {});
+  if (answer) return answer;
+  console.log("[platform-events] not_mesita", tag);
+  return ignored("not_mesita");
+}
+
+async function invoiceEvent(deps: PlatformDeps, event: PlatformEvent, tag: string): Promise<EventAnswer> {
+  const answer = await premierInvoiceEvent(subDeps(deps), event.id, event.data?.object ?? {});
+  if (answer) return answer;
+  console.log("[platform-events] not_mesita", tag);
+  return ignored("not_mesita");
 }
 
 // ── The partner's commission (MESITA-5786) ─────────────────────────────────
