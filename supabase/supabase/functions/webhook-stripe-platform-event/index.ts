@@ -8,7 +8,11 @@
 // MESITA-5786) and charge.dispute.closed (a won dispute is logged for Pato); and, for a voucher charge's fee (an ApplicationFee
 // lives on Mesita's account), application_fee.refunded (MESITA-5839) and
 // application_fee.created (MESITA-5888), run with the payments universe's
-// key and mode. The signature on the raw body with
+// key and mode; and Premier as a yearly subscription (MESITA-6463,
+// _shared/premier/subscription-events.ts): checkout.session.completed /
+// expired of a premier_subscription Checkout, customer.subscription.updated /
+// deleted, invoice.paid / payment_failed, and a refund or dispute on a
+// subscription invoice's charge. The signature on the raw body with
 // STRIPE_PLATFORM_WEBHOOK_SECRET is the gate (verify_jwt = false: Stripe
 // holds no Supabase JWT; never requireInternalCaller).
 //
@@ -18,7 +22,10 @@
 //   200 {ok:true, ignored: livemode | unhandled | replay | not_mesita |
 //   unknown_row | dispute_unmatched | fee_shape | unknown_account |
 //   charge_unreadable | fee_unmatched | no_marked_row | no_rows} ·
-//   200 {ok:true, kind, outcome} ·
+//   200 {ok:true, kind, outcome} (premier_subscription answers that are not a
+//   clean success also carry error_code / error_detail, stored on the event
+//   row: metadata_mismatch · unknown_row · subscription_mismatch ·
+//   refunded_duplicate) ·
 //   500 settle_failed (the event row is deleted, so Stripe retries)
 //
 // Until Pato creates the endpoint on Mesita's account and sets the secret
