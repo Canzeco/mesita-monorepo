@@ -65,6 +65,9 @@
         "nothing": "Aún no hay nada aquí. Agrega uno en la app de Mesita.",
         "notYet": "¿Aún no está en Mesita? Agrégalo en la app de Mesita."
       }
+    },
+    "slideOver": {
+      "close": "Cerrar"
     }
   },
   "home": {
