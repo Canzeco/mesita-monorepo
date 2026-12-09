@@ -597,7 +597,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // float on the map at every width, as on the phone. The map takes the
     // width; the catalog is one narrow column (MESITA-6490, Pato: "map must
     // be way wider than catalog").
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,13fr)_minmax(320px,7fr)]">
       <div
         className="relative flex min-h-0 flex-1 flex-col"
         data-search-map-col
