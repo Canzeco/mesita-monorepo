@@ -7,6 +7,7 @@
 -- (premier_subscription_sync, MESITA-6463). What was missing: telling people.
 --
 --   consumer_notifications.kind   + 'premier_renewal_failed', 'premier_ended'
+--                                 (keeps MESITA-6471's 'premier_renewal')
 --   consumer_notifications_premier_notice_key
 --                                 one row per payload->>'key', so a retried
 --                                 event, a replay or a second retry of the
@@ -33,14 +34,14 @@ alter table public.consumer_notifications
 alter table public.consumer_notifications
   add constraint consumer_notifications_kind_check
   check (kind in ('reservation', 'booking', 'credit_ready', 'ticket_ended', 'credit_arrived', 'bill_paid',
-                  'premier_renewal_failed', 'premier_ended'));
+                  'premier_renewal', 'premier_renewal_failed', 'premier_ended'));
 
 create unique index if not exists consumer_notifications_premier_notice_key
   on public.consumer_notifications ((payload ->> 'key'))
   where kind in ('premier_renewal_failed', 'premier_ended');
 
 comment on table public.consumer_notifications is
-  'Me › Notifications. Kinds: reservation | booking (a reservation update; payload place_name / place_photo_url, MESITA-942, MESITA-2091), credit_ready (Pending credit turned Available, the bonus; payload key, place_id, place_name, place_photo_url, amount_cents, currency, ready_at; MESITA-3293), ticket_ended (a handshake one side left; payload key = bill id, place_id, place_name, place_photo_url, left = guest | waiter, amount_cents, currency; MESITA-5230), credit_arrived (a voucher purchase credited; payload key = purchase id (a basket''s lead), purchase_ids, place_id, place_name, place_photo_url, amount_cents, bonus_cents, currency, livemode, credited_at, bonus_at, bonus_wait_minutes; MESITA-5757), bill_paid (a bill paid; payload key = bill id, bill_id, place_id, place_name, place_photo_url, amount_cents = credit + cash + card, credit_cents, bill_cents, tip_cents, currency, tender, livemode, paid_at; MESITA-5809) and premier_renewal_failed | premier_ended (the payer''s Premier renewal failed and Stripe retries, or the retries ran out and the place is Standard; payload key = <subscription id>:<kind>:<invoice or end>, subscription_id, place_id, place_name, place_photo_url, tier, current_period_end, livemode; MESITA-6472). EF-only (RLS, no policies). Client roles: no privileges.';
+  'Me › Notifications. Kinds: reservation | booking (a reservation update; payload place_name / place_photo_url, MESITA-942, MESITA-2091), credit_ready (Pending credit turned Available, the bonus; payload key, place_id, place_name, place_photo_url, amount_cents, currency, ready_at; MESITA-3293), ticket_ended (a handshake one side left; payload key = bill id, place_id, place_name, place_photo_url, left = guest | waiter, amount_cents, currency; MESITA-5230), credit_arrived (a voucher purchase credited; payload key = purchase id (a basket''s lead), purchase_ids, place_id, place_name, place_photo_url, amount_cents, bonus_cents, currency, livemode, credited_at, bonus_at, bonus_wait_minutes; MESITA-5757), bill_paid (a bill paid; payload key = bill id, bill_id, place_id, place_name, place_photo_url, amount_cents = credit + cash + card, credit_cents, bill_cents, tip_cents, currency, tender, livemode, paid_at; MESITA-5809), premier_renewal (a Premier year renews in seven days; payload key = subscription id, subscription_id, place_id, place_name, place_photo_url, tier, renews_at, amount_cents, currency, role = payer | owner; MESITA-6471) and premier_renewal_failed | premier_ended (the payer''s Premier renewal failed and Stripe retries, or the retries ran out and the place is Standard; payload key = <subscription id>:<kind>:<invoice or end>, subscription_id, place_id, place_name, place_photo_url, tier, current_period_end, livemode; MESITA-6472). EF-only (RLS, no policies). Client roles: no privileges.';
 
 -- ── 2. The owner's outbox ────────────────────────────────────────────────────
 create table if not exists public.premier_owner_emails (

@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
@@ -17,7 +18,7 @@ import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { day } from "../monitor/model";
-import { getPremier, type PlacePremier, type PremierPack } from "../premier/api";
+import { getPremier, type PlacePremier, type PremierPack, type PremierSubscription, turnOffPremierRenewal } from "../premier/api";
 
 /** The level's name, index = Premier level. A product name: English always. */
 const LEVEL_NAME = ["No Premier", "Pro", "Max"] as const;
@@ -52,7 +53,14 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
  *  sells Premier nor points to where it is sold (Docs › mobile-app-business-
  *  side, Decisions): where the web has Buy, Upgrade or Renew, the phone says
  *  the web's own "not available here" line, and the Referral code, which
- *  only changes a purchase, is not drawn. */
+ *  only changes a purchase, is not drawn.
+ *
+ *  With premier_subscriptions on (MESITA-6473) the running subscription
+ *  shows in its own card as on the web (tier, renewal date, the yearly
+ *  price, who pays), with Turn off renewal for the owner; the web's
+ *  renewal-on, Upgrade to Max and Manage card and invoices are not drawn
+ *  (each buys or points to a payment), and the plan cards' Subscribe
+ *  buttons read the same "not available here" line. */
 export function PremierScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
   const languageOn = useBusinessIdentity().data?.flags.business_language === true;
@@ -74,15 +82,17 @@ export function PremierScreen({ placeId }: { placeId: string }) {
       ) : !read.data ? (
         <ErrorState title={t("premier.loadError")} message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void read.refetch()} />
       ) : (
-        <Panel data={read.data} t={t} lng={lng} />
+        <Panel data={read.data} t={t} lng={lng} placeId={placeId} />
       )}
     </ScrollView>
   );
 }
 
-function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string }) {
+function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; lng: string; placeId: string }) {
   const level = data.level;
-  const shop = data.shop;
+  // With subscriptions on the packs are not sold (MESITA-6473).
+  const shop = data.subscriptions ? null : data.shop;
+  const sells = shop != null || data.subscriptions;
   const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
   const shown = data.ads.impressions;
   const opened = data.ads.taps;
@@ -100,7 +110,7 @@ function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
               {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, "UTC", lng) })}{" "}
             </Text>
           ) : null}
-          {shop ? t("premier.aboutPlans") : t("premier.aboutGuests")}
+          {sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}
         </Text>
         {level > 0 || shown > 0 || opened > 0 ? (
           <View style={styles.counts}>
@@ -110,7 +120,9 @@ function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
         ) : null}
       </View>
 
-      <Tiers data={data} t={t} lng={lng} />
+      {data.subscription ? <SubscriptionCard placeId={placeId} sub={data.subscription} t={t} lng={lng} /> : null}
+
+      <Tiers data={{ ...data, shop }} t={t} lng={lng} />
 
       <View style={styles.table}>
         {data.upgrades.length > 0 ? (
@@ -129,7 +141,7 @@ function Panel({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
           ))
         ) : (
           <Text role="small" tone="muted" style={styles.upgrade}>
-            {shop ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
+            {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
           </Text>
         )}
       </View>
@@ -173,7 +185,6 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
   /** Where the web puts Buy, Upgrade or Renew: the plan is on sale on the
    *  web, so the phone says buying here isn't available. */
   const action = (tier: 1 | 2, current: boolean, dark: boolean): ReactNode => {
-    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
     const line = (words: string, lock = false) => (
       <View style={styles.line}>
         {lock ? <Icon name="lock" size={16} color={dark ? colors.onInkSoft : colors.muted} /> : null}
@@ -182,6 +193,12 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
         </Text>
       </View>
     );
+    if (data.subscriptions) {
+      if (current) return <CurrentMark dark={dark} t={t} />;
+      if (data.subscription) return null;
+      return data.role === "owner" ? line(t("premier.refused.not_available")) : line(t("premier.ownerOnly"), true);
+    }
+    const pack = offered.find((p) => p.tier === tier) ?? packs.find((p) => p.tier === tier && p.code && REFUSED.has(p.code) && p.code !== "owner_only" && p.code !== "downgrade");
     if (pack?.available && !ownerOnly) return current ? <CurrentMark dark={dark} t={t} /> : line(t("premier.refused.not_available"));
     if (current) return <CurrentMark dark={dark} t={t} />;
     if (ownerOnly) return line(t("premier.ownerOnly"), true);
@@ -220,7 +237,7 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
             blurb={t(`premier.visibility${tier}`)}
             amount={p ? moneyLabel(p.cents, currency) : "—"}
             period={p?.period ?? ""}
-            note={p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
+            note={data.subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
             features={FEATURES[tier === 1 ? "pro" : "max"]}
             tone={tier === 1 ? "pro" : "max"}
             cta={action(tier, level === tier, dark)}
@@ -234,6 +251,63 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
         </Text>
       ) : null}
     </>
+  );
+}
+
+/** The running subscription (web SubscriptionCard): tier, renewal date, the
+ *  yearly price and who pays; Turn off renewal for the owner. */
+function SubscriptionCard({ placeId, sub, t, lng }: { placeId: string; sub: PremierSubscription; t: BusinessT; lng: string }) {
+  const queryClient = useQueryClient();
+  const off = useMutation({
+    mutationFn: () => turnOffPremierRenewal(placeId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["business", "premier"] }),
+  });
+  const date = sub.period_end ? day(sub.period_end, "UTC", lng) : null;
+  return (
+    <View style={styles.card}>
+      <Text role="heading">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</Text>
+      {date ? (
+        <Text role="small" style={styles.bold}>
+          {t(sub.renews ? "premier.sub.renewsOn" : "premier.sub.endsOn", { date })}
+        </Text>
+      ) : null}
+      {sub.status === "past_due" ? (
+        <Text role="small" tone="danger">
+          {t("premier.sub.pastDue")}
+        </Text>
+      ) : null}
+      <View style={styles.counts}>
+        <View style={styles.count}>
+          <Text role="caption" tone="muted">
+            {t("premier.sub.priceLabel")}
+          </Text>
+          <Text role="strong" style={styles.num}>
+            {t("premier.sub.price", { amount: moneyLabel(sub.price_cents, sub.currency) })}
+          </Text>
+        </View>
+        <View style={styles.count}>
+          <Text role="caption" tone="muted">
+            {t("premier.sub.payerLabel")}
+          </Text>
+          <Text role="strong">{t(sub.payer === "you" ? "premier.sub.payerYou" : "premier.sub.payerGuest")}</Text>
+        </View>
+      </View>
+      {!sub.can_toggle ? (
+        <View style={styles.line}>
+          <Icon name="lock" size={16} color={colors.muted} />
+          <Text role="small" tone="muted" style={styles.flex}>
+            {t("premier.ownerOnly")}
+          </Text>
+        </View>
+      ) : sub.renews ? (
+        <Button label="Turn off renewal" kind="grey" pill busy={off.isPending} onPress={() => off.mutate()} />
+      ) : null}
+      {off.error ? (
+        <Text role="small" tone="danger">
+          {off.error instanceof Error ? off.error.message : String(off.error)}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 

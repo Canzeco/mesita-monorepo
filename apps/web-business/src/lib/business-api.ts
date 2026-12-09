@@ -128,6 +128,97 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
   return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, enriching: r.data.enriching === true } };
 }
 
+// ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
+// Behind premier_subscriptions: Standard / Pro / Max before payment, the same
+// paid add as the phone's consumer door (business-place-create's `action`s).
+// Every amount is the server's; nothing here computes money.
+
+export type AddTierOption = {
+  plan: 0 | 1 | 2;
+  total_cents: number;
+  recommended: boolean;
+  /** Pro and Max: the yearly price and the day it renews (YYYY-MM-DD, UTC). */
+  renewal: { cents: number; on: string } | null;
+};
+
+export type AddTiers = { options: AddTierOption[]; noRefund: { en: string; es: string } | null; flowId: string | null };
+
+/** The tier step's read: null while the flag is off or adding is free (Add
+ *  and claim adds for free, as before). */
+export async function getAddTiers(): Promise<Result<AddTiers | null>> {
+  const r = await efInvoke<{ tiers?: unknown; options?: unknown; no_refund?: unknown; flow_id?: unknown }>("business-place-create", { action: "pricing" });
+  if (!r.ok) return fail(r);
+  if (r.data.tiers !== true || !Array.isArray(r.data.options)) return { ok: true, data: null };
+  const options: AddTierOption[] = [];
+  for (const raw of r.data.options as Array<Record<string, unknown>>) {
+    const plan = raw.plan;
+    if ((plan !== 0 && plan !== 1 && plan !== 2) || typeof raw.total_cents !== "number") return { ok: true, data: null };
+    options.push({
+      plan,
+      total_cents: raw.total_cents,
+      recommended: raw.recommended === true,
+      renewal:
+        raw.renews === true && typeof raw.renewal_cents === "number" && typeof raw.renews_on === "string"
+          ? { cents: raw.renewal_cents, on: raw.renews_on }
+          : null,
+    });
+  }
+  if (options.length !== 3) return { ok: true, data: null };
+  options.sort((a, b) => a.plan - b.plan);
+  const nr = r.data.no_refund as { en?: unknown; es?: unknown } | null | undefined;
+  const noRefund = nr && typeof nr.en === "string" && typeof nr.es === "string" ? { en: nr.en, es: nr.es } : null;
+  return { ok: true, data: { options, noRefund, flowId: typeof r.data.flow_id === "string" ? r.data.flow_id : null } };
+}
+
+export type PaidAddStart =
+  | { kind: "checkout"; url: string; rowId: string }
+  | { kind: "exists"; placeId: string }
+  | { kind: "free" };
+
+/** Opens the add's Stripe Checkout (Standard: one payment; Pro or Max: one
+ *  subscription Checkout, $10 + the first year). `returnUrl`: this page;
+ *  Stripe appends ?place_create=<row>[&cancel=1]. */
+export async function startPaidAdd(input: {
+  googlePlaceId: string;
+  name: string | null;
+  plan: 0 | 1 | 2;
+  returnUrl: string;
+  flowId: string | null;
+}): Promise<Result<PaidAddStart>> {
+  const r = await efInvoke<{ exists?: boolean; place?: { id?: string } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
+    action: "start",
+    google_place_id: input.googlePlaceId,
+    plan: input.plan,
+    return_url: input.returnUrl,
+    ...(input.name ? { name: input.name } : {}),
+    ...(input.flowId ? { flow_id: input.flowId } : {}),
+  });
+  if (!r.ok) {
+    if (r.code === "free_mode") return { ok: true, data: { kind: "free" } };
+    return fail(r);
+  }
+  if (r.data.exists === true && typeof r.data.place?.id === "string") return { ok: true, data: { kind: "exists", placeId: r.data.place.id } };
+  if (typeof r.data.url === "string" && r.data.url.startsWith("https://") && typeof r.data.row_id === "string") {
+    return { ok: true, data: { kind: "checkout", url: r.data.url, rowId: r.data.row_id } };
+  }
+  return { ok: false, error: "The payment didn't start.", code: null };
+}
+
+export type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
+
+/** One paid add's status, moved along; `cancel`: Checkout's cancel return. */
+export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<{ status: PaidAddStatus; placeId: string | null; name: string | null }>> {
+  const r = await efInvoke<{ status?: unknown; place?: { id?: unknown } | null; name?: unknown }>("business-place-create", {
+    action: "status",
+    row_id: rowId,
+    ...(cancel ? { cancel: true } : {}),
+  });
+  if (!r.ok) return fail(r);
+  const status = typeof r.data.status === "string" ? (r.data.status as PaidAddStatus) : "open";
+  const placeId = typeof r.data.place?.id === "string" ? r.data.place.id : null;
+  return { ok: true, data: { status, placeId, name: typeof r.data.name === "string" ? r.data.name : null } };
+}
+
 export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
 
 export async function requestVerification(input: {
@@ -278,11 +369,36 @@ export type PlacePremier = {
    *  read-only: a place is never billed. */
   catalog: PremierCatalogLine[];
   shop: PremierShop | null;
+  /** premier_subscriptions is on (MESITA-6473): the page shows the
+   *  subscription and its Subscribe buttons instead of the packs. */
+  subscriptions: boolean;
+  /** The place's live subscription; null for none (or the flag off). */
+  subscription: PremierSubscription | null;
+};
+
+/** The place's yearly Premier subscription as its owner sees it
+ *  (business-premier-get, MESITA-6473). Every field is the server's. */
+export type PremierSubscription = {
+  id: string;
+  tier: 1 | 2;
+  status: "active" | "past_due";
+  /** Renewal on. */
+  renews: boolean;
+  /** The renewal date, or the last day when renewal is off. */
+  period_end: string | null;
+  price_cents: number;
+  currency: string;
+  payer: "you" | "guest";
+  can_toggle: boolean;
+  can_turn_on: boolean;
+  upgrade: "available" | "past_due" | null;
 };
 
 export type PremierCatalogLine = { tier: 1 | 2; days: number; price_cents: number; currency: string };
 
-type PremierRead = Omit<PlacePremier, "shop" | "catalog"> & {
+type PremierRead = Omit<PlacePremier, "shop" | "catalog" | "subscriptions" | "subscription"> & {
+  subscriptions?: boolean;
+  subscription?: PremierSubscription | null;
   catalog?: PremierCatalogLine[];
   plans?: boolean;
   plan?: PremierShop["plan"];
@@ -319,6 +435,8 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       ads: { impressions: Number(d.ads?.impressions) || 0, taps: Number(d.ads?.taps) || 0 },
       catalog: Array.isArray(d.catalog) ? d.catalog.filter((c) => (c.tier === 1 || c.tier === 2) && c.price_cents > 0) : [],
       shop,
+      subscriptions: d.subscriptions === true,
+      subscription: d.subscriptions === true && d.subscription ? d.subscription : null,
     },
   };
 }
@@ -366,6 +484,40 @@ export async function startPremier(
   });
   if (!r.ok) return fail(r);
   if (typeof r.data.url !== "string") return { ok: false, error: "The purchase didn't start.", code: null };
+  return { ok: true, data: { url: r.data.url } };
+}
+
+/** The renewal toggle (business-premier-renewal, MESITA-6468; the card is
+ *  MESITA-6473's): the place's owner, or the payer while nobody owns it;
+ *  back on only for the card that is the caller's own (403 not_payer). */
+export async function setPremierRenewal(placeId: string, renew: boolean): Promise<Result<{ renews: boolean }>> {
+  const r = await efInvoke<{ renews?: boolean }>("business-premier-renewal", { place_id: placeId, action: renew ? "renewal_on" : "renewal_off" });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { renews: r.data.renews === true } };
+}
+
+/** Pro → Max on the running subscription (business-premier-start with tier
+ *  2, MESITA-6473): prorated at once, or `url` the invoice to pay when Stripe
+ *  holds the change. The tier changes when Stripe confirms. */
+export async function upgradePremierToMax(
+  placeId: string,
+  returnUrl: string,
+): Promise<Result<{ upgraded: boolean; pending: boolean; url: string | null }>> {
+  const r = await efInvoke<{ upgraded?: boolean; pending?: boolean; url?: string }>("business-premier-start", {
+    place_id: placeId,
+    tier: 2,
+    return_url: returnUrl,
+  });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { upgraded: r.data.upgraded === true, pending: r.data.pending === true, url: typeof r.data.url === "string" ? r.data.url : null } };
+}
+
+/** Stripe's Customer Portal for the caller's own card and invoices
+ *  (business-premier-portal-start, MESITA-6473). */
+export async function openPremierPortal(returnUrl: string): Promise<Result<{ url: string }>> {
+  const r = await efInvoke<{ url?: string }>("business-premier-portal-start", { return_url: returnUrl });
+  if (!r.ok) return fail(r);
+  if (typeof r.data.url !== "string") return { ok: false, error: "The card page didn't open.", code: null };
   return { ok: true, data: { url: r.data.url } };
 }
 

@@ -494,9 +494,18 @@
       "aiBuilds": "Add it, and an AI builds its profile",
       "notYet": "Not on Mesita yet?",
       "cta": "Add a place",
+      "ctaPrice": "Add a place · {{price}}",
       "title": "Run a café, bar or restaurant?",
       "line": "Add it and it stays listed for good. Already here? Claim it and show up higher in the feed.",
       "upgrade": "Upgrade your place"
+    },
+    "upgradeFind": {
+      "title": "Find your place",
+      "line": "Look it up on Mesita. You claim it first, then choose how high it shows up.",
+      "placeholder": "Your place's name",
+      "none": "Not on Mesita yet? Add it first.",
+      "failed": "The search didn't load. Try again.",
+      "openFailed": "Couldn't open this place's upgrade. Try again."
     },
     "pin": {
       "adjust": "Move the map to adjust the pin",
@@ -517,7 +526,9 @@
     "billPaid": "{{amount}} paid.",
     "billPaidNoAmount": "Your bill is paid.",
     "premierRenewalFailed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
-    "premierEnded": "Premier ended: the renewal payment didn't go through. The place is Standard now."
+    "premierEnded": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
+    "premierRenews": "Your Premier {{tier}} renews on {{date}} for {{amount}}.",
+    "premierRenewsSoon": "Your Premier {{tier}} renews in seven days."
   },
   "social": {
     "newPosts_one": "{{count}} new post",
@@ -918,6 +929,16 @@
         "not_subscribed": "You're not paying for Mesita One.",
         "payment_pending": "Your last payment is still processing. Check back in a minute.",
         "stripe_unavailable": "Payments are not available right now."
+      },
+      "premier": {
+        "title": "Premier you pay for",
+        "renews": "Renews {{date}}",
+        "ends": "Ends {{date}}. Renewal is off.",
+        "starts": "Starts {{date}}",
+        "pastDue": "The last payment failed. Stripe tries your card again.",
+        "managed": "Managed by the owner",
+        "turnOff": "Turn off renewal",
+        "turnOn": "Turn renewal back on"
       }
     },
     "delete": {

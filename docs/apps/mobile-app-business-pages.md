@@ -16,7 +16,7 @@ Each mirrors the web parts named. Monitor's shared parts are in `monitor/`: `Mon
 - Views (6366): `ViewsAnalytics`, `ViewsLog`.
 - Payouts (6367): `PayoutsPage`, `Payouts`, `OpenStripeButton`.
 - Profile (6368, 6370): `PlaceSection`, `PhotosCard`, `ProfilePictureCard`, `ReviewsSummary`, `PlaceSaveBar`; `profile/` holds the draft (kept across menu pages), the patch rule and its test. Preview opens the guest place screen.
-- Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead.
+- Premier (6372): `PremierPanel` minus Buy, Upgrade, Renew and Referral code; the web's "not available" line instead. With `premier_subscriptions` on (6473) the subscription card too, with Turn off renewal only ([Premier subscription views](../discovery/premier-subscription-views.md)).
 - Payments (6381, 6382, 6386): `PaymentsPanel`, `VoucherSplit`, `CreditsPanel`, `CreditDecisionNotice`; `payments/rules.ts` and `credit.ts` port the money rules. Not onboarded: `OnboardingView`.
 - All products (6376): `ProductCatalog`, "Available now" (each opens its page; Reservations opens General) apart from "Coming" (no tap). Words `all.*`; no server read. Lucide stand-ins for Phosphor glyphs.
 - General (6377): `ReservationsPanel`, `PlaceCard`, `TeamCard` (an `ownerAction` slot for Admin's Revoke), `LeavePlace`; the All products pill.

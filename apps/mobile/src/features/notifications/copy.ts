@@ -1,4 +1,4 @@
-import { moneyLabel } from "@/generated/shared/lib/money";
+import { dateLocale, moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
 
 function text(payload: Record<string, unknown> | null, key: string): string | null {
@@ -39,7 +39,9 @@ export type NoticeView =
   | { profileId: string }
   | { payCode: true }
   | { visitId: string }
-  | { visits: true };
+  | { visits: true }
+  | { plan: true }
+  | { premierPlaceId: string };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -66,6 +68,12 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
   }
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   if (kind === "ticket_ended") return { payCode: true };
+  if (kind === "premier_renewal") {
+    // MESITA-6471: the renewal toggle. The owner's is the place's Premier
+    // page; the payer's is Me › Plan.
+    const placeId = routeId(payload, "place_id");
+    return text(payload, "role") === "owner" && placeId ? { premierPlaceId: placeId } : { plan: true };
+  }
   const reservationId = routeId(payload, "reservation_id");
   return reservationId ? { reservationId } : null;
 }
@@ -104,6 +112,21 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
   if (kind === "premier_renewal_failed" || kind === "premier_ended") {
     // MESITA-6472, the push's own sentence: "{place} · Premier ended: …".
     return `${place} · ${i18n.t(kind === "premier_ended" ? "notifications.premierEnded" : "notifications.premierRenewalFailed")}`;
+  }
+  if (kind === "premier_renewal") {
+    // MESITA-6471, the push's premier.renews: "{place} · Your Premier Pro
+    // renews on Jun 1, 2027 for US$29." in the app's language.
+    const amount = cents(payload);
+    const currency = text(payload, "currency");
+    const tier = num(payload, "tier") === 2 ? "Max" : "Pro";
+    const at = text(payload, "renews_at");
+    const day = at && !Number.isNaN(Date.parse(at))
+      ? new Date(at).toLocaleDateString(dateLocale(i18n.language), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+      : null;
+    const line = amount !== null && amount > 0 && currency && day
+      ? i18n.t("notifications.premierRenews", { tier, date: day, amount: moneyLabel(amount, currency) })
+      : i18n.t("notifications.premierRenewsSoon", { tier });
+    return `${place} · ${line}`;
   }
   if (kind === "ticket_ended") {
     // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:

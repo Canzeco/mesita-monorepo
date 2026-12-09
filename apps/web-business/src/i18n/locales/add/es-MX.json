@@ -2,5 +2,22 @@
   "dialogLabel": "Agregar un lugar",
   "photoBy": "Foto: {{author}}",
   "notOnMesita": "Aún no está en Mesita. Agregarlo crea su perfil a partir de su ficha en Google Maps. No lo hace tuyo: eso lo demuestras después.",
-  "adding": "Agregándolo a Mesita. Tarda unos segundos; después demuestras que es tuyo."
+  "adding": "Agregándolo a Mesita. Tarda unos segundos; después demuestras que es tuyo.",
+  "tiers": {
+    "pickOne": "Elige una opción. Agregarlo es un solo pago.",
+    "plan": {
+      "0": "Su perfil en Mesita, creado por IA a partir de su ficha en Google Maps",
+      "1": "Su perfil, y aparece más arriba en Mesita",
+      "2": "Su perfil, y aparece hasta arriba en Mesita"
+    },
+    "renews": "Se renueva el {{date}} por {{price}} al año, hasta que apagues la renovación",
+    "recommended": "Recomendado",
+    "noControl": "Pagar agrega el lugar; no lo hace tuyo. Eso lo demuestras después.",
+    "opening": "Abriendo el pago…",
+    "waiting": "Recibimos el pago. Agregando el lugar a Mesita…",
+    "notFinished": "El pago no se completó. No se cobró nada.",
+    "refunded": "No pudimos agregar este lugar, así que reembolsamos el pago.",
+    "review": "Este pago está en revisión. Te contactaremos.",
+    "slow": "Tu pago se hizo; el lugar todavía se está agregando. Búscalo de nuevo en un minuto."
+  }
 }

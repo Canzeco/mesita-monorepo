@@ -16,6 +16,8 @@ export default function Layout() {
         <Stack.Screen name="add" options={{ title: "Add a place" }} />
         {/* Back from paying to add a place (MESITA-6289). */}
         <Stack.Screen name="add-done" options={{ title: "Add a place" }} />
+        {/* Home's Upgrade your place (MESITA-6469): find it, then its claim. */}
+        <Stack.Screen name="upgrade" options={{ title: "Upgrade your place" }} />
       </Stack.Protected>
     </Stack>
   );

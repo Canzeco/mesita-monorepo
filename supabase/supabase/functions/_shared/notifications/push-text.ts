@@ -85,6 +85,9 @@ const EN = {
   // Premier billing (MESITA-6472): the place's name is the title.
   "premier.renewal_failed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
   "premier.ended": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
+  // Premier (MESITA-6471): the place's name is the title; {tier} is Pro or
+  // Max, {date} the renewal day as the sender writes it in this language.
+  "premier.renews": "Your Premier {tier} renews on {date} for {amount}.",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -116,6 +119,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bill.paid": "{amount} pagados.",
     "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
     "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
+    "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -142,16 +146,18 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bill.paid": "{amount} pagos.",
     "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
     "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
+    "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
   },
 };
 
-/** The values a sentence's slots take: amounts as moneyLabel wrote them. */
-export type PushTextValues = Partial<Record<"amount" | "bonus", string>>;
+/** The values a sentence's slots take: amounts as moneyLabel wrote them, a
+ *  day as the sender wrote it, a tier's English name. */
+export type PushTextValues = Partial<Record<"amount" | "bonus" | "date" | "tier", string>>;
 
 /** One sentence in one language, its slots filled. A slot with no value is
  *  left as it is written, so a missing amount is visible in a test, never a
  *  guessed number. English is the fallback for a key a catalog lacks. */
 export function pushText(locale: PushLocale, key: PushTextKey, values: PushTextValues = {}): string {
   const sentence = PUSH_TEXT[locale]?.[key] ?? EN[key];
-  return sentence.replace(/\{(amount|bonus)\}/g, (slot, name: "amount" | "bonus") => values[name] ?? slot);
+  return sentence.replace(/\{(amount|bonus|date|tier)\}/g, (slot, name: "amount" | "bonus" | "date" | "tier") => values[name] ?? slot);
 }

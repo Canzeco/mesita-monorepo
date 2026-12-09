@@ -60,6 +60,25 @@ export function supabaseFunnel(admin: SupabaseClient): FunnelWrite {
   };
 }
 
+/** The door a flow was started at (its add_started row), for the steps a
+ *  payment row's moves write later (MESITA-6478: a Business › Add and claim
+ *  payment's add_paid / place_added / add_abandoned stay on door business).
+ *  Unknown or unreadable: consumer. Never throws. */
+export async function flowDoor(admin: SupabaseClient, flowId: string): Promise<AddDoor> {
+  try {
+    const { data } = await admin
+      .from("funnel_events")
+      .select("door")
+      .eq("funnel", "add")
+      .eq("flow_id", flowId)
+      .eq("step", "add_started")
+      .maybeSingle();
+    return (data as { door?: unknown } | null)?.door === "business" ? "business" : "consumer";
+  } catch {
+    return "consumer";
+  }
+}
+
 /** A flow_id a client sent: a uuid, else null. Pure. */
 export function parseFlowId(raw: unknown): string | null {
   return isUuid(raw) ? raw.toLowerCase() : null;
