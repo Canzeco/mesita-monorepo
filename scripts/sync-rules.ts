@@ -215,8 +215,6 @@ export const DOC_FILE_WORD_BUDGET = 2000;
 // the row. A row is never raised and never added.
 export const DOC_OVERSIZE: Record<string, number> = {
   "docs/credits/pay-is-waiter-led.md": 3674,
-  "docs/design/brand-system.md": 2683,
-  "docs/design/design-pass-log.md": 6697,
   "docs/discovery/admin-discovery.md": 2291,
   "docs/discovery/map-and-catalog-pipelines.md": 11152,
   "docs/discovery/premier.md": 4162,
