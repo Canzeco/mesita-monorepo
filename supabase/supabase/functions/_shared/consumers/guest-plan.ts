@@ -13,8 +13,9 @@
 // and that read is written to consumers.plan + plan_* columns. A renewal
 // therefore lands the first time any of those runs after Stripe charges.
 //
-// consumers.plan = 'premium' with no subscription is an operator's grant
-// (Manage › Guests): it never lapses here.
+// consumers.plan = 'premium' with no subscription is an operator's grant,
+// written in the database by hand (the admin console only shows the plan):
+// it never lapses here.
 
 import { UNCOUNTED_STATES_FILTER } from "../reservations/reservation-cap.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";

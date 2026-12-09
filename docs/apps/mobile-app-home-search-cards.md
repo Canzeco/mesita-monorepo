@@ -10,13 +10,13 @@ How the phone app's Home and Search lists behave, and the share code every place
 
 ## The place card
 
-On Home's ranked rows, top to bottom under the photo and facts (`features/discovery/components/place-card.tsx`):
+On Home's ranked rows the photo and the info box sit side by side; in the info box, top to bottom under the name and facts (`features/discovery/components/place-card.tsx`):
 
 1. **The like bar**, when someone liked the place: up to three faces and one sentence ("Ana and 7,012 others like this"), with no box, at Reserve's height (`likes-bar.tsx`). The faces and their order are the server's answer; a face is the photo, else the initials, else the no-photo face. A tap opens the place. Never on the map card or a Google-only card.
 2. **Reserve | Buy Credits** on one row as two equal halves, words only; one alone takes the row and keeps its mark. Reserve is red and names a live table's status when the guest holds one here; Buy Credits is green. No Reserve and no credits, no row.
 3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
 
-Search's map card keeps Reserve | Buy Credits on its own row under the photo and has no like bar.
+Search's map card is the same card with `map` set: the photo and the info box side by side, 5 to 8 (`search-card.tsx`). The info box holds the name on one line, the facts, then the Reserve | Buy Credits row and the Like · Share row pinned to its bottom. It has no like bar.
 
 ## Search
 
