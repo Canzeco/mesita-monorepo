@@ -546,6 +546,12 @@ verify_jwt = true
 [functions.cron-instagram-token-refresh]
 verify_jwt = true
 
+# MESITA-6478: the weekly adds alarm (places added in 14 days vs the 4 weeks
+# before; a Linear issue for Pato past a 50% fall; fails closed with no
+# LINEAR_API_KEY). Kill switch: select cron.unschedule('alarm-adds');
+[functions.cron-adds-alarm]
+verify_jwt = true
+
 [functions.internal-smoke-enrich-start]
 verify_jwt = true
 
