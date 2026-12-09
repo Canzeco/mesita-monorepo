@@ -43,11 +43,12 @@ Until step 3, the subscription's own events (`invoice.paid`, `customer.subscript
 
 - **Two payers for one Google place** (today's rule): both may pay; the second's create finds the place, its subscription is **cancelled first** (`DELETE subscriptions/<id>`, key `place-create-sub-cancel-<row>`), then the whole payment refunded (`already_exists`), and the guest is opened on the existing place. A cancel that fails for a moment refunds nothing that pass; the cron tries both again. A Stripe refusal (already cancelled, gone) counts as done.
 - **Any full refund of a subscription row** (the create failed) cancels the same way first, so a refunded add never renews.
+- **Each of these cancels resumes the customer's other collection** ([MESITA-6495](premier-renewal-control.md#other-invoices-keep-being-collected)): Stripe's cancel stops every invoice of the customer, so the same user's other places' renewals get `auto_advance` back. A failure is logged (`collection_resume_failed`) and never holds the refund.
 - **Refund or dispute in Stripe** of the add's charge: `charge.refunded` and `charge.dispute.created` find the add's row by PaymentIntent and stamp it as before, and then also run the Premier rule (`premierChargeRefunded`, `premierDisputeCreated`): a US$10 refund keeps Premier; a refund reaching the Premier line, or a dispute, ends it now. The Premier answer rides as `premier` in the event's answer.
 
 ## Pinned by
 
-`_shared/places/place-create-subscription.test.ts` (the Checkout's shape and metadata, the code refusal, flag off unchanged, paid → place → adopted row, two payers, cancel-before-refund, and the Business door charging the consumer door's lines at every tier), `platform-events.test.ts` (the US$10 and the full refund of an add invoice) and `tests/database/place_create_subscription.test.sql` (the columns, the CHECKs, one function, the adoption, migration `20270128230000`).
+`_shared/places/place-create-subscription.test.ts` (the Checkout's shape and metadata, the code refusal, flag off unchanged, paid → place → adopted row, two payers, cancel-before-refund, the other place's collection resumed after the cancel, and the Business door charging the consumer door's lines at every tier), `platform-events.test.ts` (the US$10 and the full refund of an add invoice) and `tests/database/place_create_subscription.test.sql` (the columns, the CHECKs, one function, the adoption, migration `20270128230000`).
 
 ## The Business door
 
