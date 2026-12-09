@@ -1,15 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { GetTheApp } from "./GetTheApp";
-import { routeHref } from "./routes";
 
 // THE DESKTOP'S RIGHT COLUMN (MESITA-6431, MESITA-6435): 380px, from lg up.
 // It is the place column: the @place slot (MESITA-6437) fills it with a
-// selected place, which scrolls on its own, else with Get the app. On /app it
-// stays empty: the centre already is the download page, and the QR does not
-// show twice.
+// selected place, which scrolls on its own. With nothing selected the column
+// is gone (MESITA-6480): the idle marker below tells the shell to drop the
+// third track and hides this box, so the page takes the full width. Get the
+// app lives in the side menu's QR card and the Home top bar instead.
 //
 // BELOW lg THE COLUMN IS NOT A BOX (`contents`): a place opened from a card
 // is a fixed full screen of its own (components/guest/place/PlaceLayer), and
@@ -18,7 +16,7 @@ import { routeHref } from "./routes";
 export function RightColumn({ children }: { children?: ReactNode }) {
   return (
     <aside
-      className="guest-web contents lg:border-border lg:bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto lg:border-l scrollbar-thin-dark"
+      className="guest-web contents lg:border-border lg:bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto lg:border-l scrollbar-thin-dark lg:has-[[data-right-idle]]:hidden"
       data-guest-right
     >
       {children ?? <RightColumnIdle />}
@@ -26,13 +24,7 @@ export function RightColumn({ children }: { children?: ReactNode }) {
   );
 }
 
-/** Nothing selected: Get the app, from lg up; nothing on /app. */
+/** Nothing selected: an empty marker the shell reads (MESITA-6480). */
 export function RightColumnIdle() {
-  const pathname = usePathname() ?? "/";
-  if (pathname === routeHref("app")) return null;
-  return (
-    <div className="hidden p-4 lg:block">
-      <GetTheApp />
-    </div>
-  );
+  return <div hidden data-right-idle />;
 }

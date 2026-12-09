@@ -10,7 +10,9 @@ import { IconRail } from "./shell/IconRail";
 // guest page fills. New work: the old guest web was a phone frame centred on
 // a desktop (MobileFrame.tsx), which this is not.
 //
-//   lg and up   [ menu 240px | the page | right column 380px ]
+//   lg and up   [ menu 240px | the page | right column 380px ]; with no
+//               place selected the right column is gone and the page takes
+//               its width (MESITA-6480: `has-[[data-right-idle]]`)
 //   md to lg    [ icon rail 72px | the page ]; a place slides over the page
 //               (MESITA-6442: shell/IconRail, overlay/SlideOverShell)
 //   below md    one column: the header (wordmark, Get the app), the page,
@@ -25,7 +27,7 @@ import { IconRail } from "./shell/IconRail";
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
     <div
-      className="min-h-dvh w-full md:grid md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)_380px]"
+      className="min-h-dvh w-full md:grid md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[240px_minmax(0,1fr)_380px] lg:has-[[data-right-idle]]:grid-cols-[240px_minmax(0,1fr)]"
       data-guest-shell
     >
       <SideMenu />

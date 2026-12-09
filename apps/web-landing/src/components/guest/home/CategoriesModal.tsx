@@ -28,7 +28,11 @@ export function CategoriesModal({
   children,
   title = "Categories",
   closeLabel = "Close categories",
+  layout = "circles",
 }: {
+  /** Search's circles five to a line, or Home's text chips wrapping
+   *  (MESITA-6480). */
+  layout?: "circles" | "chips";
   title?: string;
   closeLabel?: string;
   open: boolean;
@@ -78,7 +82,11 @@ export function CategoriesModal({
             A group that is absent brings no line. Saved left the window
             (Pato, 2026-12-02, MESITA-5463); it lives on Me. */}
         <div
-          className="flex shrink-0 justify-center px-1.5 pt-3 [&>button]:w-16 [&>button]:shrink-0"
+          className={
+            layout === "chips"
+              ? "flex shrink-0 flex-wrap gap-2 px-5 pt-4"
+              : "flex shrink-0 justify-center px-1.5 pt-3 [&>button]:w-16 [&>button]:shrink-0"
+          }
           data-places-menu-specials
         >
           {lead}
@@ -86,7 +94,13 @@ export function CategoriesModal({
           {specials}
         </div>
         <hr className="border-border mx-5 mt-3 shrink-0" data-places-menu-divider />
-        <div className="grid shrink-0 grid-cols-5 content-start gap-x-0.5 gap-y-3 px-1.5 pt-3 pb-4">
+        <div
+          className={
+            layout === "chips"
+              ? "flex shrink-0 flex-wrap content-start gap-2 px-5 pt-3 pb-5"
+              : "grid shrink-0 grid-cols-5 content-start gap-x-0.5 gap-y-3 px-1.5 pt-3 pb-4"
+          }
+        >
           {children}
         </div>
       </nav>
