@@ -51,7 +51,8 @@ import {
 } from "@/lib/use-map-filters";
 import { FamilyFilterSheet } from "./FamilyFilterSheet";
 import { FamilyMark } from "@/lib/family-icons";
-import { EVERY_CHIP, EVERY_LABEL } from "@/components/guest/home/CatalogRails";
+import { EVERY_CHIP } from "@/components/guest/home/CatalogRails";
+import { EVERY_LABEL } from "./FamilyFilterSheet";
 import { cn } from "@/lib/utils";
 import {
   BAR_ACTION,

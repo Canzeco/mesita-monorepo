@@ -1,10 +1,13 @@
 "use client";
 
 import { CategoriesModal } from "@/components/guest/home/CategoriesModal";
-import { EVERY_CHIP, EVERY_LABEL } from "@/components/guest/home/CatalogRails";
+import { EVERY_CHIP } from "@/components/guest/home/CatalogRails";
 import { FamilyMark } from "@/lib/family-icons";
 import { FILTERABLE_PLACE_FAMILIES, type FamilyKey } from "@/lib/place-families";
 import { cn } from "@/lib/utils";
+
+/** The "every family" chip's word, as Home's strip says it (CatalogRails). */
+export const EVERY_LABEL = "All";
 
 // SEARCH'S MENU (imported from the old guest web's FamilyFilterSheet.tsx,
 // f89818baa^; MESITA-6438; Pato, MESITA-4469: "modal in search must be
