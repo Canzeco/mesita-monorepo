@@ -211,7 +211,7 @@ export const BRAND_TYPE = {
     family: "Outfit",
     token: "--font-wordmark",
     loaded: true,
-    use: "The word Mesita set as type, wherever a product writes its own name: the guest app's header, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing draws the logo and does not load it.",
+    use: "The word Mesita set as type, wherever a product writes its own name: the guest app's header, the guest web's menu and header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing's own sections (About) draw the logo.",
   },
 } as const;
 

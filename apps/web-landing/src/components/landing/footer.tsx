@@ -7,7 +7,14 @@ const LEGAL_LINKS = [
   { href: "/privacy", label: "Privacy" },
 ];
 
-function Footer() {
+/** `sectionsAt` is the page the section links point into: `/` for the
+ *  landing, `/about` where the guest web draws it (MESITA-6435), so About's
+ *  links never leave About. */
+function Footer({ sectionsAt = "/" }: { sectionsAt?: string }) {
+  const sections = NAV_LINKS.map((link) => ({
+    ...link,
+    href: link.href.replace(/^\/#/, `${sectionsAt}#`),
+  }));
   return (
     <footer className="bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-5 py-10 md:flex-row md:items-center md:justify-between">
@@ -24,7 +31,7 @@ function Footer() {
           aria-label="Footer"
           className="text-muted-foreground flex flex-wrap items-center gap-4 text-[12px]"
         >
-          {[...NAV_LINKS, ...LEGAL_LINKS].map((link) => (
+          {[...sections, ...LEGAL_LINKS].map((link) => (
             <Link
               key={link.href}
               href={link.href}

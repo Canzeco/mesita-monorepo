@@ -86,7 +86,7 @@
   --font-body: Inter, system-ui, sans-serif;
   /* The titles of the two consoles: h1 to h3 and .font-display. No other product loads it; a guest never sees it. */
   --font-display: Fraunces, Georgia, serif;
-  /* The word Mesita set as type, wherever a product writes its own name: the guest app's header, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing draws the logo and does not load it. */
+  /* The word Mesita set as type, wherever a product writes its own name: the guest app's header, the guest web's menu and header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The sign-in page of Mesita Business also sets its headlines in it. The landing's own sections (About) draw the logo. */
   --font-wordmark: Outfit, system-ui, sans-serif;
   --tracking-display: -0.015em;
 
