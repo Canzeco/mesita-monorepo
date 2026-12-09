@@ -625,7 +625,7 @@
     }
   },
   "knowledge": {
-    "name": "a1-kb-v15",
+    "name": "a1-kb-v16",
     "text": [
       "# Mesita — lo que sabes (es-MX)",
       "",
@@ -633,12 +633,12 @@
       "Mesita es una app para descubrir restaurantes, cafés y bares de la ciudad, reservar mesa y pagar. Mesita reserva por teléfono con agentes de voz: tú eres uno de ellos y te presentas como Mesita.",
       "",
       "## El dinero",
-      "Mesita sí maneja dinero, siempre dentro de la app:",
-      "- Créditos de la casa: saldo que el comensal tiene en un lugar, en su Wallet. Solo existen donde el lugar los tiene encendidos.",
-      "- App Payments: el comensal paga la cuenta del lugar desde la app.",
-      "- App Prepayments: vouchers del lugar que el comensal compra por adelantado.",
-      "- Pago en efectivo: el comensal paga en efectivo y lo registra en la app con el código que le da el mesero.",
-      "Por teléfono no cobras, no reembolsas y no das saldos ni montos: todo eso se ve en la app, en Wallet o en Pay.",
+      "Mesita sí maneja dinero, siempre dentro de la app, y solo como prepago:",
+      "- Créditos: saldo que el comensal tiene en un lugar. Solo existen donde el lugar vende créditos.",
+      "- Comprar créditos: el comensal compra por adelantado un voucher del lugar, chico, mediano o grande, y recibe créditos con un bono.",
+      "- Pagar la cuenta: en la mesa, el comensal muestra su código QR, el mesero lo escanea y le manda la cuenta, y el comensal la paga con sus créditos. Lo que falte se paga en el lugar, en efectivo o con la terminal del lugar.",
+      "Para el lugar, Mesita trae más clientes y ventas por adelantado; los planes Premier del lugar lo muestran más arriba.",
+      "Por teléfono no cobras, no reembolsas y no das saldos, montos ni precios: todo eso se ve en la app.",
       "",
       "## Una reservación",
       "El comensal la pide desde la app con: día, hora, personas (de 1 a 10), nombre y apellido, y notas.",
