@@ -19,6 +19,13 @@ export function sightY(): number {
   return (f.top + f.bottom) / 2;
 }
 
+/** The sight's share of the map's width from its left: the middle of what
+ *  the floating panels leave (MESITA-6504); 0.5 with none. */
+export function sightX(): number {
+  const f = getSightFrame();
+  return (f.left + f.right) / 2;
+}
+
 const mercatorY = (lat: number) =>
   Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const latOfMercatorY = (y: number) =>
@@ -31,7 +38,11 @@ export function viewportSight(box: {
   north: number;
   east: number;
 }): { lat: number; lng: number } {
-  const { lng } = viewportCenter(box);
+  // Longitude is linear across the screen; a dateline box keeps its centre.
+  const lng =
+    box.west <= box.east
+      ? box.west + (box.east - box.west) * sightX()
+      : viewportCenter(box).lng;
   const north = mercatorY(box.north);
   const south = mercatorY(box.south);
   return { lat: latOfMercatorY(north - (north - south) * sightY()), lng };
@@ -40,14 +51,18 @@ export function viewportSight(box: {
 /** The camera centre that puts `target` under the sight, for a view `scale`
  *  times as tall as `box` (a zoom change halves or doubles it). */
 export function centerForSight(
-  box: { south: number; north: number },
+  box: { south: number; north: number; west?: number; east?: number },
   target: { lat: number; lng: number },
   scale = 1,
 ): { lat: number; lng: number } {
   const span = (mercatorY(box.north) - mercatorY(box.south)) * scale;
+  const lngSpan =
+    box.west != null && box.east != null && box.west < box.east
+      ? (box.east - box.west) * scale
+      : 0;
   return {
     lat: latOfMercatorY(mercatorY(target.lat) - span * (0.5 - sightY())),
-    lng: target.lng,
+    lng: target.lng + lngSpan * (0.5 - sightX()),
   };
 }
 
@@ -59,10 +74,13 @@ export function clearBox(box: Box): Box {
   const f = getSightFrame();
   const north = mercatorY(box.north);
   const span = north - mercatorY(box.south);
+  const width = box.west < box.east ? box.east - box.west : 0;
   return {
     ...box,
     north: latOfMercatorY(north - span * f.top),
     south: latOfMercatorY(north - span * f.bottom),
+    west: box.west + width * f.left,
+    east: width > 0 ? box.west + width * f.right : box.east,
   };
 }
 

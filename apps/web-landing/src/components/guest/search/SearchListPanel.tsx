@@ -47,6 +47,10 @@ export function SearchListPanel({
           role="list"
           className={cn(
             ROW_COLUMN,
+            // THE WIDE LIST'S CARDS (MESITA-6504, Pato: "make the buttons
+            // bigger here"): the photo keeps a fixed side so a wide panel
+            // gives the room to the facts, and every button is 48px.
+            "[&_[data-row-card]]:grid-cols-[clamp(120px,36%,176px)_minmax(0,1fr)] [&_[data-tile-actions]>*]:h-12 [&_[data-tile-actions]>*]:text-base [&_[data-tile-bonus]]:h-12 [&_[data-tile-bonus]]:text-base [&_[data-tile-reserve]]:h-12 [&_[data-tile-reserve]]:text-base",
             "pt-2 transition-opacity",
             loading && "opacity-55",
           )}

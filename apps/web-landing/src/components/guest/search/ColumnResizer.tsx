@@ -19,6 +19,9 @@ const clamp = (pct: number) => Math.min(MAX, Math.max(MIN, pct));
 
 function apply(grid: HTMLElement | null, pct: number) {
   grid?.style.setProperty("--search-left", `${pct}%`);
+  // The open place floats beside the list (RightColumn, MESITA-6504), outside
+  // the grid: it reads the same width from the root.
+  document.documentElement.style.setProperty("--search-left", `${pct}%`);
 }
 
 export function ColumnResizer() {
@@ -98,7 +101,7 @@ export function ColumnResizer() {
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onDoubleClick={() => set(DEFAULT, true)}
-      className="group absolute inset-y-0 -right-2 z-40 hidden w-4 cursor-col-resize touch-none items-center justify-center outline-none md:flex"
+      className="group absolute inset-y-0 right-0 z-40 hidden w-3 cursor-col-resize touch-none items-center justify-center outline-none md:flex"
       data-search-resizer
     >
       <span className="bg-border group-hover:bg-foreground/40 group-focus-visible:bg-foreground h-12 w-1 rounded-full transition-colors" />

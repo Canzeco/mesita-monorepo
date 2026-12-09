@@ -48,6 +48,8 @@ import { RING_INSET } from "./search-utils";
 import {
   MapVeil,
   SIGHT_BOTTOM_CSS,
+  SIGHT_LEFT_CSS,
+  SIGHT_RIGHT_CSS,
   SIGHT_MID_TOP,
   SIGHT_TOP_CSS,
 } from "./search-catalog-overlays";
@@ -317,7 +319,9 @@ export function mapFingerIsDown(): boolean {
  *  side — its full width, or its height between the chips and the cards
  *  (MESITA-3020; MESITA-2511 measured the whole canvas), the server's
  *  screen radius on screen. Container units of the map's box. */
-const SEARCH_RING_SIZE = `min(${Math.round(RING_INSET * 1000) / 10}cqw, calc(${
+const SEARCH_RING_SIZE = `min(calc(${
+  Math.round(RING_INSET * 1000) / 10
+}cqw * (${SIGHT_RIGHT_CSS} - ${SIGHT_LEFT_CSS})), calc(${
   Math.round(RING_INSET * 1000) / 10
 }cqh * (${SIGHT_BOTTOM_CSS} - ${SIGHT_TOP_CSS})))`;
 
@@ -342,8 +346,12 @@ function SearchMapReticle({ searching }: { searching: boolean }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 z-[15] flex -translate-y-1/2 justify-center"
-      style={{ top: SIGHT_MID_TOP }}
+      className="pointer-events-none absolute z-[15] flex -translate-y-1/2 justify-center"
+      style={{
+        top: SIGHT_MID_TOP,
+        left: `calc(${SIGHT_LEFT_CSS} * 100%)`,
+        right: `calc((1 - ${SIGHT_RIGHT_CSS}) * 100%)`,
+      }}
       data-search-sight
     >
       {/* No cross (Pato, MESITA-2917: "remove the cruz as the center, the

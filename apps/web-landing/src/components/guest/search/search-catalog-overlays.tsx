@@ -101,6 +101,9 @@ export function CatalogRailSkeleton() {
  *  map frame feeds (MESITA-3035); the fallbacks are the fixed 38% sight. */
 export const SIGHT_TOP_CSS = "var(--sight-top, 0)";
 export const SIGHT_BOTTOM_CSS = "var(--sight-bottom, 0.76)";
+/** The clear window's sides (MESITA-6504): the floating panels' edge. */
+export const SIGHT_LEFT_CSS = "var(--sight-left, 0)";
+export const SIGHT_RIGHT_CSS = "var(--sight-right, 1)";
 /** The sight's `top`: the clear window's middle. */
 export const SIGHT_MID_TOP = `calc((${SIGHT_TOP_CSS} + ${SIGHT_BOTTOM_CSS}) * 50%)`;
 

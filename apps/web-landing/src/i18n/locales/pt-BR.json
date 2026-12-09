@@ -62,7 +62,15 @@
         "notYet": "Ainda não está no Mesita? Adicione."
       },
       "listTitle": "Lugares nesta parte do mapa",
-      "resizeColumn": "Arraste para mudar a largura da lista"
+      "resizeColumn": "Arraste para mudar a largura da lista",
+      "cities": {
+        "button": "Cidades",
+        "title": "Ir para uma cidade",
+        "hint": "Um atalho: o mapa voa até lá.",
+        "mx": "México",
+        "us": "Estados Unidos",
+        "es": "Espanha"
+      }
     },
     "slideOver": {
       "close": "Fechar"

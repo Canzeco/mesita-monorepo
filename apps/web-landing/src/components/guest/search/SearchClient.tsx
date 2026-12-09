@@ -97,7 +97,9 @@ import {
   viewportSight,
   withDistances,
 } from "./search-utils";
+import type { City } from "@/lib/cities";
 import { ColumnResizer } from "./ColumnResizer";
+import { SearchCities } from "./SearchCities";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { SearchListPanel } from "./SearchListPanel";
@@ -167,6 +169,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   );
   // Has the visitor moved the map or picked a result? Then the first GPS fix
   // no longer gets to centre it.
+  // The city the shortcut last sent the map to (MESITA-6504), until the
+  // guest moves the map away.
+  const [city, setCity] = useState<City | null>(null);
   const userMovedRef = useRef(false);
   const pickedRef = useRef(false);
   // The location disc was tapped with no fix yet: the answering fix centres.
@@ -339,6 +344,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       }
       userMovedRef.current = true;
       moveUnservedRef.current = true;
+      setCity(null);
       armIdleReload();
     },
     [armIdleReload, clearPendingReload, markViewport],
@@ -406,6 +412,20 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       void loadAt(location, boxAtSight(lastBoxRef.current, location));
     }
   }, [askCamera, clearPendingReload, loadAt, location, locate]);
+
+  // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city's centre
+  // and the map loads there, as the location disc does.
+  const jumpToCity = useCallback(
+    (next: City) => {
+      pickedRef.current = true;
+      setCity(next);
+      const at = { lat: next.lat, lng: next.lng };
+      askCamera({ kind: "center", ...at, minZoom: MAP_USER_ZOOM });
+      clearPendingReload();
+      void loadAt(at, boxAtSight(lastBoxRef.current, at));
+    },
+    [askCamera, clearPendingReload, loadAt],
+  );
 
   // OPEN A PLACE THE J5 WAY (MESITA-6437): its own address, which the @place
   // slot intercepts beside the map on a desktop and full screen on a phone.
@@ -577,10 +597,24 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
           ? box.bottom - railBox.top
           : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
+      // FROM md THE PANELS FLOAT OVER THE MAP'S LEFT (MESITA-6504): the
+      // list, and beside it an open place. The sight is the middle of the
+      // map they leave.
+      let left = 0;
+      if (wide && box.width > 0) {
+        for (const sel of ["[data-search-left]", "[data-guest-right]"]) {
+          const r = document.querySelector(sel)?.getBoundingClientRect();
+          if (r && r.width > 0 && r.height > 0) {
+            left = Math.max(left, (r.right - box.left) / box.width);
+          }
+        }
+      }
       if (
         setSightFrame({
           top: top / box.height,
           bottom: 1 - bottom / box.height,
+          left,
+          right: 1,
         })
       ) {
         writeSightFrameVars(frame, getSightFrame());
@@ -594,21 +628,29 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       const el = (frame.parentElement ?? frame).querySelector(sel);
       if (el) ro.observe(el);
     }
+    for (const sel of ["[data-search-left]", "[data-guest-right]"]) {
+      const el = document.querySelector(sel);
+      if (el) ro.observe(el);
+    }
     return () => ro.disconnect();
   }, [searchMode, catalogLoading]);
 
   return (
-    // FROM md: THE DESIGN'S SEARCH (MESITA-6496, Pato 2026-12-09: "use this
-    // design", "map's places"): the left column holds the bar and the chips
-    // on white, then the places the map loaded as the phone's rows; the map
-    // fills the right. The left column is `contents` on a phone, so the bar
-    // and chips float over the map there as before. It starts at a third of
-    // the width and its edge drags (MESITA-6499, `ColumnResizer`).
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[clamp(320px,var(--search-left,33%),60%)_minmax(0,1fr)]"
+    // FROM md THE MAP IS THE PAGE (MESITA-6504, Pato 2026-12-09: "rethink
+    // that design … make it beautiful", then "Yes, build it"): the map fills
+    // the window under the top menu and everything else floats over it as
+    // rounded white panels. The left panel holds the bar, the chips and the
+    // places the map loaded (MESITA-6496); an open place floats beside it
+    // (RightColumn); the cities shortcut sits at the map's top right. The
+    // left panel is `contents` on a phone, so the bar and chips float over
+    // the map there as before. It starts at a third of the width and its
+    // edge drags (MESITA-6499, `ColumnResizer`).
+    <div
+      className="relative flex min-h-0 flex-1 flex-col md:block"
       data-search-grid
     >
       <div
-        className="md:border-border md:bg-card contents md:relative md:flex md:min-h-0 md:flex-col md:border-r"
+        className="md:border-border md:bg-card contents md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:flex md:min-h-0 md:w-[clamp(320px,var(--search-left,33%),60%)] md:flex-col md:overflow-hidden md:rounded-[28px] md:border md:shadow-[0_10px_40px_rgba(0,0,0,0.16)]"
         data-search-left
       >
         <SearchHeader
@@ -686,7 +728,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       </div>
         <div
           ref={mapFrameRef}
-          className="relative min-h-0 flex-1 overflow-hidden"
+          className="relative min-h-0 flex-1 overflow-hidden md:absolute md:inset-0"
         >
           <SearchMap
             apiKey={apiKey}
@@ -703,6 +745,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             onUserViewport={onUserViewport}
             onCameraMoveStart={clearPendingReload}
           />
+          <SearchCities city={city} onPick={jumpToCity} />
           {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
           {!searchMode && (
