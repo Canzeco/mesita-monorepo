@@ -2,6 +2,9 @@
 //
 //   deno task redeye-tree <issues.json>          print the order, the waves and why each edge exists
 //   deno task redeye-tree <issues.json> --json   the same as JSON
+//   gh pr diff <n> --name-only | deno task redeye-tree <issues.json> --outside MESITA-<id>
+//                                                the PR's files outside that issue's Footprint;
+//                                                exit 0 when there are none, 1 when there are
 //
 // The conductor (rules/redeye.md) reads Linear, checks every issue against main, and writes the
 // file this script reads. The script has no Linear access on purpose: it is the half of planning
@@ -12,7 +15,8 @@
 //   { "id": "MESITA-1", "priority": 2, "blockedBy": ["MESITA-2"], "footprint": ["apps/web-admin/src/x"], "backend": false }
 // `priority` is Linear's (1 urgent … 4 low, 0 none). `blockedBy` lists OPEN blockers only: a
 // blocker that is Done is left out by the conductor. `backend` may be omitted; a footprint path
-// under supabase/ sets it.
+// under supabase/ sets it. `"claimed": true` marks a live claim of another session: it is never
+// built, and it is in the file so that nothing is built on top of it.
 //
 // "A before B" when any of these holds:
 //   blocked   Linear says B is blocked by A
@@ -23,10 +27,18 @@
 // first, then the higher priority, then the lower id. A wave is a set of issues that can be built
 // side by side; `order` is the waves read left to right, which is the order one builder follows.
 //
-// What is never guessed: a blocked-by cycle, and a blocker that is not in tonight's queue. Both
-// are skipped with the reason, together with everything that waits on them.
+// What is never guessed: a blocked-by cycle, a blocker that is not in tonight's queue, and an
+// issue that conflicts with a live claim or waits on one. Each is skipped with the reason,
+// together with everything that waits on it.
 
-export type Issue = { id: string; priority?: number; blockedBy?: string[]; footprint?: string[]; backend?: boolean };
+export type Issue = {
+  id: string;
+  priority?: number;
+  blockedBy?: string[];
+  footprint?: string[];
+  backend?: boolean;
+  claimed?: boolean;
+};
 export type EdgeWhy = "blocked" | "overlap" | "backend";
 export type Edge = { before: string; after: string; why: EdgeWhy; detail: string };
 export type Skip = { id: string; why: string };
@@ -51,22 +63,46 @@ export function isBackend(issue: Issue, paths: string[]): boolean {
   return issue.backend === true || paths.some((p) => p === "supabase" || p.startsWith("supabase/"));
 }
 
+/** The changed files that sit under none of the footprint's paths. Empty means the tree held. */
+export function outsideFootprint(footprint: string[], files: string[]): string[] {
+  const paths = footprint.map(normalizePath).filter(Boolean);
+  return files.map(normalizePath).filter(Boolean).filter((f) => !paths.some((p) => f === p || f.startsWith(p + "/")));
+}
+
 const idNumber = (id: string): number => Number(id.replace(/\D+/g, "")) || 0;
 const rank = (priority: number | undefined): number => (priority && priority > 0 ? priority : 5);
 
 export function buildTree(issues: Issue[]): Tree {
   const byId = new Map<string, Issue>();
+  const claims = new Map<string, Issue>();
   const skipped: Skip[] = [];
   for (const issue of issues) {
-    if (byId.has(issue.id)) skipped.push({ id: issue.id, why: "listed twice in the input; the first row is used" });
-    else byId.set(issue.id, issue);
+    if (byId.has(issue.id) || claims.has(issue.id)) skipped.push({ id: issue.id, why: "listed twice in the input; the first row is used" });
+    else (issue.claimed ? claims : byId).set(issue.id, issue);
   }
 
-  // An open blocker outside the queue (needs-human, claimed elsewhere) blocks everything behind it.
+  const paths = new Map<string, string[]>();
+  for (const issue of [...byId.values(), ...claims.values()]) {
+    paths.set(issue.id, (issue.footprint ?? []).map(normalizePath).filter(Boolean));
+  }
+  const conflict = (a: Issue, b: Issue): { why: EdgeWhy; detail: string } | null => {
+    const shared = overlap(paths.get(a.id)!, paths.get(b.id)!);
+    if (shared) return { why: "overlap", detail: shared[0] === shared[1] ? shared[0] : `${shared[0]} and ${shared[1]}` };
+    if (isBackend(a, paths.get(a.id)!) && isBackend(b, paths.get(b.id)!)) return { why: "backend", detail: "both write the backend (I-5)" };
+    return null;
+  };
+
+  // Another session's live claim, or an open blocker outside the queue (needs-human), blocks
+  // everything behind it.
   const out = new Map<string, string>();
   for (const issue of byId.values()) {
-    const missing = (issue.blockedBy ?? []).find((b) => !byId.has(b));
-    if (missing) out.set(issue.id, `blocked by ${missing}, which is not in tonight's queue`);
+    const blockedBy = issue.blockedBy ?? [];
+    const held = blockedBy.find((b) => claims.has(b));
+    const missing = blockedBy.find((b) => !byId.has(b) && !claims.has(b));
+    const clash = [...claims.values()].map((c) => ({ c, hit: conflict(c, issue) })).find((x) => x.hit);
+    if (clash) out.set(issue.id, `conflicts with ${clash.c.id}, a live claim — ${clash.hit!.why}: ${clash.hit!.detail}`);
+    else if (held) out.set(issue.id, `blocked by ${held}, a live claim`);
+    else if (missing) out.set(issue.id, `blocked by ${missing}, which is not in tonight's queue`);
   }
   for (let changed = true; changed;) {
     changed = false;
@@ -123,13 +159,6 @@ export function buildTree(issues: Issue[]): Tree {
 
   // Each issue, best first, takes the earliest wave that is after its blockers and holds nothing
   // it conflicts with. So a conflict never delays an issue past a wave it could have joined.
-  const paths = new Map(order.map((i) => [i.id, (i.footprint ?? []).map(normalizePath).filter(Boolean)]));
-  const conflict = (a: Issue, b: Issue): { why: EdgeWhy; detail: string } | null => {
-    const shared = overlap(paths.get(a.id)!, paths.get(b.id)!);
-    if (shared) return { why: "overlap", detail: shared[0] === shared[1] ? shared[0] : `${shared[0]} and ${shared[1]}` };
-    if (isBackend(a, paths.get(a.id)!) && isBackend(b, paths.get(b.id)!)) return { why: "backend", detail: "both write the backend (I-5)" };
-    return null;
-  };
   const waveOf = new Map<string, number>();
   const members: Issue[][] = [];
   for (const issue of order) {
@@ -173,7 +202,14 @@ export function parseIssues(raw: string): Issue[] {
       }
     }
     if (r.priority !== undefined && typeof r.priority !== "number") throw new Error(`${r.id}: "priority" is not a number`);
-    return { id: r.id, priority: r.priority, blockedBy: r.blockedBy, footprint: r.footprint, backend: r.backend === true } as Issue;
+    return {
+      id: r.id,
+      priority: r.priority,
+      blockedBy: r.blockedBy,
+      footprint: r.footprint,
+      backend: r.backend === true,
+      claimed: r.claimed === true,
+    } as Issue;
   });
 }
 
@@ -186,23 +222,51 @@ export function render(tree: Tree): string {
   return lines.join("\n");
 }
 
-export const USAGE = "usage: deno task redeye-tree <issues.json> [--json]";
+export const USAGE = "usage: deno task redeye-tree <issues.json> [--json | --outside MESITA-<id>]";
+
+export type Args = { file: string; json: boolean; outside: string | null };
+
+/** One file, then nothing, `--json`, or `--outside <id>`. Anything else is null. */
+export function parseArgs(args: string[]): Args | null {
+  const [file, flag, value, ...rest] = args;
+  if (!file || file.startsWith("--") || rest.length) return null;
+  if (flag === undefined) return { file, json: false, outside: null };
+  if (flag === "--json" && value === undefined) return { file, json: true, outside: null };
+  if (flag === "--outside" && value && !value.startsWith("--")) return { file, json: false, outside: value };
+  return null;
+}
 
 async function main(): Promise<void> {
-  const files = Deno.args.filter((a) => !a.startsWith("--"));
-  const flags = Deno.args.filter((a) => a.startsWith("--"));
-  if (files.length !== 1 || flags.some((f) => f !== "--json")) {
+  const args = parseArgs(Deno.args);
+  if (args === null) {
     console.error(USAGE);
     Deno.exit(2);
   }
-  let tree: Tree;
+  let issues: Issue[];
   try {
-    tree = buildTree(parseIssues(await Deno.readTextFile(files[0])));
+    issues = parseIssues(await Deno.readTextFile(args.file));
   } catch (err) {
     console.error(`redeye-tree: ${(err as Error).message}`);
     Deno.exit(1);
   }
-  console.log(flags.length ? JSON.stringify(tree, null, 2) : render(tree));
+  if (args.outside !== null) {
+    const issue = issues.find((i) => i.id === args.outside);
+    if (!issue) {
+      console.error(`redeye-tree: ${args.outside} is not in ${args.file}`);
+      Deno.exit(2);
+    }
+    const files = (await new Response(Deno.stdin.readable).text()).split(/\r?\n/);
+    const outside = outsideFootprint(issue.footprint ?? [], files);
+    if (outside.length === 0) {
+      console.log(`${issue.id}: every changed file is inside its Footprint`);
+      Deno.exit(0);
+    }
+    console.log(`${issue.id}: ${outside.length} file(s) outside its Footprint — the tree was built on a wrong Footprint`);
+    for (const f of outside) console.log(f);
+    Deno.exit(1);
+  }
+  const tree = buildTree(issues);
+  console.log(args.json ? JSON.stringify(tree, null, 2) : render(tree));
 }
 
 if (import.meta.main) await main();
