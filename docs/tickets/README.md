@@ -5,6 +5,8 @@ Every ticket stands on exactly one step of its flow and shows that step as **one
 ## Topics
 
 - [The catalog](the-catalog.md)
+- [Visit cancel reasons](visit-cancel-reasons.md)
+- [Monitor and admin tickets](monitor-tickets.md)
 - [The five colours](the-five-colours.md)
 - [What the screens show](what-the-screens-show.md)
 - [1. Visit (paying a bill)](visit.md)
