@@ -151,7 +151,6 @@ const GUEST = "anon";
 
 export function CatalogRails({ initialLens }: { initialLens: Lens }) {
   const t = useT();
-  const supabase = useMemo(() => browserSupabase(), []);
   const here = useHomePoint();
   const hereKey = here ? `${here.lat},${here.lng}` : "none";
   const [fetchError, setFetchError] = useState<{ tag: string; message: string } | null>(null);
@@ -186,7 +185,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     const tag = errorTag;
     void (async () => {
       try {
-        const next = await apiListAreaPool(supabase, here, families, {
+        const next = await apiListAreaPool(browserSupabase(), here, families, {
           rankMode,
           shuffleSeed: rec.seed,
           seedPoint: rec.point,
@@ -217,8 +216,10 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
       cancelled = true;
     };
     // `here` is read through hereKey; `families` and `rankMode` through mode.
+    // The client is the module's one, made in the browser only (an effect),
+    // so a server render never needs the Supabase env.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabase, mode, hereKey, retry]);
+  }, [mode, hereKey, retry]);
   const failed = fetchError?.tag === errorTag ? fetchError.message : null;
 
   // RANK ONCE, FILL BY ID (MESITA-3057): one fill at a time per question; a
@@ -261,7 +262,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         if (!entries.some((e) => e.isIntersecting)) return;
         if (filling.current === tag || invalidAt.current === tag) return;
         filling.current = tag;
-        void apiFillAreaPool(supabase, rankedFrom, families, ids, {
+        void apiFillAreaPool(browserSupabase(), rankedFrom, families, ids, {
           rankMode: fillMode,
           laneOf: pool.laneOf,
           adIds,

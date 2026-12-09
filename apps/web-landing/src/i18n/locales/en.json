@@ -22,5 +22,83 @@
       "googlePlay": "Google Play",
       "storeSoon": "Coming soon"
     }
+  },
+  "home": {
+    "title": "Home",
+    "lens": {
+      "label": "Home lens",
+      "nearby": "Nearby",
+      "popular": "Popular"
+    },
+    "families": {
+      "label": "Families",
+      "title": "Categories",
+      "menu": "All categories",
+      "menuFiltered": "All categories, one family chosen",
+      "close": "Close categories"
+    },
+    "card": {
+      "like": "Like",
+      "share": "Share",
+      "copied": "Copied",
+      "copyPrompt": "Copy this link",
+      "shareSpoken": "Share {{place}}",
+      "likeInApp": "Like {{place}} in the Mesita app",
+      "reserveInApp": "Reserve at {{place}} in the Mesita app",
+      "creditsInApp": "{{words}} at {{place}} in the Mesita app",
+      "open": "Open {{place}}",
+      "promoted": "Promoted"
+    },
+    "likes": {
+      "one": "{{name}} likes this",
+      "others_one": "{{name}} and {{others}} other like this",
+      "others_other": "{{name}} and {{others}} others like this",
+      "noName_one": "likes this",
+      "noName_other": "like this",
+      "label_one": "Liked by {{count}} person",
+      "label_other": "Liked by {{count}} people"
+    },
+    "catalog": {
+      "loadingNew": "Loading new places",
+      "loadingMore": "Loading more places",
+      "failedTitle": "Couldn't load the catalog",
+      "failedLine": "Tonight's places didn't come back. Try again in a moment.",
+      "emptyTitle": "No places yet",
+      "emptyLine": "Check back soon.",
+      "familyEmptyTitle": "Nothing in {{family}} here yet",
+      "familyEmptyLine": "Try another family, or another location.",
+      "tryAgain": "Try again"
+    },
+    "location": {
+      "shareHint": "Tap to share where you are",
+      "title": "Location",
+      "close": "Close location",
+      "change": "Location: {{place}}. Change it",
+      "chosen": "Chosen",
+      "current": "Current location",
+      "locating": "Locating…",
+      "pickOnMap": "Pick on map",
+      "pickHint": "Any spot on the map",
+      "pinned": "Pinned spot"
+    },
+    "pin": {
+      "adjust": "Move the map to adjust the pin",
+      "place": "Move the map to place the pin",
+      "locationOff": "Location is off",
+      "mapFailed": "Map didn't load",
+      "title": "Pick a spot",
+      "back": "Back",
+      "mapLabel": "Map: move it to place the pin",
+      "use": "Use this spot",
+      "useMyLocation": "Use my location",
+      "retry": "Retry",
+      "reload": "Reload"
+    },
+    "addPlace": {
+      "notYet": "Not on Mesita yet?",
+      "aiBuilds": "Add it, and an AI builds its profile",
+      "button": "Add",
+      "inApp": "Not on Mesita yet? Add a place in the Mesita app"
+    }
   }
 }
