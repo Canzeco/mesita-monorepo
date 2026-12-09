@@ -217,9 +217,7 @@ export const DOC_FILE_WORD_BUDGET = 2000;
 // word for word, and a page with no sub-headings cannot be split without rewriting it. Each row
 // is ceilingFor() of the file as it arrived and is a debt: split the file by topic and delete
 // the row. A row is never raised and never added.
-export const DOC_OVERSIZE: Record<string, number> = {
-  "docs/credits/pay-is-waiter-led.md": 3674,
-};
+export const DOC_OVERSIZE: Record<string, number> = {};
 
 /** The ceiling one docs/ file owes. */
 export function docBudgetFor(path: string): number {
