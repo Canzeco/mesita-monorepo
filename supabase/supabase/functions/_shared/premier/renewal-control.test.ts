@@ -11,6 +11,9 @@
 //   the owner turns the payer's renewal off; turning it back on is refused
 //   while a take-over is scheduled, and always for a guest's card (403
 //   not_payer, MESITA-6473); the owner who pays turns their own back on
+//   MESITA-6488: Stripe is read before a take-over is cancelled; one
+//   Stripe already billed is never deleted (Turn off turns its renewal off,
+//   the sweep skips it)
 //   take-over: the payer's renewal off first, a pending_scheduled row, a
 //   Checkout whose subscription starts billing at the payer's period end
 //   no take-over for a payer who owns the place, nor under 48 hours
