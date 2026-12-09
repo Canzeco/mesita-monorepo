@@ -12,7 +12,6 @@ import { loadEnrichmentConfig, stageFieldLimits } from "./enrichment-config.ts";
 import {
   applyProfileToUpdate,
   synthesizeProfile,
-  synthesisModelFor,
 } from "./enrich-synthesis.ts";
 import { findAddressComponent } from "./enrich-google-basics-normalizers.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -183,7 +182,7 @@ async function fillAtlasProfileInner(
   if (name) {
     const { parsed } = await synthesizeProfile({
       openaiKey,
-      model: synthesisModelFor(cfg.synthesisQuality),
+      model: cfg.enricherModel,
       name,
       locationLine: address,
       category: textField(saved.category) || null,

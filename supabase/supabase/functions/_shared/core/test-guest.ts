@@ -28,7 +28,6 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-voucher-buy": "buy",
   "consumer-plan-cancel": "open",
   "consumer-reservation-cancel": "open",
-  "consumer-bill-cancel": "open",
   "consumer-voucher-cancel": "open",
   "consumer-gift-claim": "credit",
   "consumer-instagram-claim": "open",

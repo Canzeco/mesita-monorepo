@@ -3,21 +3,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENRICHER_TIER_MODELS } from "./synthesis-quality";
 
-// The backend's tier→model map, read from the supabase package. The supabase
-// side pins the same pair (_shared/enrich/enrich-tiers.test.ts); this half runs when
-// only web-admin changes.
+// The backend's default enricher model, read from the supabase package
+// (MESITA-6529: every Enricher step runs models_config.enricher.model, whose
+// code default lives in models-config.ts). The supabase side pins the same
+// pair (_shared/enrich/enrich-tiers.test.ts); this half runs when only
+// web-admin changes.
 const BACKEND = join(
   __dirname,
-  "../../../../supabase/supabase/functions/_shared/enrich/enrich-config.ts",
+  "../../../../supabase/supabase/functions/_shared/core/models-config.ts",
 );
 
 describe("ENRICHER_TIER_MODELS", () => {
-  it("names the same model per tier as the backend's QUALITY_MODEL", () => {
+  it("names the backend's default enricher model for the one tier", () => {
     const src = readFileSync(BACKEND, "utf8");
-    const block = src.match(/QUALITY_MODEL[^=]*=\s*\{([\s\S]*?)\}/)?.[1];
-    expect(block, "QUALITY_MODEL not found in enrich-config.ts").toBeTruthy();
-    const pairs = [...block!.matchAll(/(\w+):\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
-    expect(pairs.length).toBeGreaterThanOrEqual(1);
-    expect(Object.fromEntries(pairs)).toEqual(ENRICHER_TIER_MODELS);
+    const model = src.match(/enricher:\s*\{\s*model:\s*"([^"]+)"/)?.[1];
+    expect(model, "the enricher default not found in models-config.ts").toBeTruthy();
+    expect(ENRICHER_TIER_MODELS).toEqual({ efficient: model });
   });
 });

@@ -3,8 +3,9 @@
 // MESITA-3103.
 //
 // One round trip: the place row, its enrichment map, Profile Stats (guests
-// already see those counts, MESITA-3205), and the vocabulary Family and
-// Category resolve against. `internal` adds what only Mesita staff see: the
+// already see those counts, MESITA-3205), and the vocabulary Family resolves
+// against. No place_categories read (MESITA-6529): that table holds only
+// `undefined`, and the Google category paints from its own slug. `internal` adds what only Mesita staff see: the
 // embedding, Google's id, the Enrich ladder and function states, and who runs
 // the place (owners, pending requests). An owner's read never carries them.
 
@@ -16,7 +17,7 @@ import { loadRequestThreshold } from "./place-requests.ts";
 import { CRENUP_LABELS_IN_ORDER, CRENUP_TOTAL } from "../enrich/crenup-ladder.ts";
 import type { EnrichmentMap, FunctionState } from "./schema-catalog.ts";
 import { operatorFunctionStates } from "./schema-catalog.ts";
-import { fetchPlaceCategories, fetchPlaceFamilies } from "./categories.ts";
+import { fetchPlaceFamilies } from "./categories.ts";
 import { ENRICH_FIELD_LIMITS } from "../enrich/enrich-field-limits.ts";
 import { resolveStoredFamily } from "./profile-family.ts";
 import { fetchPlaceTags, TAG_FACETS } from "./tags.ts";
@@ -55,7 +56,7 @@ export async function buildPlaceOverview(
   // `enrichment` is read off `place_profiles` directly, not `profiles` — it is
   // deliberately NOT in the profiles view's column list (adding it means
   // rebuilding the view's two INSTEAD OF triggers).
-  const [placeRow, enrichmentRow, categories, families, tags, requestThreshold, assetsRow, profileStats] =
+  const [placeRow, enrichmentRow, families, tags, requestThreshold, assetsRow, profileStats] =
     await Promise.all([
       readPlaces(admin, PLACE_PROFILE_COLUMNS + (internal ? PLACE_ADMIN_EMBEDDING_COLUMNS : "") + PLACE_ADMIN_STATE_COLUMNS,)
         .eq("id", placeId)
@@ -63,7 +64,6 @@ export async function buildPlaceOverview(
       readPlaces(admin, "enrichment, google_found, instagram_found, facebook_found, enrichment_sources, profile_photo, foursquare_details, foursquare_details_at", { raw: true })
         .eq("id", placeId)
         .maybeSingle(),
-      fetchPlaceCategories(admin),
       fetchPlaceFamilies(admin),
       fetchPlaceTags(admin),
       loadRequestThreshold(admin),
@@ -75,10 +75,10 @@ export async function buildPlaceOverview(
     ]);
   if (placeRow.error) return { ok: false, status: 500, error: placeRow.error.message };
   if (!placeRow.data) return { ok: false, status: 404, error: "Place not found" };
-  // Family and Category cannot paint without the vocabulary. An empty list is
-  // the fetchers' error posture; a half profile is the bug this read exists
-  // to stop.
-  if (categories.length === 0 || families.length === 0) {
+  // Family cannot paint without the vocabulary. An empty list is the
+  // fetcher's error posture; a half profile is the bug this read exists to
+  // stop.
+  if (families.length === 0) {
     return { ok: false, status: 500, error: "Profile vocabulary unavailable" };
   }
   const placeFields = placeRow.data as unknown as Record<string, unknown>;
@@ -166,7 +166,6 @@ export async function buildPlaceOverview(
     families: families
       .filter((f) => f.slug !== "undefined")
       .map((f) => ({ slug: f.slug, label: f.label, emoji: f.emoji, sortOrder: f.sort_order })),
-    categories,
     tags,
     facets: TAG_FACETS,
     fieldLimits: ENRICH_FIELD_LIMITS,

@@ -62,12 +62,10 @@ export type ProfilePlace = z.infer<typeof placeRow>;
 const family = z.object({ slug: z.string(), label: z.string(), emoji: z.string().catch(""), sortOrder: z.number().catch(0) });
 const tag = z.object({ slug: z.string(), label_es: z.string().catch(""), label_en: z.string(), facet: z.string(), sort_order: z.number().catch(0) });
 const facet = z.object({ slug: z.string(), emoji: z.string().catch(""), label_es: z.string().catch(""), label_en: z.string() });
-const category = z.object({ slug: z.string(), label: z.string(), section: z.string().catch(""), sort_order: z.number().catch(0) });
 const limit = z.object({ max: z.number() }).nullish().catch(null);
 
 const profileRead = z.object({
   families: z.array(family).catch([]),
-  categories: z.array(category).catch([]),
   tags: z.array(tag).catch([]),
   facets: z.array(facet).catch([]),
   fieldLimits: z
@@ -85,7 +83,6 @@ export type FieldLimits = { placeNameMax: number; descriptionMax: number; tagsPe
 export type ProfileData = {
   place: ProfilePlace;
   families: FamilyOption[];
-  categories: Map<string, string>;
   tags: TagOption[];
   facets: TagFacet[];
   limits: FieldLimits;
@@ -101,7 +98,6 @@ export async function getProfile(placeId: string, signal?: AbortSignal): Promise
   return {
     place: r.place,
     families: p?.families ?? [],
-    categories: new Map((p?.categories ?? []).map((c) => [c.slug, c.label])),
     tags: p?.tags ?? [],
     facets: p?.facets ?? [],
     limits: {

@@ -13,7 +13,7 @@
 // The Enricher's writing and photos rows run the one tier (MESITA-3966) and
 // only name its model; nothing is picked, so no tier is held or sent here.
 // Shown read-only: embeddings.model (place search index) and enricher.model
-// (the Enricher's sorting/tagging model), both stored on models_config.
+// (the model every Enricher step runs, MESITA-6529), both stored on models_config.
 // models_config is saved WHOLE, as exactly these three models plus `v`.
 // Coercion drops every other key, so the dead supabase.model, ojo.model,
 // enricher.perplexity and memo.perplexity a stored blob may still carry are
@@ -120,9 +120,15 @@ const TIER_PRICE: Record<"writing" | "photos", string> = {
   photos: `~${money(COST_RATES.visionEfficient * 100, "USD", { digits: 4 })} per photo`,
 };
 
-/** The model a tier row runs and what it costs (one tier since MESITA-3966). */
-export function tierLabel(row: "writing" | "photos"): string {
-  return `${ENRICHER_TIER_MODELS.efficient} · ${TIER_PRICE[row]}`;
+/** The model a tier row runs and what it costs (one tier since MESITA-3966).
+ *  `model` is the saved models_config.enricher.model, which every Enricher
+ *  step runs (MESITA-6529); the rate card prices only the default model, so
+ *  another one shows without a price rather than the default's. */
+export function tierLabel(row: "writing" | "photos", model?: string | null): string {
+  const runs = model || ENRICHER_TIER_MODELS.efficient;
+  return runs === ENRICHER_TIER_MODELS.efficient
+    ? `${runs} · ${TIER_PRICE[row]}`
+    : `${runs} · not on the rate card`;
 }
 
 type Saved<T> = { ok: true; data: T; updatedAt: string | null } | { ok: false; error: string };
