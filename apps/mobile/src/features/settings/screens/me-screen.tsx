@@ -212,19 +212,19 @@ export function MeView({
           </View>
           {/* THE TWO CARDS (MESITA-6520, Pato: "both referrals and business
               app must be better boxes"; option B, his "your call"): Referrals
-              in Mesita pink with the 30% big, then Business on the ink.
+              in Mesita pink with the 50% big (MESITA-6526), then Business on the ink.
               Business opens the app's own Business side over the tabs (A2
               §13, MESITA-6348), so its mark is the swap, not an arrow out. */}
           <Pressable
             testID="me-referrals"
             accessibilityRole="button"
-            accessibilityLabel={`Referrals. ${t("mePartners.earn")} 30%`}
+            accessibilityLabel={`Referrals. ${t("mePartners.earn")} 50%`}
             onPress={nav?.onPartners}
             style={({ pressed }) => [styles.card, styles.referrals, pressed && pressedStyle]}
           >
             <View style={styles.cardText}>
               <Text role="label" tone="meReferralsSoft">Referrals</Text>
-              <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 30%</Text>
+              <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
               <Text role="small" tone="meReferralsSoft">{t("me.cards.referralsLine")}</Text>
             </View>
             <View style={styles.go}>

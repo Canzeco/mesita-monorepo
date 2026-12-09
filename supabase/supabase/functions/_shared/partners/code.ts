@@ -54,7 +54,7 @@ export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
 /** What a valid code takes off what a place pays Mesita (I1). */
 export const PARTNER_DISCOUNT_PERCENT = 10;
 /** What the partner earns of the amount actually paid, after the discount (I1). */
-export const PARTNER_COMMISSION_PERCENT = 30;
+export const PARTNER_COMMISSION_PERCENT = 50;
 
 /** The stored shape: 4 to 15 capital letters and digits (partner_codes.code's check). */
 export const PARTNER_CODE_RE = /^[A-Z0-9]{4,15}$/;
