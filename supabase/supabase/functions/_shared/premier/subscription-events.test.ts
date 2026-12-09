@@ -219,6 +219,10 @@ function twin(rows: Map<string, SubscriptionRow & { stripe_refund_id?: string | 
     customerOf() {
       return Promise.resolve("cus_payer");
     },
+    async hasTakeOver(placeId) {
+      await tick();
+      return [...rows.values()].some((r) => r.place_id === placeId && (r.status === "scheduled" || r.status === "pending_scheduled"));
+    },
   };
   return { store, writes, tiers, level };
 }
@@ -311,7 +315,7 @@ function fakeStripe() {
     paidBy.set(o.pi, invoice);
     charges.set(`ch_${o.pi}`, { id: `ch_${o.pi}`, payment_intent: o.pi, amount: premier + (o.withAdd ? 1000 : 0), amount_refunded: 0, refunded: false, metadata: {} });
   };
-  return { stripe, subs, sessions, invoices, charges, refunds, calls, paidCheckout };
+  return { stripe, subs, sessions, invoices, charges, paidBy, refunds, calls, paidCheckout };
 }
 
 // ── The world ──────────────────────────────────────────────────────────────
@@ -591,11 +595,12 @@ Deno.test("checkout.session.expired deletes the reservation; metadata naming ano
   assertEquals(w.rows.has(RES), false);
 });
 
-Deno.test("Pro → Max confirmed by Stripe: the tier moves and a second update turns renewal back on", async () => {
+Deno.test("Pro → Max confirmed by Stripe: the tier moves and a second update turns renewal back on (it was on before the upgrade)", async () => {
   const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, payer_id: OWNER }]);
   w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1", payer: OWNER });
   const s = w.subs.get("sub_1")!;
   s.cancel_at_period_end = true;
+  s.metadata = { ...(s.metadata as Obj), renewal_before_upgrade: "on" };
   (s.items as { data: Obj[] }).data[0].price = { product: "mesita_premier_max" };
   const r = await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: s.metadata }));
   assertEquals([r.status, r.body.tier], [200, 2]);
@@ -744,4 +749,67 @@ Deno.test("MESITA-6479: no offer when a take-over was scheduled, the place is un
   assertEquals(m.title, "Café Uno");
   assertEquals(m.data, { kind: "premier_take_over", place_name: "Café Uno" });
   assert(m.body.includes("Standard"));
+});
+
+// ── MESITA-6481 ────────────────────────────────────────────────────────────
+
+/** A Pro subscription that Stripe has moved to Max, renewal off after it. */
+function upgraded(w: ReturnType<typeof world>, renewalBefore: "on" | "off" | null) {
+  w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1", payer: OWNER });
+  const s = w.subs.get("sub_1")!;
+  s.cancel_at_period_end = true;
+  if (renewalBefore) s.metadata = { ...(s.metadata as Obj), renewal_before_upgrade: renewalBefore };
+  (s.items as { data: Obj[] }).data[0].price = { product: "mesita_premier_max" };
+  return s;
+}
+
+Deno.test("MESITA-6481 case 1: Pro → Max never turns on a renewal the payer had turned off (or one nobody recorded)", async () => {
+  for (const before of ["off", null] as const) {
+    const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, payer_id: OWNER, cancel_at_period_end: true }]);
+    const s = upgraded(w, before);
+    const r = await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: s.metadata }));
+    assertEquals([r.status, r.body.tier], [200, 2]);
+    assertEquals(s.cancel_at_period_end, true, "no Max year the payer declined");
+    assertEquals(w.rows.get(RES)!.cancel_at_period_end, true);
+    assertEquals(w.calls.filter((c) => c.startsWith("POST subscriptions/")), []);
+  }
+});
+
+Deno.test("MESITA-6481 case 2: Pro → Max never turns renewal back on while the place holds an owner's take-over", async () => {
+  const w = world([
+    { id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, payer_id: OWNER },
+    { id: RES2, status: "scheduled", stripe_subscription_id: "sub_take", payer_id: PAYER, expires_at: null, tier: 2 },
+  ]);
+  const s = upgraded(w, "on");
+  const r = await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: s.metadata }));
+  assertEquals([r.status, r.body.tier], [200, 2]);
+  assertEquals(s.cancel_at_period_end, true, "two subscriptions never bill the same year");
+  assertEquals(w.calls.filter((c) => c.startsWith("POST subscriptions/")), []);
+});
+
+Deno.test("MESITA-6481 case 3: a refund or a dispute of the Pro → Max charge is recorded and never ends the paid Pro year", async () => {
+  for (const kind of ["refund", "dispute"] as const) {
+    const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null, payer_id: OWNER, tier: 2 }]);
+    upgraded(w, "on");
+    // The proration invoice of the upgrade, paid by its own charge.
+    w.invoices.set("in_up", {
+      id: "in_up",
+      billing_reason: "subscription_update",
+      amount_paid: 90000,
+      lines: { data: [{ amount: -5000, parent: { type: "subscription_item_details" } }, { amount: 95000, parent: { type: "subscription_item_details" } }] },
+      parent: { type: "subscription_details", subscription_details: { subscription: "sub_1", metadata: w.subs.get("sub_1")!.metadata } },
+    });
+    w.paidBy.set("pi_up", "in_up");
+    w.charges.set("ch_up", { id: "ch_up", payment_intent: "pi_up", amount: 90000, amount_refunded: 90000, refunded: true, metadata: {} });
+    const e = kind === "refund"
+      ? event("charge.refunded", { ...w.charges.get("ch_up")! })
+      : event("charge.dispute.created", { id: "dp_up", charge: "ch_up", payment_intent: "pi_up", status: "needs_response" });
+    const r = await deliver(w.deps, e);
+    const code = kind === "refund" ? "upgrade_refund_kept" : "upgrade_dispute_kept";
+    assertEquals([r.status, r.body.outcome], [200, code]);
+    assertEquals(w.events.get(e.id)!.error_code, code, "recorded for an operator");
+    assertEquals(w.rows.get(RES)!.status, "active");
+    assertEquals(w.subs.get("sub_1")!.status, "active", "the subscription is not ended at Stripe");
+    assert(!w.calls.some((c) => c.startsWith("DELETE")), "no endNow");
+  }
 });

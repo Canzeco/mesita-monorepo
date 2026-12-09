@@ -63,7 +63,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 Two starts at once both pass the read in step 6; the one-active index lets one insert through and the other answers 409 `premier_already_active`, never a second Checkout.
 
-**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due`. The door swaps the subscription's item to the yearly Max Price with `proration_behavior: always_invoice` and `payment_behavior: pending_if_incomplete`, and answers `{ok: true, upgraded, pending, url?}` (`url` is the invoice to pay when Stripe holds the change as a pending update). The door never writes the tier: the webhook does when Stripe confirms (C8), and a second update then clears `cancel_at_period_end`.
+**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` while an owner's take-over is open or scheduled. The door records the renewal (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the tier ([Premier subscription events](premier-subscription-events.md), MESITA-6481).
 
 A reservation left behind is settled by the next start on the place (step 6) or by the cron net ([below](#the-cron-net)), whichever comes first.
 
@@ -104,6 +104,7 @@ In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-
 - <a id="not_payer"></a>`not_payer` 403: an owner turning a guest-paid renewal back on (MESITA-6473).
 - <a id="claim_required"></a>`claim_required` 403: nobody owns the place; only a verified owner changes its tier, so the claim comes first (the subscription start, MESITA-6467).
 - <a id="upgrade_blocked_past_due"></a>`upgrade_blocked_past_due` 409: Pro to Max is refused while `past_due`.
+- <a id="take_over_scheduled"></a>`take_over_scheduled` 409: Pro to Max during an owner's take-over.
 - <a id="price_key_not_default"></a>`price_key_not_default` 400: a price key other than `default`.
 - <a id="owner_only"></a>`owner_only` 403: only the verified owner may act (an editor's start; Pro to Max by anyone but the owner who pays).
 - <a id="checkout_create_failed"></a>`checkout_create_failed` 502: Stripe refused or timed out; carries `retryable` and `flow_id`.

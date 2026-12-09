@@ -48,7 +48,7 @@ import { CHECKOUT_TTL_SEC } from "./boost.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { checkRefill, type RefillCheck, type RefillTier, REFILL_REFUSED } from "./premier-purchase.ts";
 import { type RenewalStore, renewalStore, type SubscriptionRow } from "./premier-subscriptions.ts";
-import { longDay, ownerGate, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
+import { longDay, ownerGate, RENEWAL_BEFORE_UPGRADE, subscriptionCheckoutParams, subscriptionLine, TIER_PRICE_KEY } from "./subscription-checkout.ts";
 import { stateOf } from "./subscription-events.ts";
 import { placeManagedByOwner } from "./upgrade-funnel.ts";
 
@@ -166,7 +166,10 @@ export async function writeRenewal(
   const sub = await stripe(
     "POST",
     `subscriptions/${encodeURIComponent(row.stripe_subscription_id!)}`,
-    { cancel_at_period_end: !renews },
+    // The renewal the webhook reads after Pro → Max is kept with it
+    // (MESITA-6481): a toggle while an upgrade waits on its payment is never
+    // undone by the value upgradeToMax wrote before it.
+    { cancel_at_period_end: !renews, metadata: { [RENEWAL_BEFORE_UPGRADE]: renews ? "on" : "off" } },
     idempotencyKey ? { idempotencyKey } : undefined,
   );
   await deps.store.sync(row.id, stateOf(sub, { adopt: false, livemode: deps.livemode }));
