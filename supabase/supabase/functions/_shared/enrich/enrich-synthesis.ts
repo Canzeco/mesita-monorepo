@@ -2,14 +2,13 @@
 // material (Instagram bio, Google reviews, SERP editorial blurb) — no web
 // access, so it can't drift — and compiles the canonical place profile JSON.
 // The website is no longer scraped, so there is no menu source: products.menu
-// is not synthesised. Model comes from the admin 'synthesis quality' param.
+// is not synthesised. Model: the Models page's enricher model (EnrichConfig.enricherModel).
 
 import {
   ENRICH_DESCRIPTION_MAX,
   ENRICH_DESCRIPTION_TARGET_CHARS,
   ENRICH_DESCRIPTION_TARGET_WORDS,
   openaiChat,
-  QUALITY_MODEL,
 } from "./enrich-config.ts";
 import { MAX_PLACE_TAGS } from "../places/tags.ts";
 import { familiesRule } from "../places/families-infer.ts";
@@ -41,11 +40,6 @@ const PROFILE_SCHEMA = {
     // Google's busy hours, and the guest card says "From Google".
   },
 } as const;
-
-// Resolve the synthesis model from the admin quality knob.
-export function synthesisModelFor(quality: string): string {
-  return QUALITY_MODEL[quality] ?? QUALITY_MODEL.efficient;
-}
 
 // Compile the place profile from gathered material. Returns the parsed profile
 // (or null) plus a diagnostic for enrichment_sources.synthesis.

@@ -19,10 +19,10 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { fetchPlaceFamilies } from "./categories.ts";
-import { openaiChat, QUALITY_MODEL } from "../enrich/enrich-config.ts";
+import { openaiChat } from "../enrich/enrich-config.ts";
+import { DEFAULT_MODELS_CONFIG } from "../core/models-config.ts";
 import { loadEnrichmentConfig, stageFieldLimits } from "../enrich/enrichment-config.ts";
 import { loadEnrichConfig } from "../enrich/enrich-config.ts";
-import { synthesisModelFor } from "../enrich/enrich-synthesis.ts";
 import {
   familiesRule,
   familyHintLine,
@@ -70,9 +70,11 @@ const ERROR_MAX = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The synthesis models a dry run may override with: Models config's own. */
+/** The models a dry run (the eval) may override with: the Models page's code
+ *  defaults for the Enricher and Discovery chat. A live run always runs the
+ *  saved enricher model. */
 export function allowedModels(): string[] {
-  return [...new Set(Object.values(QUALITY_MODEL))];
+  return [...new Set([DEFAULT_MODELS_CONFIG.enricher.model, DEFAULT_MODELS_CONFIG.memo.model])];
 }
 
 /** Parse and validate a request body; a string is the 400's detail. Pure. */
@@ -304,7 +306,7 @@ export async function runRepick(
   ctx: { openaiKey: string; source: RepickSource; actor: string | null },
 ): Promise<RepickResult> {
   const cfg = await loadEnrichConfig(admin);
-  const model = req.model ?? synthesisModelFor(cfg.synthesisQuality);
+  const model = req.model ?? cfg.enricherModel;
   const [familyVocab, enabled, limitsCfg] = await Promise.all([
     fetchPlaceFamilies(admin),
     enabledCategories(admin),

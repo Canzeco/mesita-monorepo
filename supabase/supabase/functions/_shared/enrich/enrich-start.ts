@@ -31,7 +31,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { RESOLVER_INSTRUCTIONS } from "./enrich-channel-discovery.ts";
-import { loadEnrichConfig, visionModelFor, type EnrichConfig } from "./enrich-config.ts";
+import { loadEnrichConfig, type EnrichConfig } from "./enrich-config.ts";
 import { buildScoutInput, SCOUT_INSTRUCTIONS } from "./enrich-serp.ts";
 import { writePlace } from "../places/place-doc.ts";
 import { isLiveManager } from "../business/place-access.ts";
@@ -86,8 +86,7 @@ type KnobSource = Pick<
   EnrichConfig,
   | "discoverCandidates"
   | "perplexityPreset"
-  | "visionQuality"
-  | "synthesisQuality"
+  | "enricherModel"
   | "gatherGoogleImages"
   | "gatherInstagramDepth"
   | "analyzeGoogleImages"
@@ -120,8 +119,8 @@ export function enrichmentKnobs(cfg: KnobSource): EnrichmentKnobs {
     saveImagesToStorage: cfg.saveImagesToStorage,
     imageAnalysisPrompt: cfg.imageAnalysisPrompt,
     imageSortingPrompt: cfg.imageSortingPrompt,
-    visionModel: visionModelFor(cfg.visionQuality),
-    sortModel: visionModelFor(cfg.synthesisQuality),
+    visionModel: cfg.enricherModel,
+    sortModel: cfg.enricherModel,
   };
 }
 

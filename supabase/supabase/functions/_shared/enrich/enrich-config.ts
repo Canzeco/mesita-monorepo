@@ -5,7 +5,7 @@
 // source of truth; callers never pass overrides.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { DEFAULT_MODELS_CONFIG } from "../core/models-config.ts";
+import { loadModelsConfig } from "../core/models-config.ts";
 import { loadEnrichmentConfig } from "./enrichment-config.ts";
 import { ENRICH_FIELD_LIMITS } from "./enrich-field-limits.ts";
 import { safeParseJson } from "../core/parse-utils.ts";
@@ -70,30 +70,10 @@ export async function openaiChat(opts: {
   }
 }
 
-// Vision + sort always run on the cheap multimodal model — image work doesn't
-// need the synthesis-quality setting (which governs only the profile text model).
-/** Default vision/sort model when models_config.enricher.model is unavailable. */
-export const VISION_MODEL = DEFAULT_MODELS_CONFIG.enricher.model;
-
-// Synthesis model by the admin 'synthesis quality' param. Synthesis reads only
-// the gathered source material (no web) — that's why it's OpenAI, not Perplexity
-// (which would re-search and drift). Two tiers (MESITA-2126): the third, 'high',
-// ran the same gpt-4o as 'standard', so it was retired; a stored 'high' is read
-// as 'standard' (enrichment-config.ts). Literals, not VISION_MODEL, because the
-// admin Models page pins its ENRICHER_TIER_MODELS copy to these strings from
-// both packages (enrich-tiers.test.ts here, lib/synthesis-quality.test.ts there).
-// One tier since MESITA-3966 (Pato: "remove them"): economy (gpt-4o-mini) and
-// standard (gpt-4o) are gone, both shut down by OpenAI on 2027-01-14. A stored
-// economy / standard / high reads as efficient (enrichment-config.ts).
-export const QUALITY_MODEL: Record<string, string> = {
-  efficient: "gpt-6-luna",
-};
-
-// Resolve the per-image vision model from the admin 'Image model' knob
-// (same economy/standard scale as synthesis).
-export function visionModelFor(quality: string): string {
-  return QUALITY_MODEL[quality] ?? VISION_MODEL;
-}
+// The Enricher's model is the Models page's (models_config.enricher.model,
+// read by loadModelsConfig) for every step: photo descriptions, the image
+// sort, the Description synthesis and the families re-pick (MESITA-6529). No
+// step carries its own literal; the code default is DEFAULT_MODELS_CONFIG's.
 
 // Presentation ceiling (ENRICH_FIELD_LIMITS.description) and the length the
 // Description step asks for (MESITA-2955, Pato: "around 1500 chars"). The
@@ -104,10 +84,11 @@ export const ENRICH_DESCRIPTION_TARGET_CHARS = 1500;
 export const ENRICH_DESCRIPTION_TARGET_WORDS = 250;
 
 export type EnrichConfig = {
+  /** models_config.enricher.model: the one model every Enricher step runs. */
+  enricherModel: string;
+  // The stored tier knobs (one tier, efficient, since MESITA-3966). They pick
+  // no model; the Models page's enricher model does (MESITA-6529).
   synthesisQuality: string;
-  // Admin "Image model" knob — which model DESCRIBES photos (S5). The text
-  // sort (S6) and utility judges stay on the cheap VISION_MODEL, matching the
-  // admin cost calculator's lines.
   visionQuality: string;
   // Admin "Search model" knob — the Perplexity Agent PRESET used for S2 (SERP
   // summary) and S3 (channel discovery / link validation). Bundles model + step
@@ -143,9 +124,10 @@ export type EnrichConfig = {
 
 // Read the Crenup admin knobs from app_config.enrichment_config (row id=1).
 export async function loadEnrichConfig(admin: SupabaseClient): Promise<EnrichConfig> {
-  const blob = await loadEnrichmentConfig(admin);
+  const [blob, models] = await Promise.all([loadEnrichmentConfig(admin), loadModelsConfig(admin)]);
 
   return {
+    enricherModel: models.enricherModel,
     synthesisQuality: blob.enrichSynthesisQuality,
     visionQuality: blob.enrichVisionQuality,
     perplexityPreset: blob.enrichPerplexityPreset,
