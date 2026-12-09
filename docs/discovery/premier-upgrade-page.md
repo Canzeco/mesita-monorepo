@@ -19,6 +19,7 @@ The guest app's door to [Premier](premier.md): `apps/mobile/src/app/place/[id]/u
 ## Buying
 
 - On a press the page reads `consumer-premier-refill-get` again and opens Checkout only when the pack still has the amount, currency, kind and availability on its button and ends on the same day (`samePack`; a first year ends now() + 365 days on the server, so the end compares by day). Otherwise the row shows the new amount and the page says the amount is now X, check it and press again.
+- Then, with no flow yet, the press asks `consumer-premier-upgrade-start` what comes next (MESITA-6467): `claim` opens the Business side's claim with the flow and stops; `tier` goes on to Checkout with the flow; someone else's place reads `upgrade.refused.place_managed_by_owner`. A verified claim comes back to `/place/<id>/upgrade?flow=<flow_id>`, whose press goes straight to Checkout on that flow ([Upgrade through the claim](premier-upgrade-via-claim.md)).
 - Checkout returns with `?refill=<session>`: the page settles it and toasts the server's line, asking again every 2.5 s for up to 20 s while the purchase is still open (`REFILL_POLL_MS`, `REFILL_POLL_FOR_MS`).
 - Every word on the page is in the `upgrade.*` catalogs in English, Spanish and Portuguese; dates read in the guest's language.
 

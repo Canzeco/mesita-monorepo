@@ -39,7 +39,16 @@ function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export function ClaimForm({ place, t }: { place: ClaimablePlace; t: BusinessT }) {
+/** `flowId` (MESITA-6467): the claim was started by Upgrade
+ *  (consumer-premier-upgrade-start). The call and the request carry it, and a
+ *  verified claim continues to the place's Upgrade page with it, where the
+ *  owner picks Pro or Max and pays. */
+/** The guest app's Upgrade page for this place, on the upgrade flow. */
+function upgradeHref(placeId: string, flowId: string): string {
+  return `/place/${encodeURIComponent(placeId)}/upgrade?flow=${encodeURIComponent(flowId)}`;
+}
+
+export function ClaimForm({ place, t, flowId = null }: { place: ClaimablePlace; t: BusinessT; flowId?: string | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const canCall = place.phone_on_listing;
@@ -60,7 +69,8 @@ export function ClaimForm({ place, t }: { place: ClaimablePlace; t: BusinessT })
     return (
       <Panel icon="circle-check" tone="done" title={t("claim.verifiedTitle")}>
         <Line>{t("claim.verifiedBody")}</Line>
-        <Big label="Open the profile" onPress={() => go(placeHref(place.id, "profile"))} />
+        {flowId ? <Big label="Choose a plan" onPress={() => go(upgradeHref(place.id, flowId))} /> : null}
+        <Big secondary={!!flowId} label="Open the profile" onPress={() => go(placeHref(place.id, "profile"))} />
         <Big secondary label="Set up payments" onPress={() => go(placeHref(place.id, "payments"))} />
       </Panel>
     );
@@ -84,7 +94,7 @@ export function ClaimForm({ place, t }: { place: ClaimablePlace; t: BusinessT })
     setBusy(true);
     setError(null);
     try {
-      const r = await callPlaceCode(place.id);
+      const r = await callPlaceCode(place.id, flowId);
       if (r.outcome === "already_owner") {
         setOutcome("already_owner");
         refresh();
@@ -150,6 +160,7 @@ export function ClaimForm({ place, t }: { place: ClaimablePlace; t: BusinessT })
         <ManualStep
           t={t}
           placeId={place.id}
+          flowId={flowId}
           canCall={canCall && !claimed && noCall !== "no_phone"}
           reason={claimed || !noCall ? null : t(NO_CALL_KEY[noCall])}
           fields={fields}
@@ -295,6 +306,7 @@ function CodeStep({
 function ManualStep({
   t,
   placeId,
+  flowId,
   canCall,
   reason,
   fields,
@@ -304,6 +316,7 @@ function ManualStep({
 }: {
   t: BusinessT;
   placeId: string;
+  flowId: string | null;
   canCall: boolean;
   reason: string | null;
   fields: ManualFields;
@@ -321,7 +334,7 @@ function ManualStep({
     setBusy(true);
     setError(null);
     try {
-      onSent(await requestVerification({ placeId, name, role, contact, note }));
+      onSent(await requestVerification({ placeId, name, role, contact, note, flowId }));
     } catch (e) {
       const code = codeOf(e);
       setError(code && ERROR_KEY[code] ? t(ERROR_KEY[code]) : messageOf(e));

@@ -35,7 +35,7 @@ import { CheckCircle2, Clock, FlaskConical, Phone, ShieldAlert, type LucideIcon 
 import { callPlaceCode, checkPlaceCode, requestVerification, type ClaimOutcome, type ClaimablePlace } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
-import { PLACES, placeTabHref } from "@/lib/routes";
+import { PLACES, placeTabHref, premierWithFlow } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
@@ -88,7 +88,10 @@ function Panel({ icon: Icon, tone = "muted", title, children }: { icon: LucideIc
   );
 }
 
-export function ClaimForm({ place }: { place: ClaimablePlace }) {
+/** `flowId` (MESITA-6467): Upgrade started this claim. The call and the
+ *  request carry it, and the verified panel continues to the place's Premier
+ *  page with it, where the owner picks Pro or Max and pays. */
+export function ClaimForm({ place, flowId = null }: { place: ClaimablePlace; flowId?: string | null }) {
   const t = useT();
   const router = useRouter();
   const canCall = place.phone_on_listing;
@@ -115,7 +118,12 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
       <Panel icon={CheckCircle2} tone="done" title={t("claim.verifiedTitle")}>
         <p className="text-muted-foreground max-w-xs text-sm">{t("claim.verifiedBody")}</p>
         <div className="flex w-full flex-col gap-2">
-          <Link href={placeTabHref(place.id, "profile")} className={PRIMARY}>
+          {flowId ? (
+            <Link href={premierWithFlow(place.id, flowId)} className={PRIMARY}>
+              Choose a plan
+            </Link>
+          ) : null}
+          <Link href={placeTabHref(place.id, "profile")} className={flowId ? SECONDARY : PRIMARY}>
             Open the profile
           </Link>
           {/* Offers' address: with `genesis_onboard` on, the onboarding
@@ -146,7 +154,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
   async function call() {
     setBusy(true);
     setError(null);
-    const r = await attempt(callPlaceCode(place.id));
+    const r = await attempt(callPlaceCode(place.id, flowId));
     setBusy(false);
     if (!r.ok) {
       if (r.code === "no_phone" || r.code === "call_failed") {
@@ -225,6 +233,7 @@ export function ClaimForm({ place }: { place: ClaimablePlace }) {
           }}
           onSent={setOutcome}
           placeId={place.id}
+          flowId={flowId}
         />
       ) : null}
 
@@ -383,6 +392,7 @@ function CodeStep({
 
 function ManualStep({
   placeId,
+  flowId,
   canCall,
   reason,
   fields,
@@ -391,6 +401,7 @@ function ManualStep({
   onSent,
 }: {
   placeId: string;
+  flowId: string | null;
   canCall: boolean;
   /** Why the place can't be called, when that is what brought the owner here. */
   reason: string | null;
@@ -413,7 +424,7 @@ function ManualStep({
   async function send() {
     setBusy(true);
     setError(null);
-    const r = await attempt(requestVerification({ placeId, name, role, contact, note }));
+    const r = await attempt(requestVerification({ placeId, name, role, contact, note, flowId }));
     setBusy(false);
     if (!r.ok) {
       setError(r.code && ERROR_KEY[r.code] ? t(ERROR_KEY[r.code]) : r.error);

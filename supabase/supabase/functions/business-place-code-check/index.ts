@@ -8,6 +8,10 @@
 // code lives 10 minutes. While the claim_calls_live flag is off the test code
 // 123456 passes; on, only a code a call said does (MESITA-5688).
 //
+// MESITA-6467: a verified code that made the caller the owner writes
+// claim_verified on their open upgrade flow for this place (found by user and
+// place, _shared/premier/upgrade-funnel.ts); no such flow writes nothing.
+//
 // Body: { place_id: uuid, code: "123456" }
 // Response: { ok: true, outcome: "verified" }
 //         | { ok: false, code: "wrong_code", tries_left, error } | { ok: false, code: "expired" | "invalid", error }
@@ -17,6 +21,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { checkPlaceCode } from "../_shared/business/place-code-check.ts";
+import { afterClaimVerified, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-place-code-check", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -31,5 +36,6 @@ serveJson("business-place-code-check", async (req) => {
     return json({ ok: false, code: "invalid", error: "The code is six digits" }, 400);
   }
 
-  return await checkPlaceCode(admin, user, placeId, code.trim());
+  const res = await checkPlaceCode(admin, user, placeId, code.trim());
+  return await afterClaimVerified(upgradeFunnel(admin), res, { userId: user.id, placeId });
 });

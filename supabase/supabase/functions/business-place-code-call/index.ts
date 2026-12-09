@@ -8,7 +8,11 @@
 // Real calls are the claim_calls_live feature flag (MESITA-5688). Off, no
 // call goes out: the code is TEST_CODE and the reply says `test: true`.
 //
-// Body: { place_id: uuid }
+// Body: { place_id: uuid, flow_id?: uuid }
+//   flow_id (MESITA-6467): the upgrade flow consumer-premier-upgrade-start
+//   minted for this user on this place; a call that rings writes
+//   claim_started on it (_shared/premier/upgrade-funnel.ts). Another user's
+//   flow, or one for another place, writes nothing; the call goes on.
 // Response: { ok: true, outcome: "calling", masked_phone, minutes, test } | { ok: true, outcome: "already_owner" }
 //         | { ok: false, code: "no_account" | "no_phone" | "claimed" | "too_many_calls" | "call_failed" | "invalid" | "not_found", error }
 
@@ -18,6 +22,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { ensureConsumer } from "../_shared/business/business-request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callPlaceCode } from "../_shared/business/place-code-call-start.ts";
+import { afterClaimStart, upgradeFunnel } from "../_shared/premier/upgrade-funnel.ts";
 
 serveJson("business-place-code-call", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -35,5 +40,6 @@ serveJson("business-place-code-call", async (req) => {
     return json({ ok: false, code: "no_account", error: "Sign in again to claim a place" }, 400);
   }
 
-  return await callPlaceCode(admin, user, placeId);
+  const res = await callPlaceCode(admin, user, placeId);
+  return await afterClaimStart(upgradeFunnel(admin), res, { sentFlowId: bodyRes.body.flow_id, userId: user.id, placeId, started: ["calling"] });
 });

@@ -10,8 +10,11 @@
 //   1. the body: a price key other than `default` → 400 price_key_not_default;
 //      a partner code → partner_codes_off (codes do not apply to Premier)
 //   2. the place (premier_refill_check's not_found · archived · unlisted)
-//   3. who may buy: anyone while nobody owns the place, then only its owner
-//      (403 owner_only; claim-gated upgrades are MESITA-6467)
+//   3. who may buy (MESITA-6467, claim-gated upgrades): only the place's
+//      verified owner. Nobody owns it → 403 claim_required (the app starts
+//      the claim, consumer-premier-upgrade-start); an editor → 403
+//      owner_only; anyone else → 403 place_managed_by_owner. Paying never
+//      grants control: only a verified claim does
 //   4. Stripe's key (503 not_configured, naming the env var)
 //   5. a one-time Premier year still running → 409 premier_pack_active
 //   6. the place's active row (premier_active's statuses):
@@ -27,6 +30,10 @@
 //      (platform_stripe_prices); a missing Price never stops the sale: the
 //      line falls back to price_data, recurring yearly, and logs
 //      catalog_price_missing (as the add checkout does since MESITA-6460)
+//      The body's flow_id (the upgrade flow) is kept on the reservation only
+//      when upgrade_flow_check says it is the caller's, on this place; an
+//      open Checkout then writes checkout_started on it, and the row's move
+//      to active writes upgrade_paid (a trigger, MESITA-6467)
 //   8. the reservation row (pending_checkout), THEN Stripe, Idempotency-Key =
 //      the reservation id. A Stripe 4xx releases the row (502
 //      checkout_create_failed, retryable false). A timeout, a 5xx or a 409
@@ -56,6 +63,7 @@ import { CHECKOUT_TTL_SEC, PREMIER_CURRENCY } from "./boost.ts";
 import { ensureCustomer } from "./boost-writes.ts";
 import { checkRefill, type RefillCheck, refillLabel, refillPerk, type RefillStart, type RefillTier, REFILL_REFUSED } from "./premier-purchase.ts";
 import { type SubscriptionRow, type SubscriptionStore, subscriptionStore } from "./premier-subscriptions.ts";
+import { claimRequired, parseUpgradeFlow, placeManagedByOwner, type UpgradeFunnel, upgradeFunnel } from "./upgrade-funnel.ts";
 
 export const PREMIER_SUBSCRIPTION_KIND = "premier_subscription";
 
@@ -87,6 +95,8 @@ export type SubscriptionDoorDeps = {
   product: (tier: RefillTier) => Promise<string>;
   createTimeoutMs?: number;
   missingKeyVar?: () => string;
+  /** The upgrade funnel (MESITA-6467); absent, nothing is tracked. */
+  funnel?: UpgradeFunnel;
 };
 
 export function subscriptionDoorDeps(
@@ -105,6 +115,7 @@ export function subscriptionDoorDeps(
     catalog: (tier, cents) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, money.livemode),
     customer: (userId, email) => ensureCustomer(admin, money.stripe!, userId, email, money.livemode),
     product: (tier) => ensureCatalogProduct(money.stripe!, TIER_PRICE_KEY[tier]),
+    funnel: upgradeFunnel(admin),
   };
 }
 
@@ -345,6 +356,31 @@ async function upgradeToMax(
   }
 }
 
+// ── Who may change the tier ────────────────────────────────────────────────
+
+/** Pure. null when the caller is the place's live owner; else the refusal:
+ *  nobody owns it → claim_required, an editor → owner_only, anyone else →
+ *  place_managed_by_owner. */
+export function ownerGate(seats: readonly ManagerRow[], userId: string, nowMs: number): Response | null {
+  const live = seats.filter((s) => isLiveManager(s, nowMs));
+  const owners = live.filter((s) => s.role === "owner");
+  if (owners.some((s) => s.consumer_id === userId)) return null;
+  if (owners.length === 0) return claimRequired();
+  if (live.some((s) => s.consumer_id === userId)) return ownerOnly();
+  return placeManagedByOwner();
+}
+
+/** The body's upgrade flow when it is the caller's own on this place, else
+ *  null (logged). Never refuses the sale. */
+async function acceptedFlow(deps: SubscriptionDoorDeps, start: RefillStart, userId: string, door: string): Promise<string | null> {
+  const flowId = parseUpgradeFlow(start.flowId);
+  if (!flowId || !deps.funnel) return null;
+  const check = await deps.funnel.check(flowId, userId, start.placeId);
+  if (check === "ok") return flowId;
+  console.log(`[${door}] flow_refused`, JSON.stringify({ flow_id: flowId, place_id: start.placeId, code: check }));
+  return null;
+}
+
 // ── The start ──────────────────────────────────────────────────────────────
 
 /** The Checkout url, the upgrade's answer, or a refusal. */
@@ -369,11 +405,12 @@ export async function startPremierSubscription(
     return json({ ok: false, code: check.code, error: REFILL_REFUSED[check.code!] }, 200);
   }
 
-  // Before a claim anyone may pay; once claimed, only the owner (MESITA-5668).
+  // Only the verified owner changes the tier (MESITA-6467): an unclaimed
+  // place is claimed first; a place someone else runs offers nothing.
   const seats = await deps.seats(start.placeId);
   const nowMs = deps.now();
-  const owners = seats.filter((s) => s.role === "owner" && isLiveManager(s, nowMs));
-  if (owners.length > 0 && !owners.some((s) => s.consumer_id === userId)) return ownerOnly();
+  const gate = ownerGate(seats, userId, nowMs);
+  if (gate) return gate;
 
   if (!deps.stripe) return json(keyNotConfigured((deps.missingKeyVar ?? missingStripeKeyVar)()), 503);
 
@@ -416,6 +453,7 @@ export async function startPremierSubscription(
 
   const expiresAtSec = Math.floor(deps.now() / 1000) + CHECKOUT_TTL_SEC;
   const expiresAt = new Date(expiresAtSec * 1000).toISOString();
+  const funnelFlowId = await acceptedFlow(deps, start, userId, door);
   const inserted = await deps.store.insertReservation({
     placeId: start.placeId,
     payerId: userId,
@@ -423,6 +461,7 @@ export async function startPremierSubscription(
     flowId: crypto.randomUUID(),
     expiresAt,
     livemode: deps.livemode,
+    funnelFlowId,
   });
   if (!inserted.ok) {
     // Another start won the index between our read and our insert.
@@ -465,6 +504,7 @@ export async function startPremierSubscription(
     }
     const sessionId = String(session.id ?? "");
     if (await deps.store.setSession(row.id, sessionId, expiresAt)) {
+      if (funnelFlowId && deps.funnel) await deps.funnel.step(funnelFlowId, userId, "checkout_started", start.placeId);
       return json({ ok: true, url: session.url, mode: "subscription", flow_id: flowId, expires_at: expiresAt });
     }
     // The reservation was released meanwhile: a payment here would land on

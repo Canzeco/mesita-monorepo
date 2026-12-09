@@ -136,6 +136,8 @@ export async function requestVerification(input: {
   role?: string;
   contact?: string;
   note?: string;
+  /** The Upgrade's flow (MESITA-6467), when Upgrade started this claim. */
+  flowId?: string | null;
 }): Promise<Result<ClaimOutcome>> {
   const r = await efInvoke<{ outcome: ClaimOutcome }>("business-verification-request", {
     place_id: input.placeId,
@@ -143,6 +145,7 @@ export async function requestVerification(input: {
     role: input.role,
     contact: input.contact,
     note: input.note,
+    ...(input.flowId ? { flow_id: input.flowId } : {}),
   });
   if (!r.ok) return fail(r);
   return { ok: true, data: r.data.outcome };
@@ -152,10 +155,11 @@ export async function requestVerification(input: {
 /** `test`: calls are off (MESITA-3148) and the code is 123456. */
 export async function callPlaceCode(
   placeId: string,
+  flowId?: string | null,
 ): Promise<Result<{ outcome: "calling" | "already_owner"; maskedPhone: string | null; minutes: number; test: boolean }>> {
   const r = await efInvoke<{ outcome: "calling" | "already_owner"; masked_phone?: string | null; minutes?: number; test?: boolean }>(
     "business-place-code-call",
-    { place_id: placeId },
+    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}) },
   );
   if (!r.ok) return fail(r);
   return {
@@ -349,6 +353,8 @@ export async function startPremier(
   tier: 1 | 2,
   returnUrl: string,
   partnerCode?: string | null,
+  /** The upgrade flow a verified claim carried here (MESITA-6467). */
+  flowId?: string | null,
 ): Promise<Result<{ url: string }>> {
   // A refusal the place cannot take (HTTP 200, ok false) is a failure too.
   const r = await efInvoke<{ url?: string }>("business-premier-start", {
@@ -356,6 +362,7 @@ export async function startPremier(
     tier,
     return_url: returnUrl,
     ...(partnerCode ? { partner_code: partnerCode } : {}),
+    ...(flowId ? { flow_id: flowId } : {}),
   });
   if (!r.ok) return fail(r);
   if (typeof r.data.url !== "string") return { ok: false, error: "The purchase didn't start.", code: null };

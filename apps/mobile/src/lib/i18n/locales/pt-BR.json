@@ -1485,6 +1485,8 @@
     },
     "refused": {
       "cap_reached": "Mais um ano já está na fila.",
+      "place_managed_by_owner": "Este lugar é gerenciado pelo dono. Não há nada para comprar aqui.",
+      "claim_required": "Faça o Claim deste lugar primeiro: só o dono verificado pode mudar o plano.",
       "owner_only": "O dono gerencia o plano deste lugar pelo Mesita Business.",
       "archived": "Este lugar está fechado no Mesita.",
       "unlisted": "Este lugar está oculto no Mesita agora.",

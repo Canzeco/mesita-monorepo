@@ -59,20 +59,35 @@ export async function createPlace(googlePlaceId: string): Promise<{ placeId: str
 
 export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
 
-export async function requestVerification(input: { placeId: string; name: string; role: string; contact: string; note: string }): Promise<ClaimOutcome> {
+export async function requestVerification(input: {
+  placeId: string;
+  name: string;
+  role: string;
+  contact: string;
+  note: string;
+  /** The Upgrade's flow (MESITA-6467), when Upgrade started this claim. */
+  flowId?: string | null;
+}): Promise<ClaimOutcome> {
   const r = await callBusiness(
     "business-verification-request",
-    { place_id: input.placeId, name: input.name, role: input.role, contact: input.contact, note: input.note },
+    {
+      place_id: input.placeId,
+      name: input.name,
+      role: input.role,
+      contact: input.contact,
+      note: input.note,
+      ...(input.flowId ? { flow_id: input.flowId } : {}),
+    },
     z.object({ outcome: z.enum(["verified", "pending", "already_pending", "already_owner", "needs_details"]) }),
   );
   return r.outcome;
 }
 
 /** A call to the listing's phone says a 6-digit code; `test`: calls are off and the code is 123456. */
-export async function callPlaceCode(placeId: string): Promise<{ outcome: "calling" | "already_owner"; test: boolean }> {
+export async function callPlaceCode(placeId: string, flowId?: string | null): Promise<{ outcome: "calling" | "already_owner"; test: boolean }> {
   const r = await callBusiness(
     "business-place-code-call",
-    { place_id: placeId },
+    { place_id: placeId, ...(flowId ? { flow_id: flowId } : {}) },
     z.object({ outcome: z.enum(["calling", "already_owner"]), test: z.boolean().nullish().catch(null) }),
   );
   return { outcome: r.outcome, test: r.test === true };

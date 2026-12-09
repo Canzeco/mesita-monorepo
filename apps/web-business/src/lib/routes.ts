@@ -97,3 +97,9 @@ export function placeIdFromPathname(pathname: string): string | null {
   const parts = pathname.split("/");
   return parts[1] === "places" && parts[2] && parts[2] !== "" ? decodeURIComponent(parts[2]) : null;
 }
+
+/** The place's Premier page on an upgrade flow (MESITA-6467): where a claim
+ *  that Upgrade started continues once it is verified. */
+export function premierWithFlow(placeId: string, flowId: string): string {
+  return `${placeTabHref(placeId, "premier")}?flow=${encodeURIComponent(flowId)}`;
+}

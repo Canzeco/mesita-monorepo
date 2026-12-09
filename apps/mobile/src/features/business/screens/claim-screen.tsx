@@ -19,7 +19,7 @@ import { findPlaces, type ClaimablePlace } from "../places/api";
 /** CLAIM ONE PLACE (web-business claim/[placeId]/page.tsx): a deep link,
  *  Claim again, or View on a request under review. An owner lands on the
  *  place; a place nobody can find is "Not found". */
-export function ClaimScreen({ placeId, added }: { placeId: string; added: boolean }) {
+export function ClaimScreen({ placeId, added, flowId = null }: { placeId: string; added: boolean; flowId?: string | null }) {
   const router = useRouter();
   const identity = useBusinessIdentity();
   const t = useBusinessT(identity.data?.flags.business_language === true);
@@ -57,7 +57,7 @@ export function ClaimScreen({ placeId, added }: { placeId: string; added: boolea
           <Text role="small">{t("claim.added", { name: place.name ?? t("claim.yourPlace") })}</Text>
         </View>
       ) : null}
-      <ClaimForm key={place.id} place={place} t={t} />
+      <ClaimForm key={place.id} place={place} t={t} flowId={flowId} />
     </ScrollView>
   );
 }

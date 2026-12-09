@@ -90,6 +90,8 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-phone-signin": "open",
   "consumer-plan-start": "buy",
   "consumer-premier-refill-start": "buy",
+  // MESITA-6467: says what an Upgrade press leads to; buys nothing.
+  "consumer-premier-upgrade-start": "open",
   "consumer-place-create-start": "buy",
   "consumer-places-suggest": "open",
   "consumer-gift-take-back": "credit",
