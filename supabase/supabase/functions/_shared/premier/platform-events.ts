@@ -419,7 +419,7 @@ async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: str
   } else {
     answer = await withCommission(deps, target, "refund", await stamp(deps, event, target, "refunded"));
   }
-  return await withAddSubscription(deps, target, answer, () =>
+  return await withAddSubscription(target, answer, () =>
     pi && typeof charge.id === "string" ? premierChargeRefunded(subDeps(deps), event.id, charge.id, pi) : Promise.resolve(null));
 }
 
@@ -429,7 +429,6 @@ async function chargeRefunded(deps: PlatformDeps, event: PlatformEvent, tag: str
  *  Its answer rides as `premier`; a 5xx of its own is the event's 5xx, so
  *  Stripe delivers it again (the add's stamp is a no-op the second time). */
 async function withAddSubscription(
-  deps: PlatformDeps,
   target: Target,
   answer: EventAnswer,
   premier: () => Promise<EventAnswer | null>,
@@ -453,7 +452,7 @@ async function disputeCreated(deps: PlatformDeps, event: PlatformEvent, tag: str
   }
   const disputeId = typeof dispute.id === "string" ? dispute.id : null;
   const answer = await withCommission(deps, target, "dispute", await stamp(deps, event, target, "disputed", disputeId));
-  return await withAddSubscription(deps, target, answer, () => pi ? premierDisputeCreated(subDeps(deps), event.id, disputeId, pi) : Promise.resolve(null));
+  return await withAddSubscription(target, answer, () => pi ? premierDisputeCreated(subDeps(deps), event.id, disputeId, pi) : Promise.resolve(null));
 }
 
 /** A charge no ledger here knows may be a subscription invoice's (it carries

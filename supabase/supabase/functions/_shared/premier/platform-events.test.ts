@@ -941,7 +941,7 @@ Deno.test("MESITA-6466: an add sold with Pro as a subscription: a US$10 refund k
     byId: (id) => Promise.resolve(id === premier.id ? { ...premier } : null),
     bySubscription: (id) => Promise.resolve(id === premier.stripe_subscription_id ? { ...premier } : null),
     bySession: () => Promise.resolve(null),
-    sync(rowId, state: StripeState) {
+    sync(_rowId, state: StripeState) {
       const from = premier.status;
       if (state.status !== "keep") premier.status = state.status;
       return Promise.resolve({ outcome: "synced", from, to: premier.status, place_id: PLACE });
