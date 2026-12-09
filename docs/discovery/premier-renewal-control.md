@@ -9,9 +9,10 @@ Control is read, never stored: the place's live owner seat (`place_members`, rol
 | The place | Who may turn renewal on or off |
 |---|---|
 | nobody owns it | the payer (the guest whose card pays) |
-| a verified owner | the owner: off whoever pays, on only for the owner's own card |
+| a verified owner | off: the owner, and always the payer; on: only for the owner's own card |
 
-- **A claim** takes the toggle from the payer at once: the payer is refused 403 `place_managed_by_owner` (the app shows "Managed by the owner"). The payer's subscription keeps running to its period end: Stripe cannot move a subscription to another customer, and there is no mid-period cancellation or refund.
+- **The cardholder can always stop their card** (MESITA-6482): `renewal_off` from the row's payer is never refused, claim or no claim. It is a consumer-law and chargeback guard, and reversible.
+- **A claim** takes `renewal_on` from the payer at once: refused 403 `place_managed_by_owner` (the app shows "Managed by the owner" next to **Turn off renewal** while it still renews). The payer's subscription keeps running to its period end: Stripe cannot move a subscription to another customer, and there is no mid-period cancellation or refund.
 - **A guest's card is never re-armed by the owner** (MESITA-6473): the owner turns a guest-paid renewal off, but `renewal_on` on it is refused 403 `not_payer`. Mesita never re-arms a guest's card on someone else's word; the owner takes billing over instead (below). The owner who pays turns their own back on.
 - **A revoked claim** gives the toggle back to the payer.
 - **The payer becomes the owner:** nothing is cancelled; control is simply theirs, and a take-over is refused 409 `take_over_not_needed`.
@@ -27,6 +28,7 @@ Both take `{place_id, action, tier?, return_url?}` and run `handleRenewal`.
 | Action | What it does |
 |---|---|
 | `renewal_off`, `renewal_on` | on the place's paid row (`active` or `past_due`): Stripe's `cancel_at_period_end` first, then the row from Stripe's answer (`premier_subscription_sync`, the one writer). Answers `{ok, renews, status, current_period_end}`. Turning renewal back on is refused 409 `take_over_scheduled` while the owner's take-over is open or scheduled (two subscriptions would bill the same year), then 403 `not_payer` when the caller is the owner and not the payer. |
+| `renewal_off` by a take-over's payer | cancels the take-over before it bills (below); answers `{ok, renews: false, status: "canceled", current_period_end, subscription_id, take_over: true}` for that row. |
 | `take_over` | the owner takes billing over (below). `tier` 1 Pro or 2 Max, `return_url` a Mesita address. Answers `{ok, url, mode: "subscription", flow_id, expires_at, starts_at, resumed?}`. |
 
 A place with no paid row answers 404 `no_subscription`; a missing Stripe key 503 `not_configured`; a Stripe failure on the toggle 503 `stripe_unavailable`.
@@ -45,6 +47,16 @@ Then the webhook ([Premier subscription events](premier-subscription-events.md))
 
 No mid-period change: an owner who wants Max picks Max in the take-over Checkout, from the period end. Pro to Max on the running subscription is offered only to an owner who also pays it (403 `owner_only` otherwise, [the doors](premier-subscriptions.md#the-doors)).
 
+## Cancel a take-over
+
+A take-over charges nothing until the payer's period end, so its payer can stop it until then (MESITA-6482). When the caller of `renewal_off` pays the place's `scheduled` or `pending_scheduled` row, that row is the one acted on, not the guest's:
+
+- **`scheduled`** (Stripe `trialing`): the subscription is cancelled at Stripe now (`DELETE subscriptions/{id}`, nothing was charged), then the row from Stripe's answer (`premier_subscription_sync`, → `canceled`). One already cancelled at Stripe is read back and synced.
+- **`pending_scheduled`**: an open Checkout is expired at Stripe and the row deleted. A Checkout already paid is the webhook's a moment from now: 409 `in_progress`, press again.
+- **The guest's row is untouched**: its renewal stays off (the take-over turned it off) and its year runs to the end. Mesita never re-arms a guest's card.
+- **The owner seat is lost** (a revoked or expired claim) before the start date: the daily sweep (`sweepTakeOvers`, run first by `cron-premier-renewal-reminders`, 16:00 UTC) cancels any `scheduled` row whose payer no longer holds the place's live owner seat, the same way. A seat lost within a day of the start date can still bill once; decision: a daily sweep, revisit if it happens.
+- **Seven days before** its first charge, its payer is reminded ([Premier renewal reminder](premier-renewal-reminder.md)); the tap opens Me › Plan, where **Turn off renewal** on the scheduled row cancels it.
+
 ## When the year ends with no take-over
 
 Under 48 hours left is too late for a take-over (`take_over_too_late`), and an owner may simply not have asked for one. So when a guest's subscription on a claimed place ends (MESITA-6479), the owner is offered the place once:
@@ -61,5 +73,7 @@ The code: `premierTakeOverSender` in `_shared/premier/subscription-notices.ts`, 
 ## Not yet
 
 - **Take over billing on screen.** The toggles are on screen ([Premier subscription views](premier-subscription-views.md), MESITA-6473: Business › Premier's Renew every year switch, the phone's Turn off renewal, Me › Plan's toggle and "Managed by the owner"), all through these two doors. No page offers `take_over` yet.
+
+MESITA-6482 is pinned by `renewal-control.test.ts` (a guest payer turns renewal off after a claim, never back on; the owner cancels a scheduled take-over and the guest's row stays off; a pending take-over's Checkout is expired, a paid one answers `in_progress`; the sweep cancels the take-over of a payer who lost the seat and keeps the owner's), `subscription-manage.test.ts` (`can_toggle`), `renewal-reminder.test.ts` and `tests/database/premier_renewal_reminder.test.sql` (a scheduled take-over reminded once).
 
 Pinned by `_shared/premier/subscription-events.test.ts` (MESITA-6479: one offer per ended subscription, none on replay; none after a scheduled take-over, on an unclaimed place or when the owner paid) and `tests/database/premier_take_over_notice.test.sql` (the writer's key and refusals), and by `_shared/premier/renewal-control.test.ts` (the payer's toggle refused after a claim and back after a revoke, the owner's toggle, `not_payer` on a guest's card with nothing sent to Stripe, the take-over Checkout, the refusals) and `_shared/premier/subscription-events.test.ts` (a paid take-over lands `scheduled`, the payer's renewal goes off, either end order retires the payer first).

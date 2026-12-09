@@ -234,7 +234,10 @@ function PremierRow({ row, locale, first }: { row: PremierSubscriptionRow; local
         <Text role="caption" tone="muted">
           {t("me.plan.premier.managed")}
         </Text>
-      ) : row.can_toggle ? (
+      ) : null}
+      {/* MESITA-6482: the payer can always turn renewal off, after a claim
+          too; the server says which way the toggle works (can_toggle). */}
+      {row.can_toggle ? (
         row.renews ? (
           <Pressable accessibilityRole="button" disabled={flip.isPending} onPress={() => flip.mutate()} hitSlop={12} testID="premier-renewal-off">
             <Text role="label" style={styles.underline}>{t("me.plan.premier.turnOff")}</Text>
