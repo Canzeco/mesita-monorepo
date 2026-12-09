@@ -215,10 +215,15 @@
       "reload": "Reload"
     },
     "addPlace": {
-      "notYet": "Not on Mesita yet?",
-      "aiBuilds": "Add it, and an AI builds its profile",
-      "button": "Add",
       "inApp": "Not on Mesita yet? Add a place in the Mesita app"
+    },
+    "banner": {
+      "placeEyebrow": "Run a restaurant or bar?",
+      "placeTitle": "Your place",
+      "placeLine": "Add it or upgrade it",
+      "refEyebrow": "Referrals",
+      "refTitle": "Earn 50%",
+      "refLine": "Know local restaurants that aren't on Mesita?"
     },
     "social": {
       "row": {
