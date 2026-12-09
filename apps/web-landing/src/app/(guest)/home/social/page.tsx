@@ -12,7 +12,6 @@ import { guestWebOn } from "@/lib/guest-web";
 export const metadata: Metadata = {
   title: "Social",
   alternates: { canonical: "/home/social" },
-  robots: { index: false },
 };
 
 export default function HomeSocialPage() {
