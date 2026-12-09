@@ -71,7 +71,7 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
 Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {
   assertEquals(retiredKey("loyalty_cards"), true);
   assertEquals(retiredKey("prepayments"), true);
-  for (const key of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards"]) {
+  for (const key of ["voucher_200", "voucher_1000", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards"]) {
     assertEquals(retiredKey(key), false, key);
   }
   assertEquals(guardRefusal("cashback_off: Cashback is off in the MVP")?.body.code, "cashback_off");

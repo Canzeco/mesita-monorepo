@@ -153,6 +153,8 @@ Deno.test("settings: no row is everything Off, App Payments included; unknown ke
   // A stale Payments tab can still send these; set-payment answers unknown_switch.
   assertEquals(isPaymentKey("pay_cash"), false);
   assertEquals(isPaymentKey("pay_credits"), false);
+  // MESITA-6514: Welcome's switch left the schema; set-payment refuses it, On or Off.
+  assertEquals(isPaymentKey("voucher_welcome"), false);
 });
 
 Deno.test("list rows (MESITA-3408): the mark lights where a guest can pay by card or buy a voucher", () => {
