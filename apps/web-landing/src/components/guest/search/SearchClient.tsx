@@ -517,13 +517,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     if (!shouldCenterRailCard(pageIdx, railIndex, centerOnSelect.current))
       return;
     centerOnSelect.current = false;
-    railRefs.current
-      .get(railSelectedId)
-      ?.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest",
-      });
+    railRefs.current.get(railSelectedId)?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
   }, [railSelectedId, catalog, railIndex]);
 
   // THE RAIL RESTS ON THE SELECTED CARD'S PAGE before paint, on a new set or
@@ -596,8 +594,10 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // FROM md: THE MAP LEFT, THE CATALOG RIGHT (MESITA-6489, Pato
     // 2026-12-09: "map at the left, with search bar and categories on map,
     // then at the right the places list in a catalog"). The bar and chips
-    // float on the map at every width, as on the phone.
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    // float on the map at every width, as on the phone. The map takes the
+    // width; the catalog is one narrow column (MESITA-6490, Pato: "map must
+    // be way wider than catalog").
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
       <div
         className="relative flex min-h-0 flex-1 flex-col"
         data-search-map-col
