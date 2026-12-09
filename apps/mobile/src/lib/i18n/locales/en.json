@@ -1341,12 +1341,6 @@
     "report": {
       "thanks": "Thanks for letting us know"
     },
-    "hours": {
-      "open": "Open",
-      "closed": "Closed",
-      "openUntil": "Open until {{time}}",
-      "closedUntil": "Closed until {{time}}"
-    },
     "spoken": {
       "reserve": "Reserve a table",
       "reserveOff": "Reserve, off: this place doesn't offer reservations",
