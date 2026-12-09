@@ -16,3 +16,10 @@ export const HEADER_BAND_HEIGHT = "h-14";
  *  word and tag on one line. */
 export const HOME_WORDMARK_CLASS =
   "font-wordmark text-foreground shrink-0 text-3xl leading-none font-bold tracking-[-0.03em] whitespace-nowrap select-none";
+
+/** The guest web's ink (MESITA-6502): `.guest-web`'s --ink in globals.css,
+ *  the phone app's WEB_COLORS.foreground. The dark header's band, and the
+ *  browser's theme-color on every guest page, so a phone's browser chrome
+ *  runs into the band. A meta tag cannot read a CSS variable, hence the
+ *  value twice; change both together. */
+export const GUEST_INK = "#171717";

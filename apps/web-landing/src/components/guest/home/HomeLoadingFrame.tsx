@@ -21,7 +21,7 @@ export function HomeLoadingFrame() {
       </p>
       {/* Below md: the phone app's header, lens bar and circles. */}
       <div className="bg-card flex shrink-0 flex-col md:hidden">
-        <div className="flex h-14 items-center gap-3 pr-2 pl-4">
+        <div className="guest-dark bg-card flex h-14 items-center gap-3 pr-2 pl-4">
           <Wordmark />
           <Skeleton className="ml-auto h-10 w-36 rounded-[18px]" />
         </div>

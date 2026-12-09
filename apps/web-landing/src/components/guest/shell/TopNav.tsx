@@ -19,12 +19,14 @@ export const TOP_NAV_H = "4rem";
 // lit item is ink and semibold with a 2px ink line under it; the others are
 // muted. No Sign in and no Get the app (Pato 2026-12-09): App is the way to
 // every Mesita app. Below md the phone header and the bottom bar stay.
+// The band is dark (MESITA-6502, `.guest-dark`): ink, the words paper, so
+// "ink" below reads as paper on it and Get the app is a white button.
 export function TopNav() {
   const litTab = useLitTab();
   const t = useT();
   return (
     <header
-      className="guest-web border-border bg-card sticky top-0 z-40 hidden h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 border-b px-6 md:grid"
+      className="guest-web guest-dark border-border bg-card sticky top-0 z-40 hidden h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 border-b px-6 md:grid"
       data-guest-top-nav
     >
       <span aria-hidden />

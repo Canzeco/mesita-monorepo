@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuestShell } from "@/components/guest/GuestShell";
+import { GUEST_INK } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage } from "@/i18n/language";
 import { guestWebOn } from "@/lib/guest-web";
@@ -16,6 +18,9 @@ import { guestWebOn } from "@/lib/guest-web";
 // deployment, so switching it on or off takes a redeploy.
 // `place` is the right column's slot (@place, MESITA-6437): a selected place,
 // else Get the app.
+// The browser's chrome takes the dark header's ink (MESITA-6502).
+export const viewport: Viewport = { themeColor: GUEST_INK };
+
 export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
   if (!guestWebOn()) notFound();
   const device = acceptLanguage((await headers()).get("accept-language"));

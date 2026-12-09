@@ -191,9 +191,12 @@ export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key
       data-home-header
     >
       <h1 className="sr-only">{t("home.title")}</h1>
-      <div className="flex h-14 items-center gap-3 pr-2 pl-4 md:contents">
+      {/* The phone's header row is dark (MESITA-6502); the location box
+        keeps its light greys (`.guest-web` again). From md the row is
+        `contents`, so only the box is drawn, light as before. */}
+      <div className="guest-dark bg-card flex h-14 items-center gap-3 pr-2 pl-4 md:contents">
         <Wordmark className="md:hidden" />
-        <div className="ml-auto flex min-w-0 md:order-2 md:ml-0 [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
+        <div className="guest-web ml-auto flex min-w-0 md:order-2 md:ml-0 [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
           <LocationPicker />
         </div>
       </div>
