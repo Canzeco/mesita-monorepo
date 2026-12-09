@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 import { HEADER_BAND_HEIGHT, HOME_WORDMARK_CLASS } from "./chrome";
 
 // The phone's header (MESITA-6435), imported from the old guest web's
-// ModeTabs.tsx BrandHeader (MESITA-2470): one 56px white row, the word
-// "Mesita" with its Beta tag on the left, a hairline under it. The guest web
+// ModeTabs.tsx BrandHeader (MESITA-2470): one 56px row, the word "Mesita"
+// with its Beta tag on the left; dark since MESITA-6502. The guest web
 // puts Get the app on the right, where Home's location box was.
 
-/** The band: white, sticky, a hairline under it. */
+/** The band: dark (MESITA-6502, `.guest-dark`: ink, the word "Mesita" in
+ *  paper), sticky. */
 export const BRAND_HEADER_CLASS =
-  "guest-web border-border bg-card text-foreground sticky top-0 z-20 shrink-0 border-b";
+  "guest-web guest-dark border-border bg-card text-foreground sticky top-0 z-20 shrink-0 border-b";
 
 /** The written word "Mesita" with its Beta tag; a screen reader hears
  *  "Mesita Beta". A link Home. */
@@ -27,7 +28,7 @@ export function Wordmark({ className }: { className?: string }) {
   );
 }
 
-/** The white band with the word "Mesita", then the page's own control. */
+/** The dark band with the word "Mesita", then the page's own control. */
 export function BrandHeader({
   children,
   className,
