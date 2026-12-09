@@ -1,4 +1,5 @@
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
+import { usd } from "@/lib/platform-prices";
 import {
   GUEST_SOLUTIONS,
   MODULES,
@@ -64,7 +65,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Premier",
-    body: "El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: con Pro, a US$99 al año, aparece más arriba, y con Max, a US$999 al año, aparece hasta arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.",
+    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: con Pro, a ${usd("premier_pro_cents", "es-MX")} al año, aparece más arriba, y con Max, a ${usd("premier_max_cents", "es-MX")} al año, aparece hasta arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
   },
   {
     name: "Reservations",
@@ -164,13 +165,14 @@ const EN = {
     plan: "Plan",
     price: "Price",
     what: "What you get",
+    more: "Every plan, and how Premier works",
     groups: [
       {
         who: "For restaurants",
         plans: [
           { name: "Free", price: "US$0", what: "Your profile, claimed and edited by you." },
-          { name: "Pro", price: "US$99 a year", what: "Shows up higher on Home and the Map, marked Promoted." },
-          { name: "Max", price: "US$999 a year", what: "Shows up highest on Home and the Map, marked Promoted." },
+          { name: "Pro", price: `${usd("premier_pro_cents")} a year`, what: "Shows up higher on Home and the Map, marked Promoted." },
+          { name: "Max", price: `${usd("premier_max_cents")} a year`, what: "Shows up highest on Home and the Map, marked Promoted." },
           {
             name: "Payments fee",
             price: "5%",
@@ -197,6 +199,7 @@ const EN = {
   footer: {
     tagline: "© Canzeco Inc · Launching in Monterrey",
     label: "Footer",
+    plans: "Plans and prices",
     terms: "Terms",
     privacy: "Privacy",
   },
@@ -277,13 +280,14 @@ const ES: LandingWords = {
     plan: "Plan",
     price: "Precio",
     what: "Qué recibes",
+    more: "Todos los planes y cómo funciona Premier",
     groups: [
       {
         who: "Para restaurantes",
         plans: [
           { name: "Free", price: "US$0", what: "Tu perfil, reclamado y editado por ti." },
-          { name: "Pro", price: "US$99 al año", what: "Aparece más arriba en Home y en el mapa, marcado Promocionado." },
-          { name: "Max", price: "US$999 al año", what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado." },
+          { name: "Pro", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: "Aparece más arriba en Home y en el mapa, marcado Promocionado." },
+          { name: "Max", price: `${usd("premier_max_cents", "es-MX")} al año`, what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado." },
           {
             name: "Comisión de Payments",
             price: "5%",
@@ -310,6 +314,7 @@ const ES: LandingWords = {
   footer: {
     tagline: "© Canzeco Inc · Llegando a Monterrey",
     label: "Pie de página",
+    plans: "Planes y precios",
     terms: "Términos",
     privacy: "Privacidad",
   },

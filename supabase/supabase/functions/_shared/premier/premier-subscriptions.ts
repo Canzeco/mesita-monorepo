@@ -27,6 +27,13 @@
 //   renewal   cancel_at_period_end on, after Stripe took it (a payer closing
 //             the account)
 //
+// What admin-premier-ops writes (MESITA-6465), an operator's hand:
+//   release   expire above, after Stripe says the Checkout was not paid
+//   resync    sync above, from the subscription read back from Stripe
+//   override  premier_subscription_set_override: the tier a live row grants
+//             until a date, the level recomputed and the audit row written
+//             in one transaction
+//
 // The stores are interfaces so the tests run on in-memory twins.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -315,6 +322,72 @@ export function subscriptionStore(admin: SupabaseClient): SubscriptionStore {
 
     customerOf(payerId, livemode) {
       return readCustomer(admin, payerId, livemode);
+    },
+  };
+}
+
+// ── admin-premier-ops (MESITA-6465) ────────────────────────────────────────
+
+/** One row as Admin › Pricing's Premier subscriptions card shows it. */
+export type AdminSubscriptionRow = SubscriptionRow & {
+  starts_at: string | null;
+  updated_at: string;
+  stripe_refund_id: string | null;
+  tier_override: 1 | 2 | null;
+  tier_override_until: string | null;
+  place_name: string | null;
+  place_tier: number | null;
+};
+
+const ADMIN_COLUMNS = `${SUBSCRIPTION_COLUMNS}, starts_at, updated_at, stripe_refund_id, tier_override, tier_override_until, places(name, premier_tier)`;
+
+/** premier_subscription_set_override's answer. */
+export type OverrideResult = {
+  outcome: "set" | "cleared" | "unknown_row" | "not_live" | "bad_until";
+  row_id?: string;
+  place_id?: string;
+  status?: string;
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
+  place_tier?: number;
+};
+
+/** What admin-premier-ops reads and writes, on top of the event store. */
+export type AdminOpsStore = SubscriptionEventStore & {
+  /** The place's rows (newest first), or the newest rows of every place. */
+  list(placeId: string | null, limit: number): Promise<AdminSubscriptionRow[]>;
+  /** Sets (tier 1 | 2) or clears (null) a live row's override; writes the
+   *  audit row in the same transaction. */
+  setOverride(rowId: string, tier: 1 | 2 | null, until: string | null, actor: string, note: string | null): Promise<OverrideResult>;
+};
+
+/** The admin store on the database. */
+export function adminOpsStore(admin: SupabaseClient): AdminOpsStore {
+  return {
+    ...subscriptionEventStore(admin),
+
+    async list(placeId, limit) {
+      let q = admin.from("premier_subscriptions").select(ADMIN_COLUMNS);
+      if (placeId) q = q.eq("place_id", placeId);
+      const { data, error } = await q.order("updated_at", { ascending: false }).limit(limit);
+      if (error) throw new Error(`premier_subscriptions list: ${error.message}`);
+      return ((data ?? []) as Record<string, unknown>[]).map((r) => {
+        const place = (r.places ?? null) as { name?: string | null; premier_tier?: number | null } | null;
+        const { places: _places, ...rest } = r;
+        return { ...rest, place_name: place?.name ?? null, place_tier: place?.premier_tier ?? null } as AdminSubscriptionRow;
+      });
+    },
+
+    async setOverride(rowId, tier, until, actor, note) {
+      const { data, error } = await admin.rpc("premier_subscription_set_override", {
+        p_row_id: rowId,
+        p_tier: tier,
+        p_until: until,
+        p_actor: actor,
+        p_note: note,
+      });
+      if (error) throw new Error(`premier_subscription_set_override: ${error.message}`);
+      return data as OverrideResult;
     },
   };
 }

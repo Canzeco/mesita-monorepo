@@ -46,6 +46,7 @@ export function staticSitemap({
     entry("/home/social", "daily", 0.4),
     entry("/search", "daily", 0.6),
     entry("/app", "monthly", 0.5),
+    entry("/pricing", "monthly", 0.5),
     entry("/terms", "yearly", 0.3),
     entry("/privacy", "yearly", 0.3),
   ];

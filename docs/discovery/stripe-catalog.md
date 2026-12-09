@@ -10,7 +10,7 @@
 | Premier Pro | `premier_pro_cents` | Mesita Premier Pro (`mesita_premier_pro`) | `mesita_premier_pro_year` | yearly |
 | Premier Max | `premier_max_cents` | Mesita Premier Max (`mesita_premier_max`) | `mesita_premier_max_year` | yearly |
 
-Prices are US dollars, placeholders until Pato answers the currency question: no converted price is shown anywhere. The seed is US$10, US$100 and US$1,000.
+Prices are US dollars, placeholders until Pato answers the currency question: no converted price is shown anywhere. The seed is US$10, US$100 and US$1,000. The public pricing page shows the same three (`apps/web-landing/src/lib/platform-prices.ts`, a twin of the seed that a test holds equal, MESITA-6470).
 
 - **Which Stripe.** Mesita's own account, in Premier's universe: `STRIPE_MODE` (test unless Pato sets `live` and `STRIPE_ALLOW_LIVE=true`; the code never forces either). Each mode has its own Products and Prices.
 - **The save** (`admin-pricing-save`, `_shared/pricing/stripe-catalog.ts`). For each price it saves, the server first ensures the Product by its fixed id (created when missing, reactivated when archived), then the Price by its `lookup_key`: an active Price already at the saved amount is reused, otherwise a new Price is created and takes the `lookup_key` over (`transfer_lookup_key`). Only then is `platform_prices` written, and the Price id stored in `platform_stripe_prices` (one row per price key and mode, with its amount). No Stripe key answers 503 `not_configured` naming the env var; Stripe refusing answers 502 `stripe_unavailable`; either way nothing is written.
@@ -65,6 +65,10 @@ select id, place_id, status, tier, stripe_subscription_id, current_period_end, c
   from public.premier_subscriptions order by updated_at desc limit 5;
 select id, type, error_code, error_detail, processed_at
   from public.stripe_platform_events where error_code is not null order by received_at desc limit 10;
+
+-- What admin-premier-ops did (MESITA-6465): who, when, before and after.
+select created_at, actor_user_id, place_id, detail ->> 'action' as action, detail -> 'before' as before, detail -> 'after' as after
+  from public.admin_operator_events where source = 'admin-premier-ops' order by created_at desc limit 10;
 
 -- The Stripe Price each platform price charges, per mode.
 select price_key, livemode, stripe_product_id, stripe_price_id, unit_amount_cents, updated_at, updated_by

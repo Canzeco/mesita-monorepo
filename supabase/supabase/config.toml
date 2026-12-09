@@ -1018,3 +1018,8 @@ verify_jwt = true
 
 [functions.admin-limit-set]
 verify_jwt = true
+
+# MESITA-6465: Admin › Pricing › Premier subscriptions: list, resync from
+# Stripe, release a stuck reservation, set a tier override; each audited.
+[functions.admin-premier-ops]
+verify_jwt = true

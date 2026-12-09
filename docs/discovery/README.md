@@ -32,6 +32,7 @@
 - [Premier subscriptions](premier-subscriptions.md): the yearly Stripe subscription coming in; `premier_subscriptions`, its statuses, `premier_active`, the doors and the error codes
 - [Premier subscription events](premier-subscription-events.md): what each Stripe event does to a subscription row, the duplicate refund, the take-over, the payer's account close, the webhook contract and the cron net
 - [Upgrade through the claim](premier-upgrade-via-claim.md): only the verified owner changes a tier; Upgrade starts the claim, the upgrade funnel and its steps
+- [Premier operator actions](premier-operator-actions.md): `admin-premier-ops`, resync a row from Stripe, release a stuck reservation, override a live row's tier until a date, each audited
 - [The Upgrade page](premier-upgrade-page.md): the guest app's door
 - [The Stripe catalog and its test harness](stripe-catalog.md): Mesita Standard, Premier Pro and Max as Stripe Products and Prices made by Admin › Pricing's save, the stored Price a Checkout charges, the webhook harness commands and the rows to read
 
