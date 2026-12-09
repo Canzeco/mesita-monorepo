@@ -128,6 +128,97 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
   return { ok: true, data: { placeId: r.data.place.id, created: r.data.created === true, enriching: r.data.enriching === true } };
 }
 
+// ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
+// Behind premier_subscriptions: Standard / Pro / Max before payment, the same
+// paid add as the phone's consumer door (business-place-create's `action`s).
+// Every amount is the server's; nothing here computes money.
+
+export type AddTierOption = {
+  plan: 0 | 1 | 2;
+  total_cents: number;
+  recommended: boolean;
+  /** Pro and Max: the yearly price and the day it renews (YYYY-MM-DD, UTC). */
+  renewal: { cents: number; on: string } | null;
+};
+
+export type AddTiers = { options: AddTierOption[]; noRefund: { en: string; es: string } | null; flowId: string | null };
+
+/** The tier step's read: null while the flag is off or adding is free (Add
+ *  and claim adds for free, as before). */
+export async function getAddTiers(): Promise<Result<AddTiers | null>> {
+  const r = await efInvoke<{ tiers?: unknown; options?: unknown; no_refund?: unknown; flow_id?: unknown }>("business-place-create", { action: "pricing" });
+  if (!r.ok) return fail(r);
+  if (r.data.tiers !== true || !Array.isArray(r.data.options)) return { ok: true, data: null };
+  const options: AddTierOption[] = [];
+  for (const raw of r.data.options as Array<Record<string, unknown>>) {
+    const plan = raw.plan;
+    if ((plan !== 0 && plan !== 1 && plan !== 2) || typeof raw.total_cents !== "number") return { ok: true, data: null };
+    options.push({
+      plan,
+      total_cents: raw.total_cents,
+      recommended: raw.recommended === true,
+      renewal:
+        raw.renews === true && typeof raw.renewal_cents === "number" && typeof raw.renews_on === "string"
+          ? { cents: raw.renewal_cents, on: raw.renews_on }
+          : null,
+    });
+  }
+  if (options.length !== 3) return { ok: true, data: null };
+  options.sort((a, b) => a.plan - b.plan);
+  const nr = r.data.no_refund as { en?: unknown; es?: unknown } | null | undefined;
+  const noRefund = nr && typeof nr.en === "string" && typeof nr.es === "string" ? { en: nr.en, es: nr.es } : null;
+  return { ok: true, data: { options, noRefund, flowId: typeof r.data.flow_id === "string" ? r.data.flow_id : null } };
+}
+
+export type PaidAddStart =
+  | { kind: "checkout"; url: string; rowId: string }
+  | { kind: "exists"; placeId: string }
+  | { kind: "free" };
+
+/** Opens the add's Stripe Checkout (Standard: one payment; Pro or Max: one
+ *  subscription Checkout, $10 + the first year). `returnUrl`: this page;
+ *  Stripe appends ?place_create=<row>[&cancel=1]. */
+export async function startPaidAdd(input: {
+  googlePlaceId: string;
+  name: string | null;
+  plan: 0 | 1 | 2;
+  returnUrl: string;
+  flowId: string | null;
+}): Promise<Result<PaidAddStart>> {
+  const r = await efInvoke<{ exists?: boolean; place?: { id?: string } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
+    action: "start",
+    google_place_id: input.googlePlaceId,
+    plan: input.plan,
+    return_url: input.returnUrl,
+    ...(input.name ? { name: input.name } : {}),
+    ...(input.flowId ? { flow_id: input.flowId } : {}),
+  });
+  if (!r.ok) {
+    if (r.code === "free_mode") return { ok: true, data: { kind: "free" } };
+    return fail(r);
+  }
+  if (r.data.exists === true && typeof r.data.place?.id === "string") return { ok: true, data: { kind: "exists", placeId: r.data.place.id } };
+  if (typeof r.data.url === "string" && r.data.url.startsWith("https://") && typeof r.data.row_id === "string") {
+    return { ok: true, data: { kind: "checkout", url: r.data.url, rowId: r.data.row_id } };
+  }
+  return { ok: false, error: "The payment didn't start.", code: null };
+}
+
+export type PaidAddStatus = "open" | "paid" | "creating" | "created" | "refund_pending" | "refunded" | "expired" | "disputed";
+
+/** One paid add's status, moved along; `cancel`: Checkout's cancel return. */
+export async function getPaidAdd(rowId: string, cancel = false): Promise<Result<{ status: PaidAddStatus; placeId: string | null; name: string | null }>> {
+  const r = await efInvoke<{ status?: unknown; place?: { id?: unknown } | null; name?: unknown }>("business-place-create", {
+    action: "status",
+    row_id: rowId,
+    ...(cancel ? { cancel: true } : {}),
+  });
+  if (!r.ok) return fail(r);
+  const status = typeof r.data.status === "string" ? (r.data.status as PaidAddStatus) : "open";
+  const placeId = typeof r.data.place?.id === "string" ? r.data.place.id : null;
+  return { ok: true, data: { status, placeId, name: typeof r.data.name === "string" ? r.data.name : null } };
+}
+
 export type ClaimOutcome = "verified" | "pending" | "already_pending" | "already_owner" | "needs_details";
 
 export async function requestVerification(input: {

@@ -24,22 +24,31 @@
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
+// MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
+// first shows Standard / Pro / Max (AddTierStep) and pays through Stripe
+// Checkout (business-place-create's start); Checkout comes back here with
+// ?place_create=<row>, the page asks until the place is created and opens
+// its claim. Off, Add and claim adds for free as before.
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
-import { createPlace, findPlaces, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
+import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
+import { addPrice, firstPlan } from "./AddTierStep";
 import { Card } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
 import { INPUT_BASE } from "@/components/ui/manage";
-import { claimHref, placeTabHref } from "@/lib/routes";
+import { claimHref, placeTabHref, returnUrl } from "@/lib/routes";
 import { attempt } from "@/lib/attempt";
 
 const MIN_QUERY = 2;
 const SEARCH_DELAY_MS = 400;
+/** Checkout's return: ask every 2 s for up to 30 s. */
+const RETURN_POLL_MS = 2_000;
+const RETURN_POLL_FOR_MS = 30_000;
 
 const MINE_KEY: Record<NonNullable<FoundPlace["mine"]>, string> = {
   owner: "search.mineOwner",
@@ -86,6 +95,14 @@ export function ClaimSearch() {
 
   // A submitted query too short to search says so instead of doing nothing.
   const [tooShort, setTooShort] = useState(false);
+  // MESITA-6478: the tier step's read (undefined: not read for this dialog;
+  // null: no tiers, the free add), the picked plan, and Checkout's return.
+  const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
+  const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
+  const [returnNote, setReturnNote] = useState<{ text: string; tone: "info" | "error" } | null>(null);
+  const params = useSearchParams();
+  const returnRow = params.get("place_create");
+  const returnCancelled = params.get("cancel") === "1";
 
   async function search(text: string) {
     const query = text.trim();
@@ -115,6 +132,52 @@ export function ClaimSearch() {
     };
   }, []);
 
+  // Checkout's return (MESITA-6478): ask until the paid place is created,
+  // then open its claim; any other end says what happened.
+  useEffect(() => {
+    if (!returnRow) return;
+    let live = true;
+    const started = Date.now();
+    void (async () => {
+      for (;;) {
+        const r = await attempt(getPaidAdd(returnRow, returnCancelled));
+        if (!live) return;
+        if (r.ok && r.data.status === "created" && r.data.placeId) {
+          const found = await attempt(findPlaces({ placeId: r.data.placeId }));
+          if (!live) return;
+          setReturnNote(null);
+          const hit = found.ok ? found.data[0] : null;
+          if (hit?.id) {
+            setClaiming({ place: hit as ClaimablePlace, added: true, enriching: false });
+            router.replace("/add");
+          } else router.push(claimHref(r.data.placeId, { added: true }));
+          return;
+        }
+        const status = r.ok ? r.data.status : null;
+        if (status === "expired" || (returnCancelled && status === "open")) return setReturnNote({ text: t("add.tiers.notFinished"), tone: "info" });
+        if (status === "refunded" || status === "refund_pending") return setReturnNote({ text: t("add.tiers.refunded"), tone: "error" });
+        if (status === "disputed") return setReturnNote({ text: t("add.tiers.review"), tone: "info" });
+        if (Date.now() - started >= RETURN_POLL_FOR_MS) return setReturnNote({ text: t("add.tiers.slow"), tone: "info" });
+        setReturnNote({ text: t("add.tiers.waiting"), tone: "info" });
+        await new Promise((done) => setTimeout(done, RETURN_POLL_MS));
+        if (!live) return;
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [returnRow, returnCancelled, router, t]);
+
+  // The tier step's read, once per Add dialog (it writes the add funnel's
+  // tier_shown, so it is read when the dialog opens, never on page load).
+  function openAdd(p: FoundPlace) {
+    setAddError(null);
+    setPicked(p);
+    setTiers(undefined);
+    setPlan(null);
+    void attempt(getAddTiers()).then((r) => setTiers(r.ok ? r.data : null));
+  }
+
   // Search as you type, after a short pause.
   useEffect(() => {
     if (q.trim().length < MIN_QUERY) return;
@@ -123,9 +186,40 @@ export function ClaimSearch() {
   }, [q]);
 
   async function add(p: FoundPlace) {
-    if (!p.google_place_id || adding) return;
+    if (!p.google_place_id || adding || tiers === undefined) return;
     setAdding(p.google_place_id);
     setAddError(null);
+    if (tiers) {
+      const started = await attempt(
+        startPaidAdd({
+          googlePlaceId: p.google_place_id,
+          name: p.name ?? null,
+          plan: plan ?? firstPlan(tiers.options),
+          returnUrl: returnUrl("/add"),
+          flowId: tiers.flowId,
+        }),
+      );
+      if (!started.ok) {
+        setAdding(null);
+        setAddError(started.code && CREATE_ERROR_KEY[started.code] ? t(CREATE_ERROR_KEY[started.code]) : started.error);
+        return;
+      }
+      if (started.data.kind === "checkout") {
+        window.location.assign(started.data.url);
+        return;
+      }
+      if (started.data.kind === "exists") {
+        const placeId = started.data.placeId;
+        const found = await attempt(findPlaces({ placeId }));
+        setAdding(null);
+        setPicked(null);
+        const hit = found.ok ? found.data[0] : null;
+        if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: false, enriching: false });
+        else router.push(claimHref(placeId, { added: false }));
+        return;
+      }
+      // free: adding is free right now, the free create below.
+    }
     const r = await attempt(createPlace(p.google_place_id));
     if (!r.ok) {
       setAdding(null);
@@ -142,6 +236,7 @@ export function ClaimSearch() {
     else router.push(claimHref(r.data.placeId, { added: r.data.created }));
   }
 
+  const pickedTotal = tiers ? (tiers.options.find((o) => o.plan === (plan ?? firstPlan(tiers.options)))?.total_cents ?? null) : null;
   const typed = q.trim().length >= MIN_QUERY;
   const empty = typed && rows !== null && rows.length === 0 && !busy;
   // Until anything is typed, the list is the preliminary results. Typed text
@@ -248,10 +343,7 @@ export function ClaimSearch() {
               <li key={p.google_place_id ?? p.name}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setAddError(null);
-                    setPicked(p);
-                  }}
+                  onClick={() => openAdd(p)}
                   className="hover:bg-muted/50 flex w-full items-center gap-4 px-1 py-3 text-left"
                 >
                   <Thumb photo={null} />
@@ -272,9 +364,15 @@ export function ClaimSearch() {
           )}
         </ul>
       ) : null}
+      {returnNote ? (
+        <p role="status" className={`text-sm ${returnNote.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
+          {returnNote.text}
+        </p>
+      ) : null}
       <AddPlaceDialog
         place={picked}
-        label="Add and claim"
+        label={tiers && pickedTotal !== null ? `Pay ${addPrice(pickedTotal)} · Add and claim` : "Add and claim"}
+        tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers.options), onPlan: setPlan } : null}
         adding={!!picked && adding === picked.google_place_id}
         error={addError}
         onConfirm={() => picked && void add(picked)}
