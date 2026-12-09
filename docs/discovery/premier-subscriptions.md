@@ -67,9 +67,9 @@ Two starts at once both pass the read in step 6; the one-active index lets one i
 
 A reservation left behind is settled by the next start on the place (step 6) or by the cron net ([below](#the-cron-net)), whichever comes first.
 
-## Upgrade through the claim
+## Other doors
 
-Only the verified owner changes a place's tier; Upgrade on an unclaimed place starts the claim, and the funnel follows one flow from the press to the payment: [Upgrade through the claim](premier-upgrade-via-claim.md) (MESITA-6467).
+Upgrade on an unclaimed place starts the claim first ([Upgrade through the claim](premier-upgrade-via-claim.md), MESITA-6467). The add-a-place checkout sells Pro or Max as a subscription of its own, adopted here once the place exists ([Premier at add](premier-at-add.md), MESITA-6466).
 
 ## The level
 

@@ -22,6 +22,9 @@ export type PlaceCreateOption = {
   plan_cents: number;
   total_cents: number;
   recommended: boolean;
+  /** MESITA-6466: Pro and Max sold as a yearly subscription renew on this
+   *  day (YYYY-MM-DD) at `renewal_cents`; absent, a one-time year. */
+  renewal: { cents: number; on: string } | null;
 };
 
 /** `options`: exactly the three products, or null (the one-price card). */
@@ -30,6 +33,8 @@ export type PlaceCreatePricing = {
   price_cents: number;
   options: PlaceCreateOption[] | null;
   no_refund: unknown;
+  /** MESITA-6466: false when referral codes do not apply to the add. */
+  partnerCodes: boolean;
 };
 
 const cents = z.number().int().nonnegative();
@@ -39,6 +44,9 @@ const optionSchema = z.object({
   plan_cents: cents,
   total_cents: z.number().int().positive(),
   recommended: z.boolean().catch(false),
+  renews: z.literal(true).optional().catch(undefined),
+  renewal_cents: cents.optional().catch(undefined),
+  renews_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
 });
 
 /** The read's options, or null: the three plans once each, every total
@@ -46,9 +54,16 @@ const optionSchema = z.object({
 export function readOptions(raw: unknown): PlaceCreateOption[] | null {
   const parsed = z.array(optionSchema).safeParse(raw);
   if (!parsed.success || parsed.data.length !== 3) return null;
-  const out = [...parsed.data].sort((a, b) => a.plan - b.plan);
-  if (out.some((o, i) => o.plan !== i || o.total_cents !== o.place_cents + o.plan_cents)) return null;
-  return out;
+  const sorted = [...parsed.data].sort((a, b) => a.plan - b.plan);
+  if (sorted.some((o, i) => o.plan !== i || o.total_cents !== o.place_cents + o.plan_cents)) return null;
+  return sorted.map((o) => ({
+    plan: o.plan,
+    place_cents: o.place_cents,
+    plan_cents: o.plan_cents,
+    total_cents: o.total_cents,
+    recommended: o.recommended,
+    renewal: o.renews && o.plan > 0 && o.renewal_cents && o.renews_on ? { cents: o.renewal_cents, on: o.renews_on } : null,
+  }));
 }
 
 /** Admin › Pricing's prices (MESITA-6354): one per product, the same in
@@ -62,6 +77,7 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
       price_cents: z.number().catch(0),
       options: z.unknown().optional(),
       no_refund: z.unknown().optional(),
+      partner_codes: z.boolean().optional().catch(undefined),
     }),
     { signal },
   );
@@ -70,6 +86,7 @@ export async function getPlaceCreatePricing(signal?: AbortSignal): Promise<Place
     price_cents: answer.price_cents,
     options: answer.paid ? readOptions(answer.options) : null,
     no_refund: answer.no_refund ?? null,
+    partnerCodes: answer.partner_codes !== false,
   };
 }
 
@@ -153,6 +170,7 @@ const REFUSED = new Set([
   "network",
   "plans_off",
   "partner_code_unavailable",
+  "partner_codes_off",
 ]);
 const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down", "partner_code_unavailable"]);
 
