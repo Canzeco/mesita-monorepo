@@ -51,3 +51,7 @@ J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every gu
 
 - **CSP.** `script-src` and `connect-src` add `https://maps.googleapis.com`, `style-src` adds `https://fonts.googleapis.com` and `font-src` `https://fonts.gstatic.com`, for the pin step's map.
 - **Words.** The `home.*` keys in all three catalogs; Reserve and Buy Credits stay English everywhere, as on the phone.
+
+## A place (MESITA-6437)
+
+J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).

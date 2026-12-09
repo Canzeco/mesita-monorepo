@@ -37,6 +37,7 @@ export {
 } from "./components/place-detail/vouchers";
 export { cardExpiry, isCardExpired, MAX_PAY_CARDS, pickPayCard, type PayCard, type PayCards } from "./pay-cards";
 export type {
+  NeedsAppKey,
   PlaceActions,
   RewardsSection,
   PlaceCreatingView,

@@ -233,6 +233,13 @@ const GATE_FILE = new URL(
   REPO_ROOT,
 );
 
+// ONE RULE OUTSIDE THE TWO LISTS (MESITA-6437): the gate passes a visitor's
+// consumer-activity-track only for `kind: "viewed"` (a signed-out view
+// counts, MESITA-4326) and turns every other kind into the app. The place
+// screen sends that view and nothing else. The test checks the gate still
+// says so, so the allowance cannot outlive the rule.
+const GATE_VIEW_ONLY = "consumer-activity-track";
+
 function gateSet(source: string, name: string): Set<string> {
   const block = source.match(
     new RegExp(`const ${name}: ReadonlySet<string> = new Set\\(\\[([\\s\\S]*?)\\]\\);`),
@@ -249,6 +256,12 @@ Deno.test("GUEST-WEB-ANONYMOUS: web-landing calls only functions the anonymous g
   if (open.size === 0 || quiet.size === 0) {
     throw new Error("anonymous-gate.ts: OPEN or QUIET parsed empty");
   }
+  const viewOnly = new RegExp(
+    `if \\(fn === "${GATE_VIEW_ONLY}"\\) \\{[\\s\\S]*?if \\(body\\.kind === "viewed"\\) return \\{ kind: "pass" \\};`,
+  ).test(gate);
+  if (!viewOnly) {
+    throw new Error(`anonymous-gate.ts: no longer passes a visitor's ${GATE_VIEW_ONLY} for kind "viewed" only`);
+  }
   const files: string[] = [];
   for await (
     const text of walkSourceFiles(new URL("apps/web-landing/src/", REPO_ROOT))
@@ -260,7 +273,8 @@ Deno.test("GUEST-WEB-ANONYMOUS: web-landing calls only functions the anonymous g
   );
   const app = new Map([["web-landing", files]]);
   const walled = consumer.filter((fn) =>
-    appsReferencing(fn, app).length > 0 && !open.has(fn) && !quiet.has(fn)
+    appsReferencing(fn, app).length > 0 && !open.has(fn) && !quiet.has(fn) &&
+    fn !== GATE_VIEW_ONLY
   );
   assertEquals(
     walled,

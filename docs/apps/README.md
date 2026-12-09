@@ -54,6 +54,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
     - [The claim and Stripe](business-app-onboarding-claim-and-stripe.md)
     - [Credit and offers](business-app-onboarding-credit-and-offers.md)
 - [C. The landing](landing.md)
+  - [C1. A place on the web](landing-place.md)
 - [C2. Security headers (every web app)](security-headers.md)
 - [D. Gone](gone.md)
 - [E. Environment](environment.md)

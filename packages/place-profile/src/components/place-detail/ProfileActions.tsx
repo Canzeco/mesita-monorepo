@@ -9,13 +9,14 @@ import {
   Phone,
   Rocket,
   Share2,
+  Smartphone,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
 
-import type { PlaceActions } from "../../actions";
+import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
 import type { PlaceDetail } from "../../place-detail";
 import { cn } from "../../lib/cn";
@@ -163,6 +164,26 @@ const tileBtn = cn(
   TILE_INK + " hover:opacity-90 text-xs font-semibold transition active:scale-[0.99]",
 );
 
+/** Does this tile wear the phone mark (MESITA-6437)? */
+function needsApp(actions: PlaceActions | undefined, key: NeedsAppKey): boolean {
+  return actions?.needsApp?.keys.includes(key) === true;
+}
+
+/** THE PHONE MARK (MESITA-6437): a small phone in the tile's top right
+ *  corner, on a tile the web hands to the app. Drawn only when the host
+ *  names the tile in `needsApp`; the tile carries `relative`. */
+function NeedsAppMark() {
+  return (
+    <span
+      aria-hidden
+      data-needs-app
+      className="pointer-events-none absolute top-1 right-1 flex h-3.5 w-3.5 items-center justify-center"
+    >
+      <Smartphone className="h-3 w-3 opacity-80" strokeWidth={2.5} />
+    </span>
+  );
+}
+
 function ActionTile({
   Icon,
   label,
@@ -175,6 +196,7 @@ function ActionTile({
   iconClassName,
   dataDirectionsUrl,
   disabled = false,
+  mark = false,
   children,
 }: {
   Icon?: LucideIcon;
@@ -191,6 +213,8 @@ function ActionTile({
   /** A blocked tile (Reserve where the place takes no bookings): drawn,
    *  never hidden (MESITA-3078), `disabled`, faded, no hover. */
   disabled?: boolean;
+  /** The phone mark: the web opens the app for this tile (MESITA-6437). */
+  mark?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -209,8 +233,9 @@ function ActionTile({
       // NEVER LOOKS BLOCKED (Pato, MESITA-3423: "don't make the reserve button
       // look blocked. make it gray too"): a tile with nothing behind it is the
       // same grey tile; only the screen reader hears why (aria-label).
-      className={cn(tileBtn, disabled && "hover:opacity-100 active:scale-100", className)}
+      className={cn(tileBtn, disabled && "hover:opacity-100 active:scale-100", mark && "relative", className)}
     >
+      {mark ? <NeedsAppMark /> : null}
       {children ??
         (Icon ? (
           <Icon
@@ -259,6 +284,7 @@ export function ProfileActions({
           live={Boolean(onSave)}
           onClick={onSave}
           pressed={saved}
+          mark={needsApp(actions, "save")}
           // LIKED IS A RED HEART, NOT A RED TILE (Pato, MESITA-2635: "that
           // red is just too red"): the tile stays grey like its neighbours
           // and only the glyph fills, the way Instagram marks a like. ITS
@@ -313,6 +339,7 @@ export function ProfileActions({
             live={Boolean(onBoost)}
             onClick={onBoost}
             ariaLabel="Upgrade this place"
+            mark={needsApp(actions, "upgrade")}
           />
         ) : null}
       </div>
@@ -356,7 +383,7 @@ export function MesitaActions({
   const credit = place.money?.balance?.spendable_cents ?? 0;
   return (
     <div className="flex flex-col gap-2">
-    {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} /> : null}
+    {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}
     <div className={showReserve ? PROFILE_MESITA_ROW_CLASS : "grid grid-cols-1 gap-2"} data-profile-actions="mesita">
       {offOpen ? (
         <OffTileSheet tile={offOpen} line={offOpen === "offers" ? offersNote : undefined} onClose={() => setOffOpen(null)} />
@@ -365,7 +392,7 @@ export function MesitaActions({
         actions?.reservation ? (
           <TableTile r={actions.reservation} onReserve={onReserve} />
         ) : row.reserve.works ? (
-          <ReserveTile place={place} onReserve={onReserve} />
+          <ReserveTile place={place} onReserve={onReserve} mark={needsApp(actions, "reserve")} />
         ) : (
           <button
             type="button"
@@ -382,7 +409,13 @@ export function MesitaActions({
         )
       ) : null}
       {row.offers.works ? (
-        <OffersTile name={place.name} slides={row.offers.slides} open={openSlide} placeRow />
+        <OffersTile
+          name={place.name}
+          slides={row.offers.slides}
+          open={openSlide}
+          placeRow
+          mark={needsApp(actions, "offers")}
+        />
       ) : (
         <button
           type="button"
@@ -397,6 +430,14 @@ export function MesitaActions({
         </button>
       )}
     </div>
+    {/* ONCE, UNDER THE ROW (MESITA-6437): the web says where the marked
+        tiles go. */}
+    {actions?.needsApp && actions.needsApp.keys.length > 0 && actions.needsApp.note ? (
+      <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs" data-needs-app-note>
+        <Smartphone className="h-3 w-3 shrink-0" strokeWidth={2.25} aria-hidden />
+        <span>{actions.needsApp.note}</span>
+      </p>
+    ) : null}
     </div>
   );
 }
@@ -408,7 +449,7 @@ export function MesitaActions({
  *  ready at 21:30" under it, in the guest's language (lib/credits-row.ts). The
  *  Reserve · Offers row's 52px, in Mesita pink so the eye lands on it first.
  *  Tap: the Loyalty Card. */
-function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => void }) {
+function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOpen?: () => void; mark?: boolean }) {
   const t = usePlaceProfileT();
   // The bonus time is the device's clock: null on the server render, so the
   // second line arrives with the client and never shows the server's time.
@@ -427,8 +468,9 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
       {...(onOpen ? { onClick: onOpen } : inertButtonProps(false))}
       aria-label={`${here}.${bonus ? ` ${bonus}.` : ""} Opens your Loyalty Card.`}
       data-profile-actions="credits"
-      className={cn(PROFILE_TILE_BOX_CLASS, CREDITS_ROW)}
+      className={cn(PROFILE_TILE_BOX_CLASS, CREDITS_ROW, mark && "relative")}
     >
+      {mark ? <NeedsAppMark /> : null}
       <Wallet className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col items-start justify-center text-left">
         <span className="truncate text-base leading-tight font-bold tabular-nums">{here}</span>
@@ -445,7 +487,7 @@ function CreditsTile({ place, onOpen }: { place: PlaceDetail; onOpen?: () => voi
  *  every open half hour of the next 24 hours (lib/reserve-times.ts,
  *  MESITA-4176) on the Offers beat. They
  *  are times to ask for, not free tables: the agent still phones the place. */
-function ReserveTile({ place, onReserve }: { place: PlaceDetail; onReserve?: () => void }) {
+function ReserveTile({ place, onReserve, mark = false }: { place: PlaceDetail; onReserve?: () => void; mark?: boolean }) {
   // The clock only says when to read again; the times start 30 minutes from
   // the real now.
   const clock = useTenMinuteClock();
@@ -478,8 +520,9 @@ function ReserveTile({ place, onReserve }: { place: PlaceDetail; onReserve?: () 
           ? `Reserve a table: ${slides.length} times, from ${slides[0].spoken}`
           : "Reserve a table"
       }
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
+      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, mark && "relative")}
     >
+      {mark ? <NeedsAppMark /> : null}
       <RowLead Icon={CalendarCheck} word="Reserve" />
       {/* Beside the word (MESITA-5163): TODAY small over 20:00 big. Before
           the clock runs (the server render) the red box stands empty. */}
@@ -504,6 +547,7 @@ export function OffersTile({
   className,
   full = false,
   placeRow = false,
+  mark = false,
 }: {
   name: string;
   slides: OfferSlide[];
@@ -519,6 +563,8 @@ export function OffersTile({
   full?: boolean;
   /** The place screen's half (MESITA-5163). */
   placeRow?: boolean;
+  /** The phone mark: the web opens the app for this tile (MESITA-6437). */
+  mark?: boolean;
 }) {
   const wide = label !== "Offers";
   // ONE STILL SLIDE (MESITA-6374): "PREPAY UP TO" small over "+N% Bonus",
@@ -550,9 +596,10 @@ export function OffersTile({
       onPointerUp={() => setTimeout(release, 0)}
       onPointerCancel={release}
       onPointerLeave={release}
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, className)}
+      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, mark && "relative", className)}
       data-tile-bonus
     >
+      {mark ? <NeedsAppMark /> : null}
       <span className={wide ? WIDE_LEAD : ROW_LEAD}>
         <Tag className={MESITA_TILE_ICON} strokeWidth={2.25} />
         <span>{label}</span>
