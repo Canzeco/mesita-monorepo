@@ -22,7 +22,7 @@ Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Me
 
 ## Scope 1 — Pipeline and knowledge · P1
 
-1.1 **Pipeline audit.** `gh run list --workflow pipeline-audit.yml --branch main --limit 1`: older than 8 days or not a pass is a finding; copy its unaccepted codes. It reads the required checks live from the ruleset, so never state a count.
+1.1 **Pipeline audit.** `gh run list --workflow pipeline-audit.yml --branch main --limit 1`: older than 8 days or not a pass is a finding; copy its unaccepted codes.
 1.2 **Boot card.** `deno task sync-rules:check` on `origin/main`: the root `CLAUDE.md` block is §0 of `rules/README.md`. Out of sync or over budget is a finding: put its output in the issue.
 1.3 **Docs line.** Merged PRs, last 7 days: a `Docs: docs/<path>` the PR's diff does not touch is "Docs line false"; a `Docs: none — <why>` on a PR that changed product behaviour is "Docs missing".
 1.4 **Claims** (I-6). In Progress issues idle over 24 h. From the shared checkout, `deno task worktree sweep` (dry run): `sweepable` rows, the `json:` counts, and every `origin-json` claim whose issue is not In Progress, or the reverse.
@@ -35,7 +35,7 @@ Inputs: `origin/main` (fetch first), Supabase MCP (SELECT only), Linear (team Me
 2.2 **Schema drift.** A live table, column, view, function or policy no migration creates.
 2.3 **Applied, not live.** A ledger row records intent, not execution. Derive the data-only migrations each run (an `update` or `insert into public.` that creates nothing) and re-check the values they assert; confirm a moved column or renamed table first. P0 when a shipped surface advertises the value.
 2.4 **Reset coverage.** `admin_reset_database` still reads `public.admin_reset_preserve` and asserts its survivors (`app_config`, `super_admins`, the vocabularies) before truncating; every registry row is a real base table; every other base table is wiped.
-2.5 **Client-readable views must read.** A `security_invoker` view is only as readable as its body; `profiles` must stay `security_invoker = true`. Any row is a P0:
+2.5 **Client-readable views must read.** List the `public` views and give the count; zero is an answer, say so. A client-selectable view without `security_invoker` is a P1. A `security_invoker` view is only as readable as its body; any row is a P0:
 
 ```sql
 select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attname
@@ -64,9 +64,9 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 ## Scope 4 — Data integrity · P1
 
 4.1 **Orphans.** Rows pointing at a deleted place, profile or reservation.
-4.2 **Taxonomy.** Every category, family and tag value is in `place_categories`, `place_families` or `place_tags`.
+4.2 **Taxonomy.** Every `google_types` slug is an allowed `catalog_membership` row; every `family_keys` slug is in `place_families`, every `tags` slug in `place_tags`.
 4.3 **Places.** Coordinates inside Mexico, parseable hours, a `google_place_id`, and no `google_place_id` or name-and-location pair on two places.
-4.4 **Media.** References that 404 in `place-images`, `menu-images` or `menu-pdfs`; objects nothing references; a file in the wrong bucket.
+4.4 **Media.** References that 404 in the live buckets (`storage.buckets`); objects nothing references; a file in the wrong bucket.
 4.5 **Enrichment.** Places stuck in `content_state = generating`; runs with no terminal state.
 
 ## Scope 5 — Config and boundaries · P1
@@ -77,7 +77,7 @@ select role_name, v.relname as view, d.refobjid::regclass::text as base, a.attna
 
 ## Scope 6 — Deploys and runtime · P2
 
-6.1 **Vercel.** The four projects (web-admin, web-business, web-landing, web-service) point at `Canzeco/mesita-monorepo`, Root Directory `apps/web-<app>`, "skip unaffected" on; only `main` builds (`"**": false` under `git.deploymentEnabled` in each `apps/<app>/vercel.json`), so a PR has no deployment to check; last production deploy green; build and runtime errors.
+6.1 **Vercel.** The four projects point at `Canzeco/mesita-monorepo`, Root Directory `apps/web-<app>`, "skip unaffected" on; only `main` builds (`"**": false` under `git.deploymentEnabled` in each `apps/<app>/vercel.json`); last production deploy green; build and runtime errors.
 6.2 **Env parity.** Each app's keys against its Vercel project; every `Deno.env.get(...)` against the Supabase secrets. Names only, never values.
 6.3 **Dependencies.** Lockfile against manifest, overrides outside `pnpm-workspace.yaml`, known-vulnerable packages.
 6.4 **Logs.** Error rate and new error signatures per function; OTP failure spikes.

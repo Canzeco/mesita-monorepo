@@ -1,4 +1,4 @@
-# apps/web-landing — mesita.ai: About and the browse-only guest web
+# apps/web-landing — mesita.ai: About and the guest web
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only.
 

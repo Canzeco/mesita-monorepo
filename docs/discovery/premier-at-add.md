@@ -14,7 +14,7 @@ How the add-a-place checkout sells Standard, Premier Pro or Premier Max (pricing
 
 Pro and Max carry `renews: true`, `renewal_cents` and `renews_on` (a year from today, `YYYY-MM-DD`, UTC); the body adds `mode: "subscription"` and `partner_codes: false`. The phone's paid-add card (`apps/mobile/src/features/place/components/paid-add-card.tsx`) shows each option's total and, under Pro and Max, "Renews {date} at {price} a year, until you turn renewal off" (`search.paid.renews`); it hides the partner code field. The read still writes `tier_shown` on the add flow ([The add funnel](../create-enrich-edit/add-funnel.md)).
 
-**The doors.** Two: the phone's Add a place (consumer add, and create-on-open's 402 `payment_required`, which opens the same card), and Business › Add and claim on the web and on the phone's Business side ([The Business door](#the-business-door), MESITA-6478). The guest web is browse-only and has no add door.
+**The doors.** Two: the phone's Add a place (consumer add, and create-on-open's 402 `payment_required`, which opens the same card), and Business › Add and claim on the web and on the phone's Business side ([The Business door](#the-business-door), MESITA-6478). The guest web's Add a place (MESITA-6500) calls the phone's `consumer-place-create-start` with the place only: one price, no Pro or Max card ([Landing › Home](../apps/landing-home.md)).
 
 ## The start
 
