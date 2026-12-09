@@ -77,8 +77,8 @@ select is(
     public.place_vouchers_on(false, false, false, false, false),
     public.place_vouchers_on(null, null, null, null, null),
     public.place_vouchers_on(true, true, true, true, true)],
-  array[4, 2, 1, 0, 0, 0],
-  'it counts the owner''s voucher switches that are on, and reads 0 while Mesita''s switch is set');
+  array[3, 2, 0, 0, 0, 0],
+  'it counts the owner''s Small, Medium and Big switches that are on, ignores Welcome (MESITA-6512), and reads 0 while Mesita''s switch is set');
 
 -- ━━━ The owner's switches alone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
