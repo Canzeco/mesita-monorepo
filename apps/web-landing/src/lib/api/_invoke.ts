@@ -70,6 +70,28 @@ export async function invokeEF<T>(
     });
   }
 
+  return callEF<T>(client, fn, body, fallback, query);
+}
+
+/** A call with the guest's own session (MESITA-6500): only Add a place's
+ *  calls, sent after the guest signed in with the phone code. No gate: the
+ *  session is the caller. */
+export function invokeSignedEF<T>(
+  client: SupabaseClient,
+  fn: string,
+  body: Record<string, unknown>,
+  fallback = `${fn} failed`,
+): Promise<T> {
+  return callEF<T>(client, fn, body, fallback);
+}
+
+async function callEF<T>(
+  client: SupabaseClient,
+  fn: string,
+  body: Record<string, unknown>,
+  fallback: string,
+  query?: Record<string, string>,
+): Promise<T> {
   const { data, error } = await client.functions.invoke<EFResult<T>>(
     `${fn}?${new URLSearchParams({ ...query, forceFunctionRegion: FUNCTION_REGION }).toString()}`,
     { body },

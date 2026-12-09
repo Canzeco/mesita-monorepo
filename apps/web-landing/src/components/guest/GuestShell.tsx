@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AddPlaceDialog } from "./add/AddPlaceDialog";
 import { BottomBar } from "./BottomBar";
 import { RightColumn } from "./RightColumn";
 import { TopNav } from "./shell/TopNav";
@@ -34,6 +35,7 @@ export function GuestShell({ children, place }: { children: ReactNode; place?: R
         <RightColumn>{place}</RightColumn>
       </div>
       <BottomBar />
+      <AddPlaceDialog />
     </div>
   );
 }

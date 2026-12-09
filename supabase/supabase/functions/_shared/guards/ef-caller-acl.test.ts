@@ -223,8 +223,9 @@ Deno.test("CALLERS: every function's first word is a caller from Rules §2", asy
 });
 
 // THE GUEST WEB IS ANONYMOUS ONLY (MESITA-6431, MESITA-6434): a visitor on
-// mesita.ai can never sign in, so apps/web-landing may name only the consumer
-// functions the shared anonymous gate marks open or quiet. Anything else (an
+// mesita.ai signs in only to add a place (WEB_SIGNED_ADD), so apps/web-landing
+// may name only the consumer functions the shared anonymous gate marks open or
+// quiet, and those three. Anything else (an
 // action, a member read, a sign-in call missing from both lists) is a write
 // or a session path the web must not have. The two lists are read from the
 // gate's own source, the table the phone and the web both obey.
@@ -239,6 +240,18 @@ const GATE_FILE = new URL(
 // screen sends that view and nothing else. The test checks the gate still
 // says so, so the allowance cannot outlive the rule.
 const GATE_VIEW_ONLY = "consumer-activity-track";
+
+// SIGNED IN TO ADD A PLACE (MESITA-6500, Pato 2026-12-09: "use exactly same
+// backend as mobile app"): a guest signs in on mesita.ai with the phone app's
+// SMS code only to add a place, and these are the phone's add-place calls,
+// sent with that session, plus the sign-in's own record
+// (consumer-phone-signin). Nothing else on the web holds a session.
+const WEB_SIGNED_ADD: ReadonlySet<string> = new Set([
+  "consumer-phone-signin",
+  "consumer-place-create",
+  "consumer-place-create-get",
+  "consumer-place-create-start",
+]);
 
 function gateSet(source: string, name: string): Set<string> {
   const block = source.match(
@@ -274,7 +287,7 @@ Deno.test("GUEST-WEB-ANONYMOUS: web-landing calls only functions the anonymous g
   const app = new Map([["web-landing", files]]);
   const walled = consumer.filter((fn) =>
     appsReferencing(fn, app).length > 0 && !open.has(fn) && !quiet.has(fn) &&
-    fn !== GATE_VIEW_ONLY
+    fn !== GATE_VIEW_ONLY && !WEB_SIGNED_ADD.has(fn)
   );
   assertEquals(
     walled,

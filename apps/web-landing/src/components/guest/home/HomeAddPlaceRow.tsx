@@ -1,15 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { Plus } from "lucide-react";
-import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
-import { AppMark } from "./place-card";
+import { openAddPlace } from "../add/open-add-place";
 
 /**
  * ADD A PLACE BETWEEN HOME'S BATCHES (Pato, 2026-11-30, MESITA-5257; the
- * phone's add-place-row): after every batch of ranked places. On the web
- * adding a place is the app's, so the row opens the download page, /app.
+ * phone's add-place-row): after every batch of ranked places. It opens the
+ * web's Add a place (MESITA-6500, AddPlaceDialog).
  * A QUIET ROW (MESITA-6480): a dashed hairline, a pink plus, the words and
  * "Add a place" in pink at the right, across every column of the grid.
  */
@@ -17,9 +15,9 @@ export function HomeAddPlaceRow() {
   const t = useT();
   return (
     <li className="col-span-full list-none" data-home-add-place>
-      <Link
-        href={APP_PAGE}
-        aria-label={t("home.addPlace.inApp")}
+      <button
+        type="button"
+        onClick={() => openAddPlace()}
         className="group border-border text-foreground hover:bg-fill focus-visible:ring-primary flex w-full flex-wrap items-center gap-4 rounded-2xl border border-dashed px-5 py-4 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <span aria-hidden className="bg-[var(--brand-pink-50)] text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -31,9 +29,8 @@ export function HomeAddPlaceRow() {
         </span>
         <span className="text-primary ml-auto flex shrink-0 items-center gap-1.5 text-sm font-semibold">
           {t("home.addPlace.button")}
-          <AppMark />
         </span>
-      </Link>
+      </button>
     </li>
   );
 }
