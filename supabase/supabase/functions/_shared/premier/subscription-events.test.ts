@@ -214,8 +214,8 @@ function twin(rows: Map<string, SubscriptionRow & { stripe_refund_id?: string | 
       rows.get(id)!.cancel_at_period_end = true;
       writes.push(`${id}:renewal_off`);
     },
-    async customerOf() {
-      return "cus_payer";
+    customerOf() {
+      return Promise.resolve("cus_payer");
     },
   };
   return { store, writes, tiers, level };
@@ -334,7 +334,7 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
     stripe: st.stripe,
     livemode: false,
     nowMs: NOW_MS,
-    placeDb: { get: async () => null, move: never, due: never, duePlans: never, open: never, ipTake: never, hourStatuses: never },
+    placeDb: { get: () => Promise.resolve(null), move: never, due: never, duePlans: never, open: never, ipTake: never, hourStatuses: never },
     places: { findPlace: never, createPlace: never, placeSlug: never, addPlanDays: never },
     background: () => {},
     subs: t.store,
