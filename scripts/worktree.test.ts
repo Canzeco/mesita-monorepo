@@ -2461,11 +2461,11 @@ Deno.test("pr writes a Mobile: none line only when --mobile is given; the flag s
     return undefined;
   };
   // No --mobile: the body carries Closes and Docs only, no Mobile line at all.
-  await pr(makeEnv(f, { cwd: path }), { docs: "none: tooling" });
+  await pr(makeEnv(f, { cwd: path }), { docs: "none: tooling only, no docs" });
   const create1 = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
   assertEquals(
     create1[create1.indexOf("--body") + 1],
-    "Closes MESITA-36\nDocs: none — tooling",
+    "Closes MESITA-36\nDocs: none — tooling only, no docs",
   );
   f.calls.length = 0;
 
@@ -2476,7 +2476,7 @@ Deno.test("pr writes a Mobile: none line only when --mobile is given; the flag s
   );
   await commitFile(mobilePath, "m.txt", "m\n", "withmobile subject");
   const withMobile = await pr(makeEnv(f, { cwd: mobilePath }), {
-    docs: "none: tooling",
+    docs: "none: tooling only, no docs",
     mobile: "none: a copy-only change",
   });
   assertStringIncludes(
@@ -2486,7 +2486,7 @@ Deno.test("pr writes a Mobile: none line only when --mobile is given; the flag s
   const create2 = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
   assertEquals(
     create2[create2.indexOf("--body") + 1],
-    "Closes MESITA-37\nDocs: none — tooling\nMobile: none — a copy-only change",
+    "Closes MESITA-37\nDocs: none — tooling only, no docs\nMobile: none — a copy-only change",
   );
 
   // --mobile with an invalid shape is refused the same way an invalid --docs is.
@@ -2499,7 +2499,7 @@ Deno.test("pr writes a Mobile: none line only when --mobile is given; the flag s
   await assertRejects(
     () =>
       pr(makeEnv(f, { cwd: badPath }), {
-        docs: "none: tooling",
+        docs: "none: tooling only, no docs",
         mobile: "touched but no why",
       }),
     WtError,
@@ -2527,7 +2527,7 @@ Deno.test("pr waits for the harness's draft PR only in a cloud session; a local 
     sleep: () => Promise.resolve(void sleeps++),
   };
   assertStringIncludes(
-    (await pr(local, { docs: "none: tooling" })).join("\n"),
+    (await pr(local, { docs: "none: tooling only, no docs" })).join("\n"),
     "opened https://github.com/x/y/pull/46",
   );
   assertEquals(sleeps, 0, "nothing opens a draft locally, so nothing waits");
@@ -2560,7 +2560,7 @@ Deno.test("pr waits for the harness's draft PR only in a cloud session; a local 
     sleep: () => Promise.resolve(void sleeps++),
   };
   assertStringIncludes(
-    (await pr(cloud, { docs: "none: tooling" })).join("\n"),
+    (await pr(cloud, { docs: "none: tooling only, no docs" })).join("\n"),
     "adopted PR #47 on claude/MESITA-33-cloud (draft",
   );
   assertEquals(
@@ -2590,7 +2590,7 @@ Deno.test("pr titles a new PR from the branch's own newest commit after a merge 
   };
   const titleOf = async (cwd: string): Promise<string> => {
     f.calls.length = 0;
-    await pr(makeEnv(f, { cwd }), { docs: "none: tooling" });
+    await pr(makeEnv(f, { cwd }), { docs: "none: tooling only, no docs" });
     const create = f.calls.find((c) => c[0] === "pr" && c[1] === "create")!;
     return create[create.indexOf("--title") + 1];
   };
@@ -2667,7 +2667,29 @@ Deno.test("docsLineFrom reads the line off the changed docs/ files, accepts path
     "Docs: none — a rename stopped at the label",
     "the flag wins over the diff",
   );
-  assertEquals(docsLineFrom([], "none: tooling"), "Docs: none — tooling");
+  assertEquals(
+    docsLineFrom([], "none: tooling only, no product knowledge"),
+    "Docs: none — tooling only, no product knowledge",
+  );
+  // MESITA-6534: closes.yml refuses a cut-off reason, so the tool refuses it first.
+  for (
+    const short of [
+      "none: tooling",
+      "none — wallet",
+      "none:a b c",
+      "none: tooling\u00a0only,\u00a0no\u00a0docs",
+    ]
+  ) {
+    try {
+      docsLineFrom([], short);
+      throw new Error("unreachable");
+    } catch (e) {
+      assert(
+        e instanceof WtError && e.what === "DOCS REASON TOO SHORT",
+        `${short}: ${e}`,
+      );
+    }
+  }
   for (
     const bad of [
       "notion:3bfa9bf37a52816eaa9dc2d7b8b74525",
@@ -3688,7 +3710,9 @@ Deno.test("cloud: with GraphQL refused, pr opens and adopts through REST; leave 
     }
     return undefined;
   };
-  const created = (await pr(env, { docs: "none: tooling" })).join("\n");
+  const created = (await pr(env, { docs: "none: tooling only, no docs" })).join(
+    "\n",
+  );
   assertStringIncludes(created, "opened https://github.com/x/y/pull/51");
   const post = f.calls.find((c) => c.includes("POST"))!;
   assert(post.includes("head=claude/MESITA-50-rest"), "REST names the head");
@@ -3700,7 +3724,9 @@ Deno.test("cloud: with GraphQL refused, pr opens and adopts through REST; leave 
   );
 
   open = [{ number: 51, body: "", draft: true }];
-  const adopted = (await pr(env, { docs: "none: tooling" })).join("\n");
+  const adopted = (await pr(env, { docs: "none: tooling only, no docs" })).join(
+    "\n",
+  );
   assertStringIncludes(
     adopted,
     "adopted PR #51 on claude/MESITA-50-rest (draft",
