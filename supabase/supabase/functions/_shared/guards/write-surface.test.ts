@@ -207,7 +207,7 @@ const DISPATCH: Record<string, string[]> = {
     "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
     "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
     "reservations", "place_verification_requests", "consumer_analytics_events", "place_open_events",
-    "funnel_events",
+    "funnel_events", "premier_owner_emails",
   ],
 };
 

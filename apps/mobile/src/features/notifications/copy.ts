@@ -33,7 +33,13 @@ function say(key: string, values: Record<string, string | number>): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type NoticeView = { reservationId: string } | { placeId: string } | { payCode: true } | { visitId: string } | { visits: true };
+export type NoticeView =
+  | { reservationId: string }
+  | { placeId: string }
+  | { profileId: string }
+  | { payCode: true }
+  | { visitId: string }
+  | { visits: true };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -52,6 +58,11 @@ export function noticeView(kind: string, payload: Record<string, unknown> | null
     // Without one, Tickets › Visits (the web's notification-row, MESITA-6292).
     const visitId = routeId(payload, "key");
     return visitId ? { visitId } : { visits: true };
+  }
+  if (kind === "premier_renewal_failed" || kind === "premier_ended") {
+    // MESITA-6472: the place the Premier is for.
+    const profileId = routeId(payload, "place_id");
+    return profileId ? { profileId } : null;
   }
   // A ticket that ended (MESITA-5236): Pay's QR, as on the web.
   if (kind === "ticket_ended") return { payCode: true };
@@ -89,6 +100,10 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
       ? i18n.t("notifications.billPaid", { amount: moneyLabel(amount, currency) })
       : i18n.t("notifications.billPaidNoAmount");
     return `${place} · ${line}`;
+  }
+  if (kind === "premier_renewal_failed" || kind === "premier_ended") {
+    // MESITA-6472, the push's own sentence: "{place} · Premier ended: …".
+    return `${place} · ${i18n.t(kind === "premier_ended" ? "notifications.premierEnded" : "notifications.premierRenewalFailed")}`;
   }
   if (kind === "ticket_ended") {
     // MESITA-5236, the web's ticketEndedReason: "Your ticket at {place} ended:

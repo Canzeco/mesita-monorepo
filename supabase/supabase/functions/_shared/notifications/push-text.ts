@@ -82,6 +82,9 @@ const EN = {
   "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in 3 hours.",
   "credit.bonus": "Your bonus of {amount} in credits arrived.",
   "bill.paid": "{amount} paid.",
+  // Premier billing (MESITA-6472): the place's name is the title.
+  "premier.renewal_failed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
+  "premier.ended": "Premier ended: the renewal payment didn't go through. The place is Standard now.",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -111,6 +114,8 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en 3 horas.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
+    "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
+    "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -135,6 +140,8 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em 3 horas.",
     "credit.bonus": "Chegou seu bônus de {amount} em créditos.",
     "bill.paid": "{amount} pagos.",
+    "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
+    "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
   },
 };
 

@@ -21,6 +21,12 @@
 //                                subscription now; a smaller one changes nothing
 //   charge.dispute.created       any dispute ends it now
 //
+// A failed renewal (MESITA-6472): Stripe's past_due keeps the tier while it
+// retries; its cancel after the last retry drops it. Each is told once to
+// the payer (push + Me › Notifications) and to an owner who is not the payer
+// (the Mesita email outbox), by subscription-notices.ts, after the row is
+// written.
+//
 // An owner's take-over (MESITA-6468, renewal-control.ts) lands as
 // `scheduled`; its Checkout names the payer's row (take_over_of), whose
 // renewal is made sure to be off at Stripe, so the year is never billed
@@ -42,6 +48,7 @@ import type { EventAnswer } from "../wallet/connect-events.ts";
 import { isUuid } from "../places/place-id.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { PREMIER_SUBSCRIPTION_KIND } from "./subscription-checkout.ts";
+import { premierNoticeOf, type PremierNoticeSender, PREMIER_ENDED_KIND } from "./subscription-notices.ts";
 
 /** A reservation past its Checkout's expiry by this much is the cron's. */
 export const SETTLE_GRACE_MS = 5 * 60 * 1000;
@@ -53,6 +60,9 @@ export type SubDeps = {
   stripe: StripeCall;
   livemode: boolean;
   nowMs: number;
+  /** Tells the payer and the owner of a failed renewal (MESITA-6472);
+   *  absent, nobody is told. */
+  notices?: PremierNoticeSender;
 };
 
 type Obj = Record<string, unknown>;
@@ -215,7 +225,12 @@ export async function applySubscription(
   if (res.outcome === "subscription_mismatch") {
     return noted("subscription_mismatch", { row_id: rowId, row_subscription_id: res.row_subscription_id, subscription_id: subId });
   }
-  if (res.outcome === "terminal") return ok({ row_id: rowId, outcome: "unchanged", status: res.status });
+  if (res.outcome === "terminal") {
+    // A row canceled before this delivery: the end is told if it was not yet
+    // (the notice's key makes a second telling write nothing).
+    await tell(deps, rowId, sub, PREMIER_ENDED_KIND);
+    return ok({ row_id: rowId, outcome: "unchanged", status: res.status });
+  }
 
   if (res.released_session_id) await expireSession(deps.stripe, res.released_session_id);
 
@@ -236,7 +251,20 @@ export async function applySubscription(
     console.log("[premier-subscription] max_renewal_on", JSON.stringify({ row_id: rowId, subscription_id: subId }));
   }
 
+  await tell(deps, rowId, sub);
+
   return ok({ row_id: rowId, outcome: res.to, from: res.from ?? null, tier: res.tier_to ?? null, ...(res.adopted ? { adopted: true } : {}) });
+}
+
+/** A failed renewal or its end, told once (subscription-notices.ts), after
+ *  the row is written. A notice that cannot be written throws, so Stripe
+ *  delivers the event again; the row's rewrite is the same the second time.
+ *  `only` limits it to one kind. */
+async function tell(deps: SubDeps, rowId: string, sub: Obj, only?: string): Promise<void> {
+  if (!deps.notices) return;
+  const notice = premierNoticeOf(rowId, sub);
+  if (!notice || (only && notice.kind !== only)) return;
+  await deps.notices(notice);
 }
 
 /** The payer's row an owner's take-over names: renewal off at Stripe, then

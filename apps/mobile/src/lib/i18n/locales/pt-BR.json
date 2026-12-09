@@ -517,7 +517,9 @@
   },
   "notifications": {
     "billPaid": "{{amount}} pagos.",
-    "billPaidNoAmount": "Sua conta está paga."
+    "billPaidNoAmount": "Sua conta está paga.",
+    "premierRenewalFailed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
+    "premierEnded": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard."
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",

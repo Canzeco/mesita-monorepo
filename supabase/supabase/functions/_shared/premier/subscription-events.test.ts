@@ -22,6 +22,7 @@ import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { handlePlatformEvent, type PlatformDeps, type PlatformEvent, receivePlatformEvent } from "./platform-events.ts";
 import type { StripeState, SubscriptionEventStore, SubscriptionRow, SyncResult } from "./premier-subscriptions.ts";
 import { settleDueReservations, turnOffPayerRenewals } from "./subscription-events.ts";
+import { premierNoticeOf, type PremierNoticeSender } from "./subscription-notices.ts";
 
 const SECRET = "whsec_test_6463";
 const NOW_SEC = 1_800_000_000;
@@ -329,6 +330,18 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
   };
   const admin = fakeAdmin({ table, rpc: () => ({ error: { message: "no rpc here: the store is the twin" } }) });
   const never = () => Promise.reject(new Error("not this receiver's move"));
+  // premier_subscription_notice's twin: one write per (row, kind, key); the
+  // owner's outbox row only when the place's owner is not the payer.
+  const told: { kind: string; rowId: string; key: string; owner: boolean }[] = [];
+  const noticeKeys = new Set<string>();
+  const notices: PremierNoticeSender = async (n) => {
+    await tick();
+    const k = `${n.rowId}:${n.kind}:${n.key}`;
+    if (noticeKeys.has(k)) return;
+    noticeKeys.add(k);
+    told.push({ ...n, owner: owner.id !== null && owner.id !== rows.get(n.rowId)?.payer_id });
+  };
+  const owner: { id: string | null } = { id: null };
   const deps: PlatformDeps = {
     admin: admin.client,
     stripe: st.stripe,
@@ -338,8 +351,9 @@ function world(seed: Array<Partial<SubscriptionRow> & { id: string }> = []) {
     places: { findPlace: never, createPlace: never, placeSlug: never, addPlanDays: never },
     background: () => {},
     subs: t.store,
+    notices,
   };
-  return { deps, rows, events, ...t, ...st };
+  return { deps, rows, events, told, owner, ...t, ...st };
 }
 
 let seq = 0;
@@ -471,6 +485,54 @@ Deno.test("a failed renewal keeps the tier as past_due; the paid retry brings it
   w.subs.get("sub_1")!.status = "canceled";
   await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
   assertEquals([w.rows.get(RES)!.status, w.tiers.at(-1)], ["canceled", 0]);
+});
+
+Deno.test("MESITA-6472: a failed renewal is told once while Stripe retries; the end after the last retry drops the tier and is told once, payer and owner", async () => {
+  const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w.owner.id = OWNER;
+  w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w.subs.get("sub_1")!.status = "past_due";
+  const failed = event("invoice.payment_failed", w.invoices.get("in_sub_1")!);
+  await deliver(w.deps, failed);
+  assertEquals([w.rows.get(RES)!.status, w.level()], ["past_due", 1], "past_due keeps the tier");
+  // The same event again (a replay), and Stripe's next retry of the same invoice.
+  await deliver(w.deps, failed);
+  await deliver(w.deps, event("invoice.payment_failed", w.invoices.get("in_sub_1")!));
+  await deliver(w.deps, event("customer.subscription.updated", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
+  assertEquals([w.rows.get(RES)!.status, w.level()], ["past_due", 1], "every retry keeps the tier");
+  assertEquals(w.told, [{ kind: "premier_renewal_failed", rowId: RES, key: "in_sub_1", owner: true }], "one notice for the failed renewal");
+
+  // The last retry fails: Stripe dunning cancels the subscription.
+  Object.assign(w.subs.get("sub_1")!, { status: "canceled", cancellation_details: { reason: "payment_failed" } });
+  const deleted = event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata });
+  await deliver(w.deps, deleted);
+  assertEquals([w.rows.get(RES)!.status, w.tiers.at(-1)], ["canceled", 0], "deleted drops the tier to Standard");
+  await deliver(w.deps, deleted);
+  await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
+  assertEquals(w.told.map((n) => [n.kind, n.key, n.owner]), [["premier_renewal_failed", "in_sub_1", true], ["premier_ended", "end", true]],
+    "one notice for the end, not repeated on replay");
+});
+
+Deno.test("MESITA-6472: an end the payer asked for, and a refund, tell nobody; an owner who pays gets no outbox row", async () => {
+  const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w.owner.id = PAYER;
+  w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  Object.assign(w.subs.get("sub_1")!, { status: "canceled", cancellation_details: { reason: "cancellation_requested" } });
+  await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_1", metadata: w.subs.get("sub_1")!.metadata }));
+  assertEquals([w.rows.get(RES)!.status, w.told.length], ["canceled", 0]);
+
+  assertEquals(premierNoticeOf(RES, { status: "past_due", latest_invoice: { id: "in_9" } }), { kind: "premier_renewal_failed", rowId: RES, key: "in_9" });
+  assertEquals(premierNoticeOf(RES, { status: "unpaid", latest_invoice: "in_9" })?.kind, "premier_renewal_failed");
+  assertEquals(premierNoticeOf(RES, { status: "active" }), null);
+  assertEquals(premierNoticeOf(RES, { status: "canceled", cancellation_details: { reason: "payment_disputed" } }), null);
+  assertEquals(premierNoticeOf("not-a-row", { status: "past_due", latest_invoice: "in_9" }), null);
+
+  const w2 = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
+  w2.owner.id = PAYER;
+  w2.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
+  w2.subs.get("sub_1")!.status = "past_due";
+  await deliver(w2.deps, event("invoice.payment_failed", w2.invoices.get("in_sub_1")!));
+  assertEquals(w2.told.map((n) => n.owner), [false], "the payer is the owner: no owner email");
 });
 
 Deno.test("a lost checkout.session.expired: the cron frees the place five minutes after the Checkout's expiry", async () => {

@@ -515,7 +515,9 @@
   },
   "notifications": {
     "billPaid": "{{amount}} paid.",
-    "billPaidNoAmount": "Your bill is paid."
+    "billPaidNoAmount": "Your bill is paid.",
+    "premierRenewalFailed": "Your Premier renewal payment didn't go through. Stripe will try again; the place keeps Premier meanwhile.",
+    "premierEnded": "Premier ended: the renewal payment didn't go through. The place is Standard now."
   },
   "social": {
     "newPosts_one": "{{count}} new post",

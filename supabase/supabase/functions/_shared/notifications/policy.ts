@@ -57,6 +57,12 @@ export const PUSH_EVENTS = {
     label: "Reservation needs the guest's answer: counter-offer, change proposed",
     default: true,
   },
+  // MESITA-6472: the payer of a Premier subscription is told when a renewal
+  // payment fails and when Stripe's retries run out.
+  premier_billing: {
+    label: "Premier renewal failed or ended",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,
