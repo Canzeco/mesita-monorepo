@@ -1,6 +1,6 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462), the webhook handlers with their cron net (MESITA-6463) and the claim-gated upgrade ([below](#upgrade-through-the-claim), MESITA-6467), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator Edge Function `admin-premier-ops` lands in its own issue (C10), and rewrites this page.
+How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462), the webhook handlers with their cron net (MESITA-6463) and the claim-gated upgrade ([Upgrade through the claim](premier-upgrade-via-claim.md), MESITA-6467), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator Edge Function `admin-premier-ops` lands in its own issue (C10), and rewrites this page.
 
 ## Why not `place_backings`
 
@@ -52,7 +52,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 1. **The body.** `{place_id, tier, return_url, price_key?, flow_id?}`. A `price_key` other than `default` is 400 `price_key_not_default`; a partner code is refused `partner_codes_off` (referral codes do not apply to Premier).
 2. **The place**: `not_found`, `archived`, `unlisted`, as the packs.
-3. **Who may pay**: only the place's verified owner (MESITA-6467). Nobody owns it: 403 `claim_required` (the app starts the claim first, [below](#upgrade-through-the-claim)). An editor of the owner's place: 403 `owner_only`. Anyone else: 403 `place_managed_by_owner`, nothing to buy. Paying never grants control of the place; only a verified claim does.
+3. **Who may pay**: only the place's verified owner (MESITA-6467). Nobody owns it: 403 `claim_required` (the app starts the claim first, [Upgrade through the claim](premier-upgrade-via-claim.md)). An editor of the owner's place: 403 `owner_only`. Anyone else: 403 `place_managed_by_owner`, nothing to buy. Paying never grants control of the place; only a verified claim does.
 4. **Stripe's key**: missing, 503 `not_configured` with `env_var` (the pack path still answers `stripe_unavailable`).
 5. **A one-time year still running** (`place_manual_premier`): 409 `premier_pack_active`, "Your current Premier year runs until Jun 1, 2027; you can subscribe from then", with `ends_at`.
 6. **The place's active row.** `active` or `past_due`: 409 `premier_already_active`, except Max asked over Pro (below). A reservation of another payer whose Checkout is still live: 409 `premier_already_active` with `retry_after` (its `expires_at`), before any Stripe call. The same payer pressing again for the same tier gets their open Checkout back (`resumed: true`); for the other tier, their open Checkout is closed and this start goes on. A reservation whose Checkout expired, or that has had no session for two minutes and none is found among its payer's sessions by `flow_id`, is deleted and this start goes on (restart after expiry).
@@ -68,23 +68,7 @@ A reservation left behind is settled by the next start on the place (step 6) or 
 
 ## Upgrade through the claim
 
-Pricing plan step 4 (MESITA-6467): after a place exists, changing its tier requires claiming it. Upgrade on an unclaimed place starts the claim and, once it is verified, continues into tier selection and payment on one flow; Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Renewal control: the payer before a claim, the owner after (C13).
-
-**`consumer-premier-upgrade-start`** (`_shared/premier/upgrade-start.ts`), body `{place_id}`, is the Upgrade press. It answers `{ok: true, next, flow_id}`: `next` `tier` when the caller owns the place, `claim` when nobody does; 403 `place_managed_by_owner` (no flow) when someone else does, an editor of that owner's place included. With the `premier_subscriptions` flag off, an unclaimed place answers `tier`: the one-time years are still sold to any signed-in sponsor ([Premier purchases](premier-purchases.md)), so nothing changes until the flag goes on. The flow is minted with `upgrade_started`; a write that fails answers `flow_id: null` and the upgrade goes on untracked.
-
-**The way through**, on the phone: the Upgrade page calls the start on a tier press with no flow; `claim` opens the Business side's claim (`/business/claim/<id>?flow=<flow_id>`); the call (`business-place-code-call`) and the hand check (`business-verification-request`) carry `flow_id`; the verified panel's **Choose a plan** opens `/place/<id>/upgrade?flow=<flow_id>`, whose press starts the Checkout with that `flow_id`. In the Business Console, `/claim/<id>?flow=` does the same and continues to the place's Premier page (`/places/<id>/premier?flow=`, `business-premier-start` with `flow_id`); an owner who opens a claim link with a flow lands there directly. The feed banner's Business claim link carries no flow until C14, so its flows are not tracked.
-
-**The funnel** (`funnel_events`, funnel `upgrade`, [The add funnel](../create-enrich-edit/add-funnel.md) has the table and its one writer). One row per flow per step:
-
-| Step | Written by | When |
-|---|---|---|
-| `upgrade_started` | `consumer-premier-upgrade-start` | the flow is minted for the caller on the place (`next` tier or claim) |
-| `claim_started` | `business-place-code-call` (answer `calling`), `business-verification-request` (answer `pending`) | the body named the flow |
-| `claim_verified` | `business-place-code-check` (`verified`), `business-verification-decide` (approve as owner) | `upgrade_claim_verified(user, place)`: the user holds the live owner seat, and their newest flow on the place with `claim_started` and no `claim_verified` gets it; none, nothing is written |
-| `checkout_started` | the subscription start (either door) | the Checkout opened on a reservation that kept the flow |
-| `upgrade_paid` | the trigger `premier_subscriptions_upgrade_paid` | the reservation moved from `pending_checkout` or `unknown` to `active`, whichever runner moved it (the webhook or the cron net); a failed step never fails the move |
-
-A flow is accepted only when it was minted for the same signed-in user on the same place: `upgrade_flow_check(flow, user, place)` answers `ok`, `not_yours`, `unknown_flow` or `wrong_place`, and `upgrade_funnel_step` writes nothing unless it is `ok`. A claim with no flow writes no row. A refused or failed step is logged and never fails the claim or the payment. All three SQL functions are service-role only. Pinned by `tests/database/upgrade_funnel.test.sql`, `_shared/premier/upgrade-funnel.test.ts` and `subscription-checkout.test.ts`.
+Only the verified owner changes a place's tier; Upgrade on an unclaimed place starts the claim, and the funnel follows one flow from the press to the payment: [Upgrade through the claim](premier-upgrade-via-claim.md) (MESITA-6467).
 
 ## The level
 

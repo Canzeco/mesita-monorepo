@@ -1486,7 +1486,7 @@
     "refused": {
       "cap_reached": "Ya hay un año más en cola.",
       "place_managed_by_owner": "Este lugar lo administra su dueño. Aquí no hay nada que comprar.",
-      "claim_required": "Primero reclama este lugar: solo su dueño verificado puede cambiar su plan.",
+      "claim_required": "Primero haz Claim de este lugar: solo su dueño verificado puede cambiar su plan.",
       "owner_only": "El dueño administra el plan de este lugar desde Mesita Business.",
       "archived": "Este lugar está cerrado en Mesita.",
       "unlisted": "Este lugar está oculto en Mesita por ahora.",
