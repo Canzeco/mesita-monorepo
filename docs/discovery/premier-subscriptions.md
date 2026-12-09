@@ -49,7 +49,7 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 ## The doors
 
-`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app; Google sign-in, owner seat, `genesis_premier_plans`) both run `startRefill`; with `premier_subscriptions` on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-checkout.ts`). Turning the flag on stops the 365-day packs, the `renew` and `upgrade` kinds and partner codes at both doors; the reads (`consumer-premier-refill-get`, `business-premier-get`) still show the packs until the subscription surface (C18). One start, in this order, nothing written before the checks pass:
+`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app; Google sign-in, owner seat, `genesis_premier_plans`) both run `startRefill`; with `premier_subscriptions` on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-checkout.ts`). Turning the flag on stops the 365-day packs, the `renew` and `upgrade` kinds and partner codes at both doors; `business-premier-get` then shows the subscription instead ([Premier subscription views](premier-subscription-views.md), MESITA-6473); `consumer-premier-refill-get` still quotes the packs. One start, in this order, nothing written before the checks pass:
 
 1. **The body.** `{place_id, tier, return_url, price_key?, flow_id?}`. A `price_key` other than `default` is 400 `price_key_not_default`; a partner code is refused `partner_codes_off` (referral codes do not apply to Premier).
 2. **The place**: `not_found`, `archived`, `unlisted`, as the packs.
@@ -85,6 +85,10 @@ Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscript
 ## Stripe event → transition
 
 The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md) (MESITA-6463).
+
+## Views and renewal
+
+The owner's card, the payer's Me › Plan, the renewal toggles, Upgrade to Max on the page and the Customer Portal: [Premier subscription views](premier-subscription-views.md) (MESITA-6473).
 
 ## Operator actions
 

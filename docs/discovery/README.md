@@ -31,6 +31,7 @@
 - [Premier purchases](premier-purchases.md): the days, upgrades, a purchase from open to granted, the guest's Edge Functions, Stripe
 - [Premier subscriptions](premier-subscriptions.md): the yearly Stripe subscription coming in; `premier_subscriptions`, its statuses, `premier_active`, the doors and the error codes
 - [Premier subscription events](premier-subscription-events.md): what each Stripe event does to a subscription row, the duplicate refund, the take-over, the payer's account close, the webhook contract and the cron net
+- [Premier subscription views](premier-subscription-views.md): the owner's subscription card, the payer's Me › Plan, the renewal toggles, Upgrade to Max and the Customer Portal
 - [Upgrade through the claim](premier-upgrade-via-claim.md): only the verified owner changes a tier; Upgrade starts the claim, the upgrade funnel and its steps
 - [Premier operator actions](premier-operator-actions.md): `admin-premier-ops`, resync a row from Stripe, release a stuck reservation, override a live row's tier until a date, each audited
 - [The Upgrade page](premier-upgrade-page.md): the guest app's door
