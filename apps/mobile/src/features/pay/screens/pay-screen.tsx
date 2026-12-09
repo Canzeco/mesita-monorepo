@@ -122,7 +122,7 @@ export function PayScreen({
       </View>
       {/* GREY GROUND, WHITE BOXES (Pato, MESITA-6339, the last web Pay page,
           MESITA-6257): the page is grey; Pending Tickets, Payment Method and
-          Loyalty Cards are one white box each, the tiles their colour. The
+          Credits are one white box each, the tiles their colour. The
           boxes fit their rows and the page scrolls (Pato: "Fit its rows"). */}
       <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingBottom: space.sm }]}>
       {bill ? (
@@ -138,7 +138,7 @@ export function PayScreen({
         <Tile label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
       </View>
       <PayMethodCard enabled={signedIn} focused={focused} onPress={onMethod} />
-      <Section title="Loyalty Cards">
+      <Section title={t("pay.wallet.title")}>
           {credits.data?.settling ? (
             <Text role="small" tone="muted" accessibilityLiveRegion="polite" style={styles.settling}>{t("pay.card.confirming")}</Text>
           ) : null}
