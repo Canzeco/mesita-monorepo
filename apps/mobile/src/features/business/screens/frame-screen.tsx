@@ -128,7 +128,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
       <SideMenu
         open={open}
         onClose={() => setOpenOn(null)}
-        staff={isStaff}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
         add={item(menu.add)}

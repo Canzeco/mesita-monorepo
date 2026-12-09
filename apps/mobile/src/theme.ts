@@ -104,6 +104,9 @@ export const colors = {
    *  (4.8:1), its small lines pink-100. */
   meReferrals: "#e10069",
   meReferralsSoft: "#ffe4ec",
+  /** The Business menu's "Mesita" pill (MESITA-6536): the same pink-600 as
+   *  Me's Referrals card, white words at 4.8:1. */
+  menuMesita: "#e10069",
   /** Search's card: white at 95% (the web's bg-card/95; its blur is not drawn). */
   paperGlass: "rgba(255, 255, 255, 0.95)",
   /** The web's bg-border/60: Search's grey Save and Share. */
