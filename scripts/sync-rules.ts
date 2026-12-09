@@ -217,14 +217,9 @@ export const DOC_FILE_WORD_BUDGET = 2000;
 // the row. A row is never raised and never added.
 export const DOC_OVERSIZE: Record<string, number> = {
   "docs/credits/pay-is-waiter-led.md": 3674,
-  "docs/identity/README.md": 3423,
-  // +305: the five Me pages rebuilt to the web's last look (MESITA-6345).
-  "docs/identity/me.md": 3279,
-  "docs/identity/what-the-guest-has.md": 4677,
   "docs/reservations/guest-side.md": 4273,
   "docs/reservations/reservation-calls.md": 3419,
   "docs/reservations/three-agents.md": 3506,
-  "docs/social/the-feed.md": 2700,
   "docs/tickets/the-catalog.md": 3053,
 };
 
