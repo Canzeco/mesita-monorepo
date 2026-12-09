@@ -54,7 +54,7 @@ function staticRoutes(): string[] {
 
 // The static list with GUEST_WEB on, the switch's full set of pages (place
 // pages are dynamic entries, lib/sitemap-places.ts, MESITA-6441). With the
-// switch off the list is a subset: /search is left out.
+// switch off only Home's change frequency differs.
 function sitemapPaths(): string[] {
   return staticSitemap({ guestWeb: true })
     .map((e) => {

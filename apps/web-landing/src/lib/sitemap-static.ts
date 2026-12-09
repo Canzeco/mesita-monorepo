@@ -12,10 +12,9 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// /about, /app and Home's lenses /home/nearby and /home/popular (MESITA-6436)
-// are listed in both switch states (before launch an entry
-// that 404s is harmless). /search is a guest-web page, so it is listed only
-// with the switch on.
+// /about, /app, Home's lenses /home/nearby and /home/popular (MESITA-6436)
+// and /search (MESITA-6438) are listed in both switch states: before launch
+// an entry that 404s is harmless, and one list keeps the test honest.
 
 const LAST_MODIFIED = new Date("2026-11-24");
 
@@ -44,8 +43,8 @@ export function staticSitemap({
     entry("/about", "monthly", 0.8),
     entry("/home/nearby", "daily", 0.6),
     entry("/home/popular", "daily", 0.6),
+    entry("/search", "daily", 0.6),
     entry("/app", "monthly", 0.5),
-    ...(guestWeb ? [entry("/search", "daily", 0.7)] : []),
     entry("/terms", "yearly", 0.3),
     entry("/privacy", "yearly", 0.3),
   ];
