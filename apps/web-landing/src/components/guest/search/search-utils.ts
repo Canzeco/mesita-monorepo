@@ -155,7 +155,7 @@ export function catalogIsStale(
 }
 
 /** Which rail page is centered, given the page width in px
- *  (railPageWidth: the carousel's width, MESITA-6484). */
+ *  (railPageWidth: the carousel less RAIL_PAGE_INSET_PX). */
 export function railCenterIndex(
   scrollLeft: number,
   pageWidth: number,
