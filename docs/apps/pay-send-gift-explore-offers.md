@@ -1,4 +1,6 @@
-# Pay is Prepay | Pay Bill over Send Gift | Explore Offers; the lists preview each place's offers (MESITA-4748, 2026-11-23)
+# Pay is Prepay | Pay Bill over Send Gift | Explore Offers; the lists preview each place's offers (MESITA-4748, 2026-11-23) — history
+
+> **History (checked 2026-12-09, MESITA-6511).** Nothing on this page is live. The web guest app it describes is deleted (MESITA-6289); the Pay (Back) and Post offers are gone (MESITA-4766, MESITA-5145, MESITA-6212), so an offer is a voucher only. Current money rules: Docs › Credits.
 
 **This wins over every older line on this page about Pay's buttons, the Prepay and Explore Offers lists, the Pay Bill sheet's rows and the offer colours.** Pato (/plan-design-review D2–D9): "Prepay at the left. Pay at the right. Gift Credits somewhere … explore offers too"; the Prepay list gets "a banner … really short text" and "location like in home", each place shows "the amounts … (\$200MX +20%) (\$1,000MX + 30%)"; the Pay Bill sheet does "the same with the cashbacks … Welcome (50% Back) Returning (X% Back)".
 

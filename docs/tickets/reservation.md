@@ -29,7 +29,7 @@ Alongside, never a status of its own: a2 may call the guest with the news (if th
 | Calling | Blue | An agent is on the phone with the place now (the booking call is running). It reads Pending again when the call ends without an answer. A table being moved reads Pending or Calling like any other; the note says the old table holds. |
 | Pending or Confirmed (no status of its own) | Amber or Green | The guest must answer: the place offered other times (pending with offers, no call running), or asked to change a confirmed table (change proposed, not expired) |
 | Confirmed | Green | The place said yes and the time is still ahead |
-| Completed | Green | 4 hours after its time (until then a confirmed table stays Confirmed and Upcoming: you're still at the table). The list row and the page say the same, on web and phone (MESITA-5314, MESITA-5315). |
+| Completed | Green | 4 hours after its time (until then a confirmed table stays Confirmed and Upcoming: you're still at the table). The list row and the page say the same (MESITA-5314, MESITA-5315). |
 | Cancelled | Grey | The guest cancelled (app or by phone) |
 | Cancelled (the note says the place cancelled) | Grey | The place called Mesita to cancel a confirmed table (cancelled_by = business) |
 | Declined | Red | The place declined (status declined) |
