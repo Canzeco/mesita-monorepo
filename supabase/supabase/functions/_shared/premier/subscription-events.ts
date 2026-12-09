@@ -454,8 +454,9 @@ export async function premierInvoiceEvent(deps: SubDeps, eventId: string, payloa
 // ── The cron net ───────────────────────────────────────────────────────────
 
 /** The session a reservation opened, found among its payer's sessions by
- *  metadata.flow_id when the row holds no id (a create that timed out). */
-async function sessionOf(deps: SubDeps, row: SubscriptionRow): Promise<Obj | null> {
+ *  metadata.flow_id when the row holds no id (a create that timed out).
+ *  admin-premier-ops reads it too (release_reservation, resync). */
+export async function sessionOf(deps: SubDeps, row: SubscriptionRow): Promise<Obj | null> {
   if (row.stripe_checkout_session_id) {
     try {
       return await deps.stripe("GET", `checkout/sessions/${encodeURIComponent(row.stripe_checkout_session_id)}`);
