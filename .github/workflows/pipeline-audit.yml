@@ -13,7 +13,7 @@ name: pipeline audit
 # it could not run and the sweep fails, MESITA-5820). OPTIONAL LINEAR_API_KEY:
 # where the private details of the offer-numbers and welcome-gift checks go.
 on:
-  # Monday, after supabase-deploy's weekly cleanup (07:23 UTC), off the top of
+  # Monday, after supabase-deploy's daily cleanup (07:23 UTC), off the top of
   # the hour, when GitHub's scheduler is busiest and drops or delays runs.
   schedule:
     - cron: "37 15 * * 1"

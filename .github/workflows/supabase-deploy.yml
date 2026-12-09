@@ -5,7 +5,8 @@ name: supabase deploy
 # every function declared in supabase/supabase/config.toml. Deploying only
 # ever adds, so this workflow does the other half: it deletes the cloud
 # functions whose folder is gone from main. supabase/scripts/cleanup-retired-efs.sh
-# decides which (3 days after the folder's deletion, at most 5 per run).
+# decides which (3 days after the folder's deletion, the 5 oldest per run;
+# the rest wait for the next run, daily or on the next merge).
 #
 # It also proves each push deployed (MESITA-5904). The integration's
 # "Supabase Preview" check stays green when Supabase's API fails under it, so
@@ -34,7 +35,7 @@ on:
   workflow_dispatch:
     inputs:
       max_delete:
-        description: Most slugs this run may delete (the script refuses above it)
+        description: Most slugs this run may delete, oldest first (the rest wait for the next run)
         type: number
         default: 5
       dry_run:

@@ -62,8 +62,10 @@ export const MIN_PR_RUNS = 4;
 export const BOT_PR_DAYS = 7;
 /** The workflows a clock starts on main every night: a day with no finished run there is a finding. */
 export const NIGHTLY = ["supabase.yml"];
-/** supabase-deploy deletes a retired function 3 days after its folder leaves main, and runs weekly. */
-export const RETIRED_EF_DAYS = 10;
+/** supabase-deploy deletes a retired function 3 days after its folder leaves main, and runs daily: a day of slack. */
+export const RETIRED_EF_DAYS = 4;
+/** Retired slugs kept deployed on purpose; supabase/scripts/cleanup-retired-efs.sh never deletes them. */
+export const KEEP_PATH = "supabase/scripts/retired-efs-keep.txt";
 /** The Supabase integration deploys within minutes of a push to main; younger merges are not judged. */
 export const DEPLOY_GRACE_MS = 60 * 60 * 1000;
 
@@ -233,6 +235,13 @@ async function cloudFunctions(io: Io): Promise<CloudFunction[]> {
   return parseFunctions(got.data);
 }
 
+/** The keep list as main has it, read like the cleanup script reads it: the text before any #. None on main = none kept. */
+async function keptSlugs(io: Io): Promise<Set<string>> {
+  const r = await io.git(["show", `${MAIN}:${KEEP_PATH}`]);
+  if (r.code !== 0) return new Set();
+  return new Set(lines(r.stdout).map((l) => l.replace(/#.*/, "").trim().split(/\s+/)[0]).filter(Boolean));
+}
+
 async function functionFolders(io: Io): Promise<string[]> {
   const folders = lines(await git(io, ["ls-tree", "-d", "--name-only", `${MAIN}:${FUNCTIONS_PATH}`])).filter((f) => f !== "_shared");
   if (folders.length === 0) throw new Error(`${MAIN} has no folders under ${FUNCTIONS_PATH}`);
@@ -391,9 +400,14 @@ async function checkFunctions(io: Io): Promise<Omit<CheckResult, "check">> {
   const cloud = await cloudFunctions(io);
   const folders = await functionFolders(io);
   const now = io.now.getTime();
+  const keep = await keptSlugs(io);
   const findings: Finding[] = [];
   const notes: string[] = [];
   for (const fn of cloud.filter((f) => !folders.includes(f.slug))) {
+    if (keep.has(fn.slug)) {
+      notes.push(`${fn.slug}: retired, kept deployed by ${KEEP_PATH}`);
+      continue;
+    }
     const deleted = (await git(io, ["log", "-1", "--no-renames", "--diff-filter=D", "--format=%ct", MAIN, "--", `${FUNCTIONS_PATH}/${fn.slug}`])).trim();
     if (!deleted) {
       findings.push({ code: `PA-EF-DRIFT:${fn.slug}`, detail: `deployed, but ${MAIN} never had its folder: it was deployed outside a merge` });
@@ -401,7 +415,7 @@ async function checkFunctions(io: Io): Promise<Omit<CheckResult, "check">> {
     }
     const age = now - Number(deleted) * 1000;
     if (age > RETIRED_EF_DAYS * DAY_MS) {
-      findings.push({ code: `PA-EF-DRIFT:${fn.slug}`, detail: `still deployed ${days(age)} days after its folder left main; supabase-deploy's cleanup deletes after 3 days and runs weekly, so read its runs` });
+      findings.push({ code: `PA-EF-DRIFT:${fn.slug}`, detail: `still deployed ${days(age)} days after its folder left main; supabase-deploy's cleanup deletes after 3 days and runs daily, so read its runs` });
     } else {
       notes.push(`${fn.slug}: folder left main ${days(age)} day(s) ago; the cleanup deletes it after 3`);
     }
