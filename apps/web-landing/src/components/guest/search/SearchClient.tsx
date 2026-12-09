@@ -87,6 +87,7 @@ import {
 } from "./search-utils";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
+import { SearchListPanel } from "./SearchListPanel";
 import { SearchLocateButton } from "./SearchLocateButton";
 import { mapFingerIsDown, SearchMap, type ViewportBox, type ViewportMeta } from "./SearchMap";
 import { SearchResultsPanel } from "./SearchResultsPanel";
@@ -481,12 +482,15 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       const box = frame.getBoundingClientRect();
       if (box.height <= 0) return;
       const last = clearInsetsRef.current;
-      const chips = frame.querySelector<HTMLElement>("[data-search-chip-band]");
+      const root = frame.parentElement ?? frame;
+      // From md the bar and the list sit beside the map: nothing covers it.
+      const wide = window.matchMedia("(min-width: 48rem)").matches;
+      const chips = wide ? null : root.querySelector<HTMLElement>("[data-search-chip-band]");
       const chipsBox = chips?.getBoundingClientRect();
-      const top = chipsBox && chipsBox.height > 0 ? chipsBox.bottom - box.top : (last?.top ?? 0);
-      const rail = frame.querySelector<HTMLElement>("[data-search-rail-cards]");
+      const top = wide ? 0 : chipsBox && chipsBox.height > 0 ? chipsBox.bottom - box.top : (last?.top ?? 0);
+      const rail = wide ? null : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
       const railBox = rail?.getBoundingClientRect();
-      const bottom = railBox && railBox.height > 0 ? box.bottom - railBox.top : (last?.bottom ?? 0);
+      const bottom = wide ? 0 : railBox && railBox.height > 0 ? box.bottom - railBox.top : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
       if (setSightFrame({ top: top / box.height, bottom: 1 - bottom / box.height })) {
         writeSightFrameVars(frame, getSightFrame());
@@ -497,15 +501,17 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
     for (const sel of ["[data-search-chip-band]", "[data-search-rail-cards]"]) {
-      const el = frame.querySelector(sel);
+      const el = (frame.parentElement ?? frame).querySelector(sel);
       if (el) ro.observe(el);
     }
     return () => ro.disconnect();
   }, [searchMode, catalogLoading]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={mapFrameRef} className="relative min-h-0 flex-1 overflow-hidden">
+    // FROM md: THE LIST LEFT, THE MAP RIGHT (MESITA-6485). The left column is
+    // `contents` on a phone, so the header floats over the map as before.
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="contents md:border-border md:flex md:min-h-0 md:flex-col md:border-r" data-search-left>
         <SearchHeader
           locate={
             <SearchLocateButton
@@ -557,7 +563,20 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
             </div>
           )}
         </SearchHeader>
-
+        {!querying && (
+          <div className="hidden min-h-0 flex-1 flex-col md:flex">
+            <SearchListPanel
+              places={catalog}
+              loading={catalogLoading}
+              failed={fetchFailed}
+              selectedId={railSelectedId}
+              filterLabel={FILTERABLE_PLACE_FAMILIES.find((f) => f.key === filters.familyKeys[0])?.label ?? null}
+              onOpenPlace={openPlace}
+            />
+          </div>
+        )}
+      </div>
+      <div ref={mapFrameRef} className="relative min-h-0 flex-1 overflow-hidden">
         <SearchMap
           apiKey={apiKey}
           places={catalog}

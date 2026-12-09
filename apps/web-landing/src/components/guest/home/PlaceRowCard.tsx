@@ -141,7 +141,7 @@ export function PlaceRowCard({
   return (
     <li
       className={cn(
-        "relative flex min-w-0 list-none flex-col gap-3",
+        "relative flex min-w-0 list-none flex-col gap-3 max-md:hidden",
         wide && "col-span-full @[640px]:grid @[640px]:grid-cols-[3fr_2fr] @[640px]:gap-6",
         selected && "lg:ring-primary rounded-2xl lg:ring-2 lg:ring-offset-4",
       )}

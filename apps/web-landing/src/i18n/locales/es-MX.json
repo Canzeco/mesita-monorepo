@@ -4,23 +4,10 @@
       "label": "Menú",
       "home": "Home",
       "search": "Search",
-      "sign": "Iniciar sesión",
-      "about": "Acerca de"
+      "app": "App"
     },
     "getApp": {
-      "button": "Descarga la app",
-      "title": "Descarga la app",
-      "body": "Escanea el código con la cámara de tu teléfono para tener Mesita.",
       "qr": "Código QR a mesita.ai/app"
-    },
-    "app": {
-      "title": "La app de Mesita ya viene",
-      "body": "Mesita es una app para el teléfono. Iniciar sesión, reservar, comprar créditos y pagar en la mesa, todo pasa en la app.",
-      "soon": "Llega pronto al App Store y a Google Play. Esta página te llevará a la tienda correcta.",
-      "scan": "¿Estás en una computadora? Escanea este código con tu teléfono.",
-      "appStore": "App Store",
-      "googlePlay": "Google Play",
-      "storeSoon": "Muy pronto"
     },
     "gift": {
       "cardLabel": "Tarjeta de regalo, {{amount}} en {{place}}",
@@ -72,7 +59,8 @@
         "nothingFor": "Aún no hay nada de {{family}} aquí. Agrega uno en la app de Mesita.",
         "nothing": "Aún no hay nada aquí. Agrega uno en la app de Mesita.",
         "notYet": "¿Aún no está en Mesita? Agrégalo en la app de Mesita."
-      }
+      },
+      "listTitle": "Lugares en esta parte del mapa"
     },
     "slideOver": {
       "close": "Cerrar"
@@ -82,12 +70,34 @@
       "description": "Mesita es la app para salir. Encuentra un lugar, reserva una mesa y ahorra pagando por adelantado. Restaurantes: aparezcan y cobren antes de la comida. Llegando a Monterrey.",
       "about": "Acerca de",
       "search": "Search",
-      "getApp": "Descarga la app",
+      "getApp": "Apps de Mesita",
       "nearby": "Cerca",
       "popular": "Popular",
       "social": "Social",
       "gift": "Regalo",
       "referral": "Código de Referrals"
+    },
+    "apps": {
+      "title": "Las apps de Mesita",
+      "guests": "Para comensales",
+      "places": "Para lugares",
+      "mesita": "Mesita",
+      "soon": "Pronto",
+      "iphone": "Mesita para iPhone",
+      "iphoneLine": "Encuentra lugares, reserva, paga en la mesa",
+      "android": "Mesita para Android",
+      "androidLine": "La misma app, en Google Play",
+      "business": "Mesita Business",
+      "businessLine": "Administra tu lugar: su perfil, visitas y pagos",
+      "service": "Mesita Service",
+      "serviceLine": "Para el equipo en las mesas: cierra una visita",
+      "addPlace": "Agrega tu lugar",
+      "addPlaceLine": "Una IA arma su perfil desde la web",
+      "about": "Acerca de Mesita",
+      "aboutLine": "Qué es Mesita y cómo funciona",
+      "terms": "Términos",
+      "privacy": "Privacidad",
+      "scan": "¿En una computadora? Escanea esto con tu teléfono."
     }
   },
   "home": {

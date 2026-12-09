@@ -4,23 +4,10 @@
       "label": "Menu",
       "home": "Home",
       "search": "Search",
-      "sign": "Sign in",
-      "about": "About"
+      "app": "App"
     },
     "getApp": {
-      "button": "Get the app",
-      "title": "Get the app",
-      "body": "Scan the code with your phone's camera to get Mesita.",
       "qr": "QR code to mesita.ai/app"
-    },
-    "app": {
-      "title": "The Mesita app is coming",
-      "body": "Mesita is a phone app. Signing in, reserving, buying credits and paying at the table all happen in the app.",
-      "soon": "It arrives on the App Store and Google Play soon. This page will send you to the right store.",
-      "scan": "On a computer? Scan this code with your phone.",
-      "appStore": "App Store",
-      "googlePlay": "Google Play",
-      "storeSoon": "Coming soon"
     },
     "gift": {
       "cardLabel": "Gift card, {{amount}} at {{place}}",
@@ -72,7 +59,8 @@
         "nothingFor": "Nothing here for {{family}} yet. Add one in the Mesita app.",
         "nothing": "Nothing here yet. Add one in the Mesita app.",
         "notYet": "Not on Mesita yet? Add it in the Mesita app."
-      }
+      },
+      "listTitle": "Places in this part of the map"
     },
     "slideOver": {
       "close": "Close"
@@ -82,12 +70,34 @@
       "description": "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.",
       "about": "About",
       "search": "Search",
-      "getApp": "Get the app",
+      "getApp": "Mesita apps",
       "nearby": "Nearby",
       "popular": "Popular",
       "social": "Social",
       "gift": "Gift",
       "referral": "Referrals code"
+    },
+    "apps": {
+      "title": "The Mesita apps",
+      "guests": "For guests",
+      "places": "For places",
+      "mesita": "Mesita",
+      "soon": "Soon",
+      "iphone": "Mesita for iPhone",
+      "iphoneLine": "Find places, reserve, pay at the table",
+      "android": "Mesita for Android",
+      "androidLine": "The same app, on Google Play",
+      "business": "Mesita Business",
+      "businessLine": "Run your place: its profile, visits and payouts",
+      "service": "Mesita Service",
+      "serviceLine": "For the team at the tables: close a visit",
+      "addPlace": "Add your place",
+      "addPlaceLine": "An AI builds its profile from the web",
+      "about": "About Mesita",
+      "aboutLine": "What Mesita is and how it works",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "scan": "On a computer? Scan this with your phone."
     }
   },
   "home": {

@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { BottomBar } from "./BottomBar";
-import { BrandHeader } from "./BrandHeader";
-import { GetAppButton } from "./GetAppButton";
 import { RightColumn } from "./RightColumn";
 import { TopNav } from "./shell/TopNav";
 
@@ -12,8 +10,9 @@ import { TopNav } from "./shell/TopNav";
 //               [ the page | right column 380px ] from lg while a place is
 //               open, else the page alone at full width; from md to lg a
 //               place slides over the page (overlay/SlideOverShell)
-//   below md    one column: the header (wordmark, Get the app), the page,
-//               the bottom bar (Home · Search · Sign in · About)
+//   below md    one column: the page (Home and App draw the phone app's
+//               header; Search's map is the page), the bottom bar
+//               (Home · Search · App)
 //
 // The side menu and the tablet's icon rail are gone (MESITA-6480).
 // PHONE, TABLET OR DESKTOP IS CSS ALONE (md 768px, lg 1024px), never a
@@ -28,9 +27,6 @@ export function GuestShell({ children, place }: { children: ReactNode; place?: R
       <TopNav />
       <div className="flex min-w-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:has-[[data-right-idle]]:grid-cols-[minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-          <BrandHeader className="md:hidden">
-            <GetAppButton variant="header" />
-          </BrandHeader>
           <main id="main" className="flex min-w-0 flex-1 flex-col">
             {children}
           </main>

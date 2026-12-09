@@ -11,7 +11,7 @@
  *  apart, 24px between rows. The width the grid measures is its own box, so
  *  an open place's column narrows it by itself. */
 export const ROW_LIST =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] content-start gap-x-4 gap-y-6 px-4 pt-4 pb-8 lg:px-6";
+  "grid grid-cols-1 content-start gap-2 p-2 md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:px-6";
 
 /** The list's scroller is a size container, so the one-place card can step
  *  to photo beside facts on a wide centre (`@[640px]:`). */

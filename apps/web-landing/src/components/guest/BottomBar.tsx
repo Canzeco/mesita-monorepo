@@ -10,12 +10,12 @@ import { useLitTab } from "./use-lit-tab";
 import { NAV_ITEMS } from "./nav-items";
 import { barShowsOn } from "./routes";
 
-// THE PHONE'S BOTTOM BAR (MESITA-6435): Home · Search · Sign in · About.
+// THE PHONE'S BOTTOM BAR (MESITA-6435, MESITA-6485): Home · Search · App.
 // Imported from the old guest web's BottomNav.tsx, its anonymous bar
 // (MESITA-4246) with About added; the member bar, the avatar, the unseen
 // bubble, the pending tab and analytics stayed behind (the web is
 // browse-only and calls nothing to count a tap). Below md only: a tablet has
-// the icon rail (MESITA-6442), a desktop the side menu.
+// the top menu (shell/TopNav).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();

@@ -56,12 +56,13 @@ export function railPages<T>(items: T[]): T[][] {
 
 /** Where the carousel floats: over the map's foot, 8px up (MESITA-2670). */
 export const RAIL_FLOAT_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-2 z-20";
+  "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:hidden";
 
-/** Pages ahead of the places: the Add card is page 0 (MESITA-2886), so
- *  place page n sits at scroll page n + RAIL_LEAD_PAGES. SearchClient's
+/** Pages ahead of the places. The Add card was page 0 (MESITA-2886) and
+ *  peeked as a dark strip left of the first place; Pato hated it, so it is
+ *  gone (MESITA-6485) and place page n is scroll page n. SearchClient's
  *  scroll math reads the same number. */
-export const RAIL_LEAD_PAGES = 1;
+export const RAIL_LEAD_PAGES = 0;
 
 /** The rail's row: the carousel at the map's full width. Sideways: the
  *  pages (`RAIL_PAGE`) scroll left and right, one card each, the Add card
@@ -195,7 +196,8 @@ export function SearchRailOverlay({
               pill on every photo before (MESITA-5321). */}
           {(() => {
             const at = places.findIndex((p) => p.id === selectedId);
-            return at < 0 ? null : (
+            // One place needs no ‹ 1/1 › (Pato: "looks like shit").
+            return at < 0 || places.length < 2 ? null : (
               <RailStepper
                 at={at + 1}
                 of={railPages(places).length}
@@ -209,10 +211,6 @@ export function SearchRailOverlay({
               onScroll={onRailScroll}
               className={RAIL_SCROLLER}
             >
-              {/* Page 0: off-screen left while the rail rests on place #1. */}
-              <div className={RAIL_PAGE}>
-                <AddPlaceButton />
-              </div>
               {railPages(places).map((page) => (
                 <div
                   key={page[0].id}
