@@ -2,22 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SizedImage } from "@mesita/place-profile";
+import { SizedImage, type OfferInput } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
-import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
+import { cardPhoto, isGoogleOnlyPlace, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 
+import { listCardReservable, PlaceBannerRow } from "../home/offer-button";
 import { PlaceFactsLines } from "../home/place-facts";
 
 // ONE PLACE IN THE WIDE LIST (MESITA-6506; the canvas "Mesita web app"):
 // a quiet row, the whole of it a link to the place. A 104px photo with
 // rounded corners, the name, then the card's three fact lines, the last one
 // (Open or Closed) in semibold. Each row is its own box with a hairline
-// border (MESITA-6515, Pato: "put places inside a box with borders"). No buttons: Reserve, Buy
-// Credits, Like and Share live on the place, which opens beside the list.
-// The open place's box is tinted, its border ink.
+// border (MESITA-6515, Pato: "put places inside a box with borders"). Its
+// foot is the app card's Reserve | Buy Credits row (MESITA-6516, Pato: "the
+// boxes must have reserve button and prepay button just as the app"): both
+// open /app, each only when the place has it. The link and the buttons are
+// siblings, never nested. The open place's box is tinted, its border ink.
 export function SearchListRow({ place }: { place: Place }) {
   const pathname = usePathname() ?? "";
   const target = placeHref(place.slug || place.id);
@@ -33,15 +36,25 @@ export function SearchListRow({ place }: { place: Place }) {
   // drawn outside the (guest) group, so a soft navigation would open the
   // place with an empty page behind it.
   const Anchor = pathname === "/" ? "a" : Link;
+  const google = isGoogleOnlyPlace(place);
+  const reservable = !google && listCardReservable(place);
+  const offers =
+    google || !place.offers
+      ? null
+      : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput);
   return (
-    <li data-row-card data-selected={selected || undefined}>
+    <li
+      className={cn(
+        "border-border bg-card hover:border-foreground/40 flex flex-col gap-2.5 rounded-[20px] border p-2.5 transition",
+        selected && "border-foreground bg-muted",
+      )}
+      data-row-card
+      data-selected={selected || undefined}
+    >
       <Anchor
         href={target}
         aria-current={selected ? "true" : undefined}
-        className={cn(
-          "border-border bg-card hover:border-foreground/40 hover:bg-muted focus-visible:ring-primary flex items-stretch gap-3.5 rounded-[20px] border p-2.5 transition outline-none focus-visible:ring-2",
-          selected && "border-foreground bg-muted",
-        )}
+        className="focus-visible:ring-primary flex items-stretch gap-3.5 rounded-[14px] outline-none focus-visible:ring-2"
       >
         <span className="bg-muted relative block h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[14px]">
           {photo ? (
@@ -74,6 +87,12 @@ export function SearchListRow({ place }: { place: Place }) {
           <PlaceFactsLines place={place} />
         </span>
       </Anchor>
+      <PlaceBannerRow
+        name={place.name}
+        offers={offers}
+        reservable={reservable}
+        className="gap-2 [&>*]:h-10 [&>*]:text-sm"
+      />
     </li>
   );
 }
