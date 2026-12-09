@@ -25,17 +25,25 @@ const SUPABASE_ORIGIN = new URL(
 ).origin;
 
 // Security headers on every response (MESITA-5970), the full policy enforced
-// since MESITA-6059. The page may only be framed by itself. It talks to one
-// other origin, the Supabase project, for the guest reads (MESITA-6434).
+// since MESITA-6059. The page may only be framed by itself. It talks to the
+// Supabase project for the guest reads (MESITA-6434) and, on Search, to the
+// Google Maps JavaScript API (MESITA-6438): the loader script and its modules
+// from maps.googleapis.com and maps.gstatic.com, its font CSS and fonts, its
+// tile and metadata calls, and its blob: workers. The map draws raster
+// Markers with JSON styles and no mapId, so nothing wider is named; tiles are
+// images, already covered by `https:`. Enforced, so a missing origin blanks
+// the map: check the browser console after the switch is on.
 // Scripts keep 'unsafe-inline': there is no per-request nonce for Next's
 // inline bootstrap.
+const MAPS_SCRIPTS = "https://maps.googleapis.com https://maps.gstatic.com";
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${MAPS_SCRIPTS}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  `connect-src 'self' ${SUPABASE_ORIGIN}`,
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `connect-src 'self' ${SUPABASE_ORIGIN} https://maps.googleapis.com`,
+  "worker-src blob:",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",

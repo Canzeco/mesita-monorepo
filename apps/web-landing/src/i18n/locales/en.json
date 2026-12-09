@@ -21,6 +21,30 @@
       "appStore": "App Store",
       "googlePlay": "Google Play",
       "storeSoon": "Coming soon"
+    },
+    "search": {
+      "placeholder": "Search places…",
+      "label": "Search places on this map",
+      "clear": "Clear search",
+      "open": "Open",
+      "noMatch": "No places by that name on this map",
+      "areaFailed": "Couldn't load places in this area.",
+      "tryAgain": "Try again",
+      "noMap": "The map isn't available right now",
+      "youAreHere": "You're here",
+      "menu": "Menu",
+      "menuFiltered": "Menu, a family is chosen",
+      "families": "Families",
+      "askAiInApp": "Ask AI, in the Mesita app",
+      "previous": "Previous place",
+      "next": "Next place",
+      "add": {
+        "headline": "Add a new place to Mesita",
+        "button": "Add a place",
+        "nothingFor": "Nothing here for {{family}} yet. Add one in the Mesita app.",
+        "nothing": "Nothing here yet. Add one in the Mesita app.",
+        "notYet": "Not on Mesita yet? Add it in the Mesita app."
+      }
     }
   }
 }
