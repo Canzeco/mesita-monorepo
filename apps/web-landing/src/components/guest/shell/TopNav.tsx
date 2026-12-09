@@ -11,7 +11,8 @@ import { NAV_ITEMS } from "../nav-items";
 export const TOP_NAV_H = "4rem";
 
 // THE TOP MENU (MESITA-6480, MESITA-6485): from md (768px) up, one 64px band
-// across the window: the wordmark, then App centred in the band. Home and
+// across the window: the wordmark centred (MESITA-6492, Pato: "centralize
+// the logo"), App at the right. Home and
 // Search are one screen from md (MESITA-6489), so the band names neither
 // (MESITA-6490, Pato 2026-12-09); the wordmark goes home. The
 // lit item is ink and semibold with a 2px ink line under it; the others are
@@ -25,11 +26,11 @@ export function TopNav() {
       className="guest-web border-border bg-card sticky top-0 z-40 hidden h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 border-b px-6 md:grid"
       data-guest-top-nav
     >
+      <span aria-hidden />
       <Wordmark />
-      {/* The items centred in the band (MESITA-6489). */}
       <nav
         aria-label={t("guest.nav.label")}
-        className="flex h-full items-stretch gap-8"
+        className="flex h-full items-stretch gap-8 justify-self-end"
       >
         {NAV_ITEMS.filter((item) => item.tab === "app").map((item) => {
           const active = litTab === item.tab;
