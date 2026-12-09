@@ -540,6 +540,42 @@ Deno.test("an owner's scheduled subscription turning active first retires the pa
   assertEquals(w.level(), 2);
 });
 
+Deno.test("an owner's take-over paid: pending_scheduled → scheduled, the payer's renewal made sure off; either end order retires the payer first", async () => {
+  const run = async (order: Array<"payer_ends" | "owner_starts">) => {
+    const w = world([
+      { id: RES, status: "active", stripe_subscription_id: "sub_payer", stripe_checkout_session_id: "cs_p", expires_at: null },
+      { id: RES2, status: "pending_scheduled", payer_id: OWNER, tier: 2, stripe_checkout_session_id: "cs_o" },
+    ]);
+    w.paidCheckout({ session: "cs_p", sub: "sub_payer", reservation: RES, pi: "pi_p" });
+    w.paidCheckout({ session: "cs_o", sub: "sub_owner", reservation: RES2, pi: "pi_o", payer: OWNER, tier: 2, status: "trialing" });
+    const ownerSub = w.subs.get("sub_owner")!;
+    ownerSub.trial_end = NOW_SEC + 30 * 86400;
+    ownerSub.metadata = { ...(ownerSub.metadata as Obj), take_over_of: RES };
+    w.sessions.get("cs_o")!.metadata = ownerSub.metadata;
+
+    const paid = await deliver(w.deps, event("checkout.session.completed", { id: "cs_o", metadata: ownerSub.metadata }));
+    assertEquals([paid.status, paid.body.outcome, paid.body.from], [200, "scheduled", "pending_scheduled"]);
+    assertEquals(w.subs.get("sub_payer")!.cancel_at_period_end, true, "no second year billed under the owner's");
+    assertEquals(w.rows.get(RES)!.cancel_at_period_end, true);
+    assertEquals([w.rows.get(RES)!.status, w.level()], ["active", 1], "the payer's year runs to its end");
+
+    for (const step of order) {
+      if (step === "payer_ends") {
+        w.subs.get("sub_payer")!.status = "canceled";
+        assertEquals((await deliver(w.deps, event("customer.subscription.deleted", { id: "sub_payer", metadata: w.subs.get("sub_payer")!.metadata }))).status, 200);
+      } else {
+        ownerSub.status = "active";
+        assertEquals((await deliver(w.deps, event("customer.subscription.updated", { id: "sub_owner", metadata: ownerSub.metadata }))).status, 200);
+      }
+    }
+    return { payer: w.rows.get(RES)!.status, owner: w.rows.get(RES2)!.status, level: w.level() };
+  };
+  const a = await run(["payer_ends", "owner_starts"]);
+  const b = await run(["owner_starts", "payer_ends"]);
+  assertEquals(a, { payer: "canceled", owner: "active", level: 2 });
+  assertEquals(b, a);
+});
+
 Deno.test("a payer closing the account turns renewal off at Stripe, then on the row; no Stripe key refuses the close", async () => {
   const w = world([{ id: RES, status: "active", stripe_subscription_id: "sub_1", expires_at: null }]);
   w.paidCheckout({ session: "cs_1", sub: "sub_1", reservation: RES, pi: "pi_1" });
