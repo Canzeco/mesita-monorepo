@@ -177,8 +177,11 @@ export function ModelsConfigClient({
         ]
       : OPENAI_CHAT_MODELS.map((m) => ({ value: m, label: m }));
 
-  // One tier since MESITA-3966: the row names the model it runs, nothing to pick.
-  const tierRow = (row: "writing" | "photos") => <p className="text-sm">{tierLabel(row)}</p>;
+  // One tier since MESITA-3966: the row names the model it runs (the saved
+  // enricher model, MESITA-6529), nothing to pick.
+  const tierRow = (row: "writing" | "photos") => (
+    <p className="text-sm">{tierLabel(row, cfg?.enricher.model)}</p>
+  );
 
   const id = (k: string) => `${ids}-${k}`;
 
@@ -283,7 +286,7 @@ export function ModelsConfigClient({
       <dl className="divide-border mt-1 divide-y">
         <ReadOnlyRow label="Place search index" value={cfg ? cfg.embeddings.model : null} />
         <ReadOnlyRow
-          label="Enricher sorting and tagging"
+          label="Enricher (writing, photos, sorting)"
           value={cfg ? cfg.enricher.model : null}
         />
       </dl>
