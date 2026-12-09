@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000f5647');
 insert into public.places (id, slug, status, content_status, currency, name) values
@@ -60,25 +60,29 @@ $$;
 -- ━━━ The one expression ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select has_function('public', 'place_vouchers_on',
+  array['boolean', 'boolean', 'boolean', 'boolean'],
+  'place_vouchers_on takes (p_admin_off, p_200, p_1000, p_5000)');
+
+select hasnt_function('public', 'place_vouchers_on',
   array['boolean', 'boolean', 'boolean', 'boolean', 'boolean'],
-  'place_vouchers_on takes (p_admin_off, p_welcome, p_200, p_1000, p_5000)');
+  'the five-argument place_vouchers_on, with its ignored Welcome, is gone (MESITA-6514)');
 
 select ok(
-  has_function_privilege('service_role', 'public.place_vouchers_on(boolean, boolean, boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.place_vouchers_on(boolean, boolean, boolean, boolean, boolean)', 'execute')
-  and not has_function_privilege('authenticated', 'public.place_vouchers_on(boolean, boolean, boolean, boolean, boolean)', 'execute'),
+  has_function_privilege('service_role', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public.place_vouchers_on(boolean, boolean, boolean, boolean)', 'execute'),
   'service role only');
 
 select is(
   array[
-    public.place_vouchers_on(false, true, true, true, true),
-    public.place_vouchers_on(false, false, true, false, true),
-    public.place_vouchers_on(null, true, null, null, null),
-    public.place_vouchers_on(false, false, false, false, false),
-    public.place_vouchers_on(null, null, null, null, null),
-    public.place_vouchers_on(true, true, true, true, true)],
-  array[3, 2, 0, 0, 0, 0],
-  'it counts the owner''s Small, Medium and Big switches that are on, ignores Welcome (MESITA-6512), and reads 0 while Mesita''s switch is set');
+    public.place_vouchers_on(false, true, true, true),
+    public.place_vouchers_on(false, true, false, true),
+    public.place_vouchers_on(null, null, null, null),
+    public.place_vouchers_on(false, false, false, false),
+    public.place_vouchers_on(null, true, null, null),
+    public.place_vouchers_on(true, true, true, true)],
+  array[3, 2, 0, 0, 1, 0],
+  'it counts the owner''s Small, Medium and Big switches that are on, and reads 0 while Mesita''s switch is set');
 
 -- ━━━ The owner's switches alone ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

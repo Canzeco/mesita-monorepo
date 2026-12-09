@@ -19,7 +19,8 @@ const OWNER: PaymentSettings = {
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
-  voucher_welcome: true,
+  // No column since MESITA-6514: settingsFromRow always answers it Off.
+  voucher_welcome: false,
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,

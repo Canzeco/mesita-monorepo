@@ -176,7 +176,7 @@ select ok(
   'both of Mesita''s switches are off in the same transaction, with the admin-place-offers-set stamp');
 
 select is(
-  (select public.place_vouchers_on(s.admin_vouchers_off, s.voucher_welcome, s.voucher_200, s.voucher_1000, s.voucher_5000)
+  (select public.place_vouchers_on(s.admin_vouchers_off, s.voucher_200, s.voucher_1000, s.voucher_5000)
      from public.place_settings s where s.place_id = '00000000-0000-4000-8000-000000015579'),
   0, 'no voucher sells at the closed place, whatever the owner''s switches (place_vouchers_on reads the switch)');
 

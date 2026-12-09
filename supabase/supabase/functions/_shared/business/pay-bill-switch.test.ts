@@ -25,7 +25,6 @@ const ROW = {
   prepayments: true,
   loyalty_cards: false,
   cash_payments: true,
-  voucher_welcome: true,
   voucher_200: true,
   voucher_1000: false,
   voucher_5000: false,
@@ -111,7 +110,7 @@ Deno.test("a voucher switch never moves Pay Bill", async () => {
   await set(d, PAY_BILL_KEY, false);
   const r = await set(d, "voucher_200", false);
   assertEquals(r.status, 200);
-  assertEquals([d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_welcome], [false, false, true]);
+  assertEquals([d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_1000], [false, false, false]);
   assertEquals(await payBillOff(d.client, PLACE), true);
 });
 
@@ -148,8 +147,8 @@ Deno.test("at once: the owner's Pay Bill Off, a voucher switch and Mesita's swit
   ]);
   assertEquals([a.status, b.status, c.status], [200, 200, 200]);
   assertEquals(
-    [d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_welcome, d.rows[PLACE].admin_vouchers_off],
-    [false, false, true, true],
+    [d.rows[PLACE].cash_payments, d.rows[PLACE].voucher_200, d.rows[PLACE].voucher_1000, d.rows[PLACE].admin_vouchers_off],
+    [false, false, false, true],
   );
   assertEquals(await payBillOff(d.client, PLACE), true);
   // Two owners' taps at once, Off and On: the row holds one of them, and

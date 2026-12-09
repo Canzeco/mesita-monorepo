@@ -23,7 +23,6 @@ const OWNER_ROW = {
   prepayments: true,
   loyalty_cards: true,
   cash_payments: true,
-  voucher_welcome: true,
   voucher_200: true,
   voucher_1000: true,
   voucher_5000: true,
