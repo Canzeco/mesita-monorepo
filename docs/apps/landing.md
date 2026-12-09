@@ -26,32 +26,17 @@ Wave J (MESITA-6431) brings the browse-only guest web into this app; J2 laid the
 J3 built the empty frame every guest page fills, all of it behind `GUEST_WEB`.
 
 - **Where.** The route group `src/app/(guest)/`: its `layout.tsx` calls `notFound()` while the switch is off, so `/about` and `/app` answer 404 exactly as before, and draws `GuestShell` while it is on. The layout reads the request's `Accept-Language`, so every guest page renders per request; Vercel binds env vars to a deployment, so switching `GUEST_WEB` on or off takes a redeploy.
-- **The frame.** `src/components/guest/`: from `lg` (1024px) up, three columns, the side menu (240px: the wordmark, Home · Search · Sign in · About, Get the app pinned at the bottom), the page, and the right column (380px). From `md` (768px) to `lg`, the tablet (J10, below): the icon rail and the page. Below `md`, one column: a 56px header (the wordmark, a Get the app button) and the bottom bar Home · Search · Sign in · About, which navigates on finger-down as the old guest web's did. Home wears lucide's House and About the Mesita mark. Phone, tablet or desktop is CSS breakpoints alone, never a script, so the server's first paint is already the right frame.
-- **The right column** is the place column (J5 fills it); with nothing selected it shows Get the app, a QR to `https://mesita.ai/app` (`qrcode.react`). On `/app` it stays empty.
-- **Get the app** shows in five places only: the menu's button, the tablet rail's last button, the empty right column, the phone header's button (hidden on `/app`) and `/app`.
+- **The frame.** `src/components/guest/`: from `lg` (1024px) up, the side menu (240px: the wordmark, Home · Search · About, and a small QR card to the app pinned at the bottom; Sign in sits in Home's top bar), the page, and the right column (380px) only while a place is open (MESITA-6480). From `md` (768px) to `lg`, the tablet (J10, below): the icon rail and the page. Below `md`, one column: a 56px header (the wordmark, a Get the app button) and the bottom bar Home · Search · Sign in · About, which navigates on finger-down as the old guest web's did. Home wears lucide's House and About the Mesita mark. Phone, tablet or desktop is CSS breakpoints alone, never a script, so the server's first paint is already the right frame.
+- **The right column** is the place column (J5 fills it). With nothing selected it is gone (MESITA-6480): `RightColumnIdle` draws a hidden `data-right-idle` marker, and the shell's `has-[[data-right-idle]]` drops the third track and hides the box, so the page takes the full width.
+- **Get the app** shows in five places only: the side menu's QR card (a QR to `https://mesita.ai/app`, `qrcode.react`), Home's top bar from `lg` (an ink button beside Sign in), the tablet rail's last button, the phone header's button and `/app`. The two buttons hide on `/app`.
 - **`/app`** (Sign in) says the app is coming, with the QR and two inert store buttons (`aria-disabled`, no link) until J11 (MESITA-6443). **`/about`** is the landing's sections without its `Nav`, in the centre column, its footer's section links pointing into `/about`. With the switch on, `/` is Home (below); off, it is still the landing.
 - **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and the `(guest)/[...path]` page answers `/sign` with a 307 to `/app`; off, it still offers the app.
 - **Routes and words.** `components/guest/routes.ts` is the one route table (imported from the old guest web's, open rows only); `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs of the shell's keys only (`guest.nav`, `guest.getApp`, `guest.app`). The language is the device's: `Accept-Language` on the server, then the browser's list; there is no picker and nothing is saved.
 - **`sitemap.ts`** lists `/about` and `/app` in both switch states; `legal-routes.test.ts` skips `(group)` folders when it walks `src/app`.
 
-## Home on the web (MESITA-6436)
+## Home on the web (MESITA-6436, MESITA-6480)
 
-J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every guest page. Off, `/` is the landing, still prerendered static, and `/home/*` answers the old "Open Mesita" page (`proxy.ts`, MESITA-6439).
-
-- **Addresses.** `/` and `/home/nearby` open on Nearby, `/home/popular` on Popular; a lens tap swaps the address in place (`history.replaceState`), and `?row=<family>` opens one family. `/` draws the frame itself (`app/page.tsx`: it cannot sit in the `(guest)` group beside the landing) and reads the request only when the switch is on; the lenses live in `app/(guest)/home/`. With the switch on, `home` leaves the guest roots in `lib/app-return.ts`, and `routes.ts` lights the Home tab on both lenses.
-- **The screen.** `src/components/guest/home/`, cut from the old guest web's Home and checked against the phone (`apps/mobile` discovery), which wins: a 56px band with the location box, the Nearby · Popular · Social bar (Social is J8's, [C1.4](landing-social.md)), the families strip (Menu, All, then the families; the pictures are the phone's, in `public/families/`), then the cards. Two columns once the centre column is 720px wide (a container query on the list, not the window), one below. Touch pull-to-reload stays; the computer's wheel reload does not.
-- **The card** is the phone's: photo square, name, facts, the like bar, Reserve (red) and **Buy Credits** (green, the phone's word, not the old web's "Offers"), then Like and Share; buttons 32px tall with 14px corners, the card's outer corners 22px, the Premier pill says Promoted. Like, Reserve, Buy Credits and the "Not on Mesita yet?" row after each batch wear a small phone mark and open `/app`. Share is the web's: the browser's share sheet, else the link is copied (`https://mesita.ai/place/<slug>`). The card opens `/place/<slug>` (J5).
-- **Where Home looks from.** Three choices, kept on the device (`localStorage` `mesita:guest-location`, `lib/active-location.ts`): **Distrito Tec** (25.6514, -100.2895), where every visitor starts; **Current location**, the browser's fix, asked only when the visitor taps it; and **Pick on map**, a pin step on the Maps JavaScript API (`@vis.gl/react-google-maps`, key `NEXT_PUBLIC_GMP_KEY`; with no key the map says it did not load). There is no search and no street name: `consumer-places-suggest` and `consumer-geocode-reverse` are quiet for a visitor, so a pin reads "Pinned spot". Distance on a card is measured from that point.
-- **Calls.**
-
-| Function | Gate | What Home does with it |
-| --- | --- | --- |
-| `consumer-catalog-list` | open | Ranks once per lens × family (`rankMode` nearby or popular, a seed per mode, pools keyed `anon`), then fills the next batch by id as the list scrolls. |
-| `consumer-premier-ad-record` | open | Counts a Premier card's view and tap, as the old web did. |
-| `consumer-event-track` | quiet | Not called: no new tracking on the web. |
-
-- **CSP.** `script-src` and `connect-src` add `https://maps.googleapis.com`, `style-src` adds `https://fonts.googleapis.com` and `font-src` `https://fonts.gstatic.com`, for the pin step's map.
-- **Words.** The `home.*` keys in all three catalogs; Reserve and Buy Credits stay English everywhere, as on the phone.
+Home's screen, its grid and card, where it looks from and its calls: [C1.1 Home on the web](landing-home.md).
 
 ## A place (MESITA-6437)
 
