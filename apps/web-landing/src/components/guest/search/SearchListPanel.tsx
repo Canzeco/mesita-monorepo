@@ -1,0 +1,60 @@
+"use client";
+
+import type { Place } from "@/lib/api/places";
+import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/useT";
+import { AddPlaceButton } from "./AddPlaceButton";
+import { PhoneRowCard } from "../home/PhoneRowCard";
+import { RowFallback } from "../home/DiscoverFallback";
+import { ROW_COLUMN } from "../home/place-grid-classes";
+
+// THE MAP'S PLACES, FROM md (MESITA-6496, Pato 2026-12-09: "use this design",
+// "map's places"): under the bar and the chips in the left column, the places
+// the map loaded as the phone's rows, one under another (the photo box left,
+// the info box right with Reserve and Buy Credits when the place has them,
+// Like · Share). The open place is outlined. The phone keeps the rail.
+export function SearchListPanel({
+  places,
+  loading,
+  failed,
+  filterLabel,
+}: {
+  places: Place[];
+  loading: boolean;
+  failed: boolean;
+  filterLabel: string | null;
+}) {
+  const t = useT();
+  const firstLoad = loading && places.length === 0;
+  return (
+    <div
+      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto"
+      aria-busy={loading}
+      data-search-list
+    >
+      <p className="text-muted-foreground px-4 pt-2 text-[13px]">
+        {t("guest.search.listTitle")}
+      </p>
+      {firstLoad ? (
+        <RowFallback column />
+      ) : places.length === 0 ? (
+        <div className="p-4">
+          <AddPlaceButton empty={!failed} filterLabel={filterLabel} />
+        </div>
+      ) : (
+        <ul
+          role="list"
+          className={cn(
+            ROW_COLUMN,
+            "pt-2 transition-opacity",
+            loading && "opacity-55",
+          )}
+        >
+          {places.map((place) => (
+            <PhoneRowCard key={place.id} place={place} likesBar always />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

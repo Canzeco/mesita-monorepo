@@ -50,7 +50,7 @@ export function PhoneRowCard({
   ad?: boolean;
   /** Home's ranked rows (MESITA-5226): the like bar when someone liked it. */
   likesBar?: boolean;
-  /** Shown at every width: Home's catalog beside the map (MESITA-6494). */
+  /** Shown at every width: the map's places beside the map (MESITA-6496). */
   always?: boolean;
 }) {
   const t = useT();
