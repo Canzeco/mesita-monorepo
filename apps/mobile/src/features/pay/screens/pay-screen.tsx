@@ -165,7 +165,7 @@ export function PayScreen({
           ) : (
             // ONE ROW, NO "Find a place" (Pato, MESITA-6339: "find a place and add
             // loyalty card is wrong / Just leave one"): its explainer ends in Find a place.
-            <BoxRow icon="plus" title="Add Loyalty Card" onPress={() => setAddCard(true)} />
+            <BoxRow icon="plus" title="Add loyalty card" onPress={() => setAddCard(true)} />
           )}
       </Section>
       </ScrollView>
@@ -227,7 +227,7 @@ function CreditRow({ row, onOpen, onGift }: { row: Credit; onOpen: () => void; o
 
 /** PAYMENT METHOD ON PAY (MESITA-6212, the web's PayMethodCard): the one
  *  way a purchase pays now (method.ts's defaultMethod, the answer Me ›
- *  Method and the buy screen give), or "Add a payment method". The row
+ *  Method and the buy screen give), or "Add payment method". The row
  *  opens Me › Method. Read again each time Pay comes to the front. */
 function PayMethodCard({ enabled, focused, onPress }: { enabled: boolean; focused: boolean; onPress: () => void }) {
   const read = useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: enabled && focused });
@@ -247,7 +247,7 @@ function PayMethodCard({ enabled, focused, onPress }: { enabled: boolean; focuse
         wallet: phoneHasWallet({ os: Platform.OS, appleMerchantId: env.appleMerchantId, deviceReady: ready.data === true }),
       })
     : null;
-  const title = !way ? "Add a payment method" : way.kind === "card" ? cardTitle(way.card) : way.kind === "apple_pay" ? "Apple Pay" : "Google Pay";
+  const title = !way ? "Add payment method" : way.kind === "card" ? cardTitle(way.card) : way.kind === "apple_pay" ? "Apple Pay" : "Google Pay";
   const icon = !way ? "plus" : way.kind === "card" ? "card" : way.kind === "apple_pay" ? "apple" : "google";
   return (
     <Section title="Payment Method">

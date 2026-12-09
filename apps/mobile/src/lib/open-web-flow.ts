@@ -7,7 +7,7 @@ import * as WebBrowser from "expo-web-browser";
 export type WebFlowEnd = WebBrowser.WebBrowserResult["type"] | "failed";
 
 /** Mesita's one door to the web for a flow the app has no native screen for
- *  (MESITA-5112: the gift button and Add Loyalty Card; MESITA-5113: Offers'
+ *  (MESITA-5112: the gift button and Add loyalty card; MESITA-5113: Offers'
  *  button, with the guest's selection in the URL). It opens the page in the
  *  in-app browser sheet, never the system browser, then refetches on return
  *  with a FEW retries and backoff — bounded, never forever — so the screen

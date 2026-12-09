@@ -6,7 +6,7 @@ import { defaultCardId } from "./last-card";
 //
 //   stored apple_pay / google_pay, and this phone has that wallet -> the wallet
 //   stored card, a wallet this phone lacks, or never chosen        -> the default card
-//   no usable card                                                 -> null ("Add a payment method")
+//   no usable card                                                 -> null ("Add payment method")
 //
 // The default card is the one a purchase charges: this phone's last pick if
 // it is still saved and not expired, else the first usable one.
