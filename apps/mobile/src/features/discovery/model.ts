@@ -3,6 +3,7 @@ import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
 import { prepayPreviewPct, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
 import { computeOpenState } from "@/generated/shared/place-to-detail-helpers";
+import i18n from "@/lib/i18n/config";
 
 export type Point = { lat: number; lng: number };
 export type ActiveLocation = Point & { name: string };
@@ -184,19 +185,21 @@ export function placeholderOf(p: Pick<CatalogPlace, "name" | "googleType">): Pla
 /** `words` is the whole label (spoken); `word` and `pct` its two halves. */
 export type CardOffer = { key: "prepay"; words: string; word: string; pct: number };
 
-/** The card's word (MESITA-5539, the web's CARD_OFFER_WORD): "Buy Credits"
- *  in every language; "Prepay" before. The key stays `prepay`. */
-const CARD_OFFER_WORD = "Buy Credits";
-
-/** The card's one offer (MESITA-5145): "Buy Credits +N%", N the bonus of the
+/** The card's one offer (MESITA-5145): "Discounts +N%", N the bonus of the
  *  first voucher this guest can buy here in the order Welcome → Medium →
  *  Small → Big (the server's per-guest `sell` already drops a used Welcome).
- *  Cashback is off in the MVP: no Pay box. None for a Google-only row. */
+ *  Cashback is off in the MVP: no Pay box. None for a Google-only row.
+ *  The word is `place.cardOffer`: "Discounts" (MESITA-6547, Pato 2026-12-10,
+ *  as the web's MESITA-6563), "Descuentos" in Spanish; "Buy Credits" under
+ *  MESITA-5539, "Prepay" before that. The key stays `prepay`. Read on each
+ *  call, never at module load, so a language switch takes effect. */
 export function cardOffers(p: Pick<CatalogPlace, "offers" | "googleOnly">): CardOffer[] {
   const offers = p.googleOnly ? null : p.offers;
   if (!offers) return [];
   const prepay = prepayPreviewPct(offers);
-  return prepay > 0 ? [{ key: "prepay", words: `${CARD_OFFER_WORD} +${prepay}%`, word: CARD_OFFER_WORD, pct: prepay }] : [];
+  if (prepay <= 0) return [];
+  const word = i18n.t("place.cardOffer");
+  return [{ key: "prepay", words: `${word} +${prepay}%`, word, pct: prepay }];
 }
 
 /** `code`: the guest's share code (MESITA-5060), so the opens and new guests

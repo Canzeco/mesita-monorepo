@@ -22,15 +22,15 @@ The Location window (`features/discovery/screens/location-screen.tsx`, MESITA-65
 On Home's ranked rows the photo and the info box sit side by side; in the info box, top to bottom under the name and facts (`features/discovery/components/place-card.tsx`):
 
 1. **The like bar**, when someone liked the place: up to three faces and one sentence ("Ana and 7,012 others like this"), with no box, at Reserve's height (`likes-bar.tsx`). The faces and their order are the server's answer; a face is the photo, else the initials, else the no-photo face. A tap opens the place. Never on the map card or a Google-only card.
-2. **Reserve | Buy Credits** on one row as two equal halves, words only; one alone takes the row and keeps its mark. Reserve is red and names a live table's status when the guest holds one here; Buy Credits is green. No Reserve and no credits, no row.
+2. **Reserve | Discounts** on one row as two equal halves, words only; one alone takes the row and keeps its mark. Reserve is red and names a live table's status when the guest holds one here; Discounts is green, reads "Descuentos" in Spanish (`place.cardOffer`, MESITA-6547, as the web's card), and opens the place page, where the buttons stay Reserve · Buy Credits · Bid Credits. No Reserve and no credits, no row.
 3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
 
-Search's map card is the same card with `map` set: the photo and the info box side by side, 5 to 8 (`search-card.tsx`). The info box holds the name on one line, the facts, then the Reserve | Buy Credits row and the Like · Share row pinned to its bottom. It has no like bar.
+Search's map card is the same card with `map` set: the photo and the info box side by side, 5 to 8 (`search-card.tsx`). The info box holds the name on one line, the facts, then the Reserve | Discounts row and the Like · Share row pinned to its bottom. It has no like bar.
 
 ## Search
 
 - **Add a place is the last row of the results.** The slim black "Not on Mesita yet? · Add a place" row sits under the results and under No matches, never while the first answer loads, on an error, or for a signed-out visitor. A tap opens the Add screen with the typed text and the map's point (`results-panel.tsx`).
-- **The map's card rail.** A small ‹ x/n › box floats above the centred card's top-left corner and steps one card, as a swipe does; the pin follows. Every map card is one height (`MAP_CARD_HEIGHT` in `search-card.tsx`), the height of a card with the Reserve | Buy Credits row, so a place with neither never shrinks the rail.
+- **The map's card rail.** A small ‹ x/n › box floats above the centred card's top-left corner and steps one card, as a swipe does; the pin follows. Every map card is one height (`MAP_CARD_HEIGHT` in `search-card.tsx`), the height of a card with the Reserve | Discounts row, so a place with neither never shrinks the rail.
 
 ## The place's Tags
 
