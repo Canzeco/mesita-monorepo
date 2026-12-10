@@ -70,7 +70,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
                   {
                     label: "Guests paid",
                     value: money(a.data.paid_cents, first.currency),
-                    note: a.data.place_cents === undefined ? null : `you got ${money(a.data.place_cents, first.currency)}`,
+                    note: a.data.place_cents === undefined ? null : t("monitor.youGot", { amount: money(a.data.place_cents, first.currency) }),
                   },
                   { label: "Bonus given", value: money(a.data.bonus_cents, first.currency) },
                   { label: "Refunded", value: money(a.data.refunded_cents, first.currency) },
