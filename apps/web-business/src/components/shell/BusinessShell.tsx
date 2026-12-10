@@ -437,7 +437,7 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "business-rail border-border bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
           "lg:visible lg:z-30 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
@@ -458,7 +458,7 @@ export function BusinessShell({
         </Link>
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
           {/* Only the groups scroll, so a short window still reaches every row
-              and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
+              and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
             {/* The place card carries no visible label, as on the phone. */}
