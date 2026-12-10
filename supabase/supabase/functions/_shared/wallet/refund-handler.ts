@@ -106,7 +106,8 @@ export async function handleRefund(
 // ── admin-payment-refund ────────────────────────────────────────────
 
 /** A purchase whose credit the guest already spent, even in part, is refused:
- *  a full reversal would push the guest's balance below zero. */
+ *  a full reversal would push the guest's balance below zero. Credit an open
+ *  or opening bill holds counts as spent (MESITA-6602). */
 export function refuseSpentCredit(admin: SupabaseClient, kind: RefundKind) {
   return async (row: RefundRow): Promise<Response | null> => {
     if (kind === "purchase") {
@@ -124,7 +125,14 @@ export function refuseSpentCredit(admin: SupabaseClient, kind: RefundKind) {
         });
         if (bErr) throw new Error(`wallet_balance: ${bErr.message}`);
         const b = (Array.isArray(bal) ? bal[0] : bal) as { available_cents: number; pending_cents: number } | null;
-        const spent = spentShortfall(owed, b ?? { available_cents: 0, pending_cents: 0 });
+        // MESITA-6602: credit an open or opening bill holds is spoken for: the
+        // waiter can still close that bill, so it is subtracted like a spend.
+        const { data: holds, error: hErr } = await admin.from("wallet_payments").select("credit_cents")
+          .eq("consumer_id", row.consumer_id).eq("place_id", row.place_id).eq("currency", row.currency)
+          .eq("livemode", row.livemode).in("status", ["opening", "open"]);
+        if (hErr) throw new Error(`wallet_payments: ${hErr.message}`);
+        const held = ((holds ?? []) as { credit_cents: number | null }[]).reduce((n, h) => n + (h.credit_cents ?? 0), 0);
+        const spent = spentShortfall(owed, b ?? { available_cents: 0, pending_cents: 0 }, held);
         if (spent > 0) {
           return json({
             ok: false,
