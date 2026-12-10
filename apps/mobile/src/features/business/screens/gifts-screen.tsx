@@ -34,9 +34,10 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
             />
           ) : null}
           <MonitorCard>
+            {m.head}
             {m.banner}
             {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => giftRow(r, t, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
-            {m.older}
+            {m.foot}
           </MonitorCard>
         </>
       ) : null}

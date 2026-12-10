@@ -78,9 +78,10 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
               />
             ) : null}
             <MonitorCard>
+              {m.head}
               {m.banner}
               {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => voucherRow(r, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
-              {m.older}
+              {m.foot}
             </MonitorCard>
           </>
         )

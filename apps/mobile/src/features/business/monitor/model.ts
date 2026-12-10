@@ -266,3 +266,27 @@ export function rowActions(placeId: string, kind: MonitorKind, row: MonitorRow):
   if (row.other_customer && row.other) a.push({ label: `${row.other}'s card`, icon: LINK_ICON.customer, href: customerHref(placeId, row.other_customer) });
   return a;
 }
+
+/** The whole count a table can say (web knownTotal, MESITA-6549): what is
+ *  loaded once nothing older is left, else the server's own count when it
+ *  says one that is not below what is loaded; null when neither is known. */
+export function knownTotal(server: number | null | undefined, shown: number, more: boolean): number | null {
+  if (!more) return shown;
+  return server != null && server >= shown ? server : null;
+}
+
+/** Each Monitor kind's table title (web TABLE_TITLE). */
+export const TABLE_TITLE: Record<MonitorKind, string> = {
+  visits: "Visits",
+  vouchers: "Vouchers",
+  gifts: "Gifts",
+  payments: "Card payments",
+};
+
+/** The server's whole count for a kind, from the numbers on its first,
+ *  unfiltered page (web serverTotal). Card payments carry none. */
+export function serverTotal(kind: MonitorKind, analytics: Record<string, unknown> | null | undefined): number | null {
+  if (!analytics || kind === "payments") return null;
+  const v = analytics[kind];
+  return typeof v === "number" ? v : null;
+}

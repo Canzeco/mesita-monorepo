@@ -6,7 +6,6 @@ import { StyleSheet, View } from "react-native";
 import { GuestAvatar, type StatusTone } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
-import { OlderButton } from "@/components/older-button";
 import { Skeleton } from "@/components/skeleton";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
@@ -18,9 +17,9 @@ import { colors, radius, space } from "@/theme";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent } from "../monitor/api";
-import { count, customerHref, customerListHref, customerParam, monitorHref, money, when } from "../monitor/model";
+import { count, customerHref, customerListHref, customerParam, knownTotal, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
-import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
@@ -59,6 +58,8 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
     getNextPageParam: (last) => last.next ?? undefined,
   });
   const events = log.data?.pages.flatMap((p) => p.events) ?? [];
+  // The log carries no count: the whole number is known once nothing older is left.
+  const total = knownTotal(null, events.length, Boolean(log.hasNextPage));
   const tz = summary.data?.timezone ?? "America/Mexico_City";
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? events.find((e) => eventId(e) === openId) : undefined;
@@ -97,6 +98,7 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
             </View>
           ) : null}
           <MonitorCard>
+            <TableHead title="Views" total={total} />
             {customer ? (
               <FilterBanner
                 sentence={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -108,9 +110,15 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
             ) : (
               <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
             )}
-            {log.hasNextPage || log.isFetchNextPageError ? (
-              <OlderButton loading={log.isFetchingNextPage} error={log.isFetchNextPageError ? (log.error?.message ?? null) : null} onPress={() => void log.fetchNextPage()} />
-            ) : null}
+            <TableFoot
+              t={t}
+              shown={events.length}
+              total={total}
+              more={Boolean(log.hasNextPage)}
+              busy={log.isFetchingNextPage}
+              error={log.isFetchNextPageError ? (log.error?.message ?? null) : null}
+              onOlder={() => void log.fetchNextPage()}
+            />
           </MonitorCard>
         </>
       ) : null}
