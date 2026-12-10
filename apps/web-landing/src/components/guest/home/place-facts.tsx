@@ -31,6 +31,56 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
 }
 
 /**
+ * THE ROUND 4 FACT LINES (MESITA-6571, the R4Search board), one formatter
+ * for every board row: Search's list rows, and Home's grid cards when they
+ * adopt it. Line two is grey words joined by " · ", each only when the place
+ * has it:
+ *
+ *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
+ *
+ * Line three is Open (`text-fact-open`) or Closed (`text-fact-closed`) and
+ * the hour from `hoursTail`; null when the hours are unknown. Open and Closed
+ * stay English, as the card's (landing-polish.md).
+ */
+export type PlaceOpenFact = { open: boolean; tail: string | null };
+
+export function placeFactLine(place: Place): string | null {
+  const facts = cardFacts(place);
+  const price = facts.price ?? priceSymbolsFromRange(place.price_range);
+  const stars = facts.rating
+    ? `★ ${facts.rating}${facts.reviews ? ` (${facts.reviews})` : ""}`
+    : null;
+  const parts = [facts.kind, price, stars, facts.distance].filter(
+    (part): part is string => Boolean(part),
+  );
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export function placeOpenFact(place: Place): PlaceOpenFact | null {
+  const facts = cardFacts(place);
+  if (facts.open === null) return null;
+  const overview = enrichPlaceOverview(place);
+  return {
+    open: facts.open,
+    tail: hoursTail(facts.open, facts.open ? overview.closes_at : overview.opens_at),
+  };
+}
+
+/** Line three of a board row: Open green or Closed red, then the hour. */
+export function PlaceOpenLine({ place, className }: { place: Place; className?: string }) {
+  const fact = placeOpenFact(place);
+  if (!fact) return null;
+  return (
+    <span className={cn("block truncate", className)} data-row-open>
+      <span className={cn("font-semibold", fact.open ? "text-fact-open" : "text-fact-closed")}>
+        {fact.open ? "Open" : "Closed"}
+      </span>
+      {fact.tail ? <span> · {fact.tail}</span> : null}
+    </span>
+  );
+}
+
+/**
  * THREE BLACK LINES under the name (Pato, 2026-11-27, MESITA-5041):
  *
  *   $ · Taco Restaurant

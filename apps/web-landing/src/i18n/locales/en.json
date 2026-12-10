@@ -42,6 +42,9 @@
     },
     "search": {
       "placeholder": "Search places…",
+      "placeholderIn": "Search places in {{city}}",
+      "onMap_one": "<b>{{count}} place</b> on the map",
+      "onMap_other": "<b>{{count}} places</b> on the map",
       "label": "Search places on this map",
       "clear": "Clear search",
       "open": "Open",
@@ -63,10 +66,7 @@
         "nothing": "Nothing here yet. Add one.",
         "notYet": "Not on Mesita yet? Add it."
       },
-      "listTitle": "Places in this part of the map",
-      "resizeColumn": "Drag to resize the list",
       "cities": {
-        "button": "Cities",
         "title": "Jump to a city",
         "hint": "A shortcut: the map flies there.",
         "na": "North America",

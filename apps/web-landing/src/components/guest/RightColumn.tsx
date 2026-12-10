@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // THE PLACE SLOT. Since MESITA-6563 it draws no box at any width: a place
 // is the centred modal (overlay/SlideOverShell). History: THE PLACE PANEL (MESITA-6504; the right column of MESITA-6431 until then):
 // from lg a rounded white panel floating over the map, just right of the
-// list panel (whose width it reads from `--search-left`), 440px, 480px from xl.
+// list panel, 440px, 480px from xl.
 // It is the place column: the @place slot (MESITA-6437) fills it with a
 // selected place, which scrolls on its own. With nothing selected the column
 // is gone (MESITA-6480): the idle marker below tells the shell to drop the

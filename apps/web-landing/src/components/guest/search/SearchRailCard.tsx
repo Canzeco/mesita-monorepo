@@ -1,6 +1,6 @@
 "use client";
 
-import { isPremierPlace, SizedImage, type OfferInput } from "@mesita/place-profile";
+import { isPremierPlace, SizedImage } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
 import { CardActions } from "@/components/guest/home/place-card";
-import { PlaceBannerRow, PremierPill, listCardReservable } from "@/components/guest/home/offer-button";
+import { PremierPill } from "@/components/guest/home/offer-button";
 import { PlaceFactsLines } from "@/components/guest/home/place-facts";
 import { ROW_INFO, ROW_PHOTO } from "@/components/guest/home/place-grid-classes";
 
@@ -22,22 +22,22 @@ import { ROW_INFO, ROW_PHOTO } from "@/components/guest/home/place-grid-classes"
 //   │[Promo]││ Name                 │
 //   │ photo ││ $$ · Kind            │
 //   │       ││ ➤ 1.1 km · ★ 4.7 · Open
-//   │       ││ [Reserve][Buy Credits]│  ← each only when it applies, phone mark
 //   │       ││ [ Like ▯ ][ Share   ] │  ← Like opens /app, Share works here
 //   └───────┘└──────────────────────┘
 //
-// THE PHONE WINS ON THE LOOK (apps/mobile search-card.tsx): EVERY MAP CARD ONE
-// HEIGHT (Pato, MESITA-6319), the height of a card with the Reserve | Buy
-// Credits row, whether or not this place has it, so a place with neither never
-// shrinks the rail. The phone's MAP_CARD_HEIGHT: 1 + 8 + 22 + 2 + 40 + 2 + 8 +
-// 32 + 8 + 32 + 8 + 1 = 164px. Buttons are 32 tall (Home's).
+// NO RESERVE | BUY CREDITS ROW (MESITA-6571, the Round 4 board: no buttons in
+// a Search row; MESITA-6516 had added it). The place keeps them.
 //
-// The web cannot reserve, buy or like (MESITA-6431): those wear the small
-// phone mark and open /app (Home's PlaceBannerRow and CardActions). Share
-// sends the place's own mesita.ai/place/<slug> address.
+// EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
+// 1 + 8 + 22 + 2 + 40 + 2 + 8 + 32 + 8 + 1 = 124px (164px less the 40px
+// button row). Buttons are 32 tall (Home's).
+//
+// The web cannot like (MESITA-6431): Like wears the small phone mark and
+// opens /app (Home's CardActions). Share sends the place's own
+// mesita.ai/place/<slug> address.
 
-/** The phone's MAP_CARD_HEIGHT, in px (MESITA-6319). */
-export const MAP_CARD_MIN_H = "min-h-[164px]";
+/** Every map card's height, in px (MESITA-6319; 124 since MESITA-6571). */
+export const MAP_CARD_MIN_H = "min-h-[124px]";
 
 /** Photo 5, info 8. */
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
@@ -46,7 +46,7 @@ const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
 const RAIL_CARD = cn(RAIL_PAIR, MAP_CARD_MIN_H, "shadow-elev relative isolate w-full rounded-[22px]");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
- *  photo, three text bars and the two button rows, a card's height. */
+ *  photo, three text bars and the Like | Share row, a card's height. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
@@ -66,8 +66,6 @@ export function RailCardSkeleton() {
         <div className="mt-auto grid grid-cols-2 gap-2">
           <Skeleton className="h-8 rounded-[14px]" />
           <Skeleton className="h-8 rounded-[14px]" />
-          <Skeleton className="h-8 rounded-[14px]" />
-          <Skeleton className="h-8 rounded-[14px]" />
         </div>
       </div>
     </div>
@@ -75,17 +73,13 @@ export function RailCardSkeleton() {
 }
 
 // ONE TAP OPENS the place (Pato, MESITA-2824); the ring marks the pin the rail
-// is on. Reserve, Buy Credits, Like and Share are siblings of that tap target,
+// is on. Like and Share are siblings of that tap target,
 // so they never open the place.
 export function RailCard({ place, selected, onOpen }: { place: Place; selected: boolean; onOpen: () => void }) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
   const ad = place.ad === true;
-  const reservable = listCardReservable(place);
-  const offers = place.offers
-    ? ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput)
-    : null;
   const focus = "focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-inset";
   const tap = () => {
     if (ad) notePremierAd(place.id, "tap");
@@ -142,7 +136,6 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}
         <div className="pointer-events-none relative z-10 mt-auto flex shrink-0 flex-col gap-2">
-          <PlaceBannerRow name={place.name} offers={offers} reservable={reservable} className="pointer-events-auto gap-2" />
           <div className="pointer-events-auto">
             <CardActions name={place.name} shareUrl={placeShareUrl(place)} />
           </div>

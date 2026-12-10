@@ -30,8 +30,13 @@
 //   • ONLY MESITA PLACES ON THE MAP (MESITA-2941): a Google-only stub (`g:` id)
 //     is dropped, as the phone does.
 //   • Opening a place is J5's (MESITA-6437): a push to /place/<slug>, which the
-//     @place slot draws in the right column on a desktop and full screen on a
-//     phone.
+//     @place slot draws as the centred modal on a desktop (MESITA-6563) and
+//     full screen on a phone.
+//
+// FROM md, THE ROUND 4 BOARD (MESITA-6571, R4Search): a 390px list column
+// (the header block, "N places on the map", plain rows) docked beside the
+// map, which fills the rest; pins are rating pills; the city picker is the
+// only thing on the map, at its top left.
 
 import {
   useCallback,
@@ -99,8 +104,6 @@ import {
   withDistances,
 } from "./search-utils";
 import type { City } from "@/lib/cities";
-import { openAddPlace } from "../add/open-add-place";
-import { ColumnResizer } from "./ColumnResizer";
 import { SearchCities } from "./SearchCities";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
@@ -158,6 +161,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // The chosen location (Distrito Tec by default, Home's) wins over the device
   // fix as the place the map opens.
   const chosen = useActiveLocation();
+  // THE CITY THE PAGE NAMES (MESITA-6571): the bar's "Search places in …"
+  // and the picker on the map. The picked city, else the active one, else
+  // Monterrey (LocationPicker's default; also for Distrito Tec or a pin).
   const location = userLocation;
   // THE ONE CAMERA CHANNEL (MESITA-2440).
   const [cameraIntent, setCameraIntent] = useState<CameraIntent | null>(null);
@@ -174,6 +180,8 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // The city the shortcut last sent the map to (MESITA-6504), until the
   // guest moves the map away.
   const [city, setCity] = useState<City | null>(null);
+  const cityLabel =
+    city?.name ?? (chosen?.kind === "city" ? chosen.name : null) ?? "Monterrey";
   const userMovedRef = useRef(false);
   const pickedRef = useRef(false);
   // The location disc was tapped with no fix yet: the answering fix centres.
@@ -428,7 +436,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       askCamera({ kind: "center", ...at, zoom: CITY_ZOOM });
       clearPendingReload();
       // Load the view the map is about to show, not the old one's span.
-      const frame = document.querySelector("[data-search-grid]")?.getBoundingClientRect();
+      const frame = document
+        .querySelector("[data-search-grid]")
+        ?.getBoundingClientRect();
       const box =
         frame && frame.width > 0 && frame.height > 0
           ? boxAtSight(boxAtZoom(at, CITY_ZOOM, frame.width, frame.height), at)
@@ -463,6 +473,10 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     catalog.map((p) => p.id),
     selectedId,
   );
+  // FROM md NOTHING IS PRE-SELECTED (MESITA-6571): the rail's default page
+  // is a phone idea; on a wide window only a tap selects, so no row is filled
+  // and no pin is ink until the guest picks one.
+  const shownSelectedId = wide ? selectedId : railSelectedId;
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {
@@ -488,7 +502,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
 
   // A catalog pin: select · fly · open.
   const handleTapPlacePin = (place: Place) => {
-    switch (pinGesture(railSelectedId, place.id, pinStage(place))) {
+    switch (pinGesture(shownSelectedId, place.id, pinStage(place))) {
       case "select":
         handleSelectPlace(place);
         return;
@@ -572,6 +586,16 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogKey, railShown]);
 
+  // A PIN TAP SHOWS ITS ROW (MESITA-6571): from md the selected place's row
+  // scrolls into the list's view.
+  useEffect(() => {
+    if (!wide || !shownSelectedId) return;
+    const row = document.querySelector<HTMLElement>(
+      `[data-search-list] [data-place-id="${CSS.escape(shownSelectedId)}"]`,
+    );
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [wide, shownSelectedId]);
+
   // THE CLEAR WINDOW (MESITA-3020): the map between the chip row's foot and
   // the card rail's top, measured live into CSS variables, never React state
   // (MESITA-3035).
@@ -608,23 +632,13 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
           ? box.bottom - railBox.top
           : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
-      // FROM md THE PANELS FLOAT OVER THE MAP'S LEFT (MESITA-6504): the
-      // list, and beside it an open place. The sight is the middle of the
-      // map they leave.
-      let left = 0;
-      if (wide && box.width > 0) {
-        for (const sel of ["[data-search-left]", "[data-guest-right]"]) {
-          const r = document.querySelector(sel)?.getBoundingClientRect();
-          if (r && r.width > 0 && r.height > 0) {
-            left = Math.max(left, (r.right - box.left) / box.width);
-          }
-        }
-      }
+      // FROM md NOTHING COVERS THE MAP'S SIDES (MESITA-6571): the list is a
+      // column beside it and a place opens as the centred modal.
       if (
         setSightFrame({
           top: top / box.height,
           bottom: 1 - bottom / box.height,
-          left,
+          left: 0,
           right: 1,
         })
       ) {
@@ -639,29 +653,24 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       const el = (frame.parentElement ?? frame).querySelector(sel);
       if (el) ro.observe(el);
     }
-    for (const sel of ["[data-search-left]", "[data-guest-right]"]) {
-      const el = document.querySelector(sel);
-      if (el) ro.observe(el);
-    }
     return () => ro.disconnect();
   }, [searchMode, catalogLoading]);
 
   return (
-    // FROM md THE MAP IS THE PAGE (MESITA-6504, Pato 2026-12-09: "rethink
-    // that design … make it beautiful", then "Yes, build it"): the map fills
-    // the window under the top menu and everything else floats over it as
-    // rounded white panels. The left panel holds the bar, the chips and the
-    // places the map loaded (MESITA-6496); an open place floats beside it
-    // (RightColumn); the cities shortcut sits at the map's top right. The
-    // left panel is `contents` on a phone, so the bar and chips float over
-    // the map there as before. It starts 420px wide (MESITA-6506) and its
-    // edge drags (MESITA-6499, `ColumnResizer`).
+    // FROM md THE ROUND 4 BOARD (MESITA-6571, R4Search; MESITA-6504 had the
+    // map as the page under floating panels): two columns. The list column,
+    // 390px from lg (a tablet, md–lg, gets 280–340px so the map keeps room
+    // beside the 240px side menu) with a hairline at its right, holds the
+    // header block (the bar, the chips) and the places the map loaded; the map fills the rest, with
+    // the city picker at its top left. A place opens as the centred modal
+    // (MESITA-6563). The list column is `contents` on a phone, so the bar
+    // and chips float over the map there as before.
     <div
-      className="relative flex min-h-0 flex-1 flex-col md:block"
+      className="relative flex min-h-0 flex-1 flex-col md:flex-row"
       data-search-grid
     >
       <div
-        className="md:border-border md:bg-card contents md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:flex md:min-h-0 md:w-[clamp(320px,var(--search-left,420px),60%)] md:flex-col md:overflow-hidden md:rounded-[28px] md:border md:shadow-[0_10px_40px_rgba(0,0,0,0.16)]"
+        className="md:border-hairline md:bg-card contents md:relative md:flex md:min-h-0 md:w-[clamp(280px,45%,340px)] md:shrink-0 md:flex-col md:overflow-hidden md:border-r lg:w-[390px]"
         data-search-left
       >
         <SearchHeader
@@ -682,7 +691,11 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
               onFocus={() => setBarFocused(true)}
               onBlur={() => setBarFocused(false)}
               onClear={() => setQuery("")}
-              placeholder={t("guest.search.placeholder")}
+              placeholder={
+                wide
+                  ? t("guest.search.placeholderIn", { city: cityLabel })
+                  : t("guest.search.placeholder")
+              }
               label={t("guest.search.label")}
               clearLabel={t("guest.search.clear")}
             />
@@ -732,67 +745,56 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                   (f) => f.key === filters.familyKeys[0],
                 )?.label ?? null
               }
+              selectedId={shownSelectedId}
+              onSelect={(p) => setSelectedId(p.id)}
             />
           </div>
         )}
-        {wide && (
-          // PINNED AT THE PANEL'S FOOT (MESITA-6506): Add a place, always.
-          <div className="hidden shrink-0 px-4 pt-2 pb-4 md:block">
-            <button
-              type="button"
-              onClick={() => openAddPlace()}
-              className="border-border text-foreground hover:bg-muted focus-visible:ring-primary h-10 w-full rounded-xl border border-dashed text-sm font-semibold transition outline-none focus-visible:ring-2"
-              data-search-add
-            >
-              {t("guest.search.add.notYet")}
-            </button>
-          </div>
-        )}
-        <ColumnResizer />
       </div>
-        <div
-          ref={mapFrameRef}
-          className="relative min-h-0 flex-1 overflow-hidden md:absolute md:inset-0"
-        >
-          <SearchMap
-            apiKey={apiKey}
-            places={catalog}
-            dots={mapDots}
-            userLocation={userLocation}
-            chosenLocation={chosen}
-            selectedId={railSelectedId}
-            searching={catalogLoading}
-            cameraIntent={cameraIntent}
-            onTapPlacePin={handleTapPlacePin}
-            onFirstViewport={onFirstViewport}
-            onMapFailed={onMapFailed}
-            onUserViewport={onUserViewport}
-            onCameraMoveStart={clearPendingReload}
-          />
-          <SearchCities city={city} onPick={jumpToCity} />
-          {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
+      <div
+        ref={mapFrameRef}
+        className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
+      >
+        <SearchMap
+          apiKey={apiKey}
+          places={catalog}
+          dots={mapDots}
+          userLocation={userLocation}
+          chosenLocation={chosen}
+          selectedId={shownSelectedId}
+          searching={catalogLoading}
+          cameraIntent={cameraIntent}
+          onTapPlacePin={handleTapPlacePin}
+          onFirstViewport={onFirstViewport}
+          onMapFailed={onMapFailed}
+          onUserViewport={onUserViewport}
+          onCameraMoveStart={clearPendingReload}
+          pinLook={wide ? "rating" : "disk"}
+        />
+        <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
+        {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
-          {!searchMode && (
-            <SearchRailOverlay
-              places={catalog}
-              filterLabel={
-                FILTERABLE_PLACE_FAMILIES.find(
-                  (f) => f.key === filters.familyKeys[0],
-                )?.label ?? null
-              }
-              catalogLoading={catalogLoading}
-              failed={fetchFailed}
-              selectedId={railSelectedId}
-              railScrollRef={railScrollRef}
-              onRailScroll={handleRailScroll}
-              onOpenPlace={openPlace}
-              setRailCardRef={(placeId, el) => {
-                if (el) railRefs.current.set(placeId, el);
-                else railRefs.current.delete(placeId);
-              }}
-            />
-          )}
-        </div>
+        {!searchMode && (
+          <SearchRailOverlay
+            places={catalog}
+            filterLabel={
+              FILTERABLE_PLACE_FAMILIES.find(
+                (f) => f.key === filters.familyKeys[0],
+              )?.label ?? null
+            }
+            catalogLoading={catalogLoading}
+            failed={fetchFailed}
+            selectedId={railSelectedId}
+            railScrollRef={railScrollRef}
+            onRailScroll={handleRailScroll}
+            onOpenPlace={openPlace}
+            setRailCardRef={(placeId, el) => {
+              if (el) railRefs.current.set(placeId, el);
+              else railRefs.current.delete(placeId);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

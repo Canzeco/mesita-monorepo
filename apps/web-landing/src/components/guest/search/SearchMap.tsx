@@ -54,6 +54,7 @@ import {
   SIGHT_TOP_CSS,
 } from "./search-catalog-overlays";
 import { SearchMapPinLabels } from "./SearchMapPinLabels";
+import { SearchMapRatingPins } from "./SearchMapRatingPins";
 import {
   pinFillColor,
   pinToneColor,
@@ -62,6 +63,9 @@ import {
   placePinTone,
   type PinTone,
 } from "./search-pins";
+
+/** The phone's disks, or the wide window's rating pills (MESITA-6571). */
+export type PinLook = "disk" | "rating";
 
 // THE START POINT (MESITA-6438): Distrito Tec, the phone's and Home's default
 // (lib/saved-locations.ts), replaces the old Monterrey centre.
@@ -196,8 +200,12 @@ export function SearchMap({
   onMapFailed,
   onUserViewport,
   onCameraMoveStart,
+  pinLook = "disk",
 }: {
   apiKey: string;
+  /** How a place shows: the phone's disk Markers, or from md the Round 4
+   *  board's rating pills (MESITA-6571, SearchMapRatingPins). */
+  pinLook?: PinLook;
   /** Where the map opens with no device fix. */
   chosenLocation: Coords | null;
   places: Place[];
@@ -276,6 +284,7 @@ export function SearchMap({
           onFirstViewport={onFirstViewport}
           onUserViewport={onUserViewport}
           onCameraMoveStart={onCameraMoveStart}
+          pinLook={pinLook}
         />
         {!mapReady && <MapLoadingVeil onGiveUp={handleMapReady} />}
         <MapFailureReporter onFailed={onMapFailed} />
@@ -417,7 +426,9 @@ function SearchMapCanvas({
   onFirstViewport,
   onUserViewport,
   onCameraMoveStart,
+  pinLook,
 }: {
+  pinLook: PinLook;
   places: Place[];
   dots: MapDot[];
   userLocation: Coords | null;
@@ -502,7 +513,7 @@ function SearchMapCanvas({
           cursor={MAP_PIN_CURSOR}
         />
       )}
-      {located.map((place) => (
+      {pinLook === "disk" && located.map((place) => (
         <Marker
           key={place.id}
           position={{ lat: place.lat, lng: place.lng }}
@@ -516,7 +527,15 @@ function SearchMapCanvas({
         />
       ))}
       {cameraIntent && <CameraDirector intent={cameraIntent} />}
-      <SearchMapPinLabels focusedId={selectedId} items={labelItems} />
+      {pinLook === "rating" ? (
+        <SearchMapRatingPins
+          places={located}
+          selectedId={selectedId}
+          onTapPlacePin={onTapPlacePin}
+        />
+      ) : (
+        <SearchMapPinLabels focusedId={selectedId} items={labelItems} />
+      )}
       <ViewportReporter
         onFirst={onFirstViewport}
         onUser={onUserViewport}

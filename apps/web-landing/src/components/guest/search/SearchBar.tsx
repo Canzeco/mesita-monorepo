@@ -43,8 +43,9 @@ export function SearchBar({
   // Fills what Ask AI leaves in the bar (MESITA-4799).
   return (
     <div className="flex h-full min-w-0 flex-1 items-center">
+      {/* From md the board's 18px glass in grey (MESITA-6571). */}
       <Search
-        className={`text-muted-foreground ${HEADER_ICON}`}
+        className={`text-muted-foreground ${HEADER_ICON} md:h-[18px] md:w-[18px]`}
         strokeWidth={HEADER_ICON_STROKE}
       />
       <input
@@ -81,7 +82,7 @@ export function SearchBar({
         autoCorrect="off"
         autoComplete="off"
         spellCheck={false}
-        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} outline-none`}
+        className={`placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3 ${HEADER_TEXT} outline-none md:pl-2.5 md:text-[15px] md:font-normal`}
       />
       {showClear && (
         <button

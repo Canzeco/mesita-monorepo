@@ -16,6 +16,11 @@
 // bar 48px, the chips 32px. LOCATE IS THE BAR'S LEFT END (Pato, MESITA-4814:
 // "left of the searchbar but joined … similar to the ai button").
 //
+// FROM md, THE ROUND 4 BOARD (MESITA-6571, R4Search): the bar is a 46px soft
+// grey field (#f4f4f4, radius 14, no border, no shadow; focus rings it), the
+// chips 34px white pills with a #d6d6d6 hairline, 13px semibold, the picked
+// one ink. The phone keeps the floating pills above.
+//
 // A leaf module with no imports, so Home's header can adopt it later.
 
 /** ONE TYPE AND ONE ICON SIZE across the header (Pato, MESITA-3023:
@@ -33,7 +38,7 @@ export const FLOAT = "bg-card text-foreground shadow-float";
 /** Search's bar on the map: a white floating pill holding locate, the
  *  query field and Ask AI (MESITA-4814). `overflow-hidden` clips both ends
  *  to the pill's round corners. */
-export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-card md:h-11 md:rounded-xl md:shadow-none`;
+export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-[14px] md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;
 
 /** Locate, the bar's left end: the full 48px tall, a hairline after it. */
 export const BAR_LOCATE =
@@ -44,7 +49,7 @@ export const BAR_ACTION = `border-border hover:bg-muted focus-visible:bg-muted a
 
 /** EVERY CHIP ON THE MAP IS A PILL, Menu too (Pato, 2026-11-24, MESITA-4829:
  *  "make the menu rounded, not squared"; a rounded square since MESITA-4466). */
-export const CHIP = `flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 ${HEADER_TEXT} whitespace-nowrap transition outline-none focus-visible:border-foreground active:scale-[0.97] md:shadow-none`;
+export const CHIP = `flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 ${HEADER_TEXT} whitespace-nowrap transition outline-none focus-visible:border-foreground active:scale-[0.97] md:h-[34px] md:gap-1.5 md:text-[13px] md:shadow-none`;
 /** A dark border is invisible on the ink chip, and the nav's overflow clips
  *  an outer ring: the selected chip focuses with an inset ring. */
 export const CHIP_ON =
@@ -54,4 +59,4 @@ export const CHIP_ON =
 export const CHIP_FILTERED =
   "border-destructive bg-destructive text-destructive-foreground shadow-float focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-destructive-foreground";
 /** An unpicked chip on the map: the floating white pill. */
-export const CHIP_OFF = `${FLOAT} border-transparent hover:bg-muted md:border-border`;
+export const CHIP_OFF = `${FLOAT} border-transparent hover:bg-muted md:border-control-border md:bg-card`;

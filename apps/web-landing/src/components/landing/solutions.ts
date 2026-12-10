@@ -13,6 +13,11 @@ const pesos = (mult: number) =>
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
 // no discounts. Main's Instagram Stories is left out until
 // the app pays a Story Reward. Change Main first.
+//
+// Three guest solutions since MESITA-6561 (Pato 2026-12-09): Global
+// Discovery · Reservations Agent · Discount Credits. Pay Ahead and Gift
+// Credits folded into Discount Credits, as its two ways (Buy Credits, Gift
+// Credits). Bids are not public yet: no Bid Credits here until MESITA-6574.
 
 export type Solution = {
   name: string;
@@ -29,12 +34,8 @@ export const GUEST_SOLUTIONS: Solution[] = [
     body: "Get a table without making the call. Give a date, a time and a party size, and Mesita’s voice agent phones the place, asks for the table and reports back: confirmed, other times the place offered, or a clear no. It works with any place that answers its phone, so the place needs no software and no account. Every guest gets 3 requests a month for free, and Mesita One raises that to 10.",
   },
   {
-    name: "Pay Ahead",
-    body: `Pay ahead and get more than you paid for. Buy credit at a place you like and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Every reward is credit at that place; there are no discounts off the bill.`,
-  },
-  {
-    name: "Gift Credits",
-    body: "Give someone a visit to a place you recommend. Send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. For your friend it is a reason to try a place they did not choose themselves.",
+    name: "Discount Credits",
+    body: `Pay ahead and eat for less. There are two ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
 ];
 
