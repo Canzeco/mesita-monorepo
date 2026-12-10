@@ -1,7 +1,7 @@
 // consumer-place-get's read (MESITA-5448): the place row through the
 // service role, only if a guest may see it (guestVisible, MESITA-6247), its tags, stats, request state,
 // vouchers, cashback and Reserve switch, whether Upgrade is open to this
-// viewer, and the reply.
+// viewer, whether the place takes bids (`bids`, MESITA-6568), and the reply.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -22,6 +22,7 @@ import { placeCashbackFor } from "../wallet/cashback.ts";
 import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
 import { mayBuyRefill, refillSeats } from "../premier/refill-checkout.ts";
+import { flagOn } from "../core/flags.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -38,6 +39,29 @@ const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
  *  purchase it cannot read an owner for, so the tile is not offered either. */
 export function placeCanUpgrade(admin: SupabaseClient, placeId: string, userId: string | null): Promise<boolean> {
   return refillSeats(admin, placeId).then((seats) => mayBuyRefill(seats, userId), () => false);
+}
+
+/** `bids` (MESITA-6568): does the place screen draw Bid Credits here? True
+ *  only with the `bids` flag on AND place_settings.bids on. Flag off answers
+ *  false without reading the place. A missing row or a failed read is false,
+ *  as wallet_bid_open's coalesce(s.bids,false) reads it (fails closed). */
+export async function placeTakesBids(admin: SupabaseClient, placeId: string): Promise<boolean> {
+  try {
+    if (!(await flagOn(admin, "bids"))) return false;
+    const { data, error } = await admin
+      .from("place_settings")
+      .select("bids")
+      .eq("place_id", placeId)
+      .maybeSingle();
+    if (error) {
+      console.error("[place-detail] place_settings.bids read failed; Bid Credits hidden:", error.message);
+      return false;
+    }
+    return (data as { bids?: unknown } | null)?.bids === true;
+  } catch (e) {
+    console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", e instanceof Error ? e.message : String(e));
+    return false;
+  }
 }
 
 /** One place by id or slug, for the consumer detail page. */
@@ -76,7 +100,7 @@ export async function getPlaceDetail(
   // family_keys (MESITA-679): stored Families, else Atlas / Google.
   const row = withFamilyKeys(data as unknown as Record<string, unknown>);
 
-  const [tags, profileStats, requested, money, reservable, canUpgrade] = await Promise.all([
+  const [tags, profileStats, requested, money, reservable, canUpgrade, bids] = await Promise.all([
     // The place's tag slugs (places.tags) as ordered, labelled catalog
     // entries, so the detail renders chips without a second round-trip or a
     // client-side tag dictionary. Unknown slugs are dropped. Clients display
@@ -110,6 +134,8 @@ export async function getPlaceDetail(
     // The Upgrade tile (MESITA-5694): open to everyone until the place is
     // claimed, then to its owner alone; the answer, never the owner.
     placeCanUpgrade(admin, placeId, user?.id ?? null),
+    // Bid Credits (MESITA-6568): the `bids` flag and the place's own switch.
+    placeTakesBids(admin, placeId),
   ]);
   // MESITA-4702: the place screen's Offers tile shows the green "Pay · N%
   // Cashback" slide beside the blue Prepay one (placeCashbackFor).
@@ -139,6 +165,7 @@ export async function getPlaceDetail(
     money: money && typeof money === "object" ? { ...money, cashback } : money,
     reservable,
     can_upgrade: canUpgrade,
+    bids,
   };
 
   return json({ ok: true, place, tags });
