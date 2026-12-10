@@ -69,7 +69,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve | Prepay.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
   // TWO CELLS, NO MARKS (MESITA-5539, the web's PlaceBannerRow): Reserve and
-  // Buy Credits sharing the row are their word alone; one alone keeps its mark.
+  // Discounts sharing the row are their word alone; one alone keeps its mark.
+  // The green word is `place.cardOffer` (MESITA-6547): "Discounts", "Descuentos".
   const marks = !(prepay && reservable);
   // An ad slot opened is a tap (MESITA-4460, the web's openCard); once per launch.
   const open = () => {
@@ -195,9 +196,10 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
             </View>
           ) : null}
           {likes ? <LikesBar likes={likes} /> : null}
-          {/* RESERVE | BUY CREDITS ON ONE ROW, WORDS ONLY (MESITA-5348, the
+          {/* RESERVE | DISCOUNTS ON ONE ROW, WORDS ONLY (MESITA-5348, the
               web's): two equal halves, one alone takes the row; no "+N%"
-              box. "Buy Credits" from MESITA-5539; "Prepay" before. */}
+              box. "Discounts" from MESITA-6547; "Buy Credits" under
+              MESITA-5539; "Prepay" before. */}
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
               {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks, holding) : null}
@@ -226,7 +228,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   );
 }
 
-/** `marks` false: the word alone, sharing the row with Buy Credits (MESITA-5539). */
+/** `marks` false: the word alone, sharing the row with Discounts (MESITA-5539). */
 function reserveButton(name: string, onPress: () => void, marks = true, table: CardTable | null = null) {
   const spoken = table
     ? i18n.t("place.spoken.tableAt", { label: table.label, place: name, when: table.when })
@@ -243,9 +245,10 @@ function reserveButton(name: string, onPress: () => void, marks = true, table: C
 
 /** The word only, no "+N%" box (MESITA-5348).
  *  `marks` false: no discounts mark either, sharing the row with Reserve
- *  (MESITA-5539, the web's PlaceBannerRow): "Buy Credits" with its mark is
- *  86 pt and half the row is 77 pt on a 375 pt phone. The word shrinks
- *  before it clips on a narrower phone or with larger system type. */
+ *  (MESITA-5539, the web's PlaceBannerRow): "Discounts" with its mark fits
+ *  half the row on a 375 pt phone; the word alone ("Descuentos" is as long
+ *  as "Buy Credits" was) shrinks before it clips on a narrower phone or with
+ *  larger system type (MESITA-6547). */
 function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, marks = true) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, !marks && styles.wordOnly]}>
@@ -323,7 +326,7 @@ const styles = StyleSheet.create({
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
   tight: { gap: 2 },
-  // The word alone: 3 in, the web's BANNER_CELL, so "Buy Credits" has the half.
+  // The word alone: 3 in, the web's BANNER_CELL, so "Descuentos" has the half.
   wordOnly: { paddingHorizontal: 3 },
   info: {
     flex: 1,
