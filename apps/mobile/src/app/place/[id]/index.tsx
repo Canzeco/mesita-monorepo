@@ -47,6 +47,7 @@ export default function Route() {
       table={live ? { when: whenLine(live.when, live.timezone), confirmed: live.confirmed } : null}
       onReserve={() => memberPush(`/reserve/${encodeURIComponent(placeId)}`)}
       onOffers={() => go("offers")}
+      onBid={() => memberPush("/pay/bid")}
       onUpgrade={() => memberPush(`/place/${encodeURIComponent(placeId)}/upgrade`)}
       // The native Loyalty Card (MESITA-5428); signed out, Credits goes where
       // Offers goes (MESITA-5142).
