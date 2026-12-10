@@ -31,6 +31,9 @@ import { readPlaceCreditTerms, readPlaceOutstanding } from "./vouchers.ts";
 import { chargeBidPurchase } from "./bid-charge.ts";
 import { bidTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
 import { readVoucherPlace } from "./wallet.ts";
+import { chunked, ID_CHUNK } from "../core/postgrest.ts";
+import { readPlaces } from "../places/place-read.ts";
+import { type Coords, distanceM } from "../bills/pay-places.ts";
 
 /** The only amounts a guest may bid, in centavos (MX$200, MX$500, MX$1,000). */
 export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
@@ -277,18 +280,117 @@ export async function cancelBid(admin: SupabaseClient, userId: string, bidId: st
   return json({ ok: false, code: "not_live", status: res.status ?? null, error: why }, 409);
 }
 
-/** consumer-bids-list's body: the guest's bids, newest first, and the
- *  numbers the send screen shows. */
-export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs = Date.now()): Promise<Response> {
+/** A place the guest may pick on Pick places (MESITA-6543): its name,
+ *  photo, where it is, how far, and whether the guest saved it (a heart). */
+export type BidPlace = {
+  place_id: string;
+  name: string | null;
+  photo: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  distance_m: number | null;
+  saved: boolean;
+};
+
+/** How many places Pick places lists at most. */
+export const BID_PLACES_CAP = 300;
+
+/** Pick places' order (MESITA-6543): nearest first, a place without a point
+ *  after them, then by name. Pure. */
+export function orderBidPlaces(rows: BidPlace[]): BidPlace[] {
+  return [...rows].sort((a, b) => {
+    const da = a.distance_m ?? Number.POSITIVE_INFINITY;
+    const db = b.distance_m ?? Number.POSITIVE_INFINITY;
+    if (da !== db) return da - db;
+    return (a.name ?? "").localeCompare(b.name ?? "");
+  });
+}
+
+type BidPlaceProfile = { id: string; name: string | null; profile_photo: string | null; address: string | null; state: string | null; currency: string | null; lat: number | null; lng: number | null };
+const BID_PLACE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng";
+
+async function readIdsIn<T>(ids: string[], run: (some: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (const res of await Promise.all(chunked(ids, ID_CHUNK).map((some) => run(some)))) {
+    if (res.error) throw new Error(res.error.message);
+    out.push(...(res.data ?? []));
+  }
+  return out;
+}
+
+/** The places that take a bid now, wallet_bid_open's rule read ahead (MESITA-6543):
+ *  active, in pesos, the Payments › Bids switch on and the Stripe account
+ *  charging in this universe. Send checks again; this only lists. */
+async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords | null, livemode: boolean): Promise<BidPlace[]> {
+  const { data: accounts, error: accErr } = await admin.from("place_payment_accounts")
+    .select("place_id, livemode, charges_enabled").eq("livemode", livemode).eq("charges_enabled", true).limit(5000);
+  if (accErr) throw new Error(`place_payment_accounts: ${accErr.message}`);
+  const charging = ((accounts ?? []) as Array<{ place_id: string; livemode: boolean; charges_enabled: boolean }>)
+    .filter((a) => stripeStateOf(a, livemode) === "charging").map((a) => a.place_id);
+  if (charging.length === 0) return [];
+  const switchedOn = (await readIdsIn<{ place_id: string }>(charging, (some) => admin.from("place_settings").select("place_id").eq("bids", true).in("place_id", some)))
+    .map((r) => r.place_id);
+  if (switchedOn.length === 0) return [];
+  const profiles = (await readIdsIn<BidPlaceProfile>(
+    switchedOn,
+    (some) => readPlaces(admin, BID_PLACE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: BidPlaceProfile[] | null; error: { message: string } | null }>,
+  )).filter((p) => p.state === "active" && (p.currency ?? "").toLowerCase() === BID_CURRENCY);
+  const saved = new Set(
+    (await readIdsIn<{ place_id: string }>(profiles.map((p) => p.id), (some) =>
+      admin.from("place_activity").select("place_id").eq("consumer_id", userId).eq("kind", "saved").in("place_id", some)))
+      .map((r) => r.place_id),
+  );
+  return orderBidPlaces(profiles.map((p) => ({
+    place_id: p.id,
+    name: p.name,
+    photo: p.profile_photo ?? null,
+    address: p.address ?? null,
+    lat: p.lat,
+    lng: p.lng,
+    distance_m: at && p.lat !== null && p.lng !== null ? distanceM(at, { lat: p.lat, lng: p.lng }) : null,
+    saved: saved.has(p.id),
+  }))).slice(0, BID_PLACES_CAP);
+}
+
+/** The name and photo of every place on the guest's bids, for the rows and
+ *  the ticket (MESITA-6543). A failed read names nothing; the screens say
+ *  "a place". */
+async function readBidPlaceNames(admin: SupabaseClient, ids: string[]): Promise<Record<string, { name: string | null; photo: string | null }>> {
+  const out: Record<string, { name: string | null; photo: string | null }> = {};
+  if (ids.length === 0) return out;
+  try {
+    const rows = await readIdsIn<{ id: string; name: string | null; profile_photo: string | null }>(
+      ids,
+      (some) => readPlaces(admin, "id, name, profile_photo").in("id", some) as unknown as PromiseLike<{ data: Array<{ id: string; name: string | null; profile_photo: string | null }> | null; error: { message: string } | null }>,
+    );
+    for (const r of rows) out[r.id] = { name: r.name, photo: r.profile_photo ?? null };
+  } catch (err) {
+    console.error("[consumer-bids-list] place_names", JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+  }
+  return out;
+}
+
+/** consumer-bids-list's body: the guest's bids, newest first, the numbers
+ *  the send screen shows, and (MESITA-6543) the places Pick places lists
+ *  and the names of the places on the bids. */
+export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs = Date.now(), at: Coords | null = null): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const { data, error } = await admin.from("wallet_bids").select(BID_COLUMNS).eq("consumer_id", userId)
     .order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(`wallet_bids: ${error.message}`);
   const rows = (data ?? []) as BidRow[];
-  const places = await bidPlaceIds(admin, rows.map((r) => r.id));
+  const [places, takers] = await Promise.all([
+    bidPlaceIds(admin, rows.map((r) => r.id)),
+    readBidPlaces(admin, userId, at, paymentsLivemode()),
+  ]);
+  const named = new Set<string>();
+  for (const ids of places.values()) ids.forEach((id) => named.add(id));
   return json({
     ok: true,
     rules: await readRules(admin),
+    places: takers,
+    place_names: await readBidPlaceNames(admin, [...named]),
     bids: rows.map((b) => ({
       ...bidView(b, nowMs),
       place_ids: places.get(b.id) ?? [],
