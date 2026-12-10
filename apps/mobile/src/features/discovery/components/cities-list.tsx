@@ -85,7 +85,7 @@ export function CitiesList({ cityId, onPick }: { cityId: string | null; onPick: 
 const styles = StyleSheet.create({
   root: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xl, gap: space.md },
   hint: { paddingHorizontal: space.xs },
-  tabs: { flexDirection: "row", gap: space.xs },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: space.xs },
   tab: { height: 44, paddingHorizontal: 14, justifyContent: "center", borderRadius: radius.xl },
   tabOn: { backgroundColor: colors.fill },
   country: { gap: space.xs },

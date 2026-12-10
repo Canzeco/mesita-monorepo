@@ -67,7 +67,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     },
     [rankLens],
   );
+  // Set once the guest picks, so the launch load never overwrites a pick
+  // made before storage answered (MESITA-6569).
+  const picked = useRef(false);
   const choose = useCallback((next: ActiveLocation) => {
+    picked.current = true;
     setLocation(next);
     plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
   }, []);
@@ -120,8 +124,10 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         // A saved pin or an old autocomplete pick becomes Monterrey at once,
         // then Current location when Location is already allowed (never
         // asked here); a choice made meanwhile stands.
+        // A pick made before storage answered stands, on screen and on disk.
+        if (picked.current) return;
         const { now, changed, upgrade } = migrateStoredChoice(withDefaultLocation(stored));
-        setLocation((chosen) => (chosen === undefined ? now : chosen));
+        setLocation(now);
         if (!stored || changed) plain.set(NAME, JSON.stringify(now)).catch(() => undefined);
         if (upgrade) void upgradeToHere(now);
         // Launch: a stored Current location takes the phone's point again.
