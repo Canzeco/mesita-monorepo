@@ -358,15 +358,22 @@
   }
 }
 
-/* The rail Mesita staff see (MESITA-3297): web-admin's dark rail, in the
-   brand's near-black (--action-business, MESITA-5673) with its page-ground
-   words. Only the tokens the rail draws with change, and only inside it. */
-.staff-rail {
-  --card: var(--action-business);
-  --foreground: var(--action-business-foreground);
-  --muted: color-mix(in oklab, var(--action-business-foreground) 15%, transparent);
-  --muted-foreground: color-mix(in oklab, var(--action-business-foreground) 55%, transparent);
-  --border: color-mix(in oklab, var(--action-business-foreground) 10%, transparent);
+/* The menu everyone sees (MESITA-6555, the phone's menu from MESITA-6536;
+   reverses MESITA-3297, where only Mesita staff got a dark rail): near-black
+   #141414 as the phone's ink, soft white words, the open page a white-15%
+   pill. Only the tokens the rail draws with change, and only inside it. The
+   place card is one step lighter (the phone's meHeroAvatar), and the Mesita
+   app tile is the brand pink, the menu's one colour. */
+.business-rail {
+  --card: #141414;
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.15);
+  --muted-foreground: rgb(255 255 255 / 0.7);
+  --border: rgb(255 255 255 / 0.25);
+  --rail-card: #2a2a2a;
+  --rail-mesita: var(--brand-pink-600);
+  --rail-mesita-hover: var(--brand-pink-700);
+  --rail-mesita-foreground: #ffffff;
   color-scheme: dark;
 }
 

@@ -1,37 +1,35 @@
 "use client";
 
-// The Business app's frame (MESITA-3103; menu Pato, 2026-11-02, MESITA-3136):
+// The Business app's frame (MESITA-3103; menu Pato, 2026-11-02, MESITA-3136;
+// the phone's dark menu since MESITA-6555, mirroring MESITA-6536):
 //
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
-//   Place
-//   ┌ <place>  — Places: the current place by photo and name; opens /places
-//   │            to switch between the places you run
-//   ├ + Add a place — /add: find a place on Mesita or Google Maps and claim
-//   └            it (MESITA-6273); one card with the place (MESITA-6274)
-//   ┌ Monitor (MESITA-4528; was Operations) ───┐
-//   │ Customers · Views · Visits · Vouchers ·    │
-//   │ Gifts · Payouts                            │
-//   └────────────────────────────────────────────┘
-//   ┌ Manage (MESITA-4528; Capabilities folded in) ┐
-//   │ Profile · Premier · Payments · General       │  General: Reservations,
-//   └───────────────────────────────────────────────┘  Money, Settings,
-//     Payments shows the onboarding steps                Admin (staff), All
+//   ┌ <photo> <place>      — the place card, one step lighter than the menu:
+//   │         <role>         a 52px photo, the name on up to two lines, the
+//   │ [⇄ Change] [+ Add a place]  role; Change opens /places, Add a place
+//   └                        /add (MESITA-6273), never greyed
+//   MONITOR (MESITA-4528; was Operations)
+//     Customers · Views · Visits · Vouchers · Gifts · Payouts
+//   MANAGE (MESITA-4528; Capabilities folded in)
+//     Profile · Premier · Payments · General   General: Reservations, Money,
+//     Payments shows the onboarding steps      Settings, Admin (staff), All
 //     until the place is onboarded (MESITA-6353)
 //   …
-//   Account   — at the foot: one row to /account (email, sign-out live there)
-//   ⇄ Switch to Mesita — under it, a quiet grey button to the guest app
-//            (MESITA-6330)
+//   [Account] [Mesita app] — at the foot, two 64px tiles: Account (outlined)
+//            to /account (email, sign-out live there), and the pink Mesita
+//            app tile to the guest app (MESITA-6330), in the same tab
 //
-// The place's pages sit in two labelled groups (Pato: "if you use boxes it's
-// clearer to understand"). No colour (Pato, MESITA-3148, reversing
-// MESITA-3144: "red and blue look bad… minimalist… think Apple"): grey
-// labels, monochrome icons, the open page a soft grey pill. There is no tab row on the page: the menu is the only
-// navigation ("don't make the horizontal menu, it's redundant"); Preview is
-// a button on Profile.
+// The menu is near-black (#141414) for everyone (MESITA-6555: owners,
+// editors and Mesita staff alike, reversing MESITA-3297's staff-only dark
+// rail and MESITA-3148's "no colour"): small-caps soft-white labels over
+// Monitor and Manage, white rows, the open page a white-15% pill. The one
+// colour is the Mesita app tile's pink, as on the phone. There is no tab row
+// on the page: the menu is the only navigation ("don't make the horizontal
+// menu, it's redundant"); Preview is a button on Profile.
 //
 // The current place is the one in the URL, else the last place you opened
 // this visit, else the first you run. The menu is never empty (Pato,
-// MESITA-3137, reversing MESITA-3126): with no place at all both boxes still
+// MESITA-3137, reversing MESITA-3126): with no place at all both groups still
 // show, every row greyed until you choose one. Its name comes from the place
 // layout (`ShellPlaceName`), so
 // staff see the real name of any place they open. From lg the side menu is
@@ -44,11 +42,6 @@
 // closes it, and so does any navigation. No icon strip: the page has the
 // whole width. The button wears a row's dot, so its news still shows.
 //
-// The brand (MESITA-5673, Docs › Design §B): the near-black is Mesita
-// Business's action colour, so it is never the rail's own fill for an owner
-// (Mesita staff's dark rail is that near-black); the rail keeps no colour
-// (MESITA-3148): the open page a soft grey pill, the dot a quiet grey.
-//
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
@@ -57,7 +50,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArrowUpRightIcon,
   ArrowsLeftRightIcon,
   ListIcon,
   PlusIcon,
@@ -175,59 +167,58 @@ function menu(
   };
 }
 
-/** The Place card (MESITA-6274, Pato: "the choose place and [add a] place
- *  buttons are not harmonic"): one bordered card of two rows, the current
- *  place (Pato, MESITA-3136: "Places (Place)") over a hairline, then Add a
- *  place (MESITA-6273). Both rows share one 28px leading slot and one text
- *  column, so the avatar and the plus line up, and so do the name and
- *  "Add a place". No shadow: nothing else in the rail has one. */
-const CARD_ROW = "flex items-center gap-3 px-2.5 transition-colors focus-visible:-outline-offset-2";
+/** The place card (MESITA-6555, the phone's from MESITA-6536): one step
+ *  lighter than the menu (the phone's meHeroAvatar #2a2a2a), the current
+ *  place by a 52px photo, its name and your role; under it two pills,
+ *  Change (/places) and Add a place (/add, MESITA-6273). */
+const PILL =
+  "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold text-foreground transition-colors";
 
 function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
   return (
-    <div className="border-border bg-card rounded-lg border">
+    <div className="flex flex-col gap-3 rounded-2xl bg-(--rail-card) p-3.5">
       <Link
         href={s.href}
         title={s.hasPlace ? `${s.name}: switch place` : "Places"}
         aria-label={s.hasPlace ? `${s.name}, switch place` : "Places"}
         aria-current={s.active ? "page" : undefined}
-        className={cn(CARD_ROW, "h-12 rounded-t-[calc(var(--radius-lg)-1px)]", s.active ? "bg-muted" : "hover:bg-muted/60")}
+        className="flex items-center gap-3 rounded-xl"
       >
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.photo} alt="" className="size-7 shrink-0 rounded-md object-cover" />
+          <img src={s.photo} alt="" className="size-13 shrink-0 rounded-xl object-cover" />
         ) : (
-          <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
-            <StorefrontIcon size={18} aria-hidden />
+          <span className="bg-muted text-foreground flex size-13 shrink-0 items-center justify-center rounded-xl">
+            <StorefrontIcon size={24} aria-hidden />
           </span>
         )}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm leading-tight font-semibold">{s.name}</span>
-          <span className="text-muted-foreground truncate text-xs leading-tight">{s.role ?? "Places"}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="line-clamp-2 text-base leading-tight font-semibold text-foreground">{s.name}</span>
+          <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
         </span>
       </Link>
-      <Link
-        href={add.href ?? ADD_PLACE}
-        aria-label={add.label}
-        aria-current={add.active ? "page" : undefined}
-        className={cn(
-          CARD_ROW,
-          "border-border h-10 rounded-b-[calc(var(--radius-lg)-1px)] border-t text-sm",
-          add.active ? "bg-muted text-foreground font-medium" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
-        )}
-      >
-        <span className="flex size-7 shrink-0 items-center justify-center">
-          <PlusIcon size={18} weight={add.active ? "bold" : "regular"} aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1 truncate">{add.label}</span>
-      </Link>
+      <div className="flex gap-2">
+        <Link href={PLACES} className={cn(PILL, "bg-muted hover:bg-foreground/25")}>
+          <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
+          <span className="truncate">Change</span>
+        </Link>
+        <Link
+          href={add.href ?? ADD_PLACE}
+          aria-current={add.active ? "page" : undefined}
+          className={cn(PILL, add.active ? "bg-foreground/25" : "bg-muted hover:bg-foreground/25")}
+        >
+          <PlusIcon size={16} weight={add.active ? "bold" : "regular"} className="shrink-0" aria-hidden />
+          <span className="truncate">{add.label}</span>
+        </Link>
+      </div>
     </div>
   );
 }
 
-/** A group's title; one style for Place, Monitor and Manage. */
+/** A group's title, Monitor and Manage: small caps in soft white (the
+ *  phone's groupWord), drawn as the design's eyebrow role (§C). */
 function GroupLabel({ label }: { label: string }) {
-  return <p className="text-muted-foreground flex h-7 items-center px-3 text-xs font-semibold">{label}</p>;
+  return <p className="type-eyebrow text-muted-foreground flex h-7 items-center px-3">{label}</p>;
 }
 
 /** A labelled group of rows. */
@@ -254,7 +245,7 @@ function RailRow({ row }: { row: Row }) {
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
-      {row.dot ? <span className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
+      {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
   if (!row.href) {
@@ -278,7 +269,7 @@ function RailRow({ row }: { row: Row }) {
       aria-current={row.active ? "page" : undefined}
       className={cn(
         ROW,
-        row.active ? "bg-muted text-foreground font-medium" : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+        row.active ? "bg-muted text-foreground font-semibold" : "text-foreground hover:bg-muted/60",
       )}
     >
       {inner}
@@ -428,11 +419,12 @@ export function BusinessShell({
 
   return (
     <div className="min-h-dvh">
-      {/* Dark for Mesita staff only (Pato, MESITA-3297); owners and editors
-          keep the light rail (MESITA-3116). `.staff-rail` swaps the tokens, so
-          every row below is drawn the same way in both. From lg the fixed
-          rail; below lg the same menu as a drawer that slides in from the
-          left (MESITA-6327), out of sight and out of the Tab order when
+      {/* Near-black for everyone (MESITA-6555, the phone's menu from
+          MESITA-6536, reversing MESITA-3297's staff-only dark rail).
+          `.business-rail` swaps the tokens inside the menu only. 288px at
+          every width, the phone's MENU_WIDTH, so the place card's two pills
+          fit their words. From lg the fixed rail; below lg the same menu as a drawer that slides in from
+          the left (MESITA-6327), out of sight and out of the Tab order when
           closed. */}
       <aside
         id={MENU_ID}
@@ -445,11 +437,10 @@ export function BusinessShell({
           if ((e.target as Element).closest("a")) close();
         }}
         className={cn(
-          "border-border bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
+          "business-rail bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
-          "lg:visible lg:z-30 lg:w-60 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
+          "lg:visible lg:z-30 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
-          isSuperAdmin && "staff-rail",
         )}
       >
         {/* The name on top (Pato, MESITA-3153, reversing MESITA-3151: "just
@@ -467,33 +458,39 @@ export function BusinessShell({
         </Link>
         <nav aria-label="Business" className="flex min-h-0 flex-1 flex-col">
           {/* Only the groups scroll, so a short window still reaches every row
-              and Account stays put (MESITA-3263). `-mx-1 px-1` keeps focus
+              and the foot tiles stay put (MESITA-3263). `-mx-1 px-1` keeps focus
               outlines and the place card's border from clipping at the edge. */}
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
-            {/* "Place" over the switcher, as Monitor and Manage over
-                theirs (Pato, MESITA-3156: "just to keep symmetry"). */}
-            <div role="group" aria-label="Place" className="flex flex-col gap-0.5">
-              <GroupLabel label="Place" />
+            {/* The place card carries no visible label, as on the phone. */}
+            <div role="group" aria-label="Place">
               <PlaceCard s={switcher} add={add} />
             </div>
             <Group label="Monitor" rows={place.monitor} />
             <Group label="Manage" rows={place.manage} />
           </div>
-          {/* Account sits at the foot (Pato, MESITA-3136); under it, Switch
-              to Mesita (MESITA-6330, Pato: "a button so switch to consumer
-              app"): a quiet grey button, as links that leave the app are
-              drawn, in the same tab since it is a switch. */}
-          <div className="border-border mt-2 flex shrink-0 flex-col gap-1.5 border-t pt-2">
-            <RailRow row={account} />
+          {/* The foot (MESITA-6555, the phone's): two 64px tiles, icon on top
+              and the word below. Account (MESITA-3136), outlined; the Mesita
+              app (MESITA-6330), the menu's one colour, to the guest app in
+              the same tab since it is a switch. */}
+          <div className="mt-2 flex shrink-0 gap-2">
+            <Link
+              href={account.href ?? ACCOUNT}
+              aria-current={account.active ? "page" : undefined}
+              className={cn(
+                "flex h-16 min-w-0 flex-1 flex-col justify-between border-border text-foreground rounded-xl border px-3 py-2.5 text-sm transition-colors",
+                account.active ? "bg-muted font-semibold" : "hover:bg-muted",
+              )}
+            >
+              <UserCircleIcon size={20} weight={account.active ? "fill" : "regular"} aria-hidden />
+              <span className="truncate">{account.label}</span>
+            </Link>
             <a
               href={CONSUMER_URL}
-              className="bg-muted text-foreground hover:bg-foreground/10 flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors"
+              aria-label="Switch to Mesita"
+              className="flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl bg-(--rail-mesita) px-3 py-2.5 text-sm font-bold text-(--rail-mesita-foreground) transition-colors hover:bg-(--rail-mesita-hover)"
             >
-              <span className="flex w-5 shrink-0 justify-center">
-                <ArrowsLeftRightIcon size={20} aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 truncate">Switch to Mesita</span>
-              <ArrowUpRightIcon size={16} className="text-muted-foreground shrink-0" aria-hidden />
+              <ArrowsLeftRightIcon size={20} aria-hidden />
+              <span className="truncate">Mesita app</span>
             </a>
           </div>
         </nav>
@@ -512,7 +509,7 @@ export function BusinessShell({
       {/* While the drawer is open, the page behind it takes no focus. */}
       <div inert={open}>
         <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
-        <div className="lg:pl-60">
+        <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:px-8">
             <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
