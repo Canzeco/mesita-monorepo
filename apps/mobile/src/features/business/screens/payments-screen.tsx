@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
@@ -109,8 +109,12 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
   const decision = frame?.creditDecision ?? null;
   const onboarding = frame?.onboarding ?? null;
   const meta = TAB_META.payments;
+  // The paused line's step links (web `#credit-lines` / `#stripe-account`)
+  // scroll this page to a box; Panel measures where each box sits.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollTo = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.lg), animated: true });
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
+    <ScrollView ref={scroller} style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
       {decision ? <CreditDecisionNotice key={decision.lineId} placeId={placeId} decision={decision} t={t} /> : null}
       {read.isPending ? (
@@ -125,7 +129,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
-        }} t={t} lng={lng} bidsOn={bidsOn} />
+        }} t={t} lng={lng} bidsOn={bidsOn} scrollTo={scrollTo} />
       )}
     </ScrollView>
   );
@@ -140,6 +144,7 @@ function Panel({
   t,
   lng,
   bidsOn,
+  scrollTo,
 }: {
   placeId: string;
   data: PlacePayments;
@@ -151,6 +156,8 @@ function Panel({
   lng: string;
   /** The `bids` flag (MESITA-6544). */
   bidsOn: boolean;
+  /** Scrolls the page to a y inside its content (the step links). */
+  scrollTo: (y: number) => void;
 }) {
   const client = useQueryClient();
   const router = useRouter();
@@ -178,6 +185,24 @@ function Panel({
   const payBill = payBillSwitch(settings);
   const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
   const pkg = data.package ?? PACKAGE_SEED;
+  // Where the Stripe card and the Credit box sit in the page, for the step links.
+  const spots = useRef<{ stripe: number | null; credit: number | null }>({ stripe: null, credit: null });
+  /** The paused line's next step (web PaymentsPanel `step`): Credit opens before the page scrolls to it. */
+  const step = (text: string, to: "stripe" | "credit") => (
+    <Text
+      role="small"
+      tone="statusAmberInk"
+      style={styles.underline}
+      accessibilityRole="link"
+      onPress={() => {
+        if (to === "credit") setCreditOpen(true);
+        const y = spots.current[to];
+        if (y !== null) scrollTo(y);
+      }}
+    >
+      {text}
+    </Text>
+  );
 
   async function setOffer(k: SwitchKey, enabled: boolean) {
     setBusy(k);
@@ -388,33 +413,44 @@ function Panel({
     <>
       {testBand}
 
-      <View style={styles.card}>
+      <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         {stripeRow}
       </View>
 
-      <CreditBox
-        input={creditInput}
-        open={creditOpen}
-        onToggle={() => setCreditOpen((o) => !o)}
-        refetch={async () => (await refetch()) !== null}
-        onError={setError}
-        onStripe={() => void stripe()}
-        t={t}
-        lng={lng}
-      />
+      <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
+        <CreditBox
+          input={creditInput}
+          open={creditOpen}
+          onToggle={() => setCreditOpen((o) => !o)}
+          refetch={async () => (await refetch()) !== null}
+          onError={setError}
+          onStripe={() => void stripe()}
+          t={t}
+          lng={lng}
+        />
+      </View>
 
       <View style={styles.card}>
         <Head icon="coins" title="Buy Credits" line={t("offers.buyCreditsAbout")} note={blocked} right={<StatusBox status={{ label: t("offers.countOn", { on: vouchersOn, total: OFFER_KEYS.length }), tone: "grey" }} />} />
         {why ? (
           <View style={styles.paused}>
             <Text role="small" tone="statusAmberInk">
-              {why === "no_line"
-                ? `${t("offers.pausedNoLine")} ${pendingLine ? `${t("offers.creditWaiting")}.` : ""}`
-                : why === "limit" && limit
-                  ? t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })
-                  : why === "paused"
-                    ? t("offers.pausedMesita")
-                    : t("offers.pausedStripe")}
+              {why === "no_line" ? (
+                // Once a request waits, it says so instead of inviting another.
+                <>
+                  {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), "credit")}.</>}
+                </>
+              ) : why === "limit" && limit ? (
+                <>
+                  {t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })} {step(t("offers.pausedLimitLink"), "credit")}.
+                </>
+              ) : why === "paused" ? (
+                t("offers.pausedMesita")
+              ) : (
+                <>
+                  {t("offers.pausedStripe")} {step(t("offers.pausedStripeLink"), "stripe")}
+                </>
+              )}
             </Text>
           </View>
         ) : null}
