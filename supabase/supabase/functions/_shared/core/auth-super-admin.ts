@@ -11,10 +11,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
 import { json } from "./http.ts";
 
-/** A Google sign-in with an email: the only door web-admin and the Business
- *  app offer (GoogleSignInButton). Read from the session's app_metadata, so
+/** A Google sign-in with an email, read from the session's app_metadata:
  *  an email-code or password account that never linked Google is refused.
- *  Pure. */
+ *  Only a first check: the Business door uses `isBusinessGoogleAccount` and
+ *  the admin door `isGoogleOnlyAccount`, both stricter. Pure. */
 export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
   if (!user.emailLower) return false;
   const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };

@@ -19,7 +19,7 @@ The Business side is a **functional twin** of `apps/web-business`: the same page
 - The server's rule does not change: a `business-*` door takes only an account with a Google identity under its own email and no password identity (`isBusinessGoogleAccount` in `_shared/core/auth-super-admin.ts`, MESITA-3105, MESITA-6592); anything else gets 403 `google_only`.
 - A guest signed in with Google enters. A guest signed in with Apple or a phone number sees one screen, `business/google`: "Continue with Google" **links** Google to the same account (`supabase.auth.linkIdentity`), so one user holds both roles and switching sides never switches accounts. If that Google account is already another Mesita user, the screen says so and offers to sign in with it instead.
 - **Sign in as Business** is a plain line under Apple · Google · phone on sign-in: Google sign-in, landing on `/business`. Onboarding (name, sex, year) waits until that person opens the guest side.
-- A `google_only` answer from any call opens `business/google`. The door's rule is pure and has a test (auth).
+- A `google_only` answer from any call opens `business/google`. The door's rule is pure and has a test (auth). Linking cannot help an account that already has Google but also a password identity, or Google under another email (MESITA-6592): that screen loops for it. Production had none at landing.
 - Inside, `/business` follows the web's post-sign-in rule: exactly one place you own opens its Profile; otherwise Places. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
 
 ## Routes

@@ -140,8 +140,9 @@ export async function consumerOrAnonymousRequest(
 // password sign-up for the owner's address plus a linked Google account
 // passed, and business-identity-get accepted the owner's invites.
 
-/** A Google sign-in with an email: the only identity the Business app and
- *  the admin console take (auth-super-admin.ts). Pure. */
+/** The Business door's test is `isBusinessGoogleAccount` (a real Google
+ *  sign-in, read fresh); `isGoogleAccount` is only its first half, a Google
+ *  provider with an email (auth-super-admin.ts). Pure. */
 export { isBusinessGoogleAccount, isGoogleAccount };
 
 export async function requireBusinessRequest(req: Request): Promise<UserRequest | Response> {
