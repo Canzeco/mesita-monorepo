@@ -13,7 +13,11 @@
 //      price not yet refunded. An untouched MX$1,000 + MX$150 refunds
 //      MX$1,000; spent MX$500 of it (MX$650 left) refunds MX$500; spent
 //      MX$1,100 (MX$50 left) refunds nothing.
-//   3. After the refunds (wallet_refund_purchase reverses the refunded price
+//   3. Credit an open bill holds (wallet_payments opening/open) is spoken for:
+//      pay_bill_pay spends it without a balance check, so the plan's balance
+//      is the ledger less those holds (MESITA-6616). The door refuses while a
+//      bill is open anyway (bill_open); the subtraction guards the race.
+//   4. After the refunds (wallet_refund_purchase reverses the refunded price
 //      and its share of the bonus), what is left of each purchase's credit is
 //      the rest of its bonus: wallet_closure_cancel takes it off.
 
@@ -56,12 +60,13 @@ export function bonusStanding(p: ClosurePurchase): number {
   return Math.max(0, p.bonus_cents - Math.floor((p.bonus_cents * p.refunded_cents) / p.amount_cents));
 }
 
-/** The closure refund of one guest at one place. Pure. */
-export function closureRefundPlan(purchases: ClosurePurchase[], ledgerCents: number): ClosurePlan {
+/** The closure refund of one guest at one place. Pure. `heldCents` is the
+ *  credit the guest's open bills hold there; it is never refunded or cancelled. */
+export function closureRefundPlan(purchases: ClosurePurchase[], ledgerCents: number, heldCents = 0): ClosurePlan {
   const newestFirst = [...purchases].sort((a, b) =>
     a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1
   );
-  let left = Math.max(0, Math.floor(ledgerCents));
+  let left = Math.max(0, Math.floor(ledgerCents) - Math.max(0, Math.floor(heldCents)));
   const rows: ClosurePlanRow[] = [];
   for (const p of newestFirst) {
     const own = Math.max(0, p.amount_cents + p.bonus_cents - p.reversed_cents - p.uncovered_cents);
@@ -127,6 +132,7 @@ async function readGuest(admin: SupabaseClient, g: Guest): Promise<{ purchases: 
   if (bErr) throw new Error(`wallet_balance: ${bErr.message}`);
   const b = (Array.isArray(bal) ? bal[0] : bal) as { available_cents: number; pending_cents: number } | null;
   const ledger = Number(b?.available_cents ?? 0) + Number(b?.pending_cents ?? 0);
+  const held = await readBillHeld(admin, g);
   const plan = closureRefundPlan(purchases.map((p) => ({
     id: p.id,
     amount_cents: Number(p.amount_cents),
@@ -136,8 +142,23 @@ async function readGuest(admin: SupabaseClient, g: Guest): Promise<{ purchases: 
     reversed_cents: reversed.get(p.id) ?? 0,
     created_at: p.created_at,
     stripe_payment_intent_id: p.stripe_payment_intent_id,
-  })), ledger);
+  })), ledger, held);
   return { purchases, plan };
+}
+
+/** MESITA-6616: credit the guest's open or opening payments (accepted bills)
+ *  hold at the place, the same sum wallet_closure_cancel subtracts. */
+async function readBillHeld(admin: SupabaseClient, g: Guest): Promise<number> {
+  const { data, error } = await admin
+    .from("wallet_payments")
+    .select("credit_cents")
+    .eq("consumer_id", g.consumer_id)
+    .eq("place_id", g.place_id)
+    .eq("currency", g.currency)
+    .eq("livemode", g.livemode)
+    .in("status", ["opening", "open"]);
+  if (error) throw new Error(`wallet_payments: ${error.message}`);
+  return ((data ?? []) as { credit_cents: number }[]).reduce((s, r) => s + Number(r.credit_cents ?? 0), 0);
 }
 
 // ── The door ────────────────────────────────────────────────────────────
@@ -163,6 +184,18 @@ export async function closureRefund(admin: SupabaseClient, actor: string, placeI
   if (hErr) return json({ ok: false, error: `wallet_dispute_holds: ${hErr.message}` }, 500);
   if ((holds ?? 0) > 0) {
     return json({ ok: false, code: "dispute_open", error: "This guest has an open card dispute here. Wait for Stripe's decision, then refund." }, 409);
+  }
+
+  // MESITA-6616: an accepted bill holds credit pay_bill_pay will spend without
+  // a balance check. Refund only once it is paid or released, as with a dispute.
+  const { count: bills, error: wErr } = await admin
+    .from("wallet_payments")
+    .select("id", { count: "exact", head: true })
+    .eq("consumer_id", consumerId).eq("place_id", placeId).eq("livemode", livemode)
+    .in("status", ["opening", "open"]);
+  if (wErr) return json({ ok: false, error: `wallet_payments: ${wErr.message}` }, 500);
+  if ((bills ?? 0) > 0) {
+    return json({ ok: false, code: "bill_open", error: "This guest has an open bill here. Wait until the waiter closes or releases it, then refund." }, 409);
   }
 
   const stripe = stripeClient(key);

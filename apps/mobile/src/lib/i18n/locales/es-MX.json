@@ -567,6 +567,8 @@
       "prepayNextVisit": "Prepay ahora: paga con crédito esta noche y tu bono de +{{pct}}% estará listo para tu próxima visita.",
       "alreadyReserved": "Ya tienes una reserva aquí. Cámbiala o cancélala primero.",
       "limitReached": "Llegaste al límite de reservas de este mes.",
+      "limitReachedToday": "Llegaste al límite de reservas de hoy. Podrás reservar de nuevo desde {{time}}.",
+      "limitReachedTodayLater": "Llegaste al límite de reservas de hoy. Intenta de nuevo más tarde.",
       "needName": "Agrega el nombre y apellido de la reserva.",
       "requestFailed": "No pudimos pedir la reserva.",
       "step": {

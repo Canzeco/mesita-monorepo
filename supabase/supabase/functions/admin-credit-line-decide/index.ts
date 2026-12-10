@@ -8,6 +8,10 @@
 // (MESITA-5550). End needs a note; the limit drops at once and new sales
 // above it are refused (credit already sold stays honoured). super_admins only.
 //
+// Approve and reject then email the owner (MESITA-6621,
+// _shared/admin/credit-line-notify.ts): dormant until EMAIL_API_KEY and
+// EMAIL_FROM are set, and a failed send never changes the answer below.
+//
 // Body: { line_id, action: "approve" | "reject" | "end", note?: string (≤ 500;
 //   required for reject and end) }
 // Response: { ok: true, limit_before_cents, limit_after_cents }
@@ -20,6 +24,7 @@ import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireAdminRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { type CreditLineErrorCode, creditLineError } from "../_shared/business/credit-lines.ts";
+import { notifyCreditLineDecision } from "../_shared/admin/credit-line-notify.ts";
 
 const ACTIONS = new Set(["approve", "reject", "end"]);
 const MESSAGES: Partial<Record<CreditLineErrorCode, string>> = {
@@ -54,5 +59,6 @@ serveJson("admin-credit-line-decide", async (req) => {
     return creditLineError(code, MESSAGES[code]!, extra);
   }
   console.log("[admin-credit-line-decide]", JSON.stringify({ line_id: lineId, action, by: ctx.user.id, before: res.limit_before_cents, after: res.limit_after_cents }));
+  if (action !== "end") await notifyCreditLineDecision(ctx.admin, lineId).catch(() => undefined);
   return json({ ok: true, limit_before_cents: res.limit_before_cents, limit_after_cents: res.limit_after_cents });
 });
