@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 
 import { plain } from "@/lib/storage";
 
+import { migrateStoredChoice } from "./cities";
 import { findDevice, HERE, metresBetween } from "./device";
 import { type ChipKey, type Lens, type RankLens } from "./families";
 import { readActiveLocation, withDefaultLocation, type ActiveLocation } from "./model";
@@ -92,6 +93,19 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       // No fix: the last point stays.
     }
   });
+  // A migrated pin's guarded upgrade (MESITA-6569): only when Location is
+  // already allowed and nothing was chosen since `from` was set.
+  const upgradeToHere = useEffectEvent(async (from: ActiveLocation) => {
+    try {
+      const { granted } = await Location.getForegroundPermissionsAsync();
+      if (!granted) return;
+      const { coords } = await findDevice();
+      if (latest.current !== from) return;
+      choose({ lat: coords.latitude, lng: coords.longitude, name: HERE });
+    } catch {
+      // No fix: Monterrey stays.
+    }
+  });
   useEffect(() => {
     let live = true;
     plain
@@ -100,11 +114,18 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!live) return;
         const stored = readActiveLocation(raw);
-        const next = withDefaultLocation(stored);
-        setLocation((chosen) => (chosen === undefined ? next : chosen));
-        if (!stored) plain.set(NAME, JSON.stringify(next)).catch(() => undefined);
+        // THE STORED CHOICE IS CURRENT LOCATION OR A CITY (MESITA-6569,
+        // decided with the issue; the rule is migrateStoredChoice in
+        // cities.ts). Distrito Tec keeps its point and reads "Monterrey".
+        // A saved pin or an old autocomplete pick becomes Monterrey at once,
+        // then Current location when Location is already allowed (never
+        // asked here); a choice made meanwhile stands.
+        const { now, changed, upgrade } = migrateStoredChoice(withDefaultLocation(stored));
+        setLocation((chosen) => (chosen === undefined ? now : chosen));
+        if (!stored || changed) plain.set(NAME, JSON.stringify(now)).catch(() => undefined);
+        if (upgrade) void upgradeToHere(now);
         // Launch: a stored Current location takes the phone's point again.
-        void follow(stored);
+        else void follow(now);
       });
     return () => {
       live = false;

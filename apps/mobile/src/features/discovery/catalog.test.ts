@@ -1,4 +1,4 @@
-import { pinToDrop, rankSchema, SAVED_PINS_MAX, savedSchema, type SavedPin } from "./api";
+import { rankSchema, savedSchema } from "./api";
 import { chipsFor, homeChips, questionKey, questionOf } from "./families";
 import { DISTRITO_TEC, factsOf, PAGE, pageIds, readActiveLocation, uniquePlaces, withDefaultLocation, type CatalogPlace } from "./model";
 import { withSaved } from "./queries";
@@ -83,22 +83,6 @@ test("a saved location that cannot be read is none", () => {
 test("no stored location is Distrito Tec", () => {
   expect(withDefaultLocation(null)).toEqual(DISTRITO_TEC);
   expect(withDefaultLocation({ lat: 1, lng: 2, name: "Roma" }).name).toBe("Roma");
-});
-
-const pin = (n: number, named: boolean): SavedPin => ({ id: `p${n}`, lat: n, lng: n, name: `Pin ${n}`, line: null, named });
-const fullList = (named: (n: number) => boolean) => Array.from({ length: SAVED_PINS_MAX }, (_, n) => pin(n, named(n)));
-
-test("a full pin list drops the oldest pin the guest never named that is not the active one", () => {
-  const list = fullList((n) => n === 7); // newest first: index 7 is the oldest, and it is named
-  expect(pinToDrop(list.slice(0, SAVED_PINS_MAX - 1), null)).toBeNull();
-  expect(pinToDrop(list, null)?.id).toBe("p6");
-  // The oldest unnamed pin is the active location: the next oldest goes.
-  expect(pinToDrop(list, { lat: 6, lng: 6 })?.id).toBe("p5");
-});
-
-test("a full list of named pins, or only the active one unnamed, drops nothing: undefined", () => {
-  expect(pinToDrop(fullList(() => true), null)).toBeUndefined();
-  expect(pinToDrop(fullList((n) => n !== 3), { lat: 3, lng: 3 })).toBeUndefined();
 });
 
 test("the saved list keeps the server's truncated flag, and only true counts", () => {

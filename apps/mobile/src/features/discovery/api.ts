@@ -390,18 +390,6 @@ export async function suggestPlaces(
   };
 }
 
-/** A read that costs a Google lookup: members only, as on the web. Ranked
- *  around `origin` (the web's apiSuggestPlaces bias). */
-export async function suggestLocations(input: string, sessionToken: string, origin: Point, signal?: AbortSignal) {
-  const answer = await callEdge(
-    "consumer-places-suggest",
-    { input, sessionToken, mode: "fast", lat: origin.lat, lng: origin.lng },
-    z.object({ predictions: z.array(suggestionSchema) }),
-    { signal },
-  );
-  return answer.predictions.filter((p) => p.kind === "location");
-}
-
 /** A read, once per pick: the chosen location's point and, when Google has
  *  one, its extent. `sessionToken` is the search the pick ends, when there
  *  was one. */
@@ -491,36 +479,6 @@ export async function previewGooglePlace(placeId: string, signal?: AbortSignal):
   };
 }
 
-export type SavedPin = {
-  id: string;
-  lat: number;
-  lng: number;
-  name: string;
-  line: string | null;
-  /** `name` is the guest's own edit, not Google's suggestion (the pin
-   *  picker, MESITA-5388); `suggestedName` is kept alongside it. Omitted
-   *  (a search pick) means `name` IS the suggestion, as before. */
-  nameEdited?: boolean;
-  suggestedName?: string | null;
-  /** The list's own: the guest named it (a customName), so a ninth save
-   *  never drops it. */
-  named?: boolean;
-};
-
-export type PinNames = { suggestedName: string | null; formattedAddress: string | null };
-
-/** What Google says about a dropped pin: the colonia (or city) and the
- *  street, at the server's ~11 m pin snap (the web's apiReverseGeocodePin). */
-export async function reverseGeocodePin(point: Point, signal?: AbortSignal): Promise<PinNames> {
-  const answer = await callEdge(
-    "consumer-geocode-reverse",
-    { lat: point.lat, lng: point.lng, precision: "pin" },
-    z.object({ suggestedName: text, formattedAddress: text }),
-    { signal },
-  );
-  return { suggestedName: answer.suggestedName ?? null, formattedAddress: answer.formattedAddress ?? null };
-}
-
 /** The neighbourhood the guest stands in, for "Current location · Distrito
  *  Tec" (the web's apiReverseGeocode/useHere). Null when Google has no name
  *  there (the server's `no_area_name`), a final answer. */
@@ -532,91 +490,4 @@ export async function reverseGeocodeHere(point: Point, signal?: AbortSignal): Pr
     if (err instanceof EdgeError && err.code === "no_area_name") return null;
     throw err;
   }
-}
-
-const pinSchema = z.object({
-  id: z.string(),
-  lat: z.number(),
-  lng: z.number(),
-  suggestedName: z.string().nullish().catch(null),
-  customName: z.string().nullish().catch(null),
-  formattedAddress: z.string().nullish().catch(null),
-});
-
-function pinName(row: z.infer<typeof pinSchema>): string {
-  const custom = row.customName?.trim();
-  const suggested = row.suggestedName?.trim();
-  return custom || suggested || "Saved location";
-}
-
-/** The signed-in guest's pins, newest first. */
-export async function listSavedPins(signal?: AbortSignal): Promise<SavedPin[]> {
-  const answer = await callEdge(
-    "consumer-saved-locations-list",
-    {},
-    z.object({ locations: z.array(pinSchema).catch([]) }),
-    { signal },
-  );
-  return answer.locations.map((row) => ({
-    id: row.id,
-    lat: row.lat,
-    lng: row.lng,
-    name: pinName(row),
-    line: row.formattedAddress?.trim() || null,
-    named: Boolean(row.customName?.trim()),
-  }));
-}
-
-/** At most this many pins (the server's SAVED_LOCATIONS_MAX). */
-export const SAVED_PINS_MAX = 8;
-
-/** Which pin a new save drops, as the web's evictionFor: the oldest one the
- *  guest never named that is not the active location. Null when the list
- *  has room; undefined when it is full of named pins (the save waits for the
- *  guest to remove one). The list is newest first. */
-export function pinToDrop(list: readonly SavedPin[], active: Point | null | undefined): SavedPin | null | undefined {
-  if (list.length < SAVED_PINS_MAX) return null;
-  for (let i = list.length - 1; i >= 0; i--) {
-    const pin = list[i];
-    const isActive = active != null && pin.lat === active.lat && pin.lng === active.lng;
-    if (!pin.named && !isActive) return pin;
-  }
-  return undefined;
-}
-
-/** Save a confirmed pin and put it first. The server refuses a ninth pin
- *  (409 full): the caller drops one first (useSavePin). */
-export function savePin(pin: SavedPin): Promise<unknown> {
-  return callEdge(
-    "consumer-location-save",
-    {
-      op: "upsert",
-      front: true,
-      location: {
-        id: pin.id,
-        lat: pin.lat,
-        lng: pin.lng,
-        suggestedName: pin.nameEdited ? (pin.suggestedName ?? null) : pin.name,
-        customName: pin.nameEdited ? pin.name : null,
-        formattedAddress: pin.line,
-        nameEdited: pin.nameEdited ?? false,
-        namedAt: Date.now(),
-        needsName: false,
-        unconfirmed: false,
-        legacyName: null,
-      },
-    },
-    z.object({ ok: z.boolean().optional() }).passthrough(),
-    { mutation: true },
-  );
-}
-
-/** Delete a saved pin (the web's apiRemoveSavedLocation); an unknown id is a no-op. */
-export function removePin(id: string): Promise<unknown> {
-  return callEdge(
-    "consumer-location-save",
-    { op: "remove", id },
-    z.object({ ok: z.boolean().optional() }).passthrough(),
-    { mutation: true },
-  );
 }

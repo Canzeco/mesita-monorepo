@@ -449,18 +449,9 @@
     "location": {
       "deniedHint": "A localização está desligada para o Mesita. Toque para abrir os Ajustes.",
       "failedHint": "Seu dispositivo não conseguiu te encontrar. Ative a Localização e depois toque em Use my location.",
-      "searchPlaceholder": "Busque uma cidade, bairro ou endereço",
-      "pinHint": "Mova o mapa para posicionar com precisão",
-      "addHint": "Home, Work ou qualquer ponto do mapa",
-      "addingHint": "Digite um endereço acima para salvá-lo",
-      "listFull": "8 salvos · remova um primeiro",
-      "removeTitle": "Remover {{name}}?",
-      "removeBody": "Ele sai dos seus locais salvos. Você pode adicioná-lo de novo quando quiser.",
-      "noMatches": "Nenhum resultado ainda",
       "searching": "Buscando…",
       "shareHint": "Toque para compartilhar onde você está",
-      "signInLine": "Depois busque uma cidade ou salve um ponto",
-      "signInTitle": "Entre para buscar qualquer lugar"
+      "cityHint": "Primeiro, os lugares perto do centro da cidade."
     },
     "social": {
       "unavailable": "O Social não está disponível.",
@@ -508,15 +499,6 @@
       "none": "Ainda não está no Mesita? Adicione primeiro.",
       "failed": "A busca não carregou. Tente de novo.",
       "openFailed": "Não foi possível abrir a melhoria deste lugar. Tente de novo."
-    },
-    "pin": {
-      "adjust": "Mova o mapa para ajustar o pino",
-      "finding": "Buscando o endereço…",
-      "cancel": "Cancelar",
-      "deniedLine": "Ative a localização do Mesita em Ajustes para encontrar onde você está.",
-      "deniedTitle": "A localização está desligada",
-      "noAddress": "Sem endereço aqui",
-      "openSettings": "Abrir Ajustes"
     },
     "banner": {
       "placeEyebrow": "Tem um restaurante ou bar?",
@@ -1674,6 +1656,43 @@
       "notAvailable": "Os lances ainda não estão disponíveis.",
       "notLive": "Este lance não pode mais ser cancelado.",
       "failed": "Não foi possível enviar o lance. Tente de novo."
+    }
+  },
+  "guest": {
+    "search": {
+      "cities": {
+        "button": "Cidades",
+        "title": "Ir para uma cidade",
+        "hint": "Um atalho: o mapa voa até lá.",
+        "na": "América do Norte",
+        "eu": "Europa",
+        "us": "Estados Unidos",
+        "ca": "Canadá",
+        "mx": "México",
+        "af": "África",
+        "as": "Ásia",
+        "gb": "Reino Unido",
+        "fr": "França",
+        "it": "Itália",
+        "de": "Alemanha",
+        "es": "Espanha",
+        "nl": "Países Baixos",
+        "ch": "Suíça",
+        "ie": "Irlanda",
+        "tr": "Turquia",
+        "pl": "Polônia",
+        "pt": "Portugal",
+        "ng": "Nigéria",
+        "za": "África do Sul",
+        "eg": "Egito",
+        "ke": "Quênia",
+        "ma": "Marrocos",
+        "jp": "Japão",
+        "sg": "Singapura",
+        "in": "Índia",
+        "kr": "Coreia do Sul",
+        "ae": "Emirados Árabes Unidos"
+      }
     }
   }
 }
