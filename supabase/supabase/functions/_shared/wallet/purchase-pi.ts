@@ -100,8 +100,11 @@ export type PurchaseStore = {
    *  in one write; true when they all name this PI now (also when a twin
    *  request already stored the same one). */
   openPi(id: string, pi: string): Promise<boolean>;
-  /** opening/open → failed with the code; a paid row is left alone. */
-  release(id: string, code: string): Promise<void>;
+  /** opening/open → failed with the code; a paid row is left alone. A row
+   *  that names a PaymentIntent is released only once that PaymentIntent was
+   *  cancelled; `onlyUncharged` (MESITA-6590) fails the row only while it
+   *  names none, for a release decided before any charge. */
+  release(id: string, code: string, opts?: { onlyUncharged?: boolean }): Promise<void>;
   /** Stripe said succeeded: the voucher and its bonus, once. MESITA-5145:
    *  both times, what was paid (`availableAt`, null = now) and the bonus
    *  (`bonusAvailableAt`, null = never before now + 3 hours, in SQL). */
@@ -155,8 +158,8 @@ export function purchaseStore(admin: SupabaseClient): PurchaseStore {
       const [row, rest] = await Promise.all([read(id), followers(id)]);
       return row?.stripe_payment_intent_id === pi && rest.every((f) => f.stripe_payment_intent_id === pi);
     },
-    async release(id, code) {
-      const { error } = await releasePurchase(admin, id, code.slice(0, 64));
+    async release(id, code, opts) {
+      const { error } = await releasePurchase(admin, id, code.slice(0, 64), opts);
       if (error) throw new Error(`purchase_release: ${error.message}`);
     },
     async credit(id, pi, availableAt, bonusAvailableAt) {

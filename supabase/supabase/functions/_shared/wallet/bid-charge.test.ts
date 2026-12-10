@@ -46,8 +46,9 @@ function fakeStore(initial: PurchaseCardRow) {
       if (r.status === "opening" && !r.stripe_payment_intent_id) r = { ...r, status: "open", stripe_payment_intent_id: pi };
       return Promise.resolve(r.stripe_payment_intent_id === pi);
     },
-    release: (_id, code) => {
+    release: (_id, code, opts) => {
       log.push(`release:${code}`);
+      if (opts?.onlyUncharged && r.stripe_payment_intent_id) return Promise.resolve();
       if (r.status === "opening" || r.status === "open") r = { ...r, status: "failed" };
       return Promise.resolve();
     },
@@ -78,7 +79,7 @@ function fakeStripe(answer: (c: Call) => Record<string, unknown>) {
 const ARGS: BidChargeArgs = {
   purchaseId: PURCHASE,
   bidId: BID,
-  customer: "cus_guest",
+  guestCustomer: () => Promise.resolve("cus_guest"),
   platformPm: "pm_platform123",
   currency: "mxn",
   placeId: "p",
@@ -193,5 +194,57 @@ Deno.test("bid charge: the second press reads the stored PaymentIntent and never
   const res = await chargeBidPurchase(s.store, stripe, ARGS);
   assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_4" });
   assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_4"]);
+  assertEquals(s.now().status, "paid");
+});
+
+// MESITA-6590 (money): the saved card is checked on a first charge only. A
+// replay whose row already names a PaymentIntent reads that charge on Stripe;
+// a card the guest removed afterwards never fails a row that was charged.
+const CARD_GONE: BidChargeArgs = { ...ARGS, guestCustomer: () => Promise.resolve(null) };
+
+Deno.test("bid charge: a replay after the guest removed the card reads the succeeded PaymentIntent and credits it", async () => {
+  const s = fakeStore(row({ status: "open", stripe_payment_intent_id: "pi_6" }));
+  let asked = 0;
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_6", status: "succeeded" }));
+  const res = await chargeBidPurchase(s.store, stripe, { ...CARD_GONE, guestCustomer: () => (asked++, Promise.resolve(null)) });
+  assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_6" });
+  assertEquals(asked, 0);
+  assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_6"]);
+  assertEquals(s.log.filter((l) => l.startsWith("release")), []);
+  assertEquals(s.now().status, "paid");
+});
+
+Deno.test("bid charge: a replay after the card was removed while Stripe is still processing waits, never fails the row", async () => {
+  const s = fakeStore(row({ status: "open", stripe_payment_intent_id: "pi_7" }));
+  const { stripe } = fakeStripe(() => ({ id: "pi_7", status: "processing" }));
+  const res = await chargeBidPurchase(s.store, stripe, CARD_GONE);
+  assertEquals(res, { outcome: "processing", payment_intent_id: "pi_7" });
+  assertEquals(s.log, []);
+  assertEquals(s.now().status, "open");
+});
+
+Deno.test("bid charge: a first charge with the card gone fails the row as card_missing, without Stripe", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe(() => ({}));
+  const res = await chargeBidPurchase(s.store, stripe, CARD_GONE);
+  assertEquals(res, { outcome: "failed", code: "card_missing" });
+  assertEquals(calls, []);
+  assertEquals(s.log, ["release:bid_card_missing"]);
+  assertEquals(s.now().status, "failed");
+});
+
+Deno.test("bid charge: the card-missing release never fails a row a twin press named a PaymentIntent on meanwhile", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_8", status: "succeeded" }));
+  // The twin names and confirms its PaymentIntent while this press reads the card.
+  const res = await chargeBidPurchase(s.store, stripe, {
+    ...ARGS,
+    guestCustomer: async () => {
+      await s.store.openPi(PURCHASE, "pi_8");
+      return null;
+    },
+  });
+  assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_8" });
+  assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_8"]);
   assertEquals(s.now().status, "paid");
 });

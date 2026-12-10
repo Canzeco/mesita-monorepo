@@ -689,17 +689,18 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
   };
   if (open.status === "accepted") return await won();
 
-  // The guest's saved card must still be theirs.
-  const customer = await readCustomer(admin, open.consumer_id as string, livemode);
-  if (!customer || !(await ownCard(stripe, customer, open.card_pm_id as string))) {
-    await store.release(purchaseId, "bid_card_missing");
-    return await lost("card_missing");
-  }
   const place = await readVoucherPlace(admin, placeId);
   const charge = await chargeBidPurchase(store, stripe, {
     purchaseId,
     bidId,
-    customer,
+    // MESITA-6590: the saved card is checked on a first charge only, inside
+    // chargeBidPurchase. A replay whose row names a PaymentIntent reads that
+    // charge on Stripe, so a card removed after it was charged never closes
+    // a paid bid as declined.
+    guestCustomer: async () => {
+      const customer = await readCustomer(admin, open.consumer_id as string, livemode);
+      return customer && (await ownCard(stripe, customer, open.card_pm_id as string)) ? customer : null;
+    },
     platformPm: open.card_pm_id as string,
     currency: open.currency ?? BID_CURRENCY,
     placeId,
