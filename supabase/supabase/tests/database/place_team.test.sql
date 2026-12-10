@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(18);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a3120'),
@@ -87,6 +87,19 @@ select ok(
   'the sole owner''s open invites leave with them'
 );
 select is(place_member_leave('00000000-0000-4000-8000-000000003120', '00000000-0000-4000-8000-0000000b3120'), 'not_found', 'leaving twice finds nothing');
+
+-- An invite to a deleted place is never taken (MESITA-6604): the place was
+-- archived after the invite went out, so signing in seats nobody.
+insert into public.places (id, slug, status, content_status, currency, name) values
+  ('00000000-0000-4000-8000-000000006604', 'mesita-6604-probe', 'active', 'generating', 'MXN', 'Archived Probe');
+insert into public.place_invites (place_id, email, invited_by)
+values ('00000000-0000-4000-8000-000000006604', 'ghost@example.com', '00000000-0000-4000-8000-0000000a3120');
+update public.places set status = 'archived' where id = '00000000-0000-4000-8000-000000006604';
+select is(place_invite_accept('ghost@example.com', '00000000-0000-4000-8000-0000000c3120'), 0, 'an invite to an archived place is not taken');
+select ok(
+  not exists (select 1 from public.place_members where place_id = '00000000-0000-4000-8000-000000006604' and revoked_at is null),
+  'an archived place gains no editor from an old invite'
+);
 
 select * from finish();
 rollback;

@@ -27,3 +27,11 @@ export async function revokeInvite(admin: SupabaseClient, inviteId: string, plac
   return await admin.from("place_invites").update({ revoked_at: now })
     .eq("id", inviteId).eq("place_id", placeId).is("accepted_at", null).is("revoked_at", null).select("id").maybeSingle();
 }
+
+/** Cancels every open invite of one place (MESITA-6604, admin-place-delete):
+ *  an archived place takes no new editor, as place_member_leave does for a
+ *  sole owner. Idempotent: a spent or revoked invite is never touched. */
+export async function revokePlaceInvites(admin: SupabaseClient, placeId: string, now: string) {
+  return await admin.from("place_invites").update({ revoked_at: now })
+    .eq("place_id", placeId).is("accepted_at", null).is("revoked_at", null);
+}

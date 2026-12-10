@@ -7,6 +7,7 @@ import { json } from "../core/http.ts";
 import { readAdminPlace } from "./admin-place.ts";
 import { writePlace, writePlaceSwitches } from "./place-doc.ts";
 import { revokePlaceMembers } from "../business/place-managers.ts";
+import { revokePlaceInvites } from "../business/place-invites.ts";
 import { adminOffersStamp } from "../business/admin-offers.ts";
 import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 
@@ -15,14 +16,19 @@ import { recordAdminOperatorEvent } from "./admin-operator-events.ts";
 const ARCHIVED_STATE = "archived";
 
 /** An archived place loses its owners and its offers (MESITA-6184): the
- *  team's live rows are revoked and the voucher and pay switches go off, so
- *  nobody keeps managing or selling through a deleted place. Idempotent.
- *  Returns an error response, or null when both steps stood. */
-async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, placeId: string): Promise<Response | null> {
+ *  team's live rows and its open invites (MESITA-6604) are revoked and the
+ *  voucher and pay switches go off, so nobody keeps managing, joins or sells
+ *  through a deleted place. Idempotent. Returns an error response, or null
+ *  when every step stood. */
+export async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, placeId: string): Promise<Response | null> {
   const nowIso = new Date().toISOString();
   const revoke = await revokePlaceMembers(admin, placeId, "place_archived", nowIso);
   if (revoke.error) {
     console.error(JSON.stringify({ event: "place_archive_revoke_failed", place: placeId, error: revoke.error.message }));
+  }
+  const invites = await revokePlaceInvites(admin, placeId, nowIso);
+  if (invites.error) {
+    console.error(JSON.stringify({ event: "place_archive_invites_failed", place: placeId, error: invites.error.message }));
   }
   const switches = await writePlaceSwitches(
     admin,
@@ -32,10 +38,12 @@ async function closeArchivedPlace(admin: SupabaseClient, user: AuthedUser, place
   if (switches.error) {
     console.error(JSON.stringify({ event: "place_archive_offers_failed", place: placeId, error: switches.error.message }));
   }
-  if (revoke.error || switches.error) {
+  if (revoke.error || invites.error || switches.error) {
     return json({
       ok: false,
-      error: `archived_but_owners_or_offers_remain: ${revoke.error?.message ?? switches.error?.message}`,
+      error: `archived_but_owners_or_offers_remain: ${
+        revoke.error?.message ?? invites.error?.message ?? switches.error?.message
+      }`,
     }, 500);
   }
   return null;
