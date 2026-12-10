@@ -47,6 +47,17 @@ const mapsKeys = {
 // the build carries the Apple Pay entitlement and the app offers Apple Pay.
 const appleMerchantId = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() ?? "";
 
+// APP LINKS (MESITA-6557): an https://mesita.ai link to a place, a ticket or
+// Me › Referrals opens this app when it is installed. The same prefixes as
+// the site's association files (apps/web-landing lib/app-association.ts
+// APP_LINK_PATHS); the site serves them only once the Apple Team ID and the
+// Android fingerprint are set (MESITA-5843). The store app only: the
+// development client has its own id, which the files do not name. Takes
+// effect in the next native build.
+const APP_LINK_HOST = "mesita.ai";
+const APP_LINK_PATHS = ["/place/", "/me/tickets", "/me/partners", "/me/referrals"];
+const appLinks = name !== "development";
+
 const PROJECT_ID = "e1be2458-e8f7-4626-9828-51eee49bc592";
 
 const config: ExpoConfig = {
@@ -67,6 +78,7 @@ const config: ExpoConfig = {
     supportsTablet: false,
     // Continue with Apple (MESITA-5405): the Sign in with Apple capability.
     usesAppleSignIn: true,
+    ...(appLinks ? { associatedDomains: [`applinks:${APP_LINK_HOST}`] } : {}),
     // Each screen says its own status bar (statusBarStyle): the photo's is light.
     // Stripe's card scanner links the camera API, so App Store Connect rejects
     // the upload (ITMS-90683) without a camera purpose string (MESITA-5035).
@@ -88,6 +100,18 @@ const config: ExpoConfig = {
   locales: { es: "./locales/es.json", "pt-BR": "./locales/pt-BR.json" },
   android: {
     package: variant.id,
+    ...(appLinks
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: APP_LINK_PATHS.map((pathPrefix) => ({ scheme: "https", host: APP_LINK_HOST, pathPrefix })),
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
     adaptiveIcon: {
       backgroundColor: "#fb2b7b",
       foregroundImage: "./assets/android-foreground.png",

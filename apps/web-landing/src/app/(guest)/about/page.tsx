@@ -1,16 +1,16 @@
-import { AboutBody } from "@/components/landing/about-body";
-import { landingLang } from "@/components/landing/words";
-import { requestLanguage, titledMetadata } from "@/lib/request-language";
+import { BusinessPage } from "@/components/guest/business/BusinessPage";
+import { titledMetadata } from "@/lib/request-language";
 
-// ABOUT (MESITA-6431, MESITA-6435): the landing's sections in the guest web's
-// centre column (components/landing/about-body.tsx), in the visitor's
-// language: Spanish for es-*, English otherwise (MESITA-6456).
+// BUSINESS (MESITA-6567): the side menu's Business, the page for restaurants
+// (components/guest/business/BusinessPage.tsx, Round 4 of the design canvas).
+// It replaced the guest landing (AboutBody, MESITA-6431), which `/` still
+// draws while the guest web is off. English only, as the rest of the page's
+// sources.
 
-// The title in the request's language (MESITA-6456).
 export const generateMetadata = titledMetadata("about", {
   alternates: { canonical: "/about" },
 });
 
-export default async function AboutPage() {
-  return <AboutBody lang={landingLang(await requestLanguage())} />;
+export default function AboutPage() {
+  return <BusinessPage />;
 }

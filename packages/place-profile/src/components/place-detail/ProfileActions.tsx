@@ -3,7 +3,7 @@
 import {
   CalendarCheck,
   Check,
-  Gavel,
+  HandCoins,
   Tag,
   Heart,
   Map as MapIcon,
@@ -401,7 +401,7 @@ export function MesitaActions({
         />
       ) : null}
       <MoneyButton
-        Icon={Gavel}
+        Icon={HandCoins}
         word="Bid Credits"
         tone={BID_BUTTON}
         onClick={onBid}

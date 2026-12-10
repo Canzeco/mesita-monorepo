@@ -57,7 +57,7 @@ export const colors = {
   instagramMarkEnd: "#4F5BD5",
 
   /** Prepay and the pay screens are green (MESITA-5145); the Pay Bill tile
-   *  is blue (MESITA-5160), the web's guest-location blue. */
+   *  is black since MESITA-6548 (see payBill). */
   prepay: "#00d66f",
   onPrepay: "#0a0a0a",
   /** A sold-out voucher card (MESITA-6429): the green at half strength, the
@@ -84,15 +84,18 @@ export const colors = {
   onCredits: "#172554",
   pay: "#00d66f",
   onPay: "#0a0a0a",
-  /** Sky blue with ink type (MESITA-5177: "make pay bill like ceil blue, not
-   *  dark blue"): the Pay Bill tile and the Welcome voucher. #2563EB before. */
+  /** Sky blue with ink type (MESITA-5177), the Welcome voucher; the Pay
+   *  Bill tile was sky until MESITA-6548 made it black. */
   sky: "#38bdf8",
   onSky: "#0a0a0a",
   /** Welcome's box on the Offers page only (MESITA-5291). */
   turquoise: "#2dd4bf",
   onTurquoise: "#0a0a0a",
-  payBill: "#38bdf8",
-  onPayBill: "#0a0a0a",
+  /** PAY BILL IS BLACK (Pato, 2026-12-09, MESITA-6548: "make pay black"):
+   *  the tile and the Pay button on a place row, white words on it and a
+   *  white circle behind the tile's QR. Sky blue (#38bdf8) before. */
+  payBill: "#0a0a0a",
+  onPayBill: "#ffffff",
   /** BID CREDITS IS BLUE EVERYWHERE (Pato, 2026-12-09, MESITA-6543; yellow
    *  is Premier's): the Pay tile, Send bid, the live bid's card and the
    *  Pick places pins (Tailwind's blue-600 under white words, 5.2:1). */
