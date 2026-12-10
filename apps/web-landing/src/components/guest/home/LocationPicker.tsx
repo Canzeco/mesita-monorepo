@@ -22,7 +22,7 @@ import { CitiesPanel } from "../search/SearchCities";
  *  (MESITA-6573), white with a 1px #d6d6d6 ring, 12px corners, 14px
  *  semibold words. */
 export const HOME_LOCATION_CLASS =
-  "border-transparent bg-muted text-foreground hover:bg-border focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 active:scale-[0.98] lg:rounded-[12px] lg:border-[#d6d6d6] lg:bg-white lg:text-sm lg:hover:bg-[#f4f4f4]";
+  "border-transparent bg-muted text-foreground hover:bg-border focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 active:scale-[0.98] lg:rounded-[12px] lg:border-control-border lg:bg-white lg:text-sm lg:hover:bg-soft";
 
 /** The city a visitor with no pick is in. */
 const DEFAULT_CITY = "Monterrey";

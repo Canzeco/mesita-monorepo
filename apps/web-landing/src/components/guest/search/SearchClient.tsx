@@ -660,7 +660,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     // FROM md THE ROUND 4 BOARD (MESITA-6571, R4Search; MESITA-6504 had the
     // map as the page under floating panels): two columns. The list column,
     // 390px from lg (a tablet, md–lg, gets 280–340px so the map keeps room
-    // beside the 240px side menu) with a hairline at its right, holds the
+    // beside the 96px side menu) with a hairline at its right, holds the
     // header block (the bar, the chips) and the places the map loaded; the map fills the rest, with
     // the city picker at its top left. A place opens as the centred modal
     // (MESITA-6563). The list column is `contents` on a phone, so the bar

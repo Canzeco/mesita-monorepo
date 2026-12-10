@@ -51,7 +51,7 @@ export function HomeLoadingFrame() {
       {/* From md: the one top bar and the text chips (MESITA-6480); from lg
         the Round 4 board's sizes and insets (MESITA-6573), as CatalogRails. */}
       <div className="bg-card hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 md:flex lg:justify-between lg:px-8 lg:pt-6 lg:pb-0">
-        <div className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto lg:rounded-[13px] lg:bg-[#f4f4f4]">
+        <div className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto lg:rounded-[13px] lg:bg-soft">
           {LENS_WORDS.map((label, i) => (
             <span
               key={label}

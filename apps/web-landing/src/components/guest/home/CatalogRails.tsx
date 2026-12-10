@@ -88,7 +88,7 @@ import { Spinner } from "./Spinner";
 // ring, 13px semibold words; the chosen one #171717 with white words.
 const CHIP =
   "flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97] lg:h-[34px] lg:text-[13px] lg:font-semibold";
-const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill lg:border-[#d6d6d6]";
+const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill lg:border-control-border";
 const CHIP_ON = "bg-foreground border-foreground text-card font-semibold lg:bg-[#171717] lg:border-[#171717] lg:text-white";
 
 // BELOW md THE ROW IS THE PHONE APP'S (MESITA-6485, MESITA-4410 … 5220): a
@@ -153,7 +153,7 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-[#f4f4f4]"
+      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-soft"
       data-home-lenses
     >
       {LENSES.map((l) => {
@@ -616,7 +616,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
             >
               {menuIcon}
             </span>
-            <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>Menu</span>
+            <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>{t("guest.search.menu")}</span>
           </button>
         </div>
         <nav
@@ -644,7 +644,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           data-places-menu-chip
         >
           {menuIcon}
-          Menu
+          {t("guest.search.menu")}
         </button>
         <nav
           ref={stripRef}

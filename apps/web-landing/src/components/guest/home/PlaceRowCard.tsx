@@ -132,7 +132,7 @@ export function PlaceRowCard({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.likeInApp", { place: place.name })}
-          className="focus-visible:ring-primary absolute top-2.5 right-2.5 z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white text-[#171717] transition outline-none hover:bg-[#f4f4f4] focus-visible:ring-2"
+          className="focus-visible:ring-primary absolute top-2.5 right-2.5 z-10 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white text-[#171717] transition outline-none hover:bg-soft focus-visible:ring-2"
           data-tile-save
         >
           <Heart className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
