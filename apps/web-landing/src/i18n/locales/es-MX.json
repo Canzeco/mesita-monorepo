@@ -164,6 +164,128 @@
       "backFailedTitle": "Este lugar no se agregó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
       "failed": "No se pudo agregar este lugar. Intenta de nuevo."
+    },
+    "business": {
+      "nav": {
+        "how": "Cómo funciona",
+        "solutions": "Soluciones",
+        "modules": "Módulos",
+        "pricing": "Precios",
+        "open": "Abrir Mesita",
+        "claim": "Haz Claim de tu lugar"
+      },
+      "hero": {
+        "eyebrow": "Mesita para restaurantes",
+        "title": "Liquidez inmediata que llega con clientes futuros.",
+        "lede": "Los invitados compran crédito en tu lugar antes de venir. Tú recibes el dinero hoy; ellos regresan a gastarlo, a tus precios de menú.",
+        "sub": "Sin banco, sin préstamo, sin ceder acciones. Cada restaurante, café y bar de la ciudad ya está en Mesita, y reclamar el tuyo es gratis.",
+        "seePricing": "Ver precios"
+      },
+      "steps": {
+        "s1": {
+          "title": "Un invitado paga por adelantado",
+          "body": "Compra crédito en tu lugar en la app de Mesita, y recibe un bono extra por pagar antes de la comida."
+        },
+        "s2": {
+          "title": "Tú recibes el dinero ya",
+          "body": "El 95% de lo que pagó llega a tu propia cuenta de Stripe el mismo día. Mesita nunca lo retiene."
+        },
+        "s3": {
+          "title": "Regresan a comer",
+          "body": "El crédito solo se gasta en tu lugar, a tus precios de menú. Lo pagas en comida, no en dinero."
+        }
+      },
+      "sections": {
+        "solutionsEyebrow": "Lo que obtienes",
+        "solutionsTitle": "Soluciones para restaurantes",
+        "modulesEyebrow": "Lo que recibe un lugar",
+        "modulesTitle": "Módulos para restaurantes",
+        "pricingEyebrow": "Precios",
+        "pricingTitle": "Paga solo por aparecer más arriba, y 5% en los vouchers"
+      },
+      "table": {
+        "plan": "Plan",
+        "price": "Precio",
+        "what": "Qué da"
+      },
+      "plans": {
+        "free": {
+          "name": "Gratis",
+          "price": "US$0",
+          "what": "Tu perfil, reclamado y editado por ti."
+        },
+        "pro": {
+          "name": "Pro",
+          "price": "{{price}} al año",
+          "what": "Aparece más arriba en Home y en el mapa, marcado Promocionado."
+        },
+        "max": {
+          "name": "Max",
+          "price": "{{price}} al año",
+          "what": "Aparece hasta arriba en Home y en el mapa, marcado Promocionado."
+        },
+        "payments": {
+          "name": "Pagos",
+          "price": "5% de cada voucher",
+          "what": "Sin comisión en las cuentas ni al gastar crédito."
+        }
+      },
+      "close": {
+        "title": "Cobra antes de la comida.",
+        "body": "Haz Claim de tu lugar gratis y luego prende los vouchers que quieras vender.",
+        "claim": "Haz Claim de tu lugar",
+        "guestTitle": "¿Vas a salir? Mesita es gratis para los invitados.",
+        "guestBody": "Encuentra un lugar, reserva una mesa y paga por adelantado, todo desde la app."
+      },
+      "footer": {
+        "terms": "Términos",
+        "privacy": "Privacidad",
+        "copyright": "© Mesita"
+      },
+      "solutions": {
+        "moreCustomers": {
+          "name": "Más Clientes",
+          "body": "Llena más mesas, con invitados nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, siempre con la etiqueta Promocionado. Los invitados que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al invitado una razón para volver, o para mandar a un amigo con un regalo."
+        },
+        "prepaidSales": {
+          "name": "Ventas Prepagadas",
+          "body": "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. El lugar elige qué vouchers vender, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones."
+        }
+      },
+      "modules": {
+        "profile": {
+          "name": "Perfil",
+          "body": "La página gratis del lugar en Mesita, armada por IA a partir de su ficha de Google, sus reseñas y otras fuentes públicas. El dueño la reclama y la edita; lo que edita se queda como lo dejó."
+        },
+        "premier": {
+          "name": "Premier",
+          "body": "El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: con Pro, a {{pro}} al año, aparece más arriba, y con Max, a {{max}} al año, aparece hasta arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron."
+        },
+        "reservations": {
+          "name": "Reservaciones",
+          "body": "El agente de voz que llama al lugar. El dueño elige el número al que se marca o apaga las reservaciones."
+        },
+        "payments": {
+          "name": "Pagos",
+          "body": "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. La comisión de Mesita es el 5% del precio de cada voucher; las cuentas y el uso del crédito no pagan comisión. El dinero va directo al lugar; Mesita nunca lo retiene."
+        },
+        "credits": {
+          "name": "Credits",
+          "body": "El crédito que los invitados tienen en el lugar. Guarda el acuerdo de crédito, el saldo pendiente y el límite de cuánto crédito puede emitir el lugar."
+        },
+        "vouchers": {
+          "name": "Vouchers",
+          "body": "Los productos que un invitado compra por adelantado, con las mismas tasas en todos los lugares, fijadas por Mesita. El lugar prende o apaga cada oferta."
+        },
+        "checkout": {
+          "name": "Checkout",
+          "body": "Cerrar la cuenta de una visita, guiado por el mesero. El invitado muestra un QR; el mesero lo escanea para abrir la cuenta, escribe el monto y la manda, y el invitado la confirma en la app. Primero paga el crédito del invitado, y lo que falta se paga en el lugar, en efectivo o en su propia terminal."
+        },
+        "customers": {
+          "name": "Clientes",
+          "body": "La lista de quién vino, cada cuándo y cuánto gastó. Es el registro de clientes del lugar."
+        }
+      }
     }
   },
   "home": {
