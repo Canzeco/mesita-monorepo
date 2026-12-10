@@ -1,6 +1,6 @@
 # Me › Tickets is Vouchers · Visits · Stories · Gifts (MESITA-4738, 2026-11-23) — history: Stories left Tickets with MESITA-4766
 
-> **History (checked 2026-12-09, MESITA-6511).** Nothing below is live. Me › Tickets is Vouchers · Visits · Gifts on the phone (Docs › Tickets); the Story ticket is cancelled, and `consumer-web-list-stories` and the `/me/tickets/stories` route belonged to the deleted web guest app (MESITA-6289).
+> **History (checked 2026-12-09, MESITA-6511).** Nothing below is live. Me › Tickets is Visits · Vouchers · Bids · Gifts on the phone (Bids with the `bids` flag on, MESITA-6543) (Docs › Tickets); the Story ticket is cancelled, and `consumer-web-list-stories` and the `/me/tickets/stories` route belonged to the deleted web guest app (MESITA-6289).
 
 **This wins over every older line on this page about Tickets' tabs and the /me/tickets/stories redirect.** Pato: "Vouchers Visits Stories Gifts".
 

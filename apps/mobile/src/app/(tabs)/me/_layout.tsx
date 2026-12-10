@@ -20,6 +20,7 @@ const TITLE: Record<string, string> = {
   visit: "Visit",
   gift: "Gift",
   credit: "Credit",
+  bid: "Bid",
   card: "Payment methods",
   "add-card": "Add card",
   "saved-card": "Card",

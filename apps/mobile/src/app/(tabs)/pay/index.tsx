@@ -35,6 +35,7 @@ export default function Route() {
       onCard={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onMethod={() => router.push("/me/card")}
       onTickets={() => router.push("/me/tickets")}
+      onBid={() => router.push("/pay/bid")}
     />
   );
 }

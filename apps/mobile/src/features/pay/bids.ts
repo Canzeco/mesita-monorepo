@@ -1,0 +1,196 @@
+// BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
+// guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
+// the bonus falls 2 points a minute from 100% to 20%, so a bid lives 40
+// minutes; the first place to accept gets it; the bonus lands 3 hours after.
+// Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
+// and the phone shows no Bid Credits tile and no Bids tab. Every number is
+// the server's; the falling bonus between two reads is the server's own
+// rule (bidBonusBps in _shared/wallet/bids.ts), mirrored only to tick.
+
+import { z } from "zod";
+
+import { callEdge, EdgeError } from "@/lib/edge";
+
+/** Bid Credits' three amounts (the server's BID_AMOUNTS_CENTS), the
+ *  fallback before the first read. */
+export const BID_AMOUNTS = [20000, 50000, 100000] as const;
+
+const rulesSchema = z.object({
+  amounts_cents: z.array(z.number()).catch([...BID_AMOUNTS]),
+  currency: z.string().catch("mxn"),
+  start_bps: z.number().catch(10000),
+  floor_bps: z.number().catch(2000),
+  decay_bps_per_min: z.number().catch(200),
+  max_places: z.number().catch(10),
+  bonus_after_sec: z.number().catch(3 * 3600),
+});
+export type BidRules = z.infer<typeof rulesSchema>;
+
+const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed"] as const;
+export type BidStatus = (typeof STATUSES)[number];
+
+const bidSchema = z.object({
+  id: z.string(),
+  status: z.enum(STATUSES).nullish().catch(null),
+  amount_cents: z.number(),
+  currency: z.string().catch("mxn"),
+  bonus_bps: z.number().catch(0),
+  bonus_cents: z.number().catch(0),
+  credit_cents: z.number().catch(0),
+  floor_bps: z.number().catch(2000),
+  decay_bps_per_min: z.number().catch(200),
+  created_at: z.string(),
+  expires_at: z.string(),
+  seconds_left: z.number().catch(0),
+  accepted_at: z.string().nullish().catch(null),
+  bonus_available_at: z.string().nullish().catch(null),
+  place_ids: z.array(z.string()).catch([]),
+  accepted_place_id: z.string().nullish().catch(null),
+  show_profile: z.boolean().catch(false),
+});
+export type Bid = z.infer<typeof bidSchema>;
+
+const placeSchema = z.object({
+  place_id: z.string(),
+  name: z.string().nullish().catch(null),
+  photo: z.string().nullish().catch(null),
+  address: z.string().nullish().catch(null),
+  lat: z.number().nullish().catch(null),
+  lng: z.number().nullish().catch(null),
+  distance_m: z.number().nullish().catch(null),
+  saved: z.boolean().catch(false),
+}).transform((p) => ({
+  place_id: p.place_id,
+  name: p.name ?? null,
+  photo: p.photo ?? null,
+  address: p.address ?? null,
+  lat: p.lat ?? null,
+  lng: p.lng ?? null,
+  distance_m: p.distance_m ?? null,
+  saved: p.saved,
+}));
+export type BidPlace = z.infer<typeof placeSchema>;
+
+export type BidsRead = {
+  rules: BidRules;
+  places: BidPlace[];
+  names: Record<string, { name: string | null; photo: string | null }>;
+  bids: Bid[];
+  /** When the answer came, the phone's clock: the ticking counts from here. */
+  readAt: number;
+};
+
+/** The one read: the rules, the places that take a bid, and the guest's
+ *  bids. null when the `bids` flag is off (404 not_available). */
+export async function readBids(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<BidsRead | null> {
+  try {
+    const answer = await callEdge(
+      "consumer-bids-list",
+      at ? { lat: Math.round(at.lat * 1000) / 1000, lng: Math.round(at.lng * 1000) / 1000 } : {},
+      z.object({
+        rules: rulesSchema.catch(rulesSchema.parse({})),
+        places: z.array(placeSchema).catch([]),
+        place_names: z.record(z.string(), z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).transform((v) => ({ name: v.name ?? null, photo: v.photo ?? null }))).catch({}),
+        bids: z.array(bidSchema).catch([]),
+      }),
+      { signal },
+    );
+    return { rules: answer.rules, places: answer.places, names: answer.place_names, bids: answer.bids, readAt: Date.now() };
+  } catch (err) {
+    if (err instanceof EdgeError && err.code === "not_available") return null;
+    throw err;
+  }
+}
+
+export const BIDS_KEY = ["bids"] as const;
+
+/** Send the bid. `requestId` is one per bid: a retry carries the same. */
+export function sendBid(input: { requestId: string; amountCents: number; placeIds: string[]; cardId: string; showProfile: boolean }): Promise<Bid> {
+  return callEdge(
+    "consumer-bid-send",
+    {
+      request_id: input.requestId,
+      amount_cents: input.amountCents,
+      place_ids: input.placeIds,
+      card_pm_id: input.cardId,
+      show_profile: input.showProfile,
+    },
+    z.object({ bid: bidSchema }),
+    { mutation: true },
+  ).then((answer) => answer.bid);
+}
+
+/** Take back a live bid. Never behind the flag. */
+export function cancelBid(bidId: string): Promise<void> {
+  return callEdge("consumer-bid-cancel", { bid_id: bidId }, z.object({ ok: z.literal(true) }), { mutation: true }).then(() => undefined);
+}
+
+/** The refusals Send a bid says in words (i18n keys). */
+export const BID_REFUSAL: Record<string, string> = {
+  live_bid: "bids.refusal.liveBid",
+  place_unavailable: "bids.refusal.placeUnavailable",
+  card_not_found: "bids.refusal.card",
+  paused: "bids.refusal.paused",
+  not_available: "bids.refusal.notAvailable",
+  not_live: "bids.refusal.notLive",
+};
+
+/** The guest's bid that is still live, if any (one at a time). */
+export function liveBid(bids: Bid[]): Bid | null {
+  return bids.find((b) => b.status === "live") ?? null;
+}
+
+/** Seconds left on a live bid at `nowMs`, counted from the server's
+ *  `seconds_left` at `readAt` (the phone's clock both times, so a phone
+ *  whose clock is off still counts right). Not rounded. Pure. */
+export function secondsLeftAt(b: Pick<Bid, "status" | "seconds_left">, readAt: number, nowMs: number): number {
+  if (b.status !== "live") return 0;
+  return Math.max(0, b.seconds_left - Math.max(0, nowMs - readAt) / 1000);
+}
+
+/** The falling bonus at `nowMs`, in basis points, so the screen ticks every
+ *  second between two reads. The server's rule (bidBonusBps,
+ *  _shared/wallet/bids.ts) falls `decay` a minute to `floor` at the bid's
+ *  end, so the bonus is the floor plus what is left of the fall. A bid a
+ *  place won keeps its won number. Display only: Accept fixes the bonus on
+ *  the server. Pure. */
+export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
+  if (b.status !== "live") return b.bonus_bps;
+  const left = secondsLeftAt(b, readAt, nowMs);
+  return Math.min(b.bonus_bps, b.floor_bps + Math.floor((b.decay_bps_per_min * left) / 60));
+}
+
+/** The bonus at `bps` in whole pesos, rounded down: the server's
+ *  bidBonusCents (MX$1,000 at 70.42% is MX$704). Pure. */
+export function bonusCentsAt(amountCents: number, bps: number): number {
+  return Math.floor((amountCents * bps) / 10000 / 100) * 100;
+}
+
+/** "70.42%" from basis points. */
+export function pctLabel(bps: number): string {
+  return `${(bps / 100).toFixed(2)}%`;
+}
+
+/** "100%" or "20%": a whole percent without decimals. */
+export function wholePct(bps: number): string {
+  return `${Math.round(bps / 100)}%`;
+}
+
+/** "12:05": minutes and seconds. */
+export function clockLabel(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+/** How many minutes a bid lives: (start − floor) / decay. 40 by default. */
+export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min">): number {
+  return rules.decay_bps_per_min > 0 ? Math.round((rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min) : 0;
+}
+
+/** Pick places' search: the places whose name or address holds the words. Pure. */
+export function matchPlaces(places: BidPlace[], query: string): BidPlace[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return places;
+  return places.filter((p) => (p.name ?? "").toLowerCase().includes(q) || (p.address ?? "").toLowerCase().includes(q));
+}

@@ -1,6 +1,6 @@
 # 13. Bids
 
-A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the charge was settled by the Bids 0 spike, MESITA-6541). Behind the `bids` flag, Off in production. The phone screens are MESITA-6543, the Business screens MESITA-6544, the pushes MESITA-6545. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
+A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the charge was settled by the Bids 0 spike, MESITA-6541). Behind the `bids` flag, Off in production. The phone screens are Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md) (MESITA-6543); the Business screens MESITA-6544, the pushes MESITA-6545. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
 
 **The offer.** MX$200, MX$500 or MX$1,000 (the table's CHECK and `BID_AMOUNTS_CENTS`), to 1 to 10 places the guest picks (`bid_config.max_places`); pull only, Mesita never pushes a bid to a place that was not picked. Each place must be active, in pesos, have its Payments › Bids switch on (`place_settings.bids`, default On) and its Stripe account charging. One live bid per guest (a partial unique index); a bid of theirs past its time expires as they send the next. A retry with the same `request_id` answers the same bid.
 
@@ -18,6 +18,6 @@ A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the cha
 
 **Cancel.** The guest can take back a live bid (`consumer-bid-cancel`, never flag-gated); not one a place is charging.
 
-**The doors.** `consumer-bid-send`, `consumer-bid-cancel`, `consumer-bids-list`, `business-bid-list`, `business-bid-accept`. The test guest can send none. Tables `bid_config` (kept by a reset), `wallet_bids`, `wallet_bid_places`: service role only.
+**The doors.** `consumer-bid-send`, `consumer-bid-cancel`, `consumer-bids-list`, `business-bid-list`, `business-bid-accept`. `consumer-bids-list` also answers the places that take a bid now (the send rule read ahead, nearest first to the phone's rounded point, with each place's pin and whether the guest liked it) and the names of the places on the guest's bids, for the phone's Pick places and Tickets › Bids (MESITA-6543; Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md)). The test guest can send none. Tables `bid_config` (kept by a reset), `wallet_bids`, `wallet_bid_places`: service role only.
 
 **Not yet.** The guest is not pushed when the charge fails (MESITA-6545). Bid purchases also appear among the guest's voucher purchases until the Bids screens filter them.

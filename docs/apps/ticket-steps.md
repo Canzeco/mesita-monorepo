@@ -16,9 +16,9 @@ A ticket is one thing the guest did that moved money or booked a table. Mesita h
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has three tabs: **Vouchers · Visits · Gifts**. Visits opens first. A link can pick a tab with `?tab=`.
+- **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has **Visits · Vouchers · Bids · Gifts**, Bids only while the `bids` flag is on (MESITA-6543). Visits opens first. A link can pick a tab with `?tab=`.
 - **Bookings** (the Bookings tab, `/bookings`) holds the reservation tickets. The old `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
-- **Visits** comes from `consumer-visits-list`, 50 at a time, with Load more. Vouchers, Gifts and the payments on Visits come from the one wallet read, `consumer-wallet-get`. A payment that paid a visit is written on that visit, so one meal is one ticket. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
+- **Visits** comes from `consumer-visits-list`, 50 at a time, with Load more. Vouchers, Gifts and the payments on Visits come from the one wallet read, `consumer-wallet-get`. A payment that paid a visit is written on that visit, so one meal is one ticket. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`). Bids come from `consumer-bids-list`; a row opens its ticket at `/me/bid` ([Bid Credits on the phone](mobile-app-bids.md)).
 - An empty tab shows its icon, one line and the one action that fills it.
 
 ## Visit (`/me/visit?id=`)

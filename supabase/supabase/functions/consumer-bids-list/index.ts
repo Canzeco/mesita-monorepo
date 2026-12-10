@@ -7,23 +7,36 @@
 // 404 not_available. Read by the phone's Pay › Bid Credits and Tickets › Bids
 // (MESITA-6543).
 //
-// Body: {}
+// MESITA-6543 (Bids 2): it also lists the places that take a bid now (Pick
+// places: active, in pesos, Payments › Bids on, Stripe charging), nearest
+// first when the phone sends its rounded point, each with its pin and a
+// `saved` heart, and the names of the places on the guest's bids. The point
+// is used for distance and dropped: never stored, never logged.
+//
+// Body: { lat?: number, lng?: number }
 // Response: { ok: true, rules: { amounts_cents, currency, start_bps,
 //   floor_bps, decay_bps_per_min, max_places, bonus_after_sec,
-//   bonus_wait_line }, bids: [{ id, status, amount_cents, currency,
+//   bonus_wait_line }, places: [{ place_id, name, photo, address, lat, lng,
+//   distance_m, saved }], place_names: { [place_id]: { name, photo } },
+//   bids: [{ id, status, amount_cents, currency,
 //   bonus_bps, bonus_cents, credit_cents, expires_at, seconds_left,
 //   accepted_at, bonus_available_at, place_ids, accepted_place_id,
 //   show_profile, … }] }
-// Refusals: 401 sign_in · 404 not_available
+// Refusals: 401 sign_in · 400 bad_location (+field) · 404 not_available
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveJson } from "../_shared/core/http.ts";
+import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
+import { readLocation } from "../_shared/bills/pay-places.ts";
 import { listGuestBids } from "../_shared/wallet/bids.ts";
 
 serveJson("consumer-bids-list", async (req) => {
   const ctx = await requireConsumerRequest(req);
   if (ctx instanceof Response) return ctx;
 
-  return await listGuestBids(ctx.admin, ctx.user.id);
+  const body = await readJsonOr<Record<string, unknown>>(req, {});
+  const loc = readLocation(body);
+  if (!loc.ok) return json({ ok: false, code: "bad_location", field: loc.field, error: `${loc.field} is not a coordinate` }, 400);
+
+  return await listGuestBids(ctx.admin, ctx.user.id, Date.now(), loc.coords);
 });

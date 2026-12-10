@@ -23,6 +23,8 @@ import type { PayDoor } from "../places";
 import { clockSkew, needsGuest } from "../visit";
 import { PlacePhoto } from "./photo";
 import { PlacesSheet } from "./places-screen";
+import { clockLabel, liveBid, pctLabel, bonusBpsAt, secondsLeftAt } from "../bids";
+import { useBids } from "./bid-screen";
 
 /** How often Pending Tickets reads the open bill while the Pay tab is in front. */
 const OPEN_BILL_READ_MS = 10_000;
@@ -35,6 +37,7 @@ export function PayScreen({
   onTickets,
   onCard,
   onMethod,
+  onBid,
   initialDoor = null,
 }: {
   signedIn: boolean;
@@ -47,6 +50,8 @@ export function PayScreen({
   onCard: (placeId: string) => void;
   /** The Payment Method row: Me › Method. */
   onMethod: () => void;
+  /** Bid Credits (MESITA-6543): Send a bid, or the live bid. */
+  onBid: () => void;
   /** `?tab=prepay|pay` (the web's pay modal address): opens that list. */
   initialDoor?: PayDoor | null;
 }) {
@@ -90,12 +95,18 @@ export function PayScreen({
     refetchInterval: focused ? OPEN_BILL_READ_MS : false,
   });
   const bill = needsGuest(openBill.data?.bill ?? null) ? openBill.data?.bill ?? null : null;
+  // BID CREDITS (MESITA-6543): the blue tile shows only while the `bids`
+  // flag is on (the read answers null when it is off), and a live bid sits
+  // in Pending Tickets with its falling bonus.
+  const bids = useBids(signedIn).query;
+  const bidsOn = !!bids.data;
+  const live = bids.data ? liveBid(bids.data.bids) : null;
   const skew = openBill.data ? (clockSkew(openBill.data.serverTime, openBill.data.readAt) ?? 0) : 0;
   useEffect(() => {
-    if (!bill) return;
+    if (!bill && !live) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [bill]);
+  }, [bill, live]);
 
   if (!signedIn) {
     return (
@@ -125,17 +136,32 @@ export function PayScreen({
           Credits are one white box each, the tiles their colour. The
           boxes fit their rows and the page scrolls (Pato: "Fit its rows"). */}
       <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingBottom: space.sm }]}>
-      {bill ? (
-        <PendingTicket
-          place={bill.place.name ?? t("pay.pending.yourBill")}
-          line={pendingLine(bill, now, skew)}
-          amount={moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}
-          onPress={() => onCode(bill.place.id ?? "")}
-        />
+      {bill || (live && bids.data) ? (
+        <Section title="Pending Tickets">
+          {bill ? (
+            <PendingTicket
+              place={bill.place.name ?? t("pay.pending.yourBill")}
+              line={pendingLine(bill, now, skew)}
+              amount={moneyLabel(bill.quote ? bill.quote.outsideCents : (bill.billCents ?? 0) + bill.tipCents, bill.currency)}
+              onPress={() => onCode(bill.place.id ?? "")}
+            />
+          ) : null}
+          {live && bids.data ? (
+            <PendingTicket
+              place={t("bids.pending")}
+              line={t("bids.pendingLine", { pct: pctLabel(bonusBpsAt(live, bids.data.readAt, now)), time: clockLabel(Math.floor(secondsLeftAt(live, bids.data.readAt, now))) })}
+              amount={moneyLabel(live.amount_cents, live.currency)}
+              onPress={onBid}
+            />
+          ) : null}
+        </Section>
       ) : null}
       <View style={styles.tiles}>
-        <Tile label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.ink} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
-        <Tile label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
+        <Tile compact={bidsOn} label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.ink} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
+        <Tile compact={bidsOn} label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
+        {bidsOn ? (
+          <Tile compact label={t("bids.tile")} line={t("bids.tileLine")} mark="BID" color={colors.bid} ink={colors.onBid} bubble={colors.onBid} bubbleInk={colors.bid} onPress={onBid} />
+        ) : null}
       </View>
       <PayMethodCard enabled={signedIn} focused={focused} onPress={onMethod} />
       <Section title={t("pay.wallet.title")}>
@@ -260,12 +286,11 @@ function PayMethodCard({ enabled, focused, onPress }: { enabled: boolean; focuse
   );
 }
 
-/** The open bill's row (MESITA-4823). A screen reader hears what it shows
+/** A Pending Tickets row: the open bill (MESITA-4823) or the live bid (MESITA-6543). A screen reader hears what it shows
  *  (MESITA-5994): the place, the state and its clock, and the amount. */
 function PendingTicket({ place, line, amount, onPress }: { place: string; line: string; amount: string; onPress: () => void }) {
   const t = useT();
   return (
-    <Section title="Pending Tickets">
       <Pressable accessibilityRole="button" accessibilityLabel={t("pay.pending.rowLabel", { place, line, amount })} onPress={onPress} style={[styles.box, styles.pending]}>
         <View style={styles.creditName}>
           <Text role="label" numberOfLines={1}>{place}</Text>
@@ -274,7 +299,6 @@ function PendingTicket({ place, line, amount, onPress }: { place: string; line: 
         </View>
         <Icon strokeWidth={2} name="chevron-right" size={20} color={colors.muted} />
       </Pressable>
-    </Section>
   );
 }
 
@@ -303,14 +327,23 @@ function BoxRow({ icon, title, label, onPress }: { icon: IconName; title: string
   );
 }
 
-function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress }: { label: string; line: string; mark: string; color: string; ink: string; bubble: string; bubbleInk: string; onPress: () => void }) {
+/** A Pay tile. `compact`: three in a row once Bid Credits shows (MESITA-6543),
+ *  the circle 64 instead of 96. */
+function Tile({ label, line, mark, color, ink, bubble, bubbleInk, onPress, compact = false }: { label: string; line: string; mark: "%" | "QR" | "BID"; color: string; ink: string; bubble: string; bubbleInk: string; onPress: () => void; compact?: boolean }) {
+  const icon = compact ? 32 : 48;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, { backgroundColor: color }]}>
-      <View style={[styles.bubble, { backgroundColor: bubble }]}>
-        {mark === "QR" ? <Icon strokeWidth={2.25} name="qr" size={48} color={bubbleInk} /> : <Text role="heading" style={[text["4xl"], { color: bubbleInk }]}>%</Text>}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tile, compact && styles.tileCompact, { backgroundColor: color }]}>
+      <View style={[styles.bubble, compact && styles.bubbleCompact, { backgroundColor: bubble }]}>
+        {mark === "QR" ? (
+          <Icon strokeWidth={2.25} name="qr" size={icon} color={bubbleInk} />
+        ) : mark === "BID" ? (
+          <Icon strokeWidth={2.25} name="hand-coins" size={icon} color={bubbleInk} />
+        ) : (
+          <Text role="heading" style={[compact ? text["2xl"] : text["4xl"], { color: bubbleInk }]}>%</Text>
+        )}
       </View>
-      <Text role="strong" style={{ color: ink }}>{label}</Text>
-      <Text role="small" style={{ color: ink }}>{line}</Text>
+      <Text role="strong" numberOfLines={1} style={{ color: ink }}>{label}</Text>
+      <Text role="small" numberOfLines={1} style={{ color: ink }}>{line}</Text>
     </Pressable>
   );
 }
@@ -330,6 +363,9 @@ const styles = StyleSheet.create({
   // Squares (Pato, 2026-11-29, MESITA-5191), the mark a bit smaller: 96/48
   // (MESITA-5207: "make circles a bit smaller ... just a bit"); 112/56 before.
   bubble: { width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center" },
+  // Three tiles (MESITA-6543): less round space, a 64 circle.
+  tileCompact: { aspectRatio: 0.85, gap: 6, paddingHorizontal: space.xs },
+  bubbleCompact: { width: 64, height: 64, borderRadius: 32 },
   // THE WHITE BOX (MESITA-6339): Pending Tickets, Payment Method and Loyalty
   // Cards alike, the web's SECTION_CARD / SECTION_TITLE.
   section: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
