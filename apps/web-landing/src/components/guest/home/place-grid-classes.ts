@@ -6,21 +6,29 @@
 // places land where the silhouettes stood. A plain module: a server loading
 // frame reads these strings too.
 
-/** HOME'S GRID (MESITA-6480): as many columns of 260px or more as the centre
- *  holds (one on a phone, four on a 1440px desktop with no place open), 16px
- *  apart, 24px between rows. The width the grid measures is its own box, so
- *  an open place's column narrows it by itself. Dense (MESITA-6556): Home's
- *  banner takes two columns, so when one column is left at a row's end the
- *  next card fills it instead of leaving a hole. */
+/** HOME'S GRID (MESITA-6480; the Round 4 board, MESITA-6573). On a tablet
+ *  (md) as many columns of 260px or more as the centre holds, 16px apart,
+ *  24px between rows. From lg the board's rhythm: 18px between columns, 26
+ *  between rows, 32px in from the sides and 18px under the chips. From xl
+ *  (1280px; a 1440px window leaves 1280 beside the 96px menu) exactly four
+ *  equal columns, as the board draws, at every wider window too. Dense
+ *  (MESITA-6556): Home's banner takes two columns, so when one column is
+ *  left at a row's end the next card fills it instead of leaving a hole. */
 export const ROW_LIST =
-  "grid grid-cols-1 content-start gap-2 p-2 md:grid-flow-row-dense md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:px-6";
+  "grid grid-cols-1 content-start gap-2 p-2 md:grid-flow-row-dense md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-4 md:gap-y-6 md:px-4 md:pt-4 md:pb-8 lg:gap-x-[18px] lg:gap-y-[26px] lg:px-8 lg:pt-[18px] xl:grid-cols-4";
 
 /** The list's scroller is a size container, so the one-place card can step
  *  to photo beside facts on a wide centre (`@[640px]:`). */
 export const ROW_SCROLLER = "@container";
 
-/** A card's photo (MESITA-6480): 4:3, 16px corners, on top of its facts. */
-export const CARD_PHOTO = "bg-muted relative block aspect-[4/3] w-full overflow-hidden rounded-2xl";
+/** A card's photo (MESITA-6480; 16:10 on the Round 4 board, MESITA-6573):
+ *  16px corners, on top of its facts. PlaceRowCard and its loading
+ *  silhouette read it, so both move together. */
+export const CARD_PHOTO = "bg-muted relative block aspect-[16/10] w-full overflow-hidden rounded-2xl";
+
+/** The grid card's Reserve · Discounts box (the Round 4 board, MESITA-6573):
+ *  38px tall, 11px corners. The phone row and Search keep CARD_BUTTON_BOX. */
+export const GRID_BUTTON_BOX = "h-[38px] rounded-[11px]";
 
 /** SEARCH'S RAIL CARD keeps the phone's row (below): the two squares side
  *  by side, touching: one card (Pato, MESITA-3664:

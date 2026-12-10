@@ -15,7 +15,9 @@ export function SocialHome() {
   const point = useHomePoint();
   return (
     <div className={HOME_FRAME} data-home-social>
-      <div className="border-border border-b">
+      {/* From lg the top bar leaves the 18px under it to the next band
+        (MESITA-6573); here that band is this rule's. */}
+      <div className="border-border border-b lg:pb-[18px]">
         <HomeTopBar lens={SOCIAL_LENS} />
       </div>
       <div

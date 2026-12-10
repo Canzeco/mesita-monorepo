@@ -83,11 +83,13 @@ import { Spinner } from "./Spinner";
 
 // The families row (MESITA-6480): one scrolling row of text chips, 40px
 // pills with a hairline ring; the chosen one is ink. No pictures. The Menu
-// button, an icon chip, is pinned at the left and opens every family.
+// chip, a grid mark and its word, is pinned at the left and opens every
+// family. From lg the Round 4 board (MESITA-6573): 34px chips, a #d6d6d6
+// ring, 13px semibold words; the chosen one #171717 with white words.
 const CHIP =
-  "flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
-const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill";
-const CHIP_ON = "bg-foreground border-foreground text-card font-semibold";
+  "flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97] lg:h-[34px] lg:text-[13px] lg:font-semibold";
+const CHIP_OFF = "bg-card border-border text-foreground font-medium hover:bg-fill lg:border-[#d6d6d6]";
+const CHIP_ON = "bg-foreground border-foreground text-card font-semibold lg:bg-[#171717] lg:border-[#171717] lg:text-white";
 
 // BELOW md THE ROW IS THE PHONE APP'S (MESITA-6485, MESITA-4410 … 5220): a
 // 44px white circle with a hairline ring per family, its flat picture
@@ -132,12 +134,16 @@ export function homeLensPath(lens: HomeLens): string {
 // THE LENS SWITCH, TWO LOOKS BY WIDTH (MESITA-6485). Below md the phone
 // app's lens bar: three equal boxes, each with its picture, the chosen one
 // ink, the rest white with the hairline ring. From md one small segmented
-// control: the chosen segment is white on the grey track.
+// control: the chosen segment is white on the grey track. From lg the Round
+// 4 board's sizes (MESITA-6573): a #f4f4f4 track, 4px inside, 13px corners;
+// 34px tabs, 10px corners, 16px inside, 14px words; the chosen one white,
+// bold, with a hairline shadow, the others semibold grey.
 const SEGMENT =
-  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4";
-const SEGMENT_ON = "bg-foreground text-card border-foreground md:bg-card md:text-foreground md:shadow-sm";
+  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
+const SEGMENT_ON =
+  "bg-foreground text-card border-foreground md:bg-card md:text-foreground md:shadow-sm lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]";
 const SEGMENT_OFF =
-  "bg-card border-border text-muted-foreground md:bg-transparent md:font-medium md:hover:text-foreground";
+  "bg-card border-border text-muted-foreground md:bg-transparent md:font-medium md:hover:text-foreground lg:font-semibold lg:text-[#5d5d5d]";
 
 /** Nearby · Popular · Social. Nearby and Popular swap in place (`onSelect`)
  *  on the places screen; every other segment is a link to its lens's
@@ -147,7 +153,7 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1"
+      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-[#f4f4f4]"
       data-home-lenses
     >
       {LENSES.map((l) => {
@@ -182,12 +188,15 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
 
 /** HOME'S TOP BAR (MESITA-6480, MESITA-6485). Below md the phone app's
  *  header (the wordmark, the location box at the right) over its lens bar;
- *  from md one band: the lens switch, then the location. */
+ *  from md one band: the lens switch, then the location. From lg the Round 4
+ *  board (MESITA-6573): the lenses at the left, the city box pushed to the
+ *  right, 24px over and 32px in from the sides; the 18px under it is the
+ *  next band's. SocialHome draws this bar too, so the inset lives here. */
 export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
     <div
-      className="bg-card flex shrink-0 flex-col md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:gap-y-2 md:px-4 md:pt-3 md:pb-2 lg:px-6 lg:pt-5"
+      className="bg-card flex shrink-0 flex-col md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:gap-y-2 md:px-4 md:pt-3 md:pb-2 lg:justify-between lg:px-8 lg:pt-6 lg:pb-0"
       data-home-header
     >
       <h1 className="sr-only">{t("home.title")}</h1>
@@ -196,7 +205,7 @@ export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key
         `contents`, so only the box is drawn, light as before. */}
       <div className="guest-dark bg-card flex h-14 items-center gap-3 pr-2 pl-4 md:contents">
         <Wordmark className="md:hidden" />
-        <div className="guest-web ml-auto flex min-w-0 md:order-2 md:ml-0 [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
+        <div className="guest-web ml-auto flex min-w-0 md:order-2 md:ml-0 lg:ml-auto [&>[data-home-location]]:ml-0 [&>[data-home-location]]:max-w-full">
           <LocationPicker />
         </div>
       </div>
@@ -582,7 +591,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
   );
   const strip = (
-    <div className="bg-card border-border shrink-0 border-b" data-places-strip>
+    <div className="bg-card border-border shrink-0 border-b lg:border-b-0" data-places-strip>
       {/* Below md: the phone app's circles (MESITA-6485). */}
       <div className="flex h-21 items-center md:hidden">
         <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
@@ -618,8 +627,10 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           {chips.map((c) => circle(c))}
         </nav>
       </div>
-      {/* From md: text chips (MESITA-6480). */}
-      <div className="hidden items-center gap-2 pt-1 pb-3 pl-4 md:flex lg:pl-6">
+      {/* From md: text chips (MESITA-6480), the Menu chip first with its
+        grid mark and word, as the phone's circle says (MESITA-6573). From
+        lg 18px under the top bar, 32px in, no rule under the row. */}
+      <div className="hidden items-center gap-2 pt-1 pb-3 pl-4 md:flex lg:pt-[18px] lg:pb-0 lg:pl-8">
         <button
           type="button"
           onClick={() => setMenuOpen((o) => !o)}
@@ -627,16 +638,18 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           aria-expanded={menuOpen}
           className={cn(
             CHIP,
-            "w-10 px-0",
+            "gap-1.5 px-3",
             menuOpen ? CHIP_ON : filtered ? "border-primary bg-primary text-primary-foreground" : CHIP_OFF,
           )}
+          data-places-menu-chip
         >
           {menuIcon}
+          Menu
         </button>
         <nav
           ref={stripRef}
           aria-label={t("home.families.label")}
-          className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1"
+          className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1 lg:pr-8"
           data-family-row
         >
           {chips.map((c) => pill(c, false))}

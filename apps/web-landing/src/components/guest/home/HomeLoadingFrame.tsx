@@ -48,27 +48,28 @@ export function HomeLoadingFrame() {
           </div>
         ))}
       </div>
-      {/* From md: the one top bar and the text chips (MESITA-6480). */}
-      <div className="bg-card hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 md:flex lg:px-6 lg:pt-5">
-        <div className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto">
+      {/* From md: the one top bar and the text chips (MESITA-6480); from lg
+        the Round 4 board's sizes and insets (MESITA-6573), as CatalogRails. */}
+      <div className="bg-card hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 md:flex lg:justify-between lg:px-8 lg:pt-6 lg:pb-0">
+        <div className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto lg:rounded-[13px] lg:bg-[#f4f4f4]">
           {LENS_WORDS.map((label, i) => (
             <span
               key={label}
               className={
                 i === 0
-                  ? "bg-card text-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-semibold shadow-sm sm:flex-none"
-                  : "text-muted-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-medium sm:flex-none"
+                  ? "bg-card text-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-semibold shadow-sm sm:flex-none lg:h-[34px] lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]"
+                  : "text-muted-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-medium sm:flex-none lg:h-[34px] lg:font-semibold lg:text-[#5d5d5d]"
               }
             >
               {label}
             </span>
           ))}
         </div>
-        <Skeleton className="h-10 w-36 rounded-[18px]" />
+        <Skeleton className="h-10 w-36 rounded-[18px] lg:rounded-[12px]" />
       </div>
-      <div className="bg-card border-border hidden shrink-0 items-center gap-2 overflow-hidden border-b pt-1 pb-3 pl-4 md:flex lg:pl-6">
-        {["w-10", "w-14", "w-26", "w-18", "w-14", "w-22", "w-20", "w-18", "w-16"].map((w, i) => (
-          <Skeleton key={i} className={`h-10 shrink-0 rounded-full ${w}`} />
+      <div className="bg-card border-border hidden shrink-0 items-center gap-2 overflow-hidden border-b pt-1 pb-3 pl-4 md:flex lg:border-b-0 lg:pt-[18px] lg:pb-1 lg:pl-8">
+        {["w-20", "w-14", "w-26", "w-18", "w-14", "w-22", "w-20", "w-18", "w-16"].map((w, i) => (
+          <Skeleton key={i} className={`h-10 shrink-0 rounded-full lg:h-[34px] ${w}`} />
         ))}
       </div>
       <div className="bg-card @container flex min-h-0 flex-1 flex-col overflow-hidden">

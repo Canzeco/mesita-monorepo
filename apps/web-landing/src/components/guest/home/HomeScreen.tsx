@@ -15,7 +15,9 @@ export const HOME_FRAME =
 // screen swaps it in place after that. Suspense, because the screen reads
 // ?row= (useSearchParams).
 // From md too (MESITA-6563, Pato: "for home use card grid no map"); MESITA-6489
-// had them draw Search's screen.
+// had them draw Search's screen. The Round 4 board's insets (24 over, 32 at
+// the sides, 18 between bands, MESITA-6573) live in CatalogRails' bands, not
+// in HOME_FRAME, so SocialHome's top bar gets them too.
 export function HomeScreen({ lens }: { lens: Lens }) {
   return (
     <>
