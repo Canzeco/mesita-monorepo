@@ -10,14 +10,26 @@ import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 
 import { PlaceOpenLine, placeFactLine } from "../home/place-facts";
+import { SearchRowButtons } from "./SearchRowButtons";
 
-// ONE PLACE IN THE WIDE LIST (MESITA-6571, the Round 4 board R4Search): a
-// plain row, no box and no buttons (it undoes MESITA-6515's bordered box and
-// MESITA-6516's Reserve | Discounts). The whole row is one link to the
-// place: a 68px photo, the name, a grey line (kind · $ · ★ 4.7 (8.9K) ·
-// 2.3 km) and Open green or Closed red with the hour. The selected pin's row
-// is filled with the soft grey; the selection is the map's, so a pin tap
-// lights its row. A click selects the row's place and opens it.
+/** A Search row's grey line, NO DISTANCE (MESITA-6609, Pato 2026-12-10: "en
+ *  mapa no tienen que tener distancia"): Home's one board formatter with the
+ *  distance left out, `kind · $ · ★ 4.7 (8.9K)`. The map already says
+ *  where the place is. */
+export function searchFactLine(place: Place): string | null {
+  return placeFactLine({ ...place, distance_km: null });
+}
+
+// ONE PLACE IN THE WIDE LIST (MESITA-6571, the Round 4 board R4Search; the
+// buttons since MESITA-6609, which reverses the board's "no buttons in
+// rows"): the photo, the name and the facts are one link to the place: a
+// 68px photo, the name, a grey line (kind · $ · ★ 4.7 (8.9K), no distance)
+// and Open green or Closed red with the hour. Under them the phone app's
+// place item buttons (SearchRowButtons): Like · Share, then Reserve ·
+// Discounts, a cell the place does not offer grey and not clickable. The
+// selected pin's row is filled with the soft grey; the selection is the
+// map's, so a pin tap lights its row. A click on the link selects the row's
+// place and opens it; the buttons never do.
 export function SearchListRow({
   place,
   selected,
@@ -31,21 +43,26 @@ export function SearchListRow({
   const target = placeHref(place.slug || place.id);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
-  const facts = placeFactLine(place);
+  const facts = searchFactLine(place);
   // FROM `/` A ROW IS A PLAIN LINK (MESITA-6437, as PhoneRowCard): `/` is
   // drawn outside the (guest) group, so a soft navigation would open the
   // place with an empty page behind it.
   const Anchor = pathname === "/" ? "a" : Link;
   return (
-    <li data-row-card data-place-id={place.id} data-selected={selected || undefined}>
+    <li
+      data-row-card
+      data-place-id={place.id}
+      data-selected={selected || undefined}
+      className={cn(
+        "flex flex-col gap-2.5 rounded-[14px] p-2.5 transition-colors",
+        selected ? "bg-soft" : "hover:bg-soft/60",
+      )}
+    >
       <Anchor
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className={cn(
-          "focus-visible:ring-primary flex items-center gap-3 rounded-[14px] p-2.5 transition-colors outline-none focus-visible:ring-2",
-          selected ? "bg-soft" : "hover:bg-soft/60",
-        )}
+        className="focus-visible:ring-primary flex items-center gap-3 rounded-[12px] outline-none focus-visible:ring-2"
       >
         <span className="bg-muted relative block h-[68px] w-[68px] shrink-0 overflow-hidden rounded-[12px]">
           {photo ? (
@@ -79,6 +96,7 @@ export function SearchListRow({
           <PlaceOpenLine place={place} className="text-foreground text-[13px]" />
         </span>
       </Anchor>
+      <SearchRowButtons place={place} />
     </li>
   );
 }
