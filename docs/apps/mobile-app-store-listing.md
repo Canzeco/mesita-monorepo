@@ -26,11 +26,11 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Pay Bill: at the table, open Pay Bill and show your QR. The waiter sends you the bill, you check it and pay with your credits.
 >
-> Bookings: ask for a table and Mesita's AI agent calls the restaurant for you. You see the answer in Bookings, and Mesita tells you if the time moves.
+> Bookings: ask for a table and Mesita's AI agent calls the restaurant for you. You see the answer in Bookings, and Mesita tells you if the restaurant cancels or asks to change your table.
 >
 > Discover: Home and Search show the restaurants near you, with their photos, hours and offers.
 >
-> Run a restaurant? Switch to Mesita Business in the same app to see your visits, your offers and your team.
+> Run a restaurant? Switch to Mesita Business in the same app to see your visits, your vouchers and your team.
 >
 > Credits are paid by card through Stripe and are spent in person, on food and drink at the restaurant that sold them.
 
@@ -50,11 +50,11 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Pay Bill: en la mesa, abre Pay Bill y muestra tu QR. El mesero te manda la cuenta, la revisas y pagas con tus créditos.
 >
-> Bookings: pide una mesa y el agente de IA de Mesita llama al restaurante por ti. Ves la respuesta en Bookings, y Mesita te avisa si cambia la hora.
+> Bookings: pide una mesa y el agente de IA de Mesita llama al restaurante por ti. Ves la respuesta en Bookings, y Mesita te avisa si el restaurante cancela o pide cambiar tu mesa.
 >
 > Descubre: Home y Search te muestran los restaurantes cerca de ti, con sus fotos, horarios y ofertas.
 >
-> ¿Tienes un restaurante? Cambia a Mesita Business en la misma app para ver tus visitas, tus ofertas y tu equipo.
+> ¿Tienes un restaurante? Cambia a Mesita Business en la misma app para ver tus visitas, tus vouchers y tu equipo.
 >
 > Los créditos se pagan con tarjeta a través de Stripe y se gastan en persona, en comida y bebida en el restaurante que los vendió.
 
