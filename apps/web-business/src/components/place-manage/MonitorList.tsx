@@ -205,7 +205,10 @@ export function GiftCell({ row, sub }: { row: MonitorRow; sub?: string | null })
           <span className="ring-card -ml-2 rounded-full ring-2">
             <GuestAvatar face={row.other_customer ? (row.other_face ?? null) : null} size={28} />
           </span>
-        ) : null}
+        ) : (
+          // Nobody has taken it yet: an empty dashed face keeps the row's shape.
+          <span aria-hidden className="border-border bg-card -ml-2 block size-7 rounded-full border border-dashed" />
+        )}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="font-medium break-words">{row.other ? t("monitor.giftTo", { from, to: row.other }) : from}</span>
@@ -424,6 +427,8 @@ export function MonitorList({
           guestLabel={kind === "gifts" ? "From" : "Guest"}
           guest={(row, sub) => (kind === "gifts" && sub !== undefined ? <GiftCell row={row} sub={sub} /> : <GuestCell row={row} sub={sub} />)}
           columns={MONITOR_COLUMNS[kind]}
+          // A gift's two faces overlap: 28 + 20 px, then the gap.
+          indent={kind === "gifts" ? 58 : undefined}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}
           fresh={(row) => fresh.has(row.id)}

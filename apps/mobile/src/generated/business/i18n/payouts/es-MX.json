@@ -5,5 +5,8 @@
   "stripeError": "Stripe no respondió.",
   "arrived": "Llegó el {{date}}",
   "arrives": "Llega el {{date}}",
-  "yourBank": "Tu banco"
+  "yourBank": "Tu banco",
+  "started": "Iniciado el {{date}}",
+  "arrivesLower": "llega el {{date}}",
+  "arrivedLower": "llegó el {{date}}"
 }

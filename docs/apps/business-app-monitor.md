@@ -18,7 +18,7 @@ The menu's Monitor group is **Customers · Views · Visits · Vouchers · Gifts 
 Every Monitor page is the same three things, top to bottom (MESITA-6549, Pato 2026-12-09):
 
 1. **The page header**: the title, one grey line, and Export at the right; Payouts adds Open Stripe.
-2. **One row of exactly four numbers** (`AnalyticsCard`, typed as four): label over number, four across, two by two on a phone; one quiet line may sit under a number. The server computes every number from the raw rows on the first, unfiltered load and stores none; filtered pages show none.
+2. **One row of exactly four numbers** (`AnalyticsCard`, typed as four): label over number, four across from lg, a 2×2 block in the same card below it; one quiet line may sit under a number. The server computes every number from the raw rows on the first, unfiltered load and stores none; filtered pages show none.
    - Customers: Customers · Visits · Spent · You owe (the credit guests hold here).
    - Views: Views · Guests who viewed · Likes · Shares.
    - Visits: Visits · Bills (the billed total) · Paid in credit · Tips.
@@ -28,7 +28,11 @@ Every Monitor page is the same three things, top to bottom (MESITA-6549, Pato 20
    Card payments has no numbers. A figure an older server does not send yet reads "—".
 3. **One table** in a white card (`MonitorTable`): the title and the count at the top; the guest column on the left (face, name, and the guest's #code under it; a bank on Payouts), fixed while the table scrolls sideways with a thin scrollbar; amounts right-aligned; **one status box at the right**, in the ticket colours (Views' Action: Viewed grey, Liked red, Shared blue; card payments say their status as a word, since a card payment is not a ticket); "Showing N of M" and **Older** at the bottom, 50 rows at a time. M is the server's count (Customers' `count`, the Visits, Vouchers and Gifts numbers, and Payouts' `listed`, every payout Stripe lists in any status, since its `payouts` number counts the paid ones only) when it is not below what is loaded, else what is loaded once nothing older is left; the Views log has no server count, so it reads "Showing N" until the end.
 
-The columns are `lib/monitor-columns.ts`, one definition per table for the screen and the CSV, so the two never drift; a `csvOnly` column (Visits' Cashback and Ticket) is in the file only. Filters: `?id=` one row and `?customer=` one guest, with a banner and a filled Show all button. Every time prints in the place's timezone, day before month in English, 24-hour in every language. Below `md` Customers is one stacked row per guest.
+The columns are `lib/monitor-columns.ts`, one definition per table for the screen and the CSV, so the two never drift; a `csvOnly` column (Visits' Cashback and Ticket) is in the file only. Filters: `?id=` one row and `?customer=` one guest, with a banner and a filled Show all button. Every time prints in the place's timezone, day before month in English, 24-hour in every language.
+
+## At phone width
+
+Below lg (MESITA-6550, Pato: "business app is also mobile") the header's buttons wrap under the title, the four numbers are a 2×2 block, and `MonitorTable` draws **one card of rows** instead of the table, so nothing scrolls sideways. A row: the face and name on the left with one grey sub-line (the #code and the When, joined), the main amount and its status box on the right, and every other column as a label-and-value line under it, indented to the name; a line that says "—" is left out, since the modal says every field. Names and sub-lines wrap, never cut. A column's `phone` key places it (`main`, `sub`, `hide`); without one the amount is the last numeric column. Gifts read "Ana to Luis Mora" with both faces (an open link: a dashed empty face and "not taken yet"); Payouts read the bank, "Started 9 Dec · arrives 11 Dec", the amount and the status. Customers is the same row (last seen on the line, the credit they hold on the right). The whole row opens its modal.
 
 ## The row modal and Export
 
