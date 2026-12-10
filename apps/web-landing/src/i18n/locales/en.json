@@ -6,6 +6,7 @@
       "search": "Search",
       "app": "App",
       "addPlace": "Add",
+      "addAPlace": "Add a place",
       "business": "For business"
     },
     "getApp": {
@@ -353,7 +354,8 @@
       "failedTitle": "Couldn't load Social",
       "emptyTitle": "No activity yet",
       "emptyLine": "When members like or view a place, it shows up here."
-    }
+    },
+    "searchLabel": "Search places, opens Search"
   },
   "social": {
     "newPosts_one": "{{count}} new post",
