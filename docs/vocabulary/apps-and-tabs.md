@@ -5,5 +5,5 @@
 - **Admin console** — `admin.mesita.ai`, Mesita's own, for Mesita staff
 - **Partners site** — `partners.mesita.ai`, gone: the program is Me › Referrals in the guest app (MESITA-6280; the screen was Me › Partners until the rename)
 - **Waiter page** — `service.mesita.ai` (above)
-- **Landing** — `apps/web-landing`, one project for `mesita.ai` and `landing.mesita.ai`. After wave J (MESITA-6431) it is also the **guest web**: browse-only but for Add a place, where the guest signs in with the phone's SMS code (MESITA-6500); menu **Home · Search · App** (MESITA-6485); `/` is Home, the landing is **About** (`/about`, opened from App), `/app` is Get the app; every other action opens the phone app
+- **Landing** — `apps/web-landing`, one project for `mesita.ai` and `landing.mesita.ai`. After wave J (MESITA-6431) it is also the **guest web**: browse-only but for Add a place, which pays on Stripe Checkout with no sign-in (MESITA-6612); menu **Home · Search · App** (MESITA-6485); `/` is Home, the landing is **About** (`/about`, opened from App), `/app` is Get the app; every other action opens the phone app
 - **place screen** — the one screen every app renders for a place (`packages/place-profile`): Reserve, Offers and Pay Bill show where they work
