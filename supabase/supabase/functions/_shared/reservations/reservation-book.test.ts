@@ -14,6 +14,7 @@ import {
   DAILY_CREATE_LIMIT_MESSAGE,
   giveBackDailyCreate,
   insertCapped,
+  madeTicket,
   takeDailyCreate,
 } from "./reservation-book.ts";
 import { RESERVATION_LIMIT_CODE } from "./reservation-cap.ts";
@@ -24,7 +25,7 @@ const TICKET = "00000000-0000-4000-8000-00000000d589";
 
 type Seen = { url: string; body: unknown };
 
-function stubbed(answers: unknown[]) {
+function stubbed(answers: unknown[], opts: { readFails?: boolean } = {}) {
   const seen: Seen[] = [];
   const queue = [...answers];
   const json = (v: unknown, status = 200) =>
@@ -36,6 +37,7 @@ function stubbed(answers: unknown[]) {
     if (req.url.includes("/rest/v1/rpc/reservation_insert_capped")) return json(queue.shift() ?? null);
     if (req.url.includes("/rest/v1/app_config")) return json({ feature_flags: { realtime: true } });
     if (req.url.includes("/rest/v1/reservations")) {
+      if (opts.readFails) return json({ message: "read timed out", code: "57014" }, 500);
       return json({ id: TICKET, consumer_id: GUEST, state: "pending", project_id: "p1" });
     }
     if (req.url.includes("/realtime/v1/api/broadcast")) return new Response(null, { status: 202 });
@@ -113,6 +115,33 @@ Deno.test("a replayed request, a live ticket or a full month tells no one", asyn
     await guestTellsSettled();
     assertEquals(broadcasts().length, 0, JSON.stringify(answer));
   }
+});
+
+Deno.test("a ticket made but not read back is still a create: it keeps its daily slot (MESITA-6618)", async () => {
+  const { admin, broadcasts } = stubbed([{ ok: true, id: TICKET }], { readFails: true });
+  const res = await insertCapped(admin, ARGS);
+  assertEquals(res.kind, "created_unread");
+  assertEquals(res.kind === "created_unread" ? res.reservationId : null, TICKET);
+  assert(madeTicket(res), "a made ticket never gives its daily slot back");
+  await guestTellsSettled();
+  assertEquals(broadcasts().length, 1);
+});
+
+Deno.test("only a made ticket keeps the daily slot; a replay, a live ticket, the cap or an error give it back", () => {
+  assert(madeTicket({ kind: "created", row: { id: TICKET } }));
+  assert(!madeTicket({ kind: "replay", row: { id: TICKET } }));
+  assert(!madeTicket({ kind: "already_reserved", reservationId: TICKET }));
+  assert(!madeTicket({ kind: "limit", limit: 4 }));
+  assert(!madeTicket({ kind: "error", error: "insert failed" }));
+});
+
+Deno.test("a replay whose read-back fails made nothing new and keeps no slot", async () => {
+  const { admin, broadcasts } = stubbed([{ ok: true, replay: true, id: TICKET }], { readFails: true });
+  const res = await insertCapped(admin, ARGS);
+  assertEquals(res.kind, "error");
+  assert(!madeTicket(res));
+  await guestTellsSettled();
+  assertEquals(broadcasts().length, 0);
 });
 
 Deno.test("the booking hands test mode to reservation_insert_capped as p_is_test (MESITA-5921)", async () => {

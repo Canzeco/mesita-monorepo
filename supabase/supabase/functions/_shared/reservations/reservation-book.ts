@@ -376,8 +376,10 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_is_test: isTest,
     p_consumer_phone: callbackPhone ?? null,
   });
-  // No new ticket, no slot used: the daily take goes back.
-  if (inserted.kind !== "created" && daily.took) await giveBackDailyCreate(admin, consumerId, requestId);
+  // No new ticket, no slot used: the daily take goes back. A ticket that was
+  // made but could not be read back still exists and is still called, so it
+  // keeps its slot (MESITA-6618).
+  if (!madeTicket(inserted) && daily.took) await giveBackDailyCreate(admin, consumerId, requestId);
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
     return json({ ok: true, reservation: withPlace ?? inserted.row, call_triggered: false, replayed: true });
@@ -400,6 +402,15 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   }
   if (inserted.kind === "error") {
     return json({ ok: false, error: inserted.error }, 500);
+  }
+  if (inserted.kind === "created_unread") {
+    // The ticket exists, born scheduled and due now: hand it to the
+    // Reservationist as any new ticket (the minute cron would push it anyway),
+    // and answer with its id so a retry of the same request_id replays it.
+    console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "created_unread", reservation_id: inserted.reservationId, error: inserted.error }));
+    await tellPlace(admin, "reservation", inserted.reservationId, placeId);
+    await invokeInternalCaller(env, "consumer-reservation-create", "internal-reservation-call-place", { reservation_id: inserted.reservationId });
+    return json({ ok: false, error: "Your reservation was made but couldn't be shown. Check Bookings.", reservation_id: inserted.reservationId }, 500);
   }
   const reservation = inserted.row;
 
@@ -532,7 +543,16 @@ export type CappedInsertResult =
   | { kind: "replay"; row: TicketRow }
   | { kind: "already_reserved"; reservationId: string | undefined }
   | { kind: "limit"; limit: number | undefined }
+  /** reservation_insert_capped made the ticket, but reading it back failed:
+   *  the ticket exists and is called, so it is a create (MESITA-6618). */
+  | { kind: "created_unread"; reservationId: string; error: string }
   | { kind: "error"; error: string };
+
+/** True when the insert made a new ticket, read back or not: that create
+ *  keeps its daily slot (MESITA-6618). Every other outcome gives it back. */
+export function madeTicket(result: CappedInsertResult): boolean {
+  return result.kind === "created" || result.kind === "created_unread";
+}
 
 /**
  * The booking's insert: count, live-ticket check and insert in one locked
@@ -567,8 +587,12 @@ export async function insertCapped(
         .select(TICKET_COLUMNS)
         .eq("id", result.id)
         .maybeSingle();
-      if (readErr) return { kind: "error", error: readErr.message };
-      if (!row) return { kind: "error", error: "insert failed" };
+      if (readErr || !row) {
+        // A replay made nothing new; a new ticket exists whatever the read did.
+        if (result.replay) return { kind: "error", error: readErr?.message ?? "insert failed" };
+        tellGuestSoon(admin, result.id, args.p_consumer_id);
+        return { kind: "created_unread", reservationId: result.id, error: readErr?.message ?? "read-back found no row" };
+      }
       const ticket = fromPlaceIdRow(row) as TicketRow;
       if (result.replay) return { kind: "replay", row: ticket };
       tellGuestSoon(admin, result.id, args.p_consumer_id);
