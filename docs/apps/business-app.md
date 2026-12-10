@@ -7,6 +7,7 @@
 - [B2.3 Profile](business-app-profile.md)
 - [B2.4 Payments](business-app-payments.md)
 - [B2.5 Premier, General and Admin](business-app-premier-general-admin.md)
+- [B2.6 Bids](business-app-bids.md), behind the `bids` flag
 - [Business onboarding](business-app-onboarding.md), the owner's path from sign-in to a first sale
 
 **Moving into the phone app (MESITA-6334, 2026-12-07).** The phone app has a Business side, a functional twin of this console: [A2 §13](mobile-app-business-side.md). business.mesita.ai keeps working until the phone reaches parity.

@@ -52,6 +52,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
   - [B2.3 Profile](business-app-profile.md)
   - [B2.4 Payments](business-app-payments.md)
   - [B2.5 Premier, General and Admin](business-app-premier-general-admin.md)
+  - [B2.6 Bids](business-app-bids.md)
   - [Business onboarding](business-app-onboarding.md)
     - [The claim and Stripe](business-app-onboarding-claim-and-stripe.md)
     - [Credit and offers](business-app-onboarding-credit-and-offers.md)

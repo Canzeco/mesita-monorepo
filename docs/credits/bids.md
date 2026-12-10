@@ -1,6 +1,6 @@
 # 13. Bids
 
-A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the charge was settled by the Bids 0 spike, MESITA-6541). Behind the `bids` flag, Off in production. The phone screens are Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md) (MESITA-6543); the Business screens MESITA-6544, the pushes MESITA-6545. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
+A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the charge was settled by the Bids 0 spike, MESITA-6541). Behind the `bids` flag, Off in production. The phone screens are Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md) (MESITA-6543); the Business screens are Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md) (MESITA-6544), the pushes MESITA-6545. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
 
 **The place screen's button.** The place read (`consumer-place-get`) answers `bids`: true only with the flag on and the place's `place_settings.bids` on (`placeTakesBids` in `_shared/places/place-detail.ts`; a missing row or a failed read is false, as `wallet_bid_open` reads it). The web and the phone draw Bid Credits only then (MESITA-6568). It does not check pesos, an active place or a charging Stripe account; Send and Accept still do.
 
@@ -10,7 +10,7 @@ A guest bids for credits; places compete to accept (MESITA-6542, Bids 1; the cha
 
 **Show profile.** `show_profile` ("Makes places more likely to accept"): the places see the guest's first name, last initial and photo; otherwise "Private guest".
 
-**Accept.** By hand only, by the place's owner (`business-bid-accept`); any member sees the list (`business-bid-list`). In order:
+**Accept.** By hand only, by the place's owner (`business-bid-accept`); any member sees the list (`business-bid-list`: `scope` "live" or "full", Live now and History by a `(created_at, id)` cursor, the four numbers, and per bid `place_cents`, `give_cents`, `fits`, `places_count` and the `timeline`; the old flat `bids` array is gone, MESITA-6544). In order:
 
 1. `wallet_bid_accept_open`, under the bid's row lock: the bid is live, before its time, sent to this place. The bonus is fixed now. It opens a `wallet_purchases` row (`voucher = 'bid'`, `request_id` = the bid) through `wallet_open_purchase`, which refuses with `place_cap` unless the place's room holds the full credit (price + bonus). The bid reads `accepting`; every other place is refused `taken` and reads "Taken by another place".
 2. The guest's saved card is charged off-session as a direct charge on the place's account (`_shared/wallet/bid-charge.ts`, idempotency key `bid-accept-pi:<bid_id>`). No hold is placed at send; the card is only checked to be saved on the guest's customer.
