@@ -50,7 +50,7 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
   const meta = TAB_META.general;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} right={<Pill label="All products" onPress={() => router.push(placeHref(placeId, "all") as Href)} />} />
+      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} right={<Pill head label="All products" onPress={() => router.push(placeHref(placeId, "all") as Href)} />} />
       {read.isPending ? (
         <>
           <Skeleton style={styles.bone} />

@@ -3,7 +3,6 @@ import { useRouter, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { GuestAvatar, StatusBox, VoucherBadge } from "@/components/badges";
-import { DataTable, type Column } from "@/components/data-table";
 import { DetailSheet } from "@/components/detail-sheet";
 import { Icon } from "@/components/icon";
 import { SplitBar } from "@/components/split-bar";
@@ -16,6 +15,7 @@ import { paymentsState, vouchersAnalytics } from "../monitor/api";
 import { cents, count, monitorHref, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 import { noteIn, VOUCHER_INVOICE_LINE, voucherName, voucherTicket } from "../monitor/voucher";
 
 const dash = (c: number, currency: string) => (c > 0 ? money(c, currency) : "—");
@@ -32,28 +32,6 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
   const off = live.data?.vouchersLive === false;
   const toPayments = () => router.push(monitorHref(placeId, "payments") as Href);
   const a = !m.filtered && first ? vouchersAnalytics.safeParse(first.analytics) : null;
-  const columns: Column<MonitorRow>[] = [
-    {
-      key: "guest",
-      label: "Guest",
-      width: 168,
-      cell: (r) => (
-        <View style={styles.guest}>
-          <GuestAvatar photo={r.customer ? (r.face?.avatar_url ?? null) : null} instagram={r.customer ? (r.face?.instagram ?? false) : false} size={28} />
-          <Text role="small" numberOfLines={1} tone={r.customer ? "ink" : "muted"} style={styles.shrink}>
-            {r.guest ?? "Deleted guest"}
-          </Text>
-        </View>
-      ),
-    },
-    { key: "voucher", label: "Voucher", width: 136, cell: (r) => voucherName(r.payload.voucher) },
-    { key: "when", label: "When", width: 132, cell: (r) => when(r.at, timezone, lng) },
-    { key: "paid", label: "Paid", width: 96, numeric: true, cell: (r) => money(cents(r, "amount_cents"), r.currency) },
-    { key: "bonus", label: "Bonus", width: 96, numeric: true, cell: (r) => dash(cents(r, "bonus_cents"), r.currency) },
-    { key: "refunded", label: "Refunded", width: 96, numeric: true, cell: (r) => dash(cents(r, "refunded_cents"), r.currency) },
-    { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
-    { key: "status", label: "Status", width: 132, cell: (r) => <StatusBox status={{ label: rowStatus("vouchers", r), tone: rowTicket("vouchers", r)?.color ?? "grey" }} /> },
-  ];
   const ticket = open ? voucherTicket(open, timezone, t, lng) : null;
   const refund = first ? noteIn(first.refund_note, lng) : null;
   const invoice = first ? (noteIn(first.invoice_note, lng) ?? noteIn(VOUCHER_INVOICE_LINE, lng) ?? VOUCHER_INVOICE_LINE.en) : "";
@@ -101,7 +79,7 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
             ) : null}
             <MonitorCard>
               {m.banner}
-              {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} fresh={m.fresh} onRowPress={m.openRow} />}
+              {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => voucherRow(r, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
               {m.older}
             </MonitorCard>
           </>
@@ -166,9 +144,28 @@ export function VouchersScreen({ placeId, id, customer }: { placeId: string; id?
   );
 }
 
+/** One voucher as the web's phone row (MESITA-6550/6551): "#code · when"
+ *  under the name, Paid and the status box on the right, then Voucher,
+ *  Bonus, Refunded and ID. */
+function voucherRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
+  return {
+    key: r.id,
+    face: <RowFace face={r.face} customer={r.customer} />,
+    name: r.guest ?? "Deleted guest",
+    quiet: !r.customer,
+    sub: guestLine(r.customer, when(r.at, timezone, lng)),
+    main: money(cents(r, "amount_cents"), r.currency),
+    status: { label: rowStatus("vouchers", r), tone: rowTicket("vouchers", r)?.color ?? "grey" },
+    lines: [
+      { label: "Voucher", value: voucherName(r.payload.voucher) },
+      { label: "Bonus", value: dash(cents(r, "bonus_cents"), r.currency), numeric: true },
+      { label: "Refunded", value: dash(cents(r, "refunded_cents"), r.currency), numeric: true },
+      { label: "ID", value: shortId(r.id), mono: true },
+    ],
+  };
+}
+
 const styles = StyleSheet.create({
-  guest: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  shrink: { flexShrink: 1 },
   off: { alignItems: "center", gap: space.lg, paddingHorizontal: space.xl, paddingVertical: 64 },
   center: { textAlign: "center" },
   turnOn: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.business },

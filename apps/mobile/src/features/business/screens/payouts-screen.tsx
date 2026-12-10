@@ -4,7 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { StatusBox, type StatusTone } from "@/components/badges";
+import type { StatusTone } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
@@ -21,6 +21,7 @@ import { useBusinessT, type BusinessT } from "../access/words";
 import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
 import { day, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 /** Payouts are not tickets: the word is payoutStatus's, only the box is coloured. */
 const PAYOUT_TONE: Record<string, StatusTone> = { paid: "green", in_transit: "blue", pending: "amber", failed: "red", canceled: "grey" };
@@ -182,7 +183,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             ) : rows.length === 0 ? (
               <MonitorEmpty text={t("payouts.empty")} />
             ) : (
-              rows.map((p, i) => <PayoutItem key={p.id} p={p} first={i === 0} t={t} lng={lng} onOpen={() => setOpenId(p.id)} />)
+              <PhoneRows rows={rows} describe={(p) => payoutRow(p, t, tz, lng)} onOpen={(p) => setOpenId(p.id)} />
             )}
             {list.hasNextPage || list.isFetchNextPageError ? (
               <OlderButton loading={list.isFetchingNextPage} error={list.isFetchNextPageError ? t("payouts.stripeError") : null} onPress={() => void list.fetchNextPage()} />
@@ -212,39 +213,34 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   );
 }
 
-function PayoutItem({ p, first, t, lng, onOpen }: { p: Payout; first: boolean; t: BusinessT; lng: string; onOpen: () => void }) {
-  const at = arrival(p, t, lng);
-  return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}>
-      <Bank size={32} />
-      <View style={styles.flex}>
-        <Text role="label" numberOfLines={1}>
-          {p.bank ?? t("payouts.yourBank")}
-        </Text>
-        <View style={styles.stateLine}>
-          <StatusBox status={{ label: payoutStatus(p.status), tone: PAYOUT_TONE[p.status] ?? "grey" }} />
-          {at ? (
-            <Text role="caption" tone="muted">
-              {at}
-            </Text>
-          ) : null}
-        </View>
-        {p.failure_message ? (
-          <Text role="caption" tone="danger">
-            {p.failure_message}
-          </Text>
-        ) : null}
-      </View>
-      <Text role="label" tone={p.status === "failed" ? "muted" : "ink"} style={[styles.num, p.status === "failed" && styles.struck]}>
-        {money(p.amount_cents, p.currency)}
-      </Text>
-    </Pressable>
-  );
+/** The phone row's grey line (web payoutSub, MESITA-6550): "Started 9 Dec ·
+ *  arrives 11 Dec", the start in the place's time, the arrival Stripe's UTC
+ *  date. */
+function payoutSub(p: Payout, t: BusinessT, tz: string, lng: string): string | null {
+  const parts = [
+    p.created ? t("payouts.started", { date: day(p.created, tz, lng) }) : null,
+    p.arrival_date ? t(p.status === "paid" ? "payouts.arrivedLower" : "payouts.arrivesLower", { date: day(p.arrival_date, "UTC", lng) }) : null,
+  ];
+  return parts.filter(Boolean).join(" · ") || null;
+}
+
+/** One payout as the web's phone row (MESITA-6550/6551): the bank and its
+ *  dates on the left, the amount and the status box on the right. */
+function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string): PhoneRow {
+  return {
+    key: p.id,
+    face: <Bank size={28} />,
+    name: p.bank ?? t("payouts.yourBank"),
+    sub: payoutSub(p, t, tz, lng),
+    main: money(p.amount_cents, p.currency),
+    struck: p.status === "failed",
+    status: { label: payoutStatus(p.status), tone: PAYOUT_TONE[p.status] ?? "grey" },
+  };
 }
 
 const styles = StyleSheet.create({
   bank: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  actionCol: { alignItems: "flex-end", gap: space.xs },
+  actionCol: { alignItems: "flex-start", gap: space.xs },
   stripe: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.stripe },
   business: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.business },
   onStripe: { color: colors.onBusiness },
@@ -253,13 +249,10 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   link: { color: colors.ink, textDecorationLine: "underline" },
   pad: { padding: space.lg },
+  /** The loading bones' rows. */
   row: { flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  pressed: { backgroundColor: colors.fillSoft },
   flex: { flex: 1, minWidth: 0, gap: space.xs },
-  stateLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  num: { fontVariant: ["tabular-nums"] },
-  struck: { textDecorationLine: "line-through" },
   boneFace: { width: 32, height: 32, borderRadius: 16 },
   boneLine: { height: 16, width: 128, borderRadius: radius.md },
   boneShort: { height: 12, width: 96, borderRadius: radius.md },

@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
@@ -20,6 +20,7 @@ import { ExportButton } from "../monitor/export-button";
 import { useLiveRefresh } from "../monitor/live";
 import { count, customerLabel, customerParam, customerListHref, monitorHref, money, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 /** MONITOR › CUSTOMERS (web-business customers/page.tsx + CustomersList):
  *  guests with money rows here, what the place owes each; ?id= shows one. */
@@ -87,7 +88,7 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             {rows.length === 0 ? (
               <MonitorEmpty text={customer ? t("customers.guestEmpty") : t("customers.empty")} />
             ) : (
-              rows.map((c, i) => <CustomerItem key={c.customer} c={c} first={i === 0} fresh={fresh.has(c.customer)} timezone={tz} lng={lng} onOpen={() => setOpenKey(c.customer)} />)
+              <PhoneRows rows={rows} describe={(c) => customerRow(c, tz, lng)} fresh={(c) => fresh.has(c.customer)} onOpen={(c) => setOpenKey(c.customer)} />
             )}
             {list.hasNextPage || list.isFetchNextPageError ? (
               <OlderButton
@@ -130,43 +131,26 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   );
 }
 
-/** One guest (the web's phone row): face · who and when · their credit, then what they did. */
-function CustomerItem({ c, first, fresh, timezone, lng, onOpen }: { c: CustomerRow; first: boolean; fresh: boolean; timezone: string; lng: string; onOpen: () => void }) {
-  const did = [c.saved ? "Liked" : null, `Visits ${c.visits}`, `Vouchers ${c.vouchers}`, `Spent ${money(c.spent_cents, c.currency)}`].filter(Boolean).join(" · ");
-  return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, fresh && styles.fresh, pressed && styles.pressed]}>
-      <GuestAvatar photo={c.face?.avatar_url ?? null} instagram={c.face?.instagram ?? false} size={32} />
-      <View style={styles.flex}>
-        <Text role="label" numberOfLines={1}>
-          {c.guest}
-        </Text>
-        <Text role="caption" tone="muted">
-          {customerLabel(c.customer)} · {when(c.last_seen, timezone, lng)}
-        </Text>
-        <Text role="caption" tone="muted" style={styles.num}>
-          {did}
-        </Text>
-      </View>
-      <View style={styles.credit}>
-        <Text role="caption" tone="muted">
-          Credit
-        </Text>
-        <Text role="label" style={styles.num}>
-          {money(c.owed_cents, c.currency)}
-        </Text>
-      </View>
-    </Pressable>
-  );
+/** One guest as the web's phone row (MESITA-6550/6551): "#code · last
+ *  seen" under the name, the credit they hold on the right, then Liked,
+ *  Visits, Spent and Vouchers. */
+function customerRow(c: CustomerRow, timezone: string, lng: string): PhoneRow {
+  return {
+    key: c.customer,
+    face: <RowFace face={c.face} customer={c.customer} />,
+    name: c.guest,
+    sub: guestLine(c.customer, when(c.last_seen, timezone, lng)),
+    main: money(c.owed_cents, c.currency),
+    lines: [
+      { label: "Liked", value: c.saved ? "Yes" : "—" },
+      { label: "Visits", value: String(c.visits), numeric: true },
+      { label: "Spent", value: money(c.spent_cents, c.currency), numeric: true },
+      { label: "Vouchers", value: String(c.vouchers), numeric: true },
+    ],
+  };
 }
 
 const styles = StyleSheet.create({
   summary: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: 20, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   num: { fontVariant: ["tabular-nums"] },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, minHeight: 44 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  pressed: { backgroundColor: colors.fillSoft },
-  /** A guest the place's channel just brought in (MESITA-6360). */
-  fresh: { backgroundColor: colors.freshRow },
-  flex: { flex: 1, minWidth: 0, gap: 2 },
-  credit: { alignItems: "flex-end" },
 });
