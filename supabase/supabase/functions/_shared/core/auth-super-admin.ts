@@ -11,15 +11,41 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "./auth.ts";
 import { json } from "./http.ts";
 
-/** A Google sign-in with an email: the only door web-admin and the Business
- *  app offer (GoogleSignInButton). Read from the session's app_metadata, so
+/** A Google sign-in with an email, read from the session's app_metadata:
  *  an email-code or password account that never linked Google is refused.
- *  Pure. */
+ *  Only a first check: the Business door uses `isBusinessGoogleAccount` and
+ *  the admin door `isGoogleOnlyAccount`, both stricter. Pure. */
 export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
   if (!user.emailLower) return false;
   const meta = (user.raw?.app_metadata ?? {}) as { provider?: unknown; providers?: unknown };
   const providers = Array.isArray(meta.providers) ? meta.providers : [];
   return meta.provider === "google" || providers.includes("google");
+}
+
+/** The Business door's test (MESITA-6592): a Google account whose Google
+ *  identity is the account's own email, and with no password identity.
+ *  Reads `identities`, which only the Auth server's user carries (a fresh
+ *  read), never the token's claims; no identities list refuses.
+ *
+ *  Refused: an `email` identity (an attacker signs up with a password for
+ *  the owner's address, then links their own Google account, or waits for
+ *  the owner's Google sign-in to auto-link), and an account whose every
+ *  Google identity carries another email. A `phone` identity stays allowed:
+ *  phone guests link Google (MESITA-6343), and that is not this attack.
+ *  Pure. */
+export function isBusinessGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+  if (!isGoogleAccount(user)) return false;
+  const meta = (user.raw?.app_metadata ?? {}) as { providers?: unknown };
+  if (Array.isArray(meta.providers) && meta.providers.includes("email")) return false;
+  const identities = (user.raw as { identities?: unknown } | undefined)?.identities;
+  if (!Array.isArray(identities) || identities.length === 0) return false;
+  type Identity = { provider?: unknown; identity_data?: { email?: unknown } | null };
+  const list = identities as Identity[];
+  if (list.some((i) => i?.provider === "email")) return false;
+  return list.some((i) => {
+    const email = i?.identity_data?.email;
+    return i?.provider === "google" && typeof email === "string" && email.trim().toLowerCase() === user.emailLower;
+  });
 }
 
 /** An account whose every identity is Google: the operator test. The
