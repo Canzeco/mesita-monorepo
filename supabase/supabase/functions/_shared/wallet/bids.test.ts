@@ -6,7 +6,8 @@
 // MX$950, the MX$704 bonus lands 3 hours later.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import { BONUS_WAIT_SEC } from "./money.ts";
 
@@ -120,4 +121,33 @@ Deno.test("bids: business-bid-list's history cursor is checked", () => {
   assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00Z),id.gt.(x", id } }).ok, false);
   assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00Z", id: "x" } }).ok, false);
   assertEquals(parseBidListBody({ before: "2026-12-09" }).ok, false);
+});
+
+// MESITA-6588 (money): Accept charges the guest's card for credit, so the
+// money kill switch stops it before any bid, place or Stripe read, as it
+// stops a Send.
+Deno.test("bids: Accept refuses while buying is paused, before reading anything else", async () => {
+  const touched: string[] = [];
+  const admin = {
+    from(table: string) {
+      touched.push(table);
+      if (table !== "app_config") throw new Error(`unexpected read: ${table}`);
+      const row = { feature_flags: { bids: true }, money_config: { buying_paused: true } };
+      const q = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data: row, error: null }) };
+      return q;
+    },
+    rpc() {
+      throw new Error("unexpected rpc");
+    },
+  } as unknown as SupabaseClient;
+  const res = await acceptBid(admin, "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", { stripe: null });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "paused");
+  assertEquals(touched.every((t) => t === "app_config"), true);
+});
+
+Deno.test("bids: a closed or voucher-off place reads why it cannot accept (place_off)", async () => {
+  const res = acceptRefusal("place_off");
+  assertEquals(res.status, 409);
+  assertEquals(await res.json(), { ok: false, code: "place_off", error: "This place can't accept bids right now." });
 });

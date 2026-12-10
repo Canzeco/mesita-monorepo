@@ -313,8 +313,8 @@ export function orderBidPlaces(rows: BidPlace[]): BidPlace[] {
   });
 }
 
-type BidPlaceProfile = { id: string; name: string | null; profile_photo: string | null; address: string | null; state: string | null; currency: string | null; lat: number | null; lng: number | null };
-const BID_PLACE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng";
+type BidPlaceProfile = { id: string; name: string | null; profile_photo: string | null; address: string | null; state: string | null; currency: string | null; lat: number | null; lng: number | null; closed_at: string | null };
+const BID_PLACE_COLUMNS = "id, name, profile_photo, address, state, currency, lat, lng, closed_at";
 
 async function readIdsIn<T>(ids: string[], run: (some: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
@@ -326,8 +326,10 @@ async function readIdsIn<T>(ids: string[], run: (some: string[]) => PromiseLike<
 }
 
 /** The places that take a bid now, wallet_bid_open's rule read ahead (MESITA-6543):
- *  active, in pesos, the Payments › Bids switch on and the Stripe account
- *  charging in this universe. Send checks again; this only lists. */
+ *  active, in pesos, not closed, the Payments › Bids switch on, Mesita's
+ *  voucher switch not off, the owner's card payments on (MESITA-6588) and
+ *  the Stripe account charging in this universe. Send checks again; this
+ *  only lists. */
 async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords | null, livemode: boolean): Promise<BidPlace[]> {
   const { data: accounts, error: accErr } = await admin.from("place_payment_accounts")
     .select("place_id, livemode, charges_enabled").eq("livemode", livemode).eq("charges_enabled", true).limit(5000);
@@ -335,13 +337,14 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
   const charging = ((accounts ?? []) as Array<{ place_id: string; livemode: boolean; charges_enabled: boolean }>)
     .filter((a) => stripeStateOf(a, livemode) === "charging").map((a) => a.place_id);
   if (charging.length === 0) return [];
-  const switchedOn = (await readIdsIn<{ place_id: string }>(charging, (some) => admin.from("place_settings").select("place_id").eq("bids", true).in("place_id", some)))
+  const switchedOn = (await readIdsIn<{ place_id: string }>(charging, (some) => admin.from("place_settings").select("place_id").eq("bids", true)
+    .eq("admin_vouchers_off", false).eq("stripe_payments", true).in("place_id", some)))
     .map((r) => r.place_id);
   if (switchedOn.length === 0) return [];
   const profiles = (await readIdsIn<BidPlaceProfile>(
     switchedOn,
     (some) => readPlaces(admin, BID_PLACE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: BidPlaceProfile[] | null; error: { message: string } | null }>,
-  )).filter((p) => p.state === "active" && (p.currency ?? "").toLowerCase() === BID_CURRENCY);
+  )).filter((p) => p.state === "active" && !p.closed_at && (p.currency ?? "").toLowerCase() === BID_CURRENCY);
   const saved = new Set(
     (await readIdsIn<{ place_id: string }>(profiles.map((p) => p.id), (some) =>
       admin.from("place_activity").select("place_id").eq("consumer_id", userId).eq("kind", "saved").in("place_id", some)))
@@ -632,6 +635,10 @@ export type AcceptDeps = { stripe?: StripeCall | null; livemode?: boolean; nowMs
  *  charge succeeded (wallet_bid_accept_close). */
 export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: string, deps: AcceptDeps = {}): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  // MESITA-6588: the money kill switch stops an Accept as it stops a Send;
+  // an Accept charges the guest's card for credit.
+  const money = await readMoneyConfig(admin);
+  if (money.buying_paused) return json({ ok: false, code: "paused", error: "Buying credits is paused for now." }, 409);
   const livemode = deps.livemode ?? paymentsLivemode();
   const key = paymentsStripeKey();
   const stripe = deps.stripe ?? (key ? stripeClient(key) : null);
@@ -699,7 +706,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     placeName: place.ok ? place.place?.name ?? null : null,
     consumerId: open.consumer_id as string,
     nowMs,
-    collectFee: (await readMoneyConfig(admin)).collect_fee,
+    collectFee: money.collect_fee,
   });
   switch (charge.outcome) {
     case "succeeded":
@@ -730,6 +737,8 @@ export function acceptRefusal(code: string): Response {
       return json({ ok: false, code, error: DECLINED_LINE }, 409);
     case "place_cap":
       return json({ ok: false, code, error: "Your credit line has not enough credit available for this bid." }, 409);
+    case "place_off":
+      return json({ ok: false, code, error: "This place can't accept bids right now." }, 409);
     case "no_account":
     case "currency_mismatch":
       return json({ ok: false, code, error: "This place can't accept this bid." }, 409);
