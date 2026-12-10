@@ -1380,7 +1380,6 @@
       "yourTable": "Sua mesa aqui: {{state}}, {{when}}. Abre Reservar para alterá-la ou cancelá-la.",
       "tableAt": "{{label}} em {{place}}, {{when}}. Altere ou cancele.",
       "directions": "Como chegar no Google Maps",
-      "upgrade": "Upgrade deste lugar",
       "reserveFrom_one": "Reservar uma mesa: {{count}} horário, a partir de {{day}} {{time}}",
       "reserveFrom_other": "Reservar uma mesa: {{count}} horários, a partir de {{day}} {{time}}"
     },
@@ -1397,6 +1396,8 @@
       "more": "{{place}}: mais opções",
       "title": "Faça o Claim deste negócio",
       "sub": "Este lugar é seu? Gerencie no Mesita",
+      "upgrade": "Upgrade deste lugar",
+      "upgradeSub": "Promova com Mesita Pro ou Max",
       "cancel": "Cancelar"
     },
     "stat": {

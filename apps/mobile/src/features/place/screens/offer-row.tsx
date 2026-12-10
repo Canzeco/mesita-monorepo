@@ -6,7 +6,7 @@ import { Text } from "@/components/text";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useT } from "@/lib/i18n/useT";
 import { TEN_MIN, useTenMinuteClock } from "@/lib/ten-minute-clock";
-import { colors, pressedSoft, radius, shadow, space, tileHeight } from "@/theme";
+import { colors, pressedSoft, radius, space, tileHeight } from "@/theme";
 import { mesitaRowState } from "@/generated/shared/lib/mesita-row";
 import { creditsRow } from "@/generated/shared/lib/credits-row";
 import { DEFAULT_CURRENCY } from "@/generated/shared/lib/money";
@@ -16,8 +16,10 @@ import type { PlaceDetail } from "@/generated/shared/place-detail";
 
 // THE MESITA ROW (the web's MesitaActions in ProfileActions.tsx, MESITA-6357):
 // Credits as its own long row with credit here (lib/credits-row.ts words), then Reserve · Buy
-// Credits · Bid Credits (MESITA-6566; Reserve · Offers until then). The
-// row owns its 1s beat, so the screen around it never redraws on the tick.
+// Credits · Bid Credits (MESITA-6566; Reserve · Offers until then). Nothing
+// moves (MESITA-6568); the row reads the ten-minute clock for the next
+// Reserve times and the Credits bonus time, so the screen around it never
+// redraws on the tick.
 
 
 export function OfferRow({
@@ -63,6 +65,8 @@ export function OfferRow({
   // still draws when Off, so a reservations-only place says it has none.
   const reserveLive = table !== null || row.reserve.works;
   const offersLive = row.offers.works || row.offers.loading;
+  // Bid Credits only where the place read's `bids` is true (MESITA-6568).
+  const bidLive = place.bids === true;
   // The bonus time on the device's clock, read again every ten minutes.
   const credits = creditsRow(place.money?.balance, place.money?.currency || place.currency || DEFAULT_CURRENCY, clock * TEN_MIN);
   const creditsHere = credits ? pt(credits.here.key, credits.here.values) : "";
@@ -95,7 +99,10 @@ export function OfferRow({
           MesitaActions since MESITA-6565): solid buttons, equal parts of the
           row. Reserve only where the place takes bookings (or a table here:
           Booking/Booked and the time); Buy Credits only while vouchers sell;
-          Bid Credits on every place, to the Bid screen. */}
+          Bid Credits only where the place read's `bids` is true (the `bids`
+          flag on and the place taking bids, MESITA-6568), to the Bid screen.
+          With none of the three there is no row. */}
+      {reserveLive || offersLive || bidLive ? (
       <View style={styles.split}>
         {reserveLive ? (
           <Pressable
@@ -127,16 +134,19 @@ export function OfferRow({
             <Text role="button" style={{ color: colors.onPrepay }} numberOfLines={1}>Buy Credits</Text>
           </Pressable>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Bid Credits: name an amount and let places compete with a bonus"
-          onPress={onBid}
-          style={({ pressed }) => [styles.button, styles.bidButton, pressed && pressedSoft]}
-        >
-          <Icon strokeWidth={2.25} name="hand-coins" size={18} color={colors.onBid} />
-          <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>Bid Credits</Text>
-        </Pressable>
+        {bidLive ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Bid Credits: name an amount and let places compete with a bonus"
+            onPress={onBid}
+            style={({ pressed }) => [styles.button, styles.bidButton, pressed && pressedSoft]}
+          >
+            <Icon strokeWidth={2.25} name="hand-coins" size={18} color={colors.onBid} />
+            <Text role="button" style={{ color: colors.onBid }} numberOfLines={1}>Bid Credits</Text>
+          </Pressable>
+        ) : null}
       </View>
+      ) : null}
     </View>
   );
 }
@@ -144,29 +154,14 @@ export function OfferRow({
 const styles = StyleSheet.create({
   rows: { gap: space.sm },
   split: { flexDirection: "row", gap: space.sm },
-  // The web's ROW_TILE: the 52pt grey tile, a 6pt frame and 6pt gap.
+  // The Credits row's 52pt box: full width, the glyph beside the words.
   tile: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.tile, borderRadius: radius.lg, height: tileHeight, padding: 6, gap: 6 },
-  lead: { width: 52, alignItems: "center", justifyContent: "center", gap: 4 },
-  // The value box, rounded-md inside the frame (ROW_CHIP).
-  chip: { flex: 1, minWidth: 0, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: space.xs },
-  reserveChip: { backgroundColor: colors.reserve },
   // The row's solid buttons (MESITA-6566): 52pt, the glyph beside the word.
   button: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: tileHeight, borderRadius: radius.lg, paddingHorizontal: space.xs },
   reserveButton: { backgroundColor: colors.reserve },
   buyButton: { backgroundColor: colors.prepay },
   bidButton: { backgroundColor: colors.bid },
-  offersChip: { backgroundColor: colors.prepay },
   // The Credits row: pink edge to edge, the glyph then the words (MESITA-6380).
   creditsRow: { backgroundColor: colors.credits, alignItems: "center", paddingHorizontal: space.md, gap: space.md },
   creditsWords: { flex: 1, minWidth: 0, justifyContent: "center", gap: 2 },
-  offChip: { backgroundColor: colors.onPhotoFill },
-  track: { alignSelf: "stretch", flex: 1 },
-  words: { alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
-  over: { marginBottom: 2 },
-  under: { marginTop: 2 },
-  dotBox: { height: 18, justifyContent: "center" },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onInk },
-  scrim: { flex: 1, backgroundColor: colors.menuScrim, alignItems: "center", justifyContent: "center", padding: space.xl },
-  card: { width: "100%", maxWidth: 384, backgroundColor: colors.paper, borderRadius: radius["2xl"], padding: 20, gap: space.md, boxShadow: shadow.xl },
-  close: { height: 44, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: space.md },
 });

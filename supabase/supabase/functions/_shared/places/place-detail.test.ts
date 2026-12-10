@@ -9,7 +9,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { startRefill } from "../premier/refill-checkout.ts";
-import { placeCanUpgrade } from "./place-detail.ts";
+import { placeCanUpgrade, placeTakesBids } from "./place-detail.ts";
 
 const PLACE = "00000000-0000-4000-8000-0000000000aa";
 const OWNER = "00000000-0000-4000-8000-00000000b001";
@@ -203,4 +203,34 @@ Deno.test("can_upgrade and the purchase gate agree for the same place and viewer
       );
     }
   }
+});
+
+// MESITA-6568 — the place read's `bids`: Bid Credits shows only with the
+// `bids` flag on AND place_settings.bids on; anything else fails closed.
+function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; error: { message: string } | null }) {
+  const reads: string[] = [];
+  const answer = (table: string) =>
+    table === "app_config" ? { data: { feature_flags: { bids: flag } }, error: null } : settings;
+  const admin = {
+    from(table: string) {
+      reads.push(table);
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: () => Promise.resolve(answer(table)),
+      };
+      return chain;
+    },
+  } as unknown as SupabaseClient;
+  return { admin, reads };
+}
+
+Deno.test("bids: true only with the flag on and place_settings.bids on; fails closed otherwise", async () => {
+  const off = bidsWorld(false, { data: { bids: true }, error: null });
+  assertEquals(await placeTakesBids(off.admin, PLACE), false);
+  assertEquals(off.reads, ["app_config"]);
+  assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: false }, error: null }).admin, PLACE), false);
+  assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: true }, error: null }).admin, PLACE), true);
+  assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: null }).admin, PLACE), false);
+  assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: { message: "boom" } }).admin, PLACE), false);
 });

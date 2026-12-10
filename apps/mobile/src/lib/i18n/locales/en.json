@@ -1371,7 +1371,6 @@
       "yourTable": "Your table here: {{state}}, {{when}}. Opens Reserve to change or cancel it.",
       "tableAt": "{{label}} at {{place}}, {{when}}. Change or cancel it.",
       "directions": "Directions in Google Maps",
-      "upgrade": "Upgrade this place",
       "reserveFrom_one": "Reserve a table: {{count}} time, from {{day}} {{time}}",
       "reserveFrom_other": "Reserve a table: {{count}} times, from {{day}} {{time}}"
     },
@@ -1388,6 +1387,8 @@
       "more": "{{place}}: more options",
       "title": "Claim this business",
       "sub": "Is this place yours? Manage it on Mesita",
+      "upgrade": "Upgrade this place",
+      "upgradeSub": "Promote it with Mesita Pro or Max",
       "cancel": "Cancel"
     },
     "stat": {
