@@ -25,6 +25,8 @@ On Home's ranked rows the photo and the info box sit side by side; in the info b
 2. **Reserve | Discounts** on one row as two equal halves, words only; one alone takes the row and keeps its mark. Reserve is red and names a live table's status when the guest holds one here; Discounts is green, reads "Descuentos" in Spanish (`place.cardOffer`, MESITA-6547, as the web's card), and opens the place page, where the buttons stay Reserve · Buy Credits · Bid Credits. No Reserve and no credits, no row.
 3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
 
+The web copies this card at phone width (`PhoneRowCard` below `md`), so this card is the source. The web's wide grid card (16:10 photo, white Promoted pill, 38px buttons) is a wide-screen layout, not the phone's (MESITA-6580).
+
 Search's map card is the same card with `map` set: the photo and the info box side by side, 5 to 8 (`search-card.tsx`). The info box holds the name on one line, the facts, then the Reserve | Discounts row and the Like · Share row pinned to its bottom. It has no like bar.
 
 ## Search
