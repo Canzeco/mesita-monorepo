@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import type { DetailAction } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
-import { OlderButton } from "@/components/older-button";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
 
@@ -13,11 +12,13 @@ import { useBusinessT } from "../access/words";
 import { listMonitor, type MonitorCursor, type MonitorFilter } from "./api";
 import { ExportButton } from "./export-button";
 import { useLiveRefresh } from "./live";
-import { customerParam, monitorHref, rowActions, shortId, uuidParam, type MonitorKind, type MonitorRow } from "./model";
+import { customerParam, knownTotal, monitorHref, rowActions, serverTotal, shortId, TABLE_TITLE, uuidParam, type MonitorKind, type MonitorRow } from "./model";
+import { TableFoot, TableHead } from "./monitor-page";
 
 /** One Monitor kind's list (web MonitorList / VisitRows): the pages, the
- *  ?id= / ?customer= filter, the open row, the Export top right and the
- *  live re-read on the place's events. A filter to one row opens it, as on
+ *  ?id= / ?customer= filter, the open row, the Export top right, the table's
+ *  head (title and count) and foot ("Showing N of M", Older) and the live
+ *  re-read on the place's events. A filter to one row opens it, as on
  *  the web. */
 export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?: string; customer?: string }) {
   const filter: MonitorFilter = { id: uuidParam(params.id), customer: customerParam(params.customer) };
@@ -45,6 +46,8 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const guest = filter.customer ? (rows.find((r) => r.customer === filter.customer)?.guest ?? t("monitor.thisGuest")) : null;
   const page = kind === "payments" ? "card-payments" : kind;
   const go = (href: string) => router.push(href as Href);
+  // A later page carries no numbers: the first page's say the count.
+  const total = knownTotal(serverTotal(kind, first?.analytics), rows.length, Boolean(list.hasNextPage));
 
   return {
     t,
@@ -69,10 +72,18 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
       />
     ) : null,
     emptyText: filtered ? t("monitor.emptyFiltered") : t(`monitor.empty.${kind}`),
-    older:
-      list.hasNextPage || list.isFetchNextPageError ? (
-        <OlderButton loading={list.isFetchingNextPage} error={list.isFetchNextPageError ? (list.error?.message ?? null) : null} onPress={() => void list.fetchNextPage()} />
-      ) : null,
+    head: <TableHead title={TABLE_TITLE[kind]} total={total} />,
+    foot: (
+      <TableFoot
+        t={t}
+        shown={rows.length}
+        total={total}
+        more={Boolean(list.hasNextPage)}
+        busy={list.isFetchingNextPage}
+        error={list.isFetchNextPageError ? (list.error?.message ?? null) : null}
+        onOlder={() => void list.fetchNextPage()}
+      />
+    ),
     pageProps: {
       t,
       action: <ExportButton placeId={placeId} kind={kind} filter={filter} name={kind} />,

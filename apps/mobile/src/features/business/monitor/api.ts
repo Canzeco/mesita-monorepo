@@ -274,6 +274,8 @@ const payoutsAnalytics = z.object({
   paid7d: totals,
   paid30d: totals,
   failed: z.number().catch(0),
+  /** Every payout Stripe lists, any status: the table's count (MESITA-6549). */
+  listed: z.number().nullish().catch(null),
 });
 const payoutsAnswer = z.discriminatedUnion("state", [
   z.object({ state: z.literal("ok"), payouts: z.array(payout).catch([]), next: z.string().nullish().catch(null), analytics: payoutsAnalytics.nullish().catch(null) }),

@@ -33,7 +33,7 @@ import {
 import { BidTicketSheet } from "../bids/bid-ticket-sheet";
 import { LiveBidBlock } from "../bids/live-bid-block";
 import { count, when } from "../monitor/model";
-import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { MonitorCard, MonitorEmpty, MonitorPage, TableHead } from "../monitor/monitor-page";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 // MONITOR › BIDS ON A PHONE (MESITA-6544, the web's places/[id]/bids): the
@@ -239,11 +239,8 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
       </MonitorCard>
 
       <MonitorCard>
-        <View style={styles.cardHead}>
-          <Text role="strong" accessibilityRole="header">
-            History
-          </Text>
-        </View>
+        {/* The web's History head says no count: its foot says "Showing N of M". */}
+        <TableHead title="History" total={null} />
         {history.length === 0 ? (
           <MonitorEmpty text={t("bids.historyEmpty")} />
         ) : (

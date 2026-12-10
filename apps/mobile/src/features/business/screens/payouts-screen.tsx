@@ -8,7 +8,6 @@ import type { StatusTone } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
-import { OlderButton } from "@/components/older-button";
 import { Skeleton } from "@/components/skeleton";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
@@ -19,8 +18,8 @@ import { colors, disabledOpacity, radius, space } from "@/theme";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
-import { day, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
-import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { day, knownTotal, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
+import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 import { ExportButton } from "../monitor/export-button";
 
@@ -68,6 +67,8 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const first = list.data?.pages[0];
   const rows = list.data?.pages.flatMap((p) => (p.state === "ok" ? p.payouts : [])) ?? [];
   const open = openId ? rows.find((p) => p.id === openId) : undefined;
+  // The count is every payout Stripe lists, from the first answer (web Payouts).
+  const total = first?.state === "ok" ? knownTotal(first.analytics?.listed, rows.length, Boolean(list.hasNextPage)) : null;
   const tz = door.data?.timezone ?? "America/Mexico_City";
   const hasAccount = stripe.data ? stripe.data.hasAccount : false;
   const off = stripe.data ? !stripe.data.takesCards : false;
@@ -160,6 +161,7 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             />
           ) : null}
           <MonitorCard>
+            <TableHead title="Payouts" total={total} />
             {list.isPending ? (
               <View accessibilityLabel="Loading payouts">
                 {[0, 1, 2].map((i) => (
@@ -193,8 +195,16 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
             ) : (
               <PhoneRows rows={rows} describe={(p) => payoutRow(p, t, tz, lng)} onOpen={(p) => setOpenId(p.id)} />
             )}
-            {list.hasNextPage || list.isFetchNextPageError ? (
-              <OlderButton loading={list.isFetchingNextPage} error={list.isFetchNextPageError ? t("payouts.stripeError") : null} onPress={() => void list.fetchNextPage()} />
+            {first?.state === "ok" ? (
+              <TableFoot
+                t={t}
+                shown={rows.length}
+                total={total}
+                more={Boolean(list.hasNextPage) || list.isFetchNextPageError}
+                busy={list.isFetchingNextPage}
+                error={list.isFetchNextPageError ? t("payouts.stripeError") : null}
+                onOlder={() => void list.fetchNextPage()}
+              />
             ) : null}
           </MonitorCard>
         </>

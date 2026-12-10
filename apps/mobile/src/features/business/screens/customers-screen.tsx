@@ -1,25 +1,21 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
 
 import { GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
-import { OlderButton } from "@/components/older-button";
 import { StatGrid } from "@/components/stat-grid";
-import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
-import { colors, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { listCustomers, type CustomerRow } from "../monitor/api";
 import { ExportButton } from "../monitor/export-button";
 import { useLiveRefresh } from "../monitor/live";
-import { count, customerLabel, customerParam, customerListHref, monitorHref, money, when } from "../monitor/model";
-import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { count, customerLabel, customerParam, customerListHref, knownTotal, monitorHref, money, when } from "../monitor/model";
+import { MonitorCard, MonitorEmpty, MonitorPage, TableFoot, TableHead } from "../monitor/monitor-page";
 import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 /** MONITOR › CUSTOMERS (web-business customers/page.tsx + CustomersList):
@@ -48,6 +44,8 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   const open = shownKey ? rows.find((r) => r.customer === shownKey) : undefined;
   const tz = first?.timezone ?? "America/Mexico_City";
   const go = (href: string) => router.push(href as Href);
+  // The server counts every customer on every read (the guest filter too).
+  const total = first ? knownTotal(first.count, rows.length, Boolean(list.hasNextPage)) : null;
 
   return (
     <MonitorPage
@@ -72,31 +70,24 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             />
           ) : null}
           <MonitorCard>
+            <TableHead title="Customers" total={total} />
             {customer ? (
               <FilterBanner sentence={t("customers.showing", { guest: rows[0]?.guest ?? t("customers.oneGuest") })} onClear={() => router.replace(monitorHref(placeId, "customers") as Href)} />
-            ) : (
-              <View style={styles.summary}>
-                <Text role="label">{t("customers.count", { count: first.count, n: first.count.toLocaleString(lng) })}</Text>
-                <Text role="label" tone="muted">
-                  ·
-                </Text>
-                <Text role="label" style={styles.num}>
-                  {t("customers.owe", { amount: money(first.owed_cents, first.currency) })}
-                </Text>
-              </View>
-            )}
+            ) : null}
             {rows.length === 0 ? (
               <MonitorEmpty text={customer ? t("customers.guestEmpty") : t("customers.empty")} />
             ) : (
               <PhoneRows rows={rows} describe={(c) => customerRow(c, tz, lng)} fresh={(c) => fresh.has(c.customer)} onOpen={(c) => setOpenKey(c.customer)} />
             )}
-            {list.hasNextPage || list.isFetchNextPageError ? (
-              <OlderButton
-                loading={list.isFetchingNextPage}
-                error={list.isFetchNextPageError ? (list.error?.message ?? null) : null}
-                onPress={() => void list.fetchNextPage()}
-              />
-            ) : null}
+            <TableFoot
+              t={t}
+              shown={rows.length}
+              total={total}
+              more={Boolean(list.hasNextPage)}
+              busy={list.isFetchingNextPage}
+              error={list.isFetchNextPageError ? (list.error?.message ?? null) : null}
+              onOlder={() => void list.fetchNextPage()}
+            />
           </MonitorCard>
         </>
       ) : null}
@@ -150,7 +141,3 @@ function customerRow(c: CustomerRow, timezone: string, lng: string): PhoneRow {
   };
 }
 
-const styles = StyleSheet.create({
-  summary: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: 20, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  num: { fontVariant: ["tabular-nums"] },
-});
