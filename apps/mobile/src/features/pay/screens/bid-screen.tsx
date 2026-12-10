@@ -86,6 +86,12 @@ export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTi
   // The bid this screen follows: the one just sent, or the live one.
   const [followId, setFollowId] = useState<string | null>(null);
   const data = query.data;
+  // A live bid found on arrival is followed from then on (adjusted during
+  // render, never in an effect): once a place accepts it or it ends, it is no
+  // longer live, and without this the screen would drop back to Send a bid
+  // instead of showing Accepted or Ended.
+  const arrivedLive = followId === null && data ? liveBid(data.bids) : null;
+  if (arrivedLive) setFollowId(arrivedLive.id);
 
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;

@@ -66,7 +66,7 @@ export function TicketsScreen({
   initialTab?: Tab;
 }) {
   const t = useT();
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [chosen, setTab] = useState<Tab>(initialTab);
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
   const [linked, setLinked] = useState<Tab>(initialTab);
@@ -91,6 +91,9 @@ export function TicketsScreen({
   // then no Bids tab.
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
   const bidsOn = !!bids.data;
+  // A ?tab=bids link while the flag is off (the read answered null) opens
+  // Visits: the Bids tab is not on the bar then.
+  const tab: Tab = chosen === "bids" && bids.isSuccess && !bids.data ? "visits" : chosen;
   // ONE MEAL, ONE TICKET (the web's MeLists, MESITA-6292): a payment that
   // paid a visit is written on it; every other payment is a row beside them.
   // While older visits are unread, nothing older than the oldest held shows.
