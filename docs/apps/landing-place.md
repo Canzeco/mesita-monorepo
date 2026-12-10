@@ -15,6 +15,6 @@ J5 (MESITA-6437) brings a place to mesita.ai, in `apps/web-landing`, behind `GUE
 
 ## The tablet (MESITA-6442)
 
-- **Two layouts, by CSS alone.** Phone below `md` (768px): one column, header, bottom bar, a place full screen. From `md`: the side menu beside the page, no phone header, no bottom bar; a place is the centred modal.
-- **The side menu** (`components/guest/shell/SideNav.tsx`, MESITA-6563, in place of MESITA-6480's top band): the same column at every width from `md`.
+- **Two layouts, by CSS alone.** Phone below `md` (768px): one column, header, bottom bar, a place full screen. From `md`: the top bar over the page, no phone header, no bottom bar; a place is the centred modal.
+- **The top bar** (`components/guest/shell/TopBar.tsx`, MESITA-6611, in place of MESITA-6563's side menu): the same band at every width from `md`, its words giving way to icons below `xl` ([C1](landing.md)).
 - **A place slides over the feed** (`components/guest/overlay/SlideOverShell.tsx`, imported from the old guest web with `overlay-presence.ts` and the focus hook, `overlay/focus.ts`). A card opens `/place/<id>` as before (J5's address); on a tablet the place slides in from the right, 420px wide at most, beside the rail, over a dimmed feed. Back on the place, the dimmed feed and Escape slide it out, then go Back (history, else Home). The shell sits in `@place/(.)place/layout.tsx`, so it slides once while the skeleton turns into the place, and `PlacePage` wears it too: a pasted `/place/<id>` on a tablet shows Home's feed with the place over it. Every one of its classes is `md:max-lg:`; on a phone and a desktop it is `contents`, so the place lays out as J5 built it. A Contact or Menu address opened directly is still a full screen on a tablet.
