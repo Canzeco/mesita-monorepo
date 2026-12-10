@@ -97,5 +97,7 @@ Deno.test("a staff caller with a live seat reads and saves their switches; the d
     const at = code.indexOf(helper);
     assertEquals(at > 0, true, `${door} calls ${helper}`);
     assertEquals(/access\.manager\s*\)?\s*\?\s*readTeamSwitches|!access\.manager\)/.test(code), false, `${door} gates the switches on access.manager`);
+    const near = code.slice(Math.max(0, at - 300), at); // a gate comes before the call
+    assertEquals(near.includes("access.manager"), false, `${door} mentions access.manager just before ${helper}`);
   }
 });
