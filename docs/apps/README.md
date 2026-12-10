@@ -33,6 +33,7 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
   - [15. Token parity: the phone's place screen against the web's (MESITA-6385, 2026-12-08)](mobile-app-token-parity.md)
   - [16. Home, Search and the place cards](mobile-app-home-search-cards.md)
   - [17. Buy Credits and Pay Bill on the phone](mobile-app-buy-and-pay-screens.md)
+  - [18. Bid Credits on the phone (MESITA-6543, Bids 2)](mobile-app-bids.md)
 - [Realtime (every app)](realtime.md)
   - [The events and topics](realtime-topics.md)
   - [The phone client and the bill topic](realtime-phone-and-bill.md)
