@@ -6,6 +6,7 @@
 
 - Supabase's Apple provider is on with client ids `com.mesita.consumer,com.mesita.consumer.dev` (native Apple needs no secret). The redirect allow-list carries `mesita://**` and `mesita-dev://**`. Auth's site URL is `https://mesita.ai` (MESITA-5339).
 - Supabase's Email provider stays on for the Admin and Business consoles' sign-in; guests have no email door.
+- **The Business door takes only a real Google sign-in** (MESITA-6592). `requireBusinessRequest` (`_shared/core/request.ts`) reads the account from the Auth server, not the token, and `isBusinessGoogleAccount` (`_shared/core/auth-super-admin.ts`) refuses with 403 `google_only` an account that holds a password (`email`) identity, or whose every Google identity carries an email other than the account's. A phone identity stays allowed (phone guests link Google, MESITA-6343). Without this, a password sign-up for an owner's address plus a linked Google account passed, and `business-identity-get` accepted that owner's place invites. The admin door is stricter: Google identities only (`isGoogleOnlyAccount`).
 - **A provider sign-in that fails says why** (MESITA-6312): Supabase's own refusals keep their lines; Apple's `ERR_REQUEST_UNKNOWN` (iOS with no Apple ID signed in, as in every fresh simulator) reads "This device has no Apple ID signed in. Sign in to iCloud in Settings, or use another way."; any other failure reads "Sign-in didn't finish. Try again, or use another way." Each failure is reported to the error log as `signin_apple` or `signin_google`.
 
 ## The second step is part of the sign-in
