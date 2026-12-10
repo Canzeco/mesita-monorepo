@@ -10,9 +10,12 @@
 -- landed part) is capped by that Available, so the reversal could push the
 -- guest's ledger below zero, which the closure cancel promises never to do.
 --
--- Fix: right after wallet_lock, v_now := greatest(v_now, clock_timestamp()).
--- Every later use of v_now (the pending test, the wallet_balance read, the
--- reversals' available_at, updated_at, paid_at) moves with it, as one clock.
+-- Fix, the MESITA-6600 pattern: right after wallet_lock,
+-- v_read_at := greatest(v_now, clock_timestamp()), and every read of the
+-- wallet (the wallet_balance call and each "still pending?" test) uses it.
+-- What the call writes (the reversals' available_at, paid_at, updated_at)
+-- stays v_now, the call's start: a reversal so dated is landed at v_read_at
+-- too, so Available never sees a debit that is still pending.
 --
 -- Bodies copied from the live definitions (pg_proc md5 matched on
 -- 2026-12-10): wallet_closure_cancel from 20270126104400_closure_refund.sql,
@@ -39,6 +42,7 @@ declare
   v_later integer := 0;
   v_now_rev integer := 0;
   v_now timestamptz := now();
+  v_read_at timestamptz;
 begin
   if p_purchase_id is null or p_cents is null or p_cents < 0 then
     return jsonb_build_object('ok', false, 'code', 'bad_request');
@@ -60,7 +64,7 @@ begin
   -- gift_out with available_at = its own later now(); read at this call's
   -- start that debit counts as pending, Available reads too high and the
   -- reversal capped by it could take the ledger below zero.
-  v_now := greatest(v_now, clock_timestamp());
+  v_read_at := greatest(v_now, clock_timestamp());
 
   v_left := v.amount_cents + coalesce(v.bonus_cents, 0) - v.uncovered_cents
           + coalesce((select sum(amount_cents) from public.wallet_entries
@@ -75,7 +79,7 @@ begin
   select greatest(coalesce(sum(amount_cents), 0), 0)::integer, min(available_at)
     into v_pend, v_pend_at
     from public.wallet_entries
-   where purchase_id = v.id and available_at > v_now;
+   where purchase_id = v.id and available_at > v_read_at;
   v_later := least(v_want, v_pend);
   if v_later > 0 then
     insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, purchase_id, livemode, available_at, reason)
@@ -83,7 +87,7 @@ begin
   end if;
 
   select greatest(available_cents, 0) into v_avail
-    from public.wallet_balance(v.consumer_id, v.place_id, v.currency, v.livemode, v_now);
+    from public.wallet_balance(v.consumer_id, v.place_id, v.currency, v.livemode, v_read_at);
   v_now_rev := least(v_want - v_later, coalesce(v_avail, 0));
   if v_now_rev > 0 then
     insert into public.wallet_entries (consumer_id, place_id, kind, amount_cents, currency, purchase_id, livemode, available_at, reason)
@@ -121,6 +125,7 @@ declare
   v_bonus_at timestamptz;
   v_bill_held integer;
   v_now timestamptz := now();
+  v_read_at timestamptz;
 begin
   if p_amount_refunded is null or p_amount_refunded < 0 then
     return jsonb_build_object('ok', false, 'code', 'bad_amount');
@@ -144,7 +149,7 @@ begin
   -- MESITA-6603: read the wallet at the clock, not at the transaction's
   -- start, as wallet_send_credit does: a gift_out committed by the holder of
   -- wallet_lock is dated at its own later now() and must count as spent here.
-  v_now := greatest(v_now, clock_timestamp());
+  v_read_at := greatest(v_now, clock_timestamp());
 
   if v.fee_collected = 'application_fee' then
     -- MESITA-5609: the charge carried Mesita's fee. What came back of it is
@@ -191,7 +196,7 @@ begin
    where purchase_id = v.id and kind = 'bonus' and amount_cents > 0;
 
   select greatest(available_cents, 0) into v_avail
-    from public.wallet_balance(v.consumer_id, v.place_id, v.currency, v.livemode, v_now);
+    from public.wallet_balance(v.consumer_id, v.place_id, v.currency, v.livemode, v_read_at);
   -- MESITA-6602: credit an open or opening payment (an accepted bill) holds is
   -- spoken for: pay_bill_pay will spend it without a balance check. Landed
   -- credit reverses only out of what those holds leave; the rest is booked
@@ -210,7 +215,7 @@ begin
   -- other credit and Available never dips below zero. Landed, it reverses
   -- now, capped by what is available now (after the bonus part's).
   if v_bonus_want > 0 then
-    if v_bonus_at is not null and v_bonus_at > v_now then
+    if v_bonus_at is not null and v_bonus_at > v_read_at then
       v_bonus_rev := v_bonus_want;
     else
       v_bonus_rev := least(v_bonus_want, v_avail);
@@ -223,7 +228,7 @@ begin
     end if;
   end if;
   if v_paid_want > 0 then
-    if v_paid_at is not null and v_paid_at > v_now then
+    if v_paid_at is not null and v_paid_at > v_read_at then
       v_paid_rev := v_paid_want;
     else
       v_paid_rev := least(v_paid_want, v_avail);
