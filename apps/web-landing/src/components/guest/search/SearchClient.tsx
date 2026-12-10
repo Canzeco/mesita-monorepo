@@ -436,7 +436,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       askCamera({ kind: "center", ...at, zoom: CITY_ZOOM });
       clearPendingReload();
       // Load the view the map is about to show, not the old one's span.
-      const frame = document.querySelector("[data-search-grid]")?.getBoundingClientRect();
+      const frame = document
+        .querySelector("[data-search-grid]")
+        ?.getBoundingClientRect();
       const box =
         frame && frame.width > 0 && frame.height > 0
           ? boxAtSight(boxAtZoom(at, CITY_ZOOM, frame.width, frame.height), at)
@@ -471,6 +473,10 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
     catalog.map((p) => p.id),
     selectedId,
   );
+  // FROM md NOTHING IS PRE-SELECTED (MESITA-6571): the rail's default page
+  // is a phone idea; on a wide window only a tap selects, so no row is filled
+  // and no pin is ink until the guest picks one.
+  const shownSelectedId = wide ? selectedId : railSelectedId;
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {
@@ -496,7 +502,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
 
   // A catalog pin: select · fly · open.
   const handleTapPlacePin = (place: Place) => {
-    switch (pinGesture(railSelectedId, place.id, pinStage(place))) {
+    switch (pinGesture(shownSelectedId, place.id, pinStage(place))) {
       case "select":
         handleSelectPlace(place);
         return;
@@ -583,12 +589,12 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   // A PIN TAP SHOWS ITS ROW (MESITA-6571): from md the selected place's row
   // scrolls into the list's view.
   useEffect(() => {
-    if (!wide || !railSelectedId) return;
+    if (!wide || !shownSelectedId) return;
     const row = document.querySelector<HTMLElement>(
-      `[data-search-list] [data-place-id="${CSS.escape(railSelectedId)}"]`,
+      `[data-search-list] [data-place-id="${CSS.escape(shownSelectedId)}"]`,
     );
     row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [wide, railSelectedId]);
+  }, [wide, shownSelectedId]);
 
   // THE CLEAR WINDOW (MESITA-3020): the map between the chip row's foot and
   // the card rail's top, measured live into CSS variables, never React state
@@ -653,8 +659,9 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   return (
     // FROM md THE ROUND 4 BOARD (MESITA-6571, R4Search; MESITA-6504 had the
     // map as the page under floating panels): two columns. The list column,
-    // 390px with a hairline at its right, holds the header block (the bar,
-    // the chips) and the places the map loaded; the map fills the rest, with
+    // 390px from lg (a tablet, md–lg, gets 280–340px so the map keeps room
+    // beside the 240px side menu) with a hairline at its right, holds the
+    // header block (the bar, the chips) and the places the map loaded; the map fills the rest, with
     // the city picker at its top left. A place opens as the centred modal
     // (MESITA-6563). The list column is `contents` on a phone, so the bar
     // and chips float over the map there as before.
@@ -663,7 +670,7 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
       data-search-grid
     >
       <div
-        className="md:border-hairline md:bg-card contents md:relative md:flex md:min-h-0 md:w-[390px] md:shrink-0 md:flex-col md:overflow-hidden md:border-r"
+        className="md:border-hairline md:bg-card contents md:relative md:flex md:min-h-0 md:w-[clamp(280px,45%,340px)] md:shrink-0 md:flex-col md:overflow-hidden md:border-r lg:w-[390px]"
         data-search-left
       >
         <SearchHeader
@@ -738,56 +745,56 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
                   (f) => f.key === filters.familyKeys[0],
                 )?.label ?? null
               }
-              selectedId={railSelectedId}
+              selectedId={shownSelectedId}
               onSelect={(p) => setSelectedId(p.id)}
             />
           </div>
         )}
       </div>
-        <div
-          ref={mapFrameRef}
-          className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
-        >
-          <SearchMap
-            apiKey={apiKey}
-            places={catalog}
-            dots={mapDots}
-            userLocation={userLocation}
-            chosenLocation={chosen}
-            selectedId={railSelectedId}
-            searching={catalogLoading}
-            cameraIntent={cameraIntent}
-            onTapPlacePin={handleTapPlacePin}
-            onFirstViewport={onFirstViewport}
-            onMapFailed={onMapFailed}
-            onUserViewport={onUserViewport}
-            onCameraMoveStart={clearPendingReload}
-            pinLook={wide ? "rating" : "disk"}
-          />
-          <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
-          {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
+      <div
+        ref={mapFrameRef}
+        className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
+      >
+        <SearchMap
+          apiKey={apiKey}
+          places={catalog}
+          dots={mapDots}
+          userLocation={userLocation}
+          chosenLocation={chosen}
+          selectedId={shownSelectedId}
+          searching={catalogLoading}
+          cameraIntent={cameraIntent}
+          onTapPlacePin={handleTapPlacePin}
+          onFirstViewport={onFirstViewport}
+          onMapFailed={onMapFailed}
+          onUserViewport={onUserViewport}
+          onCameraMoveStart={clearPendingReload}
+          pinLook={wide ? "rating" : "disk"}
+        />
+        <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
+        {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
-          {!searchMode && (
-            <SearchRailOverlay
-              places={catalog}
-              filterLabel={
-                FILTERABLE_PLACE_FAMILIES.find(
-                  (f) => f.key === filters.familyKeys[0],
-                )?.label ?? null
-              }
-              catalogLoading={catalogLoading}
-              failed={fetchFailed}
-              selectedId={railSelectedId}
-              railScrollRef={railScrollRef}
-              onRailScroll={handleRailScroll}
-              onOpenPlace={openPlace}
-              setRailCardRef={(placeId, el) => {
-                if (el) railRefs.current.set(placeId, el);
-                else railRefs.current.delete(placeId);
-              }}
-            />
-          )}
-        </div>
+        {!searchMode && (
+          <SearchRailOverlay
+            places={catalog}
+            filterLabel={
+              FILTERABLE_PLACE_FAMILIES.find(
+                (f) => f.key === filters.familyKeys[0],
+              )?.label ?? null
+            }
+            catalogLoading={catalogLoading}
+            failed={fetchFailed}
+            selectedId={railSelectedId}
+            railScrollRef={railScrollRef}
+            onRailScroll={handleRailScroll}
+            onOpenPlace={openPlace}
+            setRailCardRef={(placeId, el) => {
+              if (el) railRefs.current.set(placeId, el);
+              else railRefs.current.delete(placeId);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }
