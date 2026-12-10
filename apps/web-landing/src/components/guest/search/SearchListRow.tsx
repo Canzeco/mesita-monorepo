@@ -2,68 +2,59 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SizedImage, type OfferInput } from "@mesita/place-profile";
+import { SizedImage } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
-import { cardPhoto, isGoogleOnlyPlace, placePlaceholder } from "@/lib/place-placeholder";
+import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
 import { placeHref } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 
-import { listCardReservable, PlaceBannerRow } from "../home/offer-button";
-import { PlaceFactsLines } from "../home/place-facts";
+import { PlaceOpenLine, placeFactLine } from "../home/place-facts";
 
-// ONE PLACE IN THE WIDE LIST (MESITA-6506; the canvas "Mesita web app"):
-// a quiet row, the whole of it a link to the place. A 104px photo with
-// rounded corners, the name, then the card's three fact lines, the last one
-// (Open or Closed) in semibold. Each row is its own box with a hairline
-// border (MESITA-6515, Pato: "put places inside a box with borders"). Its
-// foot is the app card's Reserve | Buy Credits row (MESITA-6516, Pato: "the
-// boxes must have reserve button and prepay button just as the app"): both
-// open /app, each only when the place has it. The link and the buttons are
-// siblings, never nested. The open place's box is tinted, its border ink.
-export function SearchListRow({ place }: { place: Place }) {
+// ONE PLACE IN THE WIDE LIST (MESITA-6571, the Round 4 board R4Search): a
+// plain row, no box and no buttons (it undoes MESITA-6515's bordered box and
+// MESITA-6516's Reserve | Discounts). The whole row is one link to the
+// place: a 68px photo, the name, a grey line (kind · $ · ★ 4.7 (8.9K) ·
+// 2.3 km) and Open green or Closed red with the hour. The selected pin's row
+// is filled with the soft grey; the selection is the map's, so a pin tap
+// lights its row. A click selects the row's place and opens it.
+export function SearchListRow({
+  place,
+  selected,
+  onSelect,
+}: {
+  place: Place;
+  selected: boolean;
+  onSelect: (place: Place) => void;
+}) {
   const pathname = usePathname() ?? "";
   const target = placeHref(place.slug || place.id);
-  const byId = placeHref(place.id);
-  const selected =
-    pathname === target ||
-    pathname.startsWith(`${target}/`) ||
-    pathname === byId ||
-    pathname.startsWith(`${byId}/`);
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
+  const facts = placeFactLine(place);
   // FROM `/` A ROW IS A PLAIN LINK (MESITA-6437, as PhoneRowCard): `/` is
   // drawn outside the (guest) group, so a soft navigation would open the
   // place with an empty page behind it.
   const Anchor = pathname === "/" ? "a" : Link;
-  const google = isGoogleOnlyPlace(place);
-  const reservable = !google && listCardReservable(place);
-  const offers =
-    google || !place.offers
-      ? null
-      : ({ ...place.offers, vouchers_on_sale: place.vouchers_on_sale } as OfferInput);
   return (
-    <li
-      className={cn(
-        "border-border bg-card hover:border-foreground/40 flex flex-col gap-2.5 rounded-[20px] border p-2.5 transition",
-        selected && "border-foreground bg-muted",
-      )}
-      data-row-card
-      data-selected={selected || undefined}
-    >
+    <li data-row-card data-place-id={place.id} data-selected={selected || undefined}>
       <Anchor
         href={target}
+        onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className="focus-visible:ring-primary flex items-stretch gap-3.5 rounded-[14px] outline-none focus-visible:ring-2"
+        className={cn(
+          "focus-visible:ring-primary flex items-center gap-3 rounded-[14px] p-2.5 transition-colors outline-none focus-visible:ring-2",
+          selected ? "bg-soft" : "hover:bg-soft/60",
+        )}
       >
-        <span className="bg-muted relative block h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[14px]">
+        <span className="bg-muted relative block h-[68px] w-[68px] shrink-0 overflow-hidden rounded-[12px]">
           {photo ? (
             <SizedImage
               src={photo}
               size="card"
               alt=""
               fill
-              sizes="104px"
+              sizes="68px"
               className="object-cover object-center"
             />
           ) : (
@@ -71,28 +62,23 @@ export function SearchListRow({ place }: { place: Place }) {
               aria-hidden
               className={cn(
                 "text-muted-foreground absolute inset-0 flex items-center justify-center leading-none select-none",
-                placeholder.kind === "emoji"
-                  ? "text-3xl"
-                  : "text-xl font-bold tracking-tight",
+                placeholder.kind === "emoji" ? "text-2xl" : "text-base font-bold tracking-tight",
               )}
             >
               {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
             </span>
           )}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 [&_[data-row-facts]]:text-muted-foreground [&_[data-row-open]]:text-foreground [&_[data-row-open]]:mt-auto [&_[data-row-open]]:font-semibold [&_[data-row-facts]]:flex-1">
-          <span className="text-foreground truncate text-[17px] leading-snug font-bold">
-            {place.name}
-          </span>
-          <PlaceFactsLines place={place} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
+          <span className="text-foreground truncate text-[15px] font-bold">{place.name}</span>
+          {facts ? (
+            <span className="text-muted-foreground truncate text-[13px]" data-row-facts>
+              {facts}
+            </span>
+          ) : null}
+          <PlaceOpenLine place={place} className="text-foreground text-[13px]" />
         </span>
       </Anchor>
-      <PlaceBannerRow
-        name={place.name}
-        offers={offers}
-        reservable={reservable}
-        className="gap-2 [&>*]:h-10 [&>*]:text-sm"
-      />
     </li>
   );
 }

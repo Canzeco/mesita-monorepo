@@ -1,72 +1,101 @@
 "use client";
 
+import { Trans } from "react-i18next";
+
 import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
 import { SearchListRow } from "./SearchListRow";
 
-// THE MAP'S PLACES, FROM md (MESITA-6496, Pato 2026-12-09: "map's places";
-// the canvas's look since MESITA-6506: "the left … looks far better"): under
-// the bar and the chips in the left panel, a small-caps label, then the
-// places the map loaded as quiet rows (SearchListRow). An area with none
-// says so in one muted line; Add a place is pinned under the list
-// (SearchClient). The phone keeps the rail.
+// THE MAP'S PLACES, FROM md (MESITA-6571, the Round 4 board R4Search): the
+// 390px list column under the header block. A count line first, "48 places
+// on the map": what the view loaded, never a total (the answer is capped by
+// the operator, MESITA-6431). Then the places as plain rows (SearchListRow);
+// the selected pin's row is filled and follows the map. An area with none
+// says so in one muted line. The phone keeps the rail.
+
+/** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
+const COUNT_LINE = "text-muted-foreground px-2.5 pt-3.5 pb-1.5 text-[13px] leading-5";
+
 export function SearchListPanel({
   places,
   loading,
   failed,
   filterLabel,
+  selectedId,
+  onSelect,
 }: {
   places: Place[];
   loading: boolean;
   failed: boolean;
   filterLabel: string | null;
+  selectedId: string | null;
+  onSelect: (place: Place) => void;
 }) {
   const t = useT();
   const firstLoad = loading && places.length === 0;
   return (
     <div
-      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-4"
+      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5"
       aria-busy={loading}
       data-search-list
     >
-      <p className="text-muted-foreground pt-4 pb-2 text-[13px] font-semibold tracking-[0.04em] uppercase">
-        {t("guest.search.listTitle")}
-      </p>
       {firstLoad ? (
-        <ul role="list" aria-hidden className="flex flex-col gap-2">
-          {[0, 1, 2, 3].map((i) => (
-            <li key={i} className="border-border flex gap-3.5 rounded-[20px] border p-2.5">
-              <Skeleton className="h-[104px] w-[104px] shrink-0 rounded-[14px]" />
-              <span className="flex flex-1 flex-col gap-2 py-1.5">
-                <Skeleton className="h-4 w-3/4 rounded" />
-                <Skeleton className="h-3.5 w-1/2 rounded" />
-                <Skeleton className="h-3.5 w-2/3 rounded" />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* The count line's own height while it loads, so nothing shifts. */}
+          <div aria-hidden className={cn(COUNT_LINE, "flex items-center")}>
+            <Skeleton className="h-3.5 w-32 rounded" />
+          </div>
+          <ul role="list" aria-hidden className="flex flex-col gap-0.5">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <li key={i} className="flex items-center gap-3 p-2.5">
+                <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-[12px]" />
+                <span className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-4 w-3/4 rounded" />
+                  <Skeleton className="h-3.5 w-2/3 rounded" />
+                  <Skeleton className="h-3.5 w-1/3 rounded" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : places.length === 0 ? (
         failed ? null : (
-          <p className="text-muted-foreground py-6 text-[15px]">
+          <p className="text-muted-foreground px-2.5 py-6 text-[15px]">
             {filterLabel
               ? t("guest.search.add.nothingFor", { family: filterLabel })
               : t("guest.search.add.nothing")}
           </p>
         )
       ) : (
-        <ul
-          role="list"
-          className={cn(
-            "flex flex-col gap-2 pb-2 transition-opacity",
-            loading && "opacity-55",
-          )}
-        >
-          {places.map((place) => (
-            <SearchListRow key={place.id} place={place} />
-          ))}
-        </ul>
+        <>
+          <p className={COUNT_LINE} data-search-count>
+            <Trans
+              t={t}
+              i18nKey="guest.search.onMap"
+              count={places.length}
+              values={{ count: places.length }}
+              components={{ b: <b className="text-foreground font-bold" /> }}
+            />
+          </p>
+          <ul
+            role="list"
+            className={cn(
+              "flex flex-col gap-0.5 pb-2.5 transition-opacity",
+              loading && "opacity-55",
+            )}
+          >
+            {places.map((place) => (
+              <SearchListRow
+                key={place.id}
+                place={place}
+                selected={place.id === selectedId}
+                onSelect={onSelect}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
