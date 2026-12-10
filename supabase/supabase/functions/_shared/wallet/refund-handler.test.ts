@@ -161,10 +161,14 @@ Deno.test("a refund Stripe refused frees its target; the retry has a new key and
 
 /** wallet_entries and wallet_balance for refuseSpentCredit: the guest was
  *  credited `owed` by this purchase and holds `available` at the place. */
-function ledgerAdmin(owed: number, available: number, pending = 0) {
+function ledgerAdmin(owed: number, available: number, pending = 0, billHeld = 0) {
   const admin = {
     from(table: string) {
-      const rows = table === "wallet_entries" ? [{ kind: "voucher", amount_cents: owed }] : [{ ...PURCHASE, stripe_payment_intent_id: null }];
+      const rows = table === "wallet_entries"
+        ? [{ kind: "voucher", amount_cents: owed }]
+        : table === "wallet_payments"
+        ? (billHeld > 0 ? [{ credit_cents: billHeld }] : [])
+        : [{ ...PURCHASE, stripe_payment_intent_id: null }];
       const chain = {
         eq: () => chain,
         in: () => chain,
@@ -190,6 +194,10 @@ Deno.test("admin refund: credit the guest spent is refused 409 credit_spent with
     assertEquals(stripeCalls.length, 0);
     // Credit all still held: no refusal.
     assertEquals(await refuseSpentCredit(ledgerAdmin(20000, 20000), "purchase")(row), null);
+    // MESITA-6602: an accepted bill holding all of it: refused, the held part counts as spent.
+    const held = await refuseSpentCredit(ledgerAdmin(20000, 20000, 0, 20000), "purchase")(row);
+    assertEquals(held?.status, 409);
+    assertEquals((await held!.json()).spent_cents, 20000);
   });
 });
 

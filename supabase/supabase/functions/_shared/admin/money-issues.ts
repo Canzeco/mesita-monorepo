@@ -37,9 +37,15 @@ export function creditStillOwed(entries: readonly { kind: string; amount_cents: 
 }
 
 /** How much of that credit is already gone: what is owed beyond what the guest
- *  holds at the place (available + pending). 0 when it is all still there. */
-export function spentShortfall(owedCents: number, balance: { available_cents: number; pending_cents: number }): number {
-  return Math.max(0, owedCents - Math.max(0, balance.available_cents + balance.pending_cents));
+ *  holds at the place (available + pending) less what open or opening bills
+ *  hold (MESITA-6602: a held bill is a spend the waiter can still close, so
+ *  that credit is not the guest's to hand back). 0 when it is all still there. */
+export function spentShortfall(
+  owedCents: number,
+  balance: { available_cents: number; pending_cents: number },
+  billHeldCents = 0,
+): number {
+  return Math.max(0, owedCents - Math.max(0, balance.available_cents + balance.pending_cents - Math.max(0, billHeldCents)));
 }
 
 export type RetryRow = { status: string; paid_at: string | null; uncovered_cents: number | null };

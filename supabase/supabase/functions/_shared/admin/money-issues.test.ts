@@ -24,6 +24,9 @@ Deno.test("spent credit: refund refused when part of the purchase's credit is go
   assertEquals(owed, 115000);
   assertEquals(spentShortfall(owed, { available_cents: 75000, pending_cents: 0 }), 40000);
   assertEquals(spentShortfall(owed, { available_cents: 100000, pending_cents: 15000 }), 0);
+  // MESITA-6602: credit an accepted bill holds counts as spent.
+  assertEquals(spentShortfall(owed, { available_cents: 100000, pending_cents: 15000 }, 100000), 100000);
+  assertEquals(spentShortfall(owed, { available_cents: 100000, pending_cents: 15000 }, 200000), 115000);
   // A partial reversal already applied lowers what is owed.
   assertEquals(creditStillOwed([{ kind: "voucher", amount_cents: 100000 }, { kind: "reversal", amount_cents: -100000 }]), 0);
 });
