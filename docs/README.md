@@ -13,7 +13,7 @@
 - 📞 [**Reservations**](reservations/README.md) — the Reservationist: fleet & lines · the legs lifecycle protocol · endpoint seeding.
 - 👛 [**Credits**](credits/README.md) — the money: how a place connects to Stripe · the Credit Account and credit lines · offers (Buy Credits, a voucher with a bonus) · Pay, the waiter-led bill · sending credit to a friend · refunds and disputes · Mesita's fee.
 - 🤝 [**Referrals**](referrals/README.md) — the referral program (internally `partners`): the deal (10% off for the payer, 50% for the referrer, on what a place pays Mesita, never vouchers) · one code per referrer, 12 months · the instant check and its answers · the discount at payment · the commission and its transfer · the referrer's Stripe account · Me › Referrals in the phone app · what Admin sees and switches off · the accountant's open question.
-- 🎟️ [**Tickets**](tickets/README.md) — one status per ticket: four ticket types (Reservations · Visits · Vouchers · Gifts) · the status catalog · the five colours · what each screen shows.
+- 🎟️ [**Tickets**](tickets/README.md) — one status per ticket: five ticket types (Reservations · Visits · Vouchers · Gifts · Bids) · the status catalog · the five colours · what each screen shows.
 - 🪩 [**Events**](events/README.md) — happenings at a place, DESIGNED NOT BUILT: not a second entity, not a new ticket · RSVP is a reservation, a walk-in needs no ticket.
 - 🔤 [**Vocabulary**](vocabulary/README.md) — the house words: products · people · the place · Discovery · state · agents · the banned list · the Second Stage words. If a word is not there it is not a Mesita word.
 - 🎨 [**Design**](design/README.md) — how it all looks: the theme law · the brand system · the web-admin and web-landing design maps.

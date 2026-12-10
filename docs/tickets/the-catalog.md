@@ -23,10 +23,17 @@ A status is a key, an English label (the same word in every language), a colour,
 | Gift | Sent | Amber | No | Received · Taken back | `open` |
 | Gift | Received | Green | Yes | None | `claimed` |
 | Gift | Taken back | Grey | Yes | None | `taken_back` |
+| Bid | Live | Amber | No | Paid, bonus pending · Completed · Expired · Cancelled · Failed · Taken by another place | `live` before `expires_at`; `accepting` for the place charging it (and the guest) |
+| Bid | Paid, bonus pending | Blue | No | Completed | `accepted`, bonus not landed yet |
+| Bid | Completed | Green | Yes | None | `accepted`, 3 hours after the accept |
+| Bid | Expired | Grey | Yes | None | `expired`, or `live` past `expires_at` |
+| Bid | Cancelled | Grey | Yes | None | `cancelled` |
+| Bid | Failed | Red | Yes | None | `failed` |
+| Bid | Taken by another place (Business only) | Grey | Yes | None | `accepting` or `accepted` with another `accepted_place_id` |
 
 ## Stored values and the mappers
 
-The database stores older words. Four pure mappers in the catalog read a stored row into its catalog status: `reservationTicketStatus`, `visitTicketStatus` (with `visitCancelReason`), `voucherTicketStatus`, `giftTicketStatus`. `STORED_STATUSES` lists every value each status column can hold, and the catalog's test maps each one to exactly one status.
+The database stores older words. Five pure mappers in the catalog read a stored row into its catalog status: `reservationTicketStatus`, `visitTicketStatus` (with `visitCancelReason`), `voucherTicketStatus`, `giftTicketStatus`, `bidTicketStatus` (MESITA-6542; it takes the viewing place, so another place reads Taken by another place). `STORED_STATUSES` lists every value each status column can hold, and the catalog's test maps each one to exactly one status.
 
 **The tables enforce the catalog** (MESITA-5547): each status column's CHECK holds exactly its `STORED_STATUSES`, and a `BEFORE UPDATE OF status` trigger on `pay_bills`, `wallet_purchases` and `wallet_gifts` (`internal.ticket_refuse_final_move`) refuses any move out of a final stored value (visit `paid` · `cancelled` · `expired`; voucher `failed` · `expired` · `refunded`; gift `claimed` · `taken_back`) with `check_violation` 23514. One door stays open: a failed or expired voucher purchase may become `paid`, so a late Stripe completion still credits the guest.
 

@@ -243,6 +243,10 @@ const CONSUMER_READ_ALLOWLIST = [
   "_shared/wallet/cards.ts",
   // The guest door (MESITA-4931): is_test_guest only, error logged.
   "_shared/core/test-guest.ts",
+  // Bids (MESITA-6542): the first name, last initial and photo of a guest who
+  // chose to show their profile to the places they bid to. Read-only, error
+  // logged (a failed read shows "Private guest").
+  "_shared/wallet/bids.ts",
   // Social's Verified mark (MESITA-5296): ids whose instagram_proved_at is
   // set, for the rows a Social EF already holds. Read-only, error logged
   // (a failed read shows Not verified).

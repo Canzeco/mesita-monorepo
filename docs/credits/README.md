@@ -23,4 +23,5 @@ Credits is the money: how a place comes to sell prepaid credit, how a guest buys
 - [10c. Pay Bill: live screens and silence](pay-live-screens.md)
 - [11. Sending credit](sending-credit.md)
 - [12. Underneath](underneath.md)
+- [13. Bids](bids.md)
 - [Not built, and gone](not-built-and-gone.md)

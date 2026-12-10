@@ -66,6 +66,7 @@ select is(
     'social_reports.reported_id',
     'super_admins.added_by',
     'super_admins.user_id',
+    'wallet_bids.consumer_id',
     'wallet_dispute_holds.consumer_id',
     'wallet_entries.consumer_id',
     'wallet_gifts.recipient_id',

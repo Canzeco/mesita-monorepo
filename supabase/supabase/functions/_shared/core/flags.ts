@@ -107,6 +107,13 @@ export const FLAGS = {
     reader:
       "consumer-instagram-claim (channel, start_dm, dm_status) and webhook-instagram-message (receiveDms): off, no verify step and no DM proves anything (MESITA-5750)",
   },
+  // MESITA-6542 (Bids 1): a guest bids for credits; places accept by hand.
+  // Turning it on with real money is Pato's (needs-human).
+  bids: {
+    about: "Bids: a guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick; the bonus falls from 100% to 20% over 40 minutes; the first place to accept gets the money.",
+    reader:
+      "consumer-bid-send, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bids.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

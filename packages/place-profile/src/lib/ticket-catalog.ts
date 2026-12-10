@@ -1,5 +1,6 @@
 // THE TICKET STATUS CATALOG (MESITA-5538; Pato, 2026-12-04, Genesis point 17).
-// Mesita has four ticket types: reservation, visit, voucher, gift. Each has a
+// Mesita has five ticket types: reservation, visit, voucher, gift, bid
+// (MESITA-6542). Each has a
 // fixed list of statuses, a ticket stands on exactly one of them, and no
 // status exists outside this file. A status is a key, an English label (the
 // same word in every language), a colour, whether it is final, and the
@@ -83,11 +84,29 @@ export const TICKET_CATALOG = {
     // The sender took it back; the credit returned to them.
     { key: "taken_back", label: "Taken back", color: "grey", final: true, to: [] },
   ],
+  // MESITA-6542: a guest's bid for credits, sent to the places they picked.
+  bid: [
+    // Sent; its bonus is falling; no place has won it yet (a place whose
+    // Accept is being charged still reads Live to the guest and to itself).
+    { key: "live", label: "Live", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] },
+    // A place accepted and the charge went through; the bonus lands 3 hours later.
+    { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed"] },
+    // Everything is credited.
+    { key: "completed", label: "Completed", color: "green", final: true, to: [] },
+    // Its time ran out with no place accepting.
+    { key: "expired", label: "Expired", color: "grey", final: true, to: [] },
+    // The guest took it back.
+    { key: "cancelled", label: "Cancelled", color: "grey", final: true, to: [] },
+    // A place accepted but the guest's card was declined; nothing was charged.
+    { key: "failed", label: "Failed", color: "red", final: true, to: [] },
+    // Business only: another place accepted it first.
+    { key: "taken", label: "Taken by another place", color: "grey", final: true, to: [] },
+  ],
 } as const satisfies Record<string, readonly CatalogStatus[]>;
 
 export type TicketType = keyof typeof TICKET_CATALOG;
 
-export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift"];
+export const TICKET_TYPES: readonly TicketType[] = ["reservation", "visit", "voucher", "gift", "bid"];
 
 /** A status key of one ticket type. */
 export type TicketStatusKey<T extends TicketType = TicketType> = (typeof TICKET_CATALOG)[T][number]["key"];
@@ -114,12 +133,13 @@ export function canMove(type: TicketType, from: string, to: string): boolean {
 
 /** Every value the status column of each ticket's table can hold today:
  *  reservations.status (the enum reservation_state), pay_bills.status,
- *  wallet_purchases.status, wallet_gifts.status. */
+ *  wallet_purchases.status, wallet_gifts.status, wallet_bids.status. */
 export const STORED_STATUSES = {
   reservation: ["pending", "confirmed", "declined", "cancelled", "unreachable", "unresolved"],
   visit: ["open", "sent", "accepted", "declined", "paid", "cancelled", "expired"],
   voucher: ["opening", "open", "paid", "failed", "expired", "refunded", "partly_refunded", "needs_review"],
   gift: ["open", "claimed", "taken_back"],
+  bid: ["live", "accepting", "accepted", "expired", "cancelled", "failed"],
 } as const satisfies Record<TicketType, readonly string[]>;
 
 /** A confirmed table reads Completed this long after its time: the guest may
@@ -407,6 +427,46 @@ export function giftTicketStatus(g: { status: string }): TicketStatusKey<"gift">
       return "received";
     case "taken_back":
       return "taken_back";
+    default:
+      return null;
+  }
+}
+
+/** A wallet_bids row as a catalog status (MESITA-6542); null for a status the
+ *  table does not hold. `viewer_place_id` is the place reading it (Business);
+ *  absent, the guest reads it. A bid another place accepted, or is being
+ *  charged for, reads Taken by another place to every other place. A live
+ *  bid past `expires_at` reads Expired before the minute cron writes it.
+ *  `bonus_available_at` is when the won bid's bonus lands. */
+export function bidTicketStatus(
+  b: {
+    status: string;
+    expires_at?: string | null;
+    accepted_place_id?: string | null;
+    bonus_available_at?: string | null;
+    viewer_place_id?: string | null;
+  },
+  nowMs: number,
+): TicketStatusKey<"bid"> | null {
+  const otherPlace = !!b.viewer_place_id && b.accepted_place_id !== b.viewer_place_id;
+  switch (b.status) {
+    case "live": {
+      const until = b.expires_at ? Date.parse(b.expires_at) : NaN;
+      return Number.isFinite(until) && until <= nowMs ? "expired" : "live";
+    }
+    case "accepting":
+      return otherPlace ? "taken" : "live";
+    case "accepted": {
+      if (otherPlace) return "taken";
+      const bonusAt = b.bonus_available_at ? Date.parse(b.bonus_available_at) : NaN;
+      return Number.isFinite(bonusAt) && bonusAt > nowMs ? "paid_bonus_pending" : "completed";
+    }
+    case "expired":
+      return "expired";
+    case "cancelled":
+      return "cancelled";
+    case "failed":
+      return "failed";
     default:
       return null;
   }

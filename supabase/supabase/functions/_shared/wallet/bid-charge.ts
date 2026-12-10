@@ -1,0 +1,238 @@
+// The charge behind a place's Accept on a guest's bid (MESITA-6542, Bids 1).
+//
+// Bids 0 (MESITA-6541) decided the money: no hold when the bid is sent. The
+// guest's saved card is checked then; when a place presses Accept the server
+// charges the winning place's own connected account OFF-SESSION, the same
+// direct charge as a voucher (voucher-card.ts), on the wallet_purchases row
+// wallet_bid_accept_open opened (voucher `bid`, request_id = the bid id):
+//
+//   1. the card is cloned from the guest's platform customer to the place's
+//      account;
+//   2. the PaymentIntent is created there UNCONFIRMED and stored on the row
+//      (opening → open), so a PaymentIntent that later succeeds always has a
+//      row that names it (the webhook, the cron and the Wallet read settle it
+//      by PaymentIntent, metadata mesita_kind wallet_voucher);
+//   3. it is confirmed with off_session: true. The guest is not there: a bank
+//      that asks for a check (requires_action) is a failure, never a step
+//      handed to the place.
+//
+// succeeded credits the row (what was paid at once, the bonus 3 hours later:
+// availableAtFor('bid')); processing leaves it to the settle paths; anything
+// else cancels the PaymentIntent and fails the row. The caller writes the
+// bid's own outcome (wallet_bid_accept_close) only from this answer, so a
+// place never reads a win that was not paid.
+//
+// Every Stripe call carries an Idempotency-Key named after the bid or its
+// purchase (`bid-accept-pi:<bid_id>`, Bids 0): two Accept presses make one
+// clone, one PaymentIntent and one confirm. A throw (Stripe unreachable)
+// leaves the row as it is: the same place's next Accept replays it, and the
+// settle cron fails a row left opening after its pay window.
+
+import { toStripeAmount } from "./money.ts";
+import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { chargeFeeParams, chargeFollowsRows } from "./fee.ts";
+import { availableAtFor } from "./wallet.ts";
+import { storedStatus } from "./voucher-purchase.ts";
+import { inFlight } from "./voucher-card.ts";
+
+export type BidChargeOutcome =
+  | { outcome: "succeeded"; payment_intent_id: string }
+  | { outcome: "processing"; payment_intent_id: string }
+  | { outcome: "failed"; code: string }
+  | { outcome: "in_progress" };
+
+export type BidChargeArgs = {
+  purchaseId: string;
+  bidId: string;
+  /** The guest's Stripe customer on Mesita's platform and the saved card. */
+  customer: string;
+  platformPm: string;
+  currency: string;
+  placeId: string;
+  placeName: string | null;
+  consumerId: string;
+  nowMs: number;
+  /** money_config.collect_fee as the caller read it (fee.ts); off today. */
+  collectFee?: boolean;
+};
+
+function stripeCode(err: unknown): string {
+  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
+  return "stripe_unreachable";
+}
+
+/** A Stripe answer that can never succeed on a retry of the same call: a
+ *  card or request error (4xx other than 429 and the idempotency answers). */
+function finalStripeRefusal(err: unknown): boolean {
+  return err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429 &&
+    inFlight(err) === null;
+}
+
+async function cancelQuietly(stripe: StripeCall, account: string, piId: string, bidId: string): Promise<void> {
+  try {
+    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
+      stripeAccount: account,
+      idempotencyKey: `bid-accept-cancel:${bidId}:${piId}`,
+    });
+  } catch (err) {
+    console.error("[bid-charge] cancel_failed", JSON.stringify({ bid_id: bidId, code: stripeCode(err) }));
+  }
+}
+
+/** The description a place reads on its Stripe dashboard. Pure. */
+export function bidChargeDescription(placeName: string | null): string {
+  return `Bid for credits · ${placeName ?? "Mesita place"}`.slice(0, 250);
+}
+
+/** The PaymentIntent's metadata: the voucher settle paths' keys, plus the bid. Pure. */
+export function bidChargeMetadata(args: {
+  purchaseId: string;
+  bidId: string;
+  placeId: string;
+  consumerId: string;
+  amountCents: number;
+  bonusCents: number;
+}): Record<string, string> {
+  return {
+    mesita_kind: "wallet_voucher",
+    purchase_id: args.purchaseId,
+    place_id: args.placeId,
+    consumer_id: args.consumerId,
+    voucher: "bid",
+    bid_id: args.bidId,
+    amount_cents: String(args.amountCents),
+    bonus_cents: String(args.bonusCents),
+  };
+}
+
+/** Where a PaymentIntent leaves the bid: credits a succeeded one, fails the
+ *  row of one that can no longer pay (cancelling it first when it still
+ *  could). */
+async function settle(
+  store: PurchaseStore,
+  stripe: StripeCall,
+  row: PurchaseCardRow,
+  account: string,
+  pi: Record<string, unknown>,
+  args: BidChargeArgs,
+): Promise<BidChargeOutcome> {
+  const piId = String(pi.id);
+  switch (pi.status) {
+    case "succeeded":
+      await store.credit(row.id, piId, availableAtFor("bid", args.nowMs, "paid"), availableAtFor("bid", args.nowMs, "bonus"));
+      return { outcome: "succeeded", payment_intent_id: piId };
+    case "processing":
+      return { outcome: "processing", payment_intent_id: piId };
+    case "canceled":
+      await store.release(row.id, "pi_canceled");
+      return { outcome: "failed", code: "pi_canceled" };
+    default: {
+      // requires_payment_method (declined), requires_action (the bank asks
+      // for a check the absent guest cannot pass), requires_confirmation.
+      const last = (pi.last_payment_error ?? {}) as Record<string, unknown>;
+      const code = String(
+        last.decline_code ?? last.code ?? (pi.status === "requires_action" ? "authentication_required" : "declined"),
+      ).slice(0, 48);
+      await cancelQuietly(stripe, account, piId, args.bidId);
+      await store.release(row.id, `card_declined:${code}`);
+      return { outcome: "failed", code };
+    }
+  }
+}
+
+/** Charges the bid's purchase row once, or reads where its charge stands. */
+export async function chargeBidPurchase(store: PurchaseStore, stripe: StripeCall, args: BidChargeArgs): Promise<BidChargeOutcome> {
+  const row = await store.read(args.purchaseId);
+  if (!row || !row.stripe_account_id) throw new Error("bid_purchase_missing");
+  const account = row.stripe_account_id;
+
+  // Already decided by an earlier press, the webhook or the cron.
+  const stored = storedStatus(row);
+  if (stored === "paid") return { outcome: "succeeded", payment_intent_id: row.stripe_payment_intent_id ?? "" };
+  if (stored === "failed" || stored === "expired") return { outcome: "failed", code: `purchase_${stored}` };
+  if (stored === "processing") return { outcome: "processing", payment_intent_id: row.stripe_payment_intent_id ?? "" };
+
+  if (row.stripe_payment_intent_id) {
+    // An earlier press made the PaymentIntent: read it; confirm it if that
+    // press died before confirming.
+    const read = await stripe("GET", `payment_intents/${encodeURIComponent(row.stripe_payment_intent_id)}`, undefined, { stripeAccount: account });
+    if (read.status !== "requires_confirmation") return await settle(store, stripe, row, account, read, args);
+    return await confirm(store, stripe, row, account, String(read.id), args);
+  }
+  if (row.status !== "opening") return { outcome: "failed", code: "closed" };
+
+  const fee = await chargeFeeParams(store, row.id, [row], { collect: args.collectFee === true, currency: args.currency });
+  let pi: Record<string, unknown>;
+  try {
+    const cloned = await stripe("POST", "payment_methods", { customer: args.customer, payment_method: args.platformPm }, {
+      stripeAccount: account,
+      idempotencyKey: `bid-accept-clone:${row.id}`,
+    });
+    pi = await stripe("POST", "payment_intents", {
+      amount: toStripeAmount(row.amount_cents, args.currency),
+      currency: args.currency,
+      payment_method: String(cloned.id),
+      payment_method_types: ["card"],
+      ...fee,
+      description: bidChargeDescription(args.placeName),
+      metadata: bidChargeMetadata({
+        purchaseId: row.id,
+        bidId: args.bidId,
+        placeId: args.placeId,
+        consumerId: args.consumerId,
+        amountCents: row.amount_cents,
+        bonusCents: row.bonus_cents ?? 0,
+      }),
+    }, { stripeAccount: account, idempotencyKey: `bid-accept-pi:${args.bidId}` });
+  } catch (err) {
+    if (inFlight(err)) return { outcome: "in_progress" };
+    if (!finalStripeRefusal(err)) throw err;
+    const code = stripeCode(err);
+    console.error("[bid-charge] start_refused", JSON.stringify({ bid_id: args.bidId, code }));
+    await store.release(row.id, `bid_start:${code}`.slice(0, 64));
+    return { outcome: "failed", code };
+  }
+  const piId = String(pi.id);
+  if (!(await store.openPi(row.id, piId))) {
+    await cancelQuietly(stripe, account, piId, args.bidId);
+    await store.release(row.id, "pi_write");
+    return { outcome: "failed", code: "pi_write" };
+  }
+  // MESITA-5608: never confirm a charge whose fee is not the row's.
+  if (!(await chargeFollowsRows(store, row.id, [row], fee))) {
+    await cancelQuietly(stripe, account, piId, args.bidId);
+    await store.release(row.id, "fee_moved");
+    return { outcome: "failed", code: "fee_moved" };
+  }
+  return await confirm(store, stripe, row, account, piId, args);
+}
+
+async function confirm(
+  store: PurchaseStore,
+  stripe: StripeCall,
+  row: PurchaseCardRow,
+  account: string,
+  piId: string,
+  args: BidChargeArgs,
+): Promise<BidChargeOutcome> {
+  let confirmed: Record<string, unknown>;
+  try {
+    confirmed = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/confirm`, { off_session: true }, {
+      stripeAccount: account,
+      idempotencyKey: `bid-accept-confirm:${args.bidId}`,
+    });
+  } catch (err) {
+    if (inFlight(err)) return { outcome: "in_progress" };
+    if (err instanceof StripeError && err.type === "card_error") {
+      // A decline (or authentication_required): Stripe left the PaymentIntent
+      // unpaid. Read it for the code, then cancel and fail the row.
+      const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
+      const status = after.status === "succeeded" || after.status === "processing" ? after.status : "requires_payment_method";
+      const last = (after.last_payment_error ?? { code: err.code }) as Record<string, unknown>;
+      return await settle(store, stripe, row, account, { ...after, status, last_payment_error: last }, args);
+    }
+    throw err;
+  }
+  return await settle(store, stripe, row, account, confirmed, args);
+}

@@ -49,6 +49,10 @@ export const PAYMENT_KEYS = [
   "voucher_200",
   "voucher_1000",
   "voucher_5000",
+  // MESITA-6542: Payments › Bids, whether the place takes guest bids
+  // (default On). A plain switch: no contract or Stripe gate to turn it On;
+  // a bid checks the Stripe account at send and again at Accept.
+  "bids",
   // MESITA-5727/5828: "Is this your guest?" is on every checkout; no switch.
 ] as const;
 export type PaymentKey = (typeof PAYMENT_KEYS)[number];
@@ -129,6 +133,9 @@ export function settingsFromRow(row: Partial<Record<PaymentKey | AdminOffKey, un
   // Accept Stripe Payments defaults On, as its column (MESITA-3946): only an
   // explicit false turns it off. The card switches under it still read Off.
   out.stripe_payments = row?.stripe_payments !== false;
+  // Bids default On, as their column (MESITA-6542), on a place's row; no row
+  // is everything Off.
+  out.bids = row ? row.bids !== false : false;
   return out;
 }
 

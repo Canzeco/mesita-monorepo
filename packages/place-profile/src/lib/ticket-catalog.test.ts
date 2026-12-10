@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  bidTicketStatus,
   canMove,
   giftTicketStatus,
   LOST_DISPUTE_STATUS,
@@ -29,9 +30,9 @@ const hours = (n: number) => new Date(NOW + n * 3600_000).toISOString();
 const keysOf = (type: TicketType) => ticketStatuses(type).map((s) => s.key);
 
 describe("the catalog", () => {
-  it("holds the four ticket types", () => {
+  it("holds the five ticket types", () => {
     expect(Object.keys(TICKET_CATALOG)).toEqual([...TICKET_TYPES]);
-    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift"]);
+    expect([...TICKET_TYPES]).toEqual(["reservation", "visit", "voucher", "gift", "bid"]);
   });
 
   it("gives every status one key, one of the five colours, and moves inside its own type", () => {
@@ -64,8 +65,9 @@ describe("canMove", () => {
         for (const to of keysOf(type)) expect(canMove(type, from.key, to), `${type}: ${from.key} → ${to}`).toBe(false);
       }
     }
-    // Declined, Cancelled, Expired, Completed · Completed, Cancelled · Failed, Refunded · Received, Taken back.
-    expect(finals).toBe(10);
+    // Declined, Cancelled, Expired, Completed · Completed, Cancelled · Failed, Refunded · Received, Taken back
+    // · Completed, Expired, Cancelled, Failed, Taken by another place.
+    expect(finals).toBe(15);
   });
 
   it("allows the moves the flows make and no others", () => {
@@ -289,12 +291,36 @@ describe("today's stored values", () => {
     expect(Object.keys(want).sort()).toEqual([...STORED_STATUSES.gift].sort());
   });
 
+  it("reads every wallet_bids.status, for the guest and for a place (MESITA-6542)", () => {
+    const mine = "place-a";
+    const base = { expires_at: hours(1), accepted_place_id: mine, bonus_available_at: hours(2) };
+    const want: Record<(typeof STORED_STATUSES.bid)[number], string> = {
+      live: "live",
+      accepting: "live",
+      accepted: "paid_bonus_pending",
+      expired: "expired",
+      cancelled: "cancelled",
+      failed: "failed",
+    };
+    for (const status of STORED_STATUSES.bid) expect(bidTicketStatus({ ...base, status }, NOW), status).toBe(want[status]);
+    expect(Object.keys(want).sort()).toEqual([...STORED_STATUSES.bid].sort());
+    // The winning place reads what the guest reads; every other place reads Taken.
+    expect(bidTicketStatus({ ...base, status: "accepted", viewer_place_id: mine }, NOW)).toBe("paid_bonus_pending");
+    expect(bidTicketStatus({ ...base, status: "accepted", viewer_place_id: "place-b" }, NOW)).toBe("taken");
+    expect(bidTicketStatus({ ...base, status: "accepting", viewer_place_id: "place-b" }, NOW)).toBe("taken");
+    // The bonus landed; a live bid past its time is Expired before the cron writes it.
+    expect(bidTicketStatus({ ...base, status: "accepted", bonus_available_at: hours(-1) }, NOW)).toBe("completed");
+    expect(bidTicketStatus({ ...base, status: "live", expires_at: hours(-1) }, NOW)).toBe("expired");
+    expect(ticketStatus("bid", "taken")?.label).toBe("Taken by another place");
+  });
+
   it("maps into the catalog only, and answers null for a value no table holds", () => {
     const mapped: Record<TicketType, (status: string) => string | null> = {
       reservation: (status) => reservationTicketStatus({ status, reserved_at: hours(24) }, NOW),
       visit: (status) => visitTicketStatus({ status }),
       voucher: (status) => voucherTicketStatus({ status }, NOW),
       gift: (status) => giftTicketStatus({ status }),
+      bid: (status) => bidTicketStatus({ status, expires_at: hours(1) }, NOW),
     };
     for (const type of TICKET_TYPES) {
       for (const stored of STORED_STATUSES[type]) {
