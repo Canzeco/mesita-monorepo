@@ -11,7 +11,7 @@
 //
 // The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
 // business-bid-list, business-bid-accept. Behind the `bids` flag (off).
-// The money rules live in SQL (wallet_bid_* in 20270129130000_bids.sql) and
+// The money rules live in SQL (wallet_bid_* in 20270129150000_bids.sql) and
 // the charge in bid-charge.ts. This file is the doors' bodies and the pure
 // reads the screens show.
 
