@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 
-// THE PLACE PANEL (MESITA-6504; the right column of MESITA-6431 until then):
+// THE PLACE SLOT. Since MESITA-6563 it draws no box at any width: a place
+// is the centred modal (overlay/SlideOverShell). History: THE PLACE PANEL (MESITA-6504; the right column of MESITA-6431 until then):
 // from lg a rounded white panel floating over the map, just right of the
 // list panel (whose width it reads from `--search-left`), 440px, 480px from xl.
 // It is the place column: the @place slot (MESITA-6437) fills it with a
@@ -18,7 +19,7 @@ import type { ReactNode } from "react";
 export function RightColumn({ children }: { children?: ReactNode }) {
   return (
     <aside
-      className="guest-web lg:border-border lg:bg-background scrollbar-thin-dark contents lg:fixed lg:top-20 lg:bottom-4 lg:left-[calc(2rem+clamp(320px,var(--search-left,420px),60%))] lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-[28px] lg:border lg:shadow-[0_10px_40px_rgba(0,0,0,0.16)] xl:w-[480px] lg:has-[[data-right-idle]]:hidden"
+      className="guest-web contents"
       data-guest-right
     >
       {children ?? <RightColumnIdle />}

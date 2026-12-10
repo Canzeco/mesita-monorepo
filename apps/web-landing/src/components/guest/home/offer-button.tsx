@@ -21,9 +21,10 @@ import { CARD_BUTTON_BOX } from "./place-grid-classes";
 // and open the download page, /app. The rotating OfferButton, the percent
 // box and the offer_chip_tap event are gone (no new tracking on the web).
 
-/** The card's word, the phone's CARD_OFFER_WORD: the same in every
+/** The card's word: "Discounts" (MESITA-6563, Pato 2026-12-10, logged on
+ *  MESITA-6547; it was the phone's "Buy Credits"). The same in every
  *  language. The key stays `prepay`. */
-const CARD_OFFER_WORD = "Buy Credits";
+const CARD_OFFER_WORD = "Discounts";
 
 type CardOfferBox = { key: "prepay"; words: string; word: string; pct: number; tone: string; voucher: string };
 

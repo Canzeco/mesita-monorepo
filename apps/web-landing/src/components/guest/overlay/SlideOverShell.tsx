@@ -10,6 +10,13 @@ import { goBack } from "../place/nav";
 import { useOverlayFocus } from "./focus";
 import { OVERLAY_BACKDROP_CLASS, OVERLAY_EASE, useOverlayPresence } from "./overlay-presence";
 
+// THE PLACE MODAL (MESITA-6563, Round 4; Pato: "the selected place must be a
+// modal centered appearing on top of screen, dark in order to not move the
+// map"; "Keep it white"). From md a place opened from a card is a white panel
+// centred over a dark scrim, over Home's grid or Search's map, which never
+// move; the scrim or Escape closes it (Back). It was MESITA-6442's tablet
+// slide-over, from the right, md to lg only; the notes below are its history.
+//
 // THE TABLET'S SLIDE-OVER (MESITA-6442), imported from the old guest web's
 // overlay/SlideOverShell.tsx (f89818baa^). From md to lg (768 to 1023 px) a
 // place opened from a card slides in from the right over the feed, the icon
@@ -34,8 +41,9 @@ import { OVERLAY_BACKDROP_CLASS, OVERLAY_EASE, useOverlayPresence } from "./over
 // once the feed has scrolled. It is `fixed`, and starts under the 64px top
 // menu (shell/TopNav.tsx, MESITA-6480) so the menu stays usable.
 
-/** The tablet's width, as Tailwind's md and lg say it. */
-const TABLET_QUERY = "(min-width: 48rem) and (max-width: 63.99rem)";
+/** md and up: every wide window opens a place as the centred modal
+ *  (MESITA-6563). The name stays; it once meant md to lg only. */
+const TABLET_QUERY = "(min-width: 48rem)";
 
 function subscribeTablet(onChange: () => void) {
   const mq = window.matchMedia(TABLET_QUERY);
@@ -90,8 +98,8 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "contents md:max-lg:fixed md:max-lg:top-16 md:max-lg:bottom-0 md:max-lg:inset-x-0 md:max-lg:z-50 md:max-lg:block md:max-lg:overflow-hidden",
-        !onPlaceRoute && "md:max-lg:hidden",
+        "contents md:fixed md:inset-0 md:z-50 md:block md:overflow-hidden",
+        !onPlaceRoute && "md:hidden",
       )}
       data-slide-over
     >
@@ -100,7 +108,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         aria-label={t("guest.slideOver.close")}
         tabIndex={-1}
         onClick={requestClose}
-        className={cn(OVERLAY_BACKDROP_CLASS, "hidden md:max-lg:block", open ? "opacity-100" : "opacity-0")}
+        className={cn(OVERLAY_BACKDROP_CLASS, "hidden bg-black/60 md:block", open ? "opacity-100" : "opacity-0")}
       />
       <div
         role={tablet ? "dialog" : undefined}
@@ -110,10 +118,10 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         tabIndex={tablet ? -1 : undefined}
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
-          "contents md:max-lg:absolute md:max-lg:inset-y-0 md:max-lg:right-0 md:max-lg:flex md:max-lg:w-full md:max-lg:max-w-[420px] md:max-lg:flex-col md:max-lg:overflow-hidden md:max-lg:shadow-2xl md:max-lg:outline-none",
-          "md:max-lg:transition-transform md:max-lg:duration-300 motion-reduce:transition-none",
+          "contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:rounded-[28px] md:bg-white md:shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:outline-none",
+          "md:transition md:duration-300 motion-reduce:transition-none",
           OVERLAY_EASE,
-          open ? "md:max-lg:translate-x-0" : "md:max-lg:translate-x-full",
+          open ? "md:-translate-y-1/2 md:scale-100 md:opacity-100" : "md:-translate-y-[46%] md:scale-[0.97] md:opacity-0",
         )}
       >
         <SlideOverContext.Provider value={context}>{children}</SlideOverContext.Provider>

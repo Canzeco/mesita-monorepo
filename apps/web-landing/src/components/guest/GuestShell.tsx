@@ -2,15 +2,14 @@ import type { ReactNode } from "react";
 import { AddPlaceDialog } from "./add/AddPlaceDialog";
 import { BottomBar } from "./BottomBar";
 import { RightColumn } from "./RightColumn";
-import { TopNav } from "./shell/TopNav";
+import { SideNav } from "./shell/SideNav";
 
 // THE GUEST WEB'S FRAME (MESITA-6431, MESITA-6435, MESITA-6480): the frame
 // every guest page fills.
 //
-//   md and up   the top menu (64px, shell/TopNav) across the window, then
-//               the page at full width; from lg an open place floats over
-//               it beside Search's list (RightColumn, MESITA-6504); from md
-//               to lg a place slides over the page (overlay/SlideOverShell)
+//   md and up   the dark side menu (240px, shell/SideNav, MESITA-6563) down
+//               the left, then the page; an open place is a white modal
+//               centred over a dark scrim (overlay/SlideOverShell)
 //   below md    one column: the page (Home and App draw the phone app's
 //               header; Search's map is the page), the bottom bar
 //               (Home · Search · App)
@@ -24,8 +23,8 @@ import { TopNav } from "./shell/TopNav";
 // About, the landing drawn in the centre, keeps its own pink tokens.
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
-      <TopNav />
+    <div className="flex min-h-dvh w-full flex-col md:pl-60" data-guest-shell>
+      <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
           <main id="main" className="flex min-w-0 flex-1 flex-col">

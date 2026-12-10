@@ -12,7 +12,7 @@ import { SlideOverShell } from "@/components/guest/overlay/SlideOverShell";
 // tablet, and this box must not take a cell of its own.
 export default function PlaceSlotLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="contents lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col">
+    <div className="contents">
       <SlideOverShell>{children}</SlideOverShell>
     </div>
   );

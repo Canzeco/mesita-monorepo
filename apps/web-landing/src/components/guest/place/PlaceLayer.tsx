@@ -18,7 +18,7 @@ import { useInSlideOver } from "../overlay/SlideOverShell";
 export const PLACE_LAYER_CLASS =
   "guest-web bg-background fixed inset-0 z-50 flex min-h-0 flex-col overflow-hidden lg:static lg:inset-auto lg:z-auto lg:h-full lg:flex-1";
 
-const IN_SLIDE_OVER_CLASS = "md:max-lg:static md:max-lg:inset-auto md:max-lg:z-auto md:max-lg:h-full md:max-lg:flex-1";
+const IN_SLIDE_OVER_CLASS = "md:static md:inset-auto md:z-auto md:h-full md:flex-1";
 
 export function PlaceLayer({ children, className }: { children: ReactNode; className?: string }) {
   const inSlideOver = useInSlideOver();
