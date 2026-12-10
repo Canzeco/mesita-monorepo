@@ -334,7 +334,7 @@ export function PaymentsPanel({
           {/* THE THREE VOUCHERS as one row of tiles (MESITA-6298), one under
               another on a narrow screen. A voucher switched off is quieter,
               never hidden. */}
-          <ul className="border-border grid grid-cols-1 gap-4 border-t p-5 sm:p-6 md:grid-cols-3" data-place-state="offer_rows">
+          <ul className="border-border grid grid-cols-1 gap-4 border-t p-5 sm:p-6 lg:grid-cols-3" data-place-state="offer_rows">
             {OFFER_ROWS.flatMap((r) => {
               const isOn = settings[r.key] === true;
               const cat = initial.catalog[r.key as VoucherRowKey];

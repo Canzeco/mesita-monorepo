@@ -262,7 +262,8 @@ export function ViewsLog({
           rows={events}
           rowKey={(e) => `${eventId(e)}|${events.indexOf(e)}`}
           guestLabel="Guest"
-          guest={(e) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} />}
+          guest={(e, sub) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} sub={sub} />}
+          indent={42}
           columns={VIEW_COLUMNS}
           timezone={timezone}
           onOpen={(e) => modal.open(eventId(e))}

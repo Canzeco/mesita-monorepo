@@ -63,19 +63,34 @@ function arrival(p: Payout, t: TFunction, lng: string): string | null {
  *  time) · Arrives (Stripe's calendar date, read in UTC) · Amount · Status,
  *  the status box at the right. A failed amount is struck in its modal. */
 const PAYOUT_COLUMNS: Column<Payout>[] = [
-  { label: "Started", text: (p, tz, lng) => (p.created ? when(p.created, tz, lng) : "—") },
-  { label: "Arrives", text: (p, _tz, lng) => (p.arrival_date ? day(p.arrival_date, "UTC", lng) : "—") },
+  // On a phone row both dates are the bank's grey line (phoneSub), not lines.
+  { label: "Started", phone: "hide", text: (p, tz, lng) => (p.created ? when(p.created, tz, lng) : "—") },
+  { label: "Arrives", phone: "hide", text: (p, _tz, lng) => (p.arrival_date ? day(p.arrival_date, "UTC", lng) : "—") },
   { label: "Amount", numeric: true, text: (p) => money(p.amount_cents, p.currency) },
   { label: "Status", text: (p) => payoutStatus(p.status), tone: (p) => PAYOUT_TONE[p.status] ?? "grey" },
 ];
 
-/** The table's bank cell: the bank mark and the bank's name. */
-function BankCell({ p }: { p: Payout }) {
+/** The phone row's grey line (MESITA-6550): "Started 9 Dec · arrives 11 Dec",
+ *  the start in the place's time, the arrival Stripe's UTC date. */
+function payoutSub(p: Payout, tz: string, lng: string, t: TFunction): string | null {
+  const parts = [
+    p.created ? t("payouts.started", { date: day(p.created, tz, lng) }) : null,
+    p.arrival_date ? t(p.status === "paid" ? "payouts.arrivedLower" : "payouts.arrivesLower", { date: day(p.arrival_date, "UTC", lng) }) : null,
+  ];
+  return parts.filter(Boolean).join(" · ") || null;
+}
+
+/** The table's bank cell: the bank mark and the bank's name; on a phone row
+ *  the dates under it, wrapping (MESITA-6550). */
+function BankCell({ p, sub }: { p: Payout; sub?: string | null }) {
   const t = useT();
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-start gap-2.5 lg:items-center">
       {BANK(28)}
-      <span className="max-w-[12rem] truncate font-medium">{p.bank ?? t("payouts.yourBank")}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-medium break-words lg:max-w-[12rem] lg:truncate">{p.bank ?? t("payouts.yourBank")}</span>
+        {sub ? <span className="text-muted-foreground text-xs break-words">{sub}</span> : null}
+      </span>
     </span>
   );
 }
@@ -214,7 +229,8 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
                 rows={rows}
                 rowKey={(p) => p.id}
                 guestLabel="Bank"
-                guest={(p) => <BankCell p={p} />}
+                guest={(p, sub) => <BankCell p={p} sub={sub} />}
+                phoneSub={(p, tz, lng) => payoutSub(p, tz, lng, t)}
                 columns={PAYOUT_COLUMNS}
                 timezone={timezone}
                 onOpen={(p) => modal.open(p.id)}

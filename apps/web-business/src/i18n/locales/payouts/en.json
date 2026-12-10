@@ -5,5 +5,8 @@
   "stripeError": "Stripe didn't answer.",
   "arrived": "Arrived {{date}}",
   "arrives": "Arrives {{date}}",
-  "yourBank": "Your bank"
+  "yourBank": "Your bank",
+  "started": "Started {{date}}",
+  "arrivesLower": "arrives {{date}}",
+  "arrivedLower": "arrived {{date}}"
 }

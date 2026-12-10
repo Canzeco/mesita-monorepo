@@ -17,7 +17,9 @@ export function PageHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <header className="border-border bg-card -mx-4 -mt-6 mb-6 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:mb-8 sm:px-6 lg:-mx-8 lg:px-8">
+    // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
+    // page's buttons wrap in a row under them; from `lg` they sit at the right.
+    <header className="border-border bg-card -mx-4 -mt-6 mb-6 flex flex-col gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:mb-8 sm:px-6 lg:-mx-8 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-8">
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-semibold">{title}</h1>
         {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
