@@ -32,7 +32,8 @@ export function signInSmsBody(code: string): string {
 // SMS pumping: a bot asks for codes to premium or far-off numbers, and each
 // text costs money. Two guards in deliverSignInCode, before Twilio is asked:
 // only these country calling codes are texted (Mexico first, then the
-// countries guests sign in from), and every text takes one slot of
+// countries guests sign in from; for +1, only US and Canada area codes,
+// MESITA-6607), and every text takes one slot of
 // sign_in_codes_per_day, one count for everyone (Admin › Limits).
 // Dashboard settings that belong with them, set in Supabase Auth (not in this
 // file's reach): rate limits for SMS sent per hour, and CAPTCHA protection
@@ -41,6 +42,32 @@ export function signInSmsBody(code: string): string {
 export const SIGN_IN_ALLOWED_CALLING_CODES: ReadonlySet<string> = new Set([
   "1", "52", "55", "54", "56", "57", "51", "34", "351", "44", "33", "49", "39",
 ]);
+
+/** MESITA-6607: +1 is the whole North American numbering plan, not only the
+ *  US and Canada. These area codes are the plan's other members (the
+ *  Caribbean and Atlantic islands, classic SMS-pumping routes) and the US
+ *  territories, where guests are not a market yet. Refused like a country
+ *  off the list; every other +1 area code (US and Canada) is texted. */
+export const SIGN_IN_REFUSED_NANP_AREA_CODES: ReadonlySet<string> = new Set([
+  "242", "246", "264", "268", "284", "340", "345", "441", "473", "649", "658", "664", "670", "671",
+  "684", "721", "758", "767", "784", "787", "809", "829", "849", "868", "869", "876", "939",
+]);
+
+/** The area code of a +1 number ("+18765550100" → "876"), or null. */
+export function nanpAreaCode(e164: string): string | null {
+  const digits = signInPhone(e164)?.slice(1);
+  return digits?.startsWith("1") && digits.length >= 4 ? digits.slice(1, 4) : null;
+}
+
+/** Whether the hook texts a code to this number: its calling code is on the
+ *  list and, for +1, its area code is in the US or Canada. */
+export function signInDestinationAllowed(e164: string): boolean {
+  const country = callingCode(e164);
+  if (!country || !SIGN_IN_ALLOWED_CALLING_CODES.has(country)) return false;
+  if (country !== "1") return true;
+  const area = nanpAreaCode(e164);
+  return area !== null && !SIGN_IN_REFUSED_NANP_AREA_CODES.has(area);
+}
 
 /** The refusal Auth shows for a country the hook does not text. */
 export const SIGN_IN_COUNTRY_MESSAGE = "Sign-in codes by text are not available for this country yet.";
@@ -130,8 +157,10 @@ export type SignInCodeOutcome =
 export async function deliverSignInCode(phone: string, code: string, deps: SignInCodeDeps): Promise<SignInCodeOutcome> {
   const fn = "webhook-auth-sms-send";
   const country = callingCode(phone);
-  if (!country || !SIGN_IN_ALLOWED_CALLING_CODES.has(country)) {
-    deps.log({ fn, outcome: "country_refused", country_code: country });
+  if (!signInDestinationAllowed(phone)) {
+    // The area code is three digits of the plan, never the number.
+    const area = country === "1" ? nanpAreaCode(phone) : null;
+    deps.log({ fn, outcome: "country_refused", country_code: country, ...(area ? { area_code: area } : {}) });
     return { ok: false, status: 403, message: SIGN_IN_COUNTRY_MESSAGE };
   }
   let take: LimitTake;

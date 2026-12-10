@@ -10,7 +10,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { guardedRecord, OrphanedRunError, runIntents } from "./call-legs.ts";
+import { guardedRecord, OrphanedRunError, runCancelNotice, runIntents } from "./call-legs.ts";
 import { LOG_CAP } from "./call-log.ts";
 import type { ReservationAttempt } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
@@ -19,10 +19,10 @@ import { reservationFromNumber } from "../integrations/elevenlabs/elevenlabs.ts"
 type Write = { p_row: Record<string, unknown>; p_calls: Record<string, Record<string, unknown>> };
 
 /** The ticket's writes, in order, and a meter that answers `meter`. */
-function fakeAdmin(meter: number, reservationsEnabled = true) {
+function fakeAdmin(meter: number, reservationsEnabled = true, placeState = "active") {
   const writes: Write[] = [];
   const rows: Record<string, unknown> = {
-    places: { reservations_enabled: reservationsEnabled, phone: "+525511112222", hours: null, timezone: "America/Mexico_City", lng: -99.1 },
+    places: { state: placeState, closed_at: null, reservations_enabled: reservationsEnabled, phone: "+525511112222", hours: null, timezone: "America/Mexico_City", lng: -99.1 },
     reservations: { id: "t1" },
   };
   const admin = {
@@ -50,6 +50,8 @@ function fakeAdmin(meter: number, reservationsEnabled = true) {
 }
 
 /** ElevenLabs answers the line list, and the outbound call with `status`. */
+let outboundCalls = 0;
+
 async function withElevenLabs<T>(outboundStatus: number, body: () => Promise<T>): Promise<T> {
   const realFetch = globalThis.fetch;
   const realKey = Deno.env.get("ELEVENLABS_KEY");
@@ -62,6 +64,7 @@ async function withElevenLabs<T>(outboundStatus: number, body: () => Promise<T>)
       );
     }
     if (url.endsWith("/v1/convai/twilio/outbound-call")) {
+      outboundCalls++;
       return Promise.resolve(
         new Response(
           JSON.stringify(outboundStatus === 200 ? { conversation_id: "conv-new" } : { detail: "busy" }),
@@ -96,10 +99,11 @@ async function run(
     outboundStatus: number;
     reservedInMin: number;
     reservationsEnabled?: boolean;
+    placeState?: string;
     consumerNotify?: string;
   },
 ) {
-  const { admin, writes } = fakeAdmin(opts.meter, opts.reservationsEnabled ?? true);
+  const { admin, writes } = fakeAdmin(opts.meter, opts.reservationsEnabled ?? true, opts.placeState);
   const notified: ReservationOutcome[] = [];
   await withElevenLabs(opts.outboundStatus, () =>
     runIntents({
@@ -272,3 +276,60 @@ Deno.test("guardedRecord: a database error that persists is thrown as itself, no
   assert(err instanceof Error && !(err instanceof OrphanedRunError));
   assertEquals(g.calls(), 3);
 });
+
+// MESITA-6605: an archived or Google-closed place keeps its switch and number;
+// the booking leg must not ring it (a paid call to a deleted business).
+for (const placeState of ["archived", "paused"]) {
+  Deno.test(`a place in state ${placeState} is never called: the ticket ends as Reservations off`, async () => {
+    outboundCalls = 0;
+    const { last } = await run({ meter: 1, outboundStatus: 200, reservedInMin: TWO_DAYS, placeState });
+    assertEquals(outboundCalls, 0);
+    assert(
+      JSON.stringify(last).includes("Reservations is off"),
+      JSON.stringify(last.p_calls),
+    );
+  });
+}
+
+// MESITA-6605: a place-side notice (here offer_taken) to a place archived or
+// closed since the ticket was made is skipped, never placed.
+for (const placeState of ["archived", "paused"]) {
+  Deno.test(`a place-side notice to a place in state ${placeState} is skipped: no call`, async () => {
+    outboundCalls = 0;
+    const { admin, writes } = fakeAdmin(1, true, placeState);
+    await withElevenLabs(200, () =>
+      runCancelNotice({
+        admin,
+        reservationId: "t1",
+        runId: "run-a",
+        key: "sk_test_only",
+        kind: "offer_taken",
+        attemptsDone: 0,
+        priorLog: [],
+        outageRetries: 0,
+        toNumber: "+525511112222",
+        agentId: "agent-a1",
+        legVars: {
+          placeName: "Lugar",
+          guestName: "Ada",
+          referenceCode: "12345678",
+          partySize: 2,
+          dateEs: "sábado 2 de agosto",
+          timeEs: "8:30 p.m.",
+          specialRequests: "",
+          runId: "run-a",
+          placeNotes: "",
+        },
+        placeHours: null,
+        placeTz: "America/Mexico_City",
+        reservedAtIso: new Date(Date.now() + TWO_DAYS * 60_000).toISOString(),
+        projectId: "p1",
+        placeCallCap: 10,
+        guestNotify: "app",
+        placeContext: "offer_taken",
+      }));
+    assertEquals(outboundCalls, 0);
+    const last = writes[writes.length - 1];
+    assert(JSON.stringify(last).includes("no longer listed"), JSON.stringify(last));
+  });
+}
