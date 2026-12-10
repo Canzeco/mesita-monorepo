@@ -58,6 +58,8 @@ export type VisitsAnalytics = {
   billed_cents: number;
   tips_cents: number;
   average_bill_cents: number;
+  /** Paid in credit (MESITA-6549); absent from a server older than it. */
+  credit_cents?: number;
 };
 export type VouchersAnalytics = {
   vouchers: number;
@@ -66,6 +68,9 @@ export type VouchersAnalytics = {
   vouchers7d: number;
   vouchers30d: number;
   paid_cents: number;
+  /** What the place got of paid_cents (MESITA-6549); absent from a server
+   *  older than it. */
+  place_cents?: number;
   bonus_cents: number;
   refunded_cents: number;
 };
@@ -105,6 +110,9 @@ export type PayoutsAnalytics = {
   in_transit: CurrencyTotal[];
   paid: CurrencyTotal[];
   payouts: number;
+  /** Every payout Stripe lists, any status (MESITA-6549): the table's count;
+   *  absent from a server older than it. `payouts` is the paid ones only. */
+  listed?: number;
   paid7d: CurrencyTotal[];
   paid30d: CurrencyTotal[];
   failed: number;
@@ -537,7 +545,12 @@ export function linkHref(placeId: string, link: MonitorLink): string {
 
 /** "Customer #A1B2C3": the first six of the per-place guest key. */
 export function customerLabel(customer: string): string {
-  return `Customer #${customer.slice(0, 6).toUpperCase()}`;
+  return `Customer ${customerCode(customer)}`;
+}
+
+/** The guest's #code under their name in every Monitor table (MESITA-6549). */
+export function customerCode(customer: string): string {
+  return `#${customer.slice(0, 6).toUpperCase()}`;
 }
 
 /** One guest on Customers. */

@@ -64,14 +64,9 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
             <StatGrid
               stats={[
                 { label: "Customers", value: count(first.analytics.customers) },
-                { label: "Liked your place", value: count(first.analytics.saved) },
-                { label: "Visited", value: count(first.analytics.visited) },
-                { label: "Returning", value: count(first.analytics.returning) },
-                { label: "Bought vouchers", value: count(first.analytics.bought) },
                 { label: "Visits", value: count(first.analytics.visits) },
-                { label: "Spent", value: money(first.analytics.spent_cents, first.currency), wide: true },
-                { label: "Average spent", value: money(first.analytics.average_spent_cents, first.currency), wide: true },
-                { label: "You owe", value: money(first.analytics.owed_cents, first.currency), wide: true },
+                { label: "Spent", value: money(first.analytics.spent_cents, first.currency) },
+                { label: "You owe", value: money(first.analytics.owed_cents, first.currency) },
               ]}
             />
           ) : null}

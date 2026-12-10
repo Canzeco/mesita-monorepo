@@ -8,7 +8,7 @@ import { Text } from "@/components/text";
 import { space } from "@/theme";
 
 import { giftsAnalytics } from "../monitor/api";
-import { cents, count, money, moneyLines, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
+import { cents, count, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 
@@ -37,8 +37,8 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
     { key: "to", label: "To", width: 140, cell: to },
     { key: "when", label: "When", width: 132, cell: (r) => when(r.at, timezone, lng) },
     { key: "amount", label: "Amount", width: 104, numeric: true, cell: (r) => money(cents(r, "amount_cents"), r.currency) },
-    { key: "status", label: "Status", width: 120, cell: (r) => <StatusBox status={status(r)} /> },
     { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
+    { key: "status", label: "Status", width: 120, cell: (r) => <StatusBox status={status(r)} /> },
   ];
   return (
     <MonitorPage tab="gifts" {...m.pageProps}>
@@ -48,14 +48,9 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
             <StatGrid
               stats={[
                 { label: "Gifts sent", value: count(a.data.gifts) },
-                { label: "Claimed", value: count(a.data.claimed) },
+                { label: "Received", value: count(a.data.claimed) },
                 { label: "Waiting", value: count(a.data.waiting) },
                 { label: "Taken back", value: count(a.data.taken_back) },
-                { label: "Guests who gave", value: count(a.data.senders) },
-                { label: "Friends reached", value: count(a.data.friends) },
-                { label: "Last 30 days", value: count(a.data.gifts30d) },
-                { label: "Claimed value", value: moneyLines(a.data.claimed_value), wide: true },
-                { label: "Waiting value", value: moneyLines(a.data.waiting_value), wide: true },
               ]}
             />
           ) : null}

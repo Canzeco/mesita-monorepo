@@ -45,8 +45,8 @@ const COLUMNS: Column<Row>[] = [
   { key: "voucher", label: "Voucher", width: 120, cell: (r) => <VoucherBadge name={r.voucher} /> },
   { key: "when", label: "When", width: 120, cell: (r) => r.when },
   { key: "paid", label: "Paid", width: 96, numeric: true, cell: (r) => r.paid },
-  { key: "status", label: "Status", width: 110, cell: (r) => <StatusBox status={{ label: r.status, tone: r.status === "Paid" ? "green" : "grey" }} /> },
   { key: "id", label: "ID", width: 96, mono: true, cell: (r) => r.id },
+  { key: "status", label: "Status", width: 110, cell: (r) => <StatusBox status={{ label: r.status, tone: r.status === "Paid" ? "green" : "grey" }} /> },
 ];
 
 /** Every piece of the Business kit, drawn once with sample rows, for

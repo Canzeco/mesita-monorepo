@@ -36,6 +36,19 @@
     "below_minimum": "This amount is too small to pay by card with a code."
   },
   "codeUnchecked": "The code could not be checked",
+  "savedCodeLabel": "Referral code",
+  "withSavedCode": "{{percent}}% off with your saved code",
+  "savedCodeNote": "Saved for this place: every Premier checkout here takes it off by itself.",
+  "codeSaved": "Saved for this place. Next time it applies by itself.",
+  "codeNotSaved": "The code works, but it couldn't be saved. It still applies to this checkout.",
+  "savedCodeChange": "Change",
+  "savedCodeRemove": "Remove",
+  "codeCancel": "Cancel",
+  "savedRefused": {
+    "not_found": "Your saved code no longer exists. Change it or remove it to buy.",
+    "expired": "Your saved code has expired. Change it or remove it to buy.",
+    "own_code": "This is your own code, so it can't be used here. Change it or remove it to buy."
+  },
   "origin": {
     "mesita": "Given by Mesita",
     "guest": "Bought by a guest",

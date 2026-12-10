@@ -14,7 +14,9 @@
 // true` and each pack carries `with_code_cents`: what a valid partner code
 // would make it cost (list − code.ts partnerDiscountCents, the amount
 // business-premier-start charges with a code). The read only quotes. The page shows the field only on that word and swaps
-// in that amount once the typed code checks.
+// in that amount once the typed code checks. MESITA-6554: it also answers
+// `saved_code`, the place's saved code with its check now ({ code, status,
+// discount_percent? } or null), for the owner or a super-admin.
 //
 // Each Upgrade run says where it came from (MESITA-5893): `owner` when the
 // place's owner bought it, `guest` when anyone else did, `mesita` when
@@ -39,6 +41,7 @@ import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases 
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { partnerDiscountCents } from "../partners/code.ts";
+import { readSavedCodeView } from "../partners/saved-code.ts";
 import { type OwnerView, readOwnerSubscription } from "./subscription-manage.ts";
 
 /** The plan running now: its tier and the end of its days, the renewals
@@ -169,11 +172,15 @@ export async function readPlacePremier(
   const quoted = await quotePacks(admin, placeId, true, checks, mayBuy, busy);
   // The code's price is any code's: the discount is one percent for all.
   const packs = partners ? quoted.map((p) => ({ ...p, with_code_cents: p.price_cents - partnerDiscountCents(p.price_cents) })) : quoted;
+  // MESITA-6554: the place's saved code, checked now for this owner; only
+  // for whoever may keep it (owner, super-admin), and only with codes on.
+  const savedCode = partners && canManage(role) && opts.user ? await readSavedCodeView(admin, placeId, opts.user.id) : null;
 
   return json({
     ...base,
     plans: true,
     partner_codes: partners,
+    saved_code: savedCode,
     plan: currentPlan(level, days),
     packs,
     no_refund: noRefund,

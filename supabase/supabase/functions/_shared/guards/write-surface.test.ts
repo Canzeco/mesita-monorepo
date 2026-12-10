@@ -259,6 +259,8 @@ const ONE_WRITER: Record<string, string> = {
   admin_operator_events: "_shared/places/admin-operator-events.ts",
   // MESITA-5726: Admin turns a partner code off.
   partner_codes: "_shared/partners/admin.ts",
+  // MESITA-6554: a place's saved partner code; saved and removed here only.
+  place_partner_codes: "_shared/partners/saved-code.ts",
   // MESITA-5722: a guest becomes a partner; Stripe's account state lands here.
   partners: "_shared/partners/connect.ts",
   // MESITA-5768: a coded purchase's commission and its transfer.

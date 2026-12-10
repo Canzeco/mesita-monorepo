@@ -19,7 +19,7 @@ import { colors, disabledOpacity, radius, space } from "@/theme";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payout } from "../monitor/api";
-import { count, day, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
+import { day, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 
 /** Payouts are not tickets: the word is payoutStatus's, only the box is coloured. */
@@ -143,14 +143,10 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
           {first?.state === "ok" && first.analytics ? (
             <StatGrid
               stats={[
-                { label: "Available", value: moneyLines(first.analytics.available), wide: true },
-                { label: "Pending", value: moneyLines(first.analytics.pending), wide: true },
-                { label: "On the way", value: moneyLines(first.analytics.in_transit), wide: true },
-                { label: "Paid out", value: moneyLines(first.analytics.paid), wide: true },
-                { label: "Payouts", value: count(first.analytics.payouts) },
-                { label: "Failed", value: count(first.analytics.failed) },
-                { label: "Last 7 days", value: moneyLines(first.analytics.paid7d), wide: true },
-                { label: "Last 30 days", value: moneyLines(first.analytics.paid30d), wide: true },
+                { label: "Available", value: moneyLines(first.analytics.available) },
+                { label: "Pending", value: moneyLines(first.analytics.pending) },
+                { label: "On the way", value: moneyLines(first.analytics.in_transit) },
+                { label: "Paid out", value: moneyLines(first.analytics.paid) },
               ]}
             />
           ) : null}

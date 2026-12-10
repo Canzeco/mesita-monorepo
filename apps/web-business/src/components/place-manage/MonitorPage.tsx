@@ -95,8 +95,10 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
   }
   return (
     <div className="flex flex-col gap-4 pb-8">
+      {/* MESITA-6549: Export on every Monitor page; Payouts adds Open Stripe. */}
       {stripe ? (
         <MonitorToolbar>
+          <ExportButton placeId={placeId} kind="payouts" name="payouts" timezone={r.data.timezone} />
           <OpenStripeButton placeId={placeId} />
         </MonitorToolbar>
       ) : null}

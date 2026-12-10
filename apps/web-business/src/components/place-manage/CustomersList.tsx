@@ -6,7 +6,9 @@
 // visited, paid, bought or holds credit here (gifted credit too): Saved ·
 // Visits · Spent · Credit · Vouchers · Last seen. A click on a guest opens
 // their modal (MESITA-5379): the same figures, and buttons to their Visits,
-// Vouchers, Views, Gifts and Payments. Below `md` (MESITA-5776) each guest is
+// Vouchers, Views, Gifts and Payments. Since MESITA-6549 the card is the
+// Monitor pattern: title and count on top, "Showing N of M" and Older at the
+// bottom; You owe is one of the page's four numbers. Below `md` (MESITA-5776) each guest is
 // one stacked row instead, so nothing scrolls sideways on a phone; the
 // sentences read in the console's language, the column words stay English.
 
@@ -16,9 +18,9 @@ import { listCustomers } from "@/lib/business-api";
 import { customerLabel, customerListHref, money, when, type CustomerRow, type CustomersPage } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
 import { MonitorTable } from "./MonitorTable";
-import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { FilterBanner, MonitorEmpty, monitorErrorText } from "./MonitorList";
+import { FilterBanner, GuestName, knownTotal, MonitorEmpty, monitorErrorText, TableFoot, TableHead } from "./MonitorList";
 import { GuestAvatar } from "./GuestAvatar";
 import { attempt } from "@/lib/attempt";
 import { useLivePage } from "@/lib/realtime/live-page";
@@ -103,7 +105,6 @@ function CustomerItem({ c, timezone, onOpen, fresh }: { c: CustomerRow; timezone
 
 export function CustomersList({ placeId, initial, customer }: { placeId: string; initial: CustomersPage; customer: string | null }) {
   const t = useT();
-  const { language } = useLanguage();
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, customerKey);
   const [busy, setBusy] = useState(false);
@@ -122,22 +123,17 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
     setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });
   }
 
+  // The server counts every customer on every read (customer filter included).
+  const total = knownTotal(page.count, page.rows.length, Boolean(page.next));
   return (
     <div className="flex min-w-0 flex-col">
+      <TableHead title="Customers" total={total} />
       {customer ? (
         <FilterBanner
           text={t("customers.showing", { guest: page.rows[0]?.guest ?? t("customers.oneGuest") })}
           clearHref={`/places/${encodeURIComponent(placeId)}/customers`}
         />
-      ) : (
-        <p className="border-border flex flex-wrap items-baseline gap-x-2 border-b px-5 py-3 text-sm sm:px-6">
-          <span className="font-semibold">{t("customers.count", { count: page.count, n: page.count.toLocaleString(language) })}</span>
-          <span aria-hidden className="text-muted-foreground">
-            ·
-          </span>
-          <span className="font-semibold tabular-nums">{t("customers.owe", { amount: money(page.owed_cents, page.currency) })}</span>
-        </p>
-      )}
+      ) : null}
       {page.rows.length === 0 ? (
         <MonitorEmpty text={customer ? t("customers.guestEmpty") : t("customers.empty")} />
       ) : (
@@ -152,15 +148,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
               rows={page.rows}
               rowKey={(c) => c.customer}
               guestLabel="Guest"
-              guest={(c) => (
-                <span className="flex items-center gap-2.5">
-                  <GuestAvatar face={c.face ?? null} size={28} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="max-w-[12rem] truncate font-medium">{c.guest}</span>
-                    <span className="text-muted-foreground text-xs">{customerLabel(c.customer)}</span>
-                  </span>
-                </span>
-              )}
+              guest={(c) => <GuestName face={c.face ?? null} name={c.guest} customer={c.customer} />}
               columns={CUSTOMER_COLUMNS}
               timezone={page.timezone}
               onOpen={(c) => modal.open(c.customer)}
@@ -169,24 +157,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
           </div>
         </>
       )}
-      {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-5 my-3 sm:mx-6")}>
-          {error}
-        </p>
-      ) : null}
-      {page.next ? (
-        <button
-          type="button"
-          className={cn(
-            "text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-5 py-3 text-left text-sm font-semibold sm:px-6",
-            FOCUS_RING_CLASS,
-          )}
-          disabled={busy}
-          onClick={() => void older()}
-        >
-          {busy ? "Loading…" : "Older"}
-        </button>
-      ) : null}
+      <TableFoot shown={page.rows.length} total={total} more={Boolean(page.next)} busy={busy} error={error} onOlder={() => void older()} />
       {open ? <CustomerModal placeId={placeId} c={open} timezone={page.timezone} onClose={modal.close} /> : null}
     </div>
   );

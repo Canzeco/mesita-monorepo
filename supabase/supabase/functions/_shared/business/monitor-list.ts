@@ -181,7 +181,7 @@ async function readAnalytics(
   }
   if (kind === "visits") {
     // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
-    const r = await readAll<{ consumer_id: string | null; at: string; status: string; bill_cents: number | null; tip_cents: number | null }>(
+    const r = await readAll<VisitRow>(
       (from, to) =>
         admin
           .rpc("place_visit_rows", { p_place_id: placeId, p_livemode: livemode })
@@ -191,14 +191,14 @@ async function readAnalytics(
     );
     if ("error" in r) return r;
     const rows: VisitRow[] = r.rows
-      .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents }));
+      .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents, credit_cents: t.credit_cents }));
     return { value: synthesizeVisits(rows, now) };
   }
   const r = await readAll<VoucherRow & { paid_at: string }>(
     (from, to) =>
       admin
         .from("wallet_purchases")
-        .select("id, consumer_id, paid_at, amount_cents, bonus_cents, refunded_cents")
+        .select("id, consumer_id, paid_at, amount_cents, bonus_cents, refunded_cents, application_fee_cents")
         .eq("place_id", placeId)
         .eq("livemode", livemode)
         .not("paid_at", "is", null)

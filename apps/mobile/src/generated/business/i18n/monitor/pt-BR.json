@@ -51,5 +51,8 @@
   "split": {
     "paid": "O que o cliente pagou",
     "issued": "Credits que o lugar emitiu"
-  }
+  },
+  "shown": "Mostrando {{n}} de {{m}}",
+  "shownSome": "Mostrando {{n}}",
+  "youGot": "você recebeu {{amount}}"
 }
