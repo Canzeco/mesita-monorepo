@@ -5,6 +5,7 @@ import {
   deliverSignInCode,
   type SignInDelivery,
   hookTargetPhone,
+  nanpAreaCode,
   phoneVerified,
   SIGN_IN_COUNTRY_MESSAGE,
   SIGN_IN_DAILY_MESSAGE,
@@ -385,6 +386,35 @@ Deno.test("a number outside the allowed countries is refused before any slot or 
   });
   assertEquals(out, { ok: false, status: 403, message: SIGN_IN_COUNTRY_MESSAGE });
   assertEquals([taken, sent], [0, 0]);
+});
+
+Deno.test("MESITA-6607: a Caribbean +1 number is refused like a country off the list; a US and a Canadian number are texted (auth/money)", async () => {
+  const run = async (phone: string) => {
+    let taken = 0;
+    const sent: string[] = [];
+    const logs: Record<string, unknown>[] = [];
+    const out = await deliverSignInCode(phone, "123456", {
+      take: () => (taken++, allowed()),
+      takeDaily: () => (taken++, allowed()),
+      send: (to) => (sent.push(to), Promise.resolve({ ok: true, sid: SM } as SmsResult)),
+      log: (line) => logs.push(line),
+    });
+    return { out, taken, sent, logs };
+  };
+  for (const phone of ["+18765550100", "+12845550100", "+16495550100", "+17875550100", "+18095550100"]) {
+    const r = await run(phone);
+    assertEquals(r.out, { ok: false, status: 403, message: SIGN_IN_COUNTRY_MESSAGE }, phone);
+    assertEquals([r.taken, r.sent.length], [0, 0], phone);
+    assertEquals(r.logs, [{ fn: "webhook-auth-sms-send", outcome: "country_refused", country_code: "1", area_code: phone.slice(2, 5) }]);
+    assert(!JSON.stringify(r.logs).includes(phone.slice(1)), "the number is never logged");
+  }
+  for (const phone of ["+14155550100", "+12125550100", "+14165550100", "+16045550100"]) {
+    const r = await run(phone);
+    assertEquals(r.out, { ok: true, sid: SM }, phone);
+    assertEquals(r.sent, [phone]);
+  }
+  assertEquals(nanpAreaCode("+18765550100"), "876");
+  assertEquals(nanpAreaCode("+528125680835"), null);
 });
 
 Deno.test("the day's count spent refuses the text; a failed count lets it through", async () => {

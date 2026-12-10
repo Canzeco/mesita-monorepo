@@ -21,6 +21,15 @@ Delivered, undelivered and failed per country are one SELECT: `select country_co
 
 **The rule:** judge on Twilio's log, +52 only, at least 20 messages in 30 days. At 95% or more delivered, the US long code stays. Under 95% delivered, or under 20 messages, the hook moves to Twilio Verify by setting the secret (MESITA-5913). A Mexican sender of Mesita's own comes only if Verify also stays under 95%. 30007 on a +52 message is the sign that a carrier filters the long code.
 
+## Where a code may go
+
+(MESITA-6174, MESITA-6607.) Before any slot is taken, `deliverSignInCode` checks the number with `signInDestinationAllowed`. SMS pumping (bots asking for codes to costly routes) is what this stops.
+
+- **Countries:** only the calling codes in `SIGN_IN_ALLOWED_CALLING_CODES` are texted: +1, +52, +55, +54, +56, +57, +51, +34, +351, +44, +33, +49, +39.
+- **+1 is US and Canada only:** +1 is the whole North American numbering plan. The area codes in `SIGN_IN_REFUSED_NANP_AREA_CODES` are refused: 242, 246, 264, 268, 284, 340, 345, 441, 473, 649, 658, 664, 670, 671, 684, 721, 758, 767, 784, 787, 809, 829, 849, 868, 869, 876, 939. These are the Caribbean and Atlantic islands (Jamaica 876, BVI 284, Turks and Caicos 649, the Dominican Republic 809/829/849 and others) and the US territories (Puerto Rico 787/939, USVI 340, Guam 671, Northern Marianas 670, American Samoa 684), where guests are not a market yet. Every other +1 area code is texted.
+- **Refused:** no SMS and no slot of either limit is spent. The hook answers `http_code` 403 with "Sign-in codes by text are not available for this country yet." and logs `country_refused` with the calling code and, for +1, the three-digit area code, never the number.
+- Twilio's Geo-Permissions (a console setting outside the repo) are a second fence; agents do not change them.
+
 ## At most 5 codes a number an hour
 
 (MESITA-5758.) Before Twilio is called, `webhook-auth-sms-send` takes one slot of `sign_in_codes_per_phone_hour` (5 per 3600 seconds, edited on **Admin › Limits**, table `app_limits`) through `limit_take`. Every code counts: sign-in and `phone_change` alike, and a `phone_change` code counts against the new number. The subject is a keyed hash of the E.164 number (`limitSubjectHash`), never the number.
