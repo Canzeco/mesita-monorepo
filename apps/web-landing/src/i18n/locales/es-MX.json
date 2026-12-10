@@ -358,7 +358,7 @@
       "emptyTitle": "Aún no hay actividad",
       "emptyLine": "Cuando alguien dé me gusta o vea un lugar, aparecerá aquí."
     },
-    "searchLabel": "Buscar lugares, abre Buscar"
+    "searchLabel": "Buscar lugares, abre Search"
   },
   "social": {
     "newPosts_one": "{{count}} publicación nueva",
