@@ -22,6 +22,13 @@
 // bid's own outcome (wallet_bid_accept_close) only from this answer, so a
 // place never reads a win that was not paid.
 //
+// The guest's saved card is checked only on a FIRST charge (MESITA-6590):
+// a row that already names a PaymentIntent is read on Stripe, never judged
+// by the card. A replay after the guest removed the card still finds the
+// charge an earlier press confirmed, so a paid bid is never closed as
+// declined. A row failed before any charge is failed only while it names no
+// PaymentIntent (store.release's onlyUncharged).
+//
 // Every Stripe call carries an Idempotency-Key named after the bid or its
 // purchase (`bid-accept-pi:<bid_id>`, Bids 0): two Accept presses make one
 // clone, one PaymentIntent and one confirm. A throw (Stripe unreachable)
@@ -45,8 +52,10 @@ export type BidChargeOutcome =
 export type BidChargeArgs = {
   purchaseId: string;
   bidId: string;
-  /** The guest's Stripe customer on Mesita's platform and the saved card. */
-  customer: string;
+  /** The guest's Stripe customer on Mesita's platform, or null when the
+   *  saved card (`platformPm`) is no longer theirs. Called only on a first
+   *  charge, never on a replay of a stored PaymentIntent (MESITA-6590). */
+  guestCustomer: () => Promise<string | null>;
   platformPm: string;
   currency: string;
   placeId: string;
@@ -162,10 +171,21 @@ export async function chargeBidPurchase(store: PurchaseStore, stripe: StripeCall
   }
   if (row.status !== "opening") return { outcome: "failed", code: "closed" };
 
+  // A first charge: the guest's saved card must still be theirs.
+  const customer = await args.guestCustomer();
+  if (!customer) {
+    await store.release(row.id, "bid_card_missing", { onlyUncharged: true });
+    // A twin press may have named a PaymentIntent meanwhile: read the row
+    // again and let its charge decide.
+    const after = await store.read(row.id);
+    if (after?.stripe_payment_intent_id) return await chargeBidPurchase(store, stripe, args);
+    return { outcome: "failed", code: "card_missing" };
+  }
+
   const fee = await chargeFeeParams(store, row.id, [row], { collect: args.collectFee === true, currency: args.currency });
   let pi: Record<string, unknown>;
   try {
-    const cloned = await stripe("POST", "payment_methods", { customer: args.customer, payment_method: args.platformPm }, {
+    const cloned = await stripe("POST", "payment_methods", { customer, payment_method: args.platformPm }, {
       stripeAccount: account,
       idempotencyKey: `bid-accept-clone:${row.id}`,
     });
@@ -190,7 +210,7 @@ export async function chargeBidPurchase(store: PurchaseStore, stripe: StripeCall
     if (!finalStripeRefusal(err)) throw err;
     const code = stripeCode(err);
     console.error("[bid-charge] start_refused", JSON.stringify({ bid_id: args.bidId, code }));
-    await store.release(row.id, `bid_start:${code}`.slice(0, 64));
+    await store.release(row.id, `bid_start:${code}`.slice(0, 64), { onlyUncharged: true });
     return { outcome: "failed", code };
   }
   const piId = String(pi.id);

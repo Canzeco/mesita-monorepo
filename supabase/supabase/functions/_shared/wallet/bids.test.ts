@@ -9,6 +9,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
+import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BONUS_WAIT_SEC } from "./money.ts";
 
 const T0 = Date.parse("2026-12-09T20:00:00Z");
@@ -150,4 +152,132 @@ Deno.test("bids: a closed or voucher-off place reads why it cannot accept (place
   const res = acceptRefusal("place_off");
   assertEquals(res.status, 409);
   assertEquals(await res.json(), { ok: false, code: "place_off", error: "This place can't accept bids right now." });
+});
+
+// MESITA-6590 (money): Accept checks the guest's saved card on a first
+// charge only. A replay whose purchase row already names a PaymentIntent
+// reads that charge on Stripe: the guest removed the card after it was
+// charged, and the bid still closes accepted, not failed.
+const PLACE = "11111111-1111-4111-8111-111111111111";
+const BID_ID = "22222222-2222-4222-8222-222222222222";
+const PURCHASE_ID = "33333333-3333-4333-8333-333333333333";
+
+function acceptWorld(purchase: Partial<PurchaseCardRow>) {
+  const closes: Array<{ outcome: string; code: string | null }> = [];
+  const released: string[] = [];
+  const stripeCalls: string[] = [];
+  const bid = {
+    id: BID_ID,
+    consumer_id: "c",
+    livemode: false,
+    currency: "mxn",
+    amount_cents: 100000,
+    start_bps: 10000,
+    floor_bps: 2000,
+    decay_bps_per_min: 200,
+    expires_at: new Date(T0 + 3600_000).toISOString(),
+    show_profile: false,
+    card_pm_id: "pm_removed",
+    status: "accepting",
+    accepted_place_id: PLACE,
+    accepted_at: new Date(T0).toISOString(),
+    accepted_bonus_bps: 7042,
+    bonus_cents: 70400,
+    purchase_id: PURCHASE_ID,
+    failure_code: null,
+    ended_at: null,
+    created_at: new Date(T0 - 60_000).toISOString(),
+  };
+  const tables: Record<string, unknown> = {
+    app_config: { feature_flags: { bids: true }, money_config: { buying_paused: false } },
+    wallet_bids: bid,
+    place_payment_accounts: { place_id: PLACE, stripe_account_id: "acct_place", livemode: false, charges_enabled: true },
+    consumer_stripe_customers: { stripe_customer: "cus_guest" },
+  };
+  const admin = {
+    from(table: string) {
+      const result = { data: tables[table] ?? null, error: null };
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "in", "is", "or", "order", "limit", "range", "neq", "not"]) q[m] = () => q;
+      q.maybeSingle = () => Promise.resolve(result);
+      q.single = () => Promise.resolve(result);
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
+      return q;
+    },
+    rpc(name: string, params: Record<string, unknown>) {
+      if (name === "wallet_bid_accept_open") {
+        return Promise.resolve({
+          data: { ok: true, status: "accepting", purchase_id: PURCHASE_ID, consumer_id: "c", card_pm_id: "pm_removed", currency: "mxn" },
+          error: null,
+        });
+      }
+      if (name === "wallet_bid_accept_close") {
+        closes.push({ outcome: String(params.p_outcome), code: (params.p_code as string | null) ?? null });
+        bid.status = params.p_outcome as string;
+        return Promise.resolve({ data: { ok: true }, error: null });
+      }
+      throw new Error(`unexpected rpc ${name}`);
+    },
+  } as unknown as SupabaseClient;
+  let row: PurchaseCardRow = {
+    id: PURCHASE_ID,
+    status: "opening",
+    consumer_id: "c",
+    place_id: PLACE,
+    voucher: "bid",
+    amount_cents: 100000,
+    bonus_cents: 70400,
+    stripe_account_id: "acct_place",
+    stripe_checkout_session_id: null,
+    stripe_payment_intent_id: null,
+    created_at: new Date(T0).toISOString(),
+    ...purchase,
+  };
+  const store: PurchaseStore = {
+    read: () => Promise.resolve({ ...row }),
+    followers: () => Promise.resolve([]),
+    openPi: () => Promise.resolve(false),
+    release: (_id, code, opts) => {
+      released.push(code);
+      if (opts?.onlyUncharged && row.stripe_payment_intent_id) return Promise.resolve();
+      if (row.status === "opening" || row.status === "open") row = { ...row, status: "failed" };
+      return Promise.resolve();
+    },
+    credit: (_id, pi) => {
+      row = { ...row, status: "paid", stripe_payment_intent_id: pi };
+      return Promise.resolve("credited");
+    },
+  };
+  // The guest removed the saved card: Stripe no longer finds it on them.
+  const stripe: StripeCall = (method, path) => {
+    stripeCalls.push(`${method} ${path}`);
+    if (path === "payment_methods/pm_removed") {
+      return Promise.reject(new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such PaymentMethod"));
+    }
+    if (method === "GET" && path === "payment_intents/pi_paid") return Promise.resolve({ id: "pi_paid", status: "succeeded" });
+    return Promise.reject(new Error(`unexpected stripe ${method} ${path}`));
+  };
+  return { admin, store, stripe, closes, released, stripeCalls, row: () => row };
+}
+
+Deno.test("bids: an Accept replay after the guest removed the card reads the succeeded charge and ends accepted", async () => {
+  const w = acceptWorld({ status: "open", stripe_payment_intent_id: "pi_paid" });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).status, "accepted");
+  assertEquals(w.closes, [{ outcome: "accepted", code: null }]);
+  assertEquals(w.released, []);
+  assertEquals(w.stripeCalls, ["GET payment_intents/pi_paid"]);
+  assertEquals(w.row().status, "paid");
+});
+
+Deno.test("bids: a first Accept with the card removed still closes the bid as card_missing, with no charge", async () => {
+  const w = acceptWorld({});
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "card_declined");
+  assertEquals(w.closes, [{ outcome: "failed", code: "card_missing" }]);
+  assertEquals(w.released, ["bid_card_missing"]);
+  assertEquals(w.stripeCalls, ["GET payment_methods/pm_removed"]);
+  assertEquals(w.row().status, "failed");
 });

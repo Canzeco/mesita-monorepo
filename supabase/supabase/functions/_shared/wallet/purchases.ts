@@ -72,11 +72,19 @@ export async function markPurchaseFeeNotTaken(admin: SupabaseClient, id: string,
     .select("id");
 }
 
-/** opening/open → failed with the Stripe code; a paid row is left alone. */
-export async function releasePurchase(admin: SupabaseClient, id: string, stripeError: string) {
-  return await admin.from("wallet_purchases")
+/** opening/open → failed with the Stripe code; a paid row is left alone.
+ *
+ *  A row that names a PaymentIntent is failed only by a caller that cancelled
+ *  it first, or read it cancelled (MESITA-6590). A caller that fails a row
+ *  BEFORE any charge (a card that is gone, a charge Stripe refused to create)
+ *  passes `onlyUncharged`: the update then also requires that no PaymentIntent
+ *  is named, so a twin press that named and confirmed one in the meantime
+ *  keeps its row for the settle paths. */
+export async function releasePurchase(admin: SupabaseClient, id: string, stripeError: string, opts?: { onlyUncharged?: boolean }) {
+  const q = admin.from("wallet_purchases")
     .update({ status: "failed", stripe_error: stripeError, updated_at: new Date().toISOString() })
     .eq("id", id).in("status", ["opening", "open"]);
+  return opts?.onlyUncharged ? await q.is("stripe_payment_intent_id", null) : await q;
 }
 
 /** The wallet that paid an express purchase, on the row and every follower. */
