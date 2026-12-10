@@ -10,7 +10,8 @@
 // Service texts it as before. Either way Auth still checks the code, and
 // each accepted text is one row of sign_in_sms_deliveries (sid, sender,
 // country calling code, never the number) whose status Twilio reports to
-// webhook-twilio-sms-status.
+// webhook-twilio-sms-status. MESITA-6619: the Verify sender first cancels
+// the number's pending check, so a Resend's new code is the one Twilio holds.
 
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { phoneDigits } from "../core/phone.ts";
@@ -312,13 +313,17 @@ export type SmsResult =
   | { ok: true; sid: string | null; sender?: SmsSender }
   | { ok: false; status: number; error: string; twilioCode?: number; moreInfo?: string };
 
-/** What a send reads: the environment and the network (tests pass stubs). */
+/** What a send reads: the environment and the network (tests pass stubs).
+ *  `log` takes one JSON line, never the number or the code (default: stderr). */
 export type TwilioSendDeps = {
   env: (name: string) => string | undefined;
   fetch: typeof fetch;
+  log?: (line: Record<string, unknown>) => void;
 };
 
 const LIVE_TWILIO: TwilioSendDeps = { env: (name) => Deno.env.get(name), fetch: (input, init) => fetch(input, init) };
+
+const logLine = (line: Record<string, unknown>) => console.error(JSON.stringify(line));
 
 /** Where Twilio reports each Messaging text's status (MESITA-5855). The
  *  Verify Service reports through its Event Streams sink, pointed at the
@@ -343,17 +348,50 @@ async function twilioRefusal(r: Response, fallback: string): Promise<SmsResult> 
   };
 }
 
-async function twilioPost(deps: TwilioSendDeps, url: string, auth: string, form: URLSearchParams): Promise<Response | SmsResult> {
+async function twilioPost(
+  deps: TwilioSendDeps,
+  url: string,
+  auth: string,
+  form: URLSearchParams,
+  timeoutMs = 10_000,
+): Promise<Response | SmsResult> {
   try {
     return await deps.fetch(url, {
       method: "POST",
       headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/x-www-form-urlencoded" },
       body: form,
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     return { ok: false, status: 502, error: String(err) };
   }
+}
+
+/** MESITA-6619: how long the cancel may take before the send goes ahead. */
+export const VERIFY_CANCEL_TIMEOUT_MS = 3_000;
+
+/** MESITA-6619: cancels the pending Verify check for this number, so the
+ *  next custom code is the one Twilio holds (Auth replaces its code on every
+ *  resend). A 404 (no pending check, the usual first send) is fine. Any other
+ *  answer, a timeout or a network error is logged as verify_cancel_failed
+ *  and never blocks the send: the guest still gets the new code. */
+async function cancelPendingVerification(deps: TwilioSendDeps, service: string, to: string, auth: string): Promise<void> {
+  const url = `https://verify.twilio.com/v2/Services/${encodeURIComponent(service)}/Verifications/${encodeURIComponent(to)}`;
+  const r = await twilioPost(deps, url, auth, new URLSearchParams({ Status: "canceled" }), VERIFY_CANCEL_TIMEOUT_MS);
+  if (r instanceof Response && (r.ok || r.status === 404)) {
+    await r.body?.cancel();
+    return;
+  }
+  const refusal = r instanceof Response ? await twilioRefusal(r, "Twilio Verify refused the cancel") : r;
+  if (refusal.ok) return;
+  // Twilio's code and link only: its message can quote the guest's number.
+  (deps.log ?? logLine)({
+    fn: "webhook-auth-sms-send",
+    outcome: "verify_cancel_failed",
+    status: refusal.status,
+    twilio_code: refusal.twilioCode ?? null,
+    more_info: refusal.moreInfo ?? null,
+  });
 }
 
 /** Sends the code Auth made: through the Verify Service when
@@ -368,6 +406,7 @@ export async function sendSignInSms(to: string, code: string, deps: TwilioSendDe
 
   const verifyService = deps.env("TWILIO_VERIFY_SERVICE_SID")?.trim();
   if (verifyService) {
+    await cancelPendingVerification(deps, verifyService, to, auth);
     const form = new URLSearchParams({ To: to, Channel: "sms", CustomCode: code });
     const r = await twilioPost(deps, `https://verify.twilio.com/v2/Services/${encodeURIComponent(verifyService)}/Verifications`, auth, form);
     if (!(r instanceof Response)) return r;
