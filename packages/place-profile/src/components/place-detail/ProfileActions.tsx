@@ -8,14 +8,12 @@ import {
   Heart,
   Map as MapIcon,
   Phone,
-  Rocket,
   Share2,
   Smartphone,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
 
 import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
@@ -26,63 +24,31 @@ import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
 import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
-import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
+import { offersLabel } from "./offer-slides";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 
 
-// THREE ROWS OF TILES (Pato, 2026-11-28, MESITA-5157: "add three lines
-// instead of 2: save maps contact share upgrade / credits long (only if has
-// credits) / reserve offers"):
+// THE PLACE SCREEN'S BUTTONS (Pato, 2026-12-09, MESITA-6568: "just the 4
+// buttons on top and then below my 3 buttons, not dancing. use buttons."):
 //
-//   [ Save ] [ Maps ] [ Contact ] [ Share ] [ Upgrade ]   dark grey, glyph over label
-//   [            Credits            MX$120 ]           pinned, only with credit here
-//   [ Reserve  TODAY 20:00 ] [ Offers  PREPAY +50% ]      pinned, halves
+//   [ Like ] [ Maps ] [ Contact ] [ Share ]              dark grey, glyph over label
+//   [            Credits            MX$120 ]              pinned, only with credit here
+//   [ Reserve ] [ Buy Credits ] [ Bid Credits ]          pinned, solid buttons
 //
-// EVERY ROW THE SAME HEIGHT, RESERVE AND OFFERS SIDEWAYS (Pato, 2026-11-29,
-// MESITA-5163: "all buttons must be same height … reserve word at the left,
-// and reserve offers at its right … not vertical grid, but horizontal, as in
-// prev versions"): each half is the 52px box again, the glyph over the word
-// at the left and the coloured value box at the right, as from MESITA-4159
-// to MESITA-5141. The 1.5× tall stacked halves (MESITA-5157) gave way.
+// Row 1 is always four tiles. Upgrade left it for the ⋯ menu (MESITA-6568;
+// a fifth tile from MESITA-3200). Like is the heart (MESITA-2521); once liked
+// only the heart turns red (MESITA-2635). Maps opens Google Maps routing to
+// the place (MESITA-2619).
 //
-// DARK GREY, NOT BLACK (MESITA-5157: "dark buttons are okay dark but not
-// that darky, like gray dark is better and cleaner"): every tile is
-// TILE_INK. RESERVE AND OFFERS 1.5× THE TILES ("make the buttons a bit
-// taller … 1.5 height of top 5 buttons"): 78px. OFFERS SAYS THE WORD AND THE
-// BONUS ("Prepay (+20% Bonus) … mention word bonus … but not x amount"):
-// "Prepay +20% Bonus" in the green box.
-// The thirds below (MESITA-5142) gave way to this.
+// Row 2 draws each button only where it works: Reserve where the place takes
+// bookings, Buy Credits while it sells vouchers, Bid Credits where the place
+// read's `bids` is true. With none of them there is no row. Nothing moves:
+// the rotating Offers tile and its "Off" pill are gone (MESITA-6546, 6568).
 //
-// THREE BOXES (Pato, 2026-11-28, MESITA-5142: "Reserve. Credits. Offers. 3
-// boxes."): the row is equal thirds, 8px apart like the tiles above, each
-// the same black box. A third has no room for a word beside an inner box, so
-// each box stacks: the glyph and word on top in white, the value under them
-// in its own small inner box the box's width. Reserve's is red (the next
-// times, or the guest's table), Credits' white with the guest's spendable
-// credit here ("MX$0" signed out), Offers' the slide's own colour with
-// the words alone. Credits opens the guest's Loyalty Card at this place.
-// It was two halves, Reserve · Offers, from MESITA-4159 to MESITA-5141.
-//
-// ROW 2 IS TWO BUTTONS (Pato, MESITA-4151: "showing the wallet balance there
-// and the pay button is not really relevant ... pay is already in the bottom
-// menu, and wallet too ... reservations button must be black, and the offers
-// button must be moving ... just like the banner in home"). Reserve is the
-// black ink tile, always drawn (MESITA-3078): live where the place takes
-// bookings, an "Off" pill and the Off sheet where it doesn't. Offers is
-// a black tile whose words rotate through every offer the place sells, whole
-// (MESITA-4155): "Prepay MX$200, Get MX$220" for each voucher, sizes first,
-// then "Pay with Mesita, Get 5% Back"; a slide every 2s on Home's beat.
-// The slide under the finger is the door: a voucher opens the Offers page at
-// its section, Pay opens Pay. With no offer here it is the grey Off tile (MESITA-4205)
-// (MESITA-4180, Pato: "off feels like gone, like sold out").
-// Four tiles (Reserve · Prepay · Wallet · Pay) from MESITA-3574 to 4150.
-//
-// Row 1: Save is the heart (MESITA-2521); once saved only the heart turns
-// red (MESITA-2635). Maps opens Google Maps routing to the place
-// (MESITA-2619). Upgrade opens the host's sheet on every place (MESITA-3201).
 // Every button is 44px or more (MESITA-2324). A missing callback leaves its
 // button visible and inert, so admin's preview keeps the consumer's shape.
+
 
 // THE TILES ARE ONE STEP DARKER THAN --fill (Pato, MESITA-2647: "make the
 // four gray buttons a bit darker, just a bit, minimum"): the border grey at
@@ -95,13 +61,9 @@ import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 /** The tiles row's wrapper in the band (the Mesita row rides in the sticky
  *  block since MESITA-3330; ONE GAP EVERY WAY, Pato, MESITA-2823). */
 export const PROFILE_ACTIONS_CLASS = "flex flex-col gap-2";
-/** Row 1: five grey tiles, 8px apart, Save · Maps · Contact · Share ·
- *  Upgrade (Pato, MESITA-3426: "maybe do return the 5 and 3 buttons grid";
- *  three a row from MESITA-3419 to MESITA-3425). */
-export const PROFILE_TILES_ROW_CLASS = "grid grid-cols-5 gap-2";
-/** Row 1 without Upgrade (MESITA-5669): the same four tiles, a quarter of
- *  the row each. Only `PlaceActions.showUpgrade === false` draws it. */
-export const PROFILE_TILES_ROW_FOUR_CLASS = "grid grid-cols-4 gap-2";
+/** Row 1: four grey tiles, 8px apart, Like · Maps · Contact · Share
+ *  (MESITA-6568: Upgrade moved to the ⋯ menu; five from MESITA-3426). */
+export const PROFILE_TILES_ROW_CLASS = "grid grid-cols-4 gap-2";
 /** A tile's box: 52px, the glyph over the label (MESITA-3426: five a row is
  *  ~59px wide on a 360px phone, too narrow for them side by side). It was
  *  40px with the glyph beside the label (MESITA-3421, MESITA-3423) and 56px
@@ -117,25 +79,6 @@ const TILE_INK = "bg-[#3a3a3a] text-paper";
 
 /** A Mesita tile's box: the grey tile's own (MESITA-3419, MESITA-3421). */
 export const PROFILE_MESITA_TILE_BOX_CLASS = PROFILE_TILE_BOX_CLASS;
-
-/** A BLACK BOX WITH THE MOVING BOX INSIDE (Pato, 2026-11-16, MESITA-4184:
- *  "black box but with red box inside"; design review pick A): the tile is
- *  the ink of the row above at the SAME 52px HEIGHT (Pato: "THE BUTTONS MUST
- *  BE SAME HEIGHT AS TOP BUTTONS"), the icon over the word at the left, and
- *  the coloured box inside at the right with a 6px black frame. The colour
- *  ran edge to edge from MESITA-4164; an inset 32px chip before that. */
-const ROW_TILE = TILE_INK + " flex-row items-stretch gap-1.5 overflow-hidden p-1.5 text-xs font-semibold transition hover:opacity-90 active:scale-[0.99]";
-// The glyph over the word, as in the row above, in one fixed width: the
-// boxes say "Reserve" and "Offers" (Pato, MESITA-4171).
-const ROW_LEAD = "flex w-13 shrink-0 flex-col items-center justify-center gap-1";
-// A longer word (the Loyalty Card's "Add Funds, Get a Bonus", MESITA-4577):
-// the glyph beside it, two lines at 14px, left-aligned.
-const WIDE_LEAD = "flex w-[8.5rem] shrink-0 items-center gap-2 px-2 text-left text-sm leading-tight";
-// The moving box: rounded inside the frame, a small caption over the words
-// at 14px so "+100% Bonus" fits a 360px phone (18px before, MESITA-4167).
-const ROW_CHIP = "relative min-w-0 flex-1 overflow-hidden rounded-md text-sm leading-tight font-bold tabular-nums";
-// Stripe Link green, the offers' one green (MESITA-4210).
-const OFFERS_CHIP = "bg-[#00D66F] text-neutral-950";
 
 // THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
 // first thing the eye lands on"): the whole 52px row in Mesita pink
@@ -250,16 +193,12 @@ export function ProfileActions({
   const onContact = actions?.onContact;
   const onShare = actions?.onShare;
   const onOpenLink = actions?.onOpenLink;
-  const onBoost = actions?.onBoost;
-  // Only an explicit false hides Upgrade (MESITA-5669): a host that says
-  // nothing keeps the five tiles.
-  const showUpgrade = actions?.showUpgrade !== false;
   const directionsUrl = buildDirectionsUrl(place);
 
   return (
     <div className={cn(PROFILE_ACTIONS_CLASS, className)}>
       <div
-        className={showUpgrade ? PROFILE_TILES_ROW_CLASS : PROFILE_TILES_ROW_FOUR_CLASS}
+        className={PROFILE_TILES_ROW_CLASS}
         data-profile-actions="tiles"
       >
         <ActionTile
@@ -319,16 +258,6 @@ export function ProfileActions({
           onClick={onShare}
           ariaLabel="Share"
         />
-        {showUpgrade ? (
-          <ActionTile
-            Icon={Rocket}
-            label="Upgrade"
-            live={Boolean(onBoost)}
-            onClick={onBoost}
-            ariaLabel="Upgrade this place"
-            mark={needsApp(actions, "upgrade")}
-          />
-        ) : null}
       </div>
     </div>
   );
@@ -344,8 +273,10 @@ export function ProfileActions({
  *  parts of the row, the glyph beside the word. Reserve is red, shown where
  *  the place takes bookings (or the guest holds a table here: then it says
  *  Booking or Booked and the time). Buy Credits is green, shown while the
- *  place sells vouchers; it opens the Offers page. Bid Credits is blue, on
- *  every place. It was Reserve · Offers, dark tiles with a moving coloured
+ *  place sells vouchers; it opens the Offers page. Bid Credits is blue,
+ *  shown only where the place read's `bids` is true (the `bids` flag on and
+ *  the place taking bids, MESITA-6568). With none of the three the row is not
+ *  drawn: no empty row. It was Reserve · Offers, dark tiles with a moving coloured
  *  box inside (MESITA-4159 to MESITA-6374), and an Off tile for a missing
  *  one (MESITA-3583). */
 export function MesitaActions({
@@ -364,12 +295,14 @@ export function MesitaActions({
   const lead = row.offers.slides[0];
   const onBuy = row.offers.works && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
   const onBid = actions?.onBidCredits;
-  const count = 1 + (showReserve ? 1 : 0) + (showBuy ? 1 : 0);
+  const showBid = place.bids === true;
+  const count = (showReserve ? 1 : 0) + (showBuy ? 1 : 0) + (showBid ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
   const credit = place.money?.balance?.spendable_cents ?? 0;
   return (
     <div className="flex flex-col gap-2">
     {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}
+    {count > 0 ? (
     <div
       className={cn("grid gap-2", count === 3 ? "grid-cols-3" : count === 2 ? "grid-cols-2" : "grid-cols-1")}
       data-profile-actions="mesita"
@@ -400,16 +333,19 @@ export function MesitaActions({
           data="buy"
         />
       ) : null}
-      <MoneyButton
-        Icon={HandCoins}
-        word="Bid Credits"
-        tone={BID_BUTTON}
-        onClick={onBid}
-        ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
-        mark={needsApp(actions, "bid")}
-        data="bid"
-      />
+      {showBid ? (
+        <MoneyButton
+          Icon={HandCoins}
+          word="Bid Credits"
+          tone={BID_BUTTON}
+          onClick={onBid}
+          ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
+          mark={needsApp(actions, "bid")}
+          data="bid"
+        />
+      ) : null}
     </div>
+    ) : null}
     {/* ONCE, UNDER THE ROW (MESITA-6437): the web says where the marked
         tiles go. */}
     {actions?.needsApp && actions.needsApp.keys.length > 0 && actions.needsApp.note ? (
@@ -503,84 +439,6 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
   );
 }
 
-/** THE OFFERS TILE (MESITA-4151): Home's offer button in the row's tile
- *  box. The words move on the shared beat; the box takes the slide's colour.
- *  The slide on screen when the finger lands is the door, and the tile holds
- *  that slide while the finger is down (MESITA-4217). */
-/** The Offers box (MESITA-4169), also the Loyalty Card's (MESITA-4269, Pato:
- *  "literally just reuse this box there"). */
-export function OffersTile({
-  name,
-  slides,
-  open,
-  label = "Offers",
-  className,
-  full = false,
-  placeRow = false,
-  mark = false,
-}: {
-  name: string;
-  slides: OfferSlide[];
-  open: (slide: OfferSlide) => (() => void) | undefined;
-  /** The tile's word. The Loyalty Card page says "Add Funds, Get a Bonus"
-   *  (Pato, 2026-11-21, MESITA-4577: "put that green box in a black box …
-   *  call the box add funds, get bonus"): the glyph beside two short lines,
-   *  in a wider lead, so the chip keeps the rest. */
-  label?: string;
-  /** The Loyalty Card draws it full width and taller (MESITA-4577). */
-  className?: string;
-  /** The whole offer in one line (the Loyalty Card's wide tile, MESITA-4615). */
-  full?: boolean;
-  /** The place screen's half (MESITA-5163). */
-  placeRow?: boolean;
-  /** The phone mark: the web opens the app for this tile (MESITA-6437). */
-  mark?: boolean;
-}) {
-  const wide = label !== "Offers";
-  // ONE STILL SLIDE (MESITA-6374): "PREPAY UP TO" small over "+N% Bonus",
-  // the best voucher the guest can buy here.
-  void placeRow;
-  const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE, phase: 1 });
-  const [held, setHeld] = useState<number | null>(null);
-  const index = held ?? live.index;
-  const slide = slides[index];
-  const run = open(slide);
-  // HELD ONLY WHILE A FINGER IS DOWN (MESITA-4217): the slide under the
-  // finger is the door, and the tap lets go. A focus hold froze the box after
-  // a click or once the Offers sheet handed focus back.
-  const hold = () => setHeld((h) => h ?? live.index);
-  const release = () => setHeld(null);
-  return (
-    <button
-      type="button"
-      {...(run
-        ? {
-            onClick: () => {
-              run();
-              release();
-            },
-          }
-        : inertButtonProps(false))}
-      aria-label={offersLabel(name, slides)}
-      onPointerDown={hold}
-      onPointerUp={() => setTimeout(release, 0)}
-      onPointerCancel={release}
-      onPointerLeave={release}
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, mark && "relative", className)}
-      data-tile-bonus
-    >
-      {mark ? <NeedsAppMark /> : null}
-      <span className={wide ? WIDE_LEAD : ROW_LEAD}>
-        <Tag className={MESITA_TILE_ICON} strokeWidth={2.25} />
-        <span>{label}</span>
-      </span>
-      {/* THE CHIP WEARS THE OFFER ON SCREEN'S COLOUR (MESITA-4207). */}
-      <span className={cn(ROW_CHIP, "transition-colors duration-300", slides[index]?.tone ?? OFFERS_CHIP)}>
-        <OfferTrack slides={slides} index={index} previous={held === null ? live.previous : null} plain full={full} />
-      </span>
-    </button>
-  );
-}
 
 /** The sticky block the Mesita row and the tab strip share: white, full
  *  width (the body's 16px sides undone), above the boxes (MESITA-3330).

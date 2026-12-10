@@ -49,7 +49,7 @@ export type PlaceCreatingView = {
 
 /** A button a visitor on the web cannot use: it wears a small phone mark
  *  and opens the app (MESITA-6437, the browse-only guest web). */
-export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "upgrade" | "bid";
+export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "bid";
 
 /** Optional member actions. A missing callback renders the control and does
  *  not run it. The consumer passes the live ones; the Business preview passes none. */
@@ -63,7 +63,8 @@ export type PlaceActions = {
   onMore?: () => void;
   onReserve?: () => void;
   /** Bid Credits (MESITA-6565): name an amount and let places compete with
-   *  a bonus (MESITA-6542). Absent: the button is drawn and inert. */
+   *  a bonus (MESITA-6542). Drawn only where the place read's `bids` is true
+   *  (MESITA-6568); absent there, the button is drawn and inert. */
   onBidCredits?: () => void;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
@@ -71,14 +72,6 @@ export type PlaceActions = {
    *  `weekday` ("Fri"), `date` ("13 Nov") and `time` ("21:00") are the
    *  host's words, on the place's clock. Absent or null: the Reserve tile. */
   reservation?: { weekday: string; date: string; time: string; confirmed: boolean; onOpen: () => void } | null;
-  /** The fifth tile, Upgrade (MESITA-3200): opens the host's sheet (MESITA-3201). */
-  onBoost?: () => void;
-  /** FOUR TILES, NOT FIVE (Pato, 2026-12-04, MESITA-5669: once a place is
-   *  claimed "the Upgrade button disappears for everyone else, so the place
-   *  page shows four buttons instead of five"). False leaves the Upgrade
-   *  tile out and the row is four equal columns; absent or true is the five.
-   *  The host decides who sees it; the skeleton keeps five. */
-  showUpgrade?: boolean;
   onOpenMenu?: (menu: PlaceMenuItem) => void;
   onOpenLink?: (url: string) => void;
   /** The Offers page's Pay (MESITA-3303; a basket since MESITA-3841; in the

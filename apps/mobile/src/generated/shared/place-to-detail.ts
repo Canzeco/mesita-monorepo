@@ -223,6 +223,7 @@ export function placeRowToDetail(row: Row, catalogTags?: ResolvedTag[]): PlaceDe
   return {
     reservations_enabled: isReservable(row),
     ...(typeof row.can_upgrade === "boolean" ? { can_upgrade: row.can_upgrade } : {}),
+    ...(typeof row.bids === "boolean" ? { bids: row.bids } : {}),
     id: str(row.id) ?? str(row.slug) ?? "",
     name: resolvePlaceDisplayName(row),
     category: categoryName,

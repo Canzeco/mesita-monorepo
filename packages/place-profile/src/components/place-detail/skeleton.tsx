@@ -121,11 +121,12 @@ function ProfileSummarySkeleton() {
           />
         ))}
       </div>
-      {/* ProfileActions: the five grey tiles (MESITA-3426). Reserve · Prepay · Pay ride in
-          the sticky block under the band (MESITA-3330). */}
+      {/* ProfileActions: the four grey tiles, Like · Maps · Contact · Share
+          (MESITA-6568). Reserve · Buy Credits · Bid Credits ride in the
+          sticky block under the band (MESITA-3330). */}
       <div className={PROFILE_ACTIONS_CLASS}>
         <div className={PROFILE_TILES_ROW_CLASS}>
-          {[0, 1, 2, 3, 4].map((i) => (
+          {[0, 1, 2, 3].map((i) => (
             <Bone key={i} className={PROFILE_TILE_BOX_CLASS} />
           ))}
         </div>

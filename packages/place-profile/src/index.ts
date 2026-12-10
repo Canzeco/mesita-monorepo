@@ -18,13 +18,8 @@ export {
   PlaceTopBarSkeleton,
 } from "./components/place-detail/skeleton";
 export {
-  ROW_TICK_MS,
-  ROW_TICKS_PER_CHANGE,
-  OfferTrack,
   offerSlides,
   offersLabel,
-  useOfferSlide,
-  useReducedMotion,
   type OfferInput,
   type OfferSlide,
 } from "./components/place-detail/offer-slides";

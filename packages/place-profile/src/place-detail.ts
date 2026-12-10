@@ -123,6 +123,10 @@ export type PlaceDetail = {
    *  manages the plan (MESITA-5730). Absent (an older EF, a Google-only
    *  card) is open, as before. */
   can_upgrade?: boolean;
+  /** Does this place take bids (MESITA-6568)? The server's answer: true only
+   *  with the `bids` flag on and the place taking bids (place_settings.bids).
+   *  Absent (an older EF, a Google-only card) or false hides Bid Credits. */
+  bids?: boolean;
   /** The money products the place has on (MESITA-3299): the owner's switches
    *  (Business › Payments) and whether its Stripe account can charge. The
    *  Vouchers tab reads it. Absent on a Google-only card and on older EFs. */

@@ -1,6 +1,6 @@
 // THE OFFER SLIDES' WORDS (MESITA-4151): plain data, no React, so the row's
-// state and its tests read them without a renderer. The beat and the moving
-// track are components/place-detail/offer-slides.tsx.
+// state and its tests read them without a renderer. Nothing moves since
+// MESITA-6568: the beat and the moving track are gone.
 
 import type { RewardsSection } from "../rewards-section";
 import { PREVIEW_ORDER, type MoneyVoucherKey, type VoucherReason } from "../money-state";
