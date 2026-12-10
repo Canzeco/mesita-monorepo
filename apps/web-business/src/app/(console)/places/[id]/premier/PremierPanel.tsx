@@ -952,7 +952,7 @@ function SavedCodeStrip({
             disabled={disabled}
             className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
           >
-            Change
+            {t("premier.savedCodeChange")}
           </button>
           <button
             type="button"
@@ -960,7 +960,7 @@ function SavedCodeStrip({
             disabled={disabled}
             className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
           >
-            Remove
+            {t("premier.savedCodeRemove")}
           </button>
         </span>
       </div>
@@ -1018,7 +1018,7 @@ function PartnerCodeField({
           disabled={disabled}
           className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
         >
-          Cancel
+          {t("premier.codeCancel")}
         </button>
       ) : null}
       </div>

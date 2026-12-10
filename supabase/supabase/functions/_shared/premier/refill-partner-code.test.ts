@@ -306,14 +306,23 @@ Deno.test("money: the owner's start with no code applies the place's saved code 
   assertEquals(w.params[0].line_items[0].price_data.unit_amount, 89910);
 });
 
-Deno.test("money: a saved code is checked again at the start: expired or own refuses with saved_code, no row, no Checkout", async () => {
-  for (const [code, word] of [["OLD2025", "expired"], ["MINE2026", "own_code"], ["OFF2026", "code_not_found"]] as const) {
+Deno.test("money: a saved code is checked again at the start: expired, own or off is skipped at the list price the code-less screen showed", async () => {
+  for (const code of ["OLD2025", "MINE2026", "OFF2026"]) {
     const w = world({ kind: "new", level: 0 }, { partners: true, saved: code });
     const { body } = await start(w);
-    assertEquals([body.ok, body.code, body.saved_code], [false, word, true], code);
-    assertEquals(w.tables.premier_refill_purchases.length, 0, code);
-    assertEquals(checkouts(w), 0, code);
+    assertEquals([body.ok, "partner_code" in body], [true, false], code);
+    const [row] = w.tables.premier_refill_purchases;
+    assertEquals([row.amount_cents, row.partner_code ?? null], [99900, null], code);
+    assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900, code);
   }
+});
+
+Deno.test("money: the same dead code sent by the screen still refuses the start: no row, no Checkout", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true, saved: "OLD2025" });
+  const { body } = await start(w, { partner_code: "OLD2025" });
+  assertEquals([body.ok, body.code], [false, "expired"]);
+  assertEquals(w.tables.premier_refill_purchases.length, 0);
+  assertEquals(checkouts(w), 0);
 });
 
 Deno.test("money: a valid code the owner sends is saved for the place; a refused one is not", async () => {

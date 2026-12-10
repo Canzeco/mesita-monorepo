@@ -19,7 +19,9 @@ import { EdgeError, callEdge } from "@/lib/edge";
 // checks it like a typed one, so the owner never types it twice. A valid code
 // the owner pays with is saved by the start itself. A cleared field keeps Pay
 // off (the server would apply the saved code the screen no longer shows): the
-// Business Console's Remove is where a saved code goes away.
+// Business Console's Remove is where a saved code goes away. A saved code that
+// no longer checks ok never reaches here (getBoost answers null) and the start
+// skips it, so the owner pays the list price the empty field shows.
 
 const CHECK = "consumer-partner-code-check";
 

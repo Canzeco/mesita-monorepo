@@ -41,6 +41,9 @@
   "savedCodeNote": "Saved for this place: every Premier checkout here takes it off by itself.",
   "codeSaved": "Saved for this place. Next time it applies by itself.",
   "codeNotSaved": "The code works, but it couldn't be saved. It still applies to this checkout.",
+  "savedCodeChange": "Change",
+  "savedCodeRemove": "Remove",
+  "codeCancel": "Cancel",
   "savedRefused": {
     "not_found": "Your saved code no longer exists. Change it or remove it to buy.",
     "expired": "Your saved code has expired. Change it or remove it to buy.",

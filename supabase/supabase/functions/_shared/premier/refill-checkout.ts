@@ -37,9 +37,10 @@
 //
 // A saved code (MESITA-6554, partners/saved-code.ts): when the payer is the
 // place's live owner and sends no code, the place's saved code is used, and
-// checked again exactly like a typed one; its refusal adds `saved_code:
-// true`. A valid code the owner sends is saved for the place. A sponsor of
-// an unowned place never gets the saved code.
+// checked again exactly like a typed one; a saved code that no longer checks
+// ok is skipped (list price, as the screen that sent no code showed). A valid
+// code the owner sends is saved for the place. A sponsor of an unowned place
+// never gets the saved code.
 
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -254,13 +255,19 @@ export async function startRefill(
     console.error(`[${door}] partner_code_failed`, err);
     return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
   }
+  // A saved code the start applied by itself (the screen sent none, so it
+  // showed the list price) that no longer checks ok is dropped: the start
+  // charges the list price the screen showed. Refusing would leave the owner
+  // no way to pay from a screen without Remove (the phone's Upgrade page).
+  // A page that shows the saved code's discount sends the code itself, so its
+  // refusal below still stops the start.
+  if (fromSaved && partner.status !== "ok") {
+    console.log(`[${door}] saved_code_skipped`, JSON.stringify({ place_id: start.placeId, status: partner.status }));
+    partner = { status: "none" };
+  }
   const codeRefused = startCodeRefusal(partner);
   // "not_found" is the place's word too: the code's is code_not_found.
-  if (codeRefused) {
-    const word = codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused;
-    // `saved_code`: the refused code is the place's saved one, not a typed one.
-    return json(fromSaved ? { ...word, saved_code: true } : word);
-  }
+  if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
   const code = partner.status === "ok" ? partner.code : null;
   if (code && payerOwns && !fromSaved) {
     // Best effort: a failed save never stops the payment.

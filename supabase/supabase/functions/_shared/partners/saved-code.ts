@@ -12,8 +12,9 @@
 // Who uses it: every Premier start for that place whose caller is its live
 // owner and that was sent no code (refill-checkout.ts startRefill). The start
 // checks it again like a typed one: a saved code that expired, was turned off
-// or became the owner's own refuses the start with its word, never the full
-// price behind a "10% off" the page showed. A guest sponsoring an unowned
+// or became the owner's own is skipped, at the list price the code-less
+// screen showed (a screen showing the discount sends the code itself, and a
+// sent code's refusal stops the start). A guest sponsoring an unowned
 // place never gets it. Yearly subscriptions (premier_subscriptions) take no
 // partner code at all, saved or typed.
 //

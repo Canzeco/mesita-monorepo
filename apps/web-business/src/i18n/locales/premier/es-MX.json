@@ -41,6 +41,9 @@
   "savedCodeNote": "Guardado para este lugar: cada compra de Premier aquí lo aplica sola.",
   "codeSaved": "Guardado para este lugar. La próxima vez se aplica solo.",
   "codeNotSaved": "El código funciona, pero no se pudo guardar. Sí aplica a esta compra.",
+  "savedCodeChange": "Cambiar",
+  "savedCodeRemove": "Quitar",
+  "codeCancel": "Cancelar",
   "savedRefused": {
     "not_found": "Tu código guardado ya no existe. Cámbialo o quítalo para comprar.",
     "expired": "Tu código guardado ya expiró. Cámbialo o quítalo para comprar.",

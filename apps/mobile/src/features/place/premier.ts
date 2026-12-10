@@ -39,7 +39,8 @@ export type PlaceBoost = {
   packs: RefillPack[];
   purchase: RefillPurchase | null;
   /** The place's saved partner code (MESITA-6554), for its owner while codes
-   *  are on; the Upgrade page's code field starts with it. */
+   *  are on and only while it checks ok now; the Upgrade page's code field
+   *  starts with it. A dead saved code is null: the start skips it too. */
   savedCode: string | null;
 };
 
@@ -71,7 +72,7 @@ const boostSchema = z.object({
     .object({ status: z.string(), line: z.string().catch(""), tier: z.number().catch(0), ends_at: z.string().nullable().catch(null) })
     .nullish()
     .catch(null),
-  saved_code: z.object({ code: z.string() }).nullish().catch(null),
+  saved_code: z.object({ code: z.string(), status: z.string().catch("") }).nullish().catch(null),
 });
 
 /** consumer-premier-refill-get. `sessionId`: Checkout's return (?refill=),
@@ -84,7 +85,7 @@ export async function getBoost(placeId: string, sessionId?: string | null, signa
     { signal },
   );
   const { saved_code: saved, ...rest } = row;
-  return { ...rest, no_refund: row.no_refund ?? null, purchase: row.purchase ?? null, savedCode: saved?.code ?? null };
+  return { ...rest, no_refund: row.no_refund ?? null, purchase: row.purchase ?? null, savedCode: saved?.status === "ok" ? saved.code : null };
 }
 
 /** consumer-premier-upgrade-start (MESITA-6467): an Upgrade press goes
