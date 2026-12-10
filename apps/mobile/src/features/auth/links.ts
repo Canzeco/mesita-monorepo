@@ -44,6 +44,9 @@ export type Link =
   | { kind: "path"; path: string; remember?: string }
   /** A development or preview link that forces a gate, to screenshot it. */
   | { kind: "gate"; gate: (typeof GATES)[number] }
+  /** A mesita.ai page this build has no screen for: the browser shows it
+   *  (MESITA-6557). Only an https link from outside the app ever is one. */
+  | { kind: "browser"; url: string }
   /** Not for the app. */
   | { kind: "ignore" };
 
@@ -156,9 +159,10 @@ function nextOf(url: URL): string | null {
 }
 
 /** Where an incoming address goes. A link never acts. Old web addresses are
- *  rewritten here and only here, each to its native screen; one this build
- *  has no screen for opens Home, never a dead end (MESITA-6292: the guest
- *  web is gone, MESITA-6289, so the in-app browser it opened led nowhere). */
+ *  rewritten here and only here, each to its native screen. One this build
+ *  has no screen for opens Home, never a dead end (MESITA-6292), except an
+ *  https://mesita.ai link (an app link, MESITA-6557): the guest web is back
+ *  (wave J), so the browser shows that page. */
 export function readLink(address: string, allowForcedGate: boolean): Link {
   let url: URL;
   try {
@@ -167,6 +171,9 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     return { kind: "path", path: "/" };
   }
   const web = url.protocol === "https:" || url.protocol === "http:";
+  // A link from outside on mesita.ai; a bare path (a `next`) is the app's own.
+  const fallback = (path: string): Link =>
+    web && !address.startsWith("/") ? { kind: "browser", url: url.href } : { kind: "path", path };
   if (web && url.hostname === BUSINESS_HOST) return { kind: "path", path: businessLink(url.pathname.replace(/(.)\/$/, "$1")) };
   if (web && !WEB_HOSTS.includes(url.hostname)) return { kind: "ignore" };
   // The dev client's own link carries the bundler's address.
@@ -286,6 +293,8 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (bare === "/me/methods/new") return { kind: "path", path: "/me/add-card" };
   const method = bare.match(/^\/me\/methods\/([^/]+)$/);
   if (method) return { kind: "path", path: `/me/saved-card?id=${segment(method[1])}` };
+  // Me › Referrals by its name (MESITA-6557, Partners renamed): its screen.
+  if (bare === "/me/referrals") return { kind: "path", path: `/me/partners${url.search}` };
   if (bare === "/me/settings/contact") return { kind: "path", path: "/me/contact" };
   if (bare === "/me/settings/refunds") return { kind: "path", path: "/me/refunds" };
   // THE THREE PURCHASES ARE THE APP'S (MESITA-6289): Premier's Upgrade,
@@ -343,9 +352,10 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // Home's retired lenses: Popular kept its ?row=all, the rest are Nearby.
   if (bare === "/home/places" && url.searchParams.get("row") === "all") return { kind: "path", path: "/?lens=popular" };
   if (bare.startsWith("/home/")) return { kind: "path", path: "/?lens=nearby" };
-  // Any other page under Me opens Me (MESITA-6289).
-  if (bare.startsWith("/me/") && !isAppPath(bare)) return { kind: "path", path: "/me" };
-  // Anything else this build has no screen for opens Home (MESITA-6292).
-  if (!isAppPath(bare)) return { kind: "path", path: "/" };
+  // Any other page under Me opens Me (MESITA-6289); anything else this
+  // build has no screen for opens Home (MESITA-6292). An app link opens
+  // either in the browser instead (MESITA-6557).
+  if (bare.startsWith("/me/") && !isAppPath(bare)) return fallback("/me");
+  if (!isAppPath(bare)) return fallback("/");
   return { kind: "path", path: bare + url.search };
 }

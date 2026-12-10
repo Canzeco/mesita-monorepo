@@ -211,7 +211,7 @@ describe("links", () => {
     ["https://mesita.ai/auth/post-signin?next=%2Fwallet", "/pay"],
     ["https://mesita.ai/auth/post-signin", "/"],
     ["https://mesita.ai/auth/clear-session?next=/place/pinto", "/place/pinto"],
-    ["https://mesita.ai/api/version", "/"],
+    ["mesita://api/version", "/"],
     ["https://mesita.ai/me/reservations/past", "/bookings?half=past"],
     ["https://mesita.ai/me/reservations/calendar", "/bookings?half=calendar"],
     ["https://mesita.ai/me/integrations/calendar", "/bookings?half=calendar"],
@@ -220,8 +220,9 @@ describe("links", () => {
     ["https://mesita.ai/me/tickets/credit/p1/e1", "/me/credit?placeId=p1&entry=e1"],
     ["https://mesita.ai/me/passport", "/me/profile"],
     ["https://mesita.ai/me/tickets/refunds", "/me/refunds"],
-    ["https://mesita.ai/open?page=https://evil.test", "/"],
-    ["https://mesita.ai/no/such/page", "/"],
+    ["mesita://open?page=https://evil.test", "/"],
+    ["mesita://no/such/page", "/"],
+    ["/no/such/page", "/"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
   });
@@ -269,6 +270,42 @@ describe("links", () => {
     ["mesita://me/plan?plan=cs_1", "/me/plan?plan=cs_1"],
   ])("%s opens %s", (address, to) => {
     expect(path(address)).toEqual({ kind: "path", path: to });
+  });
+  // APP LINKS (MESITA-6557): the three kinds an https://mesita.ai link opens
+  // the app for (the site's association files, app.config.ts) each land on
+  // their screen; a ticket and Referrals are Me's pages, members only, so a
+  // guest who is not signed in is sent to sign-in and the ticket is kept for
+  // after it. The server shows a ticket only to the guest who owns it.
+  test.each([
+    ["https://mesita.ai/place/pinto", "/place/pinto"],
+    ["https://mesita.ai/place/pinto?s=abc", "/place/pinto?s=abc"],
+    ["https://mesita.ai/me/tickets", "/me/tickets"],
+    ["https://mesita.ai/me/tickets/visits/v1", "/me/visit?id=v1"],
+    ["https://mesita.ai/me/tickets/gifts/g1", "/me/gift?id=g1"],
+    ["https://mesita.ai/me/tickets/credits/p1/e1", "/me/credit?placeId=p1&entry=e1"],
+    ["https://mesita.ai/me/partners", "/me/partners"],
+    ["https://mesita.ai/me/referrals", "/me/partners"],
+  ])("the app link %s opens %s", (address, to) => {
+    expect(path(address)).toEqual({ kind: "path", path: to });
+  });
+  test("a ticket's app link needs the signed-in guest: Me's guard, and the return kept", () => {
+    expect(ME_PAGES).toEqual(expect.arrayContaining(["tickets", "visit", "gift", "credit", "partners"]));
+    expect(ROUTE_GROUPS.everyone).not.toContain("me");
+    jest.resetModules();
+    const target: typeof import("./target") = jest.requireActual("./target");
+    target.settleTarget(false);
+    target.rememberTarget("/me/visit?id=v1");
+    expect(target.takeTarget("open", false)).toBeNull();
+    expect(target.takeTarget("open", true)).toBe("/me/visit?id=v1");
+  });
+  test.each([
+    "https://mesita.ai/no/such/page",
+    "https://www.mesita.ai/about",
+    "https://mesita.ai/api/version",
+    "https://mesita.ai/open?page=https://evil.test",
+    "https://mesita.ai/me/unknown-page",
+  ])("any other mesita.ai page, %s, opens in the browser, never a blank screen", (address) => {
+    expect(path(address)).toEqual({ kind: "browser", url: new URL(address).href });
   });
   test("an address that is none opens Home", () => {
     expect(path("::")).toEqual({ kind: "path", path: "/" });

@@ -1,3 +1,5 @@
+import * as WebBrowser from "expo-web-browser";
+
 import { captureShareLink, readLink, rememberTarget, setSession } from "@/features/auth";
 import { forcePairState, PAIR_STATES_ON, readPairState } from "@/lib/pair-state";
 import { queryClient } from "@/lib/query";
@@ -16,6 +18,12 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   if (forcePairState(pair.state)) void queryClient.resetQueries();
   const link = readLink(pair.link, PAIR_STATES_ON);
   if (link.kind === "ignore") return null;
+  // A mesita.ai page the app has no screen for (MESITA-6557): the in-app
+  // browser, which never hands the link back to the app.
+  if (link.kind === "browser") {
+    void WebBrowser.openBrowserAsync(link.url).catch(() => undefined);
+    return null;
+  }
   if (link.kind === "gate") {
     setSession({ forced: link.gate });
     return "/";
