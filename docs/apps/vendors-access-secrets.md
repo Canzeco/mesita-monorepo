@@ -14,6 +14,7 @@
 | Perplexity | enrichment research (Configurations › Models); Memo has no web leg | EF secret `PERPLEXITY_KEY` | Pato | per request |
 | Apify | scraping during enrichment, and the Single Place Google review list | EF secret `APIFY_KEY` | Pato | per run |
 | Firecrawl | link candidates for enrichment (function 3, Links); a miss returns no links | EF secret `FIRECRAWL_KEY` | Pato | per page |
+| Resend (email) | the owner's credit-line decision email (Docs › Credits, Request a credit line); the one sender `_shared/integrations/email/email.ts` | EF secrets `EMAIL_API_KEY` (the provider's key) · `EMAIL_FROM` (the sender, e.g. `Mesita <hola@mesita.ai>`); unset today, so nothing is sent and each decision logs a skip (MESITA-5713) | Pato: dashboard | per email past the free tier |
 | Instagram · Facebook | links only: the guest types a handle, enrichment scrapes; no Instagram API credential exists | none | — | no |
 | DNS and registrar for [mesita.ai](http://mesita.ai) | unrecorded | none in the repo | Pato | yearly |
 | Stripe | Connect accounts for places, voucher and Pay Bill payments, Premier checkouts (Docs › Credits) | EF secrets `STRIPE_*` (keys and webhook secrets); the switches `STRIPE_MODE` and `STRIPE_ALLOW_LIVE` only Pato flips | Pato | per payment |
