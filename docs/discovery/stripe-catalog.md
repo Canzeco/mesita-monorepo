@@ -23,7 +23,7 @@ Prices are US dollars, placeholders until Pato answers the currency question: no
 
 For the webhook handlers of plan step 2. Target: the first observed state change within 10 minutes of claiming that issue.
 
-**Before it runs** (needs-human, MESITA-5691): Pato registers the test-mode endpoint on Mesita's account and stores `STRIPE_PLATFORM_WEBHOOK_SECRET`. Until then `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery. Agents never set secrets.
+**The live endpoint** is `we_1UjlswRmAHRbquTxCPWcQ4Y1`, on Mesita's own account (not Connect). It sends to `webhook-stripe-platform-event`, signed with `STRIPE_PLATFORM_WEBHOOK_SECRET`, which has been set since 2026-12-06. It was proven on 2026-12-10 (MESITA-5691): a live `checkout.session.expired` (`evt_1Ul11bRmAHRbquTxv68X6whm`) was answered 200 and processed into `stripe_platform_events` with no error. An unsigned POST answers 400 `bad_signature`. The function answers 503 `not_configured` only when that secret is empty. An endpoint receives only events of its own mode, and the handler ignores events whose mode is not `PAYMENTS_STRIPE_MODE`. The endpoint's event list must hold every type in `PLATFORM_EVENT_TYPES` (`_shared/premier/platform-events.ts`); checking it in the Stripe dashboard belongs to MESITA-6475. Running the harness below in test mode also needs a test-mode endpoint and its own secret, which Pato sets. Agents never set secrets.
 
 **The fixtures** (`supabase/supabase/seed.sql`, local resets only; on the cloud project use any test place): the place `stripe-harness-seed` (`is_test_place`) and the payer `00000000-0000-4000-8000-0000000064a0` (`stripe-harness-payer@mesita.test`).
 
