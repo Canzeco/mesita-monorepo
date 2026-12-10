@@ -9,7 +9,9 @@ import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
+import { BIDS_KEY, pctLabel, readBids, type Bid, type BidsRead } from "@/features/pay";
 import { WALLET_KEY, walletQuery } from "@/features/wallet";
+import { catalogStatus } from "@/lib/ticket-status";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -21,10 +23,12 @@ import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, vouch
 import { useT } from "@/lib/i18n/useT";
 
 // Each tab wears the icon its empty state wears (the web's TICKET_TABS,
-// MESITA-3900).
+// MESITA-3900). VISITS · VOUCHERS · BIDS · GIFTS (Pato's mockup, 2026-12-09,
+// MESITA-6543); Bids shows only while the `bids` flag is on.
 const TABS = [
-  { id: "vouchers", label: "Vouchers", icon: "ticket", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
+  { id: "vouchers", label: "Vouchers", icon: "ticket", empty: "tickets.empty.vouchers", line: "tickets.empty.vouchersLine", action: "tickets.empty.vouchersAction" },
+  { id: "bids", label: "Bids", icon: "hand-coins", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string }[];
 
@@ -38,13 +42,14 @@ export function ticketsTab(value: unknown): Tab {
 }
 
 
-/** Visits, Vouchers, and Gifts, the web Tickets tabs. */
+/** Visits, Vouchers, Bids and Gifts. */
 export function TicketsScreen({
   onVisit,
   onReceipt,
   onPlace,
   onGift,
   onVoucher,
+  onBid,
   onEmpty,
   initialTab = "visits",
 }: {
@@ -55,6 +60,8 @@ export function TicketsScreen({
   onPlace: (placeId: string) => void;
   onGift: (id: string) => void;
   onVoucher: (placeId: string, entryKey: string) => void;
+  /** A bid's ticket (MESITA-6543). */
+  onBid: (bidId: string) => void;
   onEmpty: (tab: Tab) => void;
   initialTab?: Tab;
 }) {
@@ -80,6 +87,10 @@ export function TicketsScreen({
   const vouchers = useQuery(walletQuery(voucherTickets));
   const gifts = useQuery(walletQuery(giftTickets));
   const payments = useQuery(walletQuery(paymentTickets));
+  // The guest's bids (MESITA-6543): null while the `bids` flag is off, and
+  // then no Bids tab.
+  const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
+  const bidsOn = !!bids.data;
   // ONE MEAL, ONE TICKET (the web's MeLists, MESITA-6292): a payment that
   // paid a visit is written on it; every other payment is a row beside them.
   // While older visits are unread, nothing older than the oldest held shows.
@@ -89,9 +100,9 @@ export function TicketsScreen({
   // Visits waits for the wallet too, so its payments never pop in late; a
   // failed wallet read still shows the visits, with a line saying so.
   const visitsReady = visits.isSuccess && !payments.isPending;
-  const query = tab === "visits" ? visits : tab === "vouchers" ? vouchers : gifts;
+  const query = tab === "visits" ? visits : tab === "vouchers" ? vouchers : tab === "bids" ? bids : gifts;
   const ready = tab === "visits" ? visitsReady : query.isSuccess;
-  const rows = tab === "visits" ? visitRows : tab === "vouchers" ? (vouchers.data ?? []) : (gifts.data ?? []);
+  const rows = tab === "visits" ? visitRows : tab === "vouchers" ? (vouchers.data ?? []) : tab === "bids" ? (bids.data?.bids ?? []) : (gifts.data ?? []);
   const copy = useErrorCopy(query.error);
   const emptyTab = TABS.find((row) => row.id === tab);
   const openVisitRow = (row: Ticket) => {
@@ -101,7 +112,7 @@ export function TicketsScreen({
   };
   return (
     <View style={styles.fill}>
-      <TopMenu tab={tab} onPick={setTab} />
+      <TopMenu tab={tab} onPick={setTab} bids={bidsOn} />
       {query.isPending || (tab === "visits" && visits.isSuccess && !visitsReady) ? <Skeleton style={styles.fill} /> : null}
       {query.isError ? <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} /> : null}
       {ready && rows.length === 0 && emptyTab ? (
@@ -147,6 +158,15 @@ export function TicketsScreen({
           ) : null}
         </ScrollView>
       ) : null}
+      {tab === "bids" && bids.data && bids.data.bids.length > 0 ? (
+        <ScrollView>
+          <View>
+            {bids.data.bids.map((row) => (
+              <BidRow key={row.id} bid={row} read={bids.data as BidsRead} onOpen={() => onBid(row.id)} />
+            ))}
+          </View>
+        </ScrollView>
+      ) : null}
       {tab === "gifts" && gifts.isSuccess && gifts.data.length > 0 ? (
         <ScrollView>
           <View>
@@ -182,11 +202,11 @@ export function TicketsScreen({
 /** THE WEB'S ONE TOP MENU (MeLists' TopMenu, MESITA-4906): a grey rounded
  *  bar of equal tabs on a white strip, the chosen one black, each with its
  *  icon. Bookings keeps the shared SegmentedBar. */
-function TopMenu({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
+function TopMenu({ tab, onPick, bids }: { tab: Tab; onPick: (tab: Tab) => void; bids: boolean }) {
   return (
     <View style={styles.strip}>
       <View style={styles.menu} accessibilityRole="tablist">
-        {TABS.map((row) => {
+        {TABS.filter((row) => row.id !== "bids" || bids).map((row) => {
           const on = row.id === tab;
           return (
             <Pressable
@@ -204,6 +224,31 @@ function TopMenu({ tab, onPick }: { tab: Tab; onPick: (tab: Tab) => void }) {
         })}
       </View>
     </View>
+  );
+}
+
+/** One bid (MESITA-6543): the place it went to (the winner once won), the
+ *  amount and the bonus or credit, and its one status box. */
+function BidRow({ bid, read, onOpen }: { bid: Bid; read: BidsRead; onOpen: () => void }) {
+  const t = useT();
+  const name = (id: string | null | undefined) => (id ? read.names[id]?.name : null) ?? t("bids.ticket.aPlace");
+  const won = bid.status === "paid_bonus_pending" || bid.status === "completed";
+  const place = won ? name(bid.accepted_place_id) : bid.place_ids.length === 1 ? name(bid.place_ids[0]) : t("bids.placeCount", { count: bid.place_ids.length });
+  const amount = moneyLabel(bid.amount_cents, bid.currency);
+  const line =
+    bid.status === "live"
+      ? t("bids.ticket.rowLive", { amount, pct: pctLabel(bid.bonus_bps) })
+      : won
+        ? t("bids.ticket.rowWon", { amount, credit: moneyLabel(bid.credit_cents, bid.currency) })
+        : t("bids.ticket.rowEnded", { amount });
+  return (
+    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.visit}>
+      <View style={styles.words}>
+        <Text role="label" numberOfLines={1}>{place}</Text>
+        <Text role="small" tone="muted">{line}</Text>
+      </View>
+      {bid.status ? <StatusBox status={catalogStatus("bid", bid.status)} /> : null}
+    </Pressable>
   );
 }
 

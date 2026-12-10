@@ -16,8 +16,10 @@ export default function Route() {
       onPlace={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onGift={(id) => router.push({ pathname: "/me/gift", params: { id } })}
       onVoucher={(placeId, entry) => router.push({ pathname: "/me/credit", params: { placeId, entry } })}
+      onBid={(id) => router.push({ pathname: "/me/bid", params: { id } })}
       onEmpty={(tab) => {
         if (tab === "gifts") router.push("/wallet/send");
+        else if (tab === "bids") router.push("/pay/bid");
         else router.push(tab === "vouchers" ? "/search" : "/pay");
       }}
     />

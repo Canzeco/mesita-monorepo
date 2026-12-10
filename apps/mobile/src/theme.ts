@@ -93,6 +93,14 @@ export const colors = {
   onTurquoise: "#0a0a0a",
   payBill: "#38bdf8",
   onPayBill: "#0a0a0a",
+  /** BID CREDITS IS BLUE EVERYWHERE (Pato, 2026-12-09, MESITA-6543; yellow
+   *  is Premier's): the Pay tile, Send bid, the live bid's card and the
+   *  Pick places pins (Tailwind's blue-600 under white words, 5.2:1). */
+  bid: "#2563eb",
+  onBid: "#ffffff",
+  /** The blue's soft ground (blue-50) and its words on it (blue-800). */
+  bidSoft: "#eff6ff",
+  bidSoftInk: "#1e40af",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
    *  the Premier pill's edge and seal. */
   offerBox: "#141414",
