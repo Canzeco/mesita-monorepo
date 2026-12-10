@@ -15,7 +15,7 @@
 // fails CI.
 //
 // AMOUNTS are never formatted here. A sentence with money names a slot,
-// `{amount}` or `{bonus}`, and the caller passes the text moneyLabel
+// `{amount}`, `{bonus}` or `{credit}`, and the caller passes the text moneyLabel
 // (_shared/core/money-label.ts) built: "MX$1,150", "US$29". The currency
 // stays in front in every language (Genesis Rule 4).
 //
@@ -90,6 +90,12 @@ const EN = {
   // Premier (MESITA-6471): the place's name is the title; {tier} is Pro or
   // Max, {date} the renewal day as the sender writes it in this language.
   "premier.renews": "Your Premier {tier} renews on {date} for {amount}.",
+  // Bids (MESITA-6545), to a place's team: the place's name is the title.
+  // {amount} the bid, {percent} its bonus now, {minutes} the minutes it has
+  // left, {credit} what the guest would get (amount + bonus).
+  "bid.team_new": "New bid · {amount} at {percent} · {minutes} minutes",
+  "bid.team_sixty": "Bid now at {percent} · {credit} credit",
+  "bid.team_last": "Last 10 minutes: {amount} at {percent}",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -123,6 +129,9 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.ended": "Premier terminó: no se pudo cobrar la renovación. El lugar ahora es Standard.",
     "premier.take_over": "Terminó el Premier que pagaba un cliente; el lugar ahora es Standard. Suscríbete para mantenerlo en Premier.",
     "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
+    "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
+    "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
+    "bid.team_last": "Últimos 10 minutos: {amount} al {percent}",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -151,17 +160,21 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.ended": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
     "premier.take_over": "O Premier pago por um cliente terminou; o lugar agora é Standard. Assine para mantê-lo no Premier.",
     "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
+    "bid.team_new": "Nova oferta · {amount} a {percent} · {minutes} minutos",
+    "bid.team_sixty": "A oferta está em {percent} · {credit} de crédito",
+    "bid.team_last": "Últimos 10 minutos: {amount} a {percent}",
   },
 };
 
 /** The values a sentence's slots take: amounts as moneyLabel wrote them, a
  *  day as the sender wrote it, a tier's English name. */
-export type PushTextValues = Partial<Record<"amount" | "bonus" | "date" | "tier", string>>;
+export type PushTextSlot = "amount" | "bonus" | "date" | "tier" | "percent" | "minutes" | "credit";
+export type PushTextValues = Partial<Record<PushTextSlot, string>>;
 
 /** One sentence in one language, its slots filled. A slot with no value is
  *  left as it is written, so a missing amount is visible in a test, never a
  *  guessed number. English is the fallback for a key a catalog lacks. */
 export function pushText(locale: PushLocale, key: PushTextKey, values: PushTextValues = {}): string {
   const sentence = PUSH_TEXT[locale]?.[key] ?? EN[key];
-  return sentence.replace(/\{(amount|bonus|date|tier)\}/g, (slot, name: "amount" | "bonus" | "date" | "tier") => values[name] ?? slot);
+  return sentence.replace(/\{(amount|bonus|date|tier|percent|minutes|credit)\}/g, (slot, name: PushTextSlot) => values[name] ?? slot);
 }

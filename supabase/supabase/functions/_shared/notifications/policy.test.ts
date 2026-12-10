@@ -16,6 +16,7 @@ const DEFAULTS = {
   reservation_needs_answer: true,
   premier_renewal_reminder: true,
   premier_billing: true,
+  bid_team: true,
   other: false,
 };
 

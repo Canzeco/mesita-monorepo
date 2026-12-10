@@ -20,6 +20,7 @@ export const WHEN_IT_FIRES: Record<string, string> = {
   reservation_made: "When a guest's reservation request reaches the place.",
   reservation_finished: "When the place confirms or declines, the request expires, or the place cancels.",
   reservation_needs_answer: "When the place counter-offers or proposes a change the guest must answer.",
+  bid_team: "To each team member of a place with New bid on: when a bid reaches the place, when its bonus is down to 60%, and in its last 10 minutes.",
   other: "Every other event: likes, feed activity and the rest.",
 };
 

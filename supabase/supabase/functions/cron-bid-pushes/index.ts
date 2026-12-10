@@ -1,0 +1,37 @@
+// Supabase Edge Function — cron-bid-pushes (internal)
+//
+// MESITA-6545: a place's team gets three pushes per bid (at the start, at
+// 60%, in the last 10 minutes). pg_cron calls it every minute (job
+// `push-bids`), and only while the `bids` flag is on and a bid is live: the
+// job's own command checks both before it makes the request. One tick sends
+// every push owed now (_shared/wallet/bid-team-push.ts runBidPushes): the
+// claim in SQL makes each push go out once per bid, place and stage.
+//
+// It moves no money and asks Stripe nothing. With the `bids` flag off it
+// answers 200 with due 0 and reads nothing else.
+//
+// Answers 500 (code push_failed) only for a database or claim failure, so the
+// cron log shows it; Expo missing a push is logged and answered 200, and the
+// next tick retries it. Each tick logs { due, sent, errors }.
+//
+// Kill switches: 1. the admin console's notification switch bid_team; 2. a
+// forward migration with select cron.unschedule('push-bids').
+//
+// Body: {}
+// Auth: verify_jwt = true + requireInternalRequest (the pg_cron vault key).
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { json, serveJson } from "../_shared/core/http.ts";
+import { requireInternalRequest } from "../_shared/core/request.ts";
+import { runBidPushes } from "../_shared/wallet/bid-team-push.ts";
+import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
+
+serveJson("cron-bid-pushes", async (req) => {
+  const ctx = requireInternalRequest(req);
+  if (ctx instanceof Response) return ctx;
+
+  const report = await runBidPushes(ctx.admin, { livemode: paymentsLivemode() });
+  console.log("[cron-bid-pushes]", JSON.stringify(report));
+  if (report.errors.length > 0) return json({ ok: false, code: "push_failed", ...report }, 500);
+  return json({ ok: true, ...report });
+});

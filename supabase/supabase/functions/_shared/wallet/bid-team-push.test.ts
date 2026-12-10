@@ -1,0 +1,156 @@
+// MESITA-6545: the team's bid pushes. The money rule is pinned in pgTAP
+// (bid_team_push_claim.test.sql); here, the TS twin of the stage rule, the
+// message's numbers, and that nothing reaches Expo without the claim or after
+// the bid stopped being live.
+
+import { assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { bidTeamMessage, bidTeamStageDue, pushBidStage, runBidPushes, type TeamBid } from "./bid-team-push.ts";
+import type { Post } from "../notifications/push.ts";
+
+const T0 = Date.parse("2027-01-01T12:00:00Z");
+const MIN = 60_000;
+
+function bid(over: Partial<TeamBid> = {}): TeamBid {
+  return {
+    id: "00000000-0000-4000-8000-0000000b0001",
+    consumer_id: "00000000-0000-4000-8000-0000000c0001",
+    status: "live",
+    currency: "mxn",
+    amount_cents: 100000,
+    start_bps: 10000,
+    floor_bps: 2000,
+    decay_bps_per_min: 200,
+    created_at: new Date(T0).toISOString(),
+    expires_at: new Date(T0 + 40 * MIN).toISOString(),
+    ...over,
+  };
+}
+
+Deno.test("stage rule: 1 until minute 20, 2 from minute 20, 3 in the last 10 minutes", () => {
+  assertEquals(bidTeamStageDue(bid(), T0), 1);
+  assertEquals(bidTeamStageDue(bid(), T0 + 19 * MIN), 1);
+  assertEquals(bidTeamStageDue(bid(), T0 + 20 * MIN), 2);
+  assertEquals(bidTeamStageDue(bid(), T0 + 30 * MIN - 1000), 2);
+  assertEquals(bidTeamStageDue(bid(), T0 + 30 * MIN), 3);
+});
+
+Deno.test("stage rule: an odd start - floor halves by truncation, as the SQL", () => {
+  // At 1199.7 s the bonus is 6001: the line is 6001 for floor 2001, 6000 for floor 1999.
+  assertEquals(bidTeamStageDue(bid({ floor_bps: 2001 }), T0 + 1_199_700), 2);
+  assertEquals(bidTeamStageDue(bid({ floor_bps: 1999 }), T0 + 1_199_700), 1);
+});
+
+Deno.test("message: the bid's own numbers, the place's name, no amount in data", () => {
+  const b = bid();
+  const first = bidTeamMessage(1, b, "Casa Probe", "p1", T0, "en");
+  assertEquals(first.title, "Casa Probe");
+  assertEquals(first.body, "New bid · MX$1,000 at 100% · 40 minutes");
+  assertEquals(first.data, { kind: "bid_team", place_id: "p1", bid_id: b.id });
+  assertEquals(bidTeamMessage(2, b, "Casa Probe", "p1", T0 + 20 * MIN, "en").body, "Bid now at 60% · MX$1,600 credit");
+  assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 30 * MIN, "en").body, "Last 10 minutes: MX$1,000 at 40%");
+  assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 30 * MIN, "en").title, "Mesita");
+  assertEquals(bidTeamMessage(1, bid({ amount_cents: 20000 }), "X", "p1", T0, "es-MX").body, "Nueva oferta · MX$200 al 100% · 40 minutos");
+});
+
+type Call = { rpc?: string; args?: Record<string, unknown>; table?: string };
+
+/** A fake admin: tables answer fixed rows, rpcs answer from `rpcs`. */
+function fakeAdmin(opts: { bid: TeamBid | (() => TeamBid); claim: boolean; flags?: Record<string, boolean> }) {
+  const calls: Call[] = [];
+  const tables: Record<string, () => unknown> = {
+    wallet_bids: () => typeof opts.bid === "function" ? opts.bid() : opts.bid,
+    place_members: () => [{ consumer_id: "m1", notify: {} }, { consumer_id: "m2", notify: { new_bid: false } }],
+    consumer_push_tokens: () => [{ consumer_id: "m1", token: "ExponentPushToken[m1]", locale: "en" }],
+    consumers: () => [{ id: "m1", locale: null }],
+    places: () => ({ id: "p1", name: "Casa Probe" }),
+    app_config: () => ({ feature_flags: opts.flags ?? { bids: true }, notifications_config: {} }),
+    wallet_bid_team_pushes: () => [],
+  };
+  const builder = (table: string) => {
+    const q: Record<string, unknown> = {};
+    const chain = () => q;
+    for (const m of ["select", "eq", "is", "in", "order", "limit", "gte", "delete", "update"]) q[m] = chain;
+    const rows = () => {
+      const v = tables[table]?.();
+      return Array.isArray(v) ? v : v ? [v] : [];
+    };
+    q.maybeSingle = () => Promise.resolve({ data: rows()[0] ?? null, error: null });
+    q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok);
+    calls.push({ table });
+    return q;
+  };
+  const admin = {
+    from: builder,
+    rpc: (name: string, args: Record<string, unknown>) => {
+      calls.push({ rpc: name, args });
+      if (name === "wallet_bid_team_push_claim") return Promise.resolve({ data: opts.claim, error: null });
+      if (name === "wallet_bid_team_pushes_due") {
+        return Promise.resolve({ data: [{ bid_id: "b1", place_id: "p1", stage: 1 }], error: null });
+      }
+      return Promise.resolve({ data: true, error: null });
+    },
+  } as unknown as SupabaseClient;
+  return { admin, calls };
+}
+
+function expo() {
+  const sent: unknown[] = [];
+  const post: Post = (_url, init) => {
+    sent.push(JSON.parse(init.body));
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({ data: [{ status: "ok" }] }) });
+  };
+  return { sent, post };
+}
+
+const ROW = { bid_id: "b1", place_id: "p1", stage: 1 as const };
+
+Deno.test("no claim, no push", async () => {
+  const { admin, calls } = fakeAdmin({ bid: bid(), claim: false });
+  const { sent, post } = expo();
+  assertEquals(await pushBidStage(admin, ROW, { languages: false, post, now: () => T0 }), "skipped");
+  assertEquals(sent.length, 0);
+  assertEquals(calls.some((c) => c.rpc === "wallet_bid_team_push_done"), false);
+});
+
+Deno.test("claimed: one push to the member with New bid on, written sent", async () => {
+  const { admin, calls } = fakeAdmin({ bid: bid(), claim: true });
+  const { sent, post } = expo();
+  assertEquals(await pushBidStage(admin, ROW, { languages: false, post, now: () => T0 }), "sent");
+  assertEquals(sent.length, 1);
+  const msgs = sent[0] as { to: string; body: string; data: Record<string, string> }[];
+  assertEquals(msgs.map((m) => m.to), ["ExponentPushToken[m1]"]);
+  assertEquals(msgs[0].body, "New bid · MX$1,000 at 100% · 40 minutes");
+  assertEquals(calls.find((c) => c.rpc === "wallet_bid_team_push_done")?.args?.p_outcome, "sent");
+});
+
+Deno.test("the bidder on the place's team is not pushed about their own bid", async () => {
+  const { admin } = fakeAdmin({ bid: bid({ consumer_id: "m1" }), claim: true });
+  const { sent, post } = expo();
+  assertEquals(await pushBidStage(admin, ROW, { languages: false, post, now: () => T0 }), "no_device");
+  assertEquals(sent.length, 0);
+});
+
+Deno.test("a bid accepted between the claim and the send gets nothing", async () => {
+  let reads = 0;
+  const { admin, calls } = fakeAdmin({ bid: () => (++reads === 1 ? bid() : bid({ status: "accepting" })), claim: true });
+  const { sent, post } = expo();
+  assertEquals(await pushBidStage(admin, ROW, { languages: false, post, now: () => T0 }), "skipped");
+  assertEquals(sent.length, 0);
+  assertEquals(calls.find((c) => c.rpc === "wallet_bid_team_push_done")?.args?.p_outcome, "released");
+});
+
+Deno.test("flag off: due 0, no due list read", async () => {
+  const { admin, calls } = fakeAdmin({ bid: bid(), claim: true, flags: { bids: false } });
+  const report = await runBidPushes(admin, { livemode: false, post: expo().post, now: () => T0 });
+  assertEquals(report.due, 0);
+  assertEquals(calls.some((c) => c.rpc === "wallet_bid_team_pushes_due"), false);
+});
+
+Deno.test("flag on: the due row is sent once", async () => {
+  const { admin } = fakeAdmin({ bid: bid(), claim: true });
+  const { sent, post } = expo();
+  const report = await runBidPushes(admin, { livemode: false, post, now: () => T0 });
+  assertEquals({ due: report.due, sent: report.sent, errors: report.errors }, { due: 1, sent: 1, errors: [] });
+  assertEquals(sent.length, 1);
+});
