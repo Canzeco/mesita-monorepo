@@ -110,7 +110,7 @@ export function AcceptSheet({
           </Text>
         ) : null}
         {state.kind === "processing" ? (
-          <Text role="small" tone="statusAmberInk" accessibilityLiveRegion="polite">
+          <Text role="small" tone="statusBlueInk" accessibilityLiveRegion="polite" style={styles.processing}>
             {state.message || t("bids.processing")}
           </Text>
         ) : null}
@@ -131,7 +131,7 @@ export function AcceptSheet({
             onPress={close}
             style={({ pressed }) => [styles.cancel, (pressed || submitting) && styles.dim]}
           >
-            <Text role="button">Cancel</Text>
+            <Text role="button">Not now</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -140,7 +140,7 @@ export function AcceptSheet({
             onPress={onAccept}
             style={({ pressed }) => [styles.accept, (pressed || blocked) && styles.dim]}
           >
-            {submitting ? <ActivityIndicator color={colors.onBusiness} /> : <Text role="button" tone="onBusiness">Accept</Text>}
+            {submitting ? <ActivityIndicator color={colors.onBusiness} /> : <Text role="button" tone="onBusiness">{`Accept at ${pctLabel(bid.bonus_bps)}`}</Text>}
           </Pressable>
         </View>
       </View>
@@ -156,6 +156,7 @@ const styles = StyleSheet.create({
   lines: { flex: 1, minWidth: 140, gap: space.sm },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "700" },
+  processing: { backgroundColor: colors.statusBlue, borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm, overflow: "hidden" },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: space.md },
   cancel: { minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.fill },
   accept: { minHeight: 44, minWidth: 96, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.full, ...acceptStyle },

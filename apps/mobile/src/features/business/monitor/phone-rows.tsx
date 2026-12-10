@@ -8,7 +8,14 @@ import { colors, fontMono, space } from "@/theme";
 import { customerCode, type Face } from "./model";
 
 /** A label-and-value line under a row. */
-export type RowLine = { label: string; value: string; numeric?: boolean; mono?: boolean };
+export type RowLine = {
+  label: string;
+  value: string;
+  numeric?: boolean;
+  mono?: boolean;
+  /** A money line's ink, as the web's column `ink` (red: credit owed). */
+  ink?: "red" | "green";
+};
 
 /** One row of a Monitor card, as the web draws it below `lg` (MonitorTable's
  *  PhoneRows, MESITA-6550): the face and name with one grey line under it on
@@ -101,7 +108,11 @@ export function PhoneRows<R>({
                     <Text role="caption" tone="muted">
                       {l.label}
                     </Text>
-                    <Text role="caption" style={[styles.value, l.numeric && styles.num, l.mono && styles.mono]}>
+                    <Text
+                      role="caption"
+                      tone={l.ink === "red" ? "statusRedInk" : l.ink === "green" ? "statusGreenInk" : undefined}
+                      style={[styles.value, l.numeric && styles.num, l.mono && styles.mono]}
+                    >
                       {l.value}
                     </Text>
                   </View>

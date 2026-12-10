@@ -53,6 +53,7 @@ export type BidCursor = z.infer<typeof cursor>;
 const stats = z.object({
   live: z.number().catch(0),
   sent: z.number().catch(0),
+  ended: z.number().catch(0),
   accepted: z.number().catch(0),
   received_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
@@ -63,7 +64,7 @@ const liveRead = z.object({ place_credit: credit, live: z.array(bid).catch([]) }
 const fullRead = liveRead.extend({
   history: z.array(bid).catch([]),
   next: cursor,
-  stats: stats.catch({ live: 0, sent: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 }),
+  stats: stats.catch({ live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 }),
 });
 export type PlaceBidsLive = z.infer<typeof liveRead> & { readAt: number };
 export type PlaceBids = z.infer<typeof fullRead> & { readAt: number };

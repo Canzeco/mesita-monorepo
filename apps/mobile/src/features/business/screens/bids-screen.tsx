@@ -58,7 +58,7 @@ function historyRow(b: PlaceBid, lng: string): PhoneRow {
     status: box ? { label: box.label, tone: box.tone } : null,
     lines: [
       { label: "Bonus", value: `${money(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}`, numeric: true },
-      { label: "Credit you owe", value: money(b.credit_cents, b.currency), numeric: true },
+      { label: "Credit you owe", value: money(b.credit_cents, b.currency), numeric: true, ink: "red" },
     ],
   };
 }
@@ -166,7 +166,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   const history = [...firstPage, ...older.rows.filter((x) => !firstPage.some((h) => h.id === x.id))];
   const next = older.rows.length ? older.next : (data?.next ?? null);
   const stats = data?.stats ?? null;
-  const historyTotal = Math.max(history.length, (stats?.sent ?? 0) - live.length);
+  const historyTotal = Math.max(history.length, stats?.ended ?? 0);
   const cur = live[0]?.currency ?? history[0]?.currency ?? "mxn";
   const all = [...live, ...history];
   const openBid = openId ? (all.find((b) => b.id === openId) ?? null) : null;
@@ -188,7 +188,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
       action={
         <Pressable accessibilityRole="link" onPress={() => router.push(placeHref(placeId, "payments") as Href)} hitSlop={8} style={styles.settings}>
           <Icon name="settings" size={14} />
-          <Text role="label">Settings</Text>
+          <Text role="label">Settings in Payments</Text>
         </Pressable>
       }
     >
