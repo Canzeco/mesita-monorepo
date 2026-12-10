@@ -49,6 +49,7 @@ import { effectivePlan, needsRefresh, PLAN_COLUMNS, type PlanRow, syncPlan } fro
 import { runInBackground } from "../core/background.ts";
 import { notifyReservationOutcome } from "./reservation-notification.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { limitGiveBack, limitSubjectId, limitTake } from "../core/limits.ts";
 
 export type CreateBody = {
   project_id?: string;
@@ -347,6 +348,14 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
   const monthStart = zoneMonthStart(new Date(), DEFAULT_ZONE);
   const liveSince = new Date(Date.now() - PASSED_GRACE_MS).toISOString();
 
+  // ── Daily creates (MESITA-6606) ─────────────────────────────────────────
+  // Every create rings a place on a paid call at once, and a cancelled
+  // ticket gives its monthly slot back (MESITA-3958). One slot of
+  // reservation_creates_per_guest_day is taken here, just before the
+  // insert, and kept whatever the ticket does later.
+  const daily = await takeDailyCreate(admin, consumerId, requestId);
+  if (daily.refusal) return daily.refusal;
+
   // Count, live-ticket check and insert are one locked call (MESITA-4139).
   const inserted = await insertCapped(admin, {
     p_consumer_id: consumerId,
@@ -367,6 +376,8 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     p_is_test: isTest,
     p_consumer_phone: callbackPhone ?? null,
   });
+  // No new ticket, no slot used: the daily take goes back.
+  if (inserted.kind !== "created" && daily.took) await giveBackDailyCreate(admin, consumerId, requestId);
   if (inserted.kind === "replay") {
     const [withPlace] = await attachPlaces(admin, [inserted.row as { project_id?: string | null }]);
     return json({ ok: true, reservation: withPlace ?? inserted.row, call_triggered: false, replayed: true });
@@ -432,6 +443,62 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     reservation: withPlace ?? reservation,
     call_triggered: call.ok,
   });
+}
+
+/** The daily create limit (MESITA-6606): app_limits' number, Pato's on
+ *  Admin › Limits, rolling 24 hours, by the guest's id. */
+export const DAILY_CREATE_LIMIT_KEY = "reservation_creates_per_guest_day" as const;
+
+/** What a guest over the daily limit reads when a client prints `error`.
+ *  The code is the monthly cap's (RESERVATION_LIMIT_CODE), which every
+ *  guest app already treats as a cap refusal; `window: "day"` and
+ *  `retry_at` tell the two apart. */
+export const DAILY_CREATE_LIMIT_MESSAGE = "You've reached today's reservation limit. Try again later.";
+
+/**
+ * One slot of the guest's daily creates. `refusal` is the answer to send:
+ * 409 `reservation_limit_reached` with `window: "day"` and `retry_at` (when
+ * a slot frees; limit_take logs the hit in app_limit_hits), or 500 when the
+ * take could not be asked: a door that places a paid call never goes past a
+ * limit it could not read. `took` is true when this call recorded a new
+ * take (not a repeat of the same request_id inside the window, and not a
+ * limit that is off), so only that take is ever given back.
+ */
+export async function takeDailyCreate(
+  admin: SupabaseClient,
+  consumerId: string,
+  requestId: string | null,
+): Promise<{ refusal: Response | null; took: boolean }> {
+  const take = await limitTake(admin, DAILY_CREATE_LIMIT_KEY, limitSubjectId(consumerId), requestId ?? undefined);
+  if (take.status === "allowed") return { refusal: null, took: take.again !== true };
+  if (take.status === "refused") {
+    console.log("[consumer-reservation-create]", JSON.stringify({ outcome: "daily_limit", retry_at: take.retryAt }));
+    return {
+      refusal: json({
+        ok: false,
+        code: RESERVATION_LIMIT_CODE,
+        window: "day",
+        error: DAILY_CREATE_LIMIT_MESSAGE,
+        retry_at: take.retryAt,
+      }, 409),
+      took: false,
+    };
+  }
+  console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_failed", error: take.error }));
+  return { refusal: json({ ok: false, error: "Couldn't make the reservation. Try again." }, 500), took: false };
+}
+
+/** Gives the daily slot back when the insert made no ticket (a replay, a
+ *  live ticket already here, the monthly cap, an error): by the request_id
+ *  when there is one, else the guest's newest take. Never throws: a slot
+ *  that could not be given back only errs toward fewer creates. */
+export async function giveBackDailyCreate(admin: SupabaseClient, consumerId: string, requestId: string | null): Promise<void> {
+  try {
+    const back = await limitGiveBack(admin, DAILY_CREATE_LIMIT_KEY, limitSubjectId(consumerId), requestId ?? undefined);
+    if (!back.ok) console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_give_back_failed", error: back.error }));
+  } catch (e) {
+    console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "limit_give_back_failed", error: e instanceof Error ? e.message : String(e) }));
+  }
 }
 
 /** reservation_insert_capped's arguments, all but the reference code, which
