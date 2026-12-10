@@ -5,14 +5,18 @@
 // Checked against the phone (apps/mobile discovery: lens-bar, family-strip,
 // location-context), which wins where they differ.
 //
-// THE WEB'S OWN LAYOUT (MESITA-6480, Pato 2026-12-09): one top bar, text
-// family chips and photo-on-top cards in a full-width grid.
+// THE WEB'S OWN LAYOUT FROM md (MESITA-6611's canvas; MESITA-6480 before
+// it): the city lives in the shell's top bar; Home's header (WideHomeHeader)
+// scrolls with the cards, all in one 1360px column:
 //
-//   [Nearby|Popular|Social] [⌖ Distrito Tec ⌄]
-//   [▦] (All) (Restaurants) (Coffee) (Bar) …      the family inside the lens
+//   ( ⌕ Search places in Monterrey ) (📍 Nearby)(⭐ Popular)(😊 Social)
+//   (📋)(🏪)(🍽️)(☕) …  Menu, All, the families as circles, a full grid
 //   ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐
 //   │photo │ │photo │ │photo │ │photo │          as many 260px+ columns as
-//   │facts │ │facts │ │facts │ │facts │          the centre holds
+//   │facts │ │facts │ │facts │ │facts │          the column holds (4 at 1440)
+//
+// Below md the phone app's bands stay outside the scroller (HomeTopBar, the
+// circles row), unchanged.
 //
 // ONE PLACE IN THE ANSWER: the card draws wide, and on Nearby a row under it
 // says that is all so far and offers Popular.
@@ -80,6 +84,7 @@ import { FamilyMark } from "@/lib/family-icons";
 import { Wordmark } from "../BrandHeader";
 import { ROW_LIST, ROW_SCROLLER } from "./place-grid-classes";
 import { Spinner } from "./Spinner";
+import { WideHomeHeader } from "./WideHomeHeader";
 
 // The families row (MESITA-6480): one scrolling row of text chips, 40px
 // pills with a hairline ring; the chosen one is ink. No pictures. The Menu
@@ -100,6 +105,18 @@ const CAT_EMOJI = "flex h-11 w-11 items-center justify-center rounded-full text-
 const CAT_EMOJI_OFF = "bg-card border-border border";
 const CAT_EMOJI_ON = "bg-foreground border border-transparent";
 const CAT_NAME = "relative w-full truncate text-center";
+
+// FROM md THE SAME CIRCLES, LARGER, IN A FULL-WIDTH GRID (MESITA-6611's
+// canvas, Pato: "utiliza más el espacio"): 60px circles, a 28px picture,
+// the 13px name under it, as many 76px+ columns as the column holds, 8px
+// apart; the chosen circle ink with a bold ink name. A hairline closes the
+// band 24px under it.
+const WIDE_CAT =
+  "flex min-w-0 flex-col items-center gap-2 rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
+const WIDE_CAT_CIRCLE = "flex h-15 w-15 items-center justify-center rounded-full transition";
+const WIDE_CAT_OFF = "border border-[#dcdcdc] bg-white text-[#141414] hover:border-[#141414]";
+const WIDE_CAT_ON = "border-2 border-[#141414] bg-[#141414] text-white";
+const WIDE_CAT_NAME = "w-full truncate text-center text-[13px]";
 
 /** Every family (the families row's first circle, MESITA-5176). */
 export const EVERY_CHIP = "every";
@@ -186,12 +203,11 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   );
 }
 
-/** HOME'S TOP BAR (MESITA-6480, MESITA-6485). Below md the phone app's
- *  header (the wordmark, the location box at the right) over its lens bar;
- *  from md one band: the lens switch, then the location. From lg the Round 4
- *  board (MESITA-6573): the lenses at the left, the city box pushed to the
- *  right, 24px over and 32px in from the sides; the 18px under it is the
- *  next band's. SocialHome draws this bar too, so the inset lives here. */
+/** HOME'S PHONE TOP BAR (MESITA-6485): the phone app's header (the
+ *  wordmark, the location box at the right) over its lens bar. Its callers
+ *  draw it below md only since MESITA-6611 (from md the shell's top bar holds
+ *  the city and WideHomeHeader the lenses); its md and lg classes are the
+ *  Round 4 board's (MESITA-6573), kept for a later wide use. */
 export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key: Lens) => void }) {
   const t = useT();
   return (
@@ -568,8 +584,34 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     );
   };
 
-  // THE TOP BAR (MESITA-6480): the lens switch and the location, one band.
-  const topBar = <HomeTopBar lens={lens} onSelect={selectLens} />;
+  // From md the larger circle (MESITA-6611).
+  const wideCircle = (c: { key: string; label: string }) => {
+    const on = chip === c.key;
+    return (
+      <button
+        key={c.key}
+        type="button"
+        onClick={() => selectFamily(c.key)}
+        aria-pressed={on}
+        className={WIDE_CAT}
+      >
+        <span aria-hidden className={cn(WIDE_CAT_CIRCLE, on ? WIDE_CAT_ON : WIDE_CAT_OFF)}>
+          <FamilyMark name={c.key} size={28} />
+        </span>
+        <span className={cn(WIDE_CAT_NAME, on ? "font-bold text-[#141414]" : "font-semibold text-[#5d5d5d]")}>
+          {c.label}
+        </span>
+      </button>
+    );
+  };
+
+  // THE PHONE'S TOP BAR (MESITA-6485): the wordmark and the city box over
+  // the lens boxes; below md only (the wide header is WideHomeHeader).
+  const topBar = (
+    <div className="md:hidden">
+      <HomeTopBar lens={lens} onSelect={selectLens} />
+    </div>
+  );
   const filtered = chip !== EVERY_CHIP;
   const menuLabel = menuOpen
     ? t("home.families.close")
@@ -582,7 +624,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
   );
   const strip = (
-    <div className="bg-card border-border shrink-0 border-b lg:border-b-0" data-places-strip>
+    <div className="bg-card border-border shrink-0 border-b md:hidden" data-places-strip>
       {/* Below md: the phone app's circles (MESITA-6485). */}
       <div className="flex h-21 items-center md:hidden">
         <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
@@ -611,39 +653,12 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           </button>
         </div>
         <nav
+          ref={stripRef}
           aria-label={t("home.families.label")}
           className="scrollbar-hide relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain px-1"
           data-family-row
         >
           {chips.map((c) => circle(c))}
-        </nav>
-      </div>
-      {/* From md: text chips (MESITA-6480), the Menu chip first with its
-        grid mark and word, as the phone's circle says (MESITA-6573). From
-        lg 18px under the top bar, 32px in, no rule under the row. */}
-      <div className="hidden items-center gap-2 pt-1 pb-3 pl-4 md:flex lg:pt-[18px] lg:pb-0 lg:pl-8">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((o) => !o)}
-          aria-label={menuLabel}
-          aria-expanded={menuOpen}
-          className={cn(
-            CHIP,
-            "gap-1.5 px-3",
-            menuOpen ? CHIP_ON : filtered ? "border-primary bg-primary text-primary-foreground" : CHIP_OFF,
-          )}
-          data-places-menu-chip
-        >
-          {menuIcon}
-          {t("guest.search.menu")}
-        </button>
-        <nav
-          ref={stripRef}
-          aria-label={t("home.families.label")}
-          className="scrollbar-thin-dark relative flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pr-4 pb-1 lg:pr-8"
-          data-family-row
-        >
-          {chips.map((c) => pill(c, false))}
         </nav>
       </div>
     </div>
@@ -659,6 +674,40 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     >
       {chips.filter((c) => c.key !== EVERY_CHIP).map((c) => pill(c, true))}
     </CategoriesModal>
+  );
+
+  // FROM md HOME'S HEADER SCROLLS WITH THE CARDS (MESITA-6611): the search
+  // field and the section pills, then Menu, All and the families.
+  const wideHeader = (
+    <WideHomeHeader lens={lens} onSelect={selectLens}>
+      <nav
+        aria-label={t("home.families.label")}
+        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 border-b border-[#ececec] pb-6"
+        data-home-families
+      >
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          aria-label={menuLabel}
+          aria-expanded={menuOpen}
+          className={WIDE_CAT}
+          data-places-menu-chip
+        >
+          <span
+            aria-hidden
+            className={cn(
+              WIDE_CAT_CIRCLE,
+              menuOpen ? WIDE_CAT_ON : filtered ? "border-primary bg-primary text-primary-foreground border" : WIDE_CAT_OFF,
+              "[&>svg]:h-6 [&>svg]:w-6",
+            )}
+          >
+            {menuIcon}
+          </span>
+          <span className={cn(WIDE_CAT_NAME, "font-semibold text-[#5d5d5d]")}>{t("guest.search.menu")}</span>
+        </button>
+        {chips.map((c) => wideCircle(c))}
+      </nav>
+    </WideHomeHeader>
   );
 
   const lensLabel = t(lens === NEAR_CHIP ? "home.lens.nearby" : "home.lens.popular");
@@ -751,6 +800,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
               )}
             </div>
           ) : null}
+          {wideHeader}
           {body}
         </div>
       </div>

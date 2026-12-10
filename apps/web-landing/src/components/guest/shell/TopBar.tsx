@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Search, Smartphone, SquarePlus, Store, type LucideIcon } from "lucide-react";
+import {
+  House,
+  Search,
+  Smartphone,
+  SquarePlus,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAddPlace } from "../add/open-add-place";
@@ -31,13 +38,28 @@ import { isAtRoute, routeHref } from "../routes";
 const ITEM =
   "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] xl:px-[18px]";
 const ITEM_ON = "bg-white font-semibold text-[#141414]";
-const ITEM_OFF = "font-medium text-[#d4d4d4] hover:bg-white/10 hover:text-white";
+const ITEM_OFF =
+  "font-medium text-[#d4d4d4] hover:bg-white/10 hover:text-white";
 const ICON = "h-[18px] w-[18px] shrink-0 xl:hidden";
 const WORD = "sr-only xl:not-sr-only";
 
-function NavLink({ href, Icon, label, on }: { href: string; Icon: LucideIcon; label: string; on: boolean }) {
+function NavLink({
+  href,
+  Icon,
+  label,
+  on,
+}: {
+  href: string;
+  Icon: LucideIcon;
+  label: string;
+  on: boolean;
+}) {
   return (
-    <Link href={href} aria-current={on ? "page" : undefined} className={cn(ITEM, on ? ITEM_ON : ITEM_OFF)}>
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      className={cn(ITEM, on ? ITEM_ON : ITEM_OFF)}
+    >
       <Icon className={ICON} strokeWidth={on ? 2.2 : 1.9} aria-hidden />
       <span className={WORD}>{label}</span>
     </Link>
@@ -55,14 +77,37 @@ export function TopBar() {
       data-guest-top-bar
     >
       <Wordmark className="text-[26px] text-white" />
-      <nav aria-label={t("guest.nav.label")} className="flex min-w-0 items-center gap-1">
-        <NavLink href={routeHref("home")} Icon={House} label={t("guest.nav.home")} on={lit === "home" && !business} />
-        <NavLink href={routeHref("search")} Icon={Search} label={t("guest.nav.search")} on={lit === "search"} />
-        <button type="button" onClick={() => openAddPlace()} className={cn(ITEM, ITEM_OFF)} data-top-add-place>
+      <nav
+        aria-label={t("guest.nav.label")}
+        className="flex min-w-0 items-center gap-1"
+      >
+        <NavLink
+          href={routeHref("home")}
+          Icon={House}
+          label={t("guest.nav.home")}
+          on={lit === "home" && !business}
+        />
+        <NavLink
+          href={routeHref("search")}
+          Icon={Search}
+          label={t("guest.nav.search")}
+          on={lit === "search"}
+        />
+        <button
+          type="button"
+          onClick={() => openAddPlace()}
+          className={cn(ITEM, ITEM_OFF)}
+          data-top-add-place
+        >
           <SquarePlus className={ICON} strokeWidth={1.9} aria-hidden />
           <span className={WORD}>{t("guest.nav.addAPlace")}</span>
         </button>
-        <NavLink href={routeHref("business")} Icon={Store} label={t("guest.nav.business")} on={business} />
+        <NavLink
+          href={routeHref("business")}
+          Icon={Store}
+          label={t("guest.nav.business")}
+          on={business}
+        />
       </nav>
       <div className="ml-auto flex min-w-0 items-center gap-3">
         <div className="guest-web flex min-w-0">
@@ -73,8 +118,14 @@ export function TopBar() {
           className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--action-buy-credits)] px-3 text-[15px] font-bold text-[var(--action-buy-credits-foreground)] transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] active:scale-[0.98] lg:px-[18px]"
           data-get-app
         >
-          <Smartphone className="h-[18px] w-[18px] shrink-0" strokeWidth={2} aria-hidden />
-          <span className="sr-only lg:not-sr-only">{t("guest.getApp.button")}</span>
+          <Smartphone
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="sr-only lg:not-sr-only">
+            {t("guest.getApp.button")}
+          </span>
         </Link>
       </div>
     </header>
