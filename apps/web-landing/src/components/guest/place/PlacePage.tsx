@@ -8,7 +8,8 @@ import { PlaceLayer } from "./PlaceLayer";
 import { PlaceView } from "./PlaceView";
 
 // A PLACE'S OWN ADDRESS, OPENED DIRECTLY (MESITA-6437; the old guest web's
-// PlaceDetailPageBody). Below lg the place is the whole screen with Back.
+// PlaceDetailPageBody). Since MESITA-6563, from md the place is the centred
+// modal over Home's grid at every width; the notes below are history. Below lg the place is the whole screen with Back.
 // From lg the shell shows three columns: `desktop` (Home's feed) in the
 // centre here, and the place itself in the right column (the @place slot's
 // own page), so the place is drawn there and not twice. On a tablet
@@ -27,7 +28,7 @@ export function PlacePage({
   return (
     <>
       <SlideOverShell>
-        <PlaceLayer className={desktop ? "lg:hidden" : undefined}>
+        <PlaceLayer>
           <PlaceView place={place} placeRef={placeRef} />
         </PlaceLayer>
       </SlideOverShell>

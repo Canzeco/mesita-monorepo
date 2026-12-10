@@ -26,7 +26,7 @@ export default function SearchPage() {
     // The phone: the screen less the bar (4.5rem plus the safe area); the map
     // is the page (MESITA-6485). From md: the screen less the 64px top menu.
     <div
-      className="guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-[calc(100dvh-4rem)]"
+      className="guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-dvh"
       data-guest-search
     >
       <SearchClient apiKey={mapKey} />

@@ -4,7 +4,9 @@
       "label": "Menu",
       "home": "Home",
       "search": "Search",
-      "app": "App"
+      "app": "App",
+      "addPlace": "Adicionar um lugar",
+      "business": "Negócios"
     },
     "getApp": {
       "button": "Baixe o app",
