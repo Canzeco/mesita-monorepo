@@ -9,7 +9,7 @@ import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { AppMark } from "./place-card";
-import { CARD_BUTTON_BOX } from "./place-grid-classes";
+import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 
 // THE CARD'S OFFER AND RESERVE ROW, imported from the old guest web's
 // consumer/offer-button.tsx for Home on mesita.ai (MESITA-6436) and brought
@@ -56,25 +56,38 @@ const BANNER_CELL =
  *  "Buy Credits" still fits half the row on a 375px phone. */
 const CORNER_MARK = "absolute top-1 right-1 h-2.5 w-2.5";
 
-/** RESERVE | BUY CREDITS ON ONE ROW (MESITA-5348): two equal halves 8px
- *  apart, one alone takes the row. Red Reserve, green Buy Credits. */
+/** The grid card's cell (the Round 4 board, MESITA-6573): 13px bold. */
+const GRID_CELL =
+  "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-[13px] font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
+
+/** RESERVE | DISCOUNTS ON ONE ROW (MESITA-5348): two equal halves 8px
+ *  apart, one alone takes the row. Red Reserve, green Discounts.
+ *  `size="grid"`: Home's grid card on the Round 4 board (MESITA-6573), 38px
+ *  boxes, 11px corners, 13px bold words, no leading marks and no phone mark
+ *  in the corner; the gap comes from `className`. The default `card` is the
+ *  phone row's and Search's, unchanged. */
 export function PlaceBannerRow({
   name,
   offers,
   reservable,
   className,
+  size = "card",
 }: {
   name: string;
-  /** The place's offers, for the Buy Credits cell; absent = none. */
+  /** The place's offers, for the Discounts cell; absent = none. */
   offers?: OfferInput | null;
   reservable: boolean;
   className?: string;
+  size?: "card" | "grid";
 }) {
   const t = useT();
   const boxes = cardOfferBoxes(offers);
   if (!reservable && boxes.length === 0) return null;
-  // TWO CELLS, NO MARKS (MESITA-5539, the phone's `marks`).
-  const marks = !(reservable && boxes.length > 0);
+  const grid = size === "grid";
+  const cell = grid ? cn(GRID_BUTTON_BOX, GRID_CELL) : cn(CARD_BUTTON_BOX, BANNER_CELL);
+  // TWO CELLS, NO MARKS (MESITA-5539, the phone's `marks`); the grid card
+  // wears none.
+  const marks = !grid && !(reservable && boxes.length > 0);
   const kinds = [...(reservable ? ["reserve"] : []), ...boxes.map((b) => b.key)];
   return (
     <div className={cn("grid w-full auto-cols-fr grid-flow-col", className)} data-place-banner={kinds.join("-")}>
@@ -82,12 +95,12 @@ export function PlaceBannerRow({
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.reserveInApp", { place: name })}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "bg-reserve text-reserve-foreground")}
+          className={cn(cell, "bg-reserve text-reserve-foreground")}
           data-tile-reserve
         >
           {marks ? <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden /> : null}
           Reserve
-          <AppMark className={CORNER_MARK} />
+          {grid ? null : <AppMark className={CORNER_MARK} />}
         </Link>
       ) : null}
       {boxes.map((b) => (
@@ -95,13 +108,13 @@ export function PlaceBannerRow({
           key={b.key}
           href={APP_PAGE}
           aria-label={t("home.card.creditsInApp", { words: b.words, place: name })}
-          className={cn(CARD_BUTTON_BOX, BANNER_CELL, "gap-0.5", b.tone)}
+          className={cn(cell, !grid && "gap-0.5", b.tone)}
           data-tile-bonus
           data-card-offer={b.key}
         >
           {marks ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
           {b.word}
-          <AppMark className={CORNER_MARK} />
+          {grid ? null : <AppMark className={CORNER_MARK} />}
         </Link>
       ))}
     </div>
@@ -111,9 +124,26 @@ export function PlaceBannerRow({
 /** A Premier place on a card: the gold pill at the photo's top-left, Like's
  *  width, (100% − 25px) / 2, and its 32px (MESITA-5090, MESITA-5117). It
  *  says "Promoted" (MESITA-6389, the phone's place.promoted). A label: a tap
- *  falls through to the photo. */
-export function PremierPill({ className }: { className?: string }) {
+ *  falls through to the photo.
+ *
+ *  `variant="grid"`: Home's grid card on the Round 4 board (MESITA-6573), a
+ *  plain white pill 10px in from the photo's top-left, 11px bold ink words,
+ *  no rosette, as wide as its word. Search and the phone row keep the gold
+ *  default. */
+export function PremierPill({ className, variant = "gold" }: { className?: string; variant?: "gold" | "grid" }) {
   const t = useT();
+  if (variant === "grid")
+    return (
+      <p
+        className={cn(
+          "pointer-events-none absolute top-2.5 left-2.5 z-10 flex h-6 items-center rounded-full bg-white px-2.5 font-sans text-[11px] font-bold text-[#171717]",
+          className,
+        )}
+        data-card-premier
+      >
+        <span className="truncate">{t("home.card.promoted")}</span>
+      </p>
+    );
   return (
     <p
       className={cn(

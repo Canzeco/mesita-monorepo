@@ -32,8 +32,8 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
 
 /**
  * THE ROUND 4 FACT LINES (MESITA-6571, the R4Search board), one formatter
- * for every board row: Search's list rows, and Home's grid cards when they
- * adopt it. Line two is grey words joined by " · ", each only when the place
+ * for every board row: Search's list rows, and Home's grid cards
+ * (PlaceGridFacts, MESITA-6573). Line two is grey words joined by " · ", each only when the place
  * has it:
  *
  *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
@@ -77,6 +77,32 @@ export function PlaceOpenLine({ place, className }: { place: Place; className?: 
       </span>
       {fact.tail ? <span> · {fact.tail}</span> : null}
     </span>
+  );
+}
+
+/**
+ * HOME'S GRID CARD FACTS (the Round 4 board, MESITA-6573): the board rows'
+ * two grey 13px lines, no icons, each one line with an ellipsis:
+ *
+ *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
+ *   Open · until 03:30
+ *
+ * The same formatter as Search's rows (placeFactLine, PlaceOpenLine). A
+ * place with neither line draws nothing.
+ */
+export function PlaceGridFacts({ place }: { place: Place }) {
+  const line = placeFactLine(place);
+  const open = placeOpenFact(place);
+  if (!line && !open) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 text-[13px] leading-[18px] text-[#5d5d5d]" data-row-facts>
+      {line ? (
+        <span className="block truncate" data-row-kind>
+          {line}
+        </span>
+      ) : null}
+      <PlaceOpenLine place={place} />
+    </div>
   );
 }
 

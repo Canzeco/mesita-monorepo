@@ -22,8 +22,9 @@ import { openAddPlace } from "../add/open-add-place";
  * photo square beside the facts), so an invisible square in the left half
  * sets the height, as the phone's `PlaceCardHeight` does. From `md` the
  * banner takes two of the grid's columns when there are two (one tile over
- * each column, 16px apart like the cards) and stretches to its row's cards;
- * alone in a row, an invisible 4:3 photo plus the facts' height holds it.
+ * each column, 16px apart like the cards, 18px from lg, MESITA-6573) and
+ * stretches to its row's cards; alone in a row, an invisible 16:10 photo plus
+ * the facts' height holds it.
  */
 export function HomeBanner() {
   const t = useT();
@@ -34,14 +35,14 @@ export function HomeBanner() {
       </div>
       <div
         aria-hidden
-        className="pointer-events-none hidden opacity-0 md:grid md:@[600px]:grid-cols-2 md:@[600px]:gap-x-4"
+        className="pointer-events-none hidden opacity-0 md:grid md:@[600px]:grid-cols-2 md:@[600px]:gap-x-4 lg:@[600px]:gap-x-[18px]"
       >
-        <span className="flex flex-col gap-3">
-          <span className="block aspect-[4/3] w-full" />
+        <span className="flex flex-col gap-2.5">
+          <span className="block aspect-[16/10] w-full" />
           <span className="block h-28" />
         </span>
       </div>
-      <div className="absolute inset-0 grid grid-cols-2 gap-2 md:@[600px]:gap-4">
+      <div className="absolute inset-0 grid grid-cols-2 gap-2 md:@[600px]:gap-4 lg:@[600px]:gap-[18px]">
         <Tile
           className="bg-[#141414]"
           eyebrow={t("home.banner.placeEyebrow")}
