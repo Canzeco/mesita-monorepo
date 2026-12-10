@@ -313,7 +313,8 @@
       "reserveInApp": "Reserve em {{place}} no app Mesita",
       "creditsInApp": "{{words}} em {{place}} no app Mesita",
       "open": "Abrir {{place}}",
-      "promoted": "Promovido"
+      "promoted": "Promovido",
+      "discounts": "Descontos"
     },
     "likes": {
       "one": "{{name}} curte isto",
