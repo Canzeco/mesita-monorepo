@@ -43,7 +43,7 @@
 import type { SocialFacts } from "../social/social-level.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isNullableString } from "../core/doc-schema.ts";
-import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy } from "../social/instagram-photo.ts";
+import { AVATAR_BUCKET, avatarObjectPath, isInstagramCopy, PHOTO_ASK_GAP_MS } from "../social/instagram-photo.ts";
 import { PHOTO_WIDTHS, sizePath } from "../places/photo-sizes.ts";
 import { consumerSelect, foldInstagram, followerRead, followerReadError, splitPatch } from "./consumer-instagram.ts";
 
@@ -451,6 +451,48 @@ export async function writeConsumer(
     .single();
   if (error) return { ok: false, error: error.message, code: error.code };
   return { ok: true, row: foldInstagram(data as unknown as Record<string, unknown>, args.select) };
+}
+
+// ── The Instagram photo cooldown stamp (MESITA-6597) ───────────────────────
+// "Once an hour at most" (MESITA-5342) is one conditional UPDATE, not a read
+// then a write: Postgres re-checks the WHERE after a parallel request's
+// update commits, so of N requests in the same second exactly one matches and
+// starts the paid Apify read. writeConsumer's `match` cannot do this for an
+// Instagram column (it reads that half first, outside the write).
+
+/** Stamp instagram_photo_asked_at = `at` only if the last stamp is null or an
+ *  hour old. `claimed` false = another request holds the hour (or no
+ *  Instagram row). */
+export async function claimInstagramPhotoAsk(
+  admin: SupabaseClient,
+  consumerId: string,
+  at: Date = new Date(),
+): Promise<{ ok: true; claimed: boolean } | { ok: false; error: string }> {
+  const cutoff = new Date(at.getTime() - PHOTO_ASK_GAP_MS).toISOString();
+  const { data, error } = await admin
+    .from("consumer_instagram")
+    .update({ instagram_photo_asked_at: at.toISOString() })
+    .eq("consumer_id", consumerId)
+    .or(`instagram_photo_asked_at.is.null,instagram_photo_asked_at.lte.${cutoff}`)
+    .select("consumer_id");
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, claimed: (data ?? []).length > 0 };
+}
+
+/** Give a claimed hour back when the save it belonged to failed: the stamp
+ *  goes back to `previous`, only while it is still this request's `at`. */
+export async function releaseInstagramPhotoAsk(
+  admin: SupabaseClient,
+  consumerId: string,
+  at: Date,
+  previous: string | null,
+): Promise<void> {
+  const { error } = await admin
+    .from("consumer_instagram")
+    .update({ instagram_photo_asked_at: previous })
+    .eq("consumer_id", consumerId)
+    .eq("instagram_photo_asked_at", at.toISOString());
+  if (error) console.error("ig_photo_release_failed", JSON.stringify({ consumer_id: consumerId }));
 }
 
 // ── The two writes outside the patch door (MESITA-5454) ────────────────────
