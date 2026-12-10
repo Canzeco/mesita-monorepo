@@ -18,7 +18,9 @@ export type PaymentKey =
   | "prepayments"
   | "voucher_200"
   | "voucher_1000"
-  | "voucher_5000";
+  | "voucher_5000"
+  /** MESITA-6544: Payments › Bids, Take bids (default On). */
+  | "bids";
 /** The owner's switches, and Mesita's two above them (read-only here).
  *  `voucher_welcome` is no switch since MESITA-6514 (set-payment refuses it);
  *  the server still answers it, always false. */

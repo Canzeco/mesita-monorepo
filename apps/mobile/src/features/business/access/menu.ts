@@ -11,6 +11,7 @@ export const PLACE_TABS = [
   "views",
   "visits",
   "vouchers",
+  "bids",
   "gifts",
   "card-payments",
   "payouts",
@@ -29,6 +30,8 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   views: { label: "Views", icon: "eye", line: "views" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
+  // MESITA-6544: the web's HandCoinsIcon, behind the `bids` flag.
+  bids: { label: "Bids", icon: "hand-coins", line: "bids" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
   payouts: { label: "Payouts", icon: "landmark", line: "payouts" },
@@ -69,7 +72,7 @@ export function tabOf(pathname: string): PlaceTab | null {
 }
 
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string };
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
@@ -87,6 +90,9 @@ export function menuOf(input: {
   connectStripe: boolean;
   /** The unread credit line decision's words, or null (MESITA-5737). */
   creditDot: string | null;
+  /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
+  bidsOn?: boolean;
+  liveBids?: number;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -112,7 +118,16 @@ export function menuOf(input: {
     account,
     switcher,
     add,
-    monitor: [tab("customers"), tab("views"), tab("visits"), tab("vouchers"), tab("gifts"), tab("payouts")],
+    // Bids after Vouchers (MESITA-6544), only with its flag; "N live" in green.
+    monitor: [
+      tab("customers"),
+      tab("views"),
+      tab("visits"),
+      tab("vouchers"),
+      ...(input.bidsOn ? [{ ...tab("bids"), ...((input.liveBids ?? 0) > 0 ? { badge: `${input.liveBids} live` } : {}) }] : []),
+      tab("gifts"),
+      tab("payouts"),
+    ],
     manage: [
       tab("profile"),
       tab("premier"),

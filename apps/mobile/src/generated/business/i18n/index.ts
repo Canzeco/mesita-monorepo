@@ -9,129 +9,135 @@ import c5 from "./add/pt-BR.json";
 import c6 from "./all/en.json";
 import c7 from "./all/es-MX.json";
 import c8 from "./all/pt-BR.json";
-import c9 from "./claim/en.json";
-import c10 from "./claim/es-MX.json";
-import c11 from "./claim/pt-BR.json";
-import c12 from "./credit/en.json";
-import c13 from "./credit/es-MX.json";
-import c14 from "./credit/pt-BR.json";
-import c15 from "./customers/en.json";
-import c16 from "./customers/es-MX.json";
-import c17 from "./customers/pt-BR.json";
-import c18 from "./errors/en.json";
-import c19 from "./errors/es-MX.json";
-import c20 from "./errors/pt-BR.json";
-import c21 from "./general/en.json";
-import c22 from "./general/es-MX.json";
-import c23 from "./general/pt-BR.json";
-import c24 from "./language/en.json";
-import c25 from "./language/es-MX.json";
-import c26 from "./language/pt-BR.json";
-import c27 from "./monitor/en.json";
-import c28 from "./monitor/es-MX.json";
-import c29 from "./monitor/pt-BR.json";
-import c30 from "./offers/en.json";
-import c31 from "./offers/es-MX.json";
-import c32 from "./offers/pt-BR.json";
-import c33 from "./onboard/en.json";
-import c34 from "./onboard/es-MX.json";
-import c35 from "./onboard/pt-BR.json";
-import c36 from "./onboarding/en.json";
-import c37 from "./onboarding/es-MX.json";
-import c38 from "./onboarding/pt-BR.json";
-import c39 from "./payouts/en.json";
-import c40 from "./payouts/es-MX.json";
-import c41 from "./payouts/pt-BR.json";
-import c42 from "./places/en.json";
-import c43 from "./places/es-MX.json";
-import c44 from "./places/pt-BR.json";
-import c45 from "./premier/en.json";
-import c46 from "./premier/es-MX.json";
-import c47 from "./premier/pt-BR.json";
-import c48 from "./profile/en.json";
-import c49 from "./profile/es-MX.json";
-import c50 from "./profile/pt-BR.json";
-import c51 from "./search/en.json";
-import c52 from "./search/es-MX.json";
-import c53 from "./search/pt-BR.json";
-import c54 from "./signin/en.json";
-import c55 from "./signin/es-MX.json";
-import c56 from "./signin/pt-BR.json";
-import c57 from "./tabs/en.json";
-import c58 from "./tabs/es-MX.json";
-import c59 from "./tabs/pt-BR.json";
-import c60 from "./views/en.json";
-import c61 from "./views/es-MX.json";
-import c62 from "./views/pt-BR.json";
+import c9 from "./bids/en.json";
+import c10 from "./bids/es-MX.json";
+import c11 from "./bids/pt-BR.json";
+import c12 from "./claim/en.json";
+import c13 from "./claim/es-MX.json";
+import c14 from "./claim/pt-BR.json";
+import c15 from "./credit/en.json";
+import c16 from "./credit/es-MX.json";
+import c17 from "./credit/pt-BR.json";
+import c18 from "./customers/en.json";
+import c19 from "./customers/es-MX.json";
+import c20 from "./customers/pt-BR.json";
+import c21 from "./errors/en.json";
+import c22 from "./errors/es-MX.json";
+import c23 from "./errors/pt-BR.json";
+import c24 from "./general/en.json";
+import c25 from "./general/es-MX.json";
+import c26 from "./general/pt-BR.json";
+import c27 from "./language/en.json";
+import c28 from "./language/es-MX.json";
+import c29 from "./language/pt-BR.json";
+import c30 from "./monitor/en.json";
+import c31 from "./monitor/es-MX.json";
+import c32 from "./monitor/pt-BR.json";
+import c33 from "./offers/en.json";
+import c34 from "./offers/es-MX.json";
+import c35 from "./offers/pt-BR.json";
+import c36 from "./onboard/en.json";
+import c37 from "./onboard/es-MX.json";
+import c38 from "./onboard/pt-BR.json";
+import c39 from "./onboarding/en.json";
+import c40 from "./onboarding/es-MX.json";
+import c41 from "./onboarding/pt-BR.json";
+import c42 from "./payouts/en.json";
+import c43 from "./payouts/es-MX.json";
+import c44 from "./payouts/pt-BR.json";
+import c45 from "./places/en.json";
+import c46 from "./places/es-MX.json";
+import c47 from "./places/pt-BR.json";
+import c48 from "./premier/en.json";
+import c49 from "./premier/es-MX.json";
+import c50 from "./premier/pt-BR.json";
+import c51 from "./profile/en.json";
+import c52 from "./profile/es-MX.json";
+import c53 from "./profile/pt-BR.json";
+import c54 from "./search/en.json";
+import c55 from "./search/es-MX.json";
+import c56 from "./search/pt-BR.json";
+import c57 from "./signin/en.json";
+import c58 from "./signin/es-MX.json";
+import c59 from "./signin/pt-BR.json";
+import c60 from "./tabs/en.json";
+import c61 from "./tabs/es-MX.json";
+import c62 from "./tabs/pt-BR.json";
+import c63 from "./views/en.json";
+import c64 from "./views/es-MX.json";
+import c65 from "./views/pt-BR.json";
 
 export const BUSINESS_CATALOGS = {
   "en": {
     "account": c0,
     "add": c3,
     "all": c6,
-    "claim": c9,
-    "credit": c12,
-    "customers": c15,
-    "errors": c18,
-    "general": c21,
-    "language": c24,
-    "monitor": c27,
-    "offers": c30,
-    "onboard": c33,
-    "onboarding": c36,
-    "payouts": c39,
-    "places": c42,
-    "premier": c45,
-    "profile": c48,
-    "search": c51,
-    "signin": c54,
-    "tabs": c57,
-    "views": c60,
+    "bids": c9,
+    "claim": c12,
+    "credit": c15,
+    "customers": c18,
+    "errors": c21,
+    "general": c24,
+    "language": c27,
+    "monitor": c30,
+    "offers": c33,
+    "onboard": c36,
+    "onboarding": c39,
+    "payouts": c42,
+    "places": c45,
+    "premier": c48,
+    "profile": c51,
+    "search": c54,
+    "signin": c57,
+    "tabs": c60,
+    "views": c63,
   },
   "es-MX": {
     "account": c1,
     "add": c4,
     "all": c7,
-    "claim": c10,
-    "credit": c13,
-    "customers": c16,
-    "errors": c19,
-    "general": c22,
-    "language": c25,
-    "monitor": c28,
-    "offers": c31,
-    "onboard": c34,
-    "onboarding": c37,
-    "payouts": c40,
-    "places": c43,
-    "premier": c46,
-    "profile": c49,
-    "search": c52,
-    "signin": c55,
-    "tabs": c58,
-    "views": c61,
+    "bids": c10,
+    "claim": c13,
+    "credit": c16,
+    "customers": c19,
+    "errors": c22,
+    "general": c25,
+    "language": c28,
+    "monitor": c31,
+    "offers": c34,
+    "onboard": c37,
+    "onboarding": c40,
+    "payouts": c43,
+    "places": c46,
+    "premier": c49,
+    "profile": c52,
+    "search": c55,
+    "signin": c58,
+    "tabs": c61,
+    "views": c64,
   },
   "pt-BR": {
     "account": c2,
     "add": c5,
     "all": c8,
-    "claim": c11,
-    "credit": c14,
-    "customers": c17,
-    "errors": c20,
-    "general": c23,
-    "language": c26,
-    "monitor": c29,
-    "offers": c32,
-    "onboard": c35,
-    "onboarding": c38,
-    "payouts": c41,
-    "places": c44,
-    "premier": c47,
-    "profile": c50,
-    "search": c53,
-    "signin": c56,
-    "tabs": c59,
-    "views": c62,
+    "bids": c11,
+    "claim": c14,
+    "credit": c17,
+    "customers": c20,
+    "errors": c23,
+    "general": c26,
+    "language": c29,
+    "monitor": c32,
+    "offers": c35,
+    "onboard": c38,
+    "onboarding": c41,
+    "payouts": c44,
+    "places": c47,
+    "premier": c50,
+    "profile": c53,
+    "search": c56,
+    "signin": c59,
+    "tabs": c62,
+    "views": c65,
   },
 } as const;

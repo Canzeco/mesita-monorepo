@@ -6,6 +6,7 @@ import { BetaTag } from "@/components/beta-tag";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
+import { StatusBox } from "@/components/status-box";
 import { colors, radius, space, type as roles, weight } from "@/theme";
 
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
@@ -19,8 +20,9 @@ import { colors, radius, space, type as roles, weight } from "@/theme";
 export const MENU_WIDTH = 288;
 const SLIDE_MS = 200;
 
-/** `onPress` null: no place is chosen, so the row is greyed and inert. */
-export type MenuItem = { key: string; label: string; icon: IconName; active: boolean; dot?: string; onPress: (() => void) | null };
+/** `onPress` null: no place is chosen, so the row is greyed and inert.
+ *  `badge` (MESITA-6544, Bids' "N live") is a green status box. */
+export type MenuItem = { key: string; label: string; icon: IconName; active: boolean; dot?: string; badge?: string; onPress: (() => void) | null };
 
 export type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
 
@@ -168,6 +170,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       <Text role="label" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
         {row.label}
       </Text>
+      {row.badge ? <StatusBox status={{ label: row.badge, tone: "green" }} /> : null}
       {row.dot ? <View style={styles.dot} /> : null}
     </>
   );
@@ -181,7 +184,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.label}
+      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}
