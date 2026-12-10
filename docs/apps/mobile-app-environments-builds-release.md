@@ -12,4 +12,14 @@
 - Rolling back: republish the previous update to the channel. A rollback does not set `MOBILE_MIN_CONTRACT`. Unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward.
 - The test account: the phone-test preflight signs in and requires `consumer-gift-send` to answer 403 with code `test_guest`. The code lives only in the secret stores. It is never written in the repo, a comment, or a screenshot. Flows never tap Reserve, Buy or Pay at a real place.
 
+## Cutting a store release
+
+`submit.production` in `eas.json` names both stores: iOS by `ascAppId`, Android by `track: "internal"` and `releaseStatus: "draft"`, so a submitted Android build waits as a draft on the internal track until Pato promotes it in the Play Console. No key file is in the repo: `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them. Never commit either. The order:
+
+1. **Listings ready (Pato).** The developer accounts exist, the App Store Connect record and the Play Console app exist, and the listing texts of [11.2 The store listings](mobile-app-store-listing.md) are pasted with the current screenshots.
+2. **Production builds (on Pato's ask only, MESITA-5414).** One per platform: `eas build -p ios --profile production --non-interactive --json`, then the same with `-p android`. `app.config.ts` stops a production build without its Maps key or Sentry DSN, so those must be in the EAS `production` environment first.
+3. **Submit (Pato's key, the agent's command).** `eas submit -p ios --profile production --latest --non-interactive --json` and `eas submit -p android --profile production --latest --non-interactive --json`. Android needs the Google service account key in EAS credentials (Pato), and Google Play's first upload of an app may have to be done by hand in the Play Console; if `eas submit` refuses for that reason, Pato uploads that one `.aab` there.
+4. **Review (Pato).** Apple's review answers in App Store Connect; Pato promotes the Android draft from internal to production in the Play Console. Both stores must accept before step 5.
+5. **Flip the release flags (one PR, after both are live).** `STORE_RELEASED` becomes `true` in `apps/mobile/src/lib/build.ts`, and Pato sets `MOBILE_STORE_RELEASE=1` in the EAS `preview` environment that `release` reads. From then on `release` stops holding and the fast and slow orders above apply.
+
 The builder's loop, the scripts, pairs, upgrades and end-to-end flows: [11.1 The builder's loop](mobile-app-dev-loop.md).
