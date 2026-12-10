@@ -139,6 +139,10 @@ export type SubscriptionEventStore = {
    *  pending_scheduled). Absent, the webhook assumes one may exist and never
    *  turns a renewal back on. Throws. */
   hasTakeOver?(placeId: string): Promise<boolean>;
+  /** MESITA-6601: the place's live rows (active, past_due), the ones an
+   *  owner's take-over going live retires. Absent, the webhook cancels
+   *  nothing at Stripe for them. Throws. */
+  liveRowsOf?(placeId: string): Promise<SubscriptionRow[]>;
 };
 
 /** The event store on the database. */
@@ -221,6 +225,16 @@ export function subscriptionEventStore(admin: SupabaseClient): SubscriptionEvent
         .limit(1);
       if (error) throw new Error(`premier_subscriptions take-over read: ${error.message}`);
       return (data ?? []).length > 0;
+    },
+
+    async liveRowsOf(placeId) {
+      const { data, error } = await admin
+        .from("premier_subscriptions")
+        .select(SUBSCRIPTION_COLUMNS)
+        .eq("place_id", placeId)
+        .in("status", ["active", "past_due"]);
+      if (error) throw new Error(`premier_subscriptions live read: ${error.message}`);
+      return (data ?? []) as SubscriptionRow[];
     },
   };
 }

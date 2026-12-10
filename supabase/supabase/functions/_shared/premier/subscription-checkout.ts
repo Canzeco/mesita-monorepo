@@ -28,6 +28,10 @@
 //                           subscription's metadata first
 //                           (renewal_before_upgrade), so the webhook never
 //                           turns on a renewal the payer had turned off
+//        a take-over        an owner's take-over row (scheduled or
+//                           pending_scheduled) → 409 take_over_scheduled,
+//                           before any reservation (MESITA-6601): a second
+//                           subscription would bill the take-over's year
 //        a reservation      the same payer's open Checkout for the same tier
 //                           is answered again (resumed); one that expired or
 //                           never opened is released; another payer's live
@@ -172,12 +176,17 @@ export function packActive(endsAt: string): Response {
 }
 
 /** The owner's take-over is open or scheduled (MESITA-6481): Pro → Max
- *  would bill a year the take-over bills too. */
-export function takeOverScheduled(startsAt: string | null): Response {
+ *  would bill a year the take-over bills too; so would a new subscription
+ *  (MESITA-6601). `own`: the caller is the take-over's payer. */
+export function takeOverScheduled(startsAt: string | null, own = false): Response {
   return json({
     ok: false,
     code: "take_over_scheduled",
-    error: startsAt ? `The owner's Premier starts on ${longDay(startsAt)}.` : "The owner is taking over this Premier.",
+    error: startsAt
+      ? `The owner's Premier starts on ${longDay(startsAt)}.`
+      : own
+      ? "Your Premier for this place is already scheduled; it starts on its own."
+      : "The owner is taking over this Premier.",
     ...(startsAt ? { starts_at: startsAt } : {}),
   }, 409);
 }
@@ -469,6 +478,12 @@ export async function startPremierSubscription(
     if (tier === 2 && active.tier === 1) return await upgradeToMax(deps, active, userId, seats);
     return alreadyActive();
   }
+  // An owner's take-over open or scheduled (MESITA-6601): a new
+  // subscription would bill a year the take-over bills too, and the
+  // take-over's start would retire it in the database only. Refused before
+  // any Stripe call, as upgradeToMax does.
+  const takeOver = await deps.takeOver(start.placeId);
+  if (takeOver) return takeOverScheduled(null, takeOver.payer_id === userId);
   if (active) {
     const answer = await answerReservation(deps, active, userId, tier);
     if (answer !== "clear") return answer;
