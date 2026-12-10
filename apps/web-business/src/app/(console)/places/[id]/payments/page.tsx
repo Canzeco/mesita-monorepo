@@ -1,4 +1,5 @@
 import { getPlacePayments } from "@/lib/business-api";
+import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { placeTabHref } from "@/lib/routes";
@@ -39,7 +40,7 @@ export default async function PaymentsPage({
   searchParams: Promise<{ stripe?: string }>;
 }) {
   const [{ id }, { stripe }, t] = await Promise.all([params, searchParams, getServerT()]);
-  const [manage, payments] = await Promise.all([getManagePlace(id), getPlacePayments(id)]);
+  const [manage, payments, bids] = await Promise.all([getManagePlace(id), getPlacePayments(id), flagOn("bids")]);
   const stripeView = manage ? await stripeViewAfterRefresh(id, manage, payments.ok && payments.data.account.charges_enabled) : null;
   const onboarded = stripeView ? placeOnboarded(stripeView.onboarding) : null;
   const back = stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null;
@@ -55,7 +56,7 @@ export default async function PaymentsPage({
       ) : onboarded === false && stripeView ? (
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (
-        <PaymentsPanel placeId={id} initial={payments.data} back={back} />
+        <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} />
       )}
     </div>
   );

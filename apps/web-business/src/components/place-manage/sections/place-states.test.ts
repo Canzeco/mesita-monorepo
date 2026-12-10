@@ -25,6 +25,7 @@ const settings = (o: Partial<PaymentSettings> = {}): PaymentSettings => ({
   voucher_200: true,
   voucher_1000: false,
   voucher_5000: false,
+  bids: true,
   voucher_welcome: false,
   ...o,
 });

@@ -2,6 +2,7 @@
   "views": "Who saw your place online.",
   "visits": "Every bill at your place and how it was paid.",
   "vouchers": "Vouchers guests bought here.",
+  "bids": "Guests offer to pay now for credits. The first place to accept gets the money.",
   "gifts": "Credit a guest sent a friend.",
   "money": "Card payments through Stripe.",
   "payouts": "Money Stripe sent to your bank.",

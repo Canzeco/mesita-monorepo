@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -20,7 +21,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META } from "../access/menu";
+import { TAB_META, placeHref } from "../access/menu";
 import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -43,6 +44,9 @@ import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWh
 // line was never approved sees the onboarding view instead (How it works,
 // Progress, the three steps holding the same Stripe, Agreement and Credit
 // line rows); one-way, and an unread step counts as onboarded.
+// BIDS (MESITA-6544, web payments/BidsCard): after Pay Bill, only with the
+// `bids` flag: Take bids (key `bids`, default On, Off with no confirm),
+// where the notifications go (Edit opens General), accepted by hand.
 
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
@@ -92,7 +96,9 @@ function after(sec: number | null, t: BusinessT): string {
 
 export function PaymentsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
-  const languageOn = useBusinessIdentity().data?.flags.business_language === true;
+  const flags = useBusinessIdentity().data?.flags;
+  const languageOn = flags?.business_language === true;
+  const bidsOn = flags?.bids === true;
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
@@ -119,7 +125,7 @@ export function PaymentsScreen({ placeId }: { placeId: string }) {
         <Panel placeId={placeId} data={read.data} onboarding={onboarding} queryKey={key} refetch={async () => {
           const r = await read.refetch();
           return r.isError ? null : (r.data ?? null);
-        }} t={t} lng={lng} />
+        }} t={t} lng={lng} bidsOn={bidsOn} />
       )}
     </ScrollView>
   );
@@ -133,6 +139,7 @@ function Panel({
   refetch,
   t,
   lng,
+  bidsOn,
 }: {
   placeId: string;
   data: PlacePayments;
@@ -142,8 +149,12 @@ function Panel({
   refetch: () => Promise<PlacePayments | null>;
   t: BusinessT;
   lng: string;
+  /** The `bids` flag (MESITA-6544). */
+  bidsOn: boolean;
 }) {
   const client = useQueryClient();
+  const router = useRouter();
+  const [bidsBusy, setBidsBusy] = useState(false);
   const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +192,21 @@ function Panel({
       }
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Take bids: one key a call; Off is reversible, so no confirm. */
+  async function setBids(enabled: boolean) {
+    setBidsBusy(true);
+    setError(null);
+    try {
+      const next = await setPayment(placeId, "bids", enabled);
+      patch((d) => ({ ...d, settings: next }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("offers.loadError"));
+      void refetch();
+    } finally {
+      setBidsBusy(false);
     }
   }
 
@@ -488,6 +514,37 @@ function Panel({
         </Text>
       </View>
 
+      {bidsOn ? (
+        <View style={styles.card}>
+          <Head icon="hand-coins" title="Bids" line={settings.bids !== false ? t("bids.takeBidsOn") : t("bids.takeBidsOff")} />
+          <View style={styles.between}>
+            <Text role="label">Take bids</Text>
+            <View style={styles.titleRow}>
+              <StatusBox status={{ label: bidsBusy ? t("offers.saving") : settings.bids !== false ? t("offers.on") : t("offers.off"), tone: "grey" }} />
+              <Switch
+                on={settings.bids !== false}
+                pending={!canEdit || bidsBusy}
+                onPress={() => void setBids(settings.bids === false)}
+                label={`Take bids: ${settings.bids !== false ? "on" : "off"}`}
+              />
+            </View>
+          </View>
+          <View style={[styles.between, styles.cash]}>
+            <Text role="small" style={styles.flex}>
+              {t("bids.notifications")}
+            </Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push(placeHref(placeId, "general") as Href)} hitSlop={8}>
+              <Text role="label" style={styles.underline}>
+                Edit
+              </Text>
+            </Pressable>
+          </View>
+          <Text role="small" tone="muted" style={styles.foot}>
+            {t("bids.byHand")}
+          </Text>
+        </View>
+      ) : null}
+
       {notices}
       {!canEdit ? (
         <Text role="small" tone="muted">
@@ -631,6 +688,7 @@ const styles = StyleSheet.create({
   stripe: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.stripe },
   onStripe: { color: colors.onBusiness },
   dim: { opacity: disabledOpacity },
+  underline: { textDecorationLine: "underline" },
   paused: { padding: space.md, borderRadius: radius.xl, backgroundColor: colors.statusAmber },
   tile: { gap: space.md, padding: space.lg, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
   help: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },

@@ -38,9 +38,9 @@ describe("the Connect Stripe dot", () => {
 
 describe("placeTabFromPathname", () => {
   it("answers no tab for /onboard while genesis_onboard is off", () => {
-    expect(placeTabFromPathname("/places/p1/onboard", { onboard: false })).toBeNull();
-    expect(placeTabFromPathname("/places/p1/onboard", { onboard: true })).toBe("onboard");
-    expect(placeTabFromPathname("/places/p1/payments", { onboard: false })).toBe("payments");
+    expect(placeTabFromPathname("/places/p1/onboard", { onboard: false, bids: false })).toBeNull();
+    expect(placeTabFromPathname("/places/p1/onboard", { onboard: true, bids: false })).toBe("onboard");
+    expect(placeTabFromPathname("/places/p1/payments", { onboard: false, bids: false })).toBe("payments");
   });
 });
 

@@ -1,0 +1,69 @@
+"use client";
+
+// The bid ticket, Business side (MESITA-6544): the Monitor row modal
+// (RowModal, opened by ?open=<bidId>, as every Monitor row) for one bid.
+// "Bid from Ana" and its status box, The deal (the pie and its rows: Guest
+// paid · Bonus · Credit you owe Ana in red · You receive in green), then
+// What happened, the server's timeline. No "Credit Ana has used" line: a
+// spend is tied to a payment, not to the purchase a bid made, so the figure
+// cannot be exact (decision on MESITA-6544).
+
+import { Line, RowModal } from "@/components/place-manage/RowModal";
+import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { when } from "@/lib/monitor";
+import type { PlaceBid } from "@/lib/business-api";
+import { BID_TIMEZONE, bidBox, bidMoney, guestFirst, pctLabel } from "@/lib/bids";
+import { useLanguage, useT } from "@/i18n/useT";
+import { BidPie } from "./BidPie";
+
+const STEP_KEY = { sent: "bids.stepSent", accepted: "bids.stepAccepted", bonus: "bids.stepBonus", ended: "bids.stepEnded" } as const;
+
+export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; secondsLeft: number | null; onClose: () => void }) {
+  const t = useT();
+  const { language } = useLanguage();
+  const cur = bid.currency;
+  const name = guestFirst(bid.guest);
+  const box = bidBox(bid.status, secondsLeft);
+  return (
+    <RowModal
+      face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={40} />}
+      title={`Bid from ${name}`}
+      badge={box ? <StatusBox label={box.label} color={box.color} /> : null}
+      sub={when(bid.created_at, BID_TIMEZONE, language)}
+      id={bid.id.slice(0, 8)}
+      onClose={onClose}
+    >
+      <section aria-label="The deal" className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">The deal</h3>
+        <div className="flex flex-wrap items-center gap-5">
+          <BidPie
+            placeCents={bid.place_cents}
+            giveCents={bid.give_cents}
+            creditCents={bid.credit_cents}
+            currency={cur}
+            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), cash: bidMoney(bid.place_cents, cur), give: bidMoney(bid.give_cents, cur) })}
+            size={120}
+          />
+          <dl className="min-w-48 flex-1">
+            <Line label="Guest paid" value={bidMoney(bid.amount_cents, cur)} />
+            <Line label="Bonus" value={`${bidMoney(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
+            <Line label={t("bids.creditOwe", { name })} value={<span className="text-status-red-foreground font-semibold">{bidMoney(bid.credit_cents, cur)}</span>} />
+            <Line label="You receive" value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.place_cents, cur)}</span>} top />
+          </dl>
+        </div>
+      </section>
+      <section aria-label="What happened" className="border-border mt-3 border-t pt-3">
+        <h3 className="text-sm font-semibold">What happened</h3>
+        <ol className="mt-1">
+          {bid.timeline.map((s) => (
+            <li key={s.key} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+              <span className="text-muted-foreground">{t(STEP_KEY[s.key])}</span>
+              <span className="tabular-nums">{when(s.at, BID_TIMEZONE, language)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </RowModal>
+  );
+}

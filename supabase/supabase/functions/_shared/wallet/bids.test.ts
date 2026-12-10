@@ -6,7 +6,7 @@
 // MX$950, the MX$704 bonus lands 3 hours later.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidSend } from "./bids.ts";
+import { bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import { BONUS_WAIT_SEC } from "./money.ts";
 
@@ -68,6 +68,7 @@ function bid(over: Partial<BidRow> = {}): BidRow {
     bonus_cents: null,
     purchase_id: null,
     failure_code: null,
+    ended_at: null,
     ...over,
   };
 }
@@ -86,4 +87,37 @@ Deno.test("bids: a live bid shows the falling numbers now; a won bid the numbers
   // Past its time and not yet swept: Expired, nothing left.
   const late = bidView(bid(), T0 + 41 * 60_000);
   assertEquals([late.status, late.seconds_left], ["expired", 0]);
+});
+
+// MESITA-6544: Monitor › Bids' four numbers are money an owner reads.
+Deno.test("bids: the place's numbers — 95% received, credit = price + bonus, only this place's unrefunded wins", () => {
+  const future = new Date(T0 + 10 * 60_000).toISOString();
+  const past = new Date(T0 - 10 * 60_000).toISOString();
+  const row = (over: Partial<PlaceBidStatRow>): PlaceBidStatRow => ({
+    status: "accepted", expires_at: past, accepted_place_id: "p1", amount_cents: 100000, bonus_cents: 70400, purchase_status: "paid", ...over,
+  });
+  const stats = placeBidStats([
+    row({}), // MX$1,000 at 70.42%: receives MX$950, gives MX$1,704
+    row({ amount_cents: 20000, bonus_cents: 4000 }), // MX$200 at 20%: receives MX$190, gives MX$240
+    row({ accepted_place_id: "p2" }), // another place won it
+    row({ purchase_status: "refunded" }),
+    row({ purchase_status: "partly_refunded" }),
+    row({ status: "live", expires_at: future, accepted_place_id: null, bonus_cents: null, purchase_status: null }),
+    row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
+    row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
+  ], "p1", T0);
+  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 95000 + 19000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
+  assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
+});
+
+Deno.test("bids: business-bid-list's history cursor is checked", () => {
+  assertEquals(parseBidListBody({}), { ok: true, scope: "full", before: null });
+  assertEquals(parseBidListBody({ scope: "live" }), { ok: true, scope: "live", before: null });
+  assertEquals(parseBidListBody({ scope: "all" }).ok, false);
+  const id = "11111111-1111-4111-8111-111111111111";
+  assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00.123456+00:00", id } }).ok, true);
+  assertEquals(parseBidListBody({ before: { created_at: "yesterday", id } }).ok, false);
+  assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00Z),id.gt.(x", id } }).ok, false);
+  assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00Z", id: "x" } }).ok, false);
+  assertEquals(parseBidListBody({ before: "2026-12-09" }).ok, false);
 });

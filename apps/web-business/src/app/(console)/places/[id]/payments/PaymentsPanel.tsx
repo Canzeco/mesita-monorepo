@@ -17,6 +17,9 @@
 //   Pay Bill     #visit-checkout    · the card: the owner's switch under
 //                                     Mesita's (`admin_pay_off`), then cash
 //                                     waiting for Received
+//   Bids         #bids              · ./BidsCard, only with the `bids` flag
+//                                     (MESITA-6544): Take bids, where the
+//                                     notifications go, accepted by hand
 // Every state is one StatusBox. No waiter codes here since MESITA-6298.
 // A SWITCH SAVES AT ONCE (business-payment-set, one key a call): pending
 // while it saves; a refusal (a code from the server) leaves it where it was
@@ -43,6 +46,7 @@ import { ACTION, QUIET, TEXT, VOUCHER_ON, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { VoucherSplit } from "./VoucherSplit";
 import { CreditsPanel } from "./CreditsPanel";
+import { BidsCard } from "./BidsCard";
 import { headline, type CreditLineView } from "@/lib/credit-lines";
 import { Switch } from "@/components/ui/config";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -107,10 +111,13 @@ export function PaymentsPanel({
   placeId,
   initial,
   back,
+  bids = false,
 }: {
   placeId: string;
   initial: PlacePayments;
   back: "return" | "refresh" | null;
+  /** The `bids` flag (MESITA-6544): the Bids card after Pay Bill. */
+  bids?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -473,6 +480,8 @@ export function PaymentsPanel({
           </footer>
         </Card>
       </div>
+
+      {bids ? <BidsCard placeId={placeId} initialOn={initial.settings.bids !== false} canEdit={canEdit} /> : null}
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)}>

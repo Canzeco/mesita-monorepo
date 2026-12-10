@@ -44,11 +44,13 @@ export const ADD_PLACE = "/add";
 // stands in place of Offers and Credit until the place is onboarded, and
 // each of the three addresses redirects to the side that is open
 // (MESITA-5683, `onboardGateHref`).
-export const PLACE_TABS = ["views", "visits", "vouchers", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+// Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag the
+// same way as Onboard: off, no menu row and its page answers 404.
+export const PLACE_TABS = ["views", "visits", "vouchers", "bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** The Monitor pages: records, not configuration. Full width (MESITA-4926). */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "gifts", "money", "payouts"];
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
 export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];
@@ -78,17 +80,19 @@ export function returnUrl(path: string): string {
 }
 
 /** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { onboard: boolean };
+export type PlaceTabFlags = { onboard: boolean; bids: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`.
  *  THE ONE GUARD (MESITA-5661): with `genesis_onboard` off, `/onboard` is no
- *  tab, as any unknown address; no caller checks the flag again. Components
+ *  tab, as any unknown address; nor is `/bids` with `bids` off (MESITA-6544);
+ *  no caller checks the flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
   if (parts[1] !== "places") return null;
   const seg = parts[3];
   if (seg === "onboard" && !flags.onboard) return null;
+  if (seg === "bids" && !flags.bids) return null;
   return (PLACE_TABS as readonly string[]).includes(seg ?? "") ? (seg as PlaceTab) : null;
 }
 
