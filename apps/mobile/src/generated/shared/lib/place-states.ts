@@ -1,4 +1,4 @@
-// Place States (Pato, 2026-11-09, MESITA-3588; the list is Core §10,
+// Place States (Pato, 2026-11-09, MESITA-3588; the list is docs/atlas/place-states.md,
 // MESITA-3586): what the BUSINESS decides, beside Profile States (what comes
 // from Google or Mesita). ONE calculation, read by Business › Admin's Place
 // States card and by the admin console's Manage Multiple and Manage Single
@@ -16,7 +16,7 @@
 
 import { moneyState, type MoneySettings } from "../money-state";
 
-/** Stripe Account (Core §10; was "Place Stripe"): seven values, all from the account Stripe last
+/** Stripe Account (docs/atlas/place-states.md; was "Place Stripe"): seven values, all from the account Stripe last
  *  reported. Pay Bill and Vouchers work in Connected, Action needed and
  *  Payouts paused. */
 export type StripeState =
@@ -123,7 +123,7 @@ export function moneyPlaceStates(i: PlaceStatesInput): MoneyPlaceStates {
   };
 }
 
-/** Owned (Core §10): three values. `owned` = a live owner seat (MESITA-3158:
+/** Owned (docs/atlas/place-states.md): three values. `owned` = a live owner seat (MESITA-3158:
  *  claimed and verified); `pending` = no owner yet, but someone asked to
  *  claim it and Mesita has not decided (a pending verification request,
  *  MESITA-3127); `unclaimed` = neither. */
@@ -144,7 +144,7 @@ export function ownedChip(owned: OwnedState): PlaceStateValue {
   return { on: owned === "owned", chip: OWNED_CHIP[owned] };
 }
 
-/** The Place States rows of Core §10, in the order both apps print them. */
+/** The Place States rows of docs/atlas/place-states.md, in the order both apps print them. */
 export const PLACE_STATE_ROWS = [
   { key: "owned", label: "Owned" },
   // MESITA-5423: Plan and Billing left the list: Mesita never bills a place

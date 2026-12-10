@@ -2,7 +2,7 @@
 
 // Profile States — what comes from Google or Mesita (Pato, 2026-10-13,
 // MESITA-2176; Selected died and Boost became Premier in MESITA-2925; Owned
-// moved to Place States, MESITA-3588, Core §10):
+// moved to Place States, MESITA-3588, docs/atlas/place-states.md):
 //
 //   Created · Pulsing · Enriching · Enriched · Premier · Disabled
 //
