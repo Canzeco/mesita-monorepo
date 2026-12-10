@@ -34,6 +34,13 @@
 // Stripe charges the rest. Flag off: a sent code is refused with
 // partner_codes_off and nothing opens (MESITA-5894), so the guest never pays
 // the list price behind a discounted button.
+//
+// A saved code (MESITA-6554, partners/saved-code.ts): when the payer is the
+// place's live owner and sends no code, the place's saved code is used, and
+// checked again exactly like a typed one; a saved code that no longer checks
+// ok is skipped (list price, as the screen that sent no code showed). A valid
+// code the owner sends is saved for the place. A sponsor of an unowned place
+// never gets the saved code.
 
 import { premierPackForCharge, PRICES_UNREADABLE } from "../pricing/platform-prices.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -64,7 +71,8 @@ import { boostLivemode, boostStripeKey, isAllowedReturnUrl, type StripeCall, str
 import { ensureCustomer } from "./boost-writes.ts";
 import { flagOn } from "../core/flags.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
-import { partnerAnswerFields, partnerCodeForStart, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
+import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
+import { readSavedCode, saveCode } from "../partners/saved-code.ts";
 import { startPremierSubscription, subscriptionDoorDeps } from "./subscription-checkout.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
@@ -76,6 +84,11 @@ type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at
 export function mayBuyRefill(seats: readonly Seat[], userId: string | null, now: number = Date.now()): boolean {
   const owners = seats.filter((r) => r.role === "owner" && isLiveManager(r, now));
   return owners.length === 0 || (userId !== null && owners.some((r) => r.consumer_id === userId));
+}
+
+/** Does this guest hold the place's live owner seat? Pure. */
+export function isPlaceOwner(seats: readonly Seat[], userId: string | null, now: number = Date.now()): boolean {
+  return userId !== null && seats.some((r) => r.role === "owner" && r.consumer_id === userId && isLiveManager(r, now));
 }
 
 /** The place's unrevoked seats, for mayBuyRefill. Throws on a failed read:
@@ -213,24 +226,55 @@ export async function startRefill(
 
   // A claimed place's plan is its owner's alone (MESITA-5668). Read last,
   // right before the first write, so a claim that landed meanwhile counts.
-  if (!mayBuyRefill(await refillSeats(admin, start.placeId), userId)) return ownerOnly();
+  const seats = await refillSeats(admin, start.placeId);
+  if (!mayBuyRefill(seats, userId)) return ownerOnly();
+  // The place's live owner pays: the place's saved code applies (MESITA-6554).
+  const payerOwns = isPlaceOwner(seats, userId);
 
   const { stripe, livemode } = money;
   if (!stripe) return json({ ok: false, code: "stripe_unavailable", error: REFILL_REFUSED.stripe_unavailable }, 503);
 
   // The partner code, checked again here (MESITA-5752). A refused code opens
   // nothing; it never falls back to the full price.
+  // MESITA-6554: an owner who sends no code gets the place's saved one,
+  // checked again here like a typed code; a valid code the owner sends is
+  // saved for the next checkout.
   let partner: StartPartnerCode;
+  let fromSaved = false;
   try {
-    partner = await partnerCodeForStart(admin, { raw: start.partnerCode, payerId: userId, placeId: start.placeId });
+    let raw: unknown = start.partnerCode;
+    if (payerOwns && !partnerCodeSent(raw) && (await flagOn(admin, "genesis_partners"))) {
+      const saved = await readSavedCode(admin, start.placeId);
+      if (saved) {
+        raw = saved;
+        fromSaved = true;
+      }
+    }
+    partner = await partnerCodeForStart(admin, { raw, payerId: userId, placeId: start.placeId });
   } catch (err) {
     console.error(`[${door}] partner_code_failed`, err);
     return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
+  }
+  // A saved code the start applied by itself (the screen sent none, so it
+  // showed the list price) that no longer checks ok is dropped: the start
+  // charges the list price the screen showed. Refusing would leave the owner
+  // no way to pay from a screen without Remove (the phone's Upgrade page).
+  // A page that shows the saved code's discount sends the code itself, so its
+  // refusal below still stops the start.
+  if (fromSaved && partner.status !== "ok") {
+    console.log(`[${door}] saved_code_skipped`, JSON.stringify({ place_id: start.placeId, status: partner.status }));
+    partner = { status: "none" };
   }
   const codeRefused = startCodeRefusal(partner);
   // "not_found" is the place's word too: the code's is code_not_found.
   if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
   const code = partner.status === "ok" ? partner.code : null;
+  if (code && payerOwns && !fromSaved) {
+    // Best effort: a failed save never stops the payment.
+    await saveCode(admin, start.placeId, code).catch((err: unknown) => {
+      console.error(`[${door}] saved_code_write_failed`, JSON.stringify({ place_id: start.placeId, error: err instanceof Error ? err.message : String(err) }));
+    });
+  }
 
   // MESITA-6354/6375/6388: Admin › Pricing's prices, one in every country,
   // read strictly, once: a failed read opens nothing (never the seed's).

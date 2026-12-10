@@ -10,6 +10,7 @@ Referrals is Mesita's way to bring places in. A referrer is a consumer who share
 - [The code](code.md)
 - [The instant check](instant-check.md)
 - [The discount at payment](discount-at-payment.md)
+- [The saved code](saved-code.md)
 - [The commission](commission.md)
 - [Taking a commission back](taking-a-commission-back.md)
 - [Connecting Stripe](connecting-stripe.md)

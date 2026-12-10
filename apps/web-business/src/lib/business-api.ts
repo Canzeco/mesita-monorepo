@@ -339,6 +339,14 @@ export type PremierPack = {
   with_code_cents?: number;
 };
 
+/** A place's saved partner code (business-premier-get, MESITA-6554): the
+ *  code, and its check now for this owner (ok, or why it no longer works). */
+export type SavedPartnerCode = {
+  code: string;
+  status: "ok" | "not_found" | "expired" | "own_code";
+  discount_percent?: number;
+};
+
 /** What became of the Checkout the owner just came back from. */
 export type PremierPurchase = { status: string; line: string; tier: number; ends_at: string | null };
 
@@ -351,6 +359,9 @@ export type PremierShop = {
   no_refund: { en: string; es: string } | null;
   /** genesis_partners is on: the page shows the Partner code field (MESITA-5763). */
   partner_codes: boolean;
+  /** The place's saved partner code with its check now (MESITA-6554): the
+   *  starts apply it by themselves while it is ok. Null for none. */
+  saved_code: SavedPartnerCode | null;
   /** With `session_id` only: that purchase, or null when it is not the caller's. */
   purchase?: PremierPurchase | null;
 };
@@ -405,6 +416,7 @@ type PremierRead = Omit<PlacePremier, "shop" | "catalog" | "subscriptions" | "su
   packs?: PremierPack[];
   no_refund?: PremierShop["no_refund"];
   partner_codes?: boolean;
+  saved_code?: SavedPartnerCode | null;
   purchase?: PremierPurchase | null;
 };
 
@@ -423,6 +435,7 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
       packs: Array.isArray(d.packs) ? d.packs : [],
       no_refund: d.no_refund ?? null,
       partner_codes: d.partner_codes === true,
+      saved_code: d.partner_codes === true && d.saved_code && typeof d.saved_code.code === "string" ? d.saved_code : null,
       ...("purchase" in d ? { purchase: d.purchase ?? null } : {}),
     }
     : null;
@@ -444,21 +457,32 @@ export async function getPremier(placeId: string, sessionId?: string | null): Pr
 /** A typed partner code, checked for this place (business-partner-code-check,
  *  MESITA-5716): ok with the code as stored, or a failure whose `code` is
  *  not_found | expired | own_code | limit and whose `error` is the sentence
- *  to print ("This code doesn't exist", …). Writes nothing. */
+ *  to print ("This code doesn't exist", …). MESITA-6554: a code that checks
+ *  ok is saved for the place (`saved` says whether keeping it worked). */
 export async function checkPartnerCode(
   placeId: string,
   code: string,
-): Promise<Result<{ code: string; discountPercent: number }>> {
-  const r = await efInvoke<{ partner_code?: string; discount_percent?: number }>("business-partner-code-check", {
+): Promise<Result<{ code: string; discountPercent: number; saved: boolean }>> {
+  const r = await efInvoke<{ partner_code?: string; discount_percent?: number; saved?: boolean }>("business-partner-code-check", {
     code,
     place_id: placeId,
+    save: true,
   });
   if (!r.ok) return fail(r);
   const { partner_code: stored, discount_percent: percent } = r.data;
   if (typeof stored !== "string" || typeof percent !== "number") {
     return { ok: false, error: "The code could not be checked", code: "code_unreadable" };
   }
-  return { ok: true, data: { code: stored, discountPercent: percent } };
+  return { ok: true, data: { code: stored, discountPercent: percent, saved: r.data.saved === true } };
+}
+
+/** Removes the place's saved partner code (business-partner-code-check with
+ *  `remove`, MESITA-6554): future checkouts are at the list price; nothing
+ *  already paid changes. */
+export async function removeSavedPartnerCode(placeId: string): Promise<Result<{ removed: true }>> {
+  const r = await efInvoke<{ removed?: boolean }>("business-partner-code-check", { place_id: placeId, remove: true });
+  if (!r.ok) return fail(r);
+  return { ok: true, data: { removed: true } };
 }
 
 /** The owner buys, upgrades or renews the plan (business-premier-start,

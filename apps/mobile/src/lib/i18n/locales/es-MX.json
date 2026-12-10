@@ -1560,6 +1560,8 @@
       "label": "Código de referido (opcional)",
       "checking": "Revisando el código…",
       "off": "{{pct}}% de descuento",
+      "saved": "Guardado para este lugar",
+      "savedCleared": "Tu código guardado aplica a cada compra aquí. Escríbelo u otro código.",
       "failed": "No se pudo revisar el código. Intenta de nuevo.",
       "refused": {
         "not_found": "Este código no existe",

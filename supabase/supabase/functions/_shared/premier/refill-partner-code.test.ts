@@ -35,9 +35,9 @@ function codeRow(code: string, over: Partial<{ expires_at: string; deactivated_a
   };
 }
 
-function world(place: Place, opts: { partners: boolean }) {
+function world(place: Place, opts: { partners: boolean; saved?: string; owner?: boolean }) {
   const tables: Record<string, Row[]> = {
-    place_members: [
+    place_members: opts.owner === false ? [] : [
       { id: "m1", place_id: PLACE, consumer_id: OWNER, method: "google", role: "owner", verified_at: "2026-11-01T00:00:00Z", expires_at: "infinity", revoked_at: null },
     ],
     premier_refill_purchases: [],
@@ -47,6 +47,7 @@ function world(place: Place, opts: { partners: boolean }) {
       codeRow("OFF2026", { deactivated_at: "2026-11-30T00:00:00Z" }),
       codeRow("MINE2026", { consumer_id: OWNER }),
     ],
+    place_partner_codes: opts.saved ? [{ id: "s1", place_id: PLACE, code: opts.saved }] : [],
   };
   const rpcs: string[] = [];
   let seq = 0;
@@ -77,6 +78,8 @@ function world(place: Place, opts: { partners: boolean }) {
       const filters: Array<(r: Row) => boolean> = [];
       let insert: Record<string, unknown> | null = null;
       let patch: Record<string, unknown> | null = null;
+      let upsert: Record<string, unknown> | null = null;
+      let remove = false;
       const matching = () => (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
       const run = async () => {
         await Promise.resolve();
@@ -86,6 +89,17 @@ function world(place: Place, opts: { partners: boolean }) {
         // MESITA-6375: a charge door needs the Admin › Pricing row.
         if (table === "platform_prices") return { data: { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 9900 }, premier_max_cents: { default: 99900 }, updated_at: "2026-12-08T00:00:00Z", updated_by: "migration" }, error: null };
         if (!(table in tables)) return { data: null, error: null };
+        if (upsert) {
+          const u = upsert;
+          tables[table] = tables[table].filter((r) => r.place_id !== u.place_id);
+          tables[table].push({ id: `u-${++seq}`, ...u });
+          return { data: null, error: null };
+        }
+        if (remove) {
+          const hit = new Set(matching());
+          tables[table] = tables[table].filter((r) => !hit.has(r));
+          return { data: null, error: null };
+        }
         if (insert) {
           const row = {
             id: `pur-${++seq}`,
@@ -111,7 +125,9 @@ function world(place: Place, opts: { partners: boolean }) {
         return { data: matching().map((r) => ({ ...r })), error: null };
       };
       const c: Record<string, unknown> = {};
-      for (const m of ["select", "order", "limit", "gt", "lt", "upsert"]) c[m] = () => c;
+      for (const m of ["select", "order", "limit", "gt", "lt"]) c[m] = () => c;
+      c.upsert = (row: Record<string, unknown>) => ((upsert = row), c);
+      c.delete = () => ((remove = true), c);
       c.eq = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
       c.is = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
       c.in = (k: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[k])), c);
@@ -275,4 +291,68 @@ Deno.test("the guest's door takes the code too (consumer-premier-refill-start pa
   const body = await res.json() as Record<string, unknown>;
   assertEquals([body.ok, body.partner_code], [true, "MESA2026"]);
   assertEquals(w.tables.premier_refill_purchases[0].amount_cents, 89910);
+});
+
+// ── MESITA-6554: the place's saved code ─────────────────────────────────────
+
+const saved = (w: ReturnType<typeof world>) => w.tables.place_partner_codes.map((r) => r.code);
+
+Deno.test("money: the owner's start with no code applies the place's saved code by itself (Max 99900 → 89910)", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true, saved: "MESA2026" });
+  const { body } = await start(w);
+  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 99900, 9990]);
+  const [row] = w.tables.premier_refill_purchases;
+  assertEquals([row.amount_cents, row.partner_code], [89910, "MESA2026"]);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 89910);
+});
+
+Deno.test("money: a saved code is checked again at the start: expired, own or off is skipped at the list price the code-less screen showed", async () => {
+  for (const code of ["OLD2025", "MINE2026", "OFF2026"]) {
+    const w = world({ kind: "new", level: 0 }, { partners: true, saved: code });
+    const { body } = await start(w);
+    assertEquals([body.ok, "partner_code" in body], [true, false], code);
+    const [row] = w.tables.premier_refill_purchases;
+    assertEquals([row.amount_cents, row.partner_code ?? null], [99900, null], code);
+    assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900, code);
+  }
+});
+
+Deno.test("money: the same dead code sent by the screen still refuses the start: no row, no Checkout", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true, saved: "OLD2025" });
+  const { body } = await start(w, { partner_code: "OLD2025" });
+  assertEquals([body.ok, body.code], [false, "expired"]);
+  assertEquals(w.tables.premier_refill_purchases.length, 0);
+  assertEquals(checkouts(w), 0);
+});
+
+Deno.test("money: a valid code the owner sends is saved for the place; a refused one is not", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  await start(w, { partner_code: "mesa2026" });
+  assertEquals(saved(w), ["MESA2026"]);
+  const bad = world({ kind: "new", level: 0 }, { partners: true });
+  await start(bad, { partner_code: "MINE2026" });
+  assertEquals(saved(bad), []);
+});
+
+Deno.test("money: flag off, the saved code is never applied (the list price, as the page shows)", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: false, saved: "MESA2026" });
+  const { body } = await start(w);
+  assertEquals([body.ok, "partner_code" in body], [true, false]);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900);
+});
+
+Deno.test("money: a guest sponsoring an unowned place never gets a saved code, and never saves one", async () => {
+  const parsed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x" });
+  assert(parsed.ok);
+  const w = world({ kind: "new", level: 0 }, { partners: true, saved: "MESA2026", owner: false });
+  const res = await startRefill({ admin: w.admin, user: google(OWNER) }, parsed.start, w.money);
+  const body = await res.json() as Record<string, unknown>;
+  assertEquals([body.ok, "partner_code" in body], [true, false]);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900);
+
+  const typed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
+  assert(typed.ok);
+  const v = world({ kind: "new", level: 0 }, { partners: true, owner: false });
+  await startRefill({ admin: v.admin, user: google(OWNER) }, typed.start, v.money);
+  assertEquals(saved(v), [], "a sponsor's code is not the place's");
 });

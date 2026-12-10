@@ -36,6 +36,19 @@
     "below_minimum": "Este monto es muy pequeño para pagar con tarjeta usando un código."
   },
   "codeUnchecked": "No pudimos revisar el código",
+  "savedCodeLabel": "Código de referido",
+  "withSavedCode": "{{percent}}% de descuento con tu código guardado",
+  "savedCodeNote": "Guardado para este lugar: cada compra de Premier aquí lo aplica sola.",
+  "codeSaved": "Guardado para este lugar. La próxima vez se aplica solo.",
+  "codeNotSaved": "El código funciona, pero no se pudo guardar. Sí aplica a esta compra.",
+  "savedCodeChange": "Cambiar",
+  "savedCodeRemove": "Quitar",
+  "codeCancel": "Cancelar",
+  "savedRefused": {
+    "not_found": "Tu código guardado ya no existe. Cámbialo o quítalo para comprar.",
+    "expired": "Tu código guardado ya expiró. Cámbialo o quítalo para comprar.",
+    "own_code": "Es tu propio código, así que no se puede usar aquí. Cámbialo o quítalo para comprar."
+  },
   "origin": {
     "mesita": "Regalado por Mesita",
     "guest": "Comprado por un cliente",

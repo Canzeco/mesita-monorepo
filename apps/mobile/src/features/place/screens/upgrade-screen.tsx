@@ -135,6 +135,7 @@ export function UpgradeScreen({
     enabled: plans && !!data?.signed_in && canUpgrade,
     placeId,
     listCents: (data?.packs ?? []).map((p) => p.price_cents),
+    savedCode: data?.savedCode ?? null,
   });
 
   if (place.isPending || (boost.isPending && !boost.isError)) return <Skeleton style={styles.fill} />;

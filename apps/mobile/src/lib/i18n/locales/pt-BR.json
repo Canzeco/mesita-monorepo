@@ -1560,6 +1560,8 @@
       "label": "Código de indicação (opcional)",
       "checking": "Verificando o código…",
       "off": "{{pct}}% de desconto",
+      "saved": "Salvo para este lugar",
+      "savedCleared": "Seu código salvo vale para toda compra aqui. Digite-o ou outro código.",
       "failed": "Não foi possível verificar este código. Tente de novo.",
       "refused": {
         "not_found": "Este código não existe",

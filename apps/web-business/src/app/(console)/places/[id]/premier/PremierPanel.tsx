@@ -26,8 +26,18 @@
 // the server's price with a code (`with_code_cents`) beside the struck list
 // price; a wrong one says why. While a typed code is unchecked or wrong no
 // button leads to Stripe. The start sends the code and the server checks it
-// again. The field starts empty on every visit: nothing remembers the last
-// code.
+// again.
+//
+// The place keeps its code (MESITA-6554, Pato 2026-12-09: "not being required
+// to input code every time"): the first code that checks valid here is saved
+// for the place (business-partner-code-check with save), and from then on the
+// field gives way to a strip above the plans: the code, a green "10% off"
+// box, Change and Remove. Pro and Max say "10% off with your saved code" and
+// show the code's price; every Buy, Upgrade and Renew sends it, and the start
+// checks it again (the server also applies it by itself when the owner sends
+// none). A saved code that stopped working says why in the strip and keeps
+// the buttons off until it is changed or removed. Change opens the field
+// (Cancel goes back); Remove stops future discounts only.
 //
 // Off, the read's `catalog` (MESITA-6246, Pato: "show, no buy button") prices
 // the same Pro and Max cards, which say guests buy them in the Mesita app. No button: a place is
@@ -61,6 +71,8 @@ import {
   type PremierPack,
   type PremierShop,
   type PremierSubscription,
+  removeSavedPartnerCode,
+  type SavedPartnerCode,
   setPremierRenewal,
   startPremier,
   upgradePremierToMax,
@@ -392,12 +404,18 @@ function PlanTiers({
   const [error, setError] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [codeState, setCodeState] = useState<CodeState>({ kind: "empty" });
+  // The place's saved code (MESITA-6554) and whether the owner is changing it.
+  const [savedCode, setSavedCode] = useState<SavedPartnerCode | null>(shop?.saved_code ?? null);
+  const [editing, setEditing] = useState(false);
+  const [codeNote, setCodeNote] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   function onType(raw: string) {
     const code = asCode(raw);
     // A space or a lower-case twin of the same code changes nothing.
     if (code === typed) return;
     setTyped(code);
+    setCodeNote(null);
     setCodeState(code ? { kind: "checking" } : { kind: "empty" });
   }
 
@@ -413,6 +431,16 @@ function PlanTiers({
         res = { ok: false, error: t("premier.codeUnchecked"), code: null };
       }
       if (stale) return;
+      if (res.ok && res.data.saved) {
+        // Kept for the place: the field gives way to the strip.
+        setSavedCode({ code: res.data.code, status: "ok", discount_percent: res.data.discountPercent });
+        setEditing(false);
+        setTyped("");
+        setCodeState({ kind: "empty" });
+        setCodeNote(t("premier.codeSaved"));
+        return;
+      }
+      if (res.ok) setCodeNote(t("premier.codeNotSaved"));
       setCodeState(
         res.ok
           ? { kind: "ok", code: res.data.code, percent: res.data.discountPercent }
@@ -431,24 +459,52 @@ function PlanTiers({
   const ownerOnly = Boolean(shop) && (editor || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
   const offered = packs.filter((p) => p.available);
   const showCode = Boolean(shop?.partner_codes) && offered.length > 0 && !ownerOnly;
-  const withCode = showCode && codeState.kind === "ok";
-  // A typed code that is unchecked or wrong never reaches Stripe.
-  const codeBlocks = showCode && typed !== "" && codeState.kind !== "ok";
+  // The strip stands for the saved code; the field is for a first code or a change.
+  const strip = showCode && savedCode !== null && !editing;
+  const savedApplies = strip && savedCode?.status === "ok";
+  const withCode = showCode && (codeState.kind === "ok" || savedApplies);
+  const appliedCode = codeState.kind === "ok" ? codeState.code : savedApplies ? (savedCode?.code ?? null) : null;
+  const percentOff = codeState.kind === "ok" ? codeState.percent : (savedCode?.discount_percent ?? 0);
+  // A typed code that is unchecked or wrong never reaches Stripe, nor does a
+  // saved code that stopped working, nor a half-made change (the server would
+  // apply the saved code the page no longer shows).
+  const codeBlocks = showCode &&
+    (strip ? !savedApplies : (typed !== "" && codeState.kind !== "ok") || (typed === "" && savedCode !== null));
+
+  async function remove() {
+    setRemoving(true);
+    setError(null);
+    const res = await removeSavedPartnerCode(placeId);
+    setRemoving(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setSavedCode(null);
+    setEditing(false);
+    setTyped("");
+    setCodeState({ kind: "empty" });
+    setCodeNote(null);
+  }
 
   async function buy(tier: 1 | 2) {
     if (codeBlocks) return;
     setBusy(tier);
     setError(null);
-    const code = withCode && codeState.kind === "ok" ? codeState.code : null;
-    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, code, flowId);
+    const res = await startPremier(placeId, tier, `${window.location.origin}/places/${placeId}/premier`, appliedCode, flowId);
     if (res.ok) {
       window.location.assign(res.data.url);
       return;
     }
     setBusy(null);
-    // The start checks the code again: a refusal there is the field's word.
+    // The start checks the code again: a refusal there is the field's word,
+    // or the strip's when the code was the saved one.
     // The code's not-found is code_not_found (MESITA-5893); not_found is the place's.
     if (res.code === "code_not_found" || res.code === "expired" || res.code === "own_code") {
+      if (strip && savedCode) {
+        setSavedCode({ code: savedCode.code, status: res.code === "code_not_found" ? "not_found" : res.code });
+        return;
+      }
       setCodeState({ kind: "bad", message: res.error });
       return;
     }
@@ -544,6 +600,38 @@ function PlanTiers({
         </p>
       ) : null}
 
+      {showCode ? (
+        <div className="flex flex-col gap-1.5">
+          {strip && savedCode ? (
+            <SavedCodeStrip
+              saved={savedCode}
+              disabled={busy !== null || polling || removing}
+              onChange={() => {
+                setEditing(true);
+                setCodeNote(null);
+              }}
+              onRemove={remove}
+            />
+          ) : (
+            <PartnerCodeField
+              value={typed}
+              state={codeState}
+              disabled={busy !== null || polling}
+              onChange={onType}
+              onCancel={savedCode
+                ? () => {
+                  setEditing(false);
+                  setTyped("");
+                  setCodeState({ kind: "empty" });
+                  setCodeNote(null);
+                }
+                : null}
+            />
+          )}
+          {codeNote ? <p className="text-muted-foreground text-sm" role="status">{codeNote}</p> : null}
+        </div>
+      ) : null}
+
       <ul className="grid items-stretch gap-4 lg:grid-cols-3">
         <Tier
           name={t("premier.free")}
@@ -568,6 +656,7 @@ function PlanTiers({
               period={p?.period ?? ""}
               note={subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={FEATURES[tier === 1 ? "pro" : "max"]}
+              codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
               tone={tier === 1 ? "pro" : "max"}
               current={level === tier}
               cta={action(tier, level === tier, dark)}
@@ -576,11 +665,8 @@ function PlanTiers({
         })}
       </ul>
 
-      {showCode || error || noRefund ? (
+      {error || noRefund ? (
         <div className="flex flex-col gap-2">
-          {showCode ? (
-            <PartnerCodeField value={typed} state={codeState} disabled={busy !== null || polling} onChange={onType} />
-          ) : null}
           {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
           {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
         </div>
@@ -748,6 +834,7 @@ function Tier({
   period,
   note,
   features,
+  codeLine,
   tone,
   current,
   cta,
@@ -761,6 +848,8 @@ function Tier({
   period: string;
   note: string;
   features: [string, boolean][];
+  /** "10% off with your saved code" (MESITA-6554), while the saved code applies. */
+  codeLine?: string | null;
   tone?: "pro" | "max";
   current?: boolean;
   cta: React.ReactNode;
@@ -805,6 +894,9 @@ function Tier({
           <span className={cn("text-sm", muted)}>{period}</span>
         </p>
         <p className={cn("mt-1 text-sm", muted)}>{note}</p>
+        {codeLine ? (
+          <p className={cn("mt-1 text-sm font-medium", dark ? "[color:#7BD88F]" : "text-status-green-foreground")}>{codeLine}</p>
+        ) : null}
       </div>
       {/* An empty slot keeps the checklists level across the three cards. */}
       <div className="min-h-11">{cta}</div>
@@ -828,26 +920,81 @@ function Tier({
   );
 }
 
+/** The place's saved code (MESITA-6554): the code, a green "10% off" box
+ *  (or why it no longer works), Change and Remove. */
+function SavedCodeStrip({
+  saved,
+  disabled,
+  onChange,
+  onRemove,
+}: {
+  saved: SavedPartnerCode;
+  disabled: boolean;
+  onChange: () => void;
+  onRemove: () => void;
+}) {
+  const t = useT();
+  const ok = saved.status === "ok";
+  return (
+    <div className="border-border bg-card flex flex-col gap-2 rounded-2xl border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-muted-foreground text-sm">{t("premier.savedCodeLabel")}</span>
+        <span className="font-mono text-base font-semibold tracking-wider">{saved.code}</span>
+        {ok ? (
+          <span className="bg-status-green text-status-green-foreground rounded-lg px-2 py-0.5 text-sm font-semibold">
+            {t("premier.percentOff", { percent: saved.discount_percent ?? 0 })}
+          </span>
+        ) : null}
+        <span className="ml-auto flex gap-2">
+          <button
+            type="button"
+            onClick={onChange}
+            disabled={disabled}
+            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+          >
+            {t("premier.savedCodeChange")}
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={disabled}
+            className="border-border hover:bg-muted h-9 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+          >
+            {t("premier.savedCodeRemove")}
+          </button>
+        </span>
+      </div>
+      <p className={cn("text-sm", ok ? "text-muted-foreground" : "text-destructive")} role="status">
+        {ok ? t("premier.savedCodeNote") : t(`premier.savedRefused.${saved.status}`)}
+      </p>
+    </div>
+  );
+}
+
 /** The optional Partner code: capitals as typed, then a tick and the
- *  discount, or the server's sentence for what is wrong. */
+ *  discount, or the server's sentence for what is wrong. With a saved code
+ *  (MESITA-6554) it is the change, and Cancel goes back to the strip. */
 function PartnerCodeField({
   value,
   state,
   disabled,
   onChange,
+  onCancel = null,
 }: {
   value: string;
   state: CodeState;
   disabled: boolean;
   onChange: (v: string) => void;
+  onCancel?: (() => void) | null;
 }) {
   const t = useT();
   const bad = state.kind === "bad";
   return (
-    <div className="mb-4 flex flex-col gap-1.5 sm:max-w-xs">
+    <div className="flex flex-col gap-1.5 sm:max-w-xs">
       <label htmlFor="partner-code" className="text-sm font-medium">
         Referral code <span className="text-muted-foreground font-normal">(optional)</span>
       </label>
+      <div className="flex items-center gap-2">
       <input
         id="partner-code"
         type="text"
@@ -862,8 +1009,19 @@ function PartnerCodeField({
         enterKeyHint="done"
         aria-invalid={bad || undefined}
         aria-describedby="partner-code-state"
-        className={cn(INPUT_BASE, "h-11 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
+        className={cn(INPUT_BASE, "h-11 min-w-0 flex-1 px-3.5 font-mono text-base tracking-wider uppercase sm:text-sm", bad && "border-destructive/60")}
       />
+      {onCancel ? (
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={disabled}
+          className="border-border hover:bg-muted h-11 shrink-0 rounded-full border px-4 text-sm font-semibold disabled:opacity-60"
+        >
+          {t("premier.codeCancel")}
+        </button>
+      ) : null}
+      </div>
       <p id="partner-code-state" role="status" aria-live="polite" className="min-h-5 text-sm">
         {state.kind === "checking" ? <span className="text-muted-foreground">{t("premier.checking")}</span> : null}
         {state.kind === "ok" ? (

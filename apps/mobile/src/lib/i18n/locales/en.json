@@ -1550,6 +1550,8 @@
       "label": "Referral code (optional)",
       "checking": "Checking the code…",
       "off": "{{pct}}% off",
+      "saved": "Saved for this place",
+      "savedCleared": "Your saved code applies to every checkout here. Type it or another code.",
       "failed": "Couldn't check this code. Try again.",
       "refused": {
         "not_found": "This code doesn't exist",
