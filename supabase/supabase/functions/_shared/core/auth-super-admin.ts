@@ -22,6 +22,32 @@ export function isGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): b
   return meta.provider === "google" || providers.includes("google");
 }
 
+/** The Business door's test (MESITA-6592): a Google account whose Google
+ *  identity is the account's own email, and with no password identity.
+ *  Reads `identities`, which only the Auth server's user carries (a fresh
+ *  read), never the token's claims; no identities list refuses.
+ *
+ *  Refused: an `email` identity (an attacker signs up with a password for
+ *  the owner's address, then links their own Google account, or waits for
+ *  the owner's Google sign-in to auto-link), and an account whose every
+ *  Google identity carries another email. A `phone` identity stays allowed:
+ *  phone guests link Google (MESITA-6343), and that is not this attack.
+ *  Pure. */
+export function isBusinessGoogleAccount(user: Pick<AuthedUser, "emailLower" | "raw">): boolean {
+  if (!isGoogleAccount(user)) return false;
+  const meta = (user.raw?.app_metadata ?? {}) as { providers?: unknown };
+  if (Array.isArray(meta.providers) && meta.providers.includes("email")) return false;
+  const identities = (user.raw as { identities?: unknown } | undefined)?.identities;
+  if (!Array.isArray(identities) || identities.length === 0) return false;
+  type Identity = { provider?: unknown; identity_data?: { email?: unknown } | null };
+  const list = identities as Identity[];
+  if (list.some((i) => i?.provider === "email")) return false;
+  return list.some((i) => {
+    const email = i?.identity_data?.email;
+    return i?.provider === "google" && typeof email === "string" && email.trim().toLowerCase() === user.emailLower;
+  });
+}
+
 /** An account whose every identity is Google: the operator test. The
  *  providers list names every identity linked to the user, not how this
  *  session signed in, so an account that also holds an email/password or

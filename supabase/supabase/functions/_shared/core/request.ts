@@ -32,7 +32,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { corsPreflight, json, rejectUnlessMethods, servingFunction } from "./http.ts";
 import { adminClient, type AuthedUser, bearerToken, classifyCaller, type EFEnv, getAuthedUser, readEFEnv } from "./auth.ts";
-import { checkSuperAdmin, isGoogleAccount, requireSuperAdmin } from "./auth-super-admin.ts";
+import { checkSuperAdmin, isBusinessGoogleAccount, isGoogleAccount, requireSuperAdmin } from "./auth-super-admin.ts";
 import { requireInternalCaller } from "./internal.ts";
 import { checkTestGuest, testGuestRule } from "./test-guest.ts";
 import { timingSafeEqual } from "./timing-safe-equal.ts";
@@ -133,17 +133,23 @@ export async function consumerOrAnonymousRequest(
 // signs in with Google; a phone session gets 403 `google_only`, so a guest's
 // consumer-app cookie can never open the Business app. Who may touch which
 // place is `place-access.ts`, asked per place after this.
+//
+// A REAL Google sign-in (MESITA-6592): the account must hold no password
+// identity and a Google identity under its own email, read from the Auth
+// server (`fresh`), since the token carries no identities. Otherwise a
+// password sign-up for the owner's address plus a linked Google account
+// passed, and business-identity-get accepted the owner's invites.
 
 /** A Google sign-in with an email: the only identity the Business app and
  *  the admin console take (auth-super-admin.ts). Pure. */
-export { isGoogleAccount };
+export { isBusinessGoogleAccount, isGoogleAccount };
 
 export async function requireBusinessRequest(req: Request): Promise<UserRequest | Response> {
   const ctx = openRequest(req);
   if (ctx instanceof Response) return ctx;
-  const userCtx = await withUser(req, ctx);
+  const userCtx = await withUser(req, ctx, undefined, true);
   if (userCtx instanceof Response) return userCtx;
-  if (!isGoogleAccount(userCtx.user)) {
+  if (!isBusinessGoogleAccount(userCtx.user)) {
     return json({ ok: false, code: "google_only", error: "Mesita Business signs in with a Google account" }, 403);
   }
   return userCtx;
