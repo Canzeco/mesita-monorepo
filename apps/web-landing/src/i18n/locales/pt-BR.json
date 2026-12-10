@@ -220,6 +220,7 @@
       "seePopular": "Ver Popular"
     },
     "location": {
+      "cityHint": "O Início mostra os lugares perto do centro.",
       "shareHint": "Toque para compartilhar onde você está",
       "title": "Localização",
       "close": "Fechar localização",
