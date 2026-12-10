@@ -8,8 +8,8 @@
 -- then be started again by a view, a second paid run at once.
 --
 -- Now places.generating_since is the moment the place became 'generating',
--- stamped by the database (places_stamp_generating_since, before insert or
--- update) whichever door claims it: admin Enrich, a view's start, or any later
+-- stamped by the database (internal.places_stamp_generating_since, before
+-- insert or update) whichever door claims it: admin Enrich, a view's start, or any later
 -- writer. It is null while the place is not generating, and a write that keeps
 -- the place generating keeps the stamp. The sweep resets a place whose stamp is
 -- older than the bound (places.updated_at only if the stamp is somehow null).
@@ -27,7 +27,7 @@ alter table public.places add column if not exists generating_since timestamptz;
 comment on column public.places.generating_since is
   'MESITA-6599: when the place became generating (content_status), stamped by places_stamp_generating_since; null when it is not generating. The enriching sweep times a stall from it.';
 
-create or replace function public.places_stamp_generating_since()
+create or replace function internal.places_stamp_generating_since()
  returns trigger
  language plpgsql
  set search_path to pg_catalog, pg_temp
@@ -43,11 +43,12 @@ begin
   return new;
 end;
 $function$;
+revoke all on function internal.places_stamp_generating_since() from public, anon, authenticated;
 
 drop trigger if exists places_stamp_generating_since on public.places;
 create trigger places_stamp_generating_since
   before insert or update on public.places
-  for each row execute function public.places_stamp_generating_since();
+  for each row execute function internal.places_stamp_generating_since();
 
 -- Backfill without bumping updated_at (a stamp is not an edit).
 alter table public.places disable trigger places_set_updated_at;
