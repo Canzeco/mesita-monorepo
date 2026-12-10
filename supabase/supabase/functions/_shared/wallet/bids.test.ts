@@ -106,8 +106,8 @@ Deno.test("bids: the place's numbers — 95% received, credit = price + bonus, o
     row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
     row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
   ], "p1", T0);
-  assertEquals(stats, { live: 1, sent: 8, accepted: 2, received_cents: 95000 + 19000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
-  assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
+  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 95000 + 19000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
+  assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
 });
 
 Deno.test("bids: business-bid-list's history cursor is checked", () => {

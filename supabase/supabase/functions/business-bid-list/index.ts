@@ -16,7 +16,7 @@
 //   { ok: true, scope: "live", place_credit: { available_cents, limit_cents } | null, live: [bid] }
 // Response, scope "full" (the page): the same plus
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
-//   stats: { live, sent, accepted, received_cents, credit_cents, bonus_cents }
+//   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }
 // bid: { id, status, status_label, amount_cents, currency, bonus_bps,
 //   bonus_cents, credit_cents, place_cents, give_cents, created_at, expires_at,
 //   seconds_left, accepted_at, bonus_available_at, fits, places_count,

@@ -148,12 +148,17 @@ async function readBid(admin: SupabaseClient, bidId: string): Promise<BidRow | n
 async function bidPlaceIds(admin: SupabaseClient, bidIds: string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   if (bidIds.length === 0) return out;
-  const { data, error } = await admin.from("wallet_bid_places").select("bid_id, place_id").in("bid_id", bidIds);
-  if (error) throw new Error(`wallet_bid_places: ${error.message}`);
-  for (const r of (data ?? []) as Array<{ bid_id: string; place_id: string }>) {
-    out.set(r.bid_id, [...(out.get(r.bid_id) ?? []), r.place_id]);
+  // Paged to the end: up to 150 bids × max_places links can pass PostgREST's
+  // 1,000-row cap, and a cut read would undercount "N places competing".
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin.from("wallet_bid_places").select("bid_id, place_id").in("bid_id", bidIds)
+      .order("bid_id").order("place_id").range(from, from + PAGE - 1);
+    if (error) throw new Error(`wallet_bid_places: ${error.message}`);
+    const rows = (data ?? []) as Array<{ bid_id: string; place_id: string }>;
+    for (const r of rows) out.set(r.bid_id, [...(out.get(r.bid_id) ?? []), r.place_id]);
+    if (rows.length < PAGE) return out;
   }
-  return out;
 }
 
 const NOT_AVAILABLE = { ok: false, code: "not_available", error: "Bids are not available yet." };
@@ -484,11 +489,15 @@ export type PlaceBidStatRow = {
 /** Monitor › Bids' four numbers, from every bid ever sent to the place.
  *  Live now: live and not yet past expires_at. Accepted: won by this place,
  *  not refunded. You received: Σ 95% of those prices. Credit you gave:
- *  Σ price + bonus, of it the bonus. Pure. */
+ *  Σ price + bonus, of it the bonus. Ended: the rows History lists (status
+ *  past live/accepting). Pure. */
 export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number) {
-  let live = 0, accepted = 0, received = 0, credit = 0, bonus = 0;
+  let live = 0, ended = 0, accepted = 0, received = 0, credit = 0, bonus = 0;
   for (const r of rows) {
     if (r.status === "live" && Date.parse(r.expires_at) > nowMs) live++;
+    // What History can ever list: every bid whose row has left live/accepting
+    // (History's "Showing N of M").
+    if (r.status !== "live" && r.status !== "accepting") ended++;
     if (r.status !== "accepted" || r.accepted_place_id !== placeId) continue;
     if (r.purchase_status === "refunded" || r.purchase_status === "partly_refunded") continue;
     const b = r.bonus_cents ?? 0;
@@ -497,7 +506,7 @@ export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: n
     credit += r.amount_cents + b;
     bonus += b;
   }
-  return { live, sent: rows.length, accepted, received_cents: received, credit_cents: credit, bonus_cents: bonus };
+  return { live, sent: rows.length, ended, accepted, received_cents: received, credit_cents: credit, bonus_cents: bonus };
 }
 
 /** Every bid ever sent to the place, read page by page to the end (so the
