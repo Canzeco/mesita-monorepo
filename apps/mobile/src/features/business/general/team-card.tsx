@@ -24,6 +24,9 @@ import { Card, Divider, ErrorLine, Row } from "./rows";
 // Google email. A team write reads the team, the frame and the identity
 // again, so a handover's new role shows everywhere. The server enforces
 // every rule.
+// MESITA-6552 (web TeamCard): the grey line under the title says who you are
+// here ("You are the owner", "You are an editor", "Mesita staff"), and your
+// own row reads "<name> · You" beside its role box.
 
 const TEAM_CODES = new Set(["already_invited", "bad_email", "self", "owner_only", "cannot_remove_owner", "not_an_editor"]);
 
@@ -44,7 +47,14 @@ function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
       <View style={styles.personHead}>
         <Initial text={label} />
         <View style={styles.flex}>
-          <Text role="label">{label}</Text>
+          <Text role="label">
+            {label}
+            {m.me ? (
+              <Text role="small" tone="muted">
+                {" · You"}
+              </Text>
+            ) : null}
+          </Text>
           {m.email && m.email !== label ? (
             <Text role="small" tone="muted">
               {m.email}
@@ -52,7 +62,6 @@ function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
           ) : null}
           <View style={styles.chips}>
             <StatusBox status={{ label: m.role === "owner" ? "Owner" : "Editor", tone: "grey" }} />
-            {m.me ? <StatusBox status={{ label: "You", tone: "grey" }} /> : null}
             {m.live ? null : <StatusBox status={{ label: "Verification ended", tone: "amber" }} />}
           </View>
         </View>
@@ -121,7 +130,10 @@ export function TeamCard({
   };
 
   return (
-    <Card title="Team" sub={t("general.teamAbout")}>
+    <Card
+      title="Team"
+      sub={team ? t(team.role === "superadmin" ? "general.teamYouStaff" : team.role === "owner" ? "general.teamYouOwner" : "general.teamYouEditor") : t("general.teamAbout")}
+    >
       {read.isPending ? (
         <>
           <Skeleton style={styles.personBone} />

@@ -1,0 +1,109 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Fragment, useEffect, useState } from "react";
+import { AppState, Linking, StyleSheet, View } from "react-native";
+
+import { StatusBox } from "@/components/status-box";
+import { Switch } from "@/components/switch";
+import { Text } from "@/components/text";
+import { pushPermission, type PushPermission } from "@/features/notifications";
+
+import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { attempt } from "../payments/rules";
+import { NOTIFICATION_EVENTS, saveNotifications, type GeneralPlace, type NotificationEvent } from "./api";
+import { Card, Divider, ErrorLine, Row } from "./rows";
+
+// NOTIFICATIONS (web general/NotificationsCard, MESITA-6552, Pato 2026-12-09:
+// "in settings also enable notifications, or at least the shortcuts"): "On
+// this phone", one switch per event, your own for this place: New bid ·
+// Voucher sold · Table request · Payout sent or failed. Each saves the moment
+// it flips. Then Phone settings: Allowed or Blocked, read from the phone
+// (again whenever the app comes back to the front), with Open, which opens
+// the phone's own settings for Mesita. The web card has no such row: push
+// can't reach it. Mesita staff hold no seat and see no card.
+
+const LABEL: Record<NotificationEvent, string> = {
+  new_bid: "New bid",
+  voucher_sold: "Voucher sold",
+  table_request: "Table request",
+  payout: "Payout sent or failed",
+};
+
+export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace; queryKey: unknown[]; t: BusinessT }) {
+  const client = useQueryClient();
+  const [pending, setPending] = useState<NotificationEvent | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [permission, setPermission] = useState<PushPermission | null>(null);
+  const switches = place.notifications;
+
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      void pushPermission().then((p) => {
+        if (live) setPermission(p);
+      });
+    read();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") read();
+    });
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+
+  if (!switches) return null;
+
+  async function flip(event: NotificationEvent) {
+    if (pending !== null || !switches) return;
+    setPending(event);
+    setError(null);
+    const r = await attempt(saveNotifications(place.id, { [event]: !switches[event] }));
+    setPending(null);
+    if (!r.ok) return setError(r.error);
+    client.setQueryData<GeneralPlace>(queryKey, (prev) => (prev ? { ...prev, notifications: r.data } : prev));
+  }
+
+  const allowed = permission === "granted";
+  return (
+    <Card title="Notifications" sub={t("general.notificationsAboutPhone")}>
+      {NOTIFICATION_EVENTS.map((event, i) => (
+        <Fragment key={event}>
+          {i > 0 ? <Divider /> : null}
+          <Row
+            label={LABEL[event]}
+            action={<Switch on={switches[event]} pending={pending !== null} onPress={() => void flip(event)} label={`${LABEL[event]}: ${switches[event] ? "on" : "off"}`} />}
+          >
+            <Text role="label" accessibilityLiveRegion="polite">
+              {pending === event ? "Saving…" : switches[event] ? "On" : "Off"}
+            </Text>
+          </Row>
+        </Fragment>
+      ))}
+      <Divider />
+      <Row label="Phone settings" action={<Pill label="Open" onPress={() => void Linking.openSettings()} />}>
+        {permission === null ? (
+          <Text role="small" tone="muted">
+            …
+          </Text>
+        ) : (
+          <>
+            <View style={styles.start}>
+              <StatusBox status={{ label: allowed ? t("general.notificationsAllowed") : t("general.notificationsBlocked"), tone: allowed ? "green" : "amber" }} />
+            </View>
+            {allowed ? null : (
+              <Text role="small" tone="muted">
+                {t("general.notificationsBlockedAbout")}
+              </Text>
+            )}
+          </>
+        )}
+      </Row>
+      <ErrorLine text={error} />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  start: { flexDirection: "row", marginTop: 2 },
+});
