@@ -149,7 +149,11 @@ begin
   -- MESITA-6588: the place's closure and voucher switches, read under the
   -- bid's lock before any purchase opens: a closed place, one whose vouchers
   -- Mesita stopped, or one whose owner switched card payments off cannot
-  -- accept (no guest card is charged for credit there).
+  -- accept (no guest card is charged for credit there). The place's purchase
+  -- lock first, the one admin_close_place takes before it writes closed_at
+  -- (wallet_open_purchase takes it again below; it is re-entrant): a close in
+  -- flight commits before this read, so the read sees it.
+  perform pg_advisory_xact_lock(hashtextextended('wallet_purchase_cap:' || p_place_id::text, 0));
   if not exists (
     select 1 from public.places p
       left join public.place_settings s on s.place_id = p.id
