@@ -374,8 +374,11 @@ export function BusinessShell({
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
   // The Bids row's "N live" (MESITA-6544): the light read every 30 s, only
-  // with the flag on, a place chosen and the tab visible.
-  const liveBids = useLiveBids({ placeId, enabled: bids, intervalMs: BIDS_BADGE_POLL_MS });
+  // with the flag on, a place chosen and the tab visible. Not on the Bids
+  // page itself, which reads every 5 s already (the badge keeps its last
+  // count there and reads again as you leave).
+  const onBidsPage = placeTabFromPathname(pathname, flags) === "bids";
+  const liveBids = useLiveBids({ placeId, enabled: bids && !onBidsPage, intervalMs: BIDS_BADGE_POLL_MS });
   const { account, switcher, add, place } = menu(
     pathname,
     placeId,

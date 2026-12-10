@@ -1095,7 +1095,7 @@ export type PlaceBid = {
 
 export type PlaceBidCredit = { available_cents: number; limit_cents: number } | null;
 
-export type PlaceBidStats = { live: number; sent: number; accepted: number; received_cents: number; credit_cents: number; bonus_cents: number };
+export type PlaceBidStats = { live: number; sent: number; ended: number; accepted: number; received_cents: number; credit_cents: number; bonus_cents: number };
 
 export type BidCursor = { created_at: string; id: string } | null;
 
@@ -1120,7 +1120,7 @@ export async function getBids(placeId: string, before: BidCursor = null): Promis
       live: d.live ?? [],
       history: d.history ?? [],
       next: d.next ?? null,
-      stats: d.stats ?? { live: 0, sent: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 },
+      stats: d.stats ? { ...d.stats, ended: d.stats.ended ?? 0 } : { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 },
     },
   };
 }

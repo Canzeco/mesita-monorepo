@@ -136,8 +136,10 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
 
   /** The whole page again: the four numbers and the first page of History. */
   const reload = useCallback(async () => {
-    const r = await getBids(placeId);
-    if (!r.ok) return;
+    // A failed read (network, transport) keeps the page as it is; it never
+    // throws, so whatever waits on it still runs.
+    const r = await getBids(placeId).catch(() => null);
+    if (!r?.ok) return;
     setFull(r.data);
     setOlder((o) => ({ rows: o.rows.filter((x) => !r.data.history.some((h) => h.id === x.id)), next: o.rows.length ? o.next : r.data.next }));
   }, [placeId]);
@@ -156,7 +158,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
     const gone = lastIds.current.split(",").filter((id) => id && !liveIds.split(",").includes(id));
     lastIds.current = liveIds;
     if (gone.length === 0) return;
-    void reload().then(() => {
+    void reload().finally(() => {
       const a = acceptingRef.current;
       if (a && gone.includes(a.id)) {
         setAccepting(null);
@@ -229,7 +231,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   }
 
   const history = [...full.history, ...older.rows];
-  const historyTotal = Math.max(history.length, full.stats.sent - live.length);
+  const historyTotal = Math.max(history.length, full.stats.ended);
   const all = [...live, ...history];
   const openBid = openId ? (all.find((b) => b.id === openId) ?? null) : null;
   const acceptBidRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;

@@ -22,6 +22,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     return <MonitorError code={r.code} error={r.error} retryHref={placeTabHref(id, "bids")} />;
   }
   const me = identity.ok ? identity.data.places.find((p) => p.place_id === id && p.state === "owner") : undefined;
-  const canAccept = me?.role === "owner" || (!me && identity.ok && identity.data.isSuperAdmin);
+  // Mesita staff accept at any place, even one they are an editor of
+  // (business-bid-accept's placeAccess puts staff first).
+  const canAccept = (identity.ok && identity.data.isSuperAdmin) || me?.role === "owner";
   return <BidsPanel placeId={id} initial={r.data} canAccept={canAccept} />;
 }
