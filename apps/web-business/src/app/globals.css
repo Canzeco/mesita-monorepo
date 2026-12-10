@@ -373,6 +373,7 @@
   --rail-card: #2a2a2a;
   --rail-mesita: var(--brand-pink-600);
   --rail-mesita-hover: var(--brand-pink-700);
+  --rail-mesita-foreground: #ffffff;
   color-scheme: dark;
 }
 

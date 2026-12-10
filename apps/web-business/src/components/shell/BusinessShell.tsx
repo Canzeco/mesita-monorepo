@@ -172,7 +172,7 @@ function menu(
  *  place by a 52px photo, its name and your role; under it two pills,
  *  Change (/places) and Add a place (/add, MESITA-6273). */
 const PILL =
-  "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold text-white transition-colors";
+  "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold text-foreground transition-colors";
 
 function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
   return (
@@ -188,24 +188,24 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.photo} alt="" className="size-13 shrink-0 rounded-xl object-cover" />
         ) : (
-          <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+          <span className="bg-muted text-foreground flex size-13 shrink-0 items-center justify-center rounded-xl">
             <StorefrontIcon size={24} aria-hidden />
           </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="line-clamp-2 text-base leading-tight font-semibold text-white">{s.name}</span>
-          <span className="truncate text-xs text-white/70">{s.role ?? "Places"}</span>
+          <span className="line-clamp-2 text-base leading-tight font-semibold text-foreground">{s.name}</span>
+          <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
         </span>
       </Link>
       <div className="flex gap-2">
-        <Link href={PLACES} className={cn(PILL, "bg-white/15 hover:bg-white/25")}>
+        <Link href={PLACES} className={cn(PILL, "bg-muted hover:bg-foreground/25")}>
           <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
           <span className="truncate">Change</span>
         </Link>
         <Link
           href={add.href ?? ADD_PLACE}
           aria-current={add.active ? "page" : undefined}
-          className={cn(PILL, add.active ? "bg-white/25" : "bg-white/15 hover:bg-white/25")}
+          className={cn(PILL, add.active ? "bg-foreground/25" : "bg-muted hover:bg-foreground/25")}
         >
           <PlusIcon size={16} weight={add.active ? "bold" : "regular"} className="shrink-0" aria-hidden />
           <span className="truncate">{add.label}</span>
@@ -421,8 +421,9 @@ export function BusinessShell({
     <div className="min-h-dvh">
       {/* Near-black for everyone (MESITA-6555, the phone's menu from
           MESITA-6536, reversing MESITA-3297's staff-only dark rail).
-          `.business-rail` swaps the tokens inside the menu only. From lg the
-          fixed rail; below lg the same menu as a drawer that slides in from
+          `.business-rail` swaps the tokens inside the menu only. 288px at
+          every width, the phone's MENU_WIDTH, so the place card's two pills
+          fit their words. From lg the fixed rail; below lg the same menu as a drawer that slides in from
           the left (MESITA-6327), out of sight and out of the Tab order when
           closed. */}
       <aside
@@ -438,7 +439,7 @@ export function BusinessShell({
         className={cn(
           "business-rail border-border bg-card text-foreground fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r px-3 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] outline-none",
           "transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none",
-          "lg:visible lg:z-30 lg:w-60 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
+          "lg:visible lg:z-30 lg:translate-x-0 lg:pt-5 lg:pb-3 lg:shadow-none lg:transition-none",
           open ? "translate-x-0 shadow-xl" : "invisible -translate-x-full",
         )}
       >
@@ -476,8 +477,8 @@ export function BusinessShell({
               href={account.href ?? ACCOUNT}
               aria-current={account.active ? "page" : undefined}
               className={cn(
-                "flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl border border-white/25 px-3 py-2.5 text-sm text-white transition-colors",
-                account.active ? "bg-white/15 font-semibold" : "hover:bg-white/15",
+                "flex h-16 min-w-0 flex-1 flex-col justify-between border-border text-foreground rounded-xl border px-3 py-2.5 text-sm transition-colors",
+                account.active ? "bg-muted font-semibold" : "hover:bg-muted",
               )}
             >
               <UserCircleIcon size={20} weight={account.active ? "fill" : "regular"} aria-hidden />
@@ -486,7 +487,7 @@ export function BusinessShell({
             <a
               href={CONSUMER_URL}
               aria-label="Switch to Mesita"
-              className="flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl bg-(--rail-mesita) px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-(--rail-mesita-hover)"
+              className="flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl bg-(--rail-mesita) px-3 py-2.5 text-sm font-bold text-(--rail-mesita-foreground) transition-colors hover:bg-(--rail-mesita-hover)"
             >
               <ArrowsLeftRightIcon size={20} aria-hidden />
               <span className="truncate">Mesita app</span>
@@ -508,7 +509,7 @@ export function BusinessShell({
       {/* While the drawer is open, the page behind it takes no focus. */}
       <div inert={open}>
         <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
-        <div className="lg:pl-60">
+        <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:px-8">
             <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
