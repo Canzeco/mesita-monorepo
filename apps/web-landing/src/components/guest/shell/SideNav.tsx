@@ -17,7 +17,7 @@ export const SIDE_NAV_W = "6rem";
 // from md (768px) up, a 96px ink (#171717) column down the window's left,
 // items centred, 4px apart, 22px over and 18px under. The Mesita mark at the
 // top (white, a link to Home, named "Mesita" for a screen reader), then Home,
-// Search, Add and Business (the landing, /about), each an 80px box with a
+// Search, Add and For business (/business, MESITA-6614), each an 80px box with a
 // 22px icon over an 11px word; the lit item is white with ink words, the
 // others grey (#d6d6d6). Get the app, green (--action-buy-credits) with ink
 // words, is pinned at the foot. A word that does not fit wraps to two
@@ -44,7 +44,7 @@ export function SideNav() {
   const t = useT();
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
-  const business = isAtRoute(pathname, "/about");
+  const business = isAtRoute(pathname, routeHref("business"));
   return (
     <aside
       className="guest-web guest-dark fixed inset-y-0 left-0 z-40 hidden w-24 flex-col items-center gap-1 bg-[#171717] px-0 pt-[22px] pb-[18px] md:flex"
@@ -65,7 +65,7 @@ export function SideNav() {
           <SquarePlus className={ICON} strokeWidth={1.9} aria-hidden />
           <span className={WORD}>{t("guest.nav.addPlace")}</span>
         </button>
-        <NavLink href={routeHref("about")} Icon={Store} label={t("guest.nav.business")} on={business} />
+        <NavLink href={routeHref("business")} Icon={Store} label={t("guest.nav.business")} on={business} />
       </nav>
       <Link
         href={routeHref("app")}

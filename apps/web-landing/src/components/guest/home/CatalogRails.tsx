@@ -137,7 +137,9 @@ export function homeLensPath(lens: HomeLens): string {
 // control: the chosen segment is white on the grey track. From lg the Round
 // 4 board's sizes (MESITA-6573): a #f4f4f4 track, 4px inside, 13px corners;
 // 34px tabs, 10px corners, 16px inside, 14px words; the chosen one white,
-// bold, with a hairline shadow, the others semibold grey.
+// bold, with a hairline shadow, the others semibold grey. Below md the bar
+// stands 18px under the dark header, the same air as under it to the
+// family circles (8px here + the circles' 10px; MESITA-6608).
 const SEGMENT =
   "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
 const SEGMENT_ON =
@@ -153,7 +155,7 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="flex w-full gap-1 px-2 pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-soft"
+      className="flex w-full gap-1 px-2 pt-[18px] pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-soft"
       data-home-lenses
     >
       {LENSES.map((l) => {
