@@ -284,6 +284,10 @@ function SubscriptionCard({ placeId, sub, t, lng }: { placeId: string; sub: Prem
         </View>
       ) : sub.renews ? (
         <Button label="Turn off renewal" kind="grey" pill busy={off.isPending} onPress={() => off.mutate()} />
+      ) : !sub.can_turn_on ? (
+        <Text role="small" tone="muted">
+          {t("premier.sub.guestRenewalOff")}
+        </Text>
       ) : null}
       {off.error ? (
         <Text role="small" tone="danger">
