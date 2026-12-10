@@ -340,7 +340,7 @@ async function payerRenewalOff(deps: SubDeps, payerRowId: string, placeId: strin
 }
 
 /** The place's live rows other than the take-over and its payer row, ended
- *  at Stripe now (MESITA-6601): the cancel, then the customer's other
+ *  at Stripe now (MESITA-6601), unless their renewal is already off: the cancel, then the customer's other
  *  invoices kept collecting (MESITA-6495). One already ended or gone at
  *  Stripe is skipped; any other failure throws, so the event is delivered
  *  again. Writes no row: premier_subscription_sync retires them. */
@@ -350,6 +350,8 @@ async function retireOthersAtStripe(deps: SubDeps, takeOver: SubscriptionRow, pa
   for (const other of live) {
     const otherSub = other.stripe_subscription_id;
     if (other.id === takeOver.id || other.id === payerRowId || !otherSub || other.livemode !== deps.livemode) continue;
+    // Renewal already off: it bills nothing more and runs out on its own.
+    if (other.cancel_at_period_end) continue;
     const path = `subscriptions/${encodeURIComponent(otherSub)}`;
     let sub: Obj;
     try {
