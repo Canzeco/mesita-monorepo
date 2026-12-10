@@ -1,126 +1,187 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Image from "next/image";
 
-import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
+import { AppQr } from "@/components/guest/AppQr";
+import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
-import { usd } from "@/lib/platform-prices";
+import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 
-// THE BUSINESS PAGE (MESITA-6567, Round 4 of the design canvas; Pato
-// 2026-12-10: "THIS IS FOR BUSINESSES. Instant Liquidity that Comes with
-// Future Customers. THAT IS THE VALUE PROPOSITION."): the side menu's
-// Business, written for restaurants. White, ink, one type family, hairline
-// cards and tables, as the guest web around it. It replaced the pink guest
-// landing (AboutBody) at /about; `/` with the guest web off still draws that
-// one.
+// MESITA BUSINESS (MESITA-6614, the "Business page — desktop (1440)" artboard
+// of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
+// customers"): the page a restaurant, café or bar reads, at /business (/about
+// redirects here, 308). It sells liquidity, never "instant": a guest pays
+// today for meals later. Ridiculously minimal: if a line is not below, it is
+// not on the page.
 //
-// THREE LANGUAGES (MESITA-6570): every word is a `guest.business.*` key of
-// i18n/locales/{en,es-MX,pt-BR}.json, read in the visitor's language. The
-// English of the solutions and the modules COPIES components/landing/
-// solutions.ts (the landing at `/` and /pricing): a rename starts on Core,
-// then solutions.ts, then all three catalogs. Prices come from
-// lib/platform-prices.ts, grouped as the reader's language groups them.
+//   top bar      Mesita Business · Claim your place (no nav links)
+//   hero         white: headline, lede, "No bank, no loan, no equity.", three
+//                grey pills (Restaurants · Cafés · Bars), Claim, the image
+//   #what        grey: Value Propositions, three equal columns (Place
+//                Discovery · Credit Vouchers · Credit Bids), white tiles
+//   #pricing     white: Business Free (#f5f5f5) · Business Premier (ink)
+//   #app         grey: Get Mesita on your phone, the QR in a pink box
+//   close        white: "Get cash before the meal." · Claim your place
 //
-// LAYOUT: the Round 4 Business board (no max width, 0/64/56 padding, 56px
-// between sections, a 400px steps panel, one cell-grid style for Solutions
-// and Modules, two closing panels); the page's content wins over the
-// board's words.
+// THREE LANGUAGES: every word is a `guest.business.*` key of
+// i18n/locales/{en,es-MX,pt-BR}.json. Product and plan names (Mesita
+// Business, Place Discovery, Credit Vouchers, Credit Bids, Business Free,
+// Business Premier) stay English in every language. Numbers come from config,
+// never from the catalog: Premier's price from lib/platform-prices.ts (Pro's
+// price; the page never names Pro or Max), the 5% fee and the 95% a place
+// keeps from its VOUCHER_FEE_BPS, both twins of the server's.
 
-const INK = "#171717";
+/** Credit Bids is drawn only while the `bids` flag is on in production
+ *  (MESITA-6574). The landing is anonymous and no `consumer-*` read answers
+ *  the flag, so, like /pricing's PREMIER_RENEWS, the PR that turns `bids` on
+ *  flips this. Off, the Credit Bids column and its Business Free line are
+ *  gone. */
+export const BIDS_ON = false;
 
+/** The stores the guest app is live in, each with its official badge, unmodified
+ *  (Apple's and Google's brand rules). Only a live store is shown: today iOS
+ *  is TestFlight and Android an internal draft (apps/mobile STORE_RELEASED is
+ *  false), so the list is empty and the QR alone points at mesita.ai/app,
+ *  the one link that opens the right store. The PR that releases the app
+ *  (J11, MESITA-6443) adds the badge files to public/business/ and the rows. */
+type Store = { name: string; href: string; badge: string; width: number };
+const LIVE_STORES: readonly Store[] = [];
+
+const INK = "#141414";
+const GREY = "#f5f5f5";
 const NS = "guest.business";
 
-/** The way a guest's prepayment becomes the place's cash: the rule, not a
- *  sample number (the place nets 95% of what the guest pays). */
-const STEP_KEYS = ["s1", "s2", "s3"] as const;
-
-const NAV: { href: string; key: string }[] = [
-  { href: "#how", key: "how" },
-  { href: "#solutions", key: "solutions" },
-  { href: "#modules", key: "modules" },
-  { href: "#pricing", key: "pricing" },
-];
-
-const PLAN_KEYS = ["free", "pro", "max", "payments"] as const;
-
-/** In solutions.ts order. */
-const SOLUTION_KEYS = ["moreCustomers", "prepaidSales"] as const;
-const MODULE_KEYS = [
-  "profile",
-  "premier",
-  "reservations",
-  "payments",
-  "credits",
-  "vouchers",
-  "checkout",
-  "customers",
-] as const;
-
-function Eyebrow({ children }: { children: string }) {
-  return (
-    <span className="text-muted-foreground text-[13px] font-bold tracking-[0.05em] uppercase">
-      {children}
-    </span>
-  );
-}
-
-function SectionHead({ eyebrow, title }: { eyebrow: string; title: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="text-foreground text-[30px] leading-tight font-extrabold tracking-[-0.02em]">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function Pill({
-  href,
+/** A full-width band; the content stays in the 1360px column. */
+function Band({
+  id,
+  grey = false,
+  className = "",
   children,
-  dark = false,
 }: {
-  href: string;
+  id?: string;
+  grey?: boolean;
+  className?: string;
   children: React.ReactNode;
-  dark?: boolean;
+}) {
+  return (
+    <section
+      id={id}
+      className="scroll-mt-20"
+      style={{ background: grey ? GREY : "#ffffff" }}
+    >
+      <div
+        className={`mx-auto w-full max-w-[1360px] px-6 py-16 lg:px-10 lg:py-24 ${className}`}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function H2({ children }: { children: string }) {
+  return (
+    <h2 className="text-[32px] leading-tight font-extrabold tracking-[-0.025em] md:text-[40px]">
+      {children}
+    </h2>
+  );
+}
+
+function ClaimButton({
+  children,
+  big = false,
+}: {
+  children: string;
+  big?: boolean;
 }) {
   return (
     <a
-      href={href}
-      className={
-        dark
-          ? "focus-visible:ring-primary inline-flex h-13 items-center gap-2 rounded-full bg-[#171717] px-6 text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2"
-          : "focus-visible:ring-primary text-foreground inline-flex h-13 items-center rounded-full border border-[#cfcfcf] px-6 text-base font-semibold transition outline-none hover:bg-[#f4f4f4] focus-visible:ring-2"
-      }
+      href={BUSINESS_URL}
+      className={`inline-flex shrink-0 items-center rounded-full font-bold text-white transition hover:opacity-90 ${big ? "h-[60px] px-8 text-lg" : "h-11 px-5 text-[15px]"}`}
+      style={{ background: INK }}
     >
       {children}
     </a>
   );
 }
 
-/** The board's one cell grid (Solutions and Modules): a hairline card of
- *  two columns from md, each cell 18/20 with a top hairline but the first
- *  row's. */
-function CellGrid({
-  cells,
+type Tile = { emoji: string; name: string; line: string };
+
+/** One value proposition: a coloured header card, then white tiles. */
+function Column({
+  emoji,
+  name,
+  line,
+  color,
+  lineColor,
+  tiles,
 }: {
-  cells: { key: string; name: string; body: string }[];
+  emoji: string;
+  name: string;
+  line: string;
+  color: string;
+  lineColor: string;
+  tiles: Tile[];
 }) {
   return (
-    <div className="grid overflow-hidden rounded-[18px] border border-[#e6e6e6] md:grid-cols-2">
-      {cells.map((c, i) => (
+    <div className="flex flex-col gap-3">
+      <div
+        className="flex items-center gap-[18px] rounded-[24px] p-7 text-white lg:p-8"
+        style={{ background: color }}
+      >
+        <span className="text-[44px] leading-none" aria-hidden>
+          {emoji}
+        </span>
+        <span className="flex flex-col gap-1.5">
+          <span className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] lg:text-[34px]">
+            {name}
+          </span>
+          <span className="text-[17px]" style={{ color: lineColor }}>
+            {line}
+          </span>
+        </span>
+      </div>
+      {tiles.map((tile) => (
         <div
-          key={c.key}
-          className={`flex flex-col gap-1 border-[#e6e6e6] px-5 py-[18px] ${i > 0 ? "border-t" : ""} ${i === 1 ? "md:border-t-0" : ""} ${i % 2 === 1 ? "md:border-l" : ""}`}
+          key={tile.name}
+          className="flex items-center gap-4 rounded-[20px] bg-white px-7 py-[22px]"
         >
-          <b className="text-[15px]">{c.name}</b>
-          <p className="text-muted-foreground text-sm leading-[1.55]">
-            {c.body}
-          </p>
+          <span className="text-[30px] leading-none" aria-hidden>
+            {tile.emoji}
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-xl font-bold">{tile.name}</span>
+            <span className="text-[15px] text-[#4a4a4a]">{tile.line}</span>
+          </span>
         </div>
       ))}
     </div>
+  );
+}
+
+function Checklist({
+  items,
+  dark = false,
+}: {
+  items: string[];
+  dark?: boolean;
+}) {
+  return (
+    <ul
+      className={`mt-6 flex flex-col gap-3 border-t pt-6 text-[17px] ${dark ? "border-[#2e2e2e]" : "border-[#e5e5e5]"}`}
+    >
+      {items.map((item) => (
+        <li key={item} className="flex items-baseline gap-2.5">
+          <span
+            className="font-extrabold"
+            style={{ color: dark ? "#00d66f" : "#00a855" }}
+            aria-hidden
+          >
+            ✓
+          </span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -130,204 +191,233 @@ export function BusinessPage() {
   const k = (key: string, vars: Record<string, string> = {}) =>
     t(`${NS}.${key}`, vars);
 
-  const pro = usd("premier_pro_cents", locale);
-  const max = usd("premier_max_cents", locale);
-  const planPrice: Record<(typeof PLAN_KEYS)[number], string> = {
-    free: k("plans.free.price"),
-    pro: k("plans.pro.price", { price: pro }),
-    max: k("plans.max.price", { price: max }),
-    payments: k("plans.payments.price"),
-  };
+  const premier = usd("premier_pro_cents", locale);
+  const fee = voucherFeePct();
+  const keep = voucherKeepPct();
 
-  const solutions = SOLUTION_KEYS.map((key) => ({
-    key,
-    name: k(`solutions.${key}.name`),
-    body: k(`solutions.${key}.body`),
-  }));
-  const modules = MODULE_KEYS.map((key) => ({
-    key,
-    name: k(`modules.${key}.name`),
-    body:
-      key === "premier"
-        ? k("modules.premier.body", { pro, max })
-        : k(`modules.${key}.body`),
-  }));
+  const tiles = (base: string, keys: [string, string][], vars = {}): Tile[] =>
+    keys.map(([key, emoji]) => ({
+      emoji,
+      name: k(`${base}.${key}.name`),
+      line: k(`${base}.${key}.line`, vars),
+    }));
+
+  const segments: [string, string][] = [
+    ["restaurants", "🍽️"],
+    ["cafes", "☕"],
+    ["bars", "🍻"],
+  ];
+
+  const freeItems = [
+    k("pricing.free.items.profile"),
+    k("pricing.free.items.vouchers"),
+    ...(BIDS_ON ? [k("pricing.free.items.bids")] : []),
+    k("pricing.free.items.gifts"),
+    k("pricing.free.items.console"),
+    k("pricing.free.items.payouts"),
+  ];
 
   return (
     <div
-      className="guest-web bg-card text-foreground min-h-dvh"
+      className="guest-web min-h-dvh overflow-x-clip bg-white text-[#141414]"
       data-guest-business
     >
-      {/* The page's own band: its anchors, then Open Mesita and Claim. */}
-      <nav className="bg-card/95 sticky top-0 z-30 flex h-[72px] items-center gap-1.5 border-b border-[#e6e6e6] px-6 backdrop-blur lg:px-16">
-        <div className="hidden items-center gap-1.5 md:flex">
-          {NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-muted-foreground hover:text-foreground rounded-[10px] px-3 py-2 text-sm font-semibold transition"
-            >
-              {k(`nav.${item.key}`)}
-            </a>
-          ))}
-        </div>
+      {/* The top bar: the product's name and the one door. */}
+      <header
+        className="sticky top-0 z-30 flex min-h-[72px] items-center gap-8 px-6 text-white lg:px-10"
+        style={{ background: INK }}
+      >
+        <span className="flex items-center gap-2.5 text-[22px] tracking-[-0.03em] md:text-[26px]">
+          <span className="font-extrabold">Mesita</span>
+          <span className="font-medium text-[#d4d4d4]">Business</span>
+        </span>
         <span className="flex-1" />
-        <a href={CONSUMER_URL} className="px-4 py-2.5 text-sm font-semibold">
-          {k("nav.open")}
-        </a>
         <a
           href={BUSINESS_URL}
-          className="inline-flex h-10 items-center rounded-full bg-[#171717] px-[18px] text-sm font-bold text-white transition hover:opacity-90"
+          className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-bold text-[#141414] transition hover:opacity-90"
         >
           {k("nav.claim")}
         </a>
-      </nav>
+      </header>
 
-      <main className="flex flex-col gap-14 px-6 pt-0 pb-14 lg:px-16">
-        {/* HERO: the value proposition, then the two doors. */}
-        <section className="grid items-center gap-12 pt-14 lg:grid-cols-[minmax(0,1fr)_400px]">
-          <div className="flex flex-col gap-5">
-            <Eyebrow>{k("hero.eyebrow")}</Eyebrow>
-            <h1 className="text-[44px] leading-[1.02] font-extrabold tracking-[-0.035em] md:text-[64px]">
+      <main>
+        {/* HERO (white): the value proposition beside the image. */}
+        <Band className="flex flex-col items-center gap-12 lg:flex-row lg:gap-16 lg:py-[120px]">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[44px] leading-none font-extrabold tracking-[-0.04em] md:text-[64px] xl:text-[76px]">
               {k("hero.title")}
             </h1>
-            <p className="text-muted-foreground max-w-[560px] text-[19px] leading-relaxed">
+            <p className="mt-7 max-w-[600px] text-lg leading-[1.45] text-[#5d5d5d] md:text-[22px]">
               {k("hero.lede")}
             </p>
-            <p className="text-muted-foreground max-w-[560px] text-base leading-relaxed">
-              {k("hero.sub")}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2.5">
-              <Pill href={BUSINESS_URL} dark>
-                {k("nav.claim")}
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Pill>
-              <Pill href="#pricing">{k("hero.seePricing")}</Pill>
-            </div>
-          </div>
-          {/* The three steps, in the board's 400px soft panel. */}
-          <ol
-            id="how"
-            className="scroll-mt-24 overflow-hidden rounded-[26px] bg-[#f4f4f4] p-2"
-          >
-            {STEP_KEYS.map((s, i) => (
-              <li
-                key={s}
-                className="bg-card mb-2 flex gap-4 rounded-[20px] p-5 last:mb-0"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#171717] text-sm font-bold text-white">
-                  {i + 1}
-                </span>
-                <span className="flex flex-col gap-1">
-                  <b className="text-[15px]">{k(`steps.${s}.title`)}</b>
-                  <span className="text-muted-foreground text-sm leading-[1.55]">
-                    {k(`steps.${s}.body`)}
+            <p className="mt-4 text-lg font-semibold">{k("hero.noDebt")}</p>
+            <ul className="mt-7 flex flex-wrap gap-2.5">
+              {segments.map(([key, emoji]) => (
+                <li
+                  key={key}
+                  className="inline-flex h-11 items-center gap-2 rounded-full px-[18px] text-[17px] font-bold"
+                  style={{ background: GREY }}
+                >
+                  <span className="text-[22px]" aria-hidden>
+                    {emoji}
                   </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="solutions" className="flex scroll-mt-24 flex-col gap-5">
-          <SectionHead
-            eyebrow={k("sections.solutionsEyebrow")}
-            title={k("sections.solutionsTitle")}
-          />
-          <CellGrid cells={solutions} />
-        </section>
-
-        <section id="modules" className="flex scroll-mt-24 flex-col gap-5">
-          <SectionHead
-            eyebrow={k("sections.modulesEyebrow")}
-            title={k("sections.modulesTitle")}
-          />
-          <CellGrid cells={modules} />
-        </section>
-
-        <section id="pricing" className="flex scroll-mt-24 flex-col gap-5">
-          <SectionHead
-            eyebrow={k("sections.pricingEyebrow")}
-            title={k("sections.pricingTitle")}
-          />
-          <div className="overflow-hidden rounded-[18px] border border-[#e6e6e6]">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="bg-[#f4f4f4]">
-                  <th className="text-muted-foreground px-4 py-3 text-[13px] font-semibold">
-                    {k("table.plan")}
-                  </th>
-                  <th className="text-muted-foreground px-4 py-3 text-[13px] font-semibold">
-                    {k("table.price")}
-                  </th>
-                  <th className="text-muted-foreground px-4 py-3 text-[13px] font-semibold">
-                    {k("table.what")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {PLAN_KEYS.map((p) => (
-                  <tr key={p} className="border-t border-[#e6e6e6]">
-                    <td className="px-4 py-3.5 text-sm font-bold">
-                      {k(`plans.${p}.name`)}
-                    </td>
-                    <td className="px-4 py-3.5 text-sm tabular-nums">
-                      {planPrice[p]}
-                    </td>
-                    <td className="text-muted-foreground px-4 py-3.5 text-sm">
-                      {k(`plans.${p}.what`)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  {k(`hero.segments.${key}`)}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-10">
+              <ClaimButton big>{k("hero.claim")}</ClaimButton>
+            </div>
           </div>
-        </section>
+          <Image
+            src="/business/hero.webp"
+            alt=""
+            width={960}
+            height={1200}
+            priority
+            sizes="(min-width: 1024px) 480px, 100vw"
+            className="aspect-[4/5] w-full max-w-[480px] shrink-0 rounded-[28px] object-cover lg:w-[480px]"
+          />
+        </Band>
 
-        {/* The close: two equal panels, the place's door and the guest's. */}
-        <section className="grid gap-4 md:grid-cols-2">
+        {/* VALUE PROPOSITIONS (grey): three equal columns, white tiles. */}
+        <Band id="what" grey>
+          <H2>{k("value.title")}</H2>
           <div
-            className="flex flex-col items-start gap-6 rounded-[24px] p-9 text-white"
-            style={{ background: INK }}
+            className={`mt-10 grid gap-6 ${BIDS_ON ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
           >
-            <div className="flex flex-col gap-2">
-              <h2 className="text-[28px] leading-tight font-extrabold">
-                {k("close.title")}
-              </h2>
-              <p className="text-[15px] text-white/70">{k("close.body")}</p>
-            </div>
-            <a
-              href={BUSINESS_URL}
-              className="mt-auto inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-[#171717] transition hover:opacity-90"
-            >
-              {k("close.claim")}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
+            <Column
+              emoji="📍"
+              name={k("value.discovery.name")}
+              line={k("value.discovery.line")}
+              color={INK}
+              lineColor="#d4d4d4"
+              tiles={tiles(
+                "value.discovery",
+                [
+                  ["profile", "🪪"],
+                  ["premier", "⭐"],
+                ],
+                { price: premier },
+              )}
+            />
+            <Column
+              emoji="🎟️"
+              name={k("value.vouchers.name")}
+              line={k("value.vouchers.line", { keep })}
+              color="#e10069"
+              lineColor="#ffe0ee"
+              tiles={tiles("value.vouchers", [
+                ["small", "💵"],
+                ["medium", "💰"],
+                ["big", "🏦"],
+              ])}
+            />
+            {BIDS_ON ? (
+              <Column
+                emoji="🙋"
+                name={k("value.bids.name")}
+                line={k("value.bids.line")}
+                color="#bb0056"
+                lineColor="#ffd6e6"
+                tiles={tiles(
+                  "value.bids",
+                  [
+                    ["drops", "⏱️"],
+                    ["first", "🏁"],
+                  ],
+                  { keep },
+                )}
+              />
+            ) : null}
           </div>
-          <div className="flex flex-col items-start gap-6 rounded-[24px] bg-[#f4f4f4] p-9">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-[28px] leading-tight font-extrabold">
-                {k("close.guestTitle")}
-              </h2>
-              <p className="text-muted-foreground text-[15px]">
-                {k("close.guestBody")}
-              </p>
-            </div>
-            <Link
-              href="/app"
-              className="mt-auto inline-flex h-12 items-center rounded-full bg-[#00d66f] px-6 text-[15px] font-bold text-[#171717] transition hover:opacity-90"
-            >
-              {t("guest.getApp.button")}
-            </Link>
-          </div>
-        </section>
+        </Band>
 
-        <footer className="text-muted-foreground flex gap-6 border-t border-[#e6e6e6] pt-6 text-sm">
-          <Link href="/terms">{k("footer.terms")}</Link>
-          <Link href="/privacy">{k("footer.privacy")}</Link>
-          <span className="flex-1" />
-          <span>{k("footer.copyright")}</span>
-        </footer>
+        {/* PRICING (white): Business Free and Business Premier. */}
+        <Band id="pricing">
+          <H2>{k("pricing.title")}</H2>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div
+              className="rounded-[24px] p-8 md:p-9"
+              style={{ background: GREY }}
+            >
+              <p className="text-xl font-bold">{k("pricing.free.name")}</p>
+              <p className="mt-2.5 text-5xl font-extrabold tracking-[-0.03em]">
+                {k("pricing.free.price")}
+              </p>
+              <p className="mt-2.5 text-[17px] text-[#5d5d5d]">
+                {k("pricing.free.note", { fee })}
+              </p>
+              <Checklist items={freeItems} />
+            </div>
+            <div
+              className="rounded-[24px] p-8 text-white md:p-9"
+              style={{ background: INK }}
+            >
+              <p className="text-xl font-bold">{k("pricing.premier.name")}</p>
+              <p className="mt-2.5 text-5xl font-extrabold tracking-[-0.03em]">
+                {premier}{" "}
+                <span className="text-xl font-semibold text-[#a3a3a3]">
+                  {k("pricing.premier.per")}
+                </span>
+              </p>
+              <p className="mt-2.5 text-[17px] text-[#a3a3a3]">
+                {k("pricing.premier.note")}
+              </p>
+              <Checklist
+                dark
+                items={[
+                  k("pricing.premier.items.everything"),
+                  k("pricing.premier.items.higher"),
+                ]}
+              />
+            </div>
+          </div>
+        </Band>
+
+        {/* THE APP (grey): the QR on top in the pink box, the live stores'
+            official badges under it. */}
+        <Band
+          id="app"
+          grey
+          className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-12"
+        >
+          <div>
+            <H2>{k("app.title")}</H2>
+            <p className="mt-4 text-xl text-[#5d5d5d]">
+              {k(LIVE_STORES.length > 0 ? "app.line" : "app.lineScan")}
+            </p>
+          </div>
+          <div
+            className="flex w-full flex-col items-center gap-6 rounded-[28px] p-10 lg:w-[600px] lg:shrink-0 lg:p-14"
+            style={{ background: "#fb2b7b" }}
+          >
+            <AppQr className="rounded-[20px] p-4" />
+            {LIVE_STORES.length > 0 ? (
+              <div className="flex flex-wrap justify-center gap-3">
+                {LIVE_STORES.map((store) => (
+                  <a key={store.name} href={store.href}>
+                    <Image
+                      src={store.badge}
+                      alt={store.name}
+                      width={store.width}
+                      height={60}
+                      className="h-[60px] w-auto"
+                    />
+                  </a>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </Band>
+
+        {/* CLOSE (white). */}
+        <Band className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+          <h2 className="text-[36px] leading-tight font-extrabold tracking-[-0.03em] md:text-5xl">
+            {k("close.title")}
+          </h2>
+          <ClaimButton big>{k("close.claim")}</ClaimButton>
+        </Band>
       </main>
     </div>
   );

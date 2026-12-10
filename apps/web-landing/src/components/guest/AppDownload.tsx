@@ -100,7 +100,7 @@ export function AppDownload() {
           <Group
             title={t("guest.apps.mesita")}
             rows={[
-              { title: t("guest.apps.about"), line: t("guest.apps.aboutLine"), href: routeHref("about") },
+              { title: t("guest.apps.about"), line: t("guest.apps.aboutLine"), href: routeHref("business") },
               { title: t("guest.apps.terms"), href: "/terms" },
               { title: t("guest.apps.privacy"), href: "/privacy" },
             ]}

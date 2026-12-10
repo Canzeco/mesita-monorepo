@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_PRICE_CENTS, usd } from "@/lib/platform-prices";
+import {
+  PLATFORM_PRICE_CENTS,
+  usd,
+  VOUCHER_FEE_BPS,
+  voucherFeePct,
+  voucherKeepPct,
+} from "@/lib/platform-prices";
 
 // The pricing page states a price a person then pays (MVP money rule): the
 // landing's copy must equal the seed the server charges from
@@ -21,6 +27,11 @@ function seedCents(src: string, key: string): number {
   return Number(m[1].replace(/_/g, ""));
 }
 
+const MONEY_FILE = join(
+  __dirname,
+  "../../../../../supabase/supabase/functions/_shared/wallet/money.ts",
+);
+
 describe("the landing's prices", () => {
   const src = readFileSync(SEED_FILE, "utf8");
   const seed = src.slice(src.indexOf("PLATFORM_PRICE_SEED"));
@@ -38,5 +49,17 @@ describe("the landing's prices", () => {
     expect(usd("premier_max_cents", "es-MX")).toBe("US$1,000");
     expect(usd("premier_max_cents", "pt-BR")).toBe("US$1.000");
     expect(usd("place_create_cents")).toBe("US$10");
+  });
+
+  // The Business page says the fee a place pays and the share it keeps
+  // (MESITA-6614): the server's fee, or an owner reads one cut and is
+  // charged another.
+  it("the voucher fee equals the server's", () => {
+    const money = readFileSync(MONEY_FILE, "utf8");
+    const m = money.match(/MESITA_FEE_BPS_VOUCHER\s*=\s*([0-9_]+)/);
+    expect(m).not.toBeNull();
+    expect(VOUCHER_FEE_BPS).toBe(Number(m![1].replace(/_/g, "")));
+    expect(voucherFeePct()).toBe("5%");
+    expect(voucherKeepPct()).toBe("95%");
   });
 });
