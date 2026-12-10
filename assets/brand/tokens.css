@@ -37,9 +37,12 @@
   /* Money that works for the guest: buying credits ahead and the bonus that comes with them. The Buy Credits tile, its modal, its button on a place row and the offer boxes that sell credits. Ink words on it, never white. (10.23:1) */
   --action-buy-credits: #00d66f;
   --action-buy-credits-foreground: #0a0a0a;
-  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white. (9.24:1) */
-  --action-pay-bill: #38bdf8;
-  --action-pay-bill-foreground: #0a0a0a;
+  /* Paying at the table: the bill of a visit that is happening now. The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before). (19.8:1) */
+  --action-pay-bill: #0a0a0a;
+  --action-pay-bill-foreground: #ffffff;
+  /* Bidding for credits: a guest names an amount and the places that want it answer with a bonus. The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's. (5.17:1) */
+  --action-bid-credits: #2563eb;
+  --action-bid-credits-foreground: #ffffff;
   /* Booking a table for later. The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
   --action-reserve: #da3743;
   --action-reserve-foreground: #ffffff;

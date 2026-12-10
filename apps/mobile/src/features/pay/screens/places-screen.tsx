@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   buySide: { paddingHorizontal: space.sm, backgroundColor: colors.prepay },
   // No Pay beside it ("No checkout here", MESITA-5327/5782): the full row.
   buyAlone: { flex: 1 },
-  // Pay, the big one: the Pay Bill tile's sky, no ring (MESITA-5251, the web's).
+  // Pay, the big one: the Pay Bill tile's black, no ring (MESITA-5251; black since MESITA-6548).
   pay: { flex: 1, backgroundColor: colors.payBill },
   note: { padding: space.lg },
   empty: { padding: space.sm },

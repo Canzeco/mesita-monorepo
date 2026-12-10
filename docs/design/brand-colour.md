@@ -6,12 +6,13 @@
 
 ## Action colours — one colour per thing a person does
 
-`brand.json` `color.action`. An action colour never carries a status or an error. `deno task sync-brand` recomputes every contrast and every oklch to sRGB value and refuses a wrong one, then writes `--action-<role>` and `--action-<role>-foreground` into `assets/brand/tokens.css` and each web app's BRAND-TOKENS block, and `BRAND_ACTIONS` into each app's `components/brand/brand-data.ts`. The phone draws the same values from `colors.prepay`, `colors.payBill` and `colors.reserve` in `apps/mobile/src/theme.ts`. web-business reads its role: the Business shell, kit and Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`.
+`brand.json` `color.action`. An action colour never carries a status or an error. `deno task sync-brand` recomputes every contrast and every oklch to sRGB value and refuses a wrong one, then writes `--action-<role>` and `--action-<role>-foreground` into `assets/brand/tokens.css` and each web app's BRAND-TOKENS block, and `BRAND_ACTIONS` into each app's `components/brand/brand-data.ts`. The phone draws the same values from `colors.prepay`, `colors.payBill`, `colors.bid` and `colors.reserve` in `apps/mobile/src/theme.ts`. web-business reads its role: the Business shell, kit and Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`.
 
 | Role | Means | Fill | Words on it | Contrast | Where |
 | --- | --- | --- | --- | --- | --- |
 | `buy-credits` | Money that works for the guest: buying credits ahead and the bonus that comes with them | green `#00d66f` | ink `#0a0a0a`, never white | 10.23:1 | The Buy Credits tile, its modal, its button on a place row, the offer boxes that sell credits |
-| `pay-bill` | Paying at the table: the bill of a visit that is happening now | sky blue `#38bdf8` | ink `#0a0a0a`, never white | 9.24:1 | The Pay Bill tile, its modal, the Pay button on a place row |
+| `pay-bill` | Paying at the table: the bill of a visit that is happening now | black `#0a0a0a` (sky blue `#38bdf8` until MESITA-6548) | white `#ffffff` | 19.8:1 | The Pay Bill tile (a white circle behind its QR), its modal, the Pay button on a place row |
+| `bid-credits` | Bidding for credits: the guest names an amount, places answer with a bonus | blue `#2563eb` | white `#ffffff` | 5.17:1 | The Bid Credits tile, Send bid, the live bid's card, the Pick places pins. Yellow is Premier's, red is Reserve's |
 | `reserve` | Booking a table for later | red `#da3743` | white `#ffffff` | 4.56:1 | The Reserve button, the reservation pickers, the Reserve page's step bar. Never an error: that is each app's `--destructive` |
 | `business` | The owner's side: the main action of a Mesita Business page | near-black `oklch(0.16 0.035 15)` = `#1a0708` | page ground `oklch(0.978 0.005 15)` = `#fbf6f7` | 18.21:1 | The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches |
 
