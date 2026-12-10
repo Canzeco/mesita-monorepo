@@ -942,6 +942,11 @@ verify_jwt = true
 [functions.business-place-leave]
 verify_jwt = true
 
+# MESITA-6552: a team member's own phone notification switches for a place
+# (General › Notifications).
+[functions.business-notifications-set]
+verify_jwt = true
+
 # MESITA-3104: the rest of the place page moved to web-business; these three
 # share their bodies with the admin list pages (_shared/*-handler.ts).
 [functions.business-place-listed-set]
