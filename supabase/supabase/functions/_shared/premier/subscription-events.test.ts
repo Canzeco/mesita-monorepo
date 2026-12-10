@@ -225,6 +225,10 @@ function twin(rows: Map<string, SubscriptionRow & { stripe_refund_id?: string | 
       await tick();
       return [...rows.values()].some((r) => r.place_id === placeId && (r.status === "scheduled" || r.status === "pending_scheduled"));
     },
+    async liveRowsOf(placeId) {
+      await tick();
+      return [...rows.values()].filter((r) => r.place_id === placeId && LIVE.has(r.status)).map((r) => ({ ...r }));
+    },
   };
   return { store, writes, tiers, level };
 }
@@ -878,4 +882,71 @@ Deno.test("MESITA-6488 case 3: closing the account writes renewal_before_upgrade
   assertEquals([r.status, r.body.tier], [200, 2]);
   assertEquals(s.cancel_at_period_end, true, "a closed account's card is never re-armed");
   assertEquals(w.rows.get(RES)!.cancel_at_period_end, true);
+});
+
+// ── MESITA-6601 ────────────────────────────────────────────────────────────
+
+const RES3 = "00000000-0000-4000-8000-000000016601";
+
+Deno.test("MESITA-6601: a take-over going live ends the place's other live subscription at Stripe, not only in the database; the payer's row runs out", async () => {
+  // The guest's row (take_over_of) still runs, renewal off; the owner also
+  // holds a second live subscription of their own (sub_dup).
+  const w = world([
+    { id: RES, status: "active", stripe_subscription_id: "sub_payer", expires_at: null, cancel_at_period_end: true },
+    { id: RES2, status: "scheduled", stripe_subscription_id: "sub_owner", payer_id: OWNER, expires_at: null, tier: 2 },
+    { id: RES3, place_id: "00000000-0000-4000-8000-0000000a6602", status: "active", stripe_subscription_id: "sub_dup", payer_id: OWNER, expires_at: null },
+  ]);
+  // The index allows one live row per place: the duplicate sits on the same
+  // place by a path the index did not see (rows written before it).
+  w.rows.get(RES3)!.place_id = PLACE;
+  w.paidCheckout({ session: "cs_p", sub: "sub_payer", reservation: RES, pi: "pi_p" });
+  w.paidCheckout({ session: "cs_d", sub: "sub_dup", reservation: RES3, pi: "pi_d", payer: OWNER });
+  w.paidCheckout({ session: "cs_o", sub: "sub_owner", reservation: RES2, pi: "pi_o", payer: OWNER, tier: 2 });
+  w.subs.get("sub_payer")!.cancel_at_period_end = true;
+  const ownerSub = w.subs.get("sub_owner")!;
+  ownerSub.metadata = { ...(ownerSub.metadata as Obj), take_over_of: RES };
+
+  const r = await deliver(w.deps, event("customer.subscription.updated", { id: "sub_owner", metadata: ownerSub.metadata }));
+  assertEquals([r.status, r.body.outcome, r.body.from], [200, "active", "scheduled"]);
+  assertEquals(w.subs.get("sub_dup")!.status, "canceled", "Stripe stops billing the retired row");
+  assertEquals(w.rows.get(RES3)!.status, "canceled");
+  assertEquals(w.subs.get("sub_payer")!.status, "active", "the take-over's payer row is never deleted: its year runs out");
+  assert(!w.calls.includes("DELETE subscriptions/sub_payer"));
+  assertEquals(w.rows.get(RES2)!.status, "active");
+  assertEquals(w.level(), 2);
+});
+
+Deno.test("MESITA-6601: the owner's own new subscription, made after the guest's row ended, is cancelled at Stripe when the take-over goes live; a Stripe failure is retried on redelivery", async () => {
+  // The guest's row ended early (refund, dispute, failed renewals); the owner
+  // subscribed again before the guard existed.
+  const w = world([
+    { id: RES, status: "canceled", stripe_subscription_id: "sub_payer", expires_at: null, cancel_at_period_end: true },
+    { id: RES3, status: "active", stripe_subscription_id: "sub_dup", payer_id: OWNER, expires_at: null },
+    { id: RES2, status: "scheduled", stripe_subscription_id: "sub_owner", payer_id: OWNER, expires_at: null, tier: 2 },
+  ]);
+  w.paidCheckout({ session: "cs_d", sub: "sub_dup", reservation: RES3, pi: "pi_d", payer: OWNER });
+  w.paidCheckout({ session: "cs_o", sub: "sub_owner", reservation: RES2, pi: "pi_o", payer: OWNER, tier: 2 });
+  const ownerSub = w.subs.get("sub_owner")!;
+  ownerSub.metadata = { ...(ownerSub.metadata as Obj), take_over_of: RES };
+
+  // Stripe fails the first cancel: nothing written, the event answers 5xx.
+  const real = w.deps.stripe!;
+  let failOnce = true;
+  w.deps.stripe = (method, path, params, opts) => {
+    if (failOnce && method === "DELETE" && path === "subscriptions/sub_dup") {
+      failOnce = false;
+      return Promise.reject(new StripeError(path, "api_error", "", 500, "boom"));
+    }
+    return real(method, path, params, opts);
+  };
+  const e = event("customer.subscription.updated", { id: "sub_owner", metadata: ownerSub.metadata });
+  const first = await deliver(w.deps, e);
+  assert(first.status >= 500, "Stripe delivers it again");
+  assertEquals([w.rows.get(RES2)!.status, w.rows.get(RES3)!.status], ["scheduled", "active"], "the take-over waits for the cancel");
+
+  const again = await deliver(w.deps, { ...e, id: `${e.id}_again` });
+  assertEquals([again.status, again.body.outcome], [200, "active"]);
+  assertEquals(w.subs.get("sub_dup")!.status, "canceled");
+  assertEquals(w.rows.get(RES3)!.status, "canceled");
+  assertEquals(w.level(), 2);
 });

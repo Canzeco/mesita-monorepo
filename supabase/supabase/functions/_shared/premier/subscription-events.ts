@@ -229,6 +229,22 @@ export async function applySubscription(
   }
 
   const state = stateOf(sub, { sessionId: opts.sessionId ?? null, adopt: !row, livemode: deps.livemode });
+
+  // An owner's take-over goes live (MESITA-6601): the sync below retires the
+  // place's other live rows in the database. Their subscriptions end at
+  // Stripe first, so nothing keeps billing a row the database calls
+  // canceled; the take-over's own payer row (take_over_of) is left to run
+  // out, its renewal already off. Before the sync, so a Stripe failure
+  // (thrown, the event delivered again) finds the take-over still scheduled
+  // and does it again under the same keys.
+  if (
+    row && (row.status === "scheduled" || row.status === "pending_scheduled") &&
+    (state.status === "active" || state.status === "past_due") &&
+    (!row.stripe_subscription_id || !subId || row.stripe_subscription_id === subId)
+  ) {
+    await retireOthersAtStripe(deps, row, isUuid(meta.take_over_of) ? meta.take_over_of : null);
+  }
+
   let res: SyncResult = await deps.subs.sync(rowId, state);
 
   if (res.outcome === "duplicate") return await refundDuplicate(deps, eventId, sub, rowId, state, res);
@@ -321,6 +337,35 @@ async function payerRenewalOff(deps: SubDeps, payerRowId: string, placeId: strin
   }
   await deps.subs.sync(payer.id, stateOf(sub, { adopt: false, livemode: deps.livemode }));
   console.log("[premier-subscription] take_over_payer_renewal_off", JSON.stringify({ row_id: payer.id }));
+}
+
+/** The place's live rows other than the take-over and its payer row, ended
+ *  at Stripe now (MESITA-6601), unless their renewal is already off: the cancel, then the customer's other
+ *  invoices kept collecting (MESITA-6495). One already ended or gone at
+ *  Stripe is skipped; any other failure throws, so the event is delivered
+ *  again. Writes no row: premier_subscription_sync retires them. */
+async function retireOthersAtStripe(deps: SubDeps, takeOver: SubscriptionRow, payerRowId: string | null): Promise<void> {
+  if (!deps.subs.liveRowsOf) return;
+  const live = await deps.subs.liveRowsOf(takeOver.place_id);
+  for (const other of live) {
+    const otherSub = other.stripe_subscription_id;
+    if (other.id === takeOver.id || other.id === payerRowId || !otherSub || other.livemode !== deps.livemode) continue;
+    // Renewal already off: it bills nothing more and runs out on its own.
+    if (other.cancel_at_period_end) continue;
+    const path = `subscriptions/${encodeURIComponent(otherSub)}`;
+    let sub: Obj;
+    try {
+      sub = await deps.stripe("GET", path);
+      if (sub.status !== "canceled" && sub.status !== "incomplete_expired") {
+        sub = await deps.stripe("DELETE", path, { invoice_now: false, prorate: false }, { idempotencyKey: `premier-take-over-retire-${other.id}` });
+      }
+    } catch (err) {
+      if (isGone(err)) continue;
+      throw err;
+    }
+    await resumeOtherCollection(deps.stripe, sub.customer, otherSub);
+    console.log("[premier-subscription] take_over_retired_at_stripe", JSON.stringify({ row_id: other.id, take_over_id: takeOver.id, subscription_id: otherSub }));
+  }
 }
 
 /** Closes a Checkout nobody should pay any more; a failure is logged (a
