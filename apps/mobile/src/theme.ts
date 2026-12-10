@@ -330,6 +330,37 @@ export const colors = {
   fillSoft: "rgba(239, 239, 239, 0.6)",
 } as const;
 
+/** The Location window's city list (MESITA-6569): one colour per country,
+ *  the circle behind each city's white mark. Copied in cities.ts order from
+ *  apps/web-landing/src/lib/cities.ts, where a change starts. */
+export const countryColors = {
+  us: "#2f5fb3",
+  ca: "#c0392b",
+  mx: "#2e7d4f",
+  gb: "#5b3fa0",
+  fr: "#1f5fbf",
+  it: "#237a45",
+  de: "#333333",
+  es: "#c0392b",
+  nl: "#d0611a",
+  ch: "#0f7c8c",
+  ie: "#5f8a1f",
+  tr: "#b3266b",
+  pl: "#7a4b2a",
+  pt: "#8a6d0f",
+  ng: "#237a45",
+  za: "#1f5fbf",
+  eg: "#8a6d0f",
+  ke: "#333333",
+  ma: "#b3266b",
+  jp: "#c0392b",
+  sg: "#d0611a",
+  in: "#237a45",
+  kr: "#1f5fbf",
+  ae: "#5b3fa0",
+} as const;
+export type CountryId = keyof typeof countryColors;
+
 /** The place screen's five action tiles and the Reserve/Offers/Credits
  *  rows: the web's h-13 (52px) (ProfileActions.tsx; MESITA-5111). */
 export const tileHeight = 52;

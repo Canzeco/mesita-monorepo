@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Alert, AppState } from "react-native";
 
 import { useGate, useSession } from "@/features/auth";
-import { EdgeError } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
 import { takeSignIntent } from "@/lib/sign-gate";
 
@@ -13,24 +12,16 @@ import {
   listPlaces,
   listSaved,
   rankCatalog,
-  listSavedPins,
-  pinToDrop,
   recordShare,
-  removePin,
   resolveLocation,
   reverseGeocodeHere,
-  reverseGeocodePin,
-  savePin,
   setSaved,
-  suggestLocations,
   suggestPlaces,
   type CatalogRank,
   type MapBounds,
-  type SavedPin,
   type SavedPlaces,
 } from "./api";
 import { familiesOf, questionKey, type ChipKey, type Question } from "./families";
-import { useActiveLocation } from "./location-context";
 import { dropAll, entryFor, isStale, noteShown } from "./reload";
 import { pageIds, uniquePlaces, type ActiveLocation, type CatalogPlace, type Point } from "./model";
 
@@ -42,10 +33,6 @@ export const discoveryKeys = {
   map: (point: Point | null, chip: ChipKey, n = 0) =>
     ["discovery", "map", point?.lat ?? null, point?.lng ?? null, chip, n] as const,
   saved: (guestId: string | null) => ["discovery", "saved", guestId] as const,
-  locations: (input: string) => ["discovery", "locations", input] as const,
-  savedPins: ["saved-pins"] as const,
-  /** The pin picker's reverse geocode, at the server's ~11 m pin snap. */
-  pinName: (point: Point | null) => ["discovery", "pin-name", point?.lat.toFixed(4) ?? null, point?.lng.toFixed(4) ?? null] as const,
 };
 
 type Page = { rank: CatalogRank; places: CatalogPlace[] };
@@ -258,124 +245,10 @@ export function usePlaceSearch(input: string, sessionToken: string, member: bool
   return { ...query, waiting: term.length >= 2 && term !== settled };
 }
 
-/** The Location window's search waits this long after the last keystroke
- *  (the web's LocationChooser). */
-const LOCATION_IDLE_MS = 250;
-/** The most matches the window lists (the web's slice(0, 8)). */
-const LOCATION_ROWS = 8;
-
-/** The Location window's search (the web's LocationChooser): one Google
- *  call per rested term of 2 or more, inside the window's billing session,
- *  ranked around `origin` (the active point, else the device's, else
- *  Monterrey). `waiting` is true while a typed term has not rested yet. */
-export function useLocationSearch(input: string, sessionToken: string, member: boolean, origin: Point) {
-  const term = input.trim();
-  const [settled, setSettled] = useState(term);
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(term), LOCATION_IDLE_MS);
-    return () => clearTimeout(id);
-  }, [term]);
-  const query = useQuery({
-    queryKey: discoveryKeys.locations(settled),
-    // `origin` only biases the ranking: a new point never re-runs a search.
-    queryFn: async ({ signal }) => (await suggestLocations(settled, sessionToken, origin, signal)).slice(0, LOCATION_ROWS),
-    enabled: member && settled.length >= 2 && term.length >= 2,
-    // A term asked once is never asked again while the app runs (a typed-back
-    // term, a remount): each ask is a Google call. Try again still refetches.
-    staleTime: "static",
-    placeholderData: keepPreviousData,
-  });
-  return { ...query, waiting: term.length >= 2 && term !== settled };
-}
-
 /** `sessionToken` closes the search's billing session with the pick (a
  *  search that has none, such as a map row, leaves it out). */
 export function useResolveLocation(sessionToken?: string) {
   return useMutation({ mutationFn: (placeId: string) => resolveLocation(placeId, sessionToken) });
-}
-
-const savedPinsQuery = {
-  queryKey: discoveryKeys.savedPins,
-  queryFn: ({ signal }: { signal?: AbortSignal }) => listSavedPins(signal),
-};
-
-export function useSavedPins(member: boolean) {
-  return useQuery({ ...savedPinsQuery, enabled: member });
-}
-
-/** Eight pins the guest named, and none to drop: a new one waits until the
- *  guest removes one. */
-export class PinsFullError extends Error {
-  constructor() {
-    super("saved pins full");
-    this.name = "PinsFullError";
-  }
-}
-
-const isFull = (err: unknown) => err instanceof EdgeError && err.code === "full";
-
-/** A new pin makes room first, as the web's addSavedLocation: the server
- *  refuses a ninth (409 full), so the oldest unnamed pin that is not the
- *  active location goes before the save. */
-async function saveWithRoom(pin: SavedPin, list: readonly SavedPin[], active: Point | null | undefined) {
-  if (!list.some((p) => p.id === pin.id)) {
-    const drop = pinToDrop(list, active);
-    if (drop === undefined) throw new PinsFullError();
-    if (drop) await removePin(drop.id);
-  }
-  await savePin(pin);
-}
-
-export function useSavePin() {
-  const client = useQueryClient();
-  const active = useActiveLocation().location;
-  return useMutation({
-    mutationFn: async (pin: SavedPin) => {
-      const known = await client.ensureQueryData(savedPinsQuery);
-      try {
-        await saveWithRoom(pin, known, active);
-      } catch (err) {
-        if (!isFull(err)) throw err;
-        // Another device saved since the list was read: read it again, once.
-        const fresh = await client.fetchQuery({ ...savedPinsQuery, staleTime: 0 });
-        try {
-          await saveWithRoom(pin, fresh, active);
-        } catch (again) {
-          throw isFull(again) ? new PinsFullError() : again;
-        }
-      }
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: discoveryKeys.savedPins }),
-  });
-}
-
-/** Remove a saved pin: gone from the list at once, put back if it fails. */
-export function useRemovePin() {
-  const client = useQueryClient();
-  const key = discoveryKeys.savedPins;
-  return useMutation({
-    mutationFn: (id: string) => removePin(id),
-    onMutate: async (id) => {
-      await client.cancelQueries({ queryKey: key });
-      const before = client.getQueryData<SavedPin[]>(key);
-      client.setQueryData<SavedPin[]>(key, before?.filter((pin) => pin.id !== id));
-      return { before };
-    },
-    onError: (_err, _id, context) => client.setQueryData(key, context?.before),
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
-  });
-}
-
-/** Names a dropped pin once the map settles there; disabled while it moves
- *  or has no point yet (the pin picker, MESITA-5388). Keyed to the ~11 m pin
- *  snap, so a tiny jiggle after the settle does not ask Google again. */
-export function useReverseGeocodePin(point: Point | null, settled: boolean) {
-  return useQuery({
-    queryKey: discoveryKeys.pinName(point),
-    queryFn: ({ signal }) => reverseGeocodePin(point as Point, signal),
-    enabled: settled && point !== null,
-    staleTime: "static",
-  });
 }
 
 /** The area under the device fix, for "Current location · area"; keyed to

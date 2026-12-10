@@ -447,18 +447,9 @@
     "location": {
       "deniedHint": "Location is off for Mesita. Tap to open Settings.",
       "failedHint": "Your device couldn't find you. Turn on Location Services, then tap Use my location.",
-      "searchPlaceholder": "Search a city, neighborhood or address",
-      "pinHint": "Pan the map to place it exactly",
-      "addHint": "Home, work — any spot on the map",
-      "addingHint": "Type an address above to save it",
-      "listFull": "8 saved · remove one first",
-      "removeTitle": "Remove {{name}}?",
-      "removeBody": "It leaves your saved locations. You can add it again any time.",
-      "noMatches": "No matches yet",
       "searching": "Searching…",
       "shareHint": "Tap to share where you are",
-      "signInLine": "Then search a city or save a spot",
-      "signInTitle": "Sign in to search any place"
+      "cityHint": "Places near the city's centre come first."
     },
     "social": {
       "unavailable": "Social is not available.",
@@ -506,15 +497,6 @@
       "none": "Not on Mesita yet? Add it first.",
       "failed": "The search didn't load. Try again.",
       "openFailed": "Couldn't open this place's upgrade. Try again."
-    },
-    "pin": {
-      "adjust": "Move the map to adjust the pin",
-      "finding": "Finding the address…",
-      "cancel": "Cancel",
-      "deniedLine": "Turn on Location for Mesita in Settings to find where you are.",
-      "deniedTitle": "Location is off",
-      "noAddress": "No address here",
-      "openSettings": "Open Settings"
     },
     "banner": {
       "placeEyebrow": "Run a restaurant or bar?",
@@ -1664,6 +1646,43 @@
       "notAvailable": "Bids are not available yet.",
       "notLive": "This bid can't be cancelled any more.",
       "failed": "Couldn't send the bid. Try again."
+    }
+  },
+  "guest": {
+    "search": {
+      "cities": {
+        "button": "Cities",
+        "title": "Jump to a city",
+        "hint": "A shortcut: the map flies there.",
+        "na": "North America",
+        "eu": "Europe",
+        "us": "United States",
+        "ca": "Canada",
+        "mx": "Mexico",
+        "af": "Africa",
+        "as": "Asia",
+        "gb": "United Kingdom",
+        "fr": "France",
+        "it": "Italy",
+        "de": "Germany",
+        "es": "Spain",
+        "nl": "Netherlands",
+        "ch": "Switzerland",
+        "ie": "Ireland",
+        "tr": "Türkiye",
+        "pl": "Poland",
+        "pt": "Portugal",
+        "ng": "Nigeria",
+        "za": "South Africa",
+        "eg": "Egypt",
+        "ke": "Kenya",
+        "ma": "Morocco",
+        "jp": "Japan",
+        "sg": "Singapore",
+        "in": "India",
+        "kr": "South Korea",
+        "ae": "United Arab Emirates"
+      }
     }
   }
 }

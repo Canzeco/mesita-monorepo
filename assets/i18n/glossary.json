@@ -123,20 +123,8 @@
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
     },
     {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
-      "key": "home.location.searchPlaceholder",
-      "term": "Search",
-      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
-    },
-    {
       "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
       "key": "search.add.placeholder",
-      "term": "Search",
-      "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
-    },
-    {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
-      "key": "home.location.searchPlaceholder",
       "term": "Search",
       "reason": "The act of searching named in a field hint, not a screen name, as the web's pay.pick.searchPlace (MESITA-5833)."
     },
