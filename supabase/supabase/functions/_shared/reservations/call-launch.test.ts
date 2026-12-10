@@ -130,7 +130,7 @@ function fakeDb(row: Row, notice: Partial<Notice>, place: Row = { phone: PLACE_P
                 : table === "reservation_calls"
                 ? callRows()
                 : table === "places"
-                ? (single ? { id: "p1", name: "Casa", photos: null, reservation_target: null, hours: null, timezone: "America/Mexico_City", lng: -99.1, ...place } : [])
+                ? (single ? { id: "p1", name: "Casa", photos: null, reservation_target: null, state: "active", closed_at: null, hours: null, timezone: "America/Mexico_City", lng: -99.1, ...place } : [])
                 : table === "app_config"
                 ? (single ? { reservations_config: { testCall: { enabled: false } }, agents_config: null } : [])
                 : (single ? null : []);

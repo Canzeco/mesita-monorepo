@@ -10,7 +10,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { guardedRecord, OrphanedRunError, runIntents } from "./call-legs.ts";
+import { guardedRecord, OrphanedRunError, runCancelNotice, runIntents } from "./call-legs.ts";
 import { LOG_CAP } from "./call-log.ts";
 import type { ReservationAttempt } from "./reservation-doc.ts";
 import type { ReservationOutcome } from "./reservation-notification.ts";
@@ -288,5 +288,48 @@ for (const placeState of ["archived", "paused"]) {
       JSON.stringify(last).includes("Reservations is off"),
       JSON.stringify(last.p_calls),
     );
+  });
+}
+
+// MESITA-6605: a place-side notice (here offer_taken) to a place archived or
+// closed since the ticket was made is skipped, never placed.
+for (const placeState of ["archived", "paused"]) {
+  Deno.test(`a place-side notice to a place in state ${placeState} is skipped: no call`, async () => {
+    outboundCalls = 0;
+    const { admin, writes } = fakeAdmin(1, true, placeState);
+    await withElevenLabs(200, () =>
+      runCancelNotice({
+        admin,
+        reservationId: "t1",
+        runId: "run-a",
+        key: "sk_test_only",
+        kind: "offer_taken",
+        attemptsDone: 0,
+        priorLog: [],
+        outageRetries: 0,
+        toNumber: "+525511112222",
+        agentId: "agent-a1",
+        legVars: {
+          placeName: "Lugar",
+          guestName: "Ada",
+          referenceCode: "12345678",
+          partySize: 2,
+          dateEs: "sábado 2 de agosto",
+          timeEs: "8:30 p.m.",
+          specialRequests: "",
+          runId: "run-a",
+          placeNotes: "",
+        },
+        placeHours: null,
+        placeTz: "America/Mexico_City",
+        reservedAtIso: new Date(Date.now() + TWO_DAYS * 60_000).toISOString(),
+        projectId: "p1",
+        placeCallCap: 10,
+        guestNotify: "app",
+        placeContext: "offer_taken",
+      }));
+    assertEquals(outboundCalls, 0);
+    const last = writes[writes.length - 1];
+    assert(JSON.stringify(last).includes("no longer listed"), JSON.stringify(last));
   });
 }

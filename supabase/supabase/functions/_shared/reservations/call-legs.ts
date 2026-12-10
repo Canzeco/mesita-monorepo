@@ -29,7 +29,7 @@ import {
 import { atOrAfterOpening, lateTryNote, nextAttemptAt, tryInTime } from "./reservation-retry.ts";
 import { deferToCallableHour, nextGuestCallAt, spentLadderPatch } from "./reservation-callback.ts";
 import { beforeTable, hadUnreadCall, unreadCallNote } from "./reservation-call-outcome.ts";
-import { readReservable } from "./place-reservable.ts";
+import { readListed, readReservable } from "./place-reservable.ts";
 import { REMINDER_MAX_ATTEMPTS, reminderParkPatch } from "./reservation-reminder.ts";
 import {
   classifyPlacementFailure,
@@ -534,6 +534,20 @@ export async function runCancelNotice(input: {
       last_call_state: "cancel notice (guest) — guest prefers app-only; no call",
     });
     return;
+  }
+  // A place that was archived or closed since the ticket was made is never
+  // rung (MESITA-6605): the notice is skipped, not paid for. A failed read
+  // does not block the notice.
+  if (isPlaceSide) {
+    const listed = await readListed(admin, input.projectId);
+    if (!listed.error && !listed.listed) {
+      await record({
+        notice_state: "skipped",
+        notice_next_at: null,
+        last_call_state: `${label} — the place is no longer listed; no call`.slice(0, 200),
+      });
+      return;
+    }
   }
   const n = input.attemptsDone + 1;
   const reservedAt = input.reservedAtIso ? new Date(input.reservedAtIso) : null;

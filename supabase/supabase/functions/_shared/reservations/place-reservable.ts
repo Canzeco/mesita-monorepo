@@ -51,6 +51,22 @@ export function isListed(row: ListedRow | null | undefined): boolean {
   return row?.state === GUEST_VISIBLE_STATE && !row?.closed_at;
 }
 
+/**
+ * Reads only whether the place is still listed; `error` on a failed read.
+ * The place-side notice leg (offer_taken, offer_release, change_declined,
+ * cancellation) gates on it, so a deleted business is never rung.
+ */
+export async function readListed(
+  admin: SupabaseClient,
+  placeId: string,
+): Promise<{ listed: boolean; error: string | null }> {
+  const { data, error } = await readPlaces(admin, LISTED_COLUMNS, { raw: true })
+    .eq("id", placeId)
+    .maybeSingle();
+  if (error) return { listed: false, error: error.message };
+  return { listed: isListed((data ?? null) as ListedRow | null), error: null };
+}
+
 const clean = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
 /** The switch alone: off only on an explicit false. */
