@@ -25,7 +25,7 @@ export function HomeLoadingFrame() {
           <Wordmark />
           <Skeleton className="ml-auto h-10 w-36 rounded-[18px]" />
         </div>
-        <div className="flex gap-1 px-2 pb-2">
+        <div className="flex gap-1 px-2 pt-[18px] pb-2">
           {LENS_WORDS.map((label, i) => (
             <span
               key={label}
