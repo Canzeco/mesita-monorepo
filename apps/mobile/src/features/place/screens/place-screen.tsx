@@ -43,6 +43,8 @@ type Nav = {
   onOffers: () => void;
   /** The Credits box: the guest's Loyalty Card at this place. */
   onCredits: () => void;
+  /** Bid Credits (MESITA-6566): the Bid screen. */
+  onBid: () => void;
   onBack: () => void;
   saved: boolean;
   /** Like or unlike; false when it asked for sign-in instead and nothing changed. */
@@ -101,7 +103,7 @@ export function PlaceScreen({ id, center = null, ...nav }: Nav & { id: string; c
   );
 }
 
-export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
+export function PlaceView({ place, center = null, moneyLoading = false, onOpenMenu, onContact, onReserve, onOffers, onCredits, onBid, onBack, saved, onSave, onShare, table = null, onUpgrade }: Nav & { place: PlaceDetail & { slug?: string | null }; center?: { lat: number; lng: number } | null; moneyLoading?: boolean }) {
   const t = useT();
   const pt = usePlaceT();
   const openLink = usePlaceLink();
@@ -229,7 +231,7 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
           {/* The row: 16pt sides, 16pt under, a hairline, then the strip
               with nothing between (PLACE_STICKY_ROW_CLASS). */}
           <View style={styles.stickyRow}>
-            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} />
+            <OfferRow place={place} loading={moneyLoading} table={table} onReserve={onReserve} onOffers={onOffers} onCredits={onCredits} onBid={onBid} />
           </View>
           <View style={styles.tabs}>
             {TABS.map((name) => (
