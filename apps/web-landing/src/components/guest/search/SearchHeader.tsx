@@ -114,24 +114,23 @@ export function SearchHeader({
     // pointer-events-none on the overlay, back on for each control: the gaps
     // between the pills are the map's.
     <div
-      // From md the header docks at the top of the left column, over the
-      // list (MESITA-6485); on a phone it floats over the map. There it is
-      // its own grey band with a hairline under it, the bar and the chips
-      // white on it (MESITA-6513, Pato: "searchbar and categories must have
-      // a different background").
-      className="md:bg-muted md:border-border pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:shrink-0 md:border-b md:pb-2"
+      // From md the header docks at the top of the list column (MESITA-6485);
+      // on a phone it floats over the map. There it is the Round 4 board's
+      // header block (MESITA-6571): white, 20 / 20 / 14 around, 12 between
+      // the bar and the chips, a hairline under it.
+      className="md:bg-card md:border-hairline pointer-events-none absolute inset-x-0 top-0 z-30 md:pointer-events-auto md:relative md:z-auto md:flex md:shrink-0 md:flex-col md:gap-3 md:border-b md:px-5 md:pt-5 md:pb-3.5"
       data-search-header
     >
       {/* Row one: the bar, locate joined at its left end and
           AI at its right (MESITA-4814). No bottom padding: the chip row's pt-1 + py-2 is the
           12px under it (MESITA-3012). */}
-      <div className="flex min-w-0 items-center px-3 pt-3 md:px-4 md:pt-4 [&>*]:pointer-events-auto">
+      <div className="flex min-w-0 items-center px-3 pt-3 md:p-0 [&>*]:pointer-events-auto">
         <div className={cn(SEARCH_BAR, "flex-1")}>
           {/* FROM md ONLY THE SEARCH FIELD (MESITA-6516, Pato: "remove ask
               ai button from this bar and location button too … only the
               search bar"). The phone keeps both. */}
           <span className="contents md:hidden">{locate}</span>
-          <div className="flex min-w-0 flex-1 pr-1 pl-3 md:pl-4">{bar}</div>
+          <div className="flex min-w-0 flex-1 pr-1 pl-3 md:pl-3.5">{bar}</div>
           {/* The sparkle and the short word "AI" (Pato, MESITA-4496), the
               phone mark after it: Ask AI is the app's (MESITA-6431). */}
           <Link
@@ -152,7 +151,7 @@ export function SearchHeader({
             at the sides (MESITA-3012); every gap on this row is 8px. */}
         <div
           className={cn(
-            "flex min-w-0 items-center gap-2 pt-1 pl-3 md:pl-4 [&>*]:pointer-events-auto",
+            "flex min-w-0 items-center gap-2 pt-1 pl-3 md:p-0 [&>*]:pointer-events-auto",
             chipsHidden && "hidden",
           )}
         >
@@ -174,7 +173,7 @@ export function SearchHeader({
           <nav
             ref={chipsRef}
             aria-label={t("guest.search.families")}
-            className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-2 pr-3"
+            className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-2 pr-3 md:py-0 md:pr-0"
             data-search-chips
           >
             {/* Menu, All, then the families: Home's row (Pato, 2026-11-29,
