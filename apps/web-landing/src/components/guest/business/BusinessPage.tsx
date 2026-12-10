@@ -18,7 +18,7 @@ import { usd } from "@/lib/platform-prices";
 // THREE LANGUAGES (MESITA-6570): every word is a `guest.business.*` key of
 // i18n/locales/{en,es-MX,pt-BR}.json, read in the visitor's language. The
 // English of the solutions and the modules COPIES components/landing/
-// solutions.ts (the landing at `/` and /pricing): a rename starts on Main,
+// solutions.ts (the landing at `/` and /pricing): a rename starts on Core,
 // then solutions.ts, then all three catalogs. Prices come from
 // lib/platform-prices.ts, grouped as the reader's language groups them.
 //

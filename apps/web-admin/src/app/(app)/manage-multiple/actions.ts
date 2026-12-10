@@ -78,7 +78,7 @@ export type PlaceHit = {
    *  0 · 1 · 2 = Off · Pro · Max. Null when the payload does not
    *  carry it. */
   boost_tier?: number | null;
-  /** Reservations (Main §10): the guest Reserve CTA's switch; null = not
+  /** Reservations (Core §10): the guest Reserve CTA's switch; null = not
    *  read. */
   reservations_enabled?: boolean | null;
   /** The raw Place States facts (MESITA-3595), per group; null = not read.

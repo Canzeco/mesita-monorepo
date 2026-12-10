@@ -4,15 +4,15 @@ import { usd } from "@/lib/platform-prices";
 const pesos = (mult: number) =>
   `MX$${(N.baseMxn * mult).toLocaleString("en-US")}`;
 
-// The page says what 🦚 Main says (MESITA-4994, Pato: "landing page must say
-// the shit notion says. don't mention soon for anything."). Main's own
+// The page says what 🦚 Core says (MESITA-4994, Pato: "landing page must say
+// the shit notion says. don't mention soon for anything."). Core's own
 // sentences, trimmed of what only matters inside Mesita: § 3 Consumer
 // Solutions, § 4 Restaurant Solutions, § 5 Restaurant Modules. Checkout is
 // led by the waiter (MESITA-4999) and offers are what the app sells
 // (MESITA-5126): three vouchers (no Welcome in the MVP, MESITA-6212), one package for
 // every place (MESITA-5134, numbers from OFFER_NUMBERS), every reward credit,
-// no discounts. Main's Instagram Stories is left out until
-// the app pays a Story Reward. Change Main first.
+// no discounts. Core's Instagram Stories is left out until
+// the app pays a Story Reward. Change Core first.
 //
 // Three guest solutions since MESITA-6561 (Pato 2026-12-09): Global
 // Discovery · Reservations Agent · Discount Credits. Pay Ahead and Gift
@@ -39,7 +39,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
 ];
 
-// Two, not three, since MESITA-6415 (Main § 4, MESITA-6414): New Customers and
+// Two, not three, since MESITA-6415 (Core § 4, MESITA-6414): New Customers and
 // Returning Customers are one result for the owner, More Customers; every
 // voucher size is one decision, Prepaid Sales. No Welcome here (MESITA-6212).
 export const PLACE_SOLUTIONS: Solution[] = [

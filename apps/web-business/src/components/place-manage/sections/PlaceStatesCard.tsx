@@ -2,7 +2,7 @@
 
 // Place States (MESITA-3588): what the business decides, read-only, beside
 // Profile States (what comes from Google or Mesita). The list and its words
-// are Main §10 (MESITA-3586): Owned · Stripe Account · Reservations · Credit
+// are Core §10 (MESITA-3586): Owned · Stripe Account · Reservations · Credit
 // Account · Pay Bill · Vouchers (MESITA-3597; Loyalty Cards and App Payments
 // left, MESITA-5347; Plan and Billing left, MESITA-5423: Mesita never bills a
 // place). The names are PLACE_STATE_ROWS' labels, the admin console's too
@@ -35,7 +35,7 @@ const STRIPE_DETAIL: Record<StripeState, string> = {
 
 export function PlaceStatesCard({ place }: { place: AdminPlace }) {
   const [owner, setOwner] = useState<Read<TeamMember | false>>(undefined);
-  // Claim pending (Main §10): a claim request Mesita has not decided yet.
+  // Claim pending (Core §10): a claim request Mesita has not decided yet.
   const [claims, setClaims] = useState<Read<number>>(undefined);
   const [payments, setPayments] = useState<Read<PlacePayments>>(undefined);
   const { language } = useLanguage();
@@ -58,7 +58,7 @@ export function PlaceStatesCard({ place }: { place: AdminPlace }) {
 
   const chipOf = <T,>(v: Read<T>, chip: string) => (v === undefined ? "…" : v === null ? "?" : chip);
 
-  // Owned (Main §10): Owned · Claim pending · Unclaimed. An owner seat
+  // Owned (Core §10): Owned · Claim pending · Unclaimed. An owner seat
   // (MESITA-3158) wins over a pending claim, so the claims read only
   // matters while there is no owner.
   const ownedRead: Read<true> = owner

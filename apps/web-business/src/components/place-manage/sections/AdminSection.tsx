@@ -21,7 +21,7 @@ import { formatAbsoluteUtc } from "@/lib/format";
 //                         enriching or enriched. There is no step ladder.
 //   Place States        Owned · Stripe · Reservations · Cash
 //                         Payments · Mesita Payments
-//                         · Mesita Prepayments (MESITA-3588, Main §10).
+//                         · Mesita Prepayments (MESITA-3588, Core §10).
 //   Links Found         Google · Instagram · Facebook · Foursquare · Uber
 //                         Eats · OpenTable · Website ·
 //                         WhatsApp (MESITA-4551, MESITA-4569).

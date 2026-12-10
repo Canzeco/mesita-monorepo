@@ -1,6 +1,6 @@
 "use client";
 
-// The Place States columns (Main §10, MESITA-3595), shared by the Mesita
+// The Place States columns (Core §10, MESITA-3595), shared by the Mesita
 // Search table (Manage Multiple) and the Find table (Manage Single) so the
 // two pages print the same six states the same way Business › Admin's
 // Place States card does. Chips are the card's words: Owned · Free · Paid

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
-// The hero is 🦚 Main § 2 (MESITA-4994): what Mesita is, then how the catalog
+// The hero is 🦚 Core § 2 (MESITA-4994): what Mesita is, then how the catalog
 // works. Claim your place leads; Open Mesita is the quieter second.
 // It sells both sides in one viewport: the guest's promise on the left,
 // one place profile on the right with a chip from each side of Mesita on it
