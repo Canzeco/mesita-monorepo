@@ -301,3 +301,143 @@ begin
    where id = b.id returning * into b;
   return jsonb_build_object('ok', true, 'outcome', 'sent', 'version', b.version, 'expires_at', b.deadline_at, 'deadline_at', b.deadline_at);
 end $$;
+
+-- The two other under-lock reads that gate a hold: wallet_open_outside and
+-- wallet_open_outside_capped (no EF or app calls them on main today, so the
+-- race is not reachable, but the Done line covers every hold gate). Each
+-- wallet_balance read passes clock_timestamp() instead of the default now().
+-- Bodies copied from the live definitions on 2026-12-10 (last in the repo:
+-- 20261116230000_drop_cashback_schema.sql); nothing else changes.
+
+create or replace function public.wallet_open_outside(
+  p_consumer_id uuid, p_place_id uuid, p_credit_cents integer, p_outside_cents integer, p_tip_cents integer,
+  p_currency text, p_livemode boolean, p_request_id uuid, p_proof_token text, p_ticket text,
+  p_expires_at timestamptz)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  v_prior public.wallet_payments;
+  v_spendable integer;
+  v_id uuid;
+begin
+  if p_outside_cents is null or p_outside_cents <= 0
+     or p_credit_cents is null or p_credit_cents < 0 or p_tip_cents is null or p_tip_cents < 0 then
+    return jsonb_build_object('ok', false, 'code', 'amount_required');
+  end if;
+  if p_consumer_id is null or p_request_id is null or p_expires_at is null then
+    raise exception 'wallet_open_outside: consumer, request_id and expiry are required';
+  end if;
+  p_currency := lower(p_currency);
+
+  perform public.wallet_lock(p_consumer_id, p_place_id);
+
+  select * into v_prior from public.wallet_payments
+   where consumer_id = p_consumer_id and request_id = p_request_id;
+  if found then
+    if v_prior.place_id <> p_place_id or v_prior.outside_cents = 0 or v_prior.livemode <> p_livemode then
+      return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_prior.id);
+    end if;
+    if v_prior.paid_at is not null then
+      return jsonb_build_object('ok', true, 'outcome', 'already_paid', 'payment_id', v_prior.id,
+        'status', v_prior.status, 'credit_cents', v_prior.credit_cents, 'outside_cents', v_prior.outside_cents,
+        'tip_cents', v_prior.tip_cents, 'currency', v_prior.currency, 'paid_at', v_prior.paid_at,
+        'proof_token', v_prior.proof_token);
+    end if;
+    if v_prior.status in ('opening', 'open') then
+      return jsonb_build_object('ok', true, 'outcome', 'in_progress', 'payment_id', v_prior.id,
+        'expires_at', v_prior.expires_at);
+    end if;
+    if v_prior.status = 'expired' then
+      return jsonb_build_object('ok', false, 'code', 'closed', 'payment_id', v_prior.id);
+    end if;
+    if v_prior.status = 'failed' then
+      select b.spendable_cents into v_spendable
+        from public.wallet_balance(p_consumer_id, p_place_id, p_currency, p_livemode, clock_timestamp()) b;
+      if p_credit_cents > coalesce(v_spendable, 0) then
+        return jsonb_build_object('ok', false, 'code', 'insufficient', 'spendable_cents', coalesce(v_spendable, 0));
+      end if;
+      update public.wallet_payments
+         set status = 'open', credit_cents = p_credit_cents, outside_cents = p_outside_cents,
+             amount_cents = p_credit_cents + p_outside_cents,
+             tip_cents = p_tip_cents, expires_at = p_expires_at,
+             ticket = p_ticket, proof_token = coalesce(proof_token, p_proof_token), updated_at = now()
+       where id = v_prior.id;
+      return jsonb_build_object('ok', true, 'outcome', 'opened', 'payment_id', v_prior.id, 'expires_at', p_expires_at);
+    end if;
+    return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_prior.id);
+  end if;
+
+  select b.spendable_cents into v_spendable
+    from public.wallet_balance(p_consumer_id, p_place_id, p_currency, p_livemode, clock_timestamp()) b;
+  v_spendable := coalesce(v_spendable, 0);
+  if p_credit_cents > v_spendable then
+    return jsonb_build_object('ok', false, 'code', 'insufficient', 'spendable_cents', v_spendable);
+  end if;
+
+  begin
+    insert into public.wallet_payments (consumer_id, place_id, amount_cents, credit_cents, card_cents, outside_cents,
+                                        tip_cents, currency, status, request_id, ticket,
+                                        proof_token, livemode, expires_at)
+    values (p_consumer_id, p_place_id, p_credit_cents + p_outside_cents, p_credit_cents, 0, p_outside_cents,
+            p_tip_cents, p_currency, 'open', p_request_id, p_ticket,
+            p_proof_token, p_livemode, p_expires_at)
+    returning id into v_id;
+  exception when unique_violation then
+    select id into v_id from public.wallet_payments
+     where consumer_id = p_consumer_id and request_id = p_request_id;
+    return jsonb_build_object('ok', false, 'code', 'taken', 'payment_id', v_id);
+  end;
+
+  return jsonb_build_object('ok', true, 'outcome', 'opened', 'payment_id', v_id, 'expires_at', p_expires_at);
+end;
+$$;
+
+create or replace function public.wallet_open_outside_capped(
+  p_consumer_id uuid, p_place_id uuid, p_bill_cents integer, p_tip_cents integer, p_currency text,
+  p_livemode boolean, p_request_id uuid, p_proof_token text, p_ticket text, p_expires_at timestamptz,
+  p_max_per_day integer)
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare
+  v_spendable integer;
+  v_credit integer;
+  v_count integer;
+  v_prior public.wallet_payments;
+  v_res jsonb;
+begin
+  if p_bill_cents is null or p_bill_cents <= 0 then
+    return jsonb_build_object('ok', false, 'code', 'amount_required');
+  end if;
+  p_currency := lower(p_currency);
+  perform public.wallet_lock(p_consumer_id, p_place_id);
+
+  select * into v_prior from public.wallet_payments where consumer_id = p_consumer_id and request_id = p_request_id;
+  if found then
+    v_res := public.wallet_open_outside(p_consumer_id, p_place_id, v_prior.credit_cents, greatest(v_prior.outside_cents, 1),
+      v_prior.tip_cents, p_currency, p_livemode, p_request_id, p_proof_token, p_ticket, p_expires_at);
+    return v_res || jsonb_build_object('credit_cents', v_prior.credit_cents, 'outside_cents', v_prior.outside_cents,
+      'tip_cents', v_prior.tip_cents);
+  end if;
+
+  select b.spendable_cents into v_spendable
+    from public.wallet_balance(p_consumer_id, p_place_id, p_currency, p_livemode, clock_timestamp()) b;
+  v_credit := least(greatest(coalesce(v_spendable, 0), 0), p_bill_cents);
+  if p_bill_cents - v_credit <= 0 then
+    return jsonb_build_object('ok', false, 'code', 'credit_covers',
+      'spendable_cents', coalesce(v_spendable, 0), 'bill_cents', p_bill_cents);
+  end if;
+
+  select count(*) into v_count from public.wallet_payments
+   where consumer_id = p_consumer_id and place_id = p_place_id and livemode = p_livemode
+     and outside_cents > 0 and created_at > now() - interval '1 day'
+     and status not in ('expired', 'failed');
+  if v_count >= p_max_per_day then
+    return jsonb_build_object('ok', false, 'code', 'outside_limit', 'max_per_day', p_max_per_day);
+  end if;
+
+  v_res := public.wallet_open_outside(p_consumer_id, p_place_id, v_credit, p_bill_cents - v_credit, p_tip_cents,
+    p_currency, p_livemode, p_request_id, p_proof_token, p_ticket, p_expires_at);
+  if (v_res ->> 'ok')::boolean then
+    v_res := v_res || jsonb_build_object('credit_cents', v_credit, 'outside_cents', p_bill_cents - v_credit, 'tip_cents', p_tip_cents);
+  end if;
+  return v_res;
+end;
+$$;
