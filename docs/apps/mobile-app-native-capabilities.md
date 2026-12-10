@@ -9,6 +9,6 @@
 | Photo | `identity` | Profile photo from the library |
 | Push | `notifications` | The device token is saved by `consumer-push-register` and dropped by `consumer-push-unregister`; Admin › Notifications picks which events push. A token follows the account: it is unbound on sign-out, so the next guest on that phone gets nothing of the last one's. No amount is shown on a locked screen |
 | Calendar | `reservations` | Add to the system calendar |
-| Links | root | Scheme `mesita://` and universal links on `mesita.ai`; the association files are a `web-landing` change (it serves mesita.ai since MESITA-6289) in the Store release 1 issue |
+| Links | root | Scheme `mesita://` and universal links on `mesita.ai` for a place, a ticket and Me › Referrals (MESITA-6557, [6. Routing](mobile-app-routing.md) rule 9); `web-landing` serves the association files from env |
 | Haptics | `components` | On confirmations and errors, inside `Button` and the money screens |
 | Files and share sheet | `features/business` | Monitor's Export writes the CSV to the cache (`expo-file-system`) and opens the system share sheet (`expo-sharing`); the button is drawn only when both native modules are in the build |
