@@ -13,9 +13,15 @@
 // (SettingsRows). The state is said once: the word On or Off with one grey
 // line under it, beside the switch; no chip, no coloured tiles. The phone is
 // a value with Change; its field opens only on that tap, with Save and Cancel.
+//
+// MESITA-6552 (Pato, 2026-12-09: "i don't like the place box"): the Place
+// card is gone and its Visibility row closes this card, now "Reservations
+// and visibility": a status box, green while guests see the place, amber when
+// Mesita hid it.
 
 import { useState } from "react";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { updatePlace } from "@/components/place-manage/actions";
 import { reservationsPatch } from "@/components/place-manage/sections/action-patches";
 import { ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
@@ -37,6 +43,7 @@ export function ReservationsPanel() {
   const own = (place.reservation_target ?? "").trim();
   const google = (place.phone ?? "").trim();
   const number = own || google;
+  const listed = place.listed !== false;
 
   async function save(which: "switch" | "phone", patch: Parameters<typeof updatePlace>[0]) {
     setPending(which);
@@ -57,7 +64,7 @@ export function ReservationsPanel() {
 
   return (
     <>
-      <SettingsCard title="Reservations">
+      <SettingsCard title="Reservations and visibility">
         <SettingsRow
           label="Table requests"
           data-place-state="reservations"
@@ -132,6 +139,9 @@ export function ReservationsPanel() {
               </p>
             </>
           )}
+        </SettingsRow>
+        <SettingsRow label="Visibility" data-place-state="listed">
+          <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
         </SettingsRow>
       </SettingsCard>
       {error ? (

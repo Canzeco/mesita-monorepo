@@ -25,6 +25,11 @@
 // (SettingsRows). The editors end in one Editors row ("None yet" or a count)
 // whose Invite editor opens the email field on tap. Revoking the owner is a
 // staff door and lives on Admin (`revokeOwner`), never on General.
+//
+// MESITA-6552 (Pato, 2026-12-09: "your role must be displayed in team"): the
+// card's grey line says who you are here ("You are the owner", "You are an
+// editor", "Mesita staff"), and your own row reads "<name> · You" beside its
+// role box, so the old Place card's Your role row is no longer needed.
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -74,11 +79,13 @@ function Person({ m, children }: { m: TeamMember; children?: React.ReactNode }) 
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <Initial text={label} />
         <div className="min-w-0 flex-1">
-          <p className="font-medium break-words">{label}</p>
+          <p className="font-medium break-words">
+            {label}
+            {m.me ? <span className="text-muted-foreground font-normal"> · You</span> : null}
+          </p>
           {m.email && m.email !== label ? <p className="text-muted-foreground break-all">{m.email}</p> : null}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <TagBox strong>{ROLE[m.role]}</TagBox>
-            {m.me ? <TagBox outline>You</TagBox> : null}
             {m.live ? null : <StatusBox label="Verification ended" color="amber" />}
           </div>
         </div>
@@ -160,7 +167,10 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
   const editors = team?.members.filter((m) => m.role === "editor") ?? [];
 
   return (
-    <SettingsCard title="Team" sub={t("general.teamAbout")}>
+    <SettingsCard
+      title="Team"
+      sub={team ? t(team.role === "superadmin" ? "general.teamYouStaff" : team.role === "owner" ? "general.teamYouOwner" : "general.teamYouEditor") : t("general.teamAbout")}
+    >
         {team === null && !error
           ? [0, 1].map((i) => (
               <li key={i} className="flex min-h-16 items-center gap-3 px-5 py-3 sm:px-6" aria-busy="true">

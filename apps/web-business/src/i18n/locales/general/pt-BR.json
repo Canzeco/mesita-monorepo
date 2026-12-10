@@ -7,12 +7,10 @@
   "phoneNone": "O Google não tem um número: adicione um.",
   "visible": "Visível para os clientes",
   "hidden": "A Mesita o ocultou dos clientes",
-  "because": "porque {{how}}",
-  "method_phone_match": "seu telefone era o do perfil",
-  "method_phone_code": "um código enviado ao telefone do perfil",
-  "method_review": "a Mesita revisou seu pedido",
-  "method_other": "você foi verificado",
   "teamAbout": "Os editores mudam o perfil. O dono também cuida da equipe.",
+  "teamYouOwner": "Você é o dono. Os editores mudam o perfil; você também cuida da equipe.",
+  "teamYouEditor": "Você é editor. Você muda o perfil; o dono cuida da equipe.",
+  "teamYouStaff": "Equipe da Mesita. Os editores mudam o perfil; o dono cuida da equipe.",
   "teamNobody": "Ninguém é dono deste lugar na Mesita ainda.",
   "teamNoEditors": "Ainda não há.",
   "teamEditorsCount": "{{n}} na equipe, convites incluídos.",
@@ -28,5 +26,10 @@
   "leaveOwnerAbout": "Um dono primeiro torna um editor o dono.",
   "leaveConfirm": "Você deixará de ver e de mudar este lugar no Mesita Business. O dono pode convidar você de novo.",
   "leaveTransferFirst": "Torne um editor o dono antes de sair.",
-  "leaveTitle": "Sair deste lugar?"
+  "leaveTitle": "Sair deste lugar?",
+  "notificationsAboutWeb": "Estes botões controlam o app da Mesita no seu telefone. Só você as recebe.",
+  "notificationsAboutPhone": "Neste telefone. Só você as recebe.",
+  "notificationsAllowed": "Permitidas",
+  "notificationsBlocked": "Bloqueadas",
+  "notificationsBlockedAbout": "Seu telefone bloqueia as notificações da Mesita: abra os ajustes para permiti-las."
 }

@@ -57,3 +57,22 @@ export async function revokePlaceMembers(admin: SupabaseClient, placeId: string,
     .eq("place_id", placeId)
     .is("revoked_at", null);
 }
+
+/** A member's own phone notification switches (MESITA-6552,
+ *  business-notifications-set): the whole blob, already merged with what was
+ *  stored, on the caller's live seat only. No row back: the seat is gone. */
+export async function saveMemberNotify(
+  admin: SupabaseClient,
+  placeId: string,
+  consumerId: string,
+  notify: Record<string, boolean>,
+) {
+  return await admin
+    .from("place_members")
+    .update({ notify, updated_at: new Date().toISOString() })
+    .eq("place_id", placeId)
+    .eq("consumer_id", consumerId)
+    .is("revoked_at", null)
+    .select("notify")
+    .maybeSingle();
+}

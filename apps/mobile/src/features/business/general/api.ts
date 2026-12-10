@@ -4,7 +4,8 @@ import { callBusiness } from "@/lib/edge";
 
 // GENERAL's reads and writes (web-business places/[id]/general, settings/,
 // reservations/ and components/team): the place's booking switch and phone,
-// whether guests see it, who you are to it, its team, and leaving it. The
+// whether guests see it, who you are to it, your phone notifications for it
+// (MESITA-6552), its team, and leaving it. The
 // server enforces every rule; these only carry the answers.
 
 const str = z.string().nullish().catch(null);
@@ -18,7 +19,25 @@ const generalRead = z.object({
   }),
   role: str,
   manager: z.object({ role: z.enum(["owner", "editor"]).catch("editor"), method: z.string().catch("other") }).nullish().catch(null),
+  notifications: z.unknown().optional(),
 });
+
+/** The team's phone events (MESITA-6552), in the card's order; the server's
+ *  events and defaults are _shared/business/team-push.ts. */
+export const NOTIFICATION_EVENTS = ["new_bid", "voucher_sold", "table_request", "payout"] as const;
+export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
+/** Your own switch per event for this place. */
+export type Notifications = Record<NotificationEvent, boolean>;
+
+/** The server's switches; null when it sent none (Mesita staff, a failed
+ *  read). An event it left out reads on, the server's default. */
+function readNotifications(raw: unknown): Notifications | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const out = {} as Notifications;
+  for (const e of NOTIFICATION_EVENTS) out[e] = r[e] !== false;
+  return out;
+}
 
 /** How you run the place: owner or editor, and how you proved it. */
 export type YourRole = { role: "owner" | "editor"; method: string };
@@ -32,15 +51,22 @@ export type GeneralPlace = {
   listed: boolean;
   staff: boolean;
   manager: YourRole | null;
+  /** Your phone notification switches here; null for Mesita staff. */
+  notifications: Notifications | null;
 };
 
 /** business-place-get, read for General. */
 export async function getGeneral(placeId: string, signal?: AbortSignal): Promise<GeneralPlace> {
   const r = await callBusiness("business-place-get", { place_id: placeId }, generalRead, { signal });
-  return fromPlace(r.place, r.role === "superadmin", r.manager ?? null);
+  return fromPlace(r.place, r.role === "superadmin", r.manager ?? null, readNotifications(r.notifications));
 }
 
-function fromPlace(p: z.infer<typeof generalRead>["place"], staff: boolean, manager: YourRole | null): GeneralPlace {
+function fromPlace(
+  p: z.infer<typeof generalRead>["place"],
+  staff: boolean,
+  manager: YourRole | null,
+  notifications: Notifications | null,
+): GeneralPlace {
   return {
     id: p.id,
     reservationsOn: p.reservations_enabled === true,
@@ -49,6 +75,7 @@ function fromPlace(p: z.infer<typeof generalRead>["place"], staff: boolean, mana
     listed: p.listed !== false,
     staff,
     manager,
+    notifications,
   };
 }
 
@@ -60,7 +87,16 @@ export async function saveGeneral(
   patch: { reservations_enabled: boolean } | { reservation_target: string | null },
 ): Promise<GeneralPlace> {
   const r = await callBusiness("business-place-update", { id: current.id, ...patch }, z.object({ place: generalRead.shape.place }), { mutation: true });
-  return fromPlace(r.place, current.staff, current.manager);
+  return fromPlace(r.place, current.staff, current.manager, current.notifications);
+}
+
+/** business-notifications-set: one of your own switches for this place
+ *  (MESITA-6552). Every switch comes back. */
+export async function saveNotifications(placeId: string, switches: Partial<Notifications>): Promise<Notifications> {
+  const r = await callBusiness("business-notifications-set", { place_id: placeId, switches }, z.object({ notifications: z.unknown() }), { mutation: true });
+  const read = readNotifications(r.notifications);
+  if (!read) throw new Error("The answer named no switches");
+  return read;
 }
 
 const member = z.object({
@@ -79,12 +115,14 @@ const teamRead = z.object({
 });
 export type TeamMember = z.infer<typeof member>;
 export type TeamInvite = z.infer<typeof invite>;
-export type Team = { manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
+/** `role` is yours here (MESITA-6552: Team's grey line says it). */
+export type Team = { role: "owner" | "editor" | "superadmin"; manage: boolean; members: TeamMember[]; invites: TeamInvite[] };
 
 /** business-team-get: the owner, the editors and the open invites. */
 export async function getTeam(placeId: string, signal?: AbortSignal): Promise<Team> {
   const r = await callBusiness("business-team-get", { place_id: placeId }, teamRead, { signal });
-  return { manage: r.role === "owner" || r.role === "superadmin", members: r.members ?? [], invites: r.invites ?? [] };
+  const role = r.role === "superadmin" ? "superadmin" : r.role === "owner" ? "owner" : "editor";
+  return { role, manage: role !== "editor", members: r.members ?? [], invites: r.invites ?? [] };
 }
 
 const ok = z.unknown();

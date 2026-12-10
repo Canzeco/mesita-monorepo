@@ -32,6 +32,11 @@
 //               "charging", the rule the voucher sale reads); false draws the
 //               Connect nudge on Payments and its dot in the menu; null when
 //               the read failed. It read Premier's mode until MESITA-5549.
+//   notifications (MESITA-6552): the caller's own phone notification
+//               switches for this place, { new_bid, voucher_sold,
+//               table_request, payout } each boolean
+//               (_shared/business/team-push.ts); null for Mesita staff, who
+//               hold no seat, and when the read failed.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -45,6 +50,7 @@ import { readOnboardingState } from "../_shared/business/onboarding-state.ts";
 import { startTimer } from "../_shared/core/timing.ts";
 import { readUnreadDecision } from "../_shared/business/credit-lines.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
+import { readTeamSwitches } from "../_shared/business/team-push.ts";
 
 serveJson("business-place-get", async (req) => {
   const timer = startTimer("business-place-get");
@@ -65,7 +71,7 @@ serveJson("business-place-get", async (req) => {
   // Everything starts together (MESITA-5466); these used to wait for each
   // other. Promise.all handles every input, so an early 404/500 from the
   // overview leaves no unhandled rejection.
-  const [res, onboarding, scores, credit_decision] = await Promise.all([
+  const [res, onboarding, scores, credit_decision, notifications] = await Promise.all([
     buildPlaceOverview(admin, placeId, { internal: access.role === "superadmin" }).then((r) => {
       timer.mark("overview");
       return r;
@@ -76,6 +82,9 @@ serveJson("business-place-get", async (req) => {
       console.error(`[business-place-get] credit_decision: ${err instanceof Error ? err.message : String(err)}`);
       return null;
     }),
+    // MESITA-6552: the caller's own phone notification switches (General ›
+    // Notifications); null for Mesita staff (no seat) or a failed read.
+    access.manager ? readTeamSwitches(admin, placeId, user.id) : Promise.resolve(null),
   ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
   timer.log(placeId);
@@ -95,5 +104,6 @@ serveJson("business-place-get", async (req) => {
     can_sell: onboarding.stripe_ready,
     onboarding,
     credit_decision,
+    notifications,
   });
 });
