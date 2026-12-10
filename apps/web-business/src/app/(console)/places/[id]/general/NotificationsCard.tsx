@@ -6,7 +6,7 @@
 // failed. The switches are yours alone (your seat on the team) and save the
 // moment they flip. Push can't reach the web console, so here they control
 // the phone, and the phone's own Phone settings row is the app's alone.
-// Mesita staff hold no seat and see no card.
+// Mesita staff without a live seat see no card (MESITA-6589).
 
 import { useState } from "react";
 import { SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";

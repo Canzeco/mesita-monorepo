@@ -24,8 +24,9 @@ import { Card, Divider, ErrorLine, Row } from "./rows";
 // entry in its settings yet, so there Open goes to Me › Notifications, the
 // one place the app asks (push.ts); this card never asks itself. The box
 // still reads Blocked (Pato's Allowed/Blocked), without the blocked line.
-// The web card has no such row: push can't reach it. Mesita staff hold no
-// seat and see no card, and the phone's permission is not read for them.
+// The web card has no such row: push can't reach it. Mesita staff without a
+// live seat see no card, and the phone's permission is not read for them
+// (MESITA-6589).
 
 const LABEL: Record<NotificationEvent, string> = {
   new_bid: "New bid",

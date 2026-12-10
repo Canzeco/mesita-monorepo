@@ -15,7 +15,7 @@ import { TeamCard } from "@/components/team/TeamCard";
 // MESITA-6552 (Pato, 2026-12-09: "i don't like the place box, your role must
 // be displayed in team"): the Place card is gone. Visibility closes the
 // Reservations card, your role heads Team, and a Notifications card (your own
-// switches; none for Mesita staff, who hold no seat) comes first.
+// switches; none for Mesita staff without a live seat, MESITA-6589) comes first.
 export async function SettingsSection({ id }: { id: string }) {
   const manage = await getManagePlace(id);
   if (!manage) notFound();

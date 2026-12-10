@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import { fakeAdmin } from "../testing/fake-admin.ts";
-import { mergeTeamSwitches, teamSwitchesFrom, teamSwitchPatch } from "./team-push.ts";
+import { mergeTeamSwitches, readTeamSwitches, teamSwitchesFrom, teamSwitchPatch } from "./team-push.ts";
 
 const PLACE = "11111111-1111-4111-8111-111111111111";
 const MEMBER = "22222222-2222-4222-8222-222222222222";
@@ -67,4 +67,37 @@ Deno.test("a failed read writes nothing", async () => {
   assertEquals(res.ok, false);
   assertEquals(res.ok === false && res.reason, "read_failed");
   assertEquals(admin.ops.map((o) => o.kind), ["select"]);
+});
+
+// MESITA-6589: Mesita staff with a live seat get and save their own switches,
+// like any member. placeAccess answers manager: null for staff, seat or not,
+// so the two doors must decide by the seat (these helpers), never by
+// access.manager.
+Deno.test("a staff caller with a live seat reads and saves their switches; the doors never gate on access.manager", async () => {
+  const STAFF = "33333333-3333-4333-8333-333333333333";
+  let stored: Record<string, unknown> = {};
+  const admin = fakeAdmin({
+    table: (op) => {
+      assertEquals(op.filters, { place_id: PLACE, consumer_id: STAFF, "revoked_at:is": null });
+      if (op.kind === "update") stored = (op.payload as { notify: Record<string, unknown> }).notify;
+      return { data: { notify: stored } };
+    },
+  });
+  const all = { new_bid: true, voucher_sold: true, table_request: true, payout: true };
+  assertEquals(await readTeamSwitches(admin.client, PLACE, STAFF), all);
+  assertEquals(await mergeTeamSwitches(admin.client, PLACE, STAFF, { new_bid: false }), {
+    ok: true,
+    switches: { ...all, new_bid: false },
+  });
+
+  for (const door of ["business-place-get", "business-notifications-set"]) {
+    const src = await Deno.readTextFile(new URL(`../../${door}/index.ts`, import.meta.url));
+    const code = src.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+    const helper = door === "business-place-get" ? "readTeamSwitches(" : "mergeTeamSwitches(";
+    const at = code.indexOf(helper);
+    assertEquals(at > 0, true, `${door} calls ${helper}`);
+    assertEquals(/access\.manager\s*\)?\s*\?\s*readTeamSwitches|!access\.manager\)/.test(code), false, `${door} gates the switches on access.manager`);
+    const near = code.slice(Math.max(0, at - 300), at); // a gate comes before the call
+    assertEquals(near.includes("access.manager"), false, `${door} mentions access.manager just before ${helper}`);
+  }
 });
