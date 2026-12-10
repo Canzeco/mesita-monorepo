@@ -49,7 +49,7 @@ export type PlaceCreatingView = {
 
 /** A button a visitor on the web cannot use: it wears a small phone mark
  *  and opens the app (MESITA-6437, the browse-only guest web). */
-export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "upgrade";
+export type NeedsAppKey = "save" | "reserve" | "offers" | "credits" | "upgrade" | "bid";
 
 /** Optional member actions. A missing callback renders the control and does
  *  not run it. The consumer passes the live ones; the Business preview passes none. */
@@ -62,6 +62,9 @@ export type PlaceActions = {
    *  (MESITA-2692; they opened Report alone, MESITA-2684). */
   onMore?: () => void;
   onReserve?: () => void;
+  /** Bid Credits (MESITA-6565): name an amount and let places compete with
+   *  a bonus (MESITA-6542). Absent: the button is drawn and inert. */
+  onBidCredits?: () => void;
   /** The guest's live reservation here (MESITA-3640): a guest holds at most
    *  one per place. Since MESITA-4404 it takes the Reserve tile's place, red,
    *  Booking or Booked; a tap runs `onReserve` (`onOpen` without one).

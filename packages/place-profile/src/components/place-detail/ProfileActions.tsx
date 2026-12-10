@@ -3,6 +3,7 @@
 import {
   CalendarCheck,
   Check,
+  Gavel,
   Tag,
   Heart,
   Map as MapIcon,
@@ -14,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import type { NeedsAppKey, PlaceActions } from "../../actions";
 import { inertButtonProps } from "../../actions";
@@ -24,10 +25,8 @@ import { usePlaceProfileT } from "../../i18n";
 import { mesitaRowState } from "../../lib/mesita-row";
 import { DEFAULT_CURRENCY } from "../../lib/money";
 import { creditsRow } from "../../lib/credits-row";
-import { reserveTimes } from "../../lib/reserve-times";
 import { TEN_MIN, useTenMinuteClock } from "./ten-minute-clock";
 import { OfferTrack, offersLabel, ROW_TICK_MS, ROW_TICKS_PER_CHANGE, useOfferSlide, type OfferSlide } from "./offer-slides";
-import { OffTileSheet, type OffTile } from "./OffTileSheet";
 import { buildDirectionsUrl } from "../../lib/maps-link";
 import { CHANNEL_WHATSAPP } from "../../lib/channel-icons";
 
@@ -109,9 +108,9 @@ export const PROFILE_TILES_ROW_FOUR_CLASS = "grid grid-cols-4 gap-2";
  *  glyph-over-label before that. */
 export const PROFILE_TILE_BOX_CLASS =
   "flex h-13 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1";
-/** Row 2, pinned: Reserve · Offers, two equal columns (MESITA-4169: "50% and
- *  50%"; 2/5 · 3/5 before that). Credits is its own long row above. */
-export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-2 gap-2";
+/** Row 2, pinned: Reserve · Buy Credits · Bid Credits, thirds (MESITA-6565;
+ *  Reserve · Offers halves from MESITA-4169). Credits is its own long row above. */
+export const PROFILE_MESITA_ROW_CLASS = "grid grid-cols-3 gap-2";
 
 /** The tiles' ink: dark grey, not black (MESITA-5157). */
 const TILE_INK = "bg-[#3a3a3a] text-paper";
@@ -135,10 +134,8 @@ const WIDE_LEAD = "flex w-[8.5rem] shrink-0 items-center gap-2 px-2 text-left te
 // The moving box: rounded inside the frame, a small caption over the words
 // at 14px so "+100% Bonus" fits a 360px phone (18px before, MESITA-4167).
 const ROW_CHIP = "relative min-w-0 flex-1 overflow-hidden rounded-md text-sm leading-tight font-bold tabular-nums";
-const RESERVE_CHIP = "bg-[#DA3743] text-white";
 // Stripe Link green, the offers' one green (MESITA-4210).
 const OFFERS_CHIP = "bg-[#00D66F] text-neutral-950";
-const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 
 // THE CREDITS ROW'S OWN COLOUR (MESITA-6380: "its own colour so it is the
 // first thing the eye lands on"): the whole 52px row in Mesita pink
@@ -147,16 +144,6 @@ const OFF_CHIP = "bg-paper/15 text-paper/70 flex items-center justify-center";
 // (MESITA-5247, MESITA-5284).
 const CREDITS_ROW =
   "w-full flex-row justify-start gap-3 bg-[#e10069] px-3 text-white transition hover:opacity-90 active:scale-[0.99]";
-
-/** A half's lead: the glyph over the word, as in the tiles above. */
-function RowLead({ Icon, word }: { Icon: LucideIcon; word: string }) {
-  return (
-    <span className={ROW_LEAD}>
-      <Icon className={MESITA_TILE_ICON} strokeWidth={2.25} />
-      <span>{word}</span>
-    </span>
-  );
-}
 
 // The grey tile every row-1 button wears: dark ink, white words.
 const tileBtn = cn(
@@ -348,9 +335,19 @@ export function ProfileActions({
 }
 
 /** THE MESITA ROW, PINNED (Pato, MESITA-3330: "the dark buttons must not be
- *  scrollable, those stuck at the top"): Reserve · Offers ride in
- *  PlaceDetailBody's sticky block with the tab strip; the black tiles above
- *  scroll away with the summary. */
+ *  scrollable, those stuck at the top"): it rides in PlaceDetailBody's
+ *  sticky block with the tab strip; the black tiles above scroll away.
+ *
+ *  RESERVE · BUY CREDITS · BID CREDITS (MESITA-6565, Pato 2026-12-09: "place
+ *  profile must contain reserve, buy credits, bid credits"; MESITA-6561 names
+ *  Discount Credits' ways, MESITA-6548 their colours): solid buttons, equal
+ *  parts of the row, the glyph beside the word. Reserve is red, shown where
+ *  the place takes bookings (or the guest holds a table here: then it says
+ *  Booking or Booked and the time). Buy Credits is green, shown while the
+ *  place sells vouchers; it opens the Offers page. Bid Credits is blue, on
+ *  every place. It was Reserve · Offers, dark tiles with a moving coloured
+ *  box inside (MESITA-4159 to MESITA-6374), and an Off tile for a missing
+ *  one (MESITA-3583). */
 export function MesitaActions({
   place,
   actions,
@@ -359,76 +356,59 @@ export function MesitaActions({
   actions?: PlaceActions;
 }) {
   const row = mesitaRowState(place, actions?.vouchersLoading === true);
-  const t = usePlaceProfileT();
-  // The paused line in the guest's language (MESITA-5822): lib/mesita-row
-  // names it in English for the phone's copy too.
-  const offersNote = row.offers.noteKey ? t(row.offers.noteKey) : row.offers.note;
-  // AN OFF TILE STILL ANSWERS (Pato, MESITA-3583): it opens one sheet saying why.
-  const [offOpen, setOffOpen] = useState<OffTile | null>(null);
   const onReserve = actions?.onReserve;
   const onOpenRewards = actions?.onOpenRewards;
-  // EVERY SLIDE OPENS THE OFFERS PAGE (Pato, MESITA-4173: "The offers
-  // button must not redirect to pay"): the Pay slide too, which went to
-  // Pay.
-  const openSlide = (slide: OfferSlide) =>
-    onOpenRewards ? () => onOpenRewards(slide.section ?? "prepayment") : undefined;
-  // An offers-only place draws the green tile alone, full width
-  // (MESITA-5021). The Off Reserve twin, and the times that used to tick
-  // beside it, stay off the page. Offers still draws when it is Off, so a
-  // reservations-only place can say it has none.
-  const reserveLive = Boolean(actions?.reservation) || row.reserve.works;
-  const offersLive = row.offers.works || row.offers.loading;
-  const showReserve = reserveLive || !offersLive;
+  const reservation = actions?.reservation ?? null;
+  const showReserve = Boolean(reservation) || row.reserve.works;
+  const showBuy = row.offers.works || row.offers.loading;
+  const lead = row.offers.slides[0];
+  const onBuy = row.offers.works && onOpenRewards ? () => onOpenRewards(lead?.section ?? "prepayment") : undefined;
+  const onBid = actions?.onBidCredits;
+  const count = 1 + (showReserve ? 1 : 0) + (showBuy ? 1 : 0);
   // CREDITS, ITS OWN LONG ROW, ONLY WITH CREDIT HERE (MESITA-5157).
   const credit = place.money?.balance?.spendable_cents ?? 0;
   return (
     <div className="flex flex-col gap-2">
     {credit > 0 ? <CreditsTile place={place} onOpen={actions?.onOpenCredits} mark={needsApp(actions, "credits")} /> : null}
-    <div className={showReserve ? PROFILE_MESITA_ROW_CLASS : "grid grid-cols-1 gap-2"} data-profile-actions="mesita">
-      {offOpen ? (
-        <OffTileSheet tile={offOpen} line={offOpen === "offers" ? offersNote : undefined} onClose={() => setOffOpen(null)} />
-      ) : null}
+    <div
+      className={cn("grid gap-2", count === 3 ? "grid-cols-3" : count === 2 ? "grid-cols-2" : "grid-cols-1")}
+      data-profile-actions="mesita"
+    >
       {showReserve ? (
-        actions?.reservation ? (
-          <TableTile r={actions.reservation} onReserve={onReserve} />
-        ) : row.reserve.works ? (
-          <ReserveTile place={place} onReserve={onReserve} mark={needsApp(actions, "reserve")} />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setOffOpen("reserve")}
-            aria-haspopup="dialog"
-            aria-label="Reserve, off: this place doesn't offer reservations"
-            className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
-          >
-            <RowLead Icon={CalendarCheck} word="Reserve" />
-            <span className={cn(ROW_CHIP, OFF_CHIP)} aria-hidden>
-              Off
-            </span>
-          </button>
-        )
-      ) : null}
-      {row.offers.works ? (
-        <OffersTile
-          name={place.name}
-          slides={row.offers.slides}
-          open={openSlide}
-          placeRow
-          mark={needsApp(actions, "offers")}
+        <MoneyButton
+          Icon={reservation ? (reservation.confirmed ? Check : CalendarCheck) : CalendarCheck}
+          word={reservation ? `${reservation.confirmed ? "Booked" : "Booking"} ${reservation.time}`.trim() : "Reserve"}
+          tone={RESERVE_BUTTON}
+          onClick={onReserve ?? reservation?.onOpen}
+          ariaLabel={
+            reservation
+              ? `Your table here: ${reservation.confirmed ? "Booked" : "Booking"}, ${reservation.weekday} ${reservation.date}${reservation.time ? `, ${reservation.time}` : ""}. Opens Reserve.`
+              : "Reserve a table"
+          }
+          mark={!reservation && needsApp(actions, "reserve")}
+          data="reserve"
         />
-      ) : (
-        <button
-          type="button"
-          {...(row.offers.loading ? inertButtonProps(false) : { onClick: () => setOffOpen("offers"), "aria-haspopup": "dialog" as const })}
-          aria-label={row.offers.loading ? "Offers, loading" : "Offers, off: this place has no offers"}
-          className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
-        >
-          <RowLead Icon={Tag} word="Offers" />
-          <span className={cn(ROW_CHIP, OFF_CHIP)} aria-hidden>
-            {row.offers.loading ? "…" : "Off"}
-          </span>
-        </button>
-      )}
+      ) : null}
+      {showBuy ? (
+        <MoneyButton
+          Icon={Tag}
+          word="Buy Credits"
+          tone={BUY_BUTTON}
+          onClick={onBuy}
+          ariaLabel={row.offers.loading ? "Buy Credits, loading" : offersLabel(place.name, row.offers.slides)}
+          mark={needsApp(actions, "offers")}
+          data="buy"
+        />
+      ) : null}
+      <MoneyButton
+        Icon={Gavel}
+        word="Bid Credits"
+        tone={BID_BUTTON}
+        onClick={onBid}
+        ariaLabel="Bid Credits: name an amount and let places compete with a bonus"
+        mark={needsApp(actions, "bid")}
+        data="bid"
+      />
     </div>
     {/* ONCE, UNDER THE ROW (MESITA-6437): the web says where the marked
         tiles go. */}
@@ -439,6 +419,49 @@ export function MesitaActions({
       </p>
     ) : null}
     </div>
+  );
+}
+
+/** The three colours (MESITA-6548): Reserve red, Buy Credits green, Bid
+ *  Credits blue. */
+const RESERVE_BUTTON = "bg-[#DA3743] text-white";
+// Stripe Link green, the offers' one green (MESITA-4210).
+const BUY_BUTTON = "bg-[#00D66F] text-neutral-950";
+const BID_BUTTON = "bg-[#2563EB] text-white";
+
+/** One of the row's solid buttons: 52px, the glyph beside the word. */
+function MoneyButton({
+  Icon,
+  word,
+  tone,
+  onClick,
+  ariaLabel,
+  mark,
+  data,
+}: {
+  Icon: LucideIcon;
+  word: string;
+  tone: string;
+  onClick?: () => void;
+  ariaLabel: string;
+  mark: boolean;
+  data: string;
+}) {
+  return (
+    <button
+      type="button"
+      {...(onClick ? { onClick } : inertButtonProps(false))}
+      aria-label={ariaLabel}
+      data-money-button={data}
+      className={cn(
+        "relative flex h-13 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold whitespace-nowrap transition hover:opacity-90 active:scale-[0.99]",
+        tone,
+      )}
+    >
+      {mark ? <NeedsAppMark /> : null}
+      <Icon className={MESITA_TILE_ICON} strokeWidth={2.25} aria-hidden />
+      <span className="truncate">{word}</span>
+    </button>
   );
 }
 
@@ -475,59 +498,6 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
       <span className="flex min-w-0 flex-1 flex-col items-start justify-center text-left">
         <span className="truncate text-base leading-tight font-bold tabular-nums">{here}</span>
         {bonus ? <span className="truncate text-xs leading-tight font-semibold tabular-nums opacity-90">{bonus}</span> : null}
-      </span>
-    </button>
-  );
-}
-
-/** THE RESERVE BOX (Pato, 2026-11-16, MESITA-4159: "do the same with
- *  reservations, show ... hours to reserve ... it must be open at that time
- *  and ... a relevant time where people usually reserve"): OpenTable red,
- *  the glyph over "Reserve" at the left, a black box at the right rotating
- *  every open half hour of the next 24 hours (lib/reserve-times.ts,
- *  MESITA-4176) on the Offers beat. They
- *  are times to ask for, not free tables: the agent still phones the place. */
-function ReserveTile({ place, onReserve, mark = false }: { place: PlaceDetail; onReserve?: () => void; mark?: boolean }) {
-  // The clock only says when to read again; the times start 30 minutes from
-  // the real now.
-  const clock = useTenMinuteClock();
-  const slides = useMemo<OfferSlide[]>(
-    () =>
-      clock === null
-        ? []
-        : reserveTimes(place, Date.now()).map((t) => ({
-            key: `${t.day}-${t.time}`,
-            // Caption over the big time (MESITA-4167): TODAY / 20:30.
-            lead: t.day,
-            pill: t.time,
-            pillShort: t.time,
-            short: "",
-            spoken: `${t.day} ${t.time}`,
-            section: null,
-            tone: "",
-          })),
-    [clock, place],
-  );
-  // A time a second, on the row's even ticks; the offer moves on the odd
-  // ones, half a second later (MESITA-4170).
-  const live = useOfferSlide(slides, ROW_TICK_MS, { every: ROW_TICKS_PER_CHANGE });
-  return (
-    <button
-      type="button"
-      {...(onReserve ? { onClick: onReserve, "aria-haspopup": "dialog" as const } : inertButtonProps(false))}
-      aria-label={
-        slides.length > 0
-          ? `Reserve a table: ${slides.length} times, from ${slides[0].spoken}`
-          : "Reserve a table"
-      }
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE, mark && "relative")}
-    >
-      {mark ? <NeedsAppMark /> : null}
-      <RowLead Icon={CalendarCheck} word="Reserve" />
-      {/* Beside the word (MESITA-5163): TODAY small over 20:00 big. Before
-          the clock runs (the server render) the red box stands empty. */}
-      <span className={cn(ROW_CHIP, RESERVE_CHIP)}>
-        {slides.length > 0 ? <OfferTrack slides={slides} index={live.index} previous={live.previous} plain /> : null}
       </span>
     </button>
   );
@@ -607,76 +577,6 @@ export function OffersTile({
       {/* THE CHIP WEARS THE OFFER ON SCREEN'S COLOUR (MESITA-4207). */}
       <span className={cn(ROW_CHIP, "transition-colors duration-300", slides[index]?.tone ?? OFFERS_CHIP)}>
         <OfferTrack slides={slides} index={index} previous={held === null ? live.previous : null} plain full={full} />
-      </span>
-    </button>
-  );
-}
-
-/** YOUR TABLE HERE IS THE RESERVE TILE (MESITA-4404, Pato: "If booked,
- *  don't show reserve button. Just show the reservation there in a big red
- *  block, and when you click that, you can book other thing … also
- *  occupating 50% of space"; red while Booking too). A guest holds at most
- *  one live table per place (MESITA-3640). The Reserve tile's frame and red
- *  box, standing still: the day over the big time, the state under the
- *  glyph (Booking / Booked). Tap opens the Reserve page, which starts on
- *  Your table: Change it · Cancel it (MESITA-4403). It was a grey strip
- *  under the row (MESITA-3640 to MESITA-4404). RED EDGE TO EDGE
- *  (MESITA-4407, Pato: "LITERALLY MAKE THE WHOLE BOX RED"): no black frame,
- *  no inner box. */
-function TableTile({
-  r,
-  onReserve,
-}: {
-  r: NonNullable<PlaceActions["reservation"]>;
-  onReserve?: () => void;
-}) {
-  const { weekday, date, time } = r;
-  const day = `${weekday} ${date}`.trim();
-  const state = r.confirmed ? "Booked" : "Booking";
-  // ONE ORDER, LEFT TO RIGHT (Pato, 2026-11-18, MESITA-4435: "red box must
-  // have more design. better order"): a calendar badge (month over
-  // date), then the state small over the weekday and time big, then a
-  // chevron; still red edge to edge (MESITA-4407). It was the glyph and
-  // the word at the left with the day over the time in the middle.
-  // NO WHITE BOX (MESITA-4438, Pato: "no it must white box just white
-  // text"): month over date is white text on the red, like the rest.
-  // THE ROW'S TWO SIZES (MESITA-4438, Pato: "keep standarized text in the
-  // red box"): small words are the tiles' text-xs semibold (Saved, Maps,
-  // Offers), the date and the weekday · time the chips' text-sm extrabold
-  // ("Off"); no 10px caps, no 16/18px numbers.
-  // A HALF LIKE ITS NEIGHBOUR (MESITA-5142, sideways since MESITA-5163):
-  // the grey box, the state at the left (a tick once Booked, a pulsing dot
-  // while Booking, over the word), the day small over the time big in the red
-  // box at the right. The aria-label still says it all.
-  const slide: OfferSlide = {
-    key: "table",
-    lead: weekday,
-    pill: time || date,
-    pillShort: time || date,
-    short: "",
-    spoken: "",
-    section: null,
-    tone: "",
-  };
-  return (
-    <button
-      type="button"
-      onClick={onReserve ?? r.onOpen}
-      data-profile-actions="reservation"
-      data-reservation-state={r.confirmed ? "booked" : "booking"}
-      aria-label={`Your table here: ${state}, ${day}${time ? `, ${time}` : ""}. Opens Reserve to change or cancel it.`}
-      className={cn(PROFILE_MESITA_TILE_BOX_CLASS, ROW_TILE)}
-    >
-      <span className={ROW_LEAD}>
-        {r.confirmed ? (
-          <Check className={MESITA_TILE_ICON} strokeWidth={3} aria-hidden />
-        ) : (
-          <span aria-hidden className="flex h-[18px] items-center"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /></span>
-        )}
-        <span>{state}</span>
-      </span>
-      <span className={cn(ROW_CHIP, RESERVE_CHIP)}>
-        <OfferTrack slides={[slide]} index={0} previous={null} plain />
       </span>
     </button>
   );

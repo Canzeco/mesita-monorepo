@@ -39,6 +39,8 @@ const BUY_CREDITS = "the web's Buy Credits confirm, receipt and error steps; the
 /** A known, intended difference, by its id (as printed), and why it stays (MESITA-6387). */
 export const ALLOWED: Record<string, string> = {
   "color:#00c265": "the web's hover on the green Pay button (hover:bg-[#00c265]); a phone has no hover",
+  "word:phone-only:offReserve": "the phone's Reserve · Offers row keeps its Off sheet; the web's place row is Reserve · Buy Credits · Bid Credits with no Off tile (MESITA-6565)",
+  "word:phone-only:offOffers": "the phone's Reserve · Offers row keeps its Off sheet; the web's place row is Reserve · Buy Credits · Bid Credits with no Off tile (MESITA-6565)",
   "word:web-only:createFailedTitle": "the web's create-failed panel; the phone's Add flow says it on its own done screen (add-done-screen.tsx)",
   "word:web-only:addCard": BUY_CREDITS,
   "word:web-only:priceChanged": BUY_CREDITS,
