@@ -28,3 +28,20 @@ export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   const dollars = PLATFORM_PRICE_CENTS[key] / 100;
   return `US$${dollars.toLocaleString(locale, { maximumFractionDigits: 2 })}`;
 }
+
+// MESITA'S FEE ON A VOUCHER (MESITA-6614). TWIN of MESITA_FEE_BPS_VOUCHER in
+// supabase/supabase/functions/_shared/wallet/money.ts (5%, changing it is a
+// PR there, never a knob). The Business page says the fee and what the place
+// keeps (95%) from this one number; `platform-prices.test.ts` fails when the
+// two files disagree.
+export const VOUCHER_FEE_BPS = 500;
+
+/** "5%": Mesita's fee on each voucher sold. */
+export function voucherFeePct(): string {
+  return `${VOUCHER_FEE_BPS / 100}%`;
+}
+
+/** "95%": what the place keeps of each voucher a guest buys. */
+export function voucherKeepPct(): string {
+  return `${(10_000 - VOUCHER_FEE_BPS) / 100}%`;
+}
