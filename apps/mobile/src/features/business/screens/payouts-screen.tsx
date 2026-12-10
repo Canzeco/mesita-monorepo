@@ -56,7 +56,13 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const stripe = useQuery({ queryKey: ["business", "payments-state", guestId, placeId], queryFn: () => paymentsState(placeId) });
   const list = useInfiniteQuery({
     queryKey: ["business", "payouts", guestId, placeId],
-    queryFn: ({ pageParam }) => getPayouts(placeId, pageParam),
+    // A later page that is not "ok" is an error, as the web's older() makes it:
+    // the foot shows it, Older stays to retry, and the count stays "N of more".
+    queryFn: async ({ pageParam }) => {
+      const r = await getPayouts(placeId, pageParam);
+      if (pageParam && r.state !== "ok") throw new Error(t("payouts.stripeError"));
+      return r;
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.state === "ok" ? (last.next ?? undefined) : undefined),
     enabled: door.isSuccess,
