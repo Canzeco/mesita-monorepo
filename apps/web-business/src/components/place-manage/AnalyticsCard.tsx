@@ -6,7 +6,8 @@ import { Card } from "@/components/shell/Page";
 //
 // One row of exactly four numbers (MESITA-6549, Pato: every Monitor page is
 // one header, one row of four numbers, one table): label over number, four
-// across from `sm`, two by two on a phone. Each cell draws its right and
+// across from `lg`, two by two below it (MESITA-6550: a 2×2 block in one card
+// on a phone and a narrow window alike). Each cell draws its right and
 // bottom hairline; the grid's -mr-px -mb-px lets the card's rounded edge clip
 // the outer ones. A total in two currencies is two lines in one cell
 // (MESITA-5868); a cell may carry one quiet line under its number.
@@ -20,7 +21,7 @@ export const count = (n: number) => n.toLocaleString("en-US");
 export function AnalyticsCard({ rows }: { rows: FourNumbers }) {
   return (
     <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
-      <dl className="-mr-px -mb-px grid grid-cols-2 sm:grid-cols-4">
+      <dl className="-mr-px -mb-px grid grid-cols-2 lg:grid-cols-4">
         {rows.map(([label, value, note]) => (
           <div key={label} className="border-border min-w-0 border-r border-b px-4 py-4 sm:px-5">
             <dt className="text-muted-foreground text-sm">{label}</dt>

@@ -25,7 +25,9 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
       title={label}
       sub={sub}
       right={
-        <div className="flex flex-wrap items-center gap-2">
+        // No buttons, no row: an empty slot leaves no gap under the title on a
+        // phone, where the buttons wrap below it (MESITA-6550).
+        <div className="flex flex-wrap items-center gap-2 [&:not(:has(>:not(:empty)))]:hidden">
           {right}
           <div id={HEADER_ACTIONS_ID} className="flex flex-wrap items-center gap-2" />
         </div>

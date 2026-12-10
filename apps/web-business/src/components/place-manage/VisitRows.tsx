@@ -134,7 +134,7 @@ export function VisitRows({
           rowKey={(row) => row.id}
           rowId={(row) => row.id}
           guestLabel="Guest"
-          guest={(row) => <GuestCell row={row} />}
+          guest={(row, sub) => <GuestCell row={row} sub={sub} />}
           columns={MONITOR_COLUMNS.visits}
           timezone={page.timezone}
           onOpen={(row) => modal.open(row.id)}

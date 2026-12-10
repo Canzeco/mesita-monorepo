@@ -54,5 +54,6 @@
   },
   "shown": "Mostrando {{n}} de {{m}}",
   "shownSome": "Mostrando {{n}}",
-  "youGot": "você recebeu {{amount}}"
+  "youGot": "você recebeu {{amount}}",
+  "giftTo": "{{from}} para {{to}}"
 }

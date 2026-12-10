@@ -42,6 +42,11 @@ export type Column<R> = {
   /** The CSV's value when it differs from the screen's: a date column writes
    *  ISO-8601 in the place's time with its offset (MESITA-6026). */
   csv?: (row: R, timezone: string) => string;
+  /** Below `lg` a table is one card of rows (MESITA-6550): `main` is the
+   *  amount on the right (else the last numeric column), `sub` joins the grey
+   *  line under the name, `hide` leaves the phone row (the modal still says
+   *  it). Every other column is a label-and-value line under the row. */
+  phone?: "main" | "sub" | "hide";
 };
 
 /** A column's CSV cell: its `csv` accessor, else its English words. */
@@ -51,7 +56,7 @@ export function csvText<R>(c: Column<R>, row: R, timezone: string): string {
 
 /** A date column: the screen's short time, the CSV's ISO instant. */
 function whenColumn<R>(label: string, at: (row: R) => string): Column<R> {
-  return { label, text: (r, tz, lng) => when(at(r), tz, lng), csv: (r, tz) => isoLocal(at(r), tz) };
+  return { label, phone: "sub", text: (r, tz, lng) => when(at(r), tz, lng), csv: (r, tz) => isoLocal(at(r), tz) };
 }
 
 const n = (row: MonitorRow, k: string) => Number(row.payload[k] ?? 0);
@@ -81,6 +86,7 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
     {
       label: "Total",
       numeric: true,
+      phone: "main",
       text: (r) =>
         isSplit(r)
           ? money(n(r, "shares_total_cents"), r.currency)
@@ -100,14 +106,15 @@ export const MONITOR_COLUMNS: Record<MonitorKind, Column<MonitorRow>[]> = {
   vouchers: [
     { label: "Voucher", text: (r) => voucherName((r.payload.voucher as string | null) ?? null) },
     whenColumn<MonitorRow>("When", (r) => r.at),
-    { label: "Paid", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
+    { label: "Paid", numeric: true, phone: "main", text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "Bonus", numeric: true, text: (r) => dash(n(r, "bonus_cents"), r.currency) },
     { label: "Refunded", numeric: true, text: (r) => dash(n(r, "refunded_cents"), r.currency) },
     { label: "ID", text: (r) => shortId(r.id) },
     { label: "Status", text: (r) => rowStatus("vouchers", r), tone: tone("vouchers") },
   ],
   gifts: [
-    { label: "To", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
+    // On a phone the row reads "Ana to Luis Mora" (MESITA-6550), so no To line.
+    { label: "To", phone: "hide", text: (r) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—") },
     whenColumn<MonitorRow>("When", (r) => r.at),
     { label: "Amount", numeric: true, text: (r) => money(n(r, "amount_cents"), r.currency) },
     { label: "ID", text: (r) => shortId(r.id) },
@@ -129,7 +136,7 @@ export const CUSTOMER_COLUMNS: Column<CustomerRow>[] = [
   { label: "Liked", text: (c) => (c.saved ? "Yes" : "—") },
   { label: "Visits", numeric: true, text: (c) => String(c.visits) },
   { label: "Spent", numeric: true, text: (c) => money(c.spent_cents, c.currency) },
-  { label: "Credit", numeric: true, text: (c) => money(c.owed_cents, c.currency) },
+  { label: "Credit", numeric: true, phone: "main", text: (c) => money(c.owed_cents, c.currency) },
   { label: "Vouchers", numeric: true, text: (c) => String(c.vouchers) },
   whenColumn<CustomerRow>("Last seen", (c) => c.last_seen),
 ];

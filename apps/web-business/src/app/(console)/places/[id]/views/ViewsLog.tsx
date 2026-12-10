@@ -137,7 +137,9 @@ const ACTION: Record<PlaceViewEvent["kind"], { label: string; color: StatusColor
 /** Views' columns, after the guest: Instagram · When · Action (the status box). */
 const VIEW_COLUMNS: Column<PlaceViewEvent>[] = [
   { label: "Instagram", text: (e) => instagramText(e) },
-  { label: "When", text: (e, tz, lng) => when(e.at, tz, lng) },
+  // On a phone row the time joins the grey line under the name, as on every
+  // Monitor page (MESITA-6550), not a label-and-value line.
+  { label: "When", phone: "sub", text: (e, tz, lng) => when(e.at, tz, lng) },
   { label: "Action", text: (e) => ACTION[e.kind].label, tone: (e) => ACTION[e.kind].color },
 ];
 
@@ -262,7 +264,8 @@ export function ViewsLog({
           rows={events}
           rowKey={(e) => `${eventId(e)}|${events.indexOf(e)}`}
           guestLabel="Guest"
-          guest={(e) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} />}
+          guest={(e, sub) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} sub={sub} />}
+          indent={42}
           columns={VIEW_COLUMNS}
           timezone={timezone}
           onOpen={(e) => modal.open(eventId(e))}
