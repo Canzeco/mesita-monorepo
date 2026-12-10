@@ -1,5 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
+  type EnrichRunRow,
+  firstEnrichViewRetryRefusal,
+  loadFirstEnrichViewRetryRefusal,
   placeRequestLifecycle,
   placeRequestState,
   shouldTriggerRequestEnrichment,
@@ -209,4 +213,75 @@ Deno.test("Deep Enrich repeats only on an enriched place, on a new view at N + k
   assertEquals(shouldTriggerRepeatEnrichment({ ...base, requestCount: 55, inserted: false }), false);
   assertEquals(shouldTriggerRepeatEnrichment({ ...base, requestCount: 55, everyViews: 0 }), false);
   assertEquals(shouldTriggerRepeatEnrichment({ ...base, requestCount: 55, contentState: "generating" }), false);
+});
+
+// Money (MESITA-6598): a failed first Enrich is retried by views at most once
+// per 6 hours and three times in all, never on every view.
+const NOW = Date.parse("2026-12-10T12:00:00Z");
+const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+const run = (outcome: string, h: number): EnrichRunRow => ({ outcome, started_at: hoursAgo(h) });
+
+Deno.test("a place with no failed run is retried by a view", () => {
+  assertEquals(firstEnrichViewRetryRefusal([], NOW), null);
+  assertEquals(firstEnrichViewRetryRefusal([run("succeeded", 1)], NOW), null);
+});
+
+Deno.test("cooldown: a failure under 6 hours ago refuses; at 6 hours a view retries", () => {
+  assertEquals(typeof firstEnrichViewRetryRefusal([run("failed", 0)], NOW), "string");
+  assertEquals(typeof firstEnrichViewRetryRefusal([run("failed", 5.99)], NOW), "string");
+  assertEquals(typeof firstEnrichViewRetryRefusal([run("abandoned", 1)], NOW), "string");
+  assertEquals(firstEnrichViewRetryRefusal([run("failed", 6)], NOW), null);
+  assertEquals(firstEnrichViewRetryRefusal([run("failed", 30), run("failed", 7)], NOW), null);
+});
+
+Deno.test("cap: three failures refuse for good, however old", () => {
+  const three = [run("failed", 100), run("failed", 200), run("abandoned", 300)];
+  const why = firstEnrichViewRetryRefusal(three, NOW);
+  assertEquals(typeof why, "string");
+  assertEquals(why?.startsWith("3 Enrich runs failed"), true);
+  assertEquals(typeof firstEnrichViewRetryRefusal([...three, run("failed", 400)], NOW), "string");
+});
+
+Deno.test("a succeeded run resets the count: only failures after it count", () => {
+  const rows = [run("failed", 10), run("succeeded", 20), run("failed", 30), run("failed", 40), run("failed", 50)];
+  assertEquals(firstEnrichViewRetryRefusal(rows, NOW), null);
+  // Order of the rows read does not matter.
+  assertEquals(firstEnrichViewRetryRefusal([...rows].reverse(), NOW), null);
+  // Superseded runs are neither a failure nor a reset.
+  assertEquals(firstEnrichViewRetryRefusal([run("superseded", 1)], NOW), null);
+});
+
+Deno.test("a run with an unreadable start counts as just now: the guard fails closed", () => {
+  assertEquals(typeof firstEnrichViewRetryRefusal([{ outcome: "failed", started_at: "garbage" }], NOW), "string");
+});
+
+function runsAdmin(result: { data: unknown; error: { message: string } | null }) {
+  const seen: { table: string; place?: string } = { table: "" };
+  const builder: Record<string, unknown> = {
+    select: () => builder,
+    eq: (_col: string, value: string) => {
+      seen.place = value;
+      return builder;
+    },
+    not: () => builder,
+    order: () => builder,
+    limit: () => Promise.resolve(result),
+  };
+  const admin = {
+    from(table: string) {
+      seen.table = table;
+      return builder;
+    },
+  } as unknown as SupabaseClient;
+  return { admin, seen };
+}
+
+Deno.test("the guard reads the place's runs, and a failed read refuses the paid run", async () => {
+  const ok = runsAdmin({ data: [run("failed", 1)], error: null });
+  assertEquals(typeof await loadFirstEnrichViewRetryRefusal(ok.admin, "place-1", NOW), "string");
+  assertEquals(ok.seen, { table: "place_enrichment_runs", place: "place-1" });
+  const empty = runsAdmin({ data: [], error: null });
+  assertEquals(await loadFirstEnrichViewRetryRefusal(empty.admin, "place-1", NOW), null);
+  const broken = runsAdmin({ data: null, error: { message: "boom" } });
+  assertEquals(typeof await loadFirstEnrichViewRetryRefusal(broken.admin, "place-1", NOW), "string");
 });
