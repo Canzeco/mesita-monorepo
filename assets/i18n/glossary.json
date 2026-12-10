@@ -381,6 +381,18 @@
       "reason": "The verb in the web Search box's hint and label, not the Search tab's name, as the phone's search.placeholder (MESITA-6438)."
     },
     {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "guest.search.placeholderIn",
+      "term": "Search",
+      "reason": "The verb in the wide Search box's hint with the city, not the Search tab's name, as guest.search.placeholder (MESITA-6571)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/pt-BR.json",
+      "key": "guest.search.placeholderIn",
+      "term": "Search",
+      "reason": "The verb in the wide Search box's hint with the city, not the Search tab's name, as guest.search.placeholder (MESITA-6571)."
+    },
+    {
       "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
       "key": "tickets.entry.giftOut",
       "term": "Sent",
