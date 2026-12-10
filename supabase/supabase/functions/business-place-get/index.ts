@@ -35,8 +35,9 @@
 //   notifications (MESITA-6552): the caller's own phone notification
 //               switches for this place, { new_bid, voucher_sold,
 //               table_request, payout } each boolean
-//               (_shared/business/team-push.ts); null for Mesita staff, who
-//               hold no seat, and when the read failed.
+//               (_shared/business/team-push.ts); null when the caller
+//               holds no live seat (Mesita staff without one) and when the
+//               read failed. Staff with a seat get theirs (MESITA-6589).
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
@@ -83,8 +84,10 @@ serveJson("business-place-get", async (req) => {
       return null;
     }),
     // MESITA-6552: the caller's own phone notification switches (General ›
-    // Notifications); null for Mesita staff (no seat) or a failed read.
-    access.manager ? readTeamSwitches(admin, placeId, user.id) : Promise.resolve(null),
+    // Notifications). The caller's own live seat decides, not access.manager,
+    // which is null for staff even when they hold a seat (MESITA-6589); no
+    // seat or a failed read is null.
+    readTeamSwitches(admin, placeId, user.id),
   ]);
   if (!res.ok) return json({ ok: false, error: res.error }, res.status);
   timer.log(placeId);

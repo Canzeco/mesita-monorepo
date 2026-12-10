@@ -4,8 +4,10 @@
 // team flips one of their own phone notification switches for that place
 // (New bid · Voucher sold · Table request · Payout sent or failed). The
 // switches are the member's own seat (place_members.notify); the events and
-// their defaults are _shared/business/team-push.ts. Owner and editor alike;
-// Mesita staff hold no seat, so there is nothing to set (409 no_seat).
+// their defaults are _shared/business/team-push.ts. Owner and editor alike,
+// and Mesita staff who hold a live seat (MESITA-6589): the caller's own seat
+// decides, not access.manager (which is null for staff, seat or not). No
+// live seat, staff included, is 409 no_seat, answered by mergeTeamSwitches.
 //
 // Body: { place_id: uuid, switches: { "<event>": boolean, … } }
 //   Unknown events and non-boolean values are dropped; nothing valid is 400.
@@ -33,11 +35,9 @@ serveJson("business-notifications-set", async (req) => {
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
-  if (!access.manager) {
-    return json({ ok: false, code: "no_seat", error: "Only someone on the place's team has notifications here" }, 409);
-  }
 
   // The caller's own seat only: user.id from the JWT, never from the body.
+  // No live seat writes nothing and answers no_seat (MESITA-6589).
   const merged = await mergeTeamSwitches(admin, placeId, user.id, patch);
   if (merged.ok) return json({ ok: true, notifications: merged.switches });
   if (merged.reason === "no_seat") {
