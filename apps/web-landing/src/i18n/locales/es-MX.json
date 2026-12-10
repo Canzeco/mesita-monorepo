@@ -42,6 +42,9 @@
     },
     "search": {
       "placeholder": "Buscar lugares…",
+      "placeholderIn": "Busca lugares en {{city}}",
+      "onMap_one": "<b>{{count}} lugar</b> en el mapa",
+      "onMap_other": "<b>{{count}} lugares</b> en el mapa",
       "label": "Buscar lugares en este mapa",
       "clear": "Borrar búsqueda",
       "open": "Abrir",
@@ -63,8 +66,6 @@
         "nothing": "Aún no hay nada aquí. Agrega uno.",
         "notYet": "¿Aún no está en Mesita? Agrégalo."
       },
-      "listTitle": "Lugares en esta parte del mapa",
-      "resizeColumn": "Arrastra para cambiar el ancho de la lista",
       "cities": {
         "button": "Ciudades",
         "title": "Ir a una ciudad",

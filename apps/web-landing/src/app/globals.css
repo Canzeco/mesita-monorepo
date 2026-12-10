@@ -203,6 +203,11 @@
   --color-on-media: var(--on-media);
   --color-on-media-muted: var(--on-media-muted);
   --color-media-glass: var(--media-glass);
+  /* The Round 4 board's greys (MESITA-6571): soft fill, hairline, a
+     control's border. Only `.guest-web` defines them. */
+  --color-soft: var(--soft);
+  --color-hairline: var(--hairline);
+  --color-control-border: var(--control-border);
   --color-fact-open: var(--fact-open);
   --color-fact-closed: var(--fact-closed);
   --color-fact-distance: var(--fact-distance);
@@ -305,8 +310,14 @@
     oklch(0 0 0 / 0.34) 38%,
     transparent 70%
   );
-  --fact-open: #00a447;
-  --fact-closed: #e30117;
+  /* The Round 4 board (MESITA-6571): a soft fill, the hairline between
+     columns and blocks, and a control's border. Open green and Closed red
+     are the board's too. */
+  --soft: #f4f4f4;
+  --hairline: #e6e6e6;
+  --control-border: #d6d6d6;
+  --fact-open: #157f3c;
+  --fact-closed: #b42318;
   --fact-distance: #155dfc;
   --fact-star: #fabc00;
   --fact-price: #00813a;
