@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(188);
+select plan(189);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1765,11 +1765,31 @@ update public.place_enrichment set enriched_at = now() - interval '3 days' where
 update public.place_google set google_name = 'Unstick Never Probe' where place_id = '00000000-0000-4000-8000-000000002805';
 update public.place_enrichment set enriched_at = null where place_id = '00000000-0000-4000-8000-000000002805';
 
+-- MESITA-6599: a new run on a place whose last run row is older than the
+-- bound. Render writes the new run's row only at its end, so the sweep must
+-- time the stall from the claim, not from that old row.
+insert into public.places (id, slug, status, content_status, currency, name) values
+  ('00000000-0000-4000-8000-000000006599', 'mesita-6599-rerun', 'active', 'ready', 'USD', 'Unstick Rerun Probe');
+update public.place_enrichment set enriched_at = null where place_id = '00000000-0000-4000-8000-000000006599';
+insert into public.place_enrichment_runs
+  (place_id, trigger_key, seeded_by, entry_stage, started_at, ended_at, outcome, stage_reached)
+values
+  ('00000000-0000-4000-8000-000000006599', 'manual', 'render', 'first',
+   now() - interval '3 days', now() - interval '3 days', 'failed', 'failed');
+update public.places set content_status = 'generating' where id = '00000000-0000-4000-8000-000000006599';
+
 do $$ begin perform public.place_enrichment_unstick(); end $$;
 select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002804'),
   'generating',
   'a place enriching for less than the bound is left alone (a live run is never swept)'
+);
+select is(
+  (select content_status::text || ' ' || (select count(*) from public.place_enrichment_runs r
+                                            where r.place_id = p.id and r.seeded_by = 'unstick')
+     from public.places p where p.id = '00000000-0000-4000-8000-000000006599'),
+  'generating 0',
+  'a live run on a place whose last run row is older than the bound is not swept (MESITA-6599)'
 );
 
 -- Every row here was written this transaction, so a negative bound stands in
