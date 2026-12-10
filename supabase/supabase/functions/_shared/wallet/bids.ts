@@ -50,6 +50,15 @@ export const TAKEN_LINE = "Taken by another place";
 /** What a place reads when its Accept's charge failed (Bids 0, Q4). */
 export const DECLINED_LINE = "The guest's card was declined. This bid is closed.";
 
+/** What a place reads when its own Stripe account is not ready to charge:
+ *  before an Accept, and when its account refused the charge (MESITA-6591). */
+export const NEEDS_STRIPE_LINE = "Finish connecting Stripe before accepting bids.";
+
+/** What a place reads when Mesita stopped its Accept before any charge
+ *  (MESITA-6591: pi_write, fee_moved, or a refusal it can no longer name).
+ *  The bid stays open for every place. */
+export const RETRY_LINE = "This Accept didn't go through and nothing was charged. The bid is still open: try again.";
+
 export function isBidAmount(v: unknown): v is (typeof BID_AMOUNTS_CENTS)[number] {
   return typeof v === "number" && (BID_AMOUNTS_CENTS as readonly number[]).includes(v);
 }
@@ -650,7 +659,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
   if (bid.livemode !== livemode) return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
   const account = await readAccount(admin, placeId);
   if (!account || stripeStateOf(account, livemode) !== "charging") {
-    return json({ ok: false, code: "needs_stripe", error: "Finish connecting Stripe before accepting bids." }, 409);
+    return json({ ok: false, code: "needs_stripe", error: NEEDS_STRIPE_LINE }, 409);
   }
 
   const { data, error } = await admin.rpc("wallet_bid_accept_open", {
@@ -687,6 +696,17 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     console.log("[business-bid-accept]", JSON.stringify({ outcome: "failed", bid_id: bidId, place_id: placeId, code }));
     return json({ ok: false, code: "card_declined", error: DECLINED_LINE }, 409);
   };
+  /** MESITA-6591: a place-side refusal ends this place's Accept, not the
+   *  bid: wallet_bid_accept_release puts it back to live for every place
+   *  (only while the purchase was released place-side). `null` when the
+   *  release did not apply. */
+  const released = async (code: string, line: Response) => {
+    const { data: rel, error: relErr } = await admin.rpc("wallet_bid_accept_release", { p_bid_id: bidId, p_place_id: placeId });
+    if (relErr) throw new Error(`wallet_bid_accept_release: ${relErr.message}`);
+    const ok = !!(rel as { ok?: boolean } | null)?.ok;
+    console.log("[business-bid-accept]", JSON.stringify({ outcome: ok ? "place_refused" : "release_refused", bid_id: bidId, place_id: placeId, code }));
+    return ok ? line : null;
+  };
   if (open.status === "accepted") return await won();
 
   const place = await readVoucherPlace(admin, placeId);
@@ -712,8 +732,24 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
   switch (charge.outcome) {
     case "succeeded":
       return await won();
-    case "failed":
+    case "failed": {
+      // A replay of a row an earlier press released place-side reads as
+      // `purchase_failed`: the release decides (it applies only to a row
+      // released `bid_place:*`), else the bid fails as before.
+      if (charge.code === "purchase_failed") {
+        const back = await released(charge.code, json({ ok: false, code: "try_again", error: RETRY_LINE }, 409));
+        if (back) return back;
+      }
       return await lost(charge.code);
+    }
+    case "place_refused": {
+      const line = charge.code === "pi_write" || charge.code === "fee_moved"
+        ? json({ ok: false, code: "try_again", error: RETRY_LINE }, 409)
+        : json({ ok: false, code: "needs_stripe", error: NEEDS_STRIPE_LINE }, 409);
+      // Not released: a twin press named a PaymentIntent on the row meanwhile
+      // (the release fails only an uncharged row); that press decides.
+      return (await released(charge.code, line)) ?? json({ ok: false, code: "in_progress", error: "This bid is already being accepted." }, 409);
+    }
     case "processing":
       // The bank has not answered yet: no win is shown; the minute cron
       // settles the bid once the purchase settles.
