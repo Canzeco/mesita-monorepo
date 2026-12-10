@@ -50,6 +50,6 @@ export function BidPie({
 
 const styles = StyleSheet.create({
   turn: { transform: [{ rotate: "-90deg" }] },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  center: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   num: { fontVariant: ["tabular-nums"] },
 });

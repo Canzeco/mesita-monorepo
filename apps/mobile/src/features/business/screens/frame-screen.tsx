@@ -11,6 +11,7 @@ import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
 import { GOOGLE, PLACES, menuOf, newsOf, placeIdOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
+import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace, writeSide } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { getDraft } from "../profile/draft";
@@ -77,6 +78,9 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
           role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" ? read.role : null),
         }
       : null;
+  // Bids' "N live" (MESITA-6544): the light read every 30 s; a 404 (off) no badge.
+  const bidsOn = data?.flags.bids === true;
+  const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
   const menu = menuOf({
     pathname,
@@ -85,6 +89,8 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
     isStaff,
     connectStripe: read?.connectStripe ?? false,
     creditDot,
+    bidsOn,
+    liveBids,
   });
 
   const [openOn, setOpenOn] = useState<string | null>(null);
