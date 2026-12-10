@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
 import { SearchListRow } from "./SearchListRow";
+import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // THE MAP'S PLACES, FROM md (MESITA-6571, the Round 4 board R4Search): the
 // 390px list column under the header block. A count line first, "48 places
 // on the map": what the view loaded, never a total (the answer is capped by
-// the operator, MESITA-6431). Then the places as plain rows (SearchListRow);
+// the operator, MESITA-6431). Then the places as rows (SearchListRow), each
+// with Like · Share and Reserve · Discounts under it (MESITA-6609);
 // the selected pin's row is filled and follows the map. An area with none
 // says so in one muted line. The phone keeps the rail.
 
@@ -49,13 +51,16 @@ export function SearchListPanel({
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-0.5">
             {[0, 1, 2, 3, 4].map((i) => (
-              <li key={i} className="flex items-center gap-3 p-2.5">
-                <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-[12px]" />
-                <span className="flex flex-1 flex-col gap-2">
-                  <Skeleton className="h-4 w-3/4 rounded" />
-                  <Skeleton className="h-3.5 w-2/3 rounded" />
-                  <Skeleton className="h-3.5 w-1/3 rounded" />
+              <li key={i} className="flex flex-col gap-2.5 p-2.5">
+                <span className="flex items-center gap-3">
+                  <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-[12px]" />
+                  <span className="flex flex-1 flex-col gap-2">
+                    <Skeleton className="h-4 w-3/4 rounded" />
+                    <Skeleton className="h-3.5 w-2/3 rounded" />
+                    <Skeleton className="h-3.5 w-1/3 rounded" />
+                  </span>
                 </span>
+                <SearchRowButtonsSkeleton />
               </li>
             ))}
           </ul>
