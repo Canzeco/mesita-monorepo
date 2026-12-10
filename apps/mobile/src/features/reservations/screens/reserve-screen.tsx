@@ -26,6 +26,9 @@ import {
   getPlan,
   RESERVATION_LIMIT_CODE,
   RESERVATION_LIMIT_MESSAGE,
+  DAILY_LIMIT_LATER_MESSAGE,
+  DAILY_LIMIT_MESSAGE,
+  dailyLimitRefusal,
   type Reservation,
   type ReserveNotify,
   type ReserveWindow,
@@ -176,6 +179,8 @@ export function ReserveScreen({
   const [busy, setBusy] = useState(false);
   // A catalog key (MESITA-5833), read on screen, so a language switch rereads it.
   const [error, setError] = useState<string | null>(null);
+  // The daily limit's "book again from" (MESITA-6618), shown in `error`'s sentence.
+  const [retryAt, setRetryAt] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   // THE DONE SCREEN (MESITA-5384, the web's ReservationForm `done` block):
   // the table the request made, for "View reservation"; `null` only while
@@ -365,6 +370,14 @@ export function ReserveScreen({
       if (err instanceof EdgeError && err.code === ALREADY_RESERVED_CODE) {
         setError(ALREADY_RESERVED_MESSAGE);
         await queryClient.invalidateQueries({ queryKey: ["reservations"] });
+        return;
+      }
+      // The daily limit shares the cap's code (MESITA-6618): it says today,
+      // not this month, and no plan gets past it.
+      const daily = err instanceof EdgeError ? dailyLimitRefusal(err.code, err.body) : null;
+      if (daily) {
+        setRetryAt(daily.retryAt);
+        setError(daily.retryAt ? DAILY_LIMIT_MESSAGE : DAILY_LIMIT_LATER_MESSAGE);
         return;
       }
       if (err instanceof EdgeError && err.code === RESERVATION_LIMIT_CODE) {
@@ -711,7 +724,11 @@ export function ReserveScreen({
       ) : (
         <View style={styles.footer}>
           {proPaid && last ? <Text role="strong" tone="good" style={styles.footerError}>{t("bookings.reserve.onMesitaOne")}</Text> : null}
-          {error && last ? <Text role="small" tone="danger" style={styles.footerError}>{t(error)}</Text> : null}
+          {error && last ? (
+            <Text role="small" tone="danger" style={styles.footerError}>
+              {error === DAILY_LIMIT_MESSAGE && retryAt ? t(error, { time: retryLabel(retryAt, locale) }) : t(error)}
+            </Text>
+          ) : null}
           {promisesACall ? <Text role="body" tone="muted" style={styles.footerError}>{t("bookings.reserve.agentCalls")}</Text> : null}
           {error === RESERVATION_LIMIT_MESSAGE && last ? (
             <Pressable accessibilityRole="button" onPress={onSeePlan} style={styles.seePlan}>
@@ -899,6 +916,11 @@ function WindowPicker({
 
 /** The submit button: its sentences read in the guest's language
  *  (MESITA-5954); "Reserve", the button's own word, stays English. */
+/** When a daily slot frees, in the guest's clock and language: "Thu 6:30 PM". */
+function retryLabel(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale === "en" ? "en-US" : locale, { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
 function submitLabel(busy: boolean, member: boolean, draft: Draft, partyWords: string, dayLabel: string, t: (key: string) => string): string {
   if (busy) return t("bookings.reserve.requesting");
   if (!member) return t("bookings.reserve.signInToReserve");
