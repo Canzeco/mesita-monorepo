@@ -21,7 +21,11 @@ consumer-web-get-calendar-feed
 # update_app before its handler runs, so an old build opens to its update
 # screen. These lines leave after 7 days with no Mesita/ user agent on a
 # consumer-web-* path in function_edge_logs; the cleanup then runs with
-# max_delete=56.
+# max_delete=54.
+# MESITA-6595: consumer-web-reverse-geocode and consumer-web-suggest-places
+# left the list on 2026-12-10. Their code predates the per-caller Google limit
+# (MESITA-5969), so any caller could loop paid Google calls; they had 0 calls
+# in function_edge_logs 2026-12-03 to 2026-12-10, so they are deleted.
 consumer-web-add-card
 consumer-web-answer-bill
 consumer-web-block-person
@@ -63,14 +67,12 @@ consumer-web-remove-card
 consumer-web-remove-loyalty-card
 consumer-web-report-person
 consumer-web-report-place
-consumer-web-reverse-geocode
 consumer-web-save-location
 consumer-web-send-credit
 consumer-web-send-feedback
 consumer-web-set-pay-method
 consumer-web-signin-phone
 consumer-web-start-plan
-consumer-web-suggest-places
 consumer-web-take-back-credit
 consumer-web-track-activity
 consumer-web-track-event
