@@ -74,6 +74,11 @@ const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // The Business page moved from /about to /business (MESITA-6614): old
+  // links land there in one permanent hop (308), query kept.
+  async redirects() {
+    return [{ source: "/about", destination: "/business", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

@@ -12,7 +12,7 @@ import { siteUrl } from "@/lib/site";
 // 24, 2026): a build never re-dates a page that did not change, so bump it
 // with the page's content.
 //
-// /about, /app, Home's lenses (/home/nearby and /home/popular, MESITA-6436;
+// /business, /app, Home's lenses (/home/nearby and /home/popular, MESITA-6436;
 // /home/social, MESITA-6440) and /search (MESITA-6438) are listed in both switch states: before launch
 // an entry that 404s is harmless, and one list keeps the test honest.
 
@@ -40,7 +40,7 @@ export function staticSitemap({
 }): MetadataRoute.Sitemap {
   return [
     entry("/", guestWeb ? "daily" : "monthly", 1),
-    entry("/about", "monthly", 0.8),
+    entry("/business", "monthly", 0.8),
     entry("/home/nearby", "daily", 0.6),
     entry("/home/popular", "daily", 0.6),
     entry("/home/social", "daily", 0.4),

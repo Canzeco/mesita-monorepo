@@ -6,7 +6,7 @@
       "search": "Search",
       "app": "App",
       "addPlace": "Adicionar",
-      "business": "Negócios"
+      "business": "Para negócios"
     },
     "getApp": {
       "button": "Baixe o app",
@@ -105,7 +105,7 @@
     "title": {
       "site": "Mesita — o app para sair",
       "description": "Mesita é o app para sair. Encontre um lugar, reserve uma mesa e economize pagando antes. Restaurantes: sejam encontrados e recebam antes da refeição. Chegando a Monterrey.",
-      "about": "Sobre",
+      "business": "Mesita Business",
       "search": "Search",
       "getApp": "Apps da Mesita",
       "nearby": "Perto",
@@ -130,8 +130,8 @@
       "serviceLine": "Para a equipe nas mesas: feche uma visita",
       "addPlace": "Adicione seu lugar",
       "addPlaceLine": "Uma IA monta o perfil a partir da web",
-      "about": "Sobre a Mesita",
-      "aboutLine": "O que é a Mesita e como funciona",
+      "about": "Para negócios",
+      "aboutLine": "Liquidez que chega com clientes futuros.",
       "terms": "Termos",
       "privacy": "Privacidade",
       "scan": "No computador? Escaneie isto com o celular."
@@ -167,124 +167,95 @@
     },
     "business": {
       "nav": {
-        "how": "Como funciona",
-        "solutions": "Soluções",
-        "modules": "Módulos",
-        "pricing": "Preços",
-        "open": "Abrir o Mesita",
         "claim": "Faça o Claim do seu lugar"
       },
       "hero": {
-        "eyebrow": "Mesita para restaurantes",
-        "title": "Liquidez imediata que chega com clientes futuros.",
-        "lede": "Os clientes compram crédito no seu lugar antes de vir. Você recebe o dinheiro hoje; eles voltam para gastá-lo, aos preços do seu cardápio.",
-        "sub": "Sem banco, sem empréstimo, sem ceder participação. Cada restaurante, café e bar da cidade já está no Mesita, e reivindicar o seu é grátis.",
-        "seePricing": "Ver preços"
-      },
-      "steps": {
-        "s1": {
-          "title": "Um cliente paga adiantado",
-          "body": "Ele compra crédito no seu lugar no app do Mesita e ganha um bônus extra por pagar antes da refeição."
-        },
-        "s2": {
-          "title": "Você recebe o dinheiro agora",
-          "body": "95% do que ele pagou cai na sua própria conta Stripe no mesmo dia. O Mesita nunca retém o dinheiro."
-        },
-        "s3": {
-          "title": "Eles voltam para comer",
-          "body": "O crédito só pode ser gasto no seu lugar, aos preços do seu cardápio. Você o paga em comida, não em dinheiro."
+        "title": "Liquidez que chega com clientes futuros.",
+        "lede": "Seus clientes pagam hoje por refeições que vão ter depois. Você recebe o dinheiro agora; eles ganham um bônus e um motivo para voltar.",
+        "noDebt": "Sem banco, sem empréstimo, sem ceder participação.",
+        "claim": "Faça o Claim do seu lugar, grátis",
+        "segments": {
+          "restaurants": "Restaurantes",
+          "cafes": "Cafés",
+          "bars": "Bares"
         }
       },
-      "sections": {
-        "solutionsEyebrow": "O que você ganha",
-        "solutionsTitle": "Soluções para restaurantes",
-        "modulesEyebrow": "O que um lugar recebe",
-        "modulesTitle": "Módulos para restaurantes",
-        "pricingEyebrow": "Preços",
-        "pricingTitle": "Pague só para aparecer mais alto, e 5% nos vouchers"
-      },
-      "table": {
-        "plan": "Plano",
-        "price": "Preço",
-        "what": "O que oferece"
-      },
-      "plans": {
-        "free": {
-          "name": "Grátis",
-          "price": "US$0",
-          "what": "Seu perfil, reivindicado e editado por você."
-        },
-        "pro": {
-          "name": "Pro",
-          "price": "{{price}} por ano",
-          "what": "Aparece mais alto na Home e no Mapa, marcado como Promovido."
-        },
-        "max": {
-          "name": "Max",
-          "price": "{{price}} por ano",
-          "what": "Aparece no topo na Home e no Mapa, marcado como Promovido."
-        },
-        "payments": {
-          "name": "Pagamentos",
-          "price": "5% de cada voucher",
-          "what": "Sem taxa nas contas nem ao gastar crédito."
-        }
-      },
-      "close": {
-        "title": "Receba antes da refeição.",
-        "body": "Faça o Claim do seu lugar de graça e depois ative os vouchers que quiser vender.",
-        "claim": "Faça o Claim do seu lugar",
-        "guestTitle": "Vai sair para comer? O Mesita é grátis para os clientes.",
-        "guestBody": "Encontre um lugar, reserve uma mesa e pague adiantado, tudo pelo app."
-      },
-      "footer": {
-        "terms": "Termos",
-        "privacy": "Privacidade",
-        "copyright": "© Mesita"
-      },
-      "solutions": {
-        "moreCustomers": {
-          "name": "Mais Clientes",
-          "body": "Encha mais mesas, com clientes novos e com os que já vieram. O lugar está no catálogo do Mesita desde o primeiro dia e aparece quando alguém por perto procura o que ele oferece. Reivindicar o perfil é grátis, e o Premier o mostra mais alto, sempre com a etiqueta Promovido. Os clientes que nunca pegariam o telefone reservam pelo agente, que chega ao lugar como uma ligação comum. O bônus de cada compra antecipada dá ao cliente um motivo para voltar, ou para mandar um amigo com um presente."
-        },
-        "prepaidSales": {
-          "name": "Vendas Pré-pagas",
-          "body": "Receba antes da refeição. Os clientes, e sobretudo os frequentes, compram crédito para visitas futuras, e o dinheiro vai direto para a conta do lugar quando eles compram. O lugar o paga em refeições, aos preços do seu cardápio, conforme esses clientes voltam. O bônus cresce com o tamanho da compra, então um cliente frequente tem um motivo para pagar muitas visitas de uma vez. O lugar escolhe quais vouchers vender, e o Mesita limita quanto crédito ele pode dever ao mesmo tempo, então ele nunca vende mais do que pode servir. Sem banco, sem empréstimo e sem ceder participação."
-        }
-      },
-      "modules": {
-        "profile": {
-          "name": "Perfil",
-          "body": "A página grátis do lugar no Mesita, montada por IA a partir da ficha do Google, das avaliações e de outras fontes públicas. O dono a reivindica e a edita; o que ele edita fica como ele deixou."
-        },
-        "premier": {
-          "name": "Premier",
-          "body": "O plano pago que mostra o lugar mais alto na Home e no Mapa, sempre marcado como Promovido: com o Pro, a {{pro}} por ano, ele aparece mais alto, e com o Max, a {{max}} por ano, aparece no topo. O Premier só ordena; os clientes veem o lugar apenas quando ele corresponde ao que procuraram."
-        },
-        "reservations": {
-          "name": "Reservas",
-          "body": "O agente de voz que liga para o lugar. O dono escolhe o número a ser discado ou desliga as reservas."
-        },
-        "payments": {
-          "name": "Pagamentos",
-          "body": "A conta Stripe do próprio lugar e os pagamentos feitos por ela com cartão, Apple Pay e Google Pay. A taxa do Mesita é de 5% do preço de cada voucher; contas e o uso do crédito não pagam taxa. O dinheiro vai direto para o lugar; o Mesita nunca o retém."
-        },
-        "credits": {
-          "name": "Credits",
-          "body": "O crédito que os clientes têm no lugar. Guarda o acordo de crédito, o saldo em aberto e o limite de quanto crédito o lugar pode emitir."
+      "value": {
+        "title": "Propostas de valor",
+        "discovery": {
+          "name": "Place Discovery",
+          "line": "Os clientes encontram você na Home, no Search e no mapa do Mesita.",
+          "profile": {
+            "name": "Perfil",
+            "line": "A IA monta a partir da web. Você faz o Claim de graça."
+          },
+          "premier": {
+            "name": "Premier",
+            "line": "Opcional. Apareça mais alto por {{price}} por ano."
+          }
         },
         "vouchers": {
-          "name": "Vouchers",
-          "body": "Os produtos que um cliente compra adiantado, com as mesmas taxas em todos os lugares, definidas pelo Mesita. O lugar ativa ou desativa cada oferta."
+          "name": "Credit Vouchers",
+          "line": "Ative os vouchers quando precisar de liquidez. Você recebe {{keep}} quando um cliente compra.",
+          "small": {
+            "name": "Voucher Small",
+            "line": "Ative para um pouco de dinheiro agora."
+          },
+          "medium": {
+            "name": "Voucher Medium",
+            "line": "Ative para mais dinheiro agora."
+          },
+          "big": {
+            "name": "Voucher Big",
+            "line": "Ative para o máximo de dinheiro agora."
+          }
         },
-        "checkout": {
-          "name": "Checkout",
-          "body": "Fechar a conta de uma visita, conduzido pelo garçom. O cliente mostra um QR; o garçom o escaneia para abrir a conta, digita o valor e a envia, e o cliente a confirma no app. Primeiro paga o crédito do cliente, e o que falta é pago no lugar, em dinheiro ou na própria maquininha."
-        },
-        "customers": {
-          "name": "Clientes",
-          "body": "A lista de quem veio, com que frequência e quanto gastou. É o registro de clientes do lugar."
+        "bids": {
+          "name": "Credit Bids",
+          "line": "Os clientes oferecem pagar adiantado. Aceite ou deixe passar.",
+          "drops": {
+            "name": "O bônus cai a cada minuto",
+            "line": "Espere mais, dê menos."
+          },
+          "first": {
+            "name": "Ganha quem aceitar primeiro",
+            "line": "Você recebe {{keep}} quando aceita."
+          }
         }
+      },
+      "pricing": {
+        "title": "Preços",
+        "free": {
+          "name": "Business Free",
+          "price": "US$0",
+          "note": "{{fee}} por voucher vendido",
+          "items": {
+            "profile": "Perfil, montado por IA e com o seu Claim",
+            "vouchers": "Credit Vouchers",
+            "bids": "Credit Bids",
+            "gifts": "Credit Gifts",
+            "console": "Console: Customers · Views · Visits · Vouchers · Gifts · Payouts",
+            "payouts": "Repasses para a sua própria conta Stripe"
+          }
+        },
+        "premier": {
+          "name": "Business Premier",
+          "per": "/ ano",
+          "note": "Opcional · mais visibilidade",
+          "items": {
+            "everything": "Tudo do Business Free",
+            "higher": "Apareça mais alto na Home, no Search e no mapa"
+          }
+        }
+      },
+      "app": {
+        "title": "Tenha o Mesita no seu celular",
+        "line": "Escaneie o código ou escolha sua loja.",
+        "lineScan": "Escaneie o código com o celular."
+      },
+      "close": {
+        "title": "Receba dinheiro antes da refeição.",
+        "claim": "Faça o Claim do seu lugar"
       }
     }
   },

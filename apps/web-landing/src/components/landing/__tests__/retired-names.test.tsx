@@ -37,7 +37,7 @@ describe("landing.mesita.ai names no retired product", () => {
     ["/", <Home key="home" />],
     // The guest web's pages, rendered without their layout (it answers 404
     // while GUEST_WEB is off, as it is here).
-    ["/about", <BusinessPage key="about" />],
+    ["/business", <BusinessPage key="business" />],
     ["the landing (es-MX)", <AboutBody key="about-es" lang="es" />],
     ["/app", <AppPage key="app" />],
     ["/pricing", <PricingPage key="pricing" lang="en" />],
