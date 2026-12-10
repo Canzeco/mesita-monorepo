@@ -334,10 +334,7 @@
       "emptyLine": "Check back soon.",
       "familyEmptyTitle": "Nothing in {{family}} here yet",
       "familyEmptyLine": "Try another family, or another location.",
-      "tryAgain": "Try again",
-      "onlyOneTitle": "That's every place nearby so far.",
-      "onlyOneLine": "See what's popular in the city, or move where Home looks from.",
-      "seePopular": "See Popular"
+      "tryAgain": "Try again"
     },
     "location": {
       "cityHint": "Places near the city's centre come first.",
