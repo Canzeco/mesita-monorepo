@@ -134,7 +134,9 @@ export function PayScreen({
       {/* GREY GROUND, WHITE BOXES (Pato, MESITA-6339, the last web Pay page,
           MESITA-6257): the page is grey; Pending Tickets, Payment Method and
           Credits are one white box each, the tiles their colour. The
-          boxes fit their rows and the page scrolls (Pato: "Fit its rows"). */}
+          boxes fit their rows and the page scrolls (Pato: "Fit its rows").
+          ONE COLOUR PER ACTION (MESITA-6548): Buy Credits green, Pay Bill
+          black with a white circle behind its QR, Bid Credits blue. */}
       <ScrollView style={styles.body} contentContainerStyle={[styles.bodyContent, { paddingBottom: space.sm }]}>
       {bill || (live && bids.data) ? (
         <Section title="Pending Tickets">
@@ -158,7 +160,7 @@ export function PayScreen({
       ) : null}
       <View style={styles.tiles}>
         <Tile compact={bidsOn} label="Buy Credits" line={t("pay.tile.prepay")} mark="%" color={colors.prepay} ink={colors.onPrepay} bubble={colors.ink} bubbleInk={colors.prepay} onPress={() => openList("prepay")} />
-        <Tile compact={bidsOn} label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.ink} bubbleInk={colors.onInk} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
+        <Tile compact={bidsOn} label={t("pay.payBill")} line={bill ? t("pay.tile.seeBill") : t("pay.tile.pay")} mark="QR" color={colors.payBill} ink={colors.onPayBill} bubble={colors.onPayBill} bubbleInk={colors.payBill} onPress={() => (bill ? onCode(bill.place.id ?? "") : openList("pay"))} />
         {bidsOn ? (
           <Tile compact label={t("bids.tile")} line={t("bids.tileLine")} mark="BID" color={colors.bid} ink={colors.onBid} bubble={colors.onBid} bubbleInk={colors.bid} onPress={onBid} />
         ) : null}

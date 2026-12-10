@@ -92,12 +92,20 @@
         "today": "apps/mobile/src/theme.ts colors.prepay"
       },
       "pay-bill": {
-        "hex": "#38bdf8",
-        "on": "#0a0a0a",
-        "contrast": 9.24,
+        "hex": "#0a0a0a",
+        "on": "#ffffff",
+        "contrast": 19.8,
         "means": "Paying at the table: the bill of a visit that is happening now.",
-        "use": "The Pay Bill tile, its modal and the Pay button on a place row. Ink words on it, never white.",
+        "use": "The Pay Bill tile, its modal and the Pay button on a place row: black with white words, and a white circle behind the QR on the tile (MESITA-6548; sky blue before).",
         "today": "apps/mobile/src/theme.ts colors.payBill"
+      },
+      "bid-credits": {
+        "hex": "#2563eb",
+        "on": "#ffffff",
+        "contrast": 5.17,
+        "means": "Bidding for credits: a guest names an amount and the places that want it answer with a bonus.",
+        "use": "The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's.",
+        "today": "apps/mobile/src/theme.ts colors.bid"
       },
       "reserve": {
         "hex": "#da3743",
