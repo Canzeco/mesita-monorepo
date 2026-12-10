@@ -14,8 +14,9 @@
 //   Search    search    /search
 //   App       app       /app (every Mesita app; the web never signs in)
 //
-// About (/about, the landing) is no tab since MESITA-6485: the App page
-// links it, and it lights App.
+// For business (/business, Mesita Business; /about until MESITA-6614) is no
+// tab since MESITA-6485: the side menu and the App page link it, and it
+// lights App.
 
 /** The menu's tabs, in order. */
 export type GuestTab = "home" | "search" | "app";
@@ -57,9 +58,9 @@ export const ROUTE_MAP = {
   // One stored menu file; menuId is its index in products.menu.
   placeMenu: row("/place/:id/menu/:menuId", "home", "page", "place", false),
   // The App page lists every Mesita app (MESITA-6485): the web never signs
-  // anyone in. About is opened from it.
+  // anyone in. For business is opened from it.
   app: row("/app", "app", "tab", null),
-  about: row("/about", "app", "page", "app"),
+  business: row("/business", "app", "page", "app"),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;
@@ -136,7 +137,7 @@ const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "placeContact",
   "placeMenu",
   "app",
-  "about",
+  "business",
 ]);
 
 /** Can a visitor without an account open this pathname? */
