@@ -3,6 +3,7 @@ import {
   alternativesToSpeech,
   matchesOffer,
   normalizeAlternatives,
+  offerIsBookable,
 } from "./reservation-alternatives.ts";
 
 const TICKET_DATE = "2026-08-10";
@@ -91,4 +92,19 @@ Deno.test("normalize: an am/pm suffix in legacy prose is read, not dropped", () 
   assertEquals(t("9:00 am"), "09:00");
   assertEquals(t("21:30"), "21:30");
   assertEquals(t("15:00 PM"), "");
+});
+
+// MESITA-6605: a place's 00:30 counter-offer is never stored, so never shown
+// or confirmed; nor is one that has gone by.
+Deno.test("offerIsBookable: drops the 00:00-06:00 ban and the past, keeps prose", () => {
+  const zone = "America/Mexico_City";
+  // 19:00 CDMX on 2026-08-10.
+  const reservedAt = "2026-08-11T01:00:00.000Z";
+  const now = new Date("2026-08-01T00:00:00Z");
+  assertEquals(offerIsBookable({ time: "21:30" }, reservedAt, zone, now), true);
+  assertEquals(offerIsBookable({ time: "00:30", date: "2026-08-11" }, reservedAt, zone, now), false);
+  assertEquals(offerIsBookable({ time: "05:59" }, reservedAt, zone, now), false);
+  assertEquals(offerIsBookable({ time: "06:00", date: "2026-08-11" }, reservedAt, zone, now), true);
+  assertEquals(offerIsBookable({ time: "21:30" }, reservedAt, zone, new Date("2026-08-12T00:00:00Z")), false);
+  assertEquals(offerIsBookable({ time: "", note: "en la terraza" }, reservedAt, zone, now), true);
 });

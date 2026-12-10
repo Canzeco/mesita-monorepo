@@ -14,6 +14,9 @@
 //
 // Legacy rows hold plain strings. Everything here accepts both shapes.
 
+import { zoneDay, zonedInstant } from "../core/local-time.ts";
+import { inNightBan } from "./reservation-hours.ts";
+
 /** One option the place volunteered. `date` omitted = same day as the ticket. */
 export type PlaceAlternative = {
   /** Place-local 24h "HH:mm". */
@@ -118,4 +121,23 @@ export function matchesOffer(
     if (!a.time) return false; // prose-only entry — never auto-confirm on it
     return a.time === t && (a.date ?? ticketDate) === wantDate;
   });
+}
+
+/**
+ * Can this offer still be booked? (MESITA-6605) Its instant, on the place's
+ * clock (`date` defaults to the ticket's place-local day), must be after `now`
+ * and outside the 00:00–06:00 ban. A prose-only entry (no time) or an
+ * unreadable date is kept: it is read to the guest, never matched.
+ */
+export function offerIsBookable(
+  alt: PlaceAlternative,
+  ticketReservedAt: string,
+  zone: string,
+  now: Date = new Date(),
+): boolean {
+  if (!alt.time) return true;
+  const day = alt.date ?? zoneDay(new Date(ticketReservedAt), zone);
+  const at = zonedInstant(day, alt.time, zone);
+  if (!at) return true;
+  return at.getTime() > now.getTime() && !inNightBan(zone, at);
 }

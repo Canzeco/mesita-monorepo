@@ -8,6 +8,12 @@
 //     Google's (`phone`).
 // Reserve is On only with both. `reservation_channel` decides nothing.
 //
+// And only at a listed place (MESITA-6605): archiving a place, or Google
+// closing it (`paused`), leaves the switch and the number in place, so
+// readReservable also asks that the place be `active` (GUEST_VISIBLE_STATE)
+// and not closed (`closed_at`). Otherwise a stale place id booked, and the
+// Reservationist rang a deleted business.
+//
 // packages/place-profile's isReservable (src/lib/place-profile-actions.ts)
 // shows the Reserve tile on the same rule; the doors that count are
 // consumer-reservation-create, consumer-reservation-update and
@@ -16,7 +22,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
-import { readPlaces } from "../places/place-read.ts";
+import { GUEST_VISIBLE_STATE, readPlaces } from "../places/place-read.ts";
 
 export const RESERVATIONS_OFF_CODE = "reservations_off";
 
@@ -31,6 +37,19 @@ export type ReservableRow = {
   reservation_target?: string | null;
   phone?: string | null;
 };
+
+/** The places columns that say the place is still listed (MESITA-6605). */
+export const LISTED_COLUMNS = "state, closed_at";
+
+export type ListedRow = {
+  state?: string | null;
+  closed_at?: string | null;
+};
+
+/** The place is listed: active, as a guest sees it, and never closed. */
+export function isListed(row: ListedRow | null | undefined): boolean {
+  return row?.state === GUEST_VISIBLE_STATE && !row?.closed_at;
+}
 
 const clean = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
@@ -78,7 +97,9 @@ export function dialNumber(input: {
 }
 
 /**
- * Reads the place and answers isReservable; `error` on a failed read. The same
+ * Reads the place and answers isListed AND isReservable; `error` on a failed
+ * read. Create, reschedule, the a2 new-slot door and the booking call leg all
+ * gate on it. The same
  * read carries the place's `hours` and `zone`, so the doors can judge the
  * requested time (_shared/reservations/reservation-hours.ts, MESITA-3953) without a second
  * query.
@@ -87,13 +108,13 @@ export async function readReservable(
   admin: SupabaseClient,
   placeId: string,
 ): Promise<{ reservable: boolean; error: string | null; hours: unknown; zone: string }> {
-  const { data, error } = await readPlaces(admin, `${RESERVABLE_COLUMNS}, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
+  const { data, error } = await readPlaces(admin, `${RESERVABLE_COLUMNS}, ${LISTED_COLUMNS}, hours, ${PLACE_ZONE_COLUMNS}`, { raw: true })
     .eq("id", placeId)
     .maybeSingle();
   const row = (data ?? null) as
-    | (ReservableRow & { hours?: unknown; timezone?: unknown; lng?: unknown })
+    | (ReservableRow & ListedRow & { hours?: unknown; timezone?: unknown; lng?: unknown })
     | null;
   const zone = placeZone(row);
   if (error) return { reservable: false, error: error.message, hours: null, zone };
-  return { reservable: isReservable(row), error: null, hours: row?.hours ?? null, zone };
+  return { reservable: isListed(row) && isReservable(row), error: null, hours: row?.hours ?? null, zone };
 }
