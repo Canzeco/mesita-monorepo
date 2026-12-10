@@ -260,7 +260,8 @@ function Panel({
       if (!r.ok) return setError(r.error);
       const end = await openCheckout(r.data, path);
       const now = await refetch();
-      if (end.kind === "returned" && end.params.stripe === "refresh") setError(t("offers.stripeExpired"));
+      // Web: OnboardingView says onboard.stripeExpired, PaymentsPanel offers.stripeExpired.
+      if (end.kind === "returned" && end.params.stripe === "refresh") setError(t(onboarding !== null && !placeOnboarded(onboarding) ? "onboard.stripeExpired" : "offers.stripeExpired"));
       else if (end.kind === "returned" && now && now.account.state !== "ready") setChecking(true);
     } finally {
       setBusy(null);
@@ -527,7 +528,7 @@ function Panel({
           <View key={row.attempt_id} style={[styles.between, styles.cash]}>
             <View style={styles.flex}>
               <Text role="label" style={styles.num}>
-                {row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`}
+                {row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("offers.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) })}
               </Text>
               <Text role="caption" tone="muted">
                 {row.guest_label} · {when(row.created_at, data.timezone, lng)}
