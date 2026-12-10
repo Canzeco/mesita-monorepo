@@ -4,15 +4,15 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { cleanNote, placeNames, staleRunReply, ticketByCode } from "./agent-tools.ts";
-import { normalizeAlternatives } from "./reservation-alternatives.ts";
+import { normalizeAlternatives, offerIsBookable } from "./reservation-alternatives.ts";
 import { type ReportedVerdict, type ReservationWriteResult, writeReservation } from "./reservation-doc.ts";
 import { loadEnrichmentTriggers, subprocessesFor } from "../enrich/enrich-triggers.ts";
 import { refetchGoogleAfterWrongNumber } from "../enrich/google-refetch.ts";
 import { runInBackground } from "../core/background.ts";
 import { errorMessage } from "../core/errors.ts";
 import { judgeReportedTime } from "./reservation-legs.ts";
-import { DEFAULT_ZONE, localClock } from "../core/local-time.ts";
-import { NO_RESERVATIONS_BEFORE_MINUTE } from "./reservation-hours.ts";
+import { DEFAULT_ZONE } from "../core/local-time.ts";
+import { inNightBan } from "./reservation-hours.ts";
 
 export const VERDICTS = [
   "confirmed",
@@ -81,13 +81,28 @@ export async function reportPlaceOutcome(
   // Storing prose made every guest pick look like a brand-new proposal and cost
   // the place a second call. normalizeAlternatives still accepts the old string
   // form, so an agent build that hasn't picked up the new schema keeps working.
-  const alternatives = normalizeAlternatives(body.alternatives).slice(0, 5);
+  const heard = normalizeAlternatives(body.alternatives);
+  // The place's clock judges its offers and a1's confirmed time.
+  const zone = heard.some((a) => a.time) || (verdict === "confirmed" && body.confirmed_time)
+    ? (await placeNames(admin, [ticket.place_id])).get(ticket.place_id)?.zone ?? DEFAULT_ZONE
+    : DEFAULT_ZONE;
+  // An offer the guest could never book (gone by, or in the 00:00-06:00 ban)
+  // is never stored, so it is never shown or confirmed (MESITA-6605).
+  const alternatives = heard.filter((a) => offerIsBookable(a, ticket.reserved_at, zone)).slice(0, 5);
 
   // MESITA-3957: a time other than the asked one is a1's to take only inside
   // the guest's window.
   // A counter-offer the guest cannot be offered anything from is not a
   // report: a1 asks the place again for times it can read out.
   if (verdict === "counter_offer" && !alternatives.some((a) => a.time)) {
+    if (heard.some((a) => a.time)) {
+      return json({
+        ok: false,
+        error: "counter_offer alternatives are all unbookable",
+        say:
+          "Mesita no reserva entre las 12 de la noche y las 6 de la mañana, ni horas que ya pasaron. Pregúntele al restaurante si puede a otra hora, y vuelva a registrar el resultado con esas opciones.",
+      }, 422);
+    }
     return json({
       ok: false,
       error: "counter_offer needs at least one alternative with a time",
@@ -99,7 +114,6 @@ export async function reportPlaceOutcome(
   let reportedTime: string | null = null;
   const confirmedTime = typeof body.confirmed_time === "string" ? body.confirmed_time.trim() : "";
   if (verdict === "confirmed" && confirmedTime) {
-    const zone = (await placeNames(admin, [ticket.place_id])).get(ticket.place_id)?.zone ?? DEFAULT_ZONE;
     const judged = judgeReportedTime(
       ticket.reserved_at,
       ticket.time_window_minutes,
@@ -110,9 +124,7 @@ export async function reportPlaceOutcome(
     // the 00:00-06:00 ban. Otherwise it is the guest's to decide, like any
     // time outside the window.
     const inside = judged.kind === "inside" ? new Date(judged.iso) : null;
-    const clock = inside ? localClock(zone, inside) : null;
-    const unbookable = !!inside &&
-      (inside.getTime() <= Date.now() || (!!clock && clock.minutes < NO_RESERVATIONS_BEFORE_MINUTE));
+    const unbookable = !!inside && (inside.getTime() <= Date.now() || inNightBan(zone, inside));
     if (judged.kind === "outside" || unbookable) {
       return json({
         ok: false,

@@ -35,7 +35,7 @@ import {
   readReservable,
 } from "./place-reservable.ts";
 import { isBeyondBookingHorizon } from "./reservation-bounds.ts";
-import { slotInHours } from "./reservation-hours.ts";
+import { inNightBan, slotInHours } from "./reservation-hours.ts";
 import {
   MAX_NEGOTIATION_ROUNDS,
   negotiationRoundPatch,
@@ -56,6 +56,10 @@ export const OFFERS_GONE_SAY =
 /** a2's line when the time the guest picked has already gone by. */
 export const SLOT_PASSED_SAY =
   "Esa hora ya pasó, así que no puedo pedirla. Dígame otra hora que todavía no haya pasado.";
+
+/** a2's line when the offer the guest took falls in the 00:00-06:00 ban. */
+export const NIGHT_BAN_SAY =
+  "Mesita no reserva entre las 12 de la noche y las 6 de la mañana. Dígame otra hora a partir de las 6 de la mañana.";
 
 /** A guarded write whose guards no longer held (MESITA-5944): with `select`,
  *  writeReservation answers ok:false code PGRST116 rather than a null row. */
@@ -188,6 +192,17 @@ export async function recordGuestAnswer(
         reference_code: ticket.reference_code,
         error: "that time has already passed",
         say: SLOT_PASSED_SAY,
+      }, 409);
+    }
+    // Nothing is booked 00:00-06:00, even a time the place offered: an offer
+    // stored before MESITA-6605 filtered them is refused here.
+    if (inNightBan(zone, next)) {
+      return json({
+        ok: false,
+        changed: false,
+        reference_code: ticket.reference_code,
+        error: "no reservations between 00:00 and 06:00",
+        say: NIGHT_BAN_SAY,
       }, 409);
     }
     // a2 is ON the phone with the guest right now — there is nothing left

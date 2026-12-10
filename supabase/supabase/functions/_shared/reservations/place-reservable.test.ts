@@ -1,7 +1,10 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import {
   dialNumber,
+  isListed,
   isReservable,
+  readReservable,
   RESERVATIONS_OFF_CODE,
   reservationNumber,
   takesReservations,
@@ -80,4 +83,50 @@ for (const [ef, write] of [
 
 Deno.test("the refusal code clients branch on", () => {
   assertEquals(RESERVATIONS_OFF_CODE, "reservations_off");
+});
+
+// MESITA-6605: an archived or Google-closed place keeps its switch and its
+// number, and a stale place id must not book it or ring it (a paid call).
+Deno.test("isListed: only an active place that was never closed", () => {
+  assertEquals(isListed({ state: "active", closed_at: null }), true);
+  assertEquals(isListed({ state: "archived", closed_at: null }), false);
+  assertEquals(isListed({ state: "paused", closed_at: null }), false);
+  assertEquals(isListed({ state: "active", closed_at: "2026-12-01T00:00:00Z" }), false);
+  assertEquals(isListed({}), false);
+  assertEquals(isListed(null), false);
+});
+
+/** A places read that answers one row, as PostgREST would. */
+function placeAdmin(row: Record<string, unknown>): { admin: SupabaseClient; selects: string[] } {
+  const selects: string[] = [];
+  // deno-lint-ignore no-explicit-any
+  const q: any = {
+    select: (s: string) => {
+      selects.push(s);
+      return q;
+    },
+    eq: () => q,
+    maybeSingle: () => q,
+    then: (ok: (v: unknown) => unknown) =>
+      Promise.resolve({ data: { place_settings: [{}], ...row }, error: null }).then(ok),
+  };
+  return { admin: { from: () => q } as unknown as SupabaseClient, selects };
+}
+
+const BOOKABLE = { reservations_enabled: true, phone: "+528183782164", closed_at: null };
+
+Deno.test("readReservable: an archived, paused or closed place is not reservable", async () => {
+  for (const row of [
+    { ...BOOKABLE, state: "archived" },
+    { ...BOOKABLE, state: "paused" },
+    { ...BOOKABLE, state: "active", closed_at: "2026-12-01T00:00:00Z" },
+  ]) {
+    const { admin, selects } = placeAdmin(row);
+    const r = await readReservable(admin, "p1");
+    assertEquals(r.reservable, false, JSON.stringify(row));
+    assertEquals(r.error, null);
+    assert(selects[0].includes("state:status") && selects[0].includes("closed_at"), selects[0]);
+  }
+  const { admin } = placeAdmin({ ...BOOKABLE, state: "active" });
+  assertEquals((await readReservable(admin, "p1")).reservable, true);
 });

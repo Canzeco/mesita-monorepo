@@ -23,6 +23,14 @@ export const LAST_TABLE_MINUTES = 60;
  *  show; only booking stops. */
 export const NO_RESERVATIONS_BEFORE_MINUTE = 6 * 60;
 
+/** Is `at` in the 00:00–06:00 ban on the place's clock? An unreadable clock
+ *  is not banned, as slotInHours lets it through (MESITA-6605: the place's
+ *  counter-offers are judged by this too). */
+export function inNightBan(zone: string | null, at: Date): boolean {
+  const clock = localClock(zone, at);
+  return !!clock && clock.minutes < NO_RESERVATIONS_BEFORE_MINUTE;
+}
+
 export const PLACE_CLOSED_CODE = "place_closed";
 
 export const PLACE_CLOSED_MESSAGE =
@@ -35,8 +43,7 @@ export const PLACE_CLOSED_MESSAGE =
  */
 export function slotInHours(hours: unknown, zone: string | null, at: Date): boolean | null {
   // 00:00–06:00 is never booked, whatever the hours say, hours or none.
-  const early = localClock(zone, at);
-  if (early && early.minutes < NO_RESERVATIONS_BEFORE_MINUTE) return false;
+  if (inNightBan(zone, at)) return false;
   if (!hours || typeof hours !== "object") return null;
   const week = hours as WeeklyHours;
   if (!DAY_KEYS.some((k) => Array.isArray(week[k]) && week[k].length > 0)) return null;

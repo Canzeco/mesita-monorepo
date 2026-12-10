@@ -9,7 +9,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { EFEnv } from "../core/auth.ts";
 import type { OpenRequest } from "../core/request.ts";
-import { lostRace, OFFERS_GONE_SAY, recordGuestAnswer, SLOT_PASSED_SAY } from "./guest-answer.ts";
+import { lostRace, NIGHT_BAN_SAY, OFFERS_GONE_SAY, recordGuestAnswer, SLOT_PASSED_SAY } from "./guest-answer.ts";
+import { PLACE_CLOSED_CODE } from "./reservation-hours.ts";
 import {
   ALREADY_CONFIRMED_CODE,
   answerReservation,
@@ -188,5 +189,37 @@ Deno.test("a2: an offer whose time has passed is refused, not confirmed", async 
   const res = await recordGuestAnswer({ env: ENV, admin }, { reference_code: "12345678", new_time: "20:00" });
   assertEquals(res.status, 409);
   assertEquals((await res.json()).say, SLOT_PASSED_SAY);
+  assertEquals(rpcs, []);
+});
+
+// MESITA-6605: an offer in the 00:00-06:00 ban, stored before the report
+// filtered them, is refused at the pick and never confirmed.
+Deno.test("a2: a picked offer at 00:30 is refused, nothing written", async () => {
+  const { admin, rpcs } = fakeAdmin({
+    id: "t1",
+    reference_code: "12345678",
+    state: "pending",
+    reserved_at: RESERVED_AT,
+    alternatives: [{ time: "00:30", date: D }],
+    place_id: "p1",
+    run_id: null,
+    negotiation_rounds: 0,
+  });
+  const res = await recordGuestAnswer({ env: ENV, admin }, {
+    reference_code: "12345678",
+    new_date: D,
+    new_time: "00:30",
+  });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).say, NIGHT_BAN_SAY);
+  assertEquals(rpcs, []);
+});
+
+Deno.test("app: a picked offer at 00:30 is refused, nothing written", async () => {
+  const t = appTicket({ alternatives: [{ time: "00:30", date: D }] });
+  const { admin, rpcs } = fakeAdmin({ ...t });
+  const res = await answerReservation(ctx(admin), "c1", { reservation_id: "t1", new_date: D, new_time: "00:30" }, t);
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, PLACE_CLOSED_CODE);
   assertEquals(rpcs, []);
 });

@@ -16,6 +16,7 @@ import {
   resolveRequestedSlot,
 } from "./reservation-confirm.ts";
 import { acceptChangePatch, changeIsOpen, keepOriginalPatch } from "./reservation-change.ts";
+import { inNightBan, PLACE_CLOSED_CODE } from "./reservation-hours.ts";
 
 export type AnswerBody = {
   reservation_id?: string;
@@ -192,6 +193,15 @@ export async function answerReservation(
   // An offer whose time has gone by is no longer held.
   if (next.getTime() <= Date.now()) {
     return json({ ok: false, code: OFFERS_GONE_CODE, error: "esa hora ya pasó: that time has already passed" }, 409);
+  }
+  // Nothing is booked 00:00-06:00, even a time the place itself offered: an
+  // offer stored before MESITA-6605 filtered them is refused here.
+  if (inNightBan(zone, next)) {
+    return json({
+      ok: false,
+      code: PLACE_CLOSED_CODE,
+      error: "Mesita doesn't book tables between 00:00 and 06:00. Pick another time or reschedule.",
+    }, 409);
   }
 
   const guestNotify: "call" | "app" = ticket.consumer_notify === "app" ? "app" : "call";
