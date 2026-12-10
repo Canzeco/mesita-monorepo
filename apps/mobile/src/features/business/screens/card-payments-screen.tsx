@@ -1,14 +1,10 @@
-import { StyleSheet, View } from "react-native";
-
 import { GuestAvatar, MethodBadges } from "@/components/badges";
-import { DataTable, type Column } from "@/components/data-table";
 import { DetailSheet } from "@/components/detail-sheet";
-import { Text } from "@/components/text";
-import { space } from "@/theme";
 
 import { cents, linkLabel, money, paymentCents, rowStatus, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 const statusOf = (r: MonitorRow) => (r.payload.status === "paid" ? "Paid" : rowStatus("payments", r));
 const visitsOf = (r: MonitorRow) => r.links.filter((l) => l.kind === "visit").map(linkLabel).join(" ") || "—";
@@ -18,32 +14,12 @@ const visitsOf = (r: MonitorRow) => r.links.filter((l) => l.kind === "visit").ma
 export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string; id?: string; customer?: string }) {
   const m = useMonitorList(placeId, "payments", { id, customer });
   const { lng, first, rows, open, timezone } = m;
-  const columns: Column<MonitorRow>[] = [
-    {
-      key: "guest",
-      label: "Guest",
-      width: 168,
-      cell: (r) => (
-        <View style={styles.guest}>
-          <GuestAvatar photo={r.customer ? (r.face?.avatar_url ?? null) : null} instagram={r.customer ? (r.face?.instagram ?? false) : false} size={28} />
-          <Text role="small" numberOfLines={1} tone={r.customer ? "ink" : "muted"} style={styles.name}>
-            {r.guest ?? "Deleted guest"}
-          </Text>
-        </View>
-      ),
-    },
-    { key: "when", label: "When", width: 132, cell: (r) => when(r.at, timezone, lng) },
-    { key: "amount", label: "Amount", width: 104, numeric: true, cell: (r) => money(paymentCents(r), r.currency) },
-    { key: "visit", label: "Visit", width: 128, cell: visitsOf },
-    { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
-    { key: "status", label: "Status", width: 120, cell: statusOf },
-  ];
   return (
     <MonitorPage tab="card-payments" {...m.pageProps}>
       {first ? (
         <MonitorCard>
           {m.banner}
-          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} fresh={m.fresh} onRowPress={m.openRow} />}
+          {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => paymentRow(r, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
           {m.older}
         </MonitorCard>
       ) : null}
@@ -69,7 +45,21 @@ export function CardPaymentsScreen({ placeId, id, customer }: { placeId: string;
   );
 }
 
-const styles = StyleSheet.create({
-  guest: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  name: { flexShrink: 1 },
-});
+/** One card payment as the web's phone row (MESITA-6550/6551): "#code ·
+ *  when" under the name, the amount and its status word on the right (a
+ *  card payment is not a ticket: no box), then Visit and ID. */
+function paymentRow(r: MonitorRow, timezone: string, lng: string): PhoneRow {
+  return {
+    key: r.id,
+    face: <RowFace face={r.face} customer={r.customer} />,
+    name: r.guest ?? "Deleted guest",
+    quiet: !r.customer,
+    sub: guestLine(r.customer, when(r.at, timezone, lng)),
+    main: money(paymentCents(r), r.currency),
+    status: { label: statusOf(r), tone: null },
+    lines: [
+      { label: "Visit", value: visitsOf(r) },
+      { label: "ID", value: shortId(r.id), mono: true },
+    ],
+  };
+}

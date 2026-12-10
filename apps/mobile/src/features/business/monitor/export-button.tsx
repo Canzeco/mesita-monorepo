@@ -75,7 +75,7 @@ export function ExportButton({
         <Text role="button">{busy ? "Exporting…" : "Export"}</Text>
       </Pressable>
       {error ? (
-        <Text role="caption" tone="danger" accessibilityRole="alert" style={styles.error}>
+        <Text role="caption" tone="danger" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
@@ -84,20 +84,20 @@ export function ExportButton({
 }
 
 const styles = StyleSheet.create({
-  col: { alignItems: "flex-end", gap: space.xs, maxWidth: 180 },
-  // A secondary action beside the page's title: outlined, never the
-  // near-black of a main action; a 44 pt touch target.
+  col: { alignItems: "flex-start", gap: space.xs },
+  // A secondary action in the row under the page's title (MESITA-6551, the
+  // web at phone width): outlined, never the near-black of a main action,
+  // 44 pt tall.
   button: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
+    height: 44,
+    paddingHorizontal: 16,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.paper,
   },
   dim: { opacity: 0.5 },
-  error: { textAlign: "right" },
 });

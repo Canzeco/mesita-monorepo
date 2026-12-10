@@ -86,6 +86,11 @@ export function customerLabel(customer: string): string {
   return `Customer #${customer.slice(0, 6).toUpperCase()}`;
 }
 
+/** "#A1B2C3": the guest's short code under their name on a Monitor row. */
+export function customerCode(customer: string): string {
+  return `#${customer.slice(0, 6).toUpperCase()}`;
+}
+
 /** A raw value nobody mapped yet, in sentence case; never blank. */
 export function raw(v: unknown): string {
   const s = String(v ?? "").replace(/_/g, " ").trim();

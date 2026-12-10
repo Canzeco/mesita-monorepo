@@ -1,17 +1,13 @@
-import { Pressable, StyleSheet, View } from "react-native";
-
 import { GuestAvatar, VisitBadge } from "@/components/badges";
 import { DetailSheet, type DetailLine } from "@/components/detail-sheet";
-import { Icon, type IconName } from "@/components/icon";
 import { StatGrid } from "@/components/stat-grid";
-import { Text } from "@/components/text";
-import { colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { visitsAnalytics } from "../monitor/api";
 import { cancelNote, cancelReason, cents, collectedCents, count, isSplit, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 /** The closed row's total: the bill plus the tip, or the shares' sum on a
  *  split bill; nothing yet while the bill is not in. */
@@ -25,12 +21,6 @@ function status(row: MonitorRow) {
   const color = rowTicket("visits", row)?.color ?? "grey";
   return { label: isSplit(row) ? `Split · ${cents(row, "shares")}` : rowStatus("visits", row), tone: color };
 }
-
-const METHODS: { key: string; label: string; icon: IconName }[] = [
-  { key: "card_cents", label: "Card", icon: "card" },
-  { key: "outside_cents", label: "Cash", icon: "banknote" },
-  { key: "credit_cents", label: "Credit", icon: "coins" },
-];
 
 /** MONITOR › VISITS (web visits/page.tsx + VisitRows): every visit, its
  *  status, its total and how it was paid; ?id= and ?customer= filter. */
@@ -57,7 +47,7 @@ export function VisitsScreen({ placeId, id, customer }: { placeId: string; id?: 
             {rows.length === 0 ? (
               <MonitorEmpty text={m.emptyText} />
             ) : (
-              rows.map((row, i) => <VisitItem key={row.id} row={row} first={i === 0} fresh={m.fresh.has(row.id)} t={t} timezone={timezone} lng={lng} onOpen={() => m.openRow(row)} />)
+              <PhoneRows rows={rows} describe={(row) => visitRow(row, timezone, lng)} fresh={(row) => m.fresh.has(row.id)} onOpen={m.openRow} />
             )}
             {m.older}
           </MonitorCard>
@@ -118,62 +108,25 @@ function breakdown(row: MonitorRow, t: BusinessT): DetailLine[] {
   ];
 }
 
-/** One visit (the web's phone row): face · name and status · when and why ·
- *  the total, then how it was paid. */
-function VisitItem({ row, first, fresh, t, timezone, lng, onOpen }: { row: MonitorRow; first: boolean; fresh: boolean; t: BusinessT; timezone: string; lng: string; onOpen: () => void }) {
-  const why = cancelReason(row, t);
-  const amount = isSplit(row) || row.payload.bill_cents != null;
-  const paid = isSplit(row) || why ? [] : METHODS.filter((p) => cents(row, p.key) > 0);
-  return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, fresh && styles.fresh, pressed && styles.pressed]}>
-      <View style={styles.top}>
-        <GuestAvatar photo={row.customer ? (row.face?.avatar_url ?? null) : null} instagram={row.customer ? (row.face?.instagram ?? false) : false} size={32} />
-        <View style={styles.flex}>
-          <View style={styles.nameLine}>
-            <Text role="label" numberOfLines={1} tone={row.customer ? "ink" : "muted"} style={styles.name}>
-              {row.guest ?? "Deleted guest"}
-            </Text>
-            <VisitBadge status={status(row)} />
-          </View>
-          <Text role="caption" tone="muted">
-            {[when(row.at, timezone, lng), why].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-        <Text role={amount ? "label" : "caption"} tone={amount && !why ? "ink" : "muted"} style={[styles.num, amount && why ? styles.struck : null]}>
-          {total(row, t)}
-        </Text>
-      </View>
-      {paid.length ? (
-        <View style={styles.paid} accessibilityLabel={`Paid with ${paid.map((p) => `${p.label} ${money(cents(row, p.key), row.currency)}`).join(", ")}`}>
-          {paid.map((p) => (
-            <View key={p.key} style={styles.method}>
-              <Icon name={p.icon} size={12} color={colors.muted} fill />
-              <Text role="caption" tone="muted">
-                {p.label}
-              </Text>
-              <Text role="caption" style={styles.num}>
-                {money(cents(row, p.key), row.currency)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </Pressable>
-  );
+/** One visit as the web's phone row (MESITA-6550/6551): the face, the name
+ *  and "#code · when"; the total and the status box on the right; Bill ·
+ *  Cash, Bill · Credit, Tip and ID as lines under it. */
+function visitRow(row: MonitorRow, timezone: string, lng: string): PhoneRow {
+  const split = isSplit(row);
+  const dash = (k: string) => (split || cents(row, k) <= 0 ? "—" : money(cents(row, k), row.currency));
+  return {
+    key: row.id,
+    face: <RowFace face={row.face} customer={row.customer} />,
+    name: row.guest ?? "Deleted guest",
+    quiet: !row.customer,
+    sub: guestLine(row.customer, when(row.at, timezone, lng)),
+    main: split ? money(cents(row, "shares_total_cents"), row.currency) : row.payload.bill_cents == null ? "—" : money(collectedCents(row), row.currency),
+    status: status(row),
+    lines: [
+      { label: "Bill · Cash", value: dash("outside_cents"), numeric: true },
+      { label: "Bill · Credit", value: dash("credit_cents"), numeric: true },
+      { label: "Tip", value: cents(row, "tip_cents") > 0 ? money(cents(row, "tip_cents"), row.currency) : "—", numeric: true },
+      { label: "ID", value: shortId(row.id), mono: true },
+    ],
+  };
 }
-
-const styles = StyleSheet.create({
-  row: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.xs, minHeight: 44 },
-  top: { flexDirection: "row", alignItems: "center", gap: space.md },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  pressed: { backgroundColor: colors.fillSoft },
-  /** A row the place's channel just brought in (MESITA-6360). */
-  fresh: { backgroundColor: colors.freshRow },
-  flex: { flex: 1, minWidth: 0, gap: space.xs },
-  nameLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  name: { flexShrink: 1 },
-  num: { fontVariant: ["tabular-nums"], alignSelf: "flex-start" },
-  struck: { textDecorationLine: "line-through" },
-  paid: { flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: 2, paddingLeft: 32 + space.md },
-  method: { flexDirection: "row", alignItems: "center", gap: space.xs },
-});

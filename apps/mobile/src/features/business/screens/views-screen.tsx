@@ -1,9 +1,9 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { GuestAvatar } from "@/components/badges";
+import { GuestAvatar, type StatusTone } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { FilterBanner } from "@/components/filter-banner";
 import { OlderButton } from "@/components/older-button";
@@ -21,6 +21,7 @@ import { getPlaceViews, listCustomers, listViewsLog, type ViewEvent } from "../m
 import { count, customerHref, customerListHref, customerParam, monitorHref, money, when } from "../monitor/model";
 import { ExportButton } from "../monitor/export-button";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10).replace(/\.0$/, "");
@@ -105,7 +106,7 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
             {events.length === 0 ? (
               <MonitorEmpty text={customer ? t("views.emptyFiltered") : t("views.empty")} />
             ) : (
-              events.map((e, i) => <EventItem key={`${i}|${e.kind}|${e.at}`} event={e} first={i === 0} t={t} timezone={tz} lng={lng} onOpen={() => setOpenId(eventId(e))} />)
+              <PhoneRows rows={events.map((e, i) => ({ e, i }))} describe={({ e, i }) => eventRow(e, i, tz, lng)} onOpen={({ e }) => setOpenId(eventId(e))} />
             )}
             {log.hasNextPage || log.isFetchNextPageError ? (
               <OlderButton loading={log.isFetchingNextPage} error={log.isFetchNextPageError ? (log.error?.message ?? null) : null} onPress={() => void log.fetchNextPage()} />
@@ -118,29 +119,32 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
   );
 }
 
-function EventItem({ event, first, t, timezone, lng, onOpen }: { event: ViewEvent; first: boolean; t: BusinessT; timezone: string; lng: string; onOpen: () => void }) {
-  const handle = handleLine(event, t);
-  return (
-    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.row, !first && styles.divider, pressed && styles.pressed]}>
-      <GuestAvatar photo={event.person.avatarUrl} instagram={event.person.instagram} size={32} />
-      <View style={styles.flex}>
-        <Text role="small" numberOfLines={1}>
-          <Text role="label" tone={event.customer ? "ink" : "muted"}>
-            {event.person.name}
-          </Text>{" "}
-          {t(`views.verb.${event.kind}`)}
-        </Text>
-        {handle ? (
-          <Text role="caption" tone="muted" numberOfLines={1}>
-            {handle}
-          </Text>
-        ) : null}
-      </View>
-      <Text role="caption" tone="muted" style={styles.time}>
-        {when(event.at, timezone, lng)}
-      </Text>
-    </Pressable>
-  );
+/** What happened, as the row's status box (web ViewsLog ACTION): a view
+ *  grey, a like red, a share blue; the words stay English (column words). */
+const ACTION: Record<ViewEvent["kind"], { label: string; tone: StatusTone }> = {
+  viewed: { label: "Viewed", tone: "grey" },
+  saved: { label: "Liked", tone: "red" },
+  shared: { label: "Shared", tone: "blue" },
+};
+
+/** "1.2K", "15", "1.5M": the follower count without its word, for a line. */
+const followersShort = (n: number) => (n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`);
+
+/** One event as the web's phone row (MESITA-6550/6551): "#code · when"
+ *  under the name, what happened in its box on the right, Instagram as a
+ *  line under it. */
+function eventRow(e: ViewEvent, i: number, timezone: string, lng: string): PhoneRow {
+  const ig = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean).join(" · ");
+  return {
+    key: `${i}|${e.kind}|${e.at}`,
+    face: <GuestAvatar photo={e.person.avatarUrl} instagram={e.person.instagram} size={32} />,
+    faceWidth: 32,
+    name: e.person.name,
+    quiet: !e.customer,
+    sub: guestLine(e.customer, when(e.at, timezone, lng)),
+    status: ACTION[e.kind],
+    lines: [{ label: "Instagram", value: ig || "—" }],
+  };
 }
 
 /** One event: what happened, then the guest's totals here. */
@@ -220,11 +224,6 @@ function EventSheet({
 
 const styles = StyleSheet.create({
   missing: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, borderRadius: radius["2xl"], paddingHorizontal: space.lg, paddingVertical: space.md },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 10, minHeight: 56 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  pressed: { backgroundColor: colors.fillSoft },
-  flex: { flex: 1, minWidth: 0 },
-  time: { alignSelf: "flex-start", paddingTop: 2, fontVariant: ["tabular-nums"] },
   bones: { gap: space.sm },
   bone: { height: 20, borderRadius: radius.md },
 });

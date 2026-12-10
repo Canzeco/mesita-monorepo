@@ -52,7 +52,7 @@ The web's phone layout (B2, MESITA-6327), drawn natively, never the system drawe
 
 - **Top bar**, 56pt, the app's one header height (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
 - **Side menu**, 288pt from the left over a 40% scrim: near-black for everyone (MESITA-6536, Pato's pick of design B, dark): the wordmark; the place as a card one step lighter (photo, name, role) with **Change** (to `/places`) and **Add a place** pills inside it; **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); pinned foot: two tiles, **Account** (outlined) and the pink **Mesita app**; group labels in small caps. Rows, the lit pill, the news dots and the greyed rows before a place is chosen are the web's.
-- **Page header** under the bar: the page's English label, its one line from `tabs.<tab>`, and its action (Export, Open Stripe, All products, Enriching).
+- **Page header** under the bar: the page's English label and its one line from `tabs.<tab>` stand alone; its actions (Export, Open Stripe, All products, Enriching) wrap in a row under them, each 44pt, as the web below lg (MESITA-6550, phone MESITA-6551; `components/page-head.tsx`).
 - The open row's icon is a heavier lucide stroke where the web fills its Phosphor icon.
 - Shared states: page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, forgetting the remembered place. Lists pull to refresh.
 
@@ -90,7 +90,7 @@ src/features/business/
 | --- | --- |
 | `<dialog>` modal | a bottom sheet or `Window`; a yes/no is a system alert with the same words |
 | Row modal | a detail sheet: face, title, badge, big figure, lines, actions, id |
-| Data table | a horizontally scrolling table with a sticky guest column; Customers, Visits and Payouts keep the web's phone rows |
+| Data table | the web's own phone layout below lg (MESITA-6551): one card of rows, `monitor/phone-rows.tsx`, on every Monitor page; nothing scrolls sideways |
 | Drag to reorder photos | the ← → buttons the web also has; Make cover always visible |
 | File input and canvas resize | the photo picker and image manipulator, same 2048 px, JPEG 0.85, 3.8 MB and count limits |
 | `<input type=time>`, `<select>` | the system time picker; a picker sheet |

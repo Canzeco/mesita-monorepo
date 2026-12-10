@@ -1,16 +1,17 @@
 import { StyleSheet, View } from "react-native";
 
-import { CreditBadge, GuestAvatar, StatusBox } from "@/components/badges";
-import { DataTable, type Column } from "@/components/data-table";
+import { CreditBadge, GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
-import { Text } from "@/components/text";
-import { space } from "@/theme";
+import { colors } from "@/theme";
+
+import type { BusinessT } from "../access/words";
 
 import { giftsAnalytics } from "../monitor/api";
 import { cents, count, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";
 import { useMonitorList } from "../monitor/monitor-list";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
+import { guestLine, PhoneRows, RowFace, type PhoneRow } from "../monitor/phone-rows";
 
 /** MONITOR › GIFTS (web gifts/page.tsx): credit one guest sent another,
  *  who took it, what it was worth. */
@@ -18,28 +19,6 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
   const m = useMonitorList(placeId, "gifts", { id, customer });
   const { t, lng, first, rows, open, timezone } = m;
   const a = !m.filtered && first ? giftsAnalytics.safeParse(first.analytics) : null;
-  const to = (r: MonitorRow) => r.other ?? (r.payload.status === "open" ? "Not taken yet" : "—");
-  const status = (r: MonitorRow) => ({ label: rowStatus("gifts", r), tone: rowTicket("gifts", r)?.color ?? ("grey" as const) });
-  const columns: Column<MonitorRow>[] = [
-    {
-      key: "from",
-      label: "From",
-      width: 168,
-      cell: (r) => (
-        <View style={styles.guest}>
-          <GuestAvatar photo={r.customer ? (r.face?.avatar_url ?? null) : null} instagram={r.customer ? (r.face?.instagram ?? false) : false} size={28} />
-          <Text role="small" numberOfLines={1} tone={r.customer ? "ink" : "muted"} style={styles.shrink}>
-            {r.guest ?? "Deleted guest"}
-          </Text>
-        </View>
-      ),
-    },
-    { key: "to", label: "To", width: 140, cell: to },
-    { key: "when", label: "When", width: 132, cell: (r) => when(r.at, timezone, lng) },
-    { key: "amount", label: "Amount", width: 104, numeric: true, cell: (r) => money(cents(r, "amount_cents"), r.currency) },
-    { key: "id", label: "ID", width: 88, mono: true, cell: (r) => shortId(r.id) },
-    { key: "status", label: "Status", width: 120, cell: (r) => <StatusBox status={status(r)} /> },
-  ];
   return (
     <MonitorPage tab="gifts" {...m.pageProps}>
       {first ? (
@@ -56,7 +35,7 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
           ) : null}
           <MonitorCard>
             {m.banner}
-            {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} fresh={m.fresh} onRowPress={m.openRow} />}
+            {rows.length === 0 ? <MonitorEmpty text={m.emptyText} /> : <PhoneRows rows={rows} describe={(r) => giftRow(r, t, timezone, lng)} fresh={(r) => m.fresh.has(r.id)} onOpen={m.openRow} />}
             {m.older}
           </MonitorCard>
         </>
@@ -82,7 +61,39 @@ export function GiftsScreen({ placeId, id, customer }: { placeId: string; id?: s
   );
 }
 
+const FACE = 28;
+/** The second face tucks 8 under the first: 28 + 20. */
+const PAIR = FACE + 20;
+
+/** One gift as the web's phone row (MESITA-6550/6551): both faces and "Ana
+ *  to Luis Mora"; an open link shows a dashed empty face and "not taken
+ *  yet" on the grey line; the amount and the status box on the right. */
+function giftRow(r: MonitorRow, t: BusinessT, timezone: string, lng: string): PhoneRow {
+  const from = r.guest ?? "Deleted guest";
+  const open = !r.other && r.payload.status === "open";
+  return {
+    key: r.id,
+    face: (
+      <View style={styles.pair}>
+        <RowFace face={r.face} customer={r.customer} size={FACE} />
+        <View style={styles.second}>
+          {r.other ? <RowFace face={r.other_face} customer={r.other_customer} size={FACE} /> : <View style={styles.dashed} />}
+        </View>
+      </View>
+    ),
+    faceWidth: PAIR,
+    name: r.other ? t("monitor.giftTo", { from, to: r.other }) : from,
+    quiet: !r.customer,
+    sub: guestLine(r.customer, open ? t("monitor.notTakenYet") : null, when(r.at, timezone, lng)),
+    main: money(cents(r, "amount_cents"), r.currency),
+    status: { label: rowStatus("gifts", r), tone: rowTicket("gifts", r)?.color ?? "grey" },
+    lines: [{ label: "ID", value: shortId(r.id), mono: true }],
+  };
+}
+
 const styles = StyleSheet.create({
-  guest: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  shrink: { flexShrink: 1 },
+  pair: { flexDirection: "row", width: PAIR },
+  /** The other face overlaps by 8, ringed in the card's white. */
+  second: { marginLeft: -10, marginTop: -2, borderRadius: FACE / 2 + 2, borderWidth: 2, borderColor: colors.paper },
+  dashed: { width: FACE, height: FACE, borderRadius: FACE / 2, borderWidth: 1, borderStyle: "dashed", borderColor: colors.border, backgroundColor: colors.paper },
 });
