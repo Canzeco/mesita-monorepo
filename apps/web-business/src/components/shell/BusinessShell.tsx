@@ -9,7 +9,8 @@
 //   │ [⇄ Change] [+ Add a place]  role; Change opens /places, Add a place
 //   └                        /add (MESITA-6273), never greyed
 //   MONITOR (MESITA-4528; was Operations)
-//     Customers · Views · Visits · Vouchers · Gifts · Payouts
+//     Customers · Views · Visits · Vouchers · Bids · Gifts · Payouts
+//     (Bids only with the `bids` flag, MESITA-6544, with a green "N live" box)
 //   MANAGE (MESITA-4528; Capabilities folded in)
 //     Profile · Premier · Payments · General   General: Reservations, Money,
 //     Payments shows the onboarding steps      Settings, Admin (staff), All
@@ -69,6 +70,9 @@ import {
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
+import { useLiveBids } from "@/lib/use-live-bids";
 import { cn } from "@/lib/utils";
 
 /** The side menu's id, for the phone menu button's aria-controls. */
@@ -88,7 +92,7 @@ export type ShellPlace = {
 };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string };
+type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string };
 
 /** The Places row: the current place, or plain Places without one. */
 type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
@@ -106,6 +110,8 @@ function menu(
   connectStripe: boolean,
   /** MESITA-5737: the unread credit line decision's words, or null. */
   creditDot: string | null = null,
+  /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
+  bids: { on: boolean; live: number } = { on: false, live: 0 },
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
@@ -144,7 +150,17 @@ function menu(
       // MESITA-5411 (Pato, reversing MESITA-5402: "customers at the top, over
       // views"; "Profile, Premier, Offers, General, Admin in that order";
       // Credit after Offers since MESITA-5460).
-      monitor: [tab("customers"), tab("views"), tab("visits"), tab("vouchers"), tab("gifts"), tab("payouts")],
+      // Bids after Vouchers (MESITA-6544), only with its flag on; a green
+      // "N live" box while guests' bids wait for an Accept.
+      monitor: [
+        tab("customers"),
+        tab("views"),
+        tab("visits"),
+        tab("vouchers"),
+        ...(bids.on ? [{ ...tab("bids"), ...(bids.live > 0 ? { badge: `${bids.live} live` } : {}) }] : []),
+        tab("gifts"),
+        tab("payouts"),
+      ],
       manage: [
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
@@ -245,6 +261,7 @@ function RailRow({ row }: { row: Row }) {
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
+      {row.badge ? <StatusBox label={row.badge} color="green" /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
@@ -265,7 +282,7 @@ function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.label}
+      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(
         ROW,
@@ -334,16 +351,19 @@ export function BusinessShell({
   places,
   isSuperAdmin,
   onboard = false,
+  bids = false,
   children,
 }: {
   places: ShellPlace[];
   isSuperAdmin: boolean;
   /** The `genesis_onboard` flag, as the server answered (MESITA-5597). */
   onboard?: boolean;
+  /** The `bids` flag, as the server answered (MESITA-6544). */
+  bids?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const flags = useMemo(() => ({ onboard }), [onboard]);
+  const flags = useMemo(() => ({ onboard, bids }), [onboard, bids]);
   // A remembered pick (MESITA-3152) counts only while you still run it, or,
   // for Mesita staff, who open any place, once the server confirms it still
   // opens (MESITA-3590: after a Reset it named a deleted place).
@@ -353,6 +373,9 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
+  // The Bids row's "N live" (MESITA-6544): the light read every 30 s, only
+  // with the flag on, a place chosen and the tab visible.
+  const liveBids = useLiveBids({ placeId, enabled: bids, intervalMs: BIDS_BADGE_POLL_MS });
   const { account, switcher, add, place } = menu(
     pathname,
     placeId,
@@ -360,6 +383,7 @@ export function BusinessShell({
     isSuperAdmin,
     needsStripeConnect(placeId),
     creditDecisionDot(placeId),
+    { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
   );
 
   // Below lg (MESITA-6327): the menu is open on the page it was opened on, so

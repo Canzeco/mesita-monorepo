@@ -33,7 +33,8 @@ const REVOKE_AFTER_MS = 10_000;
 
 export type ExportKind = MonitorKind | "customers" | "views" | "payouts";
 
-function csv(rows: string[][]): string {
+/** The rows as the file's text (Bids' export reads it too, MESITA-6544). */
+export function csv(rows: string[][]): string {
   // A cell a spreadsheet would run as a formula is quoted first (MESITA-4682).
   const cell = (raw: string) => {
     const v = safeCell(raw);

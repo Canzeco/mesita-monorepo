@@ -15,6 +15,7 @@ import {
   ReceiptIcon,
   SlidersHorizontalIcon,
   GiftIcon,
+  HandCoinsIcon,
   MegaphoneIcon,
   ShieldCheckIcon,
   StorefrontIcon,
@@ -34,6 +35,8 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   // financial"): each bill and how it was paid.
   visits: { label: "Visits", icon: ReceiptIcon },
   vouchers: { label: "Vouchers", icon: TicketIcon },
+  // Bids (MESITA-6544): guests offer to pay now for credits; a hand of coins.
+  bids: { label: "Bids", icon: HandCoinsIcon },
   gifts: { label: "Gifts", icon: GiftIcon },
   // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,
   // Visits, Vouchers, Gifts, Payments, Payouts"; one page called Stripe since

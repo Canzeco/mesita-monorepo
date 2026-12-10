@@ -14,7 +14,7 @@
 // box on the right, every other column a label-and-value line under the row,
 // indented to the name. Each column's `phone` says where it goes.
 
-import type { Column } from "@/lib/monitor-columns";
+import { INK, type Column } from "@/lib/monitor-columns";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { StatusBox } from "./VoucherBadge";
@@ -165,7 +165,7 @@ export function MonitorTable<R>({
                 // A ticket's status wears the catalog's colour (MESITA-5581).
                 const color = c.tone?.(row) ?? null;
                 return (
-                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs")}>
+                  <td key={c.label} className={cn(CELL, c.numeric && "text-right tabular-nums", c.label === "ID" && "text-muted-foreground font-mono text-xs", c.ink && INK[c.ink])}>
                     {color ? (
                       <StatusBox label={text} color={color} />
                     ) : (
@@ -245,7 +245,7 @@ function PhoneRows<R>({
                 {shown.map(({ c, v }) => (
                   <span key={c.label} className="flex items-baseline justify-between gap-3">
                     <span className="text-muted-foreground">{c.group ? `${c.group} · ${c.label}` : c.label}</span>
-                    <span className={cn("min-w-0 text-right break-words", c.numeric && "tabular-nums", c.label === "ID" && "font-mono")}>{v}</span>
+                    <span className={cn("min-w-0 text-right break-words", c.numeric && "tabular-nums", c.label === "ID" && "font-mono", c.ink && INK[c.ink])}>{v}</span>
                   </span>
                 ))}
               </span>

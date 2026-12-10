@@ -13,6 +13,7 @@ import type { ConsoleLanguage } from "./languages";
 import account from "./locales/account";
 import add from "./locales/add";
 import all from "./locales/all";
+import bids from "./locales/bids";
 import claim from "./locales/claim";
 import credit from "./locales/credit";
 import customers from "./locales/customers";
@@ -36,6 +37,7 @@ const NAMESPACES = {
   account,
   add,
   all,
+  bids,
   claim,
   credit,
   customers,

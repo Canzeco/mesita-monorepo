@@ -47,6 +47,15 @@ export type Column<R> = {
    *  line under the name, `hide` leaves the phone row (the modal still says
    *  it). Every other column is a label-and-value line under the row. */
   phone?: "main" | "sub" | "hide";
+  /** The figure's ink on screen (MESITA-6544, Bids: money the place
+   *  receives green, credit it owes red); the CSV is plain. */
+  ink?: "green" | "red";
+};
+
+/** A column's ink as a class. */
+export const INK: Record<NonNullable<Column<unknown>["ink"]>, string> = {
+  green: "text-status-green-foreground font-semibold",
+  red: "text-status-red-foreground font-semibold",
 };
 
 /** A column's CSV cell: its `csv` accessor, else its English words. */

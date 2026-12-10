@@ -9,7 +9,7 @@ import { createContext, useContext } from "react";
 import { usePathname } from "next/navigation";
 import { placeTabFromPathname, type PlaceTab, type PlaceTabFlags } from "@/lib/routes";
 
-const Flags = createContext<PlaceTabFlags>({ onboard: false });
+const Flags = createContext<PlaceTabFlags>({ onboard: false, bids: false });
 
 export const PlaceTabFlagsProvider = Flags.Provider;
 

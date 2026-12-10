@@ -2,6 +2,7 @@
   "views": "Quién vio tu lugar en línea.",
   "visits": "Cada cuenta en tu lugar y cómo se pagó.",
   "vouchers": "Vouchers que los clientes compraron aquí.",
+  "bids": "Los clientes ofrecen pagar ahora a cambio de créditos. El primer lugar que acepta recibe el dinero.",
   "gifts": "Crédito que un cliente le envió a un amigo.",
   "money": "Pagos con tarjeta a través de Stripe.",
   "payouts": "Dinero que Stripe envió a tu banco.",

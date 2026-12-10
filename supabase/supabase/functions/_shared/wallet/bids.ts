@@ -583,9 +583,13 @@ export async function listPlaceBids(
 
   const shape = (b: BidRow) => {
     const view = bidView(b, nowMs, placeId);
+    const placeCents = bidPlaceCents(b.amount_cents);
     return {
       ...view,
-      place_cents: bidPlaceCents(b.amount_cents),
+      place_cents: placeCents,
+      // The credit the place gives beyond the cash it gets (the Accept
+      // window's red "You give away"): credit − 95% of the price.
+      give_cents: view.credit_cents - placeCents,
       status_label: view.status === "taken" ? TAKEN_LINE : null,
       // Whether the place's room holds the full credit now; Accept decides.
       fits: room ? view.credit_cents <= room.available_cents : null,

@@ -18,7 +18,7 @@
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
 //   stats: { live, sent, accepted, received_cents, credit_cents, bonus_cents }
 // bid: { id, status, status_label, amount_cents, currency, bonus_bps,
-//   bonus_cents, credit_cents, place_cents, created_at, expires_at,
+//   bonus_cents, credit_cents, place_cents, give_cents, created_at, expires_at,
 //   seconds_left, accepted_at, bonus_available_at, fits, places_count,
 //   timeline: [{ key: sent | accepted | bonus | ended, at }],
 //   guest: { private: true, label } | { private: false, name, avatar_url } }

@@ -1,0 +1,27 @@
+import { notFound } from "next/navigation";
+import { getBids } from "@/lib/business-api";
+import { flagOn, getIdentityCached } from "@/lib/identity";
+import { placeTabHref } from "@/lib/routes";
+import { MonitorError } from "@/components/place-manage/MonitorList";
+import { BidsPanel } from "./BidsPanel";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Bids" };
+
+// Monitor › Bids (MESITA-6544): guests' bids for credits sent to this place,
+// live and ended, and Accept. Behind the `bids` flag: off, this address is a
+// 404 like any unknown one (and the menu has no row). Any member reads it
+// (business-bid-list); Accept is the owner's or Mesita staff's
+// (business-bid-accept), so an editor reads the list without the button.
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!(await flagOn("bids"))) notFound();
+  const [r, identity] = await Promise.all([getBids(id), getIdentityCached()]);
+  if (!r.ok) {
+    if (r.code === "not_available") notFound();
+    return <MonitorError code={r.code} error={r.error} retryHref={placeTabHref(id, "bids")} />;
+  }
+  const me = identity.ok ? identity.data.places.find((p) => p.place_id === id && p.state === "owner") : undefined;
+  const canAccept = me?.role === "owner" || (!me && identity.ok && identity.data.isSuperAdmin);
+  return <BidsPanel placeId={id} initial={r.data} canAccept={canAccept} />;
+}
