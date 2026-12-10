@@ -39,7 +39,7 @@ Dropped from the 2026-11-09 list because the model they asked about is gone: the
 
 **D. Data**
 
-12. A voucher is charged on the place's own Stripe account, so the place's Stripe dashboard shows the charge and the card details Stripe keeps with it; Mesita's own screens mask the guest. What must the privacy notice say about sharing guest data with the place?
+12. A voucher is charged on the place's own Stripe account, so the place's Stripe dashboard shows the charge and the card details Stripe keeps with it. Mesita's own Business screens show the place each paying guest's first name, photo and a per-place code (Docs › Apps › Business Monitor), never a member id. What must the privacy notice say about sharing guest data with the place?
 
 **E. The place's agreement**
 
