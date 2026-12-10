@@ -7,13 +7,14 @@ Dropped from the 2026-11-09 list because the model they asked about is gone: the
 ## How Mesita works today (read this to the lawyer first)
 
 - **Mesita only processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$100 +10%, Medium MX$1,000 +15%, Big MX$10,000 +50%, §5) or an accepted bid (§13). There is no cashback, no discount and no card bill payment inside Mesita.
+- **The word "Discounts" on a button.** On the guest web (mesita.ai), while a place has a voucher on sale, its card shows a green button that says **Discounts +N%** (MESITA-6563); the phone's button says Buy Credits. On the guest web it only opens the app's download page; in the app, buying a voucher is the only thing it leads to. The "discount" is the voucher's bonus credit, never money off the bill.
 - **The place is the seller.** Every voucher is a direct charge on the place's own Stripe account in Mexico. The guest's money lands with the place; Mesita never receives or holds it.
 - **Credit is the place's debt.** The guest's credit can only be spent at that place, at the table, through the waiter (§10). It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (the ledger); the debt is the place's, and the place's owner signs the Credit Account saying so (§2).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link (§11). It stays spendable only at that place. In live mode sending waits on this list.
-- **The fee.** Mesita's fee is 5% of the price, never the bonus (§7). Today no charge carries it, so Mesita earns nothing on a voucher; it starts only on a Mexican Stripe platform (MESITA-5077).
+- **The fee.** Mesita's fee is 5% of the price, never the bonus (§7). Today no charge carries it, so Mesita earns nothing on a voucher. It starts only once Pato picks one of the two routes in MESITA-6459: Stripe sales enabling US→MX destination charges with a platform fee, or Mesita as merchant of record (which needs this lawyer). The rule is decided: a place nets 95%, and Stripe's fee comes out of Mesita's 5% (§7).
 - **No refunds.** The checkout says "Credits are not refundable." Staff return money by hand only for Mesita's own error, fraud, a place that closed for good, or where the law requires it (§8).
 - **A place can close.** Staff close it, refund each guest's unspent paid money to their card (the bonus is cancelled) and ask the owner to pay Mesita the credit still owed (§9).
-- **Nothing has charged real money yet.** Everything runs in Stripe test mode.
+- **Live, no real sale yet.** Stripe has run in live mode since 2026-12-06. No real place is connected in live mode and no real voucher has been bought yet (MESITA-3279); the live Stripe key also needs replacing first (MESITA-6521).
 
 ## The questions
 
