@@ -3,7 +3,7 @@
 // written anywhere yet (MESITA-3272 holds that for the owner talks, the
 // lawyer and the hand pilot).
 //
-// The posture (Main § 7, gate 2026-08-29): a PLATFORM, not a marketplace. The
+// The posture (Core § 7, gate 2026-08-29): a PLATFORM, not a marketplace. The
 // place is the merchant of record, pays Stripe's fees and gets the Express
 // dashboard; Stripe bears losses and collects the requirements; Mesita never
 // holds the money. Stripe allows Express with the place paying and Stripe
@@ -27,7 +27,7 @@ import { paymentsLivemode, type StripeCall } from "../integrations/stripe/stripe
 
 // ── Settings ───────────────────────────────────────────────────────────────
 
-/** The owner's on/off switches, in Main §10's order (MESITA-3589).
+/** The owner's on/off switches, in Core §10's order (MESITA-3589).
  *  `pay_cards` is Mesita Payments (MESITA-3396; the key is never renamed:
  *  renaming resets live config). `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
@@ -641,7 +641,7 @@ export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_
   return "onboarding";
 }
 
-/** Place Stripe, the seven values of Main §10 (MESITA-3589), from the row
+/** Place Stripe, the seven values of Core §10 (MESITA-3589), from the row
  *  alone: None · Onboarding · In review · Connected · Action needed ·
  *  Payouts paused · Restricted. Cards work in connected, action_needed and
  *  payouts_paused. */

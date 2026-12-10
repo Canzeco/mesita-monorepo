@@ -37,5 +37,5 @@ export function factOn(
   return "unknown";
 }
 
-// The Stripe filter (MESITA-3395) became a filter over every state of Main
+// The Stripe filter (MESITA-3395) became a filter over every state of Core
 // §10, Stripe's seven values among them: place-state-cells.ts (MESITA-3595).

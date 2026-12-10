@@ -59,7 +59,7 @@ Work agents (chat interfaces, no checkout): planning, review, the issues Code ag
 - One staff step, none after it: on the waiter's charge page, before or at the payment, staff type the bill and the tip and tap Received for a bill paid outside. Credit is born only from a bill the place confirmed (Stripe or that Received tap); the credit ledger knows neither confirmer (Pato, 2026-11-09, MESITA-3541).
 - Four consumer tabs: Home · Search · Pay (Soon) · Me; Pay is one Soon page. Admin manages place profiles in Single Place. Details: Docs › Apps.
 - Admin Preview, the Business Console and the staff page render `packages/place-profile`; do not copy that screen into them. The phone app copies its rules through `deno task sync-shared`.
-- Admin configs bind; unenforced = bug. One monorepo. Law → `rules/`. Knowledge → `docs/`. Main (business and vision) stays in Notion.
+- Admin configs bind; unenforced = bug. One monorepo. Law → `rules/`. Knowledge → `docs/`. Core (business and vision) stays in Notion.
 - **Analytics are computed, never stored.** The database keeps only raw events, one row per thing that happened. Every number a page shows (counts, totals, guests, returning, by day) is synthesized from all the raw events by that page's Edge Function on every load and sent to the frontend; each reload runs the whole thing again. No counters, rollup tables, materialized views or cached aggregates; the frontend never counts. Pato, 2026-11-22, MESITA-4675: "just save the raw events and synthesize them dynamically on the edge function when loading page."
 
 ## 3. Transition

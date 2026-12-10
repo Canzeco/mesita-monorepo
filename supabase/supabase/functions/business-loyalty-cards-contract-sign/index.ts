@@ -1,6 +1,6 @@
 // Supabase Edge Function — business-loyalty-cards-contract-sign
 //
-// MESITA-3589: the owner agrees to the Loyalty Cards Agreement (Notion Main
+// MESITA-3589: the owner agrees to the Loyalty Cards Agreement (Notion Core
 // §10: Loyalty Cards Agreement, Not signed · Signed).
 //
 // MESITA-5577 (Genesis A1, Pato 2026-12-04): Stripe comes first. A new

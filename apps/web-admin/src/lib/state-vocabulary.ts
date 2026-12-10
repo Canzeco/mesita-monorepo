@@ -2,10 +2,10 @@
 //
 //   PROFILE STATES (6)  One box (Pato, 2026-10-13, MESITA-2176; Requested
 //                 dropped MESITA-2735 / discovery overhaul uc1b; Selected
-//                 died MESITA-2925; Main §10, MESITA-3586):
+//                 died MESITA-2925; Core §10, MESITA-3586):
 //                 Created · Pulsing (Google active) · Enriching · Enriched ·
 //                 Premier · Disabled.
-//   PLACE STATES  What the business decides (Main §10): Owned ·
+//   PLACE STATES  What the business decides (Core §10): Owned ·
 //                 Stripe · Reservations · Loyalty Cards Agreement ·
 //                 Loyalty Cards · Cash Payments · Mesita Payments ·
 //                 Mesita Prepayments. Words and calculation are
@@ -52,11 +52,11 @@
 // Enricher never derived) were steps until then and are ignored on read,
 // never folded.
 
-/** The yes/no Profile States (Main §10, MESITA-3586), in the order the
+/** The yes/no Profile States (Core §10, MESITA-3586), in the order the
  *  tables print them; Premier, a tier, prints after Enriched
  *  (premierTierChip). The same five web-business's vocabulary lists.
  *  Stripe left this list for Place States (MESITA-3595), where it has
- *  Main §10's seven values (@mesita/place-profile's place-states.ts), so
+ *  Core §10's seven values (@mesita/place-profile's place-states.ts), so
  *  it is no longer a yes/no here. Wire key `seeded` stays; the label is
  *  Created. */
 export const GENERAL_STATE_FACTS = [

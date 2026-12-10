@@ -4,7 +4,7 @@ import { SolutionList } from "@/components/landing/solution-list";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 import { BUSINESS_URL } from "@/components/landing/urls";
 
-// 🦚 Main § 4, Restaurant Solutions (MESITA-4994). The profile is the door; nobody from
+// 🦚 Core § 4, Restaurant Solutions (MESITA-4994). The profile is the door; nobody from
 // Mesita has to be in the room.
 function Places({ lang = "en" }: { lang?: LandingLang }) {
   const w = LANDING_WORDS[lang];

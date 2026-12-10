@@ -23,7 +23,7 @@
 // _shared/consumers/guest-plan.ts); the caller passes the plan that applies NOW
 // (effectivePlan), not the stored column.
 // Free 10, Pro 30 since MESITA-5007 (Pato, 2026-11-26: "fix the plan"; 🦚
-// Main § 3 and § 8: "Free guests get 10 reservation requests a month, and Pro
+// Core § 3 and § 8: "Free guests get 10 reservation requests a month, and Pro
 // guests get 30").
 // Free 3, Pro 10 since MESITA-5135 (Pato, 2026-11-28: "from 3 reservations to
 // 10 reservations per month, that's it").

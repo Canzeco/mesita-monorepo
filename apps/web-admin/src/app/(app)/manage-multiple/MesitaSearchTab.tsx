@@ -38,7 +38,7 @@ export function MesitaSearchTab({
   const [page, setPage] = useState(1);
   const [sentUpTo, setSentUpTo] = useState(0);
   const [sendNote, setSendNote] = useState<string | null>(null);
-  // The state filter (MESITA-3395 for Stripe; every state of Main §10 since
+  // The state filter (MESITA-3395 for Stripe; every state of Core §10 since
   // MESITA-3595): pick a state, then one of the values the run holds. It
   // narrows the table and what "Use these N IDs" sends.
   const [stateKey, setStateKey] = useState<string>("stripe");

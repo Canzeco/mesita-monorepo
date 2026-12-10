@@ -22,7 +22,7 @@
 //                          signer and the exact text it signed (by its stored
 //                          sha256), null when unknown, never a newer text
 //             account.stage: none|onboarding|in_review|connected|action_needed|
-//                          payouts_paused|restricted (Main §10's Place Stripe)
+//                          payouts_paused|restricted (Core §10's Place Stripe)
 //             cashback: { returning_bps, welcome_bonus_bps, small_bonus_bps, … }
 //                          the package every place gives (MESITA-5134)
 //             catalog: { voucher_*: { price_cents, bonus_cents, credit_cents,
