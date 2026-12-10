@@ -1,59 +1,92 @@
 "use client";
 
-// HOME'S LOCATION BOX (MESITA-2405, MESITA-2480, MESITA-4749), imported from
-// the old guest web for Home on mesita.ai (MESITA-6436) and checked against
-// the phone's home-header.tsx: a 40px grey box at the band's right, a pin,
-// where Home looks from and a muted chevron. A tap opens the floating
-// location modal. While a "Current location" ask is out it says
-// "Locating…"; a visitor always has a point otherwise (Distrito Tec by
-// default), so the old red "No location" state is gone.
+// HOME'S CITY BOX (MESITA-6564, Pato 2026-12-09: "for location, in both home
+// and search, is just select cities"): a 40px grey box, a pin, the city Home
+// looks from and a chevron. A tap opens the same Cities list as Search's pill
+// (CitiesPanel, lib/cities.ts) under it; a pick moves Home to the city's
+// centre (lib/active-location.ts, kind "city") and closes the list. A
+// visitor with no pick sees Monterrey (Home still looks from Distrito Tec,
+// inside it). Current location and Pick on map are gone from Home; an older
+// stored "here" or pin still works and the box names it as before.
+// History: MESITA-2405, MESITA-2480, MESITA-4749, MESITA-6436.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
-import { useActiveLocation } from "@/lib/active-location";
+import { setActiveLocation, useActiveLocation } from "@/lib/active-location";
 import { useUserLocation } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
-import { LocationModal } from "./LocationModal";
-import type { PickerTarget } from "./LocationChooser";
+import { cn } from "@/lib/utils";
+import { CitiesPanel } from "../search/SearchCities";
 
 export const HOME_LOCATION_CLASS =
   "border-transparent bg-muted text-foreground hover:bg-border focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 active:scale-[0.98]";
+
+/** The city a visitor with no pick is in. */
+const DEFAULT_CITY = "Monterrey";
 
 export function LocationPicker() {
   const t = useT();
   const active = useActiveLocation();
   const coords = useUserLocation();
   const [open, setOpen] = useState(false);
-  // The pin step, owned here so the backdrop and Escape act as Back.
-  const [picker, setPicker] = useState<PickerTarget | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const label = active
-    ? active.kind === "pin"
-      ? t("home.location.pinned")
-      : active.name
+    ? active.kind === "city"
+      ? active.name
+      : active.kind === "pin"
+        ? t("home.location.pinned")
+        : DEFAULT_CITY
     : coords
       ? t("home.location.current")
       : t("home.location.locating");
+  const cityId = active?.kind === "city" ? active.key.slice("city:".length) : active?.kind === "distrito" ? "monterrey" : null;
 
-  const close = () => {
-    setOpen(false);
-    setPicker(null);
-  };
+  // A press outside or Escape closes the list.
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
 
   return (
-    <>
+    <div ref={rootRef} className="relative ml-auto flex max-w-[65%] min-w-0 md:ml-0 md:max-w-none" data-home-location>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("home.location.change", { place: label })}
-        className={HOME_LOCATION_CLASS}
-        data-home-location
+        className={cn(HOME_LOCATION_CLASS, "ml-0 max-w-full")}
       >
         <MapPin className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
         <span className="min-w-0 truncate">{label}</span>
-        <ChevronDown className="text-muted-foreground h-4 w-4 shrink-0" strokeWidth={2.25} aria-hidden />
+        <ChevronDown
+          className={cn("text-muted-foreground h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          strokeWidth={2.25}
+          aria-hidden
+        />
       </button>
-      <LocationModal open={open} onClose={close} picker={picker} onPickerChange={setPicker} />
-    </>
+      {open && (
+        <CitiesPanel
+          cityId={cityId}
+          hint={t("home.location.cityHint")}
+          onPick={(c) => {
+            setActiveLocation({ kind: "city", id: c.id });
+            setOpen(false);
+          }}
+          className="absolute top-12 right-0 z-50 md:right-auto md:left-0"
+        />
+      )}
+    </div>
   );
 }

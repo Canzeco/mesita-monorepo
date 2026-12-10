@@ -13,6 +13,10 @@
 //   here      the browser's fix (lib/use-user-location.ts). While the ask is
 //             out there is no point (Home waits on its skeleton); an ask that
 //             ends with no fix falls back to Distrito Tec.
+//   city      a city from the Cities list (lib/cities.ts, MESITA-6564): Home
+//             looks from its centre and the box says its name. Since
+//             MESITA-6564 the box offers only cities; distrito, here and pin
+//             stay readable so a stored choice keeps working.
 //   pin       a point picked on the map (PinPicker). Its name is the word
 //             "Pinned spot": reverse geocoding is quiet for a visitor
 //             (consumer-geocode-reverse in the anonymous gate).
@@ -20,16 +24,18 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { requestUserLocation, useNoDeviceFix, useUserLocation } from "@/lib/use-user-location";
 import { DISTRITO_TEC_ID, distritoTecLocation } from "@/lib/saved-locations";
+import { cityById } from "@/lib/cities";
 
 export type GuestChoice =
   | { kind: "distrito" }
   | { kind: "here" }
-  | { kind: "pin"; lat: number; lng: number };
+  | { kind: "pin"; lat: number; lng: number }
+  | { kind: "city"; id: string };
 
 export type ActiveLocation = {
-  /** `saved:distrito-tec` or `pin:<lat>,<lng>`. */
+  /** `saved:distrito-tec`, `pin:<lat>,<lng>` or `city:<id>`. */
   key: string;
-  kind: "distrito" | "pin";
+  kind: "distrito" | "pin" | "city";
   /** English; the header says it through `home.location.*`. */
   name: string;
   lat: number;
@@ -52,6 +58,7 @@ export function readGuestChoice(raw: string | null): GuestChoice {
   try {
     const v = JSON.parse(raw ?? "null") as Record<string, unknown> | null;
     if (v?.kind === "here") return { kind: "here" };
+    if (v?.kind === "city" && typeof v.id === "string" && cityById(v.id)) return { kind: "city", id: v.id };
     if (v?.kind === "pin" && finite(v.lat) && finite(v.lng)) return { kind: "pin", lat: v.lat, lng: v.lng };
   } catch {
     /* a broken value: the default */
@@ -120,13 +127,16 @@ export function useActiveLocation(): ActiveLocation | null {
   }, [here]);
   const lat = choice.kind === "pin" ? choice.lat : null;
   const lng = choice.kind === "pin" ? choice.lng : null;
+  const cityId = choice.kind === "city" ? choice.id : null;
   return useMemo(() => {
+    const city = cityId ? cityById(cityId) : null;
+    if (city) return { key: `city:${city.id}`, kind: "city", name: city.name, lat: city.lat, lng: city.lng };
     if (choice.kind === "here") return noFix ? distritoActive() : null;
     if (choice.kind === "pin" && lat !== null && lng !== null) {
       return { key: `pin:${lat},${lng}`, kind: "pin", name: "Pinned spot", lat, lng };
     }
     return distritoActive();
-  }, [choice.kind, noFix, lat, lng]);
+  }, [choice.kind, noFix, lat, lng, cityId]);
 }
 
 /** The point Home ranks from: the chosen pin, else the device's fix. Null

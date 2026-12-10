@@ -283,3 +283,14 @@ export const CONTINENTS: Continent[] = [
     ],
   },
 ];
+
+/** A city by its id, from any continent; null for an unknown id. */
+export function cityById(id: string): City | null {
+  for (const continent of CONTINENTS) {
+    for (const country of continent.countries) {
+      const city = country.cities.find((c) => c.id === id);
+      if (city) return city;
+    }
+  }
+  return null;
+}
