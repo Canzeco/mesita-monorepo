@@ -217,7 +217,7 @@
       "seePopular": "See Popular"
     },
     "location": {
-      "cityHint": "Home shows the places near its centre.",
+      "cityHint": "Places near the city's centre come first.",
       "shareHint": "Tap to share where you are",
       "title": "Location",
       "close": "Close location",
