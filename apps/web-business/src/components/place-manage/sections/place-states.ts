@@ -1,4 +1,4 @@
-// Place States (Pato, 2026-11-09, MESITA-3588; the list is Core §10,
+// Place States (Pato, 2026-11-09, MESITA-3588; the list is docs/atlas/place-states.md,
 // MESITA-3586): what the BUSINESS decides, beside Profile States (what comes
 // from Google or Mesita). Read-only. Since MESITA-3589 every state has data.
 //

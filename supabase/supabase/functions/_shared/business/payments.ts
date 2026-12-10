@@ -27,7 +27,7 @@ import { paymentsLivemode, type StripeCall } from "../integrations/stripe/stripe
 
 // ── Settings ───────────────────────────────────────────────────────────────
 
-/** The owner's on/off switches, in Core §10's order (MESITA-3589).
+/** The owner's on/off switches, in docs/atlas/place-states.md's order (MESITA-3589).
  *  `pay_cards` is Mesita Payments (MESITA-3396; the key is never renamed:
  *  renaming resets live config). `loyalty_cards` is Loyalty Cards (On only
  *  while a signed Loyalty Cards Agreement exists: SQL refuses otherwise).
@@ -641,7 +641,7 @@ export function accountState(row: Pick<AccountRow, "charges_enabled" | "details_
   return "onboarding";
 }
 
-/** Place Stripe, the seven values of Core §10 (MESITA-3589), from the row
+/** Place Stripe, the seven values of docs/atlas/place-states.md (MESITA-3589), from the row
  *  alone: None · Onboarding · In review · Connected · Action needed ·
  *  Payouts paused · Restricted. Cards work in connected, action_needed and
  *  payouts_paused. */
