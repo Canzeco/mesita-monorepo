@@ -50,6 +50,7 @@ export const LIMITS = {
   anonymous_views_per_address_place_hour: { counts: "Signed-out place views", per: "address and place" },
   share_opens_per_caller_hour: { counts: "Share-link opens recorded", per: "caller" },
   inbound_calls_per_caller_day: { counts: "Calls to Mesita's reservation line", per: "caller number" },
+  reservation_creates_per_guest_day: { counts: "Reservations made", per: "guest" },
 } as const satisfies Record<string, LimitInfo>;
 
 export type LimitKey = keyof typeof LIMITS;

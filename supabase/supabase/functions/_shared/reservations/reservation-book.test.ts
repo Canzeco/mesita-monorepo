@@ -8,7 +8,15 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type CappedInsertArgs, insertCapped } from "./reservation-book.ts";
+import {
+  type CappedInsertArgs,
+  DAILY_CREATE_LIMIT_KEY,
+  DAILY_CREATE_LIMIT_MESSAGE,
+  giveBackDailyCreate,
+  insertCapped,
+  takeDailyCreate,
+} from "./reservation-book.ts";
+import { RESERVATION_LIMIT_CODE } from "./reservation-cap.ts";
 import { guestTellsSettled } from "./reservation-doc.ts";
 
 const GUEST = "00000000-0000-4000-8000-00000000c589";
@@ -116,4 +124,72 @@ Deno.test("the booking hands test mode to reservation_insert_capped as p_is_test
     const rpc = seen.find((s) => s.url.includes("reservation_insert_capped"));
     assertEquals((rpc?.body as { p_is_test?: unknown })?.p_is_test, isTest);
   }
+});
+
+// ── The daily create limit (MESITA-6606) ─────────────────────────────────
+// Every create rings a place on a paid call, and a cancel gives the monthly
+// slot back, so reservation_creates_per_guest_day is taken before the insert.
+
+const REQUEST = "00000000-0000-4000-8000-00000000f606";
+
+function limitStub(answer: unknown, status = 200) {
+  const seen: Array<{ method: string; url: string; body: unknown }> = [];
+  const fetchStub = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const req = new Request(input, init);
+    const text = await req.text();
+    seen.push({ method: req.method, url: decodeURIComponent(req.url), body: text ? JSON.parse(text) : null });
+    if (req.url.includes("/rest/v1/rpc/limit_take")) {
+      return new Response(JSON.stringify(answer), { status, headers: { "Content-Type": "application/json" } });
+    }
+    if (req.url.includes("/rest/v1/app_limit_takes")) return new Response(null, { status: 204 });
+    return new Response("unexpected", { status: 500 });
+  };
+  const admin = createClient("https://stub.supabase.co", "service-key-for-the-test", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchStub as typeof fetch },
+  }) as SupabaseClient;
+  return { admin, seen };
+}
+
+Deno.test("over the daily limit, the create is refused with the cap's code before any insert", async () => {
+  const retryAt = "2026-12-11T18:00:00.000Z";
+  const { admin, seen } = limitStub({ ok: false, code: "limit", retry_at: retryAt });
+  const { refusal, took } = await takeDailyCreate(admin, GUEST, REQUEST);
+  assert(refusal);
+  assertEquals(took, false);
+  assertEquals(refusal.status, 409);
+  assertEquals(await refusal.json(), {
+    ok: false,
+    code: RESERVATION_LIMIT_CODE,
+    window: "day",
+    error: DAILY_CREATE_LIMIT_MESSAGE,
+    retry_at: retryAt,
+  });
+  assertEquals(seen.length, 1);
+  assertEquals(seen[0].body, { p_key: DAILY_CREATE_LIMIT_KEY, p_subject: GUEST, p_ref: REQUEST });
+});
+
+Deno.test("a daily take that cannot be asked refuses the create: no paid call past an unread limit", async () => {
+  const { admin } = limitStub({ message: "boom" }, 500);
+  const { refusal, took } = await takeDailyCreate(admin, GUEST, null);
+  assert(refusal);
+  assertEquals(took, false);
+  assertEquals(refusal.status, 500);
+});
+
+Deno.test("an allowed take goes on; a repeat of the same request_id took nothing to give back", async () => {
+  const fresh = await takeDailyCreate(limitStub({ ok: true }).admin, GUEST, REQUEST);
+  assertEquals(fresh, { refusal: null, took: true });
+  const again = await takeDailyCreate(limitStub({ ok: true, code: "again" }).admin, GUEST, REQUEST);
+  assertEquals(again, { refusal: null, took: false });
+});
+
+Deno.test("a create that made no ticket gives back its own request's slot and no other", async () => {
+  const { admin, seen } = limitStub(null);
+  await giveBackDailyCreate(admin, GUEST, REQUEST);
+  assertEquals(seen.length, 1);
+  assertEquals(seen[0].method, "DELETE");
+  assert(seen[0].url.includes(`key=eq.${DAILY_CREATE_LIMIT_KEY}`));
+  assert(seen[0].url.includes(`subject=eq.${GUEST}`));
+  assert(seen[0].url.includes(`ref=eq.${REQUEST}`));
 });
