@@ -43,7 +43,7 @@
 // already committed.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readGuestLocale } from "../consumers/consumer-doc.ts";
+import { readGuestLocale, readGuestLocales } from "../consumers/consumer-doc.ts";
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
 import { flagOn } from "../core/flags.ts";
 import { type PushEventType, readPushSwitches, pushAllowed, type PushSwitches } from "./policy.ts";
@@ -296,11 +296,9 @@ export async function membersLanguages(
   for (const id of ids) out.set(id, { enabled, saved: null });
   if (!enabled || ids.length === 0) return out;
   try {
-    const { data, error } = await admin.from("consumers").select("id, locale").in("id", ids);
-    if (error) return out;
-    for (const row of (data ?? []) as { id?: string; locale?: unknown }[]) {
-      if (row.id && typeof row.locale === "string") out.set(row.id, { enabled, saved: row.locale });
-    }
+    const read = await readGuestLocales(admin, ids);
+    if (!read.ok) return out;
+    for (const [id, locale] of read.locales) out.set(id, { enabled, saved: locale });
   } catch {
     // Each device's own language.
   }
