@@ -564,6 +564,8 @@
       "prepayNextVisit": "Prepay now: pay with credit tonight, your +{{pct}}% bonus is ready for your next visit.",
       "alreadyReserved": "You already have a reservation here. Change or cancel it first.",
       "limitReached": "You've reached this month's reservation limit.",
+      "limitReachedToday": "You've reached today's reservation limit. You can book again from {{time}}.",
+      "limitReachedTodayLater": "You've reached today's reservation limit. Try again later.",
       "needName": "Add the first and last name the table is under.",
       "requestFailed": "Couldn't request the reservation.",
       "step": {

@@ -316,6 +316,21 @@ export const ALREADY_RESERVED_CODE = "already_reserved";
 export const ALREADY_RESERVED_MESSAGE = "bookings.reserve.alreadyReserved";
 export const RESERVATION_LIMIT_CODE = "reservation_limit_reached";
 export const RESERVATION_LIMIT_MESSAGE = "bookings.reserve.limitReached";
+/** The daily create limit (MESITA-6606/6618) answers with the monthly cap's
+ *  code plus `window: "day"` and `retry_at`, so older builds still read it
+ *  as a cap refusal. These are its sentences: with the time a slot frees,
+ *  and without one when the server sent none. */
+export const DAILY_LIMIT_MESSAGE = "bookings.reserve.limitReachedToday";
+export const DAILY_LIMIT_LATER_MESSAGE = "bookings.reserve.limitReachedTodayLater";
+
+/** A limit refusal off consumer-reservation-create that is the daily one:
+ *  `retryAt` is when a slot frees (ISO), or null when unread. Anything else,
+ *  including the monthly cap, is null. */
+export function dailyLimitRefusal(code: string, body: Record<string, unknown>): { retryAt: string | null } | null {
+  if (code !== RESERVATION_LIMIT_CODE || body.window !== "day") return null;
+  const at = typeof body.retry_at === "string" && Number.isFinite(Date.parse(body.retry_at)) ? body.retry_at : null;
+  return { retryAt: at };
+}
 
 const planSchema = z.object({
   plan: z.enum(["free", "premium"]).catch("free"),
