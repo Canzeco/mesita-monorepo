@@ -14,12 +14,12 @@ import { shareOrCopy } from "./share";
 
 // THE PLACE SCREEN'S BUTTONS ON THE WEB (MESITA-6437, the old guest web's
 // member-place-actions.tsx, cut down hard). A visitor here never signs in:
-// Share, Maps, Contact and a menu work on the web; Like, Reserve, Offers,
-// Credits and Upgrade wear the phone mark and open the download page, /app.
+// Share, Maps, Contact and a menu work on the web; Like, Reserve, Buy
+// Credits, Bid Credits (MESITA-6565), Credits and Upgrade wear the phone mark and open the download page, /app.
 // No voucher or reservation read, no Social, no Pay, no distance or score.
 
 /** The tiles the web hands to the app. */
-const NEEDS_APP: readonly NeedsAppKey[] = ["save", "reserve", "offers", "credits", "upgrade"];
+const NEEDS_APP: readonly NeedsAppKey[] = ["save", "reserve", "offers", "credits", "upgrade", "bid"];
 
 export function useGuestPlaceActions(
   place: PlaceDetail,
@@ -75,6 +75,7 @@ export function useGuestPlaceActions(
     onContact: () => router.push(contactPath),
     onShare,
     onReserve: openApp,
+    onBidCredits: openApp,
     onBoost: openApp,
     showUpgrade: place.can_upgrade !== false,
     onOpenMenu: (item) => {
