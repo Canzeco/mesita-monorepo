@@ -23,6 +23,6 @@ flowchart LR
 | Failed | Red | The guest's card was declined when a place accepted |
 | Taken by another place | Grey | Business only: another place accepted it first |
 
-**On the Business side** (MESITA-6544, Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md)) the ticket is "Bid from Ana": The deal (Guest paid, Bonus, Credit you owe in red, You receive in green, and the pie) and What happened, the server's timeline (Sent to you, You accepted, Bonus lands, Ended). It opens from a row or `?open=<bidId>`.
+**On the Business side** (MESITA-6544, Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md)) the ticket is "Bid from Ana": The deal (Guest paid, Bonus, Credit you owe in red, You receive in green, and the pie) and What happened, the server's timeline (Came in, You accepted, Bonus lands, Ended). It opens from a row or `?open=<bidId>`.
 
 Stored in `wallet_bids.status` (`live` · `accepting` · `accepted` · `expired` · `cancelled` · `failed`), read by `bidTicketStatus` on each request and never stored. The won bid's money is a `wallet_purchases` row with `voucher = 'bid'`, so the voucher machinery (credit, bonus hold, refunds, disputes) applies to it.

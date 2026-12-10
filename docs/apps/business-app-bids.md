@@ -22,7 +22,7 @@ Where a place sees the bids guests send it and accepts one (MESITA-6544, Bids 3)
 
 The press is never repeated, and the window cannot close while it is out.
 
-**The ticket.** Opened by a row or by `?open=<bidId>` (the deep link MESITA-6545's pushes use): "Bid from Ana" and its status box; The deal (the pie; Guest paid, Bonus, Credit you owe Ana in red, You receive in green); What happened, the server's `timeline` (Sent to you, You accepted, Bonus lands, Ended). There is no "credit used" line: a spend is tied to a payment, not to the purchase the bid made.
+**The ticket.** Opened by a row or by `?open=<bidId>` (the deep link MESITA-6545's pushes use): "Bid from Ana" and its status box; The deal (the pie; Guest paid, Bonus, Credit you owe Ana in red, You receive in green); What happened, the server's `timeline` (Came in, You accepted, Bonus lands, Ended). There is no "credit used" line: a spend is tied to a payment, not to the purchase the bid made.
 
 **Every figure is the server's.** `business-bid-list` answers each bid's `place_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits`, `places_count`, `timeline` and the guest; the clients only format. Times read in `America/Mexico_City`: bids are pesos only and the list answers no timezone.
 

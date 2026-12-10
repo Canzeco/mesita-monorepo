@@ -27,7 +27,7 @@
   "pieLabel": "Credits {{credit}}: {{cash}} you get in cash, {{give}} you give away",
   "clockLabel": "{{time}} left on this bid",
   "creditOwe": "Credit you owe {{name}}",
-  "stepSent": "Sent to you",
+  "stepSent": "Came in",
   "stepAccepted": "You accepted",
   "stepBonus": "Bonus lands",
   "stepEnded": "Ended",
