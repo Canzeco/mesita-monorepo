@@ -1,6 +1,8 @@
 // THE CITIES SHORTCUT (MESITA-6504, Pato 2026-12-09: "its not a list of
 // places, but a shortcut to the city on the map, almost as saved locations";
-// "just mention the place and its a shortcut to teleport there"). A fixed
+// "just mention the place and its a shortcut to teleport there"). Three
+// countries only: Mexico, the United States and Canada (MESITA-6562, Pato
+// 2026-12-10: "cities only Mexico USA Canada"). A fixed
 // list of city centres: picking one flies the map there and the map loads
 // that area as any move does. No counts: nothing here asks the backend.
 
@@ -25,7 +27,7 @@ export type City = {
 };
 
 export type Country = {
-  id: "mx" | "us" | "es";
+  id: "mx" | "us" | "ca";
   /** i18n key of the country's name. */
   labelKey: string;
   cities: City[];
@@ -59,13 +61,13 @@ export const COUNTRIES: Country[] = [
     ],
   },
   {
-    id: "es",
-    labelKey: "guest.search.cities.es",
+    id: "ca",
+    labelKey: "guest.search.cities.ca",
     cities: [
-      { id: "madrid", name: "Madrid", lat: 40.4168, lng: -3.7038, icon: "landmark", color: "#b54a3f" },
-      { id: "barcelona", name: "Barcelona", lat: 41.3874, lng: 2.1686, icon: "church", color: "#a8741f" },
-      { id: "valencia", name: "Valencia", lat: 39.4699, lng: -0.3763, icon: "waves", color: "#2f7f8a" },
-      { id: "sevilla", name: "Sevilla", lat: 37.3891, lng: -5.9845, icon: "sun", color: "#a86a35" },
+      { id: "toronto", name: "Toronto", lat: 43.6532, lng: -79.3832, icon: "building", color: "#3f6f9e" },
+      { id: "vancouver", name: "Vancouver", lat: 49.2827, lng: -123.1207, icon: "mountain", color: "#4b7d4a" },
+      { id: "montreal", name: "Montréal", lat: 45.5019, lng: -73.5674, icon: "church", color: "#b54a3f" },
+      { id: "calgary", name: "Calgary", lat: 51.0447, lng: -114.0719, icon: "sun", color: "#a86a35" },
     ],
   },
 ];
