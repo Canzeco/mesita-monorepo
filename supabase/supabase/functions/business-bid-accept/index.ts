@@ -13,12 +13,17 @@
 //      the full credit, paid amount + bonus (409 place_cap); the bid reads
 //      accepting, so every other place reads "Taken by another place";
 //   3. the guest's saved card is charged OFF-SESSION on the place's account
-//      (_shared/wallet/bid-charge.ts, idempotency key bid-accept-pi:<bid>);
+//      (_shared/wallet/bid-charge.ts, idempotency key
+//      bid-accept-pi:<purchase>);
 //   4. only after the charge succeeded the bid reads accepted and the
 //      credit is written: what was paid at once, the bonus 3 hours later.
 //      A declined charge sets the bid to failed and the place reads "The
-//      guest's card was declined. This bid is closed." No place ever reads
-//      a win that was not paid. A charge still processing answers 202 with
+//      guest's card was declined. This bid is closed." A refusal by the
+//      place's own Stripe account (not a card error) puts the bid back to
+//      live for every place (409 needs_stripe), and so does Mesita's own
+//      abort before confirming (409 try_again) (MESITA-6591,
+//      wallet_bid_accept_release). No place ever reads a win that was not
+//      paid. A charge still processing answers 202 with
 //      no win; the minute cron (wallet_bids_expire) settles the bid.
 // The same place pressing Accept again replays: one PaymentIntent, one win.
 //
@@ -28,7 +33,8 @@
 //   "processing" }
 // Refusals: 400 invalid · 401 · 403 owner_only | google_only ·
 //   404 not_found | not_available · 409 needs_stripe | taken | expired |
-//   cancelled | failed | place_cap | card_declined | in_progress ·
+//   cancelled | failed | place_cap | card_declined | try_again |
+//   in_progress ·
 //   503 payments not configured
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

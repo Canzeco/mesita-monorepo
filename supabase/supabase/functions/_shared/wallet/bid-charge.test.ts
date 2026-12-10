@@ -1,6 +1,6 @@
 // MESITA-6542 (money): the charge behind a place's Accept on a guest's bid.
 // One purchase row → one clone, one PaymentIntent, one off-session confirm,
-// keyed by the bid (two Accept presses are one charge); the PaymentIntent is
+// keyed by the purchase row (two Accept presses are one charge); the PaymentIntent is
 // stored before it is confirmed; a success credits what was paid at once and
 // the bonus 3 hours later; a decline or a bank check the absent guest cannot
 // pass cancels it and fails the row, with no credit; a twin still talking to
@@ -8,7 +8,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
-import { type BidChargeArgs, chargeBidPurchase } from "./bid-charge.ts";
+import { type BidChargeArgs, chargeBidPurchase, PLACE_SIDE } from "./bid-charge.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BONUS_WAIT_SEC } from "./money.ts";
 
@@ -88,7 +88,7 @@ const ARGS: BidChargeArgs = {
   nowMs: NOW,
 };
 
-Deno.test("bid charge: clone, create unconfirmed, store, confirm off-session, keyed by the bid; credited now and the bonus in 3 hours", async () => {
+Deno.test("bid charge: clone, create unconfirmed, store, confirm off-session, keyed by the purchase row; credited now and the bonus in 3 hours", async () => {
   const s = fakeStore(row());
   const { stripe, calls } = fakeStripe((c) => {
     if (c.path === "payment_methods") return { id: "pm_cloned" };
@@ -100,8 +100,8 @@ Deno.test("bid charge: clone, create unconfirmed, store, confirm off-session, ke
   assertEquals(calls.map((c) => c.path), ["payment_methods", "payment_intents", "payment_intents/pi_1/confirm"]);
   assertEquals(calls.map((c) => c.opts?.idempotencyKey), [
     `bid-accept-clone:${PURCHASE}`,
-    `bid-accept-pi:${BID}`,
-    `bid-accept-confirm:${BID}`,
+    `bid-accept-pi:${PURCHASE}`,
+    `bid-accept-confirm:${PURCHASE}`,
   ]);
   assert(calls.every((c) => c.opts?.stripeAccount === "acct_place"));
   const create = calls[1].params!;
@@ -247,4 +247,114 @@ Deno.test("bid charge: the card-missing release never fails a row a twin press n
   assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_8" });
   assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_8"]);
   assertEquals(s.now().status, "paid");
+});
+
+// MESITA-6591 (money): a refusal from the place's own Stripe account that is
+// not a card error, or Mesita's own abort before confirming, is the place's,
+// not the guest's: the row is released `bid_place:*` (the bid goes back to
+// live, wallet_bid_accept_release) and the answer is place_refused. A card
+// error still fails the row as the guest's decline.
+
+Deno.test("bid charge: the place's account refusing the PaymentIntent releases the row place-side, uncharged", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    throw new StripeError(c.path, "invalid_request_error", "account_invalid", 400, "The account is restricted");
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "account_invalid" });
+  assertEquals(calls.map((c) => c.path), ["payment_methods", "payment_intents"]);
+  assertEquals(s.log, [`release:${PLACE_SIDE}account_invalid`]);
+  assertEquals(s.now().status, "failed");
+});
+
+Deno.test("bid charge: a disconnected account (403) refusing the clone is place-side too", async () => {
+  const s = fakeStore(row());
+  const { stripe } = fakeStripe((c) => {
+    throw new StripeError(c.path, "permission_error", "", 403, "No such account access");
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "permission_error" });
+  assertEquals(s.log, [`release:${PLACE_SIDE}permission_error`]);
+});
+
+Deno.test("bid charge: a card error at the start still fails the row as the guest's", async () => {
+  const s = fakeStore(row());
+  const { stripe } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    throw new StripeError(c.path, "card_error", "card_declined", 402, "declined");
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "failed", code: "card_declined" });
+  assertEquals(s.log, ["release:bid_start:card_declined"]);
+});
+
+Deno.test("bid charge: the place's account refusing the confirm cancels the PaymentIntent and releases place-side", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_10", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "invalid_request_error", "account_invalid", 400, "restricted");
+    if (c.method === "GET") return { id: "pi_10", status: "requires_confirmation" };
+    return { id: "pi_10", status: "canceled" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "account_invalid" });
+  assert(calls.some((c) => c.path === "payment_intents/pi_10/cancel"));
+  assertEquals(s.log, ["openPi:pi_10", `release:${PLACE_SIDE}account_invalid`]);
+  assertEquals(s.now().status, "failed");
+});
+
+Deno.test("bid charge: a confirm refused place-side on a PaymentIntent that already succeeded credits it, never releases", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_11", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "invalid_request_error", "payment_intent_unexpected_state", 400, "state");
+    return { id: "pi_11", status: "succeeded" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_11" });
+  assertEquals(calls.some((c) => c.path.endsWith("/cancel")), false);
+  assertEquals(s.log.filter((l) => l.startsWith("release")), []);
+  assertEquals(s.now().status, "paid");
+});
+
+Deno.test("bid charge: Mesita's own aborts before confirming (pi_write, fee_moved) are place-side", async () => {
+  const s = fakeStore(row());
+  s.store.openPi = () => Promise.resolve(false);
+  const { stripe } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_12", status: "requires_confirmation" };
+    return { id: "pi_12", status: "canceled" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "pi_write" });
+  assertEquals(s.log, [`release:${PLACE_SIDE}pi_write`]);
+});
+
+Deno.test("bid charge: a confirm refused place-side on a PaymentIntent a twin press already cancelled stays place-side", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_13", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "invalid_request_error", "payment_intent_unexpected_state", 400, "canceled");
+    return { id: "pi_13", status: "canceled" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "payment_intent_unexpected_state" });
+  assertEquals(calls.some((c) => c.path.endsWith("/cancel")), false);
+  assertEquals(s.log, ["openPi:pi_13", `release:${PLACE_SIDE}payment_intent_unexpected_state`]);
+});
+
+Deno.test("bid charge: a confirm and its read both refused by a disconnected account release place-side, no throw", async () => {
+  const s = fakeStore(row());
+  const { stripe } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_14", status: "requires_confirmation" };
+    throw new StripeError(c.path, "permission_error", "", 403, "No such account access");
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "permission_error" });
+  assertEquals(s.log, ["openPi:pi_14", `release:${PLACE_SIDE}permission_error`]);
 });

@@ -162,7 +162,8 @@ const PLACE = "11111111-1111-4111-8111-111111111111";
 const BID_ID = "22222222-2222-4222-8222-222222222222";
 const PURCHASE_ID = "33333333-3333-4333-8333-333333333333";
 
-function acceptWorld(purchase: Partial<PurchaseCardRow>) {
+function acceptWorld(purchase: Partial<PurchaseCardRow>, stripeOver?: (method: string, path: string) => Record<string, unknown> | undefined) {
+  const releases: string[] = [];
   const closes: Array<{ outcome: string; code: string | null }> = [];
   const released: string[] = [];
   const stripeCalls: string[] = [];
@@ -212,9 +213,26 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>) {
         });
       }
       if (name === "wallet_bid_accept_close") {
+        // The SQL's guard (MESITA-6591): only while the bid names the
+        // press's purchase.
+        if (params.p_purchase_id != null && params.p_purchase_id !== bid.purchase_id) {
+          return Promise.resolve({ data: { ok: false, code: "not_accepting", status: bid.status }, error: null });
+        }
         closes.push({ outcome: String(params.p_outcome), code: (params.p_code as string | null) ?? null });
         bid.status = params.p_outcome as string;
         return Promise.resolve({ data: { ok: true }, error: null });
+      }
+      if (name === "wallet_bid_accept_release") {
+        // The SQL's rule: only the accepting place, only a row failed and
+        // released place-side (stripe_error bid_place:*).
+        releases.push(String(params.p_place_id));
+        if (bid.status !== "accepting" || bid.accepted_place_id !== params.p_place_id) {
+          return Promise.resolve({ data: { ok: false, code: "not_accepting", status: bid.status }, error: null });
+        }
+        const ok = bid.status === "accepting" && params.p_place_id === PLACE && row.status === "failed" &&
+          (released.at(-1) ?? "").startsWith("bid_place:");
+        if (ok) bid.status = "live";
+        return Promise.resolve({ data: ok ? { ok: true, status: "live" } : { ok: false, code: "purchase_open" }, error: null });
       }
       throw new Error(`unexpected rpc ${name}`);
     },
@@ -251,13 +269,21 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>) {
   // The guest removed the saved card: Stripe no longer finds it on them.
   const stripe: StripeCall = (method, path) => {
     stripeCalls.push(`${method} ${path}`);
+    if (stripeOver) {
+      try {
+        const answer = stripeOver(method, path);
+        if (answer) return Promise.resolve(answer);
+      } catch (err) {
+        return Promise.reject(err);
+      }
+    }
     if (path === "payment_methods/pm_removed") {
       return Promise.reject(new StripeError(path, "invalid_request_error", "resource_missing", 404, "No such PaymentMethod"));
     }
     if (method === "GET" && path === "payment_intents/pi_paid") return Promise.resolve({ id: "pi_paid", status: "succeeded" });
     return Promise.reject(new Error(`unexpected stripe ${method} ${path}`));
   };
-  return { admin, store, stripe, closes, released, stripeCalls, row: () => row };
+  return { admin, store, stripe, closes, released, releases, stripeCalls, bid, row: () => row };
 }
 
 Deno.test("bids: an Accept replay after the guest removed the card reads the succeeded charge and ends accepted", async () => {
@@ -280,4 +306,91 @@ Deno.test("bids: a first Accept with the card removed still closes the bid as ca
   assertEquals(w.released, ["bid_card_missing"]);
   assertEquals(w.stripeCalls, ["GET payment_methods/pm_removed"]);
   assertEquals(w.row().status, "failed");
+});
+
+// MESITA-6591 (money): a refusal from the place's own Stripe account (not a
+// card error) releases the row and leaves the bid live for every place; the
+// place reads about its own Stripe, never "The guest's card was declined". A
+// real decline still fails the bid.
+const OWN_CARD = (method: string, path: string): Record<string, unknown> | undefined => {
+  if (method === "GET" && path === "payment_methods/pm_removed") return { id: "pm_removed", customer: "cus_guest", type: "card" };
+  if (path === "payment_methods") return { id: "pm_cloned" };
+  return undefined;
+};
+
+Deno.test("bids: the place's own Stripe refusing the charge leaves the bid live and tells the place about its Stripe", async () => {
+  const w = acceptWorld({}, (method, path) => {
+    const own = OWN_CARD(method, path);
+    if (own) return own;
+    if (path === "payment_intents") throw new StripeError(path, "invalid_request_error", "account_invalid", 400, "restricted");
+  });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.code, "needs_stripe");
+  assertEquals(body.error, "Finish connecting Stripe before accepting bids.");
+  assertEquals(w.closes, []);
+  assertEquals(w.released, ["bid_place:account_invalid"]);
+  assertEquals(w.releases, [PLACE]);
+  assertEquals(w.bid.status, "live");
+  assertEquals(w.row().status, "failed");
+});
+
+Deno.test("bids: Mesita's own abort before confirming leaves the bid live and asks the place to try again", async () => {
+  const w = acceptWorld({}, (method, path) => {
+    const own = OWN_CARD(method, path);
+    if (own) return own;
+    if (path === "payment_intents") return { id: "pi_new", status: "requires_confirmation" };
+    if (path === "payment_intents/pi_new/cancel") return { id: "pi_new", status: "canceled" };
+  });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "try_again");
+  assertEquals(w.closes, []);
+  assertEquals(w.released, ["bid_place:pi_write"]);
+  assertEquals(w.bid.status, "live");
+});
+
+Deno.test("bids: a real card decline still fails the bid for every place", async () => {
+  const w = acceptWorld({}, (method, path) => {
+    const own = OWN_CARD(method, path);
+    if (own) return own;
+    if (path === "payment_intents") throw new StripeError(path, "card_error", "card_declined", 402, "declined");
+  });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.code, "card_declined");
+  assertEquals(body.error, "The guest's card was declined. This bid is closed.");
+  assertEquals(w.closes, [{ outcome: "failed", code: "card_declined" }]);
+  assertEquals(w.releases, []);
+  assertEquals(w.bid.status, "failed");
+});
+
+// MESITA-6591 (money): a stale twin press never fails a bid another place
+// holds. Press A released the row place-side and the bid went back to live;
+// place 2 accepted it on a new purchase. Press B, replaying the released
+// row, reads purchase_failed: the release answers not_accepting, nothing is
+// closed, and place 1 reads that the bid is taken.
+Deno.test("bids: a stale press on a released row never fails the bid another place now holds", async () => {
+  const w = acceptWorld({ status: "failed" });
+  w.released.push("bid_place:account_invalid");
+  Object.assign(w.bid, { accepted_place_id: "44444444-4444-4444-8444-444444444444", purchase_id: "55555555-5555-4555-8555-555555555555" });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "taken");
+  assertEquals(w.closes, []);
+  assertEquals(w.bid.status, "accepting");
+  assertEquals(w.stripeCalls, []);
+});
+
+Deno.test("bids: a stale press after the cron put the bid back to live reads the place-side line, not a decline", async () => {
+  const w = acceptWorld({ status: "failed" });
+  w.released.push("bid_place:account_invalid");
+  Object.assign(w.bid, { status: "live", accepted_place_id: null, purchase_id: null });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "try_again");
+  assertEquals(w.closes, []);
+  assertEquals(w.bid.status, "live");
 });
