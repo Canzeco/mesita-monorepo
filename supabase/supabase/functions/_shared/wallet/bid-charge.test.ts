@@ -332,3 +332,29 @@ Deno.test("bid charge: Mesita's own aborts before confirming (pi_write, fee_move
   assertEquals(res, { outcome: "place_refused", code: "pi_write" });
   assertEquals(s.log, [`release:${PLACE_SIDE}pi_write`]);
 });
+
+Deno.test("bid charge: a confirm refused place-side on a PaymentIntent a twin press already cancelled stays place-side", async () => {
+  const s = fakeStore(row());
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_13", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "invalid_request_error", "payment_intent_unexpected_state", 400, "canceled");
+    return { id: "pi_13", status: "canceled" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "payment_intent_unexpected_state" });
+  assertEquals(calls.some((c) => c.path.endsWith("/cancel")), false);
+  assertEquals(s.log, ["openPi:pi_13", `release:${PLACE_SIDE}payment_intent_unexpected_state`]);
+});
+
+Deno.test("bid charge: a confirm and its read both refused by a disconnected account release place-side, no throw", async () => {
+  const s = fakeStore(row());
+  const { stripe } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_14", status: "requires_confirmation" };
+    throw new StripeError(c.path, "permission_error", "", 403, "No such account access");
+  });
+  const res = await chargeBidPurchase(s.store, stripe, ARGS);
+  assertEquals(res, { outcome: "place_refused", code: "permission_error" });
+  assertEquals(s.log, ["openPi:pi_14", `release:${PLACE_SIDE}permission_error`]);
+});

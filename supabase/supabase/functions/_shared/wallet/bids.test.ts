@@ -213,6 +213,11 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>, stripeOver?: (method: s
         });
       }
       if (name === "wallet_bid_accept_close") {
+        // The SQL's guard (MESITA-6591): only while the bid names the
+        // press's purchase.
+        if (params.p_purchase_id != null && params.p_purchase_id !== bid.purchase_id) {
+          return Promise.resolve({ data: { ok: false, code: "not_accepting", status: bid.status }, error: null });
+        }
         closes.push({ outcome: String(params.p_outcome), code: (params.p_code as string | null) ?? null });
         bid.status = params.p_outcome as string;
         return Promise.resolve({ data: { ok: true }, error: null });
@@ -221,6 +226,9 @@ function acceptWorld(purchase: Partial<PurchaseCardRow>, stripeOver?: (method: s
         // The SQL's rule: only the accepting place, only a row failed and
         // released place-side (stripe_error bid_place:*).
         releases.push(String(params.p_place_id));
+        if (bid.status !== "accepting" || bid.accepted_place_id !== params.p_place_id) {
+          return Promise.resolve({ data: { ok: false, code: "not_accepting", status: bid.status }, error: null });
+        }
         const ok = bid.status === "accepting" && params.p_place_id === PLACE && row.status === "failed" &&
           (released.at(-1) ?? "").startsWith("bid_place:");
         if (ok) bid.status = "live";
@@ -357,4 +365,32 @@ Deno.test("bids: a real card decline still fails the bid for every place", async
   assertEquals(w.closes, [{ outcome: "failed", code: "card_declined" }]);
   assertEquals(w.releases, []);
   assertEquals(w.bid.status, "failed");
+});
+
+// MESITA-6591 (money): a stale twin press never fails a bid another place
+// holds. Press A released the row place-side and the bid went back to live;
+// place 2 accepted it on a new purchase. Press B, replaying the released
+// row, reads purchase_failed: the release answers not_accepting, nothing is
+// closed, and place 1 reads that the bid is taken.
+Deno.test("bids: a stale press on a released row never fails the bid another place now holds", async () => {
+  const w = acceptWorld({ status: "failed" });
+  w.released.push("bid_place:account_invalid");
+  Object.assign(w.bid, { accepted_place_id: "44444444-4444-4444-8444-444444444444", purchase_id: "55555555-5555-4555-8555-555555555555" });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "taken");
+  assertEquals(w.closes, []);
+  assertEquals(w.bid.status, "accepting");
+  assertEquals(w.stripeCalls, []);
+});
+
+Deno.test("bids: a stale press after the cron put the bid back to live reads the place-side line, not a decline", async () => {
+  const w = acceptWorld({ status: "failed" });
+  w.released.push("bid_place:account_invalid");
+  Object.assign(w.bid, { status: "live", accepted_place_id: null, purchase_id: null });
+  const res = await acceptBid(w.admin, PLACE, BID_ID, { stripe: w.stripe, livemode: false, nowMs: T0, store: w.store });
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "try_again");
+  assertEquals(w.closes, []);
+  assertEquals(w.bid.status, "live");
 });

@@ -23,10 +23,17 @@
 --      and released place-side.
 --   3. wallet_bids_expire: re-created from 20270129150000 with the same
 --      release run before an accepting bid follows a failed purchase.
+--   4. wallet_bid_accept_close: re-created from 20270129150000 with one
+--      new argument, p_purchase_id (default null, so the 3-argument call of
+--      the Edge Function before it redeploys still resolves): when given,
+--      it moves the bid only while the bid names that purchase. A stale
+--      press on a released purchase never ends a bid that went back to live
+--      and was taken on another purchase.
 --
--- Revert: re-run wallet_bid_accept_open of 20270129213700_bid_place_gates.sql
--- and wallet_bids_expire of 20270129150000_bids.sql in a forward migration,
--- then drop wallet_bid_accept_release.
+-- Revert: re-run wallet_bid_accept_open of 20270129213700_bid_place_gates.sql,
+-- and wallet_bids_expire and wallet_bid_accept_close of 20270129150000_bids.sql
+-- (dropping the 4-argument close first), in a forward migration, then drop
+-- wallet_bid_accept_release.
 
 create or replace function public.wallet_bid_accept_open(p_bid_id uuid, p_place_id uuid, p_stripe_account_id text)
  returns jsonb
@@ -225,3 +232,46 @@ revoke all on function public.wallet_bids_expire() from public, anon, authentica
 grant execute on function public.wallet_bids_expire() to service_role;
 comment on function public.wallet_bids_expire() is
   'MESITA-6542: the expire-bids cron, every minute. MESITA-6591: first, an accepting bid whose purchase was released place-side (failed, never paid, stripe_error bid_place:*) goes back to live, or expired when past its time. Then live bids at or past expires_at become expired; a live bid whose guest closed their account (consumer_id null) becomes cancelled (not counted); an accepting bid whose purchase was paid becomes accepted, one whose purchase failed or expired becomes failed (failure_code charge_<status>). Answers the three counts (expired, accepted, failed), as before. Service role only.';
+
+-- The end of an Accept, as 20270129150000, guarded by the press's purchase.
+drop function if exists public.wallet_bid_accept_close(uuid, text, text);
+create or replace function public.wallet_bid_accept_close(p_bid_id uuid, p_outcome text, p_code text default null,
+                                                          p_purchase_id uuid default null)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to pg_catalog, public, pg_temp
+as $function$
+declare
+  v public.wallet_bids;
+begin
+  if p_outcome not in ('accepted', 'failed') then
+    return jsonb_build_object('ok', false, 'code', 'bad_outcome');
+  end if;
+  select * into v from public.wallet_bids where id = p_bid_id for update;
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'not_found');
+  end if;
+  -- MESITA-6591: a press whose purchase the bid no longer names (released
+  -- place-side, then live again or accepted on another purchase) moves
+  -- nothing.
+  if p_purchase_id is not null and v.purchase_id is distinct from p_purchase_id then
+    return jsonb_build_object('ok', false, 'code', 'not_accepting', 'status', v.status);
+  end if;
+  if v.status = p_outcome then
+    return jsonb_build_object('ok', true, 'status', v.status, 'replay', true);
+  end if;
+  if v.status <> 'accepting' then
+    return jsonb_build_object('ok', false, 'code', 'not_accepting', 'status', v.status);
+  end if;
+  update public.wallet_bids
+     set status = p_outcome, ended_at = now(), updated_at = now(),
+         failure_code = case when p_outcome = 'failed' then left(coalesce(p_code, 'charge_failed'), 64) end
+   where id = v.id;
+  return jsonb_build_object('ok', true, 'status', p_outcome);
+end;
+$function$;
+revoke all on function public.wallet_bid_accept_close(uuid, text, text, uuid) from public, anon, authenticated;
+grant execute on function public.wallet_bid_accept_close(uuid, text, text, uuid) to service_role;
+comment on function public.wallet_bid_accept_close(uuid, text, text, uuid) is
+  'MESITA-6542: an accepting bid becomes accepted (its charge succeeded) or failed (declined; p_code kept as failure_code). Idempotent; any other status answers { ok: false, code: not_accepting }. MESITA-6591: with p_purchase_id, only while the bid names that purchase; otherwise { ok: false, code: not_accepting, status }, so a stale press never ends a bid released place-side and taken again. Called by business-bid-accept. Service role only.';

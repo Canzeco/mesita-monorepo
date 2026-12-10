@@ -78,7 +78,7 @@ select ok(
 select ok(
   not has_function_privilege('authenticated', 'public.wallet_bid_open(uuid, uuid, integer, uuid[], text, boolean, boolean)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_bid_accept_open(uuid, uuid, text)', 'EXECUTE')
-    and not has_function_privilege('authenticated', 'public.wallet_bid_accept_close(uuid, text, text)', 'EXECUTE')
+    and not has_function_privilege('authenticated', 'public.wallet_bid_accept_close(uuid, text, text, uuid)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'public.wallet_bid_cancel(uuid, uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.wallet_bids_expire()', 'EXECUTE'),
   'the bid RPCs are service role only');

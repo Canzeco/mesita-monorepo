@@ -11,7 +11,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(18);
 
 -- Guests a (released by the place, then accepted by another), b (released,
 -- left to the cron), c (a real decline) and d (released after its time);
@@ -72,6 +72,8 @@ select pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000016
 select is(public.wallet_bid_accept_release((select id from bid_a), '00000000-0000-4000-8000-000000016591') ->> 'code',
   'purchase_open', 'no release while the purchase can still be paid');
 select pg_temp.fail_row((select id from bid_a), 'bid_place:account_invalid');
+create temp table released_a as
+  select purchase_id as id from public.wallet_bids where id = (select id from bid_a);
 select is(public.wallet_bid_accept_release((select id from bid_a), '00000000-0000-4000-8000-000000026591') ->> 'code',
   'not_accepting', 'only the accepting place releases');
 select is(public.wallet_bid_accept_release((select id from bid_a), '00000000-0000-4000-8000-000000016591'),
@@ -91,7 +93,11 @@ select isnt((select request_id from public.wallet_purchases where id = ((select 
 select is((select count(*)::int from public.wallet_purchases
             where consumer_id = '00000000-0000-4000-8000-0000000a6591' and voucher = 'bid'), 2,
   'the released row stays failed beside it');
-select is(public.wallet_bid_accept_close((select id from bid_a), 'accepted') ->> 'status', 'accepted',
+select is(public.wallet_bid_accept_close((select id from bid_a), 'failed', 'purchase_failed', (select id from released_a)) ->> 'code',
+  'not_accepting', 'a stale press on the released purchase never fails the bid the other place holds');
+select is((select status from public.wallet_bids where id = (select id from bid_a)), 'accepting',
+  'the bid still reads accepting');
+select is(public.wallet_bid_accept_close((select id from bid_a), 'accepted', null, ((select r from won_a) ->> 'purchase_id')::uuid) ->> 'status', 'accepted',
   'and its charge wins the bid');
 
 -- ━━━ The cron ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

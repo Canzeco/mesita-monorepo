@@ -279,14 +279,22 @@ async function confirm(
       // MESITA-6591: the place's account refused the confirm. Read the
       // PaymentIntent first: one that took the money (or still may) is
       // settled as always; otherwise it is cancelled and the row released
-      // place-side.
-      const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
-      if (after.status === "succeeded" || after.status === "processing" || after.status === "canceled") {
+      // place-side. A PaymentIntent already canceled was cancelled by a twin
+      // press on its own place-side refusal: place-side too, never the
+      // guest's. A GET the place's account refuses as well (disconnected)
+      // reads as place-side: the refused confirm took no money.
+      let after: Record<string, unknown> | null = null;
+      try {
+        after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
+      } catch (readErr) {
+        if (!finalStripeRefusal(readErr) || cardRefusal(readErr)) throw readErr;
+      }
+      if (after && (after.status === "succeeded" || after.status === "processing")) {
         return await settle(store, stripe, row, account, after, args);
       }
       const code = stripeCode(err);
       console.error("[bid-charge] place_refused", JSON.stringify({ bid_id: args.bidId, step: "confirm", code }));
-      await cancelQuietly(stripe, account, piId, args.bidId);
+      if (after?.status !== "canceled") await cancelQuietly(stripe, account, piId, args.bidId);
       await store.release(row.id, `${PLACE_SIDE}${code}`.slice(0, 64));
       return { outcome: "place_refused", code };
     }
