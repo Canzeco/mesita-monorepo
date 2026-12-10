@@ -208,13 +208,19 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
     }
   }
 
-  const update = await writeConsumer(admin, {
-    mode: "update",
-    id: userId,
-    patch,
-    select: CONSUMER_PROFILE_SELECT,
-  });
-  // A save that failed starts no copy, so it gives its hour back.
+  // A save that failed or threw starts no copy, so it gives its hour back.
+  let update: Awaited<ReturnType<typeof writeConsumer>>;
+  try {
+    update = await writeConsumer(admin, {
+      mode: "update",
+      id: userId,
+      patch,
+      select: CONSUMER_PROFILE_SELECT,
+    });
+  } catch (e) {
+    if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+    throw e;
+  }
   if (!update.ok && photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
   // MESITA-4858: another account verified this handle; a typed one never shows.
   if (!update.ok && update.error.includes("handle_proved_elsewhere")) {

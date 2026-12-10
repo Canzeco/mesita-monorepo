@@ -14,7 +14,7 @@ type Row = Record<string, unknown>;
 /** A guest with a handle and no photo stamp, behind a stand-in supabase-js
  *  client. Reads of `consumers` wait until `readers` requests have read, so
  *  every request sees the same old stamp. */
-function fakeDb(readers: number, opts: { failSave?: boolean } = {}) {
+function fakeDb(readers: number, opts: { failSave?: boolean; throwSave?: boolean } = {}) {
   const consumer: Row = {
     id: USER_ID,
     code: "1234-5678",
@@ -101,6 +101,7 @@ function fakeDb(readers: number, opts: { failSave?: boolean } = {}) {
     from,
     rpc(name: string, args: Record<string, Row>) {
       if (name !== "consumer_write") throw new Error(`unexpected rpc ${name}`);
+      if (opts.throwSave) return Promise.reject(new TypeError("network down"));
       if (opts.failSave) return Promise.resolve({ data: null, error: { message: "boom", code: "XX000" } });
       Object.assign(consumer, args.p_consumer);
       Object.assign(ig, args.p_instagram);
@@ -157,6 +158,22 @@ Deno.test("Use my Instagram photo: a save that fails starts no read and gives th
     const res = await updateProfile(ctxFor(admin), { use_instagram_photo: true });
     await new Promise((r) => setTimeout(r, 0));
     assertEquals(res.status, 500);
+    assertEquals(runs(), 0);
+    assertEquals(ig.instagram_photo_asked_at, null);
+  });
+});
+
+Deno.test("Use my Instagram photo: a save that throws starts no read and gives the hour back", async () => {
+  await withApifyStub(async (runs) => {
+    const { admin, ig } = fakeDb(1, { throwSave: true });
+    let threw = false;
+    try {
+      await updateProfile(ctxFor(admin), { use_instagram_photo: true });
+    } catch {
+      threw = true;
+    }
+    await new Promise((r) => setTimeout(r, 0));
+    assertEquals(threw, true);
     assertEquals(runs(), 0);
     assertEquals(ig.instagram_photo_asked_at, null);
   });
