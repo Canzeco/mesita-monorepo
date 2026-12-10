@@ -347,8 +347,9 @@ export function MesitaActions({
     </div>
     ) : null}
     {/* ONCE, UNDER THE ROW (MESITA-6437): the web says where the marked
-        tiles go. */}
-    {actions?.needsApp && actions.needsApp.keys.length > 0 && actions.needsApp.note ? (
+        tiles go. Only under a drawn row or Credits tile, so a place with
+        neither shows no lone line (MESITA-6568). */}
+    {(count > 0 || credit > 0) && actions?.needsApp && actions.needsApp.keys.length > 0 && actions.needsApp.note ? (
       <p className="text-muted-foreground flex items-center justify-center gap-1 text-xs" data-needs-app-note>
         <Smartphone className="h-3 w-3 shrink-0" strokeWidth={2.25} aria-hidden />
         <span>{actions.needsApp.note}</span>
