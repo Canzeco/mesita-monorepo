@@ -4,15 +4,15 @@ import { isPremierPlace, SizedImage } from "@mesita/place-profile";
 
 import type { Place } from "@/lib/api/places";
 import { cardPhoto, placePlaceholder } from "@/lib/place-placeholder";
-import { placeShareUrl } from "@/lib/place-route";
 import { notePremierAd } from "@/lib/premier-ads";
 import { cn } from "@/lib/utils";
 import { PremierAdBeacon } from "@/components/guest/home/PremierAdBeacon";
 import { Skeleton } from "@/components/guest/home/Skeleton";
-import { CardActions } from "@/components/guest/home/place-card";
 import { PremierPill } from "@/components/guest/home/offer-button";
-import { PlaceFactsLines } from "@/components/guest/home/place-facts";
+import { PlaceOpenLine } from "@/components/guest/home/place-facts";
 import { ROW_INFO, ROW_PHOTO } from "@/components/guest/home/place-grid-classes";
+import { searchFactLine } from "./SearchListRow";
+import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // THE MAP CARD (imported from the old guest web's SearchRailCard.tsx,
 // f89818baa^; MESITA-6438): photo 5, info 8 (Pato, MESITA-5175), Home's card
@@ -20,24 +20,28 @@ import { ROW_INFO, ROW_PHOTO } from "@/components/guest/home/place-grid-classes"
 //
 //   ┌───────┐┌──────────────────────┐
 //   │[Promo]││ Name                 │
-//   │ photo ││ $$ · Kind            │
-//   │       ││ ➤ 1.1 km · ★ 4.7 · Open
+//   │ photo ││ Kind · $$ · ★ 4.7    │  ← no distance (MESITA-6609)
+//   │       ││ Open · until 03:30   │
 //   │       ││ [ Like ▯ ][ Share   ] │  ← Like opens /app, Share works here
+//   │       ││ [Reserve ][Discounts] │  ← red, green; grey when not offered
 //   └───────┘└──────────────────────┘
 //
-// NO RESERVE | BUY CREDITS ROW (MESITA-6571, the Round 4 board: no buttons in
-// a Search row; MESITA-6516 had added it). The place keeps them.
+// THE APP'S PLACE ITEM (MESITA-6609, Pato 2026-12-10; it reverses
+// MESITA-6571's "no buttons in a Search row"): the list rows beside the map
+// wear the same four buttons (SearchRowButtons). A place that takes no
+// reservations or sells no credits shows that cell grey, never hidden.
 //
 // EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
-// 1 + 8 + 22 + 2 + 40 + 2 + 8 + 32 + 8 + 1 = 124px (164px less the 40px
-// button row). Buttons are 32 tall (Home's).
+// 1 + 8 + 22 + 2 + 40 + 8 + 32 + 8 + 32 + 8 + 1 = 162, held at 164px (as
+// before MESITA-6571). Buttons are 32 tall (Home's).
 //
 // The web cannot like (MESITA-6431): Like wears the small phone mark and
 // opens /app (Home's CardActions). Share sends the place's own
-// mesita.ai/place/<slug> address.
+// mesita.ai/place/<slug> address. Reserve and Discounts open /app.
 
-/** Every map card's height, in px (MESITA-6319; 124 since MESITA-6571). */
-export const MAP_CARD_MIN_H = "min-h-[124px]";
+/** Every map card's height, in px (MESITA-6319; 164 again with the four
+ *  buttons, MESITA-6609). */
+export const MAP_CARD_MIN_H = "min-h-[164px]";
 
 /** Photo 5, info 8. */
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
@@ -46,7 +50,7 @@ const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
 const RAIL_CARD = cn(RAIL_PAIR, MAP_CARD_MIN_H, "shadow-elev relative isolate w-full rounded-[22px]");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
- *  photo, three text bars and the Like | Share row, a card's height. */
+ *  photo, three text bars and the two button rows, a card's height. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
@@ -63,10 +67,7 @@ export function RailCardSkeleton() {
             <Skeleton className="h-3.5 w-3/5" />
           </div>
         </div>
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          <Skeleton className="h-8 rounded-[14px]" />
-          <Skeleton className="h-8 rounded-[14px]" />
-        </div>
+        <SearchRowButtonsSkeleton className="mt-auto" />
       </div>
     </div>
   );
@@ -78,6 +79,7 @@ export function RailCardSkeleton() {
 export function RailCard({ place, selected, onOpen }: { place: Place; selected: boolean; onOpen: () => void }) {
   const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
+  const facts = searchFactLine(place);
   // An ad slot (MESITA-4454): consumer-places-list marks it `ad: true`.
   const ad = place.ad === true;
   const focus = "focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-inset";
@@ -131,13 +133,18 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
           )}
         >
           <p className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight">{place.name}</p>
-          <PlaceFactsLines place={place} compact />
+          {facts ? (
+            <span className="text-muted-foreground block truncate text-sm leading-5" data-row-facts>
+              {facts}
+            </span>
+          ) : null}
+          <PlaceOpenLine place={place} className="text-foreground text-sm leading-5" />
         </button>
         {/* Taps between the buttons fall through to the name's stretched
             button; only the buttons catch them. */}
         <div className="pointer-events-none relative z-10 mt-auto flex shrink-0 flex-col gap-2">
           <div className="pointer-events-auto">
-            <CardActions name={place.name} shareUrl={placeShareUrl(place)} />
+            <SearchRowButtons place={place} />
           </div>
         </div>
       </div>
