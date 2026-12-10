@@ -224,21 +224,35 @@ Deno.test("the refusal sentence: whole minutes, at least one, an hour when the t
 
 type Call = { url: string; form: URLSearchParams; auth: string | null };
 
-/** A stubbed Twilio: records each call and answers `status` with `body`. */
-function stubTwilio(env: Record<string, string>, status = 201, body: Record<string, unknown> = {}) {
+/** A stubbed Twilio: records each call and answers `status` with `body`;
+ *  `cancel` answers a Verify cancel (POST …/Verifications/{To}), a status or
+ *  a thrown error (default 404: no pending check). */
+function stubTwilio(
+  env: Record<string, string>,
+  status = 201,
+  body: Record<string, unknown> = {},
+  cancel: { status: number; body?: Record<string, unknown> } | Error = { status: 404, body: { code: 20404 } },
+) {
   const calls: Call[] = [];
+  const logs: Record<string, unknown>[] = [];
   const deps: TwilioSendDeps = {
     env: (name) => env[name],
     fetch: (input, init) => {
+      const url = String(input);
       calls.push({
-        url: String(input),
+        url,
         form: new URLSearchParams(String(init?.body ?? "")),
         auth: new Headers(init?.headers).get("authorization"),
       });
+      if (/\/Verifications\/[^/]+$/.test(url)) {
+        if (cancel instanceof Error) return Promise.reject(cancel);
+        return Promise.resolve(new Response(JSON.stringify(cancel.body ?? {}), { status: cancel.status }));
+      }
       return Promise.resolve(new Response(JSON.stringify(body), { status }));
     },
+    log: (line) => logs.push(line),
   };
-  return { calls, deps };
+  return { calls, logs, deps };
 }
 
 const TWILIO = {
@@ -253,13 +267,59 @@ Deno.test("with a Verify Service set, the code Auth made goes through Verify as 
   const { calls, deps } = stubTwilio({ ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "VA0000000000000000000000000000001" }, 201, { sid: VE, status: "pending" });
   const r = await sendSignInSms(PHONE, "048213", deps);
   assertEquals(r, { ok: true, sid: VE, sender: "verify" });
-  assertEquals(calls.length, 1);
-  assertEquals(calls[0].url, "https://verify.twilio.com/v2/Services/VA0000000000000000000000000000001/Verifications");
-  assertEquals(calls[0].form.get("To"), PHONE);
-  assertEquals(calls[0].form.get("Channel"), "sms");
-  assertEquals(calls[0].form.get("CustomCode"), "048213");
-  assertEquals(calls[0].form.get("MessagingServiceSid"), null);
+  assertEquals(calls.length, 2);
+  assertEquals(calls[1].url, "https://verify.twilio.com/v2/Services/VA0000000000000000000000000000001/Verifications");
+  assertEquals(calls[1].form.get("To"), PHONE);
+  assertEquals(calls[1].form.get("Channel"), "sms");
+  assertEquals(calls[1].form.get("CustomCode"), "048213");
+  assertEquals(calls[1].form.get("MessagingServiceSid"), null);
+  assertEquals(calls[1].auth, `Basic ${btoa("AC00000000000000000000000000000001:test-token")}`);
+});
+
+// ─── MESITA-6619: a Resend cancels the pending Verify check first (auth) ──
+
+const VERIFY_ENV = { ...TWILIO, TWILIO_VERIFY_SERVICE_SID: "VA0000000000000000000000000000001" };
+
+Deno.test("Verify: the number's pending check is canceled before the new code is posted", async () => {
+  const { calls, logs, deps } = stubTwilio(VERIFY_ENV, 201, { sid: VE, status: "pending" }, { status: 200, body: { sid: VE, status: "canceled" } });
+  const r = await sendSignInSms(PHONE, "731904", deps);
+  assertEquals(r, { ok: true, sid: VE, sender: "verify" });
+  assertEquals(calls.length, 2);
+  assertEquals(calls[0].url, `https://verify.twilio.com/v2/Services/VA0000000000000000000000000000001/Verifications/${encodeURIComponent(PHONE)}`);
+  assertEquals([...calls[0].form.entries()], [["Status", "canceled"]]);
   assertEquals(calls[0].auth, `Basic ${btoa("AC00000000000000000000000000000001:test-token")}`);
+  assertEquals(calls[1].form.get("CustomCode"), "731904");
+  assertEquals(logs, []);
+});
+
+Deno.test("Verify: no pending check (404) is fine and logs nothing", async () => {
+  const { calls, logs, deps } = stubTwilio(VERIFY_ENV, 201, { sid: VE }, { status: 404, body: { code: 20404, message: "not found" } });
+  assertEquals(await sendSignInSms(PHONE, "048213", deps), { ok: true, sid: VE, sender: "verify" });
+  assertEquals(calls.length, 2);
+  assertEquals(logs, []);
+});
+
+Deno.test("Verify: a failed cancel is logged without the number and never blocks the send", async () => {
+  const refused = stubTwilio(VERIFY_ENV, 201, { sid: VE }, {
+    status: 429,
+    body: { code: 20429, message: `Too many requests for ${PHONE}`, more_info: "https://www.twilio.com/docs/errors/20429" },
+  });
+  assertEquals(await sendSignInSms(PHONE, "048213", refused.deps), { ok: true, sid: VE, sender: "verify" });
+  assertEquals(refused.calls.length, 2);
+  assertEquals(refused.logs, [{
+    fn: "webhook-auth-sms-send",
+    outcome: "verify_cancel_failed",
+    status: 429,
+    twilio_code: 20429,
+    more_info: "https://www.twilio.com/docs/errors/20429",
+  }]);
+  assert(!JSON.stringify(refused.logs).includes(PHONE.slice(1)));
+  assert(!JSON.stringify(refused.logs).includes("048213"));
+
+  const down = stubTwilio(VERIFY_ENV, 201, { sid: VE }, new Error("network down"));
+  assertEquals(await sendSignInSms(PHONE, "048213", down.deps), { ok: true, sid: VE, sender: "verify" });
+  assertEquals(down.calls.length, 2);
+  assertEquals(down.logs.map((l) => [l.outcome, l.status]), [["verify_cancel_failed", 502]]);
 });
 
 Deno.test("with no Verify Service, the Messaging Service texts the code as before, with a status callback", async () => {
