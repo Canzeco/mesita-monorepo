@@ -198,6 +198,10 @@ begin
     return jsonb_build_object('ok', false, 'code', 'place_unavailable', 'place_ids', to_jsonb(v_bad));
   end if;
   v_minutes := (v_cfg.start_bps - v_cfg.floor_bps)::numeric / v_cfg.decay_bps_per_min;
+  -- The guest's own bid past its time ends now, not at the next minute of
+  -- the cron: it must not hold the one-live-bid rule against a new bid.
+  update public.wallet_bids set status = 'expired', ended_at = now(), updated_at = now()
+   where consumer_id = p_consumer_id and status = 'live' and expires_at <= now();
   begin
     insert into public.wallet_bids (consumer_id, request_id, livemode, currency, amount_cents, start_bps, floor_bps,
                                     decay_bps_per_min, expires_at, show_profile, card_pm_id)
@@ -393,6 +397,11 @@ begin
   update public.wallet_bids set status = 'expired', ended_at = now(), updated_at = now()
    where status = 'live' and expires_at <= now();
   get diagnostics v_expired = row_count;
+  -- A live bid whose guest closed their account (consumer_id set null) is
+  -- taken back: no place can win it (wallet_bid_accept_open), so no place
+  -- should read it live.
+  update public.wallet_bids set status = 'cancelled', ended_at = now(), updated_at = now()
+   where status = 'live' and consumer_id is null;
   update public.wallet_bids b set status = 'accepted', ended_at = now(), updated_at = now()
     from public.wallet_purchases p
    where b.status = 'accepting' and p.id = b.purchase_id
@@ -409,7 +418,7 @@ $function$;
 revoke all on function public.wallet_bids_expire() from public, anon, authenticated;
 grant execute on function public.wallet_bids_expire() to service_role;
 comment on function public.wallet_bids_expire() is
-  'MESITA-6542: the expire-bids cron, every minute. Live bids at or past expires_at become expired; an accepting bid whose purchase was paid becomes accepted, one whose purchase failed or expired becomes failed (failure_code charge_<status>). Answers the three counts. Service role only.';
+  'MESITA-6542: the expire-bids cron, every minute. Live bids at or past expires_at become expired; a live bid whose guest closed their account (consumer_id null) becomes cancelled (not counted); an accepting bid whose purchase was paid becomes accepted, one whose purchase failed or expired becomes failed (failure_code charge_<status>). Answers the three counts. Service role only.';
 
 -- ── 6. The cron job ────────────────────────────────────────────────────────
 
