@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
+import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -28,7 +30,8 @@ const ORIGINS = new Set(["mesita", "guest", "owner"]);
 /** The refusals the owner reads in words (premier.refused.<code>). */
 const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only", "below_minimum"]);
 
-/** What each plan gives, as checklist rows: [key, included]. */
+/** What each plan gives, as checklist rows: [key, included]. Pro and Max
+ *  name exactly two perks each (MESITA-6553). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   free: [
     ["premier.feat.free.1", true],
@@ -36,9 +39,20 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
     ["premier.featNo.1", false],
     ["premier.featNo.2", false],
   ],
-  pro: [1, 2, 3, 4].map((n) => [`premier.feat.pro.${n}`, true]),
-  max: [1, 2, 3].map((n) => [`premier.feat.max.${n}`, true]),
+  pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
+  max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
+
+const DAY_MS = 86_400_000;
+
+/** Days of Premier left (web PremierPanel's daysLeft, MESITA-6553): to the
+ *  latest end the read names; null on Free. Whole days, rounded up. */
+function daysLeft(level: 0 | 1 | 2, ends: (string | null | undefined)[], now: number): number | null {
+  if (level === 0) return null;
+  const times = ends.map((d) => (d ? Date.parse(d) : NaN)).filter((n) => Number.isFinite(n));
+  if (times.length === 0) return null;
+  return Math.max(0, Math.ceil((Math.max(...times) - now) / DAY_MS));
+}
 
 /** A plan's period and end, from the server's kind. */
 function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string; until: string | null } {
@@ -48,8 +62,10 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
   return { period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }), until };
 }
 
-/** MANAGE › PREMIER (web PremierPanel): the plan running now and the ad
- *  counts, Free · Pro · Max stacked, then the Upgrade days. The phone never
+/** MANAGE › PREMIER (web PremierPanel): four numbers (Your plan · Days left
+ *  · Shown as an ad · Taps on the ad, two by two), Free · Pro · Max stacked
+ *  (Free white, Pro and Max the same dark card, MESITA-6553), the footnote,
+ *  then the Upgrade days. The phone never
  *  sells Premier nor points to where it is sold (Docs › mobile-app-business-
  *  side, Decisions): where the web has Buy, Upgrade or Renew, the phone says
  *  the web's own "not available here" line, and the Referral code, which
@@ -96,33 +112,23 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
   const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
   const shown = data.ads.impressions;
   const opened = data.ads.taps;
+  const [now] = useState(() => Date.now());
+  const left = daysLeft(level, [data.subscription?.period_end, shop?.plan?.ends_at, ...data.upgrades.map((u) => u.ends_at)], now);
   const origin = (o: string) => t(`premier.origin.${ORIGINS.has(o) ? o : "mesita"}`);
   return (
     <>
-      <View style={styles.card}>
-        <View style={styles.titleRow}>
-          <Text role="heading">{t("premier.yourPlan", { plan: planName })}</Text>
-          {level > 0 ? <Seal /> : null}
-        </View>
-        <Text role="small" tone="muted">
-          {shop?.plan ? (
-            <Text role="small" style={styles.bold}>
-              {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, "UTC", lng) })}{" "}
-            </Text>
-          ) : null}
-          {sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}
-        </Text>
-        {level > 0 || shown > 0 || opened > 0 ? (
-          <View style={styles.counts}>
-            <Count label={t("premier.shown")} value={shown} />
-            <Count label={t("premier.opened")} value={opened} />
-          </View>
-        ) : null}
-      </View>
+      <StatGrid
+        stats={[
+          { label: t("premier.yourPlan"), value: planName, note: shop?.plan ? t("premier.until", { date: day(shop.plan.ends_at, "UTC", lng) }) : null },
+          { label: t("premier.daysLeft"), value: left === null ? "—" : left.toLocaleString("en-US") },
+          { label: t("premier.shown"), value: shown.toLocaleString("en-US") },
+          { label: t("premier.opened"), value: opened.toLocaleString("en-US") },
+        ]}
+      />
 
       {data.subscription ? <SubscriptionCard placeId={placeId} sub={data.subscription} t={t} lng={lng} /> : null}
 
-      <Tiers data={{ ...data, shop }} t={t} lng={lng} />
+      <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")} />
 
       <View style={styles.table}>
         {data.upgrades.length > 0 ? (
@@ -149,32 +155,7 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
   );
 }
 
-function Count({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.count}>
-      <Text role="caption" tone="muted">
-        {label}
-      </Text>
-      <Text role="strong" style={styles.num}>
-        {value.toLocaleString("en-US")}
-      </Text>
-    </View>
-  );
-}
-
-/** The Premier tag as guests see it: gold, a black border and the rosette. */
-function Seal() {
-  return (
-    <View style={styles.seal}>
-      <Icon name="premier" size={16} />
-      <Text role="small" tone="premierInk" style={styles.bold}>
-        Premier
-      </Text>
-    </View>
-  );
-}
-
-function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string }) {
+function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; lng: string; footnote: string }) {
   const { level, shop, catalog } = data;
   const packs = shop?.packs ?? [];
   const ownerOnly = Boolean(shop) && (data.role === "editor" || (packs.length > 0 && packs.every((p) => p.code === "owner_only")));
@@ -228,23 +209,25 @@ function Tiers({ data, t, lng }: { data: PlacePremier; t: BusinessT; lng: string
       />
       {([1, 2] as const).map((tier) => {
         const p = price(tier);
-        const dark = tier === 2;
         return (
           <Tier
             key={tier}
             name={LEVEL_NAME[tier]}
-            flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
+            flag={level === tier ? t("premier.currentPlan") : null}
             blurb={t(`premier.visibility${tier}`)}
             amount={p ? moneyLabel(p.cents, currency) : "—"}
             period={p?.period ?? ""}
             note={data.subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
             features={FEATURES[tier === 1 ? "pro" : "max"]}
-            tone={tier === 1 ? "pro" : "max"}
-            cta={action(tier, level === tier, dark)}
+            dark
+            cta={action(tier, level === tier, true)}
             t={t}
           />
         );
       })}
+      <Text role="small" tone="muted">
+        {footnote}
+      </Text>
       {noRefund ? (
         <Text role="caption" tone="muted">
           {noRefund}
@@ -321,37 +304,35 @@ function CurrentMark({ dark = false, t }: { dark?: boolean; t: BusinessT }) {
   );
 }
 
-/** One plan's card: name and multiplier, the price large, what it gives. */
+/** One plan's card: the name, the price large, what it gives. Free is the
+ *  white card; Pro and Max are `dark` (#141414) with the gold line. */
 function Tier({
   name,
-  badge,
   flag,
   blurb,
   amount,
   period,
   note,
   features,
-  tone,
+  dark = false,
   cta,
   t,
 }: {
   name: string;
-  badge?: string;
   flag?: string | null;
   blurb: string;
   amount: string;
   period: string;
   note: string;
   features: [string, boolean][];
-  tone?: "pro" | "max";
+  dark?: boolean;
   cta: ReactNode;
   t: BusinessT;
 }) {
-  const dark = tone === "max";
   const ink = dark ? colors.onInk : colors.ink;
   const soft = dark ? colors.onInkSoft : colors.muted;
   return (
-    <View style={[styles.tier, dark && styles.tierDark, tone === "pro" && styles.tierPro, flag ? styles.flagged : null]}>
+    <View style={[styles.tier, dark && styles.tierDark, flag ? styles.flagged : null]}>
       {flag ? (
         <View style={styles.flag}>
           <Text role="caption" tone="premierInk" style={styles.bold}>
@@ -360,18 +341,9 @@ function Tier({
         </View>
       ) : null}
       <View>
-        <View style={styles.titleRow}>
-          <Text role="heading" style={{ color: ink }}>
-            {name}
-          </Text>
-          {badge ? (
-            <View style={[styles.badge, { backgroundColor: dark ? colors.premier : colors.premierGold }]}>
-              <Text role="caption" style={[styles.heavy, { color: dark ? colors.onInk : colors.premierInk }]}>
-                {badge}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        <Text role="heading" style={{ color: ink }}>
+          {name}
+        </Text>
         <Text role="small" style={{ color: soft }}>
           {blurb}
         </Text>
@@ -414,7 +386,6 @@ const styles = StyleSheet.create({
   boneTop: { height: 140, borderRadius: radius["2xl"] },
   bone: { height: 360, borderRadius: radius["2xl"] },
   card: { gap: space.sm, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   bold: { fontWeight: "600" },
   heavy: { fontWeight: "800" },
   num: { fontVariant: ["tabular-nums"] },
@@ -422,17 +393,14 @@ const styles = StyleSheet.create({
   right: { flexShrink: 1, textAlign: "right" },
   counts: { flexDirection: "row", gap: space.md, marginTop: space.sm },
   count: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: colors.fillSoft },
-  seal: { flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 10, borderRadius: radius.full, borderWidth: 1, borderColor: colors.offerBox, backgroundColor: colors.premierGold },
   table: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
   upgrade: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
   tier: { gap: space.lg, padding: space.xl, borderRadius: radius["3xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  tierPro: { borderWidth: 2, borderColor: colors.ink },
   tierDark: { borderColor: colors.offerBox, backgroundColor: colors.offerBox },
   flagged: { marginTop: space.sm },
   flag: { position: "absolute", top: -12, left: space.xl, paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.offerBox, backgroundColor: colors.premierGold },
-  badge: { paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.lg },
   priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
   cta: { minHeight: 44, justifyContent: "center" },
   current: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },

@@ -6,7 +6,7 @@
   "coming": "Próximamente",
   "current": {
     "profile": "Lo que los clientes leen de tu lugar: lo básico, horarios, ubicación y enlaces, y lo que dicen en Google, Instagram y Facebook. Edítalo aquí y míralo como lo ven los clientes.",
-    "premier": "Premier: aparece más arriba en Home y en el Mapa, marcado como Promocionado. Aquí ves tu plan y cómo funciona.",
+    "premier": "Premier: aparece más arriba en Home y Search, marcado como Promocionado. Aquí ves tu plan y cómo funciona.",
     "payments": "Stripe, tu Credit Account con Mesita y sus líneas de crédito, y las ofertas que compran los clientes: Vouchers y Pay Bill.",
     "reservations": "Si los clientes pueden pedir una mesa en tu lugar. Cuando lo hacen, el agente de IA de Mesita te llama con la fecha, la hora y el número de personas."
   },

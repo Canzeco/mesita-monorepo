@@ -3,12 +3,11 @@
   "visibility0": "Shows up as usual",
   "visibility1": "Shows up higher",
   "visibility2": "Shows up highest",
-  "planUntil": "{{plan}} until {{date}}.",
   "noPlan": "No plan running.",
-  "aboutPlans": "Pro and Max show this place higher on Home and the Map, marked Promoted.",
+  "aboutPlans": "Pro and Max show this place higher on Home and Search, marked Promoted.",
   "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
-  "shown": "Shown in a promoted slot",
-  "opened": "Opened by a guest",
+  "shown": "Shown as an ad",
+  "opened": "Taps on the ad",
   "noUpgrade": "No Pro or Max running now.",
   "noUpgradeShop": "No Pro or Max running now.",
   "perYear": "per year",
@@ -55,10 +54,10 @@
     "owner": "Bought by the owner"
   },
   "catalogNote": "Guests buy it for this place in the Mesita app.",
-  "yourPlan": "Your plan: {{plan}}",
+  "yourPlan": "Your plan",
+  "daysLeft": "Days left",
   "free": "Free",
   "currentPlan": "Current plan",
-  "recommended": "Recommended",
   "always": "always",
   "oneYear": "One payment. It doesn't renew.",
   "freeNote": "Every place gets this",
@@ -69,14 +68,11 @@
     },
     "pro": {
       "1": "Everything in Free",
-      "2": "Shows up higher on Home and the Map",
-      "3": "Marked Promoted",
-      "4": "Yellow pin on the Map"
+      "2": "High visibility on Home and Search"
     },
     "max": {
       "1": "Everything in Pro",
-      "2": "Shows up highest on Home and the Map",
-      "3": "Marked Promoted"
+      "2": "Max visibility on Home and Search"
     }
   },
   "featNo": {

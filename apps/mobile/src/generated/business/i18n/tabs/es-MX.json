@@ -7,7 +7,7 @@
   "payouts": "Dinero que Stripe envió a tu banco.",
   "customers": "Clientes que guardaron tu lugar, lo visitaron o tienen crédito aquí.",
   "profile": "Lo que los clientes leen sobre tu lugar.",
-  "premier": "Premier: aparece más arriba en Home y en el Mapa, marcado como Promocionado.",
+  "premier": "Premier: aparece más arriba en Home y Search, marcado como Promocionado.",
   "onboard": "Tres pasos antes de que los clientes puedan prepagar aquí: Stripe, tu Credit Account y tu primera línea de crédito.",
   "payments": "Stripe, tu acuerdo con Mesita y tus líneas de crédito, y luego las ofertas que actives.",
   "general": "Reservas, visibilidad y tu equipo.",

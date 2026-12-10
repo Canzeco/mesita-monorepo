@@ -3,12 +3,11 @@
   "visibility0": "Aparece como siempre",
   "visibility1": "Aparece más arriba",
   "visibility2": "Aparece hasta arriba",
-  "planUntil": "{{plan}} hasta el {{date}}.",
   "noPlan": "No hay un plan activo.",
-  "aboutPlans": "Pro y Max muestran este lugar más arriba en Home y el Mapa, marcado como Promocionado.",
+  "aboutPlans": "Pro y Max muestran este lugar más arriba en Home y Search, marcado como Promocionado.",
   "aboutGuests": "Los clientes pueden comprar Pro o Max para este lugar en la app de Mesita. Mesita nunca te cobra.",
-  "shown": "Mostrado en un espacio promocionado",
-  "opened": "Abierto por un cliente",
+  "shown": "Mostrado como anuncio",
+  "opened": "Toques en el anuncio",
   "noUpgrade": "No hay Pro ni Max activo ahora.",
   "noUpgradeShop": "No hay Pro ni Max activo ahora.",
   "perYear": "por año",
@@ -55,10 +54,10 @@
     "owner": "Comprado por el dueño"
   },
   "catalogNote": "Los clientes lo compran para este lugar en la app de Mesita.",
-  "yourPlan": "Tu plan: {{plan}}",
+  "yourPlan": "Tu plan",
+  "daysLeft": "Días restantes",
   "free": "Gratis",
   "currentPlan": "Plan actual",
-  "recommended": "Recomendado",
   "always": "siempre",
   "oneYear": "Un solo pago. No se renueva.",
   "freeNote": "Todo lugar lo tiene",
@@ -69,14 +68,11 @@
     },
     "pro": {
       "1": "Todo lo de Gratis",
-      "2": "Aparece más arriba en Home y el Mapa",
-      "3": "Marcado como Promocionado",
-      "4": "Pin amarillo en el Mapa"
+      "2": "Alta visibilidad en Home y Search"
     },
     "max": {
       "1": "Todo lo de Pro",
-      "2": "Aparece hasta arriba en Home y el Mapa",
-      "3": "Marcado como Promocionado"
+      "2": "Máxima visibilidad en Home y Search"
     }
   },
   "featNo": {
