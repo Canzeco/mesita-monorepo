@@ -11,6 +11,7 @@ import {
   renderApiKey,
   scoutInputFor,
   FIRECRAWL_FLOOR,
+  heldToFirecrawlFloor,
   splitClaims,
   startEnrichment,
 } from "./enrich-start.ts";
@@ -364,4 +365,30 @@ Deno.test("one missing, deleted or Place-ID-less place skips alone; the rest sta
     fetchImpl: vendors(500).fetchImpl,
   });
   assertEquals(none.ok ? null : none.status, 409);
+});
+
+// Money (MESITA-6598): a view's start is held to the Firecrawl floor even for
+// one place; an admin's single press is not.
+Deno.test("a view's single-place start under the Firecrawl floor is refused before any claim", async () => {
+  for (const remaining of [null, 0, FIRECRAWL_FLOOR - 1]) {
+    const { admin, writes } = fakeAdmin(new Set());
+    const { render, fetchImpl } = vendors(remaining);
+    const started = await startEnrichment(admin, { placeIds: ["place-1"], env: BATCH_ENV, fetchImpl, trigger: "on_visit" });
+    assertEquals(started.ok ? null : started.status, 402);
+    assertEquals(writes, []);
+    assertEquals(render.length, 0);
+  }
+  const at = vendors(FIRECRAWL_FLOOR);
+  const one = await startEnrichment(fakeAdmin(new Set()).admin, { placeIds: ["place-1"], env: BATCH_ENV, fetchImpl: at.fetchImpl, trigger: "on_visit" });
+  assertEquals(one.ok, true);
+  assertEquals(at.render.length, 1);
+});
+
+Deno.test("heldToFirecrawlFloor: a batch or a view; never one admin press or a caller that checked", () => {
+  assertEquals(heldToFirecrawlFloor({ places: 2 }), true);
+  assertEquals(heldToFirecrawlFloor({ places: 1, trigger: "on_visit" }), true);
+  assertEquals(heldToFirecrawlFloor({ places: 1 }), false);
+  assertEquals(heldToFirecrawlFloor({ places: 1, trigger: "manual" }), false);
+  assertEquals(heldToFirecrawlFloor({ places: 1, trigger: "on_create" }), false);
+  assertEquals(heldToFirecrawlFloor({ places: 5, trigger: "on_visit", firecrawlChecked: true }), false);
 });

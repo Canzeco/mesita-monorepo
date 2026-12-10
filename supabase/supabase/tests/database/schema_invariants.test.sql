@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(186);
+select plan(188);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -1787,6 +1787,19 @@ select is(
   (select content_status::text from public.places where id = '00000000-0000-4000-8000-000000002805'),
   'failed',
   'a stuck place never enriched goes to failed'
+);
+select is(
+  (select count(*)::int from public.place_enrichment_runs
+     where place_id = '00000000-0000-4000-8000-000000002805'
+       and outcome = 'abandoned' and seeded_by = 'unstick'),
+  1,
+  'a stuck place never enriched leaves one abandoned run, so views count the dead run (MESITA-6598)'
+);
+select is(
+  (select count(*)::int from public.place_enrichment_runs
+     where place_id = '00000000-0000-4000-8000-000000002804' and seeded_by = 'unstick'),
+  0,
+  'a stuck place enriched before leaves no run row (MESITA-6598)'
 );
 
 select has_index(

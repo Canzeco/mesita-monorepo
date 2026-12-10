@@ -20,7 +20,9 @@
 //
 // A start of more than one place is a batch: it is refused (402) when
 // Firecrawl holds fewer than FIRECRAWL_FLOOR credits or its balance cannot be
-// read, before any place is claimed (MESITA-5977).
+// read, before any place is claimed (MESITA-5977). A view's start (`on_visit`)
+// is held to the same floor even for one place (MESITA-6598): no person is
+// there to see a run that spends Apify and OpenAI for nothing.
 //
 // The Google place id and the Enrichment page knobs ride on the job: Render
 // has no database key. So do the Scout's and the Resolver's
@@ -212,6 +214,17 @@ export function firecrawlRefusal(remaining: number | null, places = 0): string |
   return null;
 }
 
+/** A batch, or a start a view queued, must clear the Firecrawl floor first;
+ *  one place an admin pressed does not, nor a caller that already checked. */
+export function heldToFirecrawlFloor(input: {
+  places: number;
+  trigger?: RunTrigger;
+  firecrawlChecked?: boolean;
+}): boolean {
+  if (input.firecrawlChecked) return false;
+  return input.places > 1 || input.trigger === "on_visit";
+}
+
 /** How long a vendor call may take before it is cut off. */
 const VENDOR_TIMEOUT_MS = 30_000;
 
@@ -335,10 +348,10 @@ export async function startEnrichment(
   const key = renderApiKey(opts.env ?? Deno.env);
   if (!key) return { ok: false, status: 500, error: "Server misconfigured" };
 
-  // A batch is held to the Firecrawl floor before any place is claimed, so a
-  // refusal leaves nothing enriching (MESITA-5977). Render re-reads the
-  // balance before each later wave.
-  if (unowned.length > 1 && !opts.firecrawlChecked) {
+  // A batch, and any view's start, is held to the Firecrawl floor before any
+  // place is claimed, so a refusal leaves nothing enriching (MESITA-5977,
+  // MESITA-6598). Render re-reads the balance before each later wave.
+  if (heldToFirecrawlFloor({ places: unowned.length, trigger: opts.trigger, firecrawlChecked: opts.firecrawlChecked })) {
     const broke = firecrawlRefusal(await firecrawlCredits(opts.env ?? Deno.env, opts.fetchImpl));
     if (broke) return { ok: false, status: 402, error: broke };
   }
