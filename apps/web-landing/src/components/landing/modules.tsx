@@ -2,7 +2,7 @@ import { SolutionList } from "@/components/landing/solution-list";
 import { numberWord } from "@/lib/number-word";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
-// 🦚 Main § 5, Restaurant Modules (MESITA-4994): the products that deliver the
+// 🦚 Core § 5, Restaurant Modules (MESITA-4994): the products that deliver the
 // restaurant solutions. One card of rows in two columns on desktop, never a
 // tile grid; one column on a phone.
 function Modules({ lang = "en" }: { lang?: LandingLang }) {

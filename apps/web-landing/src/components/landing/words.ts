@@ -12,7 +12,7 @@ import {
 // reads the visitor's language, and Spanish (es-MX) has its own text here.
 // Portuguese reads English: the page has no pt-BR text yet.
 //
-// The English is 🦚 Main's (MESITA-4994): change Main first, then the English
+// The English is 🦚 Core's (MESITA-4994): change Core first, then the English
 // here, then the Spanish beside it. Product and plan names stay English in
 // both, as the glossary keeps them (assets/i18n/glossary.json): Small,
 // Medium, Big, Premier, Pro, Max, Mesita One, Buy Credits, Gift Credits, the

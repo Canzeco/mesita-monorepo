@@ -25,9 +25,41 @@ import { openAddPlace } from "../add/open-add-place";
  * each column, 16px apart like the cards, 18px from lg, MESITA-6573) and
  * stretches to its row's cards; alone in a row, an invisible 16:10 photo plus
  * the facts' height holds it.
+ *
+ * `inFeed` is Social's look (MESITA-6610): the feed is a list of one-line
+ * rows, not the grid, so the pair sits 16px in at a fixed 176px (the phone
+ * row's height at a 375px window), at most 640px wide.
  */
-export function HomeBanner() {
+export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
   const t = useT();
+  const tiles = (
+    <>
+      <Tile
+        className="bg-[#141414]"
+        eyebrow={t("home.banner.placeEyebrow")}
+        title={t("home.banner.placeTitle")}
+        line={t("home.banner.placeLine")}
+        icon={<Store className="h-[18px] w-[18px]" strokeWidth={2} />}
+        onClick={() => openAddPlace()}
+        data="place"
+      />
+      <Tile
+        className="bg-[var(--brand-pink-600)]"
+        eyebrow={t("home.banner.refEyebrow")}
+        title={t("home.banner.refTitle")}
+        line={t("home.banner.refLine")}
+        icon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />}
+        href="/app"
+        data="referrals"
+      />
+    </>
+  );
+  if (inFeed)
+    return (
+      <li className="list-none px-4 py-3" data-home-banner>
+        <div className="grid h-44 max-w-[640px] grid-cols-2 gap-2">{tiles}</div>
+      </li>
+    );
   return (
     <li className="relative col-span-full list-none md:col-span-1 md:@[600px]:col-span-2" data-home-banner>
       <div aria-hidden className="pointer-events-none grid grid-cols-2 opacity-0 md:hidden">
@@ -43,24 +75,7 @@ export function HomeBanner() {
         </span>
       </div>
       <div className="absolute inset-0 grid grid-cols-2 gap-2 md:@[600px]:gap-4 lg:@[600px]:gap-[18px]">
-        <Tile
-          className="bg-[#141414]"
-          eyebrow={t("home.banner.placeEyebrow")}
-          title={t("home.banner.placeTitle")}
-          line={t("home.banner.placeLine")}
-          icon={<Store className="h-[18px] w-[18px]" strokeWidth={2} />}
-          onClick={() => openAddPlace()}
-          data="place"
-        />
-        <Tile
-          className="bg-[var(--brand-pink-600)]"
-          eyebrow={t("home.banner.refEyebrow")}
-          title={t("home.banner.refTitle")}
-          line={t("home.banner.refLine")}
-          icon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />}
-          href="/app"
-          data="referrals"
-        />
+        {tiles}
       </div>
     </li>
   );

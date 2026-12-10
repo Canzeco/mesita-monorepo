@@ -66,7 +66,7 @@ A **Doc** explains how a domain works now. It is not law (Rules beat it). It is 
 
 ## Where
 
-`docs/<domain>/<topic>.md`: folder = domain, file = topic, nothing deeper. Each domain's `README.md` is its index; `docs/README.md` is the index of domains. The domains are the `DOCS_DOMAINS` list in `scripts/sync-rules.ts`; Pato owns that list, and a new domain is his call. A file stays under 2,000 words: over it, split it by topic in the same folder. The files that arrived from Notion larger than that are the `DOC_OVERSIZE` rows, each a debt to split; a row is deleted when its file is split and never raised. Files are small on purpose: many PRs merge a day and each rewrites the Docs it touched, so two PRs must rarely meet in one file. `sync-rules --check` refuses any other shape. Main (business and vision) stays in Notion; it is not Docs. The Notion Docs pages are retired and never fetched.
+`docs/<domain>/<topic>.md`: folder = domain, file = topic, nothing deeper. Each domain's `README.md` is its index; `docs/README.md` is the index of domains. The domains are the `DOCS_DOMAINS` list in `scripts/sync-rules.ts`; Pato owns that list, and a new domain is his call. A file stays under 2,000 words: over it, split it by topic in the same folder. The files that arrived from Notion larger than that are the `DOC_OVERSIZE` rows, each a debt to split; a row is deleted when its file is split and never raised. Files are small on purpose: many PRs merge a day and each rewrites the Docs it touched, so two PRs must rarely meet in one file. `sync-rules --check` refuses any other shape. Core (business and vision) stays in Notion; it is not Docs. The Notion Docs pages are retired and never fetched.
 
 ## Stages
 

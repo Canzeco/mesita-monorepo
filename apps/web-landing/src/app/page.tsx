@@ -16,17 +16,17 @@ import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage } from "@/i18n/language";
 import { guestWebOn } from "@/lib/guest-web";
 
-// Landing page — landing.mesita.ai. It says what 🦚 Main says, section by
+// Landing page — landing.mesita.ai. It says what 🦚 Core says, section by
 // section, and nothing says Soon (MESITA-4994). The copy lives in
 // `components/landing/solutions.ts`, `offers.tsx` and `pricing.tsx`.
 //
 //   1. <Nav />      Five anchors, Open Mesita, Claim your place (leads)
-//   2. <Hero />     Main § 2, Mesita Summary
-//   3. <Guests />   Main § 3, Consumer Solutions             (#guests)
-//   4. <Places />   Main § 4, Restaurant Solutions           (#restaurants)
-//   5. <Modules />  Main § 5, Restaurant Modules             (#modules)
-//   6. <Offers />   Main § 7, Voucher Offers                 (#offers)
-//   7. <Pricing />  Main § 8, what Mesita costs              (#pricing)
+//   2. <Hero />     Core § 2, Mesita Summary
+//   3. <Guests />   Core § 3, Consumer Solutions             (#guests)
+//   4. <Places />   Core § 4, Restaurant Solutions           (#restaurants)
+//   5. <Modules />  Core § 5, Restaurant Modules             (#modules)
+//   6. <Offers />   Core § 7, Voucher Offers                 (#offers)
+//   7. <Pricing />  Core § 8, what Mesita costs              (#pricing)
 //   8. <Close />    One door per side, restaurants first
 //   9. <Footer />
 
