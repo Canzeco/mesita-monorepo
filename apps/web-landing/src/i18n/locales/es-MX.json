@@ -329,10 +329,7 @@
       "emptyLine": "Vuelve pronto.",
       "familyEmptyTitle": "Aún no hay nada de {{family}} aquí",
       "familyEmptyLine": "Prueba otra familia u otra ubicación.",
-      "tryAgain": "Intentar de nuevo",
-      "onlyOneTitle": "Por ahora, ese es el único lugar cerca.",
-      "onlyOneLine": "Mira lo popular en la ciudad, o cambia desde dónde busca Home.",
-      "seePopular": "Ver Popular"
+      "tryAgain": "Intentar de nuevo"
     },
     "location": {
       "cityHint": "Primero, los lugares cerca del centro de la ciudad.",

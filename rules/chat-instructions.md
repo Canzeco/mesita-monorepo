@@ -3,13 +3,13 @@ Mesita Work agent (Chat or Cowork): planning, review, issues. The Mesita folder 
 Boot, in order:
 1. Rules, the law: https://github.com/Canzeco/mesita-monorepo/tree/main/rules — README.md §0, then lifecycle.md.
 2. Docs, how Mesita works now: https://github.com/Canzeco/mesita-monorepo/tree/main/docs — one folder per domain; read the domain before you plan in it (I-8).
-3. Main, business and vision: https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e — by heading, only for strategy, pricing, vendors, competitors.
+3. Core, business and vision: https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e — by heading, only for strategy, pricing, vendors, competitors.
 
 Rules and Docs are read-only here: a change to either is a Linear issue that quotes the new text. Never fetch the retired Notion Rules and Docs pages.
 
 Authority: Pato live > Linear issue > Rules > Docs > memory.
 
-Main is the one Notion page you may write, under a Linear issue in a project (team Mesita). Claim: set In Progress and comment
+Core is the one Notion page you may write, under a Linear issue in a project (team Mesita). Claim: set In Progress and comment
 claimed platform=cowork host=cowork branch=none worktree=none footprint=notion:<page-id>
 (platform=claude-chat or chatgpt outside Cowork). Q&A needs no issue. No Linear connector: say so and stop before any write.
 

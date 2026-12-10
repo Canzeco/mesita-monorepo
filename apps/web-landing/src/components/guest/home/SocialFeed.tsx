@@ -26,7 +26,7 @@
 // event's time to 00:00Z of its day, so the clock counts from there. It
 // reveals nothing more than the day.
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, MapPin, RotateCw, Users } from "lucide-react";
 import { SizedImg } from "@mesita/place-profile";
@@ -45,6 +45,8 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { placePath } from "@/components/guest/place/place-links";
 import { cn } from "@/lib/utils";
 
+import { HomeBanner } from "./HomeBanner";
+import { pairAfter } from "./home-pairs";
 import { SocialFace } from "./SocialFace";
 import { LINK_WORD_CLASS, SocialRowSentence } from "./SocialRowSentence";
 
@@ -459,7 +461,12 @@ function SocialFeedBody({ from }: { from: FeedFrom }) {
       ) : (
         <ul role="list" aria-label="Social" className="divide-border border-border bg-card divide-y border-b">
           {rows.map((item, i) => (
-            <FeedRow key={`${i}-${eventKey(item)}`} item={item} fresh={fresh.has(eventKey(item))} />
+            <Fragment key={`${i}-${eventKey(item)}`}>
+              <FeedRow item={item} fresh={fresh.has(eventKey(item))} />
+              {/* Home's Your place · Referrals pair, counted as on Nearby and
+                Popular (MESITA-6610, home-pairs.ts). */}
+              {pairAfter(i, rows.length, !more) ? <HomeBanner inFeed /> : null}
+            </Fragment>
           ))}
           {more && (
             <li aria-hidden data-social-more>

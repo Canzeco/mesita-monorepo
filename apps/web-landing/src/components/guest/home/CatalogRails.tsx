@@ -47,7 +47,6 @@ import {
   mergeFilledPlaces,
   pageEnd,
   type Place,
-  roundAt,
 } from "@/lib/api/places";
 import { EFError } from "@/lib/api/_invoke";
 import {
@@ -73,6 +72,7 @@ import { CategoriesModal } from "./CategoriesModal";
 import { RowFallback } from "./DiscoverFallback";
 import { EmptyState } from "./EmptyState";
 import { HomeBanner } from "./HomeBanner";
+import { pairAfter } from "./home-pairs";
 import { LocationPicker } from "./LocationPicker";
 import { PlaceRowCard } from "./PlaceRowCard";
 import { PhoneRowCard } from "./PhoneRowCard";
@@ -235,15 +235,6 @@ function poolPlaces(pool: AreaPool, chip: string): Place[] {
 
 /** The Catalog's page size when the server names none (MESITA-2909). */
 const PLACES_PAGE = 20;
-
-/** Whether row `i` closes a batch round (MESITA-5429). */
-function closesBatch(pool: AreaPool, list: readonly Place[], i: number, hasMore: boolean): boolean {
-  if (i + 1 === list.length) return !hasMore || Boolean(pool.weaves);
-  if (!pool.weaves) return (i + 1) % (pool.pageSize ?? PLACES_PAGE) === 0;
-  const here = roundAt(pool.order.indexOf(list[i].id), pool.weaves);
-  const next = roundAt(pool.order.indexOf(list[i + 1].id), pool.weaves);
-  return here !== null && next !== null && here !== next;
-}
 
 /** Pull to reload on a touch screen (MESITA-5351): past PULL_AT px (half
  *  the finger's travel) reloads; the band never grows past PULL_MAX. */
@@ -697,8 +688,9 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         />
       );
   else if (pool) {
-    // ONE PLACE IN THE WHOLE ANSWER (MESITA-6480): the card draws wide, and
-    // on Nearby a row under it says that is all so far and offers Popular.
+    // ONE PLACE IN THE WHOLE ANSWER (MESITA-6480): the card draws wide; the
+    // closing pair follows it (MESITA-6610 dropped the grey "that's every
+    // place nearby so far" row).
     const onlyOne = shown.length === 1 && !hasMore;
     body = (
       <ul role="list" aria-label={label} className={ROW_LIST}>
@@ -711,26 +703,10 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
               likesBar
               wide={onlyOne}
             />
-            {onlyOne && lens === NEAR_CHIP ? (
-              <li
-                className="bg-fill col-span-full flex list-none flex-wrap items-center gap-4 rounded-2xl p-5"
-                data-home-only-one
-              >
-                <span className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">
-                  <span className="text-base font-semibold">{t("home.catalog.onlyOneTitle")}</span>
-                  <span className="text-muted-foreground text-sm">{t("home.catalog.onlyOneLine")}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => selectLens(ALL_CHIP)}
-                  className="bg-card border-border text-foreground hover:bg-muted focus-visible:ring-primary h-11 rounded-xl border px-4 text-sm font-semibold transition outline-none focus-visible:ring-2"
-                >
-                  {t("home.catalog.seePopular")}
-                </button>
-              </li>
-            ) : null}
-            {/* ONE BANNER CLOSES EACH BATCH (MESITA-5257, MESITA-5283, MESITA-6556). */}
-            {closesBatch(pool, shown, i, hasMore) ? <HomeBanner /> : null}
+            {/* THE YOUR PLACE · REFERRALS PAIR (MESITA-6556): after the 12th
+              place, every 24th after it, and closing the finished list
+              (MESITA-6610; `home-pairs.ts`). No grey end card. */}
+            {pairAfter(i, shown.length, !hasMore) ? <HomeBanner /> : null}
           </Fragment>
         ))}
         {hasMore ? (

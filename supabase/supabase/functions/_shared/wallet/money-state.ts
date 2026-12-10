@@ -57,7 +57,7 @@ export function previewVoucher(sell: readonly MoneyVoucherKey[]): MoneyVoucherKe
   return PREVIEW_ORDER.find((k) => sell.includes(k)) ?? null;
 }
 
-/** The owner's switches, the Place states of Main §10 (MESITA-3589).
+/** The owner's switches, the Place states of Core §10 (MESITA-3589).
  *  `pay_cards` is Mesita Payments (MESITA-3396, the key is never renamed:
  *  renaming resets live config); absent reads ON, so a reader from before it
  *  keeps working. `loyalty_cards` is Loyalty Cards (On only while a signed

@@ -5,7 +5,7 @@ import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 import { numberWord } from "@/lib/number-word";
 import { CONSUMER_URL } from "@/components/landing/urls";
 
-// 🦚 Main § 3, Consumer Solutions (MESITA-4994).
+// 🦚 Core § 3, Consumer Solutions (MESITA-4994).
 function Guests({ lang = "en" }: { lang?: LandingLang }) {
   const w = LANDING_WORDS[lang];
   const items = w.solutions.guests;

@@ -127,7 +127,7 @@ export async function searchPlaces(
   // current Stripe mode. Read per chunk beside the enrichment read; a chunk
   // whose read fails leaves its places unknown ("?"), never "none".
   const stripeState = new Map<string, StripeState>();
-  // Place States (Main §10, MESITA-3595): the raw facts Business › Admin's
+  // Place States (Core §10, MESITA-3595): the raw facts Business › Admin's
   // Place States card reads, one query per table per chunk. The browser turns
   // them into chips with the shared moneyPlaceStates.
   const placeStates = new Map<string, PlaceStatesFacts>();
@@ -208,7 +208,7 @@ export async function searchPlaces(
       // The Multiple Places filter (MESITA-3395): none · onboarding ·
       // charging · null when its chunk's read failed.
       stripe_state: stripeState.get(id) ?? null,
-      // Reservations (Main §10): the guest Reserve CTA's switch.
+      // Reservations (Core §10): the guest Reserve CTA's switch.
       reservations_enabled: typeof v.reservations_enabled === "boolean" ? v.reservations_enabled : null,
       // Place States (MESITA-3595): owned · payments, each null
       // when its read failed.

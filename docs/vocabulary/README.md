@@ -1,6 +1,6 @@
 # Vocabulary
 
-The house words. Left is the word, right is what it means. If a word is not on this page it is not a Mesita word. [Main](https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e) §2.1 is the business-level list and this page agrees with it; here each word also names where it lives in the screens and the Edge Functions. Every amount on a screen carries its currency (MX\$, US\$).
+The house words. Left is the word, right is what it means. If a word is not on this page it is not a Mesita word. [Core](https://app.notion.com/p/409a9bf37a528007aff0dd8a64f3891e) §2.1 is the business-level list and this page agrees with it; here each word also names where it lives in the screens and the Edge Functions. Every amount on a screen carries its currency (MX\$, US\$).
 
 ## Topics
 

@@ -10,8 +10,8 @@ import { BusinessPage } from "@/components/guest/business/BusinessPage";
 import { PricingPage } from "@/components/landing/pricing-page";
 import AppPage from "@/app/(guest)/app/page";
 
-// RETIRED NAMES STAY OFF landing.mesita.ai. The page sells 🦚 Main's eleven products
-// (MESITA-3106), money products included. What Main retired must not come
+// RETIRED NAMES STAY OFF landing.mesita.ai. The page sells 🦚 Core's eleven products
+// (MESITA-3106), money products included. What Core retired must not come
 // back through the landing: the Diamond and membership tiers, the staff
 // hosts the MVP deleted (check., validate.), and money back on a payment
 // (retired for good by MESITA-4191 and MESITA-4194: vouchers are the only

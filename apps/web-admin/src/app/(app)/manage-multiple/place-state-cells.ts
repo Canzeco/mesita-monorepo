@@ -1,4 +1,4 @@
-// Every state of Main §10 (MESITA-3586) for one admin table row
+// Every state of Core §10 (MESITA-3586) for one admin table row
 // (MESITA-3595, Pato: "List all the states discussed in admin too"):
 //
 //   Profile  Created · Pulsing · Enriching · Enriched · Premier · Disabled
@@ -87,7 +87,7 @@ const PLACE_COLUMNS: StateFilterColumn[] = PLACE_STATE_ROWS.map((r) => ({
   valueOf: (hit: PlaceHit) => placeStateChips(hit)[r.key].chip,
 }));
 
-/** Every state of Main §10, Profile first, in the order the cards print. */
+/** Every state of Core §10, Profile first, in the order the cards print. */
 export const STATE_FILTER_COLUMNS: readonly StateFilterColumn[] = [...PROFILE_COLUMNS, ...PLACE_COLUMNS];
 
 export function stateValueOf(row: Row, column: StateFilterColumn): string {
