@@ -215,12 +215,10 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
   );
 }
 
-/** A group's title, Monitor and Manage: small caps in soft white, letter
- *  spacing 0.6 (the phone's groupWord). */
+/** A group's title, Monitor and Manage: small caps in soft white (the
+ *  phone's groupWord), drawn as the design's eyebrow role (§C). */
 function GroupLabel({ label }: { label: string }) {
-  return (
-    <p className="text-muted-foreground flex h-7 items-center px-3 text-xs font-semibold tracking-[0.6px] uppercase">{label}</p>
-  );
+  return <p className="type-eyebrow text-muted-foreground flex h-7 items-center px-3">{label}</p>;
 }
 
 /** A labelled group of rows. */
