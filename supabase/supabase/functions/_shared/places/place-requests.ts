@@ -23,6 +23,15 @@
 //
 // N = 0 (MESITA-5285): the level runs right after the place is created
 // (_shared/places/updation-at-create.ts), then at views M, 2M…
+//
+// A FAILED FIRST ENRICH (MESITA-6598). A failed run leaves content_state
+// failed, not enriching, and Render never retries, so views are the only retry
+// loop. Views retry it at most once per VIEW_RETRY_COOLDOWN_HOURS and at most
+// VIEW_RETRY_MAX_FAILED times in all (`firstEnrichViewRetryRefusal`), counted
+// from place_enrichment_runs since the place's latest succeeded run. Past the
+// cap only an admin's manual Enrich (which never comes through this door) or a
+// succeeded run resets it. Both numbers are code constants, not
+// discovery_config keys.
 
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { loadEnrichmentConfig } from "../enrich/enrichment-config.ts";
@@ -37,6 +46,65 @@ import {
 import { readPlaces } from "./place-read.ts";
 
 export const REQUEST_THRESHOLD_MIN = 0;
+
+/** A view never retries a failed first Enrich sooner than this after the last failure. */
+export const VIEW_RETRY_COOLDOWN_HOURS = 6;
+/** Failed runs, since the latest success, after which views stop retrying. */
+export const VIEW_RETRY_MAX_FAILED = 3;
+/** Outcomes that count as a failed run: a reaped run spent its money too. */
+const FAILED_RUN_OUTCOMES = new Set(["failed", "abandoned"]);
+/** How many of a place's latest runs the guard reads. */
+const VIEW_RETRY_RUNS_READ = 20;
+
+export type EnrichRunRow = { outcome: unknown; started_at: unknown };
+
+/**
+ * Null when a view may retry a never-enriched place's Enrich, else why not
+ * (MESITA-6598). Counts the failed runs since the latest succeeded one: three
+ * or more refuse for good, one inside the cooldown refuses for now. A run
+ * with an unreadable start counts as just now, so the guard fails closed.
+ */
+export function firstEnrichViewRetryRefusal(
+  runs: readonly EnrichRunRow[],
+  now: number = Date.now(),
+): string | null {
+  const at = (run: EnrichRunRow) => {
+    const t = Date.parse(String(run.started_at ?? ""));
+    return Number.isFinite(t) ? t : now;
+  };
+  const newestFirst = [...runs].sort((a, b) => at(b) - at(a));
+  const failed: number[] = [];
+  for (const run of newestFirst) {
+    if (run.outcome === "succeeded") break;
+    if (FAILED_RUN_OUTCOMES.has(String(run.outcome))) failed.push(at(run));
+  }
+  if (failed.length >= VIEW_RETRY_MAX_FAILED) {
+    return `${failed.length} Enrich runs failed: views no longer retry it; an admin Enrich does.`;
+  }
+  const cooldownMs = VIEW_RETRY_COOLDOWN_HOURS * 60 * 60 * 1000;
+  if (failed.some((t) => now - t < cooldownMs)) {
+    return `An Enrich run failed less than ${VIEW_RETRY_COOLDOWN_HOURS} hours ago: views retry it later.`;
+  }
+  return null;
+}
+
+/** The guard over this place's latest runs. A read that fails refuses: a
+ *  missed retry costs a view, a missed refusal costs a paid run. */
+export async function loadFirstEnrichViewRetryRefusal(
+  admin: SupabaseClient,
+  placeId: string,
+  now: number = Date.now(),
+): Promise<string | null> {
+  const { data, error } = await admin
+    .from("place_enrichment_runs")
+    .select("outcome, started_at")
+    .eq("place_id", placeId)
+    .not("outcome", "is", null)
+    .order("started_at", { ascending: false })
+    .limit(VIEW_RETRY_RUNS_READ);
+  if (error) return `The place's Enrich runs could not be read (${error.message}); no run started.`;
+  return firstEnrichViewRetryRefusal((data ?? []) as EnrichRunRow[], now);
+}
 export const REQUEST_THRESHOLD_MAX = 100;
 
 export type PlaceRequestLifecycle = "listed" | "requested" | "enriched";
@@ -233,7 +301,14 @@ export async function applyPlaceRequest(
     // spine cannot be enriched (Admin adds the id later). The claim loses to a
     // run already in flight (another guest's vote). A refused start is logged
     // and the place goes back to ready or failed, so the next vote retries.
-    if (googlePlaceId) {
+    // A never-enriched place whose runs keep failing is retried by views at
+    // most once per cooldown and VIEW_RETRY_MAX_FAILED times (MESITA-6598).
+    const retryRefusal = googlePlaceId && !isPlaceEnriched(enrichedAt)
+      ? await loadFirstEnrichViewRetryRefusal(admin, opts.placeId)
+      : null;
+    if (retryRefusal) {
+      console.log(`[${opts.callerName}] ${opts.placeId}: the view did not start an Enrich run: ${retryRefusal}`);
+    } else if (googlePlaceId) {
       const started = await startEnrichment(admin, { placeIds: [opts.placeId], trigger: "on_visit" });
       if (started.ok) {
         enrichmentTriggered = true;
