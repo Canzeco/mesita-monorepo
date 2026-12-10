@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { Fragment, useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
@@ -19,8 +20,12 @@ import { Card, Divider, ErrorLine, Row } from "./rows";
 // Voucher sold · Table request · Payout sent or failed. Each saves the moment
 // it flips. Then Phone settings: Allowed or Blocked, read from the phone
 // (again whenever the app comes back to the front), with Open, which opens
-// the phone's own settings for Mesita. The web card has no such row: push
-// can't reach it. Mesita staff hold no seat and see no card.
+// the phone's own settings for Mesita. A phone never asked has no Mesita
+// entry in its settings yet, so there Open goes to Me › Notifications, the
+// one place the app asks (push.ts); this card never asks itself. The box
+// still reads Blocked (Pato's Allowed/Blocked), without the blocked line.
+// The web card has no such row: push can't reach it. Mesita staff hold no
+// seat and see no card, and the phone's permission is not read for them.
 
 const LABEL: Record<NotificationEvent, string> = {
   new_bid: "New bid",
@@ -29,12 +34,20 @@ const LABEL: Record<NotificationEvent, string> = {
   payout: "Payout sent or failed",
 };
 
-export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace; queryKey: unknown[]; t: BusinessT }) {
+type Props = { place: GeneralPlace; queryKey: unknown[]; t: BusinessT };
+
+export function NotificationsCard(props: Props) {
+  const switches = props.place.notifications;
+  if (!switches) return null;
+  return <SwitchesCard {...props} switches={switches} />;
+}
+
+function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonNullable<GeneralPlace["notifications"]> }) {
   const client = useQueryClient();
+  const router = useRouter();
   const [pending, setPending] = useState<NotificationEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permission, setPermission] = useState<PushPermission | null>(null);
-  const switches = place.notifications;
 
   useEffect(() => {
     let live = true;
@@ -52,10 +65,8 @@ export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace;
     };
   }, []);
 
-  if (!switches) return null;
-
   async function flip(event: NotificationEvent) {
-    if (pending !== null || !switches) return;
+    if (pending !== null) return;
     setPending(event);
     setError(null);
     const r = await attempt(saveNotifications(place.id, { [event]: !switches[event] }));
@@ -65,6 +76,8 @@ export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace;
   }
 
   const allowed = permission === "granted";
+  const neverAsked = permission === "ask";
+  const open = () => (neverAsked ? router.push("/me/notifications") : void Linking.openSettings());
   return (
     <Card title="Notifications" sub={t("general.notificationsAboutPhone")}>
       {NOTIFICATION_EVENTS.map((event, i) => (
@@ -81,7 +94,7 @@ export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace;
         </Fragment>
       ))}
       <Divider />
-      <Row label="Phone settings" action={<Pill label="Open" onPress={() => void Linking.openSettings()} />}>
+      <Row label="Phone settings" action={<Pill label="Open" onPress={open} />}>
         {permission === null ? (
           <Text role="small" tone="muted">
             …
@@ -91,7 +104,7 @@ export function NotificationsCard({ place, queryKey, t }: { place: GeneralPlace;
             <View style={styles.start}>
               <StatusBox status={{ label: allowed ? t("general.notificationsAllowed") : t("general.notificationsBlocked"), tone: allowed ? "green" : "amber" }} />
             </View>
-            {allowed ? null : (
+            {allowed || neverAsked ? null : (
               <Text role="small" tone="muted">
                 {t("general.notificationsBlockedAbout")}
               </Text>

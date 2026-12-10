@@ -25,7 +25,11 @@ export async function SettingsSection({ id }: { id: string }) {
   // Team card.
   return (
     <>
-      {manage.notifications ? <NotificationsCard placeId={id} initial={manage.notifications} /> : null}
+      {manage.notifications ? (
+        <div id="notifications" className="scroll-mt-4">
+          <NotificationsCard placeId={id} initial={manage.notifications} />
+        </div>
+      ) : null}
       <div id="settings" className="scroll-mt-4">
         <TeamCard placeId={id} />
       </div>
