@@ -29,13 +29,21 @@
 //   · a row that reached one device is not sent again when a second device
 //     registers.
 //
+// TEAM PUSHES (MESITA-6545) go to the members of a place's team, not to a
+// guest about their own row: sendToMembers below. They are keyed by their own
+// claim (SQL wallet_bid_team_push_claim, one per bid, place and stage), not by
+// a Me › Notifications row, so they never show in the member's notification
+// list and have no catch-up. The devices and saved languages of every member
+// are read in one query each (membersDevices, membersLanguages), before the
+// claim, so a team with no device takes no try.
+//
 // The payload is what the domain's message says. Its `data` never includes
 // an amount, a token or a link; an amount a sentence names is moneyLabel's
 // text, with its currency. A failed send never throws into the work that
 // already committed.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { readGuestLocale } from "../consumers/consumer-doc.ts";
+import { readGuestLocale, readGuestLocales } from "../consumers/consumer-doc.ts";
 import { deleteDeadPushTokens } from "../consumers/push-tokens.ts";
 import { flagOn } from "../core/flags.ts";
 import { type PushEventType, readPushSwitches, pushAllowed, type PushSwitches } from "./policy.ts";
@@ -246,6 +254,92 @@ export async function sendPush(admin: SupabaseClient, event: PushEvent, post: Po
     await sendClaimed(admin, event, devices, guestLanguages(admin, event.consumerId), post);
   } catch {
     console.error(`[push] ${event.eventType} ${event.subjectId} not sent`);
+  }
+}
+
+// ── Pushes to a place's team (MESITA-6545) ───────────────────────────────────
+
+/** Each member's devices, by consumer id. */
+export type MemberDevices = Map<string, GuestDevice[]>;
+
+/** Every member's devices in one read; a member with none is absent. Null
+ *  when the read failed. */
+export async function membersDevices(admin: SupabaseClient, consumerIds: string[]): Promise<MemberDevices | null> {
+  const out: MemberDevices = new Map();
+  const ids = [...new Set(consumerIds)].filter((id) => id.length > 0);
+  if (ids.length === 0) return out;
+  const { data, error } = await admin
+    .from("consumer_push_tokens")
+    .select("consumer_id, token, locale")
+    .in("consumer_id", ids);
+  if (error) return null;
+  for (const row of (data ?? []) as (TokenRow & { consumer_id?: string | null })[]) {
+    const token = row.token ?? "";
+    if (!row.consumer_id || token.length === 0) continue;
+    const list = out.get(row.consumer_id) ?? [];
+    list.push({ token, locale: typeof row.locale === "string" ? row.locale : null });
+    out.set(row.consumer_id, list);
+  }
+  return out;
+}
+
+/** Every member's saved language in one read. `enabled` is the
+ *  `guest_language` flag, read once by the caller: off, every push is
+ *  English. A failed read is each device's own language. Never throws. */
+export async function membersLanguages(
+  admin: SupabaseClient,
+  consumerIds: string[],
+  enabled: boolean,
+): Promise<Map<string, Languages>> {
+  const out = new Map<string, Languages>();
+  const ids = [...new Set(consumerIds)].filter((id) => id.length > 0);
+  for (const id of ids) out.set(id, { enabled, saved: null });
+  if (!enabled || ids.length === 0) return out;
+  try {
+    const read = await readGuestLocales(admin, ids);
+    if (!read.ok) return out;
+    for (const [id, locale] of read.locales) out.set(id, { enabled, saved: locale });
+  } catch {
+    // Each device's own language.
+  }
+  return out;
+}
+
+/** One push to several members of a place's team: each member's devices in
+ *  that member's language, one Expo request for all, dead tokens dropped per
+ *  member. `sent` when Expo took it for at least one device. The caller holds
+ *  the claim and writes down how it went. Never throws. */
+export async function sendToMembers(
+  admin: SupabaseClient,
+  devices: MemberDevices,
+  languages: Map<string, Languages>,
+  message: (locale: PushLocale) => PushMessage,
+  post: Post = expoPost,
+): Promise<{ sent: boolean }> {
+  try {
+    const owner = new Map<string, string>();
+    const pushes: DevicePush[] = [];
+    for (const [consumerId, list] of devices) {
+      const lang = languages.get(consumerId) ?? { enabled: false, saved: null };
+      for (const push of devicePushes(list, lang, message)) {
+        owner.set(push.token, consumerId);
+        pushes.push(push);
+      }
+    }
+    const { sent, dead } = await deliverPush(pushes, post);
+    const deadBy = new Map<string, string[]>();
+    for (const token of dead) {
+      const consumerId = owner.get(token);
+      if (consumerId) deadBy.set(consumerId, [...(deadBy.get(consumerId) ?? []), token]);
+    }
+    for (const [consumerId, tokens] of deadBy) {
+      const dropped = await deleteDeadPushTokens(admin, consumerId, tokens);
+      if (dropped?.error) console.error("push: a dead token was not dropped", { error: dropped.error.message });
+    }
+    return { sent };
+  } catch {
+    console.error("[push] team push not sent");
+    return { sent: false };
   }
 }
 

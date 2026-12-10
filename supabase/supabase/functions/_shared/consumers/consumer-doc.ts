@@ -573,6 +573,25 @@ export async function readGuestLocale(
   return { ok: true, locale: isGuestLocale(locale) ? locale : null };
 }
 
+/** Several guests' saved languages in one read (MESITA-6545: a place's team
+ *  pushed together), by consumer id; a guest who never chose is absent. */
+export async function readGuestLocales(
+  admin: SupabaseClient,
+  consumerIds: string[],
+): Promise<{ ok: true; locales: Map<string, GuestLocale> } | { ok: false; error: string }> {
+  const locales = new Map<string, GuestLocale>();
+  if (consumerIds.length === 0) return { ok: true, locales };
+  const { data, error } = await admin
+    .from("consumers")
+    .select("id, locale")
+    .in("id", consumerIds);
+  if (error) return { ok: false, error: error.message };
+  for (const row of (data ?? []) as { id?: unknown; locale?: unknown }[]) {
+    if (typeof row.id === "string" && isGuestLocale(row.locale)) locales.set(row.id, row.locale);
+  }
+  return { ok: true, locales };
+}
+
 // ── disconnectInstagram — Me › Instagram's Disconnect (MESITA-3052) ────────
 
 /** Takes the Instagram off the account: handle, follower count, verified

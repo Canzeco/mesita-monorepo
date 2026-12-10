@@ -69,6 +69,13 @@ export const PUSH_EVENTS = {
     label: "Premier renewal failed or ended",
     default: true,
   },
+  // MESITA-6545: a place's team hears about a bid sent to it, three times
+  // (new, at 60%, last 10 minutes); each member's own New bid switch is
+  // _shared/business/team-push.ts.
+  bid_team: {
+    label: "Bids: a place's team hears about a bid (new, at 60%, last 10 minutes)",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,

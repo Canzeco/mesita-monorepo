@@ -539,6 +539,13 @@ verify_jwt = true
 [functions.cron-bills-sweep]
 verify_jwt = true
 
+# MESITA-6545: a place's team hears about a bid (new, at 60%, last 10
+# minutes), every minute while the bids flag is on and a bid is live.
+# Kill switch: the bid_team notification switch, or a forward migration with
+# select cron.unschedule('push-bids');
+[functions.cron-bid-pushes]
+verify_jwt = true
+
 # Kill switch: select cron.unschedule('sync-premier');
 [functions.cron-premier-sync]
 verify_jwt = true

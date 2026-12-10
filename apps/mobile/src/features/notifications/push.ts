@@ -23,7 +23,9 @@
 // (pushPermission). Once the guest said no, the phone never shows its prompt
 // again: Notifications points to the phone's Settings instead (MESITA-5992).
 // A tapped push opens Notifications (useOpenTappedPush); the push carries no
-// link (_shared/notifications/push.ts).
+// link (_shared/notifications/push.ts). A bid push to a place's team
+// (MESITA-6545) carries its place and bid ids instead, and opens Business ›
+// Bids on that bid (tappedPushPath).
 
 import { useLocales } from "expo-localization";
 import { useRouter } from "expo-router";
@@ -179,12 +181,28 @@ export function useRegisterPush(member: boolean): void {
 /** A push tapped before this run handled it; opened once the app is ready. */
 let handledTap: string | null = null;
 
-/** Root layout: a tapped push opens Notifications, from a running app or a
- *  cold start, once `ready` (a member, the navigator up). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
+ *  kind bid_team with a place id and a bid id) opens Business › Bids on that
+ *  bid; every other push opens Notifications. A route by its text only: this
+ *  layer does not import the Business screens. */
+export function tappedPushPath(data: unknown): string {
+  const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  if (d.kind === "bid_team" && typeof d.place_id === "string" && UUID.test(d.place_id)
+    && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
+    return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
+  }
+  return "/me/notifications";
+}
+
+/** Root layout: a tapped push opens where tappedPushPath says (Notifications,
+ *  or Business › Bids for a team's bid push), from a running app or a cold
+ *  start, once `ready` (a member, the navigator up). */
 export function useOpenTappedPush(ready: boolean): void {
   const router = useRouter();
-  // The tap waiting to be opened; `taps` moves so the effect below runs.
-  const pending = useRef(false);
+  // Where the tap waiting to be opened goes; `taps` moves so the effect below runs.
+  const pending = useRef<string | null>(null);
   const [taps, setTaps] = useState(0);
 
   useEffect(() => {
@@ -194,17 +212,19 @@ export function useOpenTappedPush(ready: boolean): void {
       .then(async (Notifications) => {
         if (!live) return;
         // Cleared once taken, so a reload of the app does not open it again.
-        const take = (id: string) => {
+        type Response = { notification: { request: { identifier: string; content: { data?: unknown } } } };
+        const take = (r: Response) => {
+          const id = r.notification.request.identifier;
           if (id === handledTap) return;
           handledTap = id;
-          pending.current = true;
+          pending.current = tappedPushPath(r.notification.request.content.data);
           setTaps((n) => n + 1);
           void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
         };
-        const sub = Notifications.addNotificationResponseReceivedListener((r) => take(r.notification.request.identifier));
+        const sub = Notifications.addNotificationResponseReceivedListener((r) => take(r));
         stop = () => sub.remove();
         const last = await Notifications.getLastNotificationResponseAsync();
-        if (live && last) take(last.notification.request.identifier);
+        if (live && last) take(last);
       })
       .catch(failed);
     return () => {
@@ -215,7 +235,8 @@ export function useOpenTappedPush(ready: boolean): void {
 
   useEffect(() => {
     if (!ready || !pending.current) return;
-    pending.current = false;
-    router.push("/me/notifications");
+    const path = pending.current;
+    pending.current = null;
+    router.push(path as Parameters<typeof router.push>[0]);
   }, [ready, taps, router]);
 }
