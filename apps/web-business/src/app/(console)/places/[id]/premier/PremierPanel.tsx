@@ -1,11 +1,15 @@
 "use client";
 
-// Premier, a plan page (MESITA-6297): a top card with the plan running now
-// (Free, Pro or Max, the Premier seal) and the ad counts; then Free · Pro ·
-// Max side by side, full width from `lg` (stacked below), each with its
-// price, what it gives and its button, the current plan marked; then the
-// Upgrade days, running and queued: a table from `sm`, one stacked row each
-// below it, so nothing scrolls sideways at 375 px.
+// Premier, a plan page (MESITA-6297, MESITA-6553): one row of four numbers
+// on top (Your plan · Days left · Shown as an ad · Taps on the ad, Monitor's
+// AnalyticsCard); then Free · Pro · Max side by side, full width from `lg`
+// (stacked below), each with its price, two perks and its button. Free is
+// white; Pro and Max are the same dark card (#141414) with a gold button
+// (Pato 2026-12-09: "both pro boxes same color, dark and golden"); the
+// current plan is marked. Under them the footnote ("… on Home and Search")
+// and the no-refunds line; then the Upgrade days, running and queued: a
+// table from `sm`, one stacked row each below it, so nothing scrolls
+// sideways at 375 px.
 // Pro and Max show a place higher; guests see it marked Promoted, never a
 // multiplier (MESITA-6389).
 //
@@ -61,7 +65,6 @@
 
 import { useEffect, useState } from "react";
 import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { PremierRosette } from "@mesita/place-profile";
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
   checkPartnerCode,
@@ -77,6 +80,7 @@ import {
   startPremier,
   upgradePremierToMax,
 } from "@/lib/business-api";
+import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { Card, LoadFailed } from "@/components/shell/Page";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -159,16 +163,16 @@ function packLabel(t: T, p: PremierPack, lng?: string): { action: string; period
   }
 }
 
-// THE PREMIER TAG, as guests see it (Pato, 2026-11-29, MESITA-5173: "premier
-// is yellow now, not red"): the consumer app's gold, a 1px black border and
-// a black rosette (place-profile's profile-summary, MESITA-5095).
-function Seal() {
-  return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#141414] bg-[#E9C46A] px-2.5 text-sm font-medium text-neutral-950">
-      <PremierRosette decorative className="h-4 w-4" fill="#141414" check="#fff" />
-      Premier
-    </span>
-  );
+const DAY_MS = 86_400_000;
+
+/** Days of Premier left (MESITA-6553): to the latest end the read names (the
+ *  subscription's period end, the owner's plan, every Upgrade running or
+ *  queued); null on Free. Whole days, rounded up, so the last day reads 1. */
+function daysLeft(level: 0 | 1 | 2, ends: (string | null | undefined)[], now: number): number | null {
+  if (level === 0) return null;
+  const times = ends.map((d) => (d ? Date.parse(d) : NaN)).filter((n) => Number.isFinite(n));
+  if (times.length === 0) return null;
+  return Math.max(0, Math.ceil((Math.max(...times) - now) / DAY_MS));
 }
 
 export function PremierPanel({
@@ -193,6 +197,7 @@ export function PremierPanel({
   const [data, setData] = useState(initial);
   const [polling, setPolling] = useState(Boolean(sessionId && firstStatus && SETTLING.has(firstStatus)));
   const [gaveUp, setGaveUp] = useState(false);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     if (!sessionId) return;
@@ -244,39 +249,26 @@ export function PremierPanel({
   const sells = shop != null || data.subscriptions;
   const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
 
+  const left = daysLeft(level, [data.subscription?.period_end, shop?.plan?.ends_at, ...data.upgrades.map((u) => u.ends_at)], now);
+
   // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
-  // subscription tier you can get"): the running plan on top, then Free · Pro
-  // · Max side by side, full width, the current one marked, then the Upgrades.
+  // subscription tier you can get"): four numbers on top (MESITA-6553), then
+  // Free · Pro · Max side by side, full width, the current one marked, then
+  // the Upgrades.
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <h2 className="font-display flex flex-wrap items-center gap-x-2 gap-y-1.5 text-2xl font-semibold tracking-tight">
-            <span className="min-w-0 break-words">{t("premier.yourPlan", { plan: planName })}</span>
-            {level > 0 ? <Seal /> : null}
-          </h2>
-          <p className="mt-1.5 text-sm">
-            {shop?.plan ? (
-              <span className="font-semibold">
-                {t("premier.planUntil", { plan: `Premier ${LEVEL_NAME[shop.plan.tier]}`, date: day(shop.plan.ends_at, undefined, language) })}{" "}
-              </span>
-            ) : null}
-            <span className="text-muted-foreground">{sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}</span>
-          </p>
-        </div>
-        {level > 0 || shown > 0 || opened > 0 ? (
-          <dl className="grid grid-cols-2 gap-3">
-            <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
-              <dt className="text-muted-foreground text-xs">{t("premier.shown")}</dt>
-              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{shown.toLocaleString("en-US")}</dd>
-            </div>
-            <div className="bg-muted/40 rounded-xl px-3.5 py-2.5">
-              <dt className="text-muted-foreground text-xs">{t("premier.opened")}</dt>
-              <dd className="mt-0.5 text-lg font-semibold tabular-nums">{opened.toLocaleString("en-US")}</dd>
-            </div>
-          </dl>
-        ) : null}
-      </Card>
+      <AnalyticsCard
+        rows={[
+          [
+            t("premier.yourPlan"),
+            planName,
+            shop?.plan ? t("premier.until", { date: day(shop.plan.ends_at, undefined, language) }) : null,
+          ],
+          [t("premier.daysLeft"), left === null ? "—" : count(left)],
+          [t("premier.shown"), count(shown)],
+          [t("premier.opened"), count(opened)],
+        ]}
+      />
 
       {data.subscription ? (
         <SubscriptionCard placeId={placeId} sub={data.subscription} onChanged={(next) => setData({ ...data, subscription: next })} />
@@ -297,6 +289,7 @@ export function PremierPanel({
         editor={data.role === "editor"}
         polling={polling}
         gaveUp={gaveUp}
+        footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}
       />
 
       <Card className="overflow-hidden p-0 sm:p-0">
@@ -352,7 +345,8 @@ export function PremierPanel({
   );
 }
 
-/** What each plan gives, as checklist rows: [key, included]. */
+/** What each plan gives, as checklist rows: [key, included]. Pro and Max
+ *  name exactly two perks each (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   free: [
     ["premier.feat.free.1", true],
@@ -360,12 +354,12 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
     ["premier.featNo.1", false],
     ["premier.featNo.2", false],
   ],
-  pro: [1, 2, 3, 4].map((n) => [`premier.feat.pro.${n}`, true]),
-  max: [1, 2, 3].map((n) => [`premier.feat.max.${n}`, true]),
+  pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
+  max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
 
-/** The three plans side by side: Free, Pro (recommended), Max (the dark
- *  card). Prices come from the owner's shop when it is open
+/** The three plans side by side: Free (white), Pro and Max (the same dark
+ *  card with a gold button, MESITA-6553). Prices come from the owner's shop when it is open
  *  (`genesis_premier_plans`), else from the catalog; a plan the server
  *  offers gets its button, a refused one its reason, and without a shop the
  *  catalog's line says who buys it. The purchase just back from Checkout,
@@ -382,6 +376,7 @@ function PlanTiers({
   editor,
   polling,
   gaveUp,
+  footnote,
 }: {
   placeId: string;
   flowId: string | null;
@@ -397,6 +392,8 @@ function PlanTiers({
   editor: boolean;
   polling: boolean;
   gaveUp: boolean;
+  /** The line under the plans: what Pro and Max do, or who buys them. */
+  footnote: string;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -644,12 +641,11 @@ function PlanTiers({
         />
         {([1, 2] as const).map((tier) => {
           const p = price(tier);
-          const dark = tier === 2;
           return (
             <Tier
               key={tier}
               name={LEVEL_NAME[tier]}
-              flag={level === tier ? t("premier.currentPlan") : tier === 1 && level === 0 ? t("premier.recommended") : null}
+              flag={level === tier ? t("premier.currentPlan") : null}
               blurb={visibility(t, tier)}
               amount={p ? moneyLabel(p.cents, currency) : "—"}
               was={p?.was != null ? moneyLabel(p.was, currency) : null}
@@ -657,20 +653,18 @@ function PlanTiers({
               note={subscriptions ? t("premier.sub.renewsYearly") : p?.until ? t("premier.until", { date: p.until }) : t("premier.oneYear")}
               features={FEATURES[tier === 1 ? "pro" : "max"]}
               codeLine={savedApplies && p?.was != null ? t("premier.withSavedCode", { percent: percentOff }) : null}
-              tone={tier === 1 ? "pro" : "max"}
-              current={level === tier}
-              cta={action(tier, level === tier, dark)}
+              dark
+              cta={action(tier, level === tier, true)}
             />
           );
         })}
       </ul>
 
-      {error || noRefund ? (
-        <div className="flex flex-col gap-2">
-          {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
-          {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
-        </div>
-      ) : null}
+      <div className="flex flex-col gap-2">
+        {error ? <p className={ERROR_BOX_CLASS} role="alert">{error}</p> : null}
+        <p className="text-muted-foreground text-sm">{footnote}</p>
+        {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
+      </div>
     </div>
   );
 }
@@ -823,10 +817,10 @@ function CurrentMark({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** One plan's card: name and multiplier, the price large, what it gives. */
+/** One plan's card: the name, the price large, what it gives. Free is the
+ *  white card; Pro and Max are `dark` (#141414) with a gold button. */
 function Tier({
   name,
-  badge,
   flag,
   blurb,
   amount,
@@ -835,12 +829,10 @@ function Tier({
   note,
   features,
   codeLine,
-  tone,
-  current,
+  dark = false,
   cta,
 }: {
   name: string;
-  badge?: string;
   flag?: string | null;
   blurb: string;
   amount: string;
@@ -850,20 +842,16 @@ function Tier({
   features: [string, boolean][];
   /** "10% off with your saved code" (MESITA-6554), while the saved code applies. */
   codeLine?: string | null;
-  tone?: "pro" | "max";
-  current?: boolean;
+  dark?: boolean;
   cta: React.ReactNode;
 }) {
   const t = useT();
-  const dark = tone === "max";
   const muted = dark ? "text-neutral-400" : "text-muted-foreground";
   return (
     <li
       className={cn(
         "relative flex flex-col gap-5 rounded-3xl border p-6 sm:p-7",
-        dark ? "border-neutral-950 bg-neutral-950 text-neutral-50" : "border-border bg-card",
-        tone === "pro" && "border-foreground border-2 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.45)]",
-        current && !dark && tone !== "pro" && "ring-foreground/15 ring-2",
+        dark ? "border-[#141414] bg-[#141414] text-neutral-50" : "border-border bg-card",
       )}
     >
       {flag ? (
@@ -872,19 +860,7 @@ function Tier({
         </span>
       ) : null}
       <div>
-        <p className="font-display flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          {name}
-          {badge ? (
-            <span
-              className={cn(
-                "rounded-lg px-2 py-1 font-sans text-xs font-extrabold",
-                dark ? "bg-[#F4212E] text-white" : "bg-[#E9C46A] text-neutral-950",
-              )}
-            >
-              {badge}
-            </span>
-          ) : null}
-        </p>
+        <p className="font-display text-2xl font-semibold tracking-tight">{name}</p>
         <p className={cn("text-sm", muted)}>{blurb}</p>
       </div>
       <div>

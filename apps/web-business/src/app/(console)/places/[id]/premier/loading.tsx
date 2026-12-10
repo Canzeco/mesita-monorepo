@@ -1,13 +1,17 @@
 import { BONE_CLASS } from "@/components/ui/manage";
 import { cn } from "@/lib/utils";
 
-// The plan page's shape (MESITA-6297): the plan card, Free · Pro · Max, the Upgrades.
+// The plan page's shape (MESITA-6297, MESITA-6553): the four numbers, Free · Pro · Max, the Upgrades.
 export default function PremierLoading() {
   return (
     <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Premier">
-      <div className="border-border bg-card rounded-2xl border p-5 sm:p-6">
-        <div className={cn(BONE_CLASS, "h-8 w-56 max-w-full")} />
-        <div className={cn(BONE_CLASS, "mt-2 h-4 w-72 max-w-full")} />
+      <div className="border-border bg-card grid grid-cols-2 overflow-hidden rounded-2xl border lg:grid-cols-4">
+        {[0, 1, 2, 3].map((n) => (
+          <div key={n} className="px-4 py-4 sm:px-5">
+            <div className={cn(BONE_CLASS, "h-4 w-24 max-w-full")} />
+            <div className={cn(BONE_CLASS, "mt-2 h-7 w-16")} />
+          </div>
+        ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         {[0, 1, 2].map((n) => (
