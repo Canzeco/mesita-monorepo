@@ -604,3 +604,29 @@ Deno.test("MESITA-6488 case 2: a renewal_off that lands during the upgrade's cat
   const at = w.calls.indexOf(meta);
   assertEquals([w.calls[at - 1].method, w.calls[at - 1].path], ["GET", "subscriptions/sub_1"], "read again just before it");
 });
+
+// ── MESITA-6601 ────────────────────────────────────────────────────────────
+
+Deno.test("MESITA-6601: no new subscription while an owner's take-over is scheduled or open; no reservation, no Stripe call", async () => {
+  for (const status of ["scheduled", "pending_scheduled"] as const) {
+    for (const tier of [1, 2] as const) {
+      // The guest's row ended early: the place reads Standard, only the
+      // owner's take-over row is left.
+      const takeOverRow = reservation({
+        status,
+        payer_id: OWNER,
+        tier: 2,
+        stripe_checkout_session_id: "cs_take",
+        stripe_subscription_id: status === "scheduled" ? "sub_take" : null,
+      });
+      const w = world({ rows: [takeOverRow], seats: [ownerSeat(OWNER)] });
+      const r = await start(w, OWNER, { tier });
+      assertEquals([r.status, r.body.code], [409, "take_over_scheduled"], `${status} tier ${tier}`);
+      assertEquals(w.calls, [], "nothing at Stripe");
+      assertEquals(w.store.rows.length, 1, "no reservation written");
+    }
+  }
+  // The same place with no take-over still sells.
+  const free = world({ seats: [ownerSeat(OWNER)] });
+  assertEquals((await start(free, OWNER)).status, 200);
+});
