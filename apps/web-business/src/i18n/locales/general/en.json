@@ -7,12 +7,10 @@
   "phoneNone": "Google lists no number: add one.",
   "visible": "Visible to guests",
   "hidden": "Hidden from guests by Mesita",
-  "because": "because {{how}}",
-  "method_phone_match": "your phone was the one on the listing",
-  "method_phone_code": "a code sent to the listing's phone",
-  "method_review": "Mesita reviewed your request",
-  "method_other": "you were verified",
   "teamAbout": "Editors change the profile. The owner also runs the team.",
+  "teamYouOwner": "You are the owner. Editors change the profile; you also run the team.",
+  "teamYouEditor": "You are an editor. You change the profile; the owner runs the team.",
+  "teamYouStaff": "Mesita staff. Editors change the profile; the owner runs the team.",
   "teamNobody": "Nobody owns this place on Mesita yet.",
   "teamNoEditors": "None yet.",
   "teamEditorsCount": "{{n}} on the team, invites included.",
@@ -28,5 +26,10 @@
   "leaveOwnerAbout": "An owner makes an editor the owner first.",
   "leaveConfirm": "You will stop seeing and changing this place in Mesita Business. Its owner can invite you again.",
   "leaveTransferFirst": "Make an editor the owner before you leave.",
-  "leaveTitle": "Leave this place?"
+  "leaveTitle": "Leave this place?",
+  "notificationsAboutWeb": "These switches control the Mesita app on your phone. Only you hear them.",
+  "notificationsAboutPhone": "On this phone. Only you hear them.",
+  "notificationsAllowed": "Allowed",
+  "notificationsBlocked": "Blocked",
+  "notificationsBlockedAbout": "Your phone blocks Mesita's notifications: open its settings to allow them."
 }

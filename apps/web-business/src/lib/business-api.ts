@@ -5,6 +5,7 @@
 // server decides who may see or change a place, never these wrappers.
 
 import { efInvoke } from "@/lib/supabase-ef";
+import { type TeamNotifications, readTeamNotifications } from "@/lib/team-notifications";
 import type { RefillOrigin } from "@/lib/premier-origin";
 import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
 import { EN_T } from "@/i18n/english";
@@ -270,6 +271,18 @@ export async function leavePlace(placeId: string): Promise<Result<null>> {
   const r = await efInvoke<{ ok: true }>("business-place-leave", { place_id: placeId });
   if (!r.ok) return fail(r);
   return { ok: true, data: null };
+}
+
+/** One of the caller's own phone notification switches for this place
+ *  (MESITA-6552, General › Notifications). Every switch comes back. */
+export async function setTeamNotifications(
+  placeId: string,
+  switches: Partial<TeamNotifications>,
+): Promise<Result<TeamNotifications>> {
+  const r = await efInvoke<{ notifications?: unknown }>("business-notifications-set", { place_id: placeId, switches });
+  if (!r.ok) return fail(r);
+  const read = readTeamNotifications(r.data.notifications);
+  return read ? { ok: true, data: read } : { ok: false, error: "The answer named no switches" };
 }
 
 // ── Team (MESITA-3120: one owner, editors; per place, no org layer) ─────
