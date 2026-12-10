@@ -16,6 +16,7 @@
 // Adding an event: one entry in TEAM_PUSH_EVENTS with its default.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { saveMemberNotify } from "./place-managers.ts";
 
 /** Every team event with a switch, in the order the card lists them. */
 export const TEAM_PUSH_EVENTS = {
@@ -75,13 +76,50 @@ export async function readTeamSwitches(
       .is("revoked_at", null)
       .maybeSingle();
     if (error) {
-      console.error("[team-push] switch read failed:", error.message);
+      console.error("[team-push] switch read failed:", JSON.stringify({ place_id: placeId, error: error.message }));
       return null;
     }
     return data ? teamSwitchesFrom((data as { notify?: unknown }).notify) : null;
-  } catch {
+  } catch (err) {
+    console.error(
+      "[team-push] switch read threw:",
+      JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }),
+    );
     return null;
   }
+}
+
+export type MergeTeamSwitchesResult =
+  | { ok: true; switches: TeamPushSwitches }
+  | { ok: false; reason: "no_seat" }
+  | { ok: false; reason: "read_failed" | "write_failed"; error: unknown };
+
+/** Save a patch of switches over this member's stored ones and answer every
+ *  switch as saved (business-notifications-set). Reads the stored blob,
+ *  keeps every switch the patch does not name, writes the whole blob on the
+ *  caller's live seat. A patch of one switch never resets the others: a wrong
+ *  merge would silently silence a member's other pushes. Not atomic
+ *  (supabase-js has no transactions); the clients send one flip at a time. */
+export async function mergeTeamSwitches(
+  admin: SupabaseClient,
+  placeId: string,
+  consumerId: string,
+  patch: Partial<TeamPushSwitches>,
+): Promise<MergeTeamSwitchesResult> {
+  const read = await admin
+    .from("place_members")
+    .select("notify")
+    .eq("place_id", placeId)
+    .eq("consumer_id", consumerId)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (read.error) return { ok: false, reason: "read_failed", error: read.error };
+  if (!read.data) return { ok: false, reason: "no_seat" };
+  const next: TeamPushSwitches = { ...teamSwitchesFrom((read.data as { notify?: unknown }).notify), ...patch };
+  const saved = await saveMemberNotify(admin, placeId, consumerId, next);
+  if (saved.error) return { ok: false, reason: "write_failed", error: saved.error };
+  if (!saved.data) return { ok: false, reason: "no_seat" };
+  return { ok: true, switches: teamSwitchesFrom((saved.data as { notify?: unknown }).notify) };
 }
 
 /** Whether this member of this place wants a push for this event, read now.

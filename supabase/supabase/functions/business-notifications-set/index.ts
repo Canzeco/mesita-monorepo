@@ -13,12 +13,11 @@
 //   event, as the card draws them.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { json, readJson, serveJson } from "../_shared/core/http.ts";
+import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
-import { saveMemberNotify } from "../_shared/business/place-managers.ts";
-import { readTeamSwitches, teamSwitchesFrom, teamSwitchPatch } from "../_shared/business/team-push.ts";
+import { mergeTeamSwitches, teamSwitchPatch } from "../_shared/business/team-push.ts";
 
 serveJson("business-notifications-set", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -38,11 +37,16 @@ serveJson("business-notifications-set", async (req) => {
     return json({ ok: false, code: "no_seat", error: "Only someone on the place's team has notifications here" }, 409);
   }
 
-  const current = await readTeamSwitches(admin, placeId, user.id);
-  if (!current) return json({ ok: false, error: "Your notifications could not be read" }, 500);
-  const next = { ...current, ...patch };
-  const { data, error } = await saveMemberNotify(admin, placeId, user.id, next);
-  if (error) return json({ ok: false, error: error.message }, 500);
-  if (!data) return json({ ok: false, code: "not_found", error: "Place not found" }, 404);
-  return json({ ok: true, notifications: teamSwitchesFrom((data as { notify?: unknown }).notify) });
+  // The caller's own seat only: user.id from the JWT, never from the body.
+  const merged = await mergeTeamSwitches(admin, placeId, user.id, patch);
+  if (merged.ok) return json({ ok: true, notifications: merged.switches });
+  if (merged.reason === "no_seat") {
+    return json({ ok: false, code: "no_seat", error: "Only someone on the place's team has notifications here" }, 409);
+  }
+  return failWithRequestId(
+    "business-notifications-set",
+    "Your notifications could not be saved. Try again.",
+    merged.error,
+    { place_id: placeId, step: merged.reason },
+  );
 });
