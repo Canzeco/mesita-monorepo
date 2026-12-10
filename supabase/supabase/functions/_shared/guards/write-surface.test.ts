@@ -239,8 +239,10 @@ const ONE_WRITER: Record<string, string> = {
   place_verification_requests: "_shared/consumers/delete-history-free.ts",
   consumers: "_shared/consumers/consumer-doc.ts",
   // MESITA-5507: a guest's Instagram is written with the consumer (consumer_write, one SQL
-  // function); only a closed account's row is deleted here (MESITA-6169).
-  consumer_instagram: "_shared/consumers/delete-history-free.ts",
+  // function), and the photo cooldown stamp is one conditional update in the
+  // same door (MESITA-6597); a closed account's row is deleted by account
+  // deletion (MESITA-6169), the one second writer allowed.
+  consumer_instagram: "_shared/consumers/consumer-doc.ts",
   // MESITA-6169: these have no other Edge Function writer; a closed account's rows are deleted here.
   pay_codes: "_shared/consumers/delete-history-free.ts",
   place_requests: "_shared/consumers/delete-history-free.ts",

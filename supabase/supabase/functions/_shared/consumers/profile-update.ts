@@ -7,7 +7,7 @@ import { photoAskWaitMinutes, photoYesAllowed } from "../social/instagram-photo.
 import { failWithRequestId, json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { optString } from "../core/input.ts";
-import { readAvatarKey, writeConsumer } from "./consumer-doc.ts";
+import { claimInstagramPhotoAsk, readAvatarKey, releaseInstagramPhotoAsk, writeConsumer } from "./consumer-doc.ts";
 import { consumerSelect, foldInstagram } from "./consumer-instagram.ts";
 import { runInBackground } from "../core/background.ts";
 import { PHOTO_WIDTHS, savePhotoSizes, sizePath } from "../places/photo-sizes.ts";
@@ -41,6 +41,16 @@ const EXISTING_SELECT =
 
 const CONSUMER_PROFILE_SELECT =
   "id, code, full_name, first_name, last_name, sex, birthday, birth_year, phone, avatar_url, avatar_key, use_instagram_photo, instagram_handle_shown, instagram_handle, instagram_followers_count, instagram_verified_at, instagram_proved_at, instagram_synced_at, social_private, instagram_followers_emulated, locale, plan";
+
+/** A second "Use my Instagram photo" within the hour (MESITA-5342). */
+function photoTooSoon(wait: number): Response {
+  return json({
+    ok: false,
+    code: "photo_too_soon",
+    retry_after_minutes: wait,
+    error: `You can use your Instagram photo again in ${wait} min.`,
+  }, 429);
+}
 
 /** The whole update for the signed-in guest; `body` is the parsed JSON. */
 export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): Promise<Response> {
@@ -180,26 +190,38 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   if (patch.use_instagram_photo === true && !photoHandle) {
     return json({ ok: false, code: "no_handle", error: "Add your Instagram first." }, 400);
   }
+  const previousAsk = (existing.data?.instagram_photo_asked_at as string | null) ?? null;
+  let photoClaim: Date | null = null;
   if (patch.use_instagram_photo === true) {
-    const wait = photoAskWaitMinutes(existing.data?.instagram_photo_asked_at as string | null);
-    if (wait > 0) {
-      return json({
-        ok: false,
-        code: "photo_too_soon",
-        retry_after_minutes: wait,
-        error: `You can use your Instagram photo again in ${wait} min.`,
-      }, 429);
-    }
+    const wait = photoAskWaitMinutes(previousAsk);
+    if (wait > 0) return photoTooSoon(wait);
     // Stamped only when the copy below can start: no key, no copy, no cooldown.
-    if (apifyKey) patch.instagram_photo_asked_at = new Date().toISOString();
+    // MESITA-6597: the stamp is one conditional update, so of a burst of
+    // parallel taps exactly one wins the hour and starts the paid read; the
+    // rest get the answer a second tap gets.
+    if (apifyKey) {
+      const at = new Date();
+      const claim = await claimInstagramPhotoAsk(admin, userId, at);
+      if (!claim.ok) return failWithRequestId("consumer-profile-update", PROFILE_FAILED, claim.error);
+      if (!claim.claimed) return photoTooSoon(photoAskWaitMinutes(at.toISOString()));
+      photoClaim = at;
+    }
   }
 
-  const update = await writeConsumer(admin, {
-    mode: "update",
-    id: userId,
-    patch,
-    select: CONSUMER_PROFILE_SELECT,
-  });
+  // A save that failed or threw starts no copy, so it gives its hour back.
+  let update: Awaited<ReturnType<typeof writeConsumer>>;
+  try {
+    update = await writeConsumer(admin, {
+      mode: "update",
+      id: userId,
+      patch,
+      select: CONSUMER_PROFILE_SELECT,
+    });
+  } catch (e) {
+    if (photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
+    throw e;
+  }
+  if (!update.ok && photoClaim) await releaseInstagramPhotoAsk(admin, userId, photoClaim, previousAsk);
   // MESITA-4858: another account verified this handle; a typed one never shows.
   if (!update.ok && update.error.includes("handle_proved_elsewhere")) {
     return json({
@@ -238,7 +260,7 @@ export async function updateProfile(ctx: UserRequest, body: UpdateProfileBody): 
   // still enable use my instagram photo"; the guest ticked "this is my own
   // account" first). Apify reads the public picture in the background; the
   // state line says Using your Instagram photo once it lands.
-  if (patch.use_instagram_photo === true && photoHandle && apifyKey) {
+  if (patch.use_instagram_photo === true && photoHandle && apifyKey && photoClaim) {
     const before = (update.row as { avatar_url?: string | null }).avatar_url ?? null;
     runInBackground((async () => {
       const pic = await instagramPictureUrl(photoHandle, apifyKey);
