@@ -164,6 +164,128 @@
       "backFailedTitle": "This place wasn't added",
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't add this place. Try again."
+    },
+    "business": {
+      "nav": {
+        "how": "How it works",
+        "solutions": "Solutions",
+        "modules": "Modules",
+        "pricing": "Pricing",
+        "open": "Open Mesita",
+        "claim": "Claim your place"
+      },
+      "hero": {
+        "eyebrow": "Mesita for restaurants",
+        "title": "Instant liquidity that comes with future customers.",
+        "lede": "Guests buy credit at your place before they come. You get the cash today; they come back to spend it, at your menu prices.",
+        "sub": "No bank, no loan, no equity. Every restaurant, café and bar in the city is already on Mesita, and claiming yours is free.",
+        "seePricing": "See pricing"
+      },
+      "steps": {
+        "s1": {
+          "title": "A guest pays ahead",
+          "body": "They buy credit at your place in the Mesita app, and get a bonus on top for paying before the meal."
+        },
+        "s2": {
+          "title": "You get the cash now",
+          "body": "95% of what they paid lands in your own Stripe account the same day. Mesita never holds it."
+        },
+        "s3": {
+          "title": "They come back to eat",
+          "body": "The credit only spends at your place, at your menu prices. You repay it in food, not in money."
+        }
+      },
+      "sections": {
+        "solutionsEyebrow": "What you get",
+        "solutionsTitle": "Restaurant Solutions",
+        "modulesEyebrow": "What a place gets",
+        "modulesTitle": "Restaurant Modules",
+        "pricingEyebrow": "Pricing",
+        "pricingTitle": "Pay only to rank higher, and 5% on vouchers"
+      },
+      "table": {
+        "plan": "Plan",
+        "price": "Price",
+        "what": "What it gives"
+      },
+      "plans": {
+        "free": {
+          "name": "Free",
+          "price": "US$0",
+          "what": "Your profile, claimed and edited by you."
+        },
+        "pro": {
+          "name": "Pro",
+          "price": "{{price}} a year",
+          "what": "Shows up higher on Home and the Map, marked Promoted."
+        },
+        "max": {
+          "name": "Max",
+          "price": "{{price}} a year",
+          "what": "Shows up highest on Home and the Map, marked Promoted."
+        },
+        "payments": {
+          "name": "Payments",
+          "price": "5% of each voucher",
+          "what": "No fee on bills or on spending credit."
+        }
+      },
+      "close": {
+        "title": "Get paid before the meal.",
+        "body": "Claim your place for free, then turn on the vouchers you want to sell.",
+        "claim": "Claim your place",
+        "guestTitle": "Eating out? Mesita is free for guests.",
+        "guestBody": "Find a place, book a table and pay ahead, all from the app."
+      },
+      "footer": {
+        "terms": "Terms",
+        "privacy": "Privacy",
+        "copyright": "© Mesita"
+      },
+      "solutions": {
+        "moreCustomers": {
+          "name": "More Customers",
+          "body": "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier shows it higher, always labeled Promoted. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift."
+        },
+        "prepaidSales": {
+          "name": "Prepaid Sales",
+          "body": "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. The place chooses which vouchers to sell, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up."
+        }
+      },
+      "modules": {
+        "profile": {
+          "name": "Profile",
+          "body": "The place’s free page in Mesita, built by AI from its Google listing, reviews and other public sources. The owner claims it and edits it; anything they edit stays the way they set it."
+        },
+        "premier": {
+          "name": "Premier",
+          "body": "The paid plan that shows the place higher on Home and the Map, always marked Promoted: with Pro at {{pro}} a year it shows up higher, and with Max at {{max}} a year it shows up highest. Premier only orders; guests still see the place only when it matches what they asked for."
+        },
+        "reservations": {
+          "name": "Reservations",
+          "body": "The voice agent that phones the place. The owner sets the number to dial or switches reservations off."
+        },
+        "payments": {
+          "name": "Payments",
+          "body": "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita’s fee is 5% of each voucher’s price; bills and spending credit carry no fee. The money goes straight to the place; Mesita never holds it."
+        },
+        "credits": {
+          "name": "Credits",
+          "body": "The credit guests hold at the place. It holds the credits agreement, the outstanding balance and the limit on how much credit the place can issue."
+        },
+        "vouchers": {
+          "name": "Vouchers",
+          "body": "The products a guest buys ahead, at the same rates at every place, set by Mesita. The place turns each offer on or off."
+        },
+        "checkout": {
+          "name": "Checkout",
+          "body": "Closing the bill of a visit, led by the waiter. The guest shows a QR; the waiter scans it to open the bill, types the amount and sends it, and the guest confirms it in the app. The guest’s credit pays first, and what is left is paid at the place, in cash or on its own terminal."
+        },
+        "customers": {
+          "name": "Customers",
+          "body": "The list of who came, how often and what they spent. It is the place’s customer record."
+        }
+      }
     }
   },
   "home": {

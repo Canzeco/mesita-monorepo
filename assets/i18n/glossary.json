@@ -427,6 +427,18 @@
       "key": "me.plan.upgrade",
       "term": "Upgrade",
       "reason": "A verb on the guest's own plan (upgrade to Mesita One), not the place's Upgrade action, which stays English (MESITA-6289)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/es-MX.json",
+      "key": "guest.business.sections.pricingTitle",
+      "term": "Pay",
+      "reason": "A verb in the Business page's pricing heading (\"Pay only to rank higher\"), not the Pay tab (MESITA-6570)."
+    },
+    {
+      "file": "apps/web-landing/src/i18n/locales/pt-BR.json",
+      "key": "guest.business.sections.pricingTitle",
+      "term": "Pay",
+      "reason": "A verb in the Business page's pricing heading (\"Pay only to rank higher\"), not the Pay tab (MESITA-6570)."
     }
   ]
 }
