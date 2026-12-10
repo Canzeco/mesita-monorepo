@@ -51,5 +51,8 @@
   "split": {
     "paid": "What the guest paid",
     "issued": "Credits the place issued"
-  }
+  },
+  "shown": "Showing {{n}} of {{m}}",
+  "shownSome": "Showing {{n}}",
+  "youGot": "you got {{amount}}"
 }

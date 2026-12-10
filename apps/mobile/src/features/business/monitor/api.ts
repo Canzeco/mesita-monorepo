@@ -122,6 +122,8 @@ export const visitsAnalytics = z.object({
   billed_cents: z.number(),
   average_bill_cents: z.number(),
   tips_cents: z.number(),
+  /** Paid in credit (MESITA-6549); absent from a server older than it. */
+  credit_cents: z.number().optional(),
 });
 
 export type MonitorFilter = { id: string | null; customer: string | null };
@@ -156,6 +158,8 @@ export const vouchersAnalytics = z.object({
   vouchers7d: z.number(),
   vouchers30d: z.number(),
   paid_cents: z.number(),
+  /** What the place got of paid_cents (MESITA-6549); absent from an older server. */
+  place_cents: z.number().optional(),
   bonus_cents: z.number(),
   refunded_cents: z.number(),
 });

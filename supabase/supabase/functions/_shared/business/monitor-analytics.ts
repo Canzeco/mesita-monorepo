@@ -7,6 +7,8 @@ export type VisitRow = {
   status: string;
   bill_cents: number | null;
   tip_cents: number | null;
+  /** The part of the bill paid in Mesita credit (MESITA-6549). */
+  credit_cents: number | null;
 };
 
 export type VoucherRow = {
@@ -15,6 +17,9 @@ export type VoucherRow = {
   amount_cents: number | null;
   bonus_cents: number | null;
   refunded_cents: number | null;
+  /** Mesita's recorded share of the price; 0 on a purchase stored before
+   *  fees were recorded (MESITA-6549). */
+  application_fee_cents: number | null;
 };
 
 export type VisitsAnalytics = {
@@ -27,6 +32,8 @@ export type VisitsAnalytics = {
   billed_cents: number;
   tips_cents: number;
   average_bill_cents: number;
+  /** Paid in credit: the credit part of every paid bill (MESITA-6549). */
+  credit_cents: number;
 };
 
 export type VouchersAnalytics = {
@@ -36,6 +43,9 @@ export type VouchersAnalytics = {
   vouchers7d: number;
   vouchers30d: number;
   paid_cents: number;
+  /** What the place got of paid_cents: the price less Mesita's recorded
+   *  share, the voucher ticket's own split (MESITA-6549). */
+  place_cents: number;
   bonus_cents: number;
   refunded_cents: number;
 };
@@ -73,7 +83,17 @@ export function synthesizeVisits(rows: VisitRow[], now: number): VisitsAnalytics
     billed_cents: billed,
     tips_cents: paid.reduce((s, r) => s + (r.tip_cents ?? 0), 0),
     average_bill_cents: paid.length ? Math.round(billed / paid.length) : 0,
+    credit_cents: paid.reduce((s, r) => s + (r.credit_cents ?? 0), 0),
   };
+}
+
+/** One purchase's share for the place: the price less Mesita's recorded fee.
+ *  A fee of 0 (stored before fees were recorded) or above the price keeps the
+ *  whole price, as voucherBreakdown draws no split for it. */
+function placeShare(r: VoucherRow): number {
+  const paid = r.amount_cents ?? 0;
+  const fee = r.application_fee_cents ?? 0;
+  return fee > 0 && fee <= paid ? paid - fee : paid;
 }
 
 export function synthesizeVouchers(rows: VoucherRow[], now: number): VouchersAnalytics {
@@ -83,6 +103,7 @@ export function synthesizeVouchers(rows: VoucherRow[], now: number): VouchersAna
     vouchers7d: recent(rows, now, 7),
     vouchers30d: recent(rows, now, 30),
     paid_cents: rows.reduce((s, r) => s + (r.amount_cents ?? 0), 0),
+    place_cents: rows.reduce((s, r) => s + placeShare(r), 0),
     bonus_cents: rows.reduce((s, r) => s + (r.bonus_cents ?? 0), 0),
     refunded_cents: rows.reduce((s, r) => s + (r.refunded_cents ?? 0), 0),
   };

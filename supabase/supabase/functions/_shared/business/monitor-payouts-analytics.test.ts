@@ -24,6 +24,7 @@ Deno.test("payouts analytics: an MXN account reads as one MXN line per total, pa
     in_transit: [mxn(200)],
     paid: [mxn(2100)],
     payouts: 3,
+    listed: 5,
     paid7d: [mxn(500)],
     paid30d: [mxn(1200)],
     failed: 1,

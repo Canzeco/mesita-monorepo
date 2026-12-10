@@ -12,9 +12,10 @@
 // the guest's totals here (one Customers read) and buttons to their card and
 // all their views.
 //
-// Design pass (MESITA-5779): a row is the Monitor frame's grid, face · name
-// and verb over the handle and followers · the time on the right, so at
-// 375 px the name truncates and the time never breaks. The Instagram mark is
+// Since MESITA-6549 the log is the Monitor pattern's one table: Guest (face,
+// name, #code) · Instagram · When · Action, the action the status box at the
+// right; title on top, "Showing N" and Older at the bottom. The log has no
+// server count, so its total shows once nothing older is left. The Instagram mark is
 // an ink disc (no colour literal). Empty is the frame's MonitorEmpty, Older
 // is the frame's 44 px row, a failed Older is an alert. The sentences come
 // from the console catalog (`views.*`); buttons and column words stay
@@ -27,14 +28,15 @@ import { listCustomers, listPlaceViewsLog, type PlaceViewEvent, type PlaceViewsL
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { customerHref, customerListHref, when, type CustomerRow } from "@/lib/monitor";
 import { CUSTOMER_COLUMNS } from "@/lib/monitor-columns";
-import { FilterBanner, MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList";
-import { Line, OPENS, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
+import { FilterBanner, GuestName, knownTotal, MonitorCard, MonitorEmpty, TableFoot, TableHead } from "@/components/place-manage/MonitorList";
+import { MonitorTable } from "@/components/place-manage/MonitorTable";
+import type { Column } from "@/lib/monitor-columns";
+import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
+import { Line, RowModal, useOpenRow } from "@/components/place-manage/RowModal";
 import { useLanguage, useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 
-/** face · name and verb over the meta line · the time. */
-const ROW = "grid min-h-14 grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-sm sm:px-5";
 const MARK = "ring-card absolute -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2";
 
 /** One decimal, no trailing ".0": 1.2, 15, 1.5. */
@@ -113,32 +115,31 @@ function Handle({ event, link }: { event: PlaceViewEvent; link?: boolean }) {
   );
 }
 
-function EventRow({ event, timezone, onOpen }: { event: PlaceViewEvent; timezone: string; onOpen: () => void }) {
-  const t = useT();
-  const when = useWhen();
-  const signedOut = !event.customer;
-  return (
-    <li>
-      <button type="button" onClick={onOpen} className={cn(ROW, OPENS, "w-full text-left")}>
-        <Face person={event.person} />
-        <span className="flex min-w-0 flex-col">
-          <span className="flex min-w-0 items-baseline gap-1">
-            <span className={cn("truncate font-medium", signedOut && "text-muted-foreground")}>{event.person.name}</span>
-            <span className="shrink-0">{t(`views.verb.${event.kind}`)}</span>
-          </span>
-          {event.person.handle || event.person.followers > 0 ? (
-            <span className="text-muted-foreground truncate">
-              <Handle event={event} />
-            </span>
-          ) : null}
-        </span>
-        <time dateTime={event.at} className="text-muted-foreground self-start pt-0.5 text-xs whitespace-nowrap tabular-nums">
-          {when(event.at, timezone)}
-        </time>
-      </button>
-    </li>
-  );
+/** The table's Instagram cell: the handle and followers, or a dash. */
+function instagramText(e: PlaceViewEvent): string {
+  const parts = [e.person.handle ? `@${e.person.handle}` : null, e.person.followers > 0 ? followersShort(e.person.followers) : null].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "—";
 }
+
+/** "1.2K", "15", "1.5M": the follower count without its word, for a cell. */
+function followersShort(n: number): string {
+  return n < 1000 ? String(n) : n < 999_950 ? `${oneDecimal(n / 1000)}K` : `${oneDecimal(n / 1_000_000)}M`;
+}
+
+/** What happened, as the row's status box at the right (MESITA-6549): a view
+ *  grey, a like red, a share blue. The words stay English (column words). */
+const ACTION: Record<PlaceViewEvent["kind"], { label: string; color: StatusColor }> = {
+  viewed: { label: "Viewed", color: "grey" },
+  saved: { label: "Liked", color: "red" },
+  shared: { label: "Shared", color: "blue" },
+};
+
+/** Views' columns, after the guest: Instagram · When · Action (the status box). */
+const VIEW_COLUMNS: Column<PlaceViewEvent>[] = [
+  { label: "Instagram", text: (e) => instagramText(e) },
+  { label: "When", text: (e, tz, lng) => when(e.at, tz, lng) },
+  { label: "Action", text: (e) => ACTION[e.kind].label, tone: (e) => ACTION[e.kind].color },
+];
 
 /** One event's modal: what happened, then the guest's totals here. */
 function EventModal({ placeId, event, timezone, onClose }: { placeId: string; event: PlaceViewEvent; timezone: string; onClose: () => void }) {
@@ -247,6 +248,7 @@ export function ViewsLog({
 
   return (
     <MonitorCard>
+      <TableHead title="Views" total={knownTotal(null, events.length, Boolean(next))} />
       {customer ? (
         <FilterBanner
           text={t("views.filtered", { name: events[0]?.person.name ?? t("views.thisGuest") })}
@@ -256,31 +258,17 @@ export function ViewsLog({
       {events.length === 0 ? (
         <MonitorEmpty text={customer ? t("views.emptyFiltered") : t("views.empty")} />
       ) : (
-        <ul className="divide-border divide-y">
-          {events.map((event, i) => (
-            <EventRow key={`${i}|${event.kind}|${event.at}`} event={event} timezone={timezone} onOpen={() => modal.open(eventId(event))} />
-          ))}
-        </ul>
+        <MonitorTable
+          rows={events}
+          rowKey={(e) => `${eventId(e)}|${events.indexOf(e)}`}
+          guestLabel="Guest"
+          guest={(e) => <GuestName face={null} name={e.person.name} customer={e.customer} avatar={<Face person={e.person} />} />}
+          columns={VIEW_COLUMNS}
+          timezone={timezone}
+          onOpen={(e) => modal.open(eventId(e))}
+        />
       )}
-      {error ? (
-        <p role="alert" className={cn(ERROR_BOX_CLASS, "mx-4 my-3 sm:mx-5")}>
-          {error}
-        </p>
-      ) : null}
-      {next ? (
-        <button
-          type="button"
-          disabled={busy}
-          aria-busy={busy}
-          onClick={() => void more()}
-          className={cn(
-            "text-muted-foreground hover:text-foreground hover:bg-muted/40 border-border min-h-11 border-t px-4 py-3 text-left text-sm font-semibold disabled:opacity-60 sm:px-5",
-            FOCUS_RING_CLASS,
-          )}
-        >
-          {busy ? "Loading…" : "Older"}
-        </button>
-      ) : null}
+      <TableFoot shown={events.length} total={knownTotal(null, events.length, Boolean(next))} more={Boolean(next)} busy={busy} error={error} onOlder={() => void more()} />
       {open ? <EventModal placeId={placeId} event={open} timezone={timezone} onClose={modal.close} /> : null}
     </MonitorCard>
   );
