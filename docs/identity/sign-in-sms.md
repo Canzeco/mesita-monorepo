@@ -5,9 +5,10 @@
 Supabase Auth makes the code and checks it; its Send SMS hook `webhook-auth-sms-send` hands that code to Twilio through one of two senders (MESITA-5855, `sendSignInSms` in `_shared/consumers/sign-in-code.ts`).
 
 - **With the secret `TWILIO_VERIFY_SERVICE_SID` set**, the code goes to that Twilio Verify Service as a custom code (`Channel=sms`, `CustomCode`), so Twilio picks the sender per country and Auth still checks the code.
+  - **A Resend cancels first** (MESITA-6619): Auth makes a new code on every resend, so before each post the hook cancels the number's pending Verify check (`POST Services/{sid}/Verifications/{To}` with `Status=canceled`, 3-second timeout). A 404 (no pending check, the usual first send) is fine. Any other answer, a timeout or a network error logs `verify_cancel_failed` (status, Twilio's code and link, never the number or the code) and the new code is posted anyway: a failed cancel never blocks sign-in.
 - **Without it**, the Messaging Service (`TWILIO_MESSAGE_SERVICE_SID`, a US long code) texts "Your Mesita verification code is …" with a `StatusCallback`.
 
-Switching Verify on (the secret, the Verify Service and its Event Streams sink) is MESITA-5913. There is no Mexican sender of Mesita's own. Auth sends one code per number every 60 seconds; the hourly per-number limit below runs before either sender. An Auth test number never reaches the hook or Twilio.
+Switching Verify on (the secret, the Verify Service and its Event Streams sink) is MESITA-5913; the code for it, the cancel included, is in place and runs only once the secret is set. There is no Mexican sender of Mesita's own. Auth sends one code per number every 60 seconds; the hourly per-number limit below runs before either sender. An Auth test number never reaches the hook or Twilio.
 
 ## Each text's delivery is kept
 
