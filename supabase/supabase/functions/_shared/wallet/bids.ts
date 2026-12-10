@@ -97,11 +97,12 @@ export type BidRow = {
   bonus_cents: number | null;
   purchase_id: string | null;
   failure_code: string | null;
+  ended_at: string | null;
   created_at: string;
 };
 
 const BID_COLUMNS =
-  "id, consumer_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, show_profile, card_pm_id, status, accepted_place_id, accepted_at, accepted_bonus_bps, bonus_cents, purchase_id, failure_code, created_at";
+  "id, consumer_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, show_profile, card_pm_id, status, accepted_place_id, accepted_at, accepted_bonus_bps, bonus_cents, purchase_id, failure_code, ended_at, created_at";
 
 /** A bid as a screen reads it, for the guest (no viewer) or one place.
  *  `bonus_bps`, `bonus_cents` and `credit_cents` are the falling numbers
@@ -442,34 +443,169 @@ async function placeAvailableCents(admin: SupabaseClient, placeId: string, livem
   }
 }
 
-/** business-bid-list's body: the bids sent to this place that are live, or
- *  ended in the last 24 hours, newest first. */
-export async function listPlaceBids(admin: SupabaseClient, placeId: string, nowMs = Date.now()): Promise<Response> {
+/** How many history rows one business-bid-list read returns. */
+export const BID_HISTORY_PAGE = 50;
+
+/** The history cursor: the last row's raw created_at string and id. */
+export type BidCursor = { created_at: string; id: string };
+
+const ISO_TS = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)?$/;
+
+/** business-bid-list's `scope` and `before`, checked. `scope: "live"` is the
+ *  light read (the menu badge, the 5 s poll): the live bids and the credit
+ *  room only. Pure. */
+export function parseBidListBody(body: Record<string, unknown>):
+  | { ok: true; scope: "live" | "full"; before: BidCursor | null }
+  | { ok: false; field: string; error: string } {
+  const scope = body.scope ?? "full";
+  if (scope !== "live" && scope !== "full") return { ok: false, field: "scope", error: "scope must be live or full" };
+  const b = body.before;
+  if (b === undefined || b === null) return { ok: true, scope, before: null };
+  if (typeof b !== "object" || Array.isArray(b)) return { ok: false, field: "before", error: "before must be { created_at, id }" };
+  const { created_at, id } = b as Record<string, unknown>;
+  if (typeof created_at !== "string" || !ISO_TS.test(created_at) || !Number.isFinite(Date.parse(created_at)) || !isUuid(id)) {
+    return { ok: false, field: "before", error: "before must be { created_at, id } from the last page" };
+  }
+  return { ok: true, scope, before: { created_at, id: id as string } };
+}
+
+/** One bid sent to the place, as the four numbers read it. */
+export type PlaceBidStatRow = {
+  status: string;
+  expires_at: string;
+  accepted_place_id: string | null;
+  amount_cents: number;
+  bonus_cents: number | null;
+  /** The won purchase's status; a refunded (or partly refunded) purchase
+   *  leaves the numbers. */
+  purchase_status: string | null;
+};
+
+/** Monitor › Bids' four numbers, from every bid ever sent to the place.
+ *  Live now: live and not yet past expires_at. Accepted: won by this place,
+ *  not refunded. You received: Σ 95% of those prices. Credit you gave:
+ *  Σ price + bonus, of it the bonus. Pure. */
+export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number) {
+  let live = 0, accepted = 0, received = 0, credit = 0, bonus = 0;
+  for (const r of rows) {
+    if (r.status === "live" && Date.parse(r.expires_at) > nowMs) live++;
+    if (r.status !== "accepted" || r.accepted_place_id !== placeId) continue;
+    if (r.purchase_status === "refunded" || r.purchase_status === "partly_refunded") continue;
+    const b = r.bonus_cents ?? 0;
+    accepted++;
+    received += bidPlaceCents(r.amount_cents);
+    credit += r.amount_cents + b;
+    bonus += b;
+  }
+  return { live, sent: rows.length, accepted, received_cents: received, credit_cents: credit, bonus_cents: bonus };
+}
+
+/** Every bid ever sent to the place, read page by page to the end (so the
+ *  numbers stay exact past PostgREST's 1,000-row cap). */
+async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<PlaceBidStatRow[]> {
+  const out: PlaceBidStatRow[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin.from("wallet_bid_places")
+      .select("bid_id, wallet_bids!inner(status, expires_at, accepted_place_id, amount_cents, bonus_cents, livemode, wallet_purchases(status))")
+      .eq("place_id", placeId).eq("wallet_bids.livemode", livemode)
+      .order("bid_id").range(from, from + PAGE - 1);
+    if (error) throw new Error(`wallet_bid_places: ${error.message}`);
+    const rows = (data ?? []) as unknown as Array<{ wallet_bids: Omit<PlaceBidStatRow, "purchase_status"> & { wallet_purchases: { status: string } | null } }>;
+    for (const r of rows) {
+      const b = r.wallet_bids;
+      out.push({
+        status: b.status,
+        expires_at: b.expires_at,
+        accepted_place_id: b.accepted_place_id,
+        amount_cents: b.amount_cents,
+        bonus_cents: b.bonus_cents,
+        purchase_status: b.wallet_purchases?.status ?? null,
+      });
+    }
+    if (rows.length < PAGE) return out;
+  }
+}
+
+/** A bid's story as the Business ticket shows it: sent, accepted, the bonus
+ *  lands, ended. Only the steps that happened (or, for the bonus, will). Pure. */
+export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
+  const out: Array<{ key: "sent" | "accepted" | "bonus" | "ended"; at: string }> = [{ key: "sent", at: b.created_at }];
+  if (view.status === "taken") {
+    if (b.ended_at) out.push({ key: "ended", at: b.ended_at });
+    return out;
+  }
+  if (b.accepted_at && (view.status === "paid_bonus_pending" || view.status === "completed")) {
+    out.push({ key: "accepted", at: b.accepted_at });
+    if (view.bonus_available_at) out.push({ key: "bonus", at: view.bonus_available_at });
+    return out;
+  }
+  if (view.status === "expired") out.push({ key: "ended", at: b.ended_at ?? b.expires_at });
+  else if (view.status === "cancelled" || view.status === "failed") out.push({ key: "ended", at: b.ended_at ?? b.created_at });
+  return out;
+}
+
+/** business-bid-list's body. `live`: the bids this place can accept now
+ *  (status Live as it reads them). `scope: "full"` adds `history` (every
+ *  ended bid, newest first, BID_HISTORY_PAGE at a time, `next` the cursor
+ *  for the page after) and `stats` (the four numbers). */
+export async function listPlaceBids(
+  admin: SupabaseClient,
+  placeId: string,
+  opts: { scope: "live" | "full"; before: BidCursor | null } = { scope: "full", before: null },
+  nowMs = Date.now(),
+): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();
-  // Only the bids sent to this place (the link table, embedded inner).
-  const since = new Date(nowMs - 24 * 3600_000).toISOString();
-  const { data, error } = await admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id)`)
-    .eq("wallet_bid_places.place_id", placeId).eq("livemode", livemode)
-    .or(`status.in.(live,accepting),created_at.gte.${since}`)
-    .order("created_at", { ascending: false }).limit(100);
-  if (error) throw new Error(`wallet_bids: ${error.message}`);
-  const rows = (data ?? []) as BidRow[];
-  const [faces, room] = await Promise.all([guestFaces(admin, rows), placeAvailableCents(admin, placeId, livemode)]);
+  const sentHere = () =>
+    admin.from("wallet_bids").select(`${BID_COLUMNS}, wallet_bid_places!inner(place_id)`)
+      .eq("wallet_bid_places.place_id", placeId).eq("livemode", livemode);
+
+  const liveQ = sentHere().in("status", ["live", "accepting"]).order("created_at", { ascending: false }).limit(100);
+  const full = opts.scope === "full";
+  let historyQ = full ? sentHere().not("status", "in", "(live,accepting)") : null;
+  if (historyQ && opts.before) {
+    const ts = `"${opts.before.created_at}"`;
+    historyQ = historyQ.or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${opts.before.id})`);
+  }
+  const [liveRes, histRes, room, statRows] = await Promise.all([
+    liveQ,
+    historyQ ? historyQ.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(BID_HISTORY_PAGE) : null,
+    placeAvailableCents(admin, placeId, livemode),
+    full ? readPlaceBidStatRows(admin, placeId, livemode) : null,
+  ]);
+  if (liveRes.error) throw new Error(`wallet_bids: ${liveRes.error.message}`);
+  if (histRes?.error) throw new Error(`wallet_bids: ${histRes.error.message}`);
+  const liveRows = (liveRes.data ?? []) as unknown as BidRow[];
+  const histRows = (histRes?.data ?? []) as unknown as BidRow[];
+  const all = [...liveRows, ...histRows];
+  const [faces, counts] = await Promise.all([guestFaces(admin, all), bidPlaceIds(admin, all.map((b) => b.id))]);
+
+  const shape = (b: BidRow) => {
+    const view = bidView(b, nowMs, placeId);
+    return {
+      ...view,
+      place_cents: bidPlaceCents(b.amount_cents),
+      status_label: view.status === "taken" ? TAKEN_LINE : null,
+      // Whether the place's room holds the full credit now; Accept decides.
+      fits: room ? view.credit_cents <= room.available_cents : null,
+      places_count: (counts.get(b.id) ?? []).length,
+      timeline: bidTimeline(b, view),
+      guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
+    };
+  };
+  const live = liveRows.map(shape).filter((v) => v.status === "live");
+  if (!full) return json({ ok: true, scope: "live", place_credit: room, live });
+
+  const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
   return json({
     ok: true,
+    scope: "full",
     place_credit: room,
-    bids: rows.map((b) => {
-      const view = bidView(b, nowMs, placeId);
-      return {
-        ...view,
-        place_cents: bidPlaceCents(b.amount_cents),
-        status_label: view.status === "taken" ? TAKEN_LINE : null,
-        // Whether the place's room holds the full credit now; Accept decides.
-        fits: room ? view.credit_cents <= room.available_cents : null,
-        guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
-      };
-    }),
+    live,
+    history: histRows.map(shape),
+    next: last ? { created_at: last.created_at, id: last.id } : null,
+    stats: placeBidStats(statRows ?? [], placeId, nowMs),
   });
 }
 
