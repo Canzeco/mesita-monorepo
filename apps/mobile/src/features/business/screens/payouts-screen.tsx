@@ -22,6 +22,10 @@ import { getPayouts, listMonitor, openPaymentDashboard, paymentsState, type Payo
 import { day, money, moneyLines, monitorHref, payoutStatus, when } from "../monitor/model";
 import { MonitorCard, MonitorEmpty, MonitorPage } from "../monitor/monitor-page";
 import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
+import { ExportButton } from "../monitor/export-button";
+
+/** A payout has no guest: Export reads every payout. */
+const NO_FILTER = { id: null, customer: null };
 
 /** Payouts are not tickets: the word is payoutStatus's, only the box is coloured. */
 const PAYOUT_TONE: Record<string, StatusTone> = { paid: "green", in_transit: "blue", pending: "amber", failed: "red", canceled: "grey" };
@@ -81,26 +85,30 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
     }
   }
 
+  // MESITA-6549/6551: Export on every Monitor page; Payouts adds Open Stripe.
   const action = hasAccount ? (
-    <View style={styles.actionCol}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ busy: opening, disabled: opening }}
-        disabled={opening}
-        onPress={() => void openStripe()}
-        style={({ pressed }) => [styles.stripe, (pressed || opening) && styles.dim]}
-      >
-        <Text role="button" style={styles.onStripe}>
-          {opening ? "Opening…" : "Open Stripe"}
-        </Text>
-        <Icon name="square-arrow-out-up-right" size={16} color={colors.onBusiness} />
-      </Pressable>
-      {openError ? (
-        <Text role="caption" tone="danger" accessibilityRole="alert">
-          {openError}
-        </Text>
-      ) : null}
-    </View>
+    <>
+      <ExportButton placeId={placeId} kind="payouts" filter={NO_FILTER} name="payouts" timezone={tz} />
+      <View style={styles.actionCol}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy: opening, disabled: opening }}
+          disabled={opening}
+          onPress={() => void openStripe()}
+          style={({ pressed }) => [styles.stripe, (pressed || opening) && styles.dim]}
+        >
+          <Text role="button" style={styles.onStripe}>
+            {opening ? "Opening…" : "Open Stripe"}
+          </Text>
+          <Icon name="square-arrow-out-up-right" size={16} color={colors.onBusiness} />
+        </Pressable>
+        {openError ? (
+          <Text role="caption" tone="danger" accessibilityRole="alert">
+            {openError}
+          </Text>
+        ) : null}
+      </View>
+    </>
   ) : undefined;
 
   return (
@@ -232,8 +240,8 @@ function payoutRow(p: Payout, t: BusinessT, tz: string, lng: string): PhoneRow {
     face: <Bank size={28} />,
     name: p.bank ?? t("payouts.yourBank"),
     sub: payoutSub(p, t, tz, lng),
+    // Struck only in its sheet, as the web (MESITA-6550).
     main: money(p.amount_cents, p.currency),
-    struck: p.status === "failed",
     status: { label: payoutStatus(p.status), tone: PAYOUT_TONE[p.status] ?? "grey" },
   };
 }

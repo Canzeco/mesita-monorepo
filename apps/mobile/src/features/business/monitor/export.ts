@@ -9,8 +9,8 @@
 //
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
-import { listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
-import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
+import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
+import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { voucherName } from "./voucher";
 
 /** The most rows a file holds (the web's MAX). */
@@ -19,7 +19,7 @@ export const EXPORT_MAX = 5000;
 /** Every export's first two columns, in this order. */
 const WHO = ["Guest name", "Customer no."];
 
-export type ExportKind = MonitorKind | "customers" | "views";
+export type ExportKind = MonitorKind | "customers" | "views" | "payouts";
 
 /** One CSV column: its header and its cell. */
 type CsvColumn<R> = { label: string; group?: string; cell: (row: R, timezone: string) => string };
@@ -138,6 +138,33 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
   return out;
 }
 
+/** Payouts (the web's payoutRows, MESITA-6549; phone MESITA-6551): live
+ *  from Stripe, page by page. A payout has no guest, so no Guest name or
+ *  Customer no.; Started is ISO-8601 in the place's time, Arrives Stripe's
+ *  own date, the amount in its minor unit with its currency. */
+async function payoutRows(placeId: string, timezone: string): Promise<string[][]> {
+  const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
+  let before: string | null = null;
+  do {
+    const r = await getPayouts(placeId, before);
+    if (r.state !== "ok") throw new Error(r.state === "no_account" ? "No Stripe account" : "Stripe did not answer");
+    for (const p of r.payouts) {
+      out.push([
+        p.bank ?? "",
+        p.created ? isoLocal(p.created, timezone) : "",
+        p.arrival_date ? p.arrival_date.slice(0, 10) : "",
+        String(p.amount_cents),
+        p.currency.toUpperCase(),
+        payoutStatus(p.status),
+        p.failure_message ?? "",
+        p.id,
+      ]);
+    }
+    before = r.next ?? null;
+  } while (before && out.length <= EXPORT_MAX);
+  return out;
+}
+
 /** Every row of one Monitor list, as the CSV's text. `filter.id` is the
  *  Customers page's one guest; `filter.customer` the other pages'. */
 export async function exportCsv(placeId: string, kind: ExportKind, filter: MonitorFilter, timezone: string): Promise<string> {
@@ -146,6 +173,8 @@ export async function exportCsv(placeId: string, kind: ExportKind, filter: Monit
       ? await customerRows(placeId, filter.id)
       : kind === "views"
         ? await viewRows(placeId, filter.customer, timezone)
-        : await monitorRows(placeId, kind, filter);
+        : kind === "payouts"
+          ? await payoutRows(placeId, timezone)
+          : await monitorRows(placeId, kind, filter);
   return csvText(rows);
 }
