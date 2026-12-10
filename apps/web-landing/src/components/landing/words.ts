@@ -15,7 +15,9 @@ import {
 // The English is 🦚 Main's (MESITA-4994): change Main first, then the English
 // here, then the Spanish beside it. Product and plan names stay English in
 // both, as the glossary keeps them (assets/i18n/glossary.json): Small,
-// Medium, Big, Premier, Pro, Max, Mesita One, the solution and module names.
+// Medium, Big, Premier, Pro, Max, Mesita One, Buy Credits, Gift Credits, the
+// solution and module names. One exception: the solution Discount Credits
+// reads Créditos con Descuento in Spanish (MESITA-6561).
 
 export type LandingLang = "en" | "es";
 
@@ -38,12 +40,8 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
     body: "Consigue mesa sin hacer la llamada. Da una fecha, una hora y cuántas personas, y el agente de voz de Mesita llama al lugar, pide la mesa y te avisa: confirmada, otras horas que ofreció el lugar o un no claro. Funciona con cualquier lugar que conteste el teléfono, así que el lugar no necesita software ni cuenta. Cada invitado tiene 3 solicitudes al mes gratis, y Mesita One sube eso a 10.",
   },
   {
-    name: "Pay Ahead",
-    body: `Paga por adelantado y recibe más de lo que pagaste. Compra crédito en un lugar que te gusta y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
-  },
-  {
-    name: "Gift Credits",
-    body: "Regala a alguien una visita a un lugar que recomiendas. Envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Para tu amigo es una razón para probar un lugar que no eligió.",
+    name: "Créditos con Descuento",
+    body: `Paga por adelantado y come por menos. Hay dos formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
   },
 ];
 
