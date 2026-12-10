@@ -21,12 +21,11 @@ import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 // and open the download page, /app. The rotating OfferButton, the percent
 // box and the offer_chip_tap event are gone (no new tracking on the web).
 
-/** The card's word: "Discounts" (MESITA-6563, Pato 2026-12-10, logged on
- *  MESITA-6547; it was the phone's "Buy Credits"). The same in every
- *  language. The key stays `prepay`. */
-const CARD_OFFER_WORD = "Discounts";
-
-type CardOfferBox = { key: "prepay"; words: string; word: string; pct: number; tone: string; voucher: string };
+/** The card's word is `home.card.discounts` (MESITA-6563 made it
+ *  "Discounts", Pato 2026-12-10; MESITA-6579 gave it the visitor's language:
+ *  "Descuentos", "Descontos"). PlaceBannerRow reads it with `t()`. The key
+ *  stays `prepay`. */
+type CardOfferBox = { key: "prepay"; pct: number; tone: string; voucher: string };
 
 /** ONE SOURCE FOR A CARD'S OFFER (MESITA-5129): the first voucher this
  *  guest can buy here, only while vouchers are on sale (MESITA-5134). */
@@ -35,7 +34,7 @@ export function cardOfferBoxes(offers: OfferInput | null | undefined): CardOffer
   const lead = previewVoucherOf(offers);
   const prepay = prepayPreviewPct(offers);
   return lead && prepay > 0
-    ? [{ key: "prepay", words: `${CARD_OFFER_WORD} +${prepay}%`, word: CARD_OFFER_WORD, pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }]
+    ? [{ key: "prepay", pct: prepay, tone: VOUCHER_TONE.voucher_1000, voucher: lead }]
     : [];
 }
 
@@ -82,6 +81,7 @@ export function PlaceBannerRow({
 }) {
   const t = useT();
   const boxes = cardOfferBoxes(offers);
+  const word = t("home.card.discounts");
   if (!reservable && boxes.length === 0) return null;
   const grid = size === "grid";
   const cell = grid ? cn(GRID_BUTTON_BOX, GRID_CELL) : cn(CARD_BUTTON_BOX, BANNER_CELL);
@@ -107,13 +107,13 @@ export function PlaceBannerRow({
         <Link
           key={b.key}
           href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: b.words, place: name })}
+          aria-label={t("home.card.creditsInApp", { words: `${word} +${b.pct}%`, place: name })}
           className={cn(cell, !grid && "gap-0.5", b.tone)}
           data-tile-bonus
           data-card-offer={b.key}
         >
           {marks ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
-          {b.word}
+          {word}
           {grid ? null : <AppMark className={CORNER_MARK} />}
         </Link>
       ))}

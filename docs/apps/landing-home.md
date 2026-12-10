@@ -18,4 +18,4 @@ J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every gu
 | `consumer-event-track` | quiet | Not called: no new tracking on the web. |
 
 - **CSP.** `script-src` and `connect-src` add `https://maps.googleapis.com`, `style-src` adds `https://fonts.googleapis.com` and `font-src` `https://fonts.gstatic.com`, for the pin step's map.
-- **Words.** The `home.*` keys in all three catalogs; Reserve and Discounts (the card's green button since MESITA-6563; the phone still says Buy Credits) stay English everywhere.
+- **Words.** The `home.*` keys in all three catalogs. The card's green button (Discounts since MESITA-6563) reads `home.card.discounts` in the visitor's language since MESITA-6579: **Discounts**, **Descuentos** (es-MX), **Descontos** (pt-BR), as the phone's `place.cardOffer` (MESITA-6547); every card that draws `PlaceBannerRow` (the grid card, the phone row) follows it. Reserve stays English everywhere.
