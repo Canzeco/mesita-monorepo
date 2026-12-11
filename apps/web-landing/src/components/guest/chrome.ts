@@ -17,12 +17,13 @@ export const HEADER_BAND_HEIGHT = "h-14";
 export const HOME_WORDMARK_CLASS =
   "font-wordmark text-foreground shrink-0 text-3xl leading-none font-bold tracking-[-0.03em] whitespace-nowrap select-none";
 
-/** THE Mesita pink (MESITA-6643, was ink, MESITA-6502): `--brand-pink-500`
+/** The header wine (MESITA-6651; hot pink MESITA-6643, ink MESITA-6502):
+ *  `--brand-pink-800`
  *  in globals.css, the header band's colour (`.guest-dark`), and the
  *  browser's theme-color on every guest page, so a phone's browser chrome
  *  runs into the band. A meta tag cannot read a CSS variable, hence the
  *  value twice; change both together. */
-export const GUEST_PINK = "#fb2b7b";
+export const GUEST_PINK = "#940543";
 
 /** THE WIDE TOP BAR (MESITA-6611, in place of the 96px side menu): from md
  *  a 72px ink band across the window's top (shell/TopBar). A page that

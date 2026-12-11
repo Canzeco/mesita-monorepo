@@ -66,11 +66,12 @@ export const BIDS_ON = true;
  * launch day. */
 
 const INK = "#141414";
-// THE Mesita pink (brand.json role brand-pink, --brand-pink-500); the lit
-// menu pill's word takes brand-pink-text (pink.600), which clears AA on white.
-const PINK_TEXT = "#e10069";
+// THE Mesita pink (brand.json role brand-pink, --brand-pink-500).
 const GREY = "#f5f5f5";
 const PINK = "#fb2b7b";
+// The header's wine (MESITA-6651, Pato: "that pink looks like shit, make it
+// like wine"): brand-pink-800, 8.89:1 with white; the lit pill's word too.
+const WINE = "#940543";
 const NS = "guest.business";
 
 const FLAGS: Record<ConnectCountry, string> = {
@@ -478,7 +479,7 @@ export function BusinessPage() {
           aside on /business. Below 700px the menu takes a second row. */}
       <header
         className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
-        style={{ background: PINK }}
+        style={{ background: WINE }}
       >
         <Link
           href={routeHref("home")}
@@ -506,7 +507,7 @@ export function BusinessPage() {
                 "rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap transition min-[860px]:px-[18px] min-[860px]:py-2.5 " +
                 (on ? "bg-white font-bold" : "font-semibold text-white hover:bg-white/15")
               }
-              style={on ? { color: PINK_TEXT } : undefined}
+              style={on ? { color: WINE } : undefined}
             >
               {label}
             </Link>
