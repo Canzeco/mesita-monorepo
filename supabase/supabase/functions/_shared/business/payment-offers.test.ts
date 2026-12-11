@@ -3,7 +3,7 @@
 // and the place's live config, so pinned.
 import { assertEquals } from "jsr:@std/assert@1";
 import { contractViewOf, LOYALTY_CARDS_TERMS_VERSION, OFFER_SWITCH_KEYS, type PaymentSettings, settingsFromRow, type StripeState } from "./payments.ts";
-import { anyOfferOn, guardRefusal, offerGate, offerPatch, retiredKey } from "./payment-offers.ts";
+import { anyOfferOn, guardRefusal, offerGate, offerPatch, offSaleSwitchOn, retiredKey } from "./payment-offers.ts";
 
 const OFF: PaymentSettings = { ...settingsFromRow(null), stripe_payments: false };
 const SIGNED = contractViewOf({ signed_at: "2026-11-28T00:00:00Z", terms_version: LOYALTY_CARDS_TERMS_VERSION }, LOYALTY_CARDS_TERMS_VERSION);
@@ -43,7 +43,9 @@ Deno.test("each offer is its own switch: the patch names only it, Accept Stripe 
 });
 
 Deno.test("prepayments follows the vouchers in the same update; Cashback never turns it on", () => {
-  assertEquals(offerPatch(OFF, "voucher_1000", true).prepayments, true);
+  assertEquals(offerPatch(OFF, "voucher_5000", true).prepayments, true);
+  // Medium is off sale (MESITA-6667): its stored switch never turns Prepayments on.
+  assertEquals(offerPatch(OFF, "voucher_1000", true).prepayments, false);
   assertEquals(offerPatch(OFF, "loyalty_cards", true).prepayments, false);
   const two = { ...OFF, voucher_200: true, voucher_5000: true, prepayments: true };
   assertEquals(offerPatch(two, "voucher_200", false).prepayments, true, "Big still sells");
@@ -53,7 +55,8 @@ Deno.test("prepayments follows the vouchers in the same update; Cashback never t
 
 Deno.test("Accept Stripe Payments stays on while any offer is on (offers_on)", () => {
   assertEquals(anyOfferOn(OFF), false);
-  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), true, key);
+  // Medium is off sale (MESITA-6667): its stored switch is no offer.
+  for (const key of OFFER_SWITCH_KEYS) assertEquals(anyOfferOn({ ...OFF, [key]: true }), key !== "voucher_1000", key);
   // MESITA-6514: Welcome is no switch, and a settings object naming it On still holds nothing.
   assertEquals(anyOfferOn({ ...OFF, voucher_welcome: true }), false);
   assertEquals(anyOfferOn({ ...OFF, pay_cards: true, cash_payments: true }), false);
@@ -66,6 +69,14 @@ Deno.test("the SQL guards' words map to the owner's step; the needs_stripe: pref
   });
   assertEquals(guardRefusal("loyalty_cards_unsigned: Offers need a signed credits agreement")?.body.code, "needs_contract");
   assertEquals(guardRefusal("deadlock detected"), null);
+});
+
+Deno.test("Medium is off sale (MESITA-6667): its switch turns Off, never On; every other switch is untouched", () => {
+  assertEquals(offSaleSwitchOn("voucher_1000", true), true);
+  assertEquals(offSaleSwitchOn("voucher_1000", false), false);
+  for (const key of ["voucher_200", "voucher_5000", "stripe_payments", "cash_payments", "pay_cards", "bids"]) {
+    assertEquals(offSaleSwitchOn(key, true), false, key);
+  }
 });
 
 Deno.test("Cashback is off in the MVP: loyalty_cards is refused as a key, the guard's cashback_off: is the owner's words (MESITA-5145)", () => {

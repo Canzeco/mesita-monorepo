@@ -4,7 +4,8 @@ import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { billOfferRequestId, type BillOfferInput, pickBillOffer, retryBillOffer, uuidV5 } from "./bill-offer.ts";
 import { catalogLines } from "../wallet/vouchers.ts";
 
-// The live package in pesos: Welcome and Small MX$100, Medium MX$1,000, Big MX$10,000.
+// The package in pesos (MESITA-6667): Small MX$200 and Big MX$2,000 sell;
+// Welcome (MX$200) and Medium (MX$1,000) are in the catalog and off sale.
 const catalog = catalogLines("mxn");
 const SELL = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
 const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOfferInput => ({
@@ -15,59 +16,60 @@ const at = (remainderCents: number, more: Partial<BillOfferInput> = {}): BillOff
   ...more,
 });
 
-Deno.test("bill 500: Medium, $500 to the bill, $500 stays, +$200 in 3 hours", () => {
-  assertEquals(pickBillOffer(at(500_00)), {
-    voucher: "voucher_1000",
-    price_cents: 1_000_00,
-    to_bill_cents: 500_00,
-    left_cents: 500_00,
-    bonus_cents: 200_00,
+Deno.test("bill 1,000: Big, $1,000 to the bill, $1,000 stays, +$400 in 3 hours", () => {
+  assertEquals(pickBillOffer(at(1_000_00)), {
+    voucher: "voucher_5000",
+    price_cents: 2_000_00,
+    to_bill_cents: 1_000_00,
+    left_cents: 1_000_00,
+    bonus_cents: 400_00,
     bonus_after_sec: 10800,
   });
 });
 
-Deno.test("bill 50: Small, never Welcome (gone for the MVP, MESITA-6212)", () => {
-  assertEquals(pickBillOffer(at(50_00))?.voucher, "voucher_200");
-  assertEquals(pickBillOffer(at(50_00, { welcomeUsed: true }))?.voucher, "voucher_200");
+Deno.test("bill 100: Small, never Welcome (gone for the MVP, MESITA-6212)", () => {
+  assertEquals(pickBillOffer(at(100_00))?.voucher, "voucher_200");
+  assertEquals(pickBillOffer(at(100_00, { welcomeUsed: true }))?.voucher, "voucher_200");
   // Even a sell list naming only Welcome gets no box.
-  assertEquals(pickBillOffer(at(50_00, { sell: ["voucher_welcome"] })), null);
+  assertEquals(pickBillOffer(at(100_00, { sell: ["voucher_welcome"] })), null);
 });
 
-Deno.test("bill 2,000 and bill 20,000: no box (Medium does not cover; Big is never offered)", () => {
-  assertEquals(pickBillOffer(at(2_000_00)), null);
+Deno.test("never Medium (off sale, MESITA-6667), even when the sell list names it; a bill no voucher covers gets no box", () => {
+  // 500..999.99: Small does not cover, Big is over 2x, Medium is never offered.
+  assertEquals(pickBillOffer(at(500_00)), null);
+  assertEquals(pickBillOffer(at(600_00, { sell: ["voucher_1000"] })), null);
+  assertEquals(pickBillOffer(at(2_000_01)), null);
   assertEquals(pickBillOffer(at(20_000_00)), null);
-  // Even exactly Big's price: never Big.
-  assertEquals(pickBillOffer(at(10_000_00)), null);
-  assertEquals(pickBillOffer(at(5_000_00)), null);
 });
 
-Deno.test("at most 2x what is left: bill 40 gets no MX$100 voucher; credit covering the bill is no box", () => {
-  assertEquals(pickBillOffer(at(40_00)), null);
-  assertEquals(pickBillOffer(at(49_99)), null);
-  assertEquals(pickBillOffer(at(50_00))?.price_cents, 100_00);
+Deno.test("at most 2x what is left: bill 80 gets no MX$200 voucher; credit covering the bill is no box", () => {
+  assertEquals(pickBillOffer(at(80_00)), null);
+  assertEquals(pickBillOffer(at(99_99)), null);
+  assertEquals(pickBillOffer(at(100_00))?.price_cents, 200_00);
   assertEquals(pickBillOffer(at(0)), null);
   assertEquals(pickBillOffer(at(-100)), null);
-  // Medium covers 400..1,000 under the 2x rule; 1,001 has none.
-  assertEquals(pickBillOffer(at(499_99)), null);
-  assertEquals(pickBillOffer(at(1_000_00))?.voucher, "voucher_1000");
-  assertEquals(pickBillOffer(at(1_000_01)), null);
+  // Big covers 1,000..2,000 under the 2x rule; 2,000.01 has none.
+  assertEquals(pickBillOffer(at(999_99)), null);
+  assertEquals(pickBillOffer(at(2_000_00))?.voucher, "voucher_5000");
+  assertEquals(pickBillOffer(at(2_000_01)), null);
 });
 
-Deno.test("nothing on sale, or only Big: no box", () => {
+Deno.test("nothing on sale: no box; only Big on sale offers Big inside 2x", () => {
   assertEquals(pickBillOffer(at(500_00, { sell: [] })), null);
-  assertEquals(pickBillOffer(at(5_000_00, { sell: ["voucher_5000"] })), null);
+  assertEquals(pickBillOffer(at(1_500_00, { sell: ["voucher_5000"] }))?.voucher, "voucher_5000");
+  assertEquals(pickBillOffer(at(150_00, { sell: ["voucher_5000"] })), null);
 });
 
-Deno.test("the retry after place_cap keeps the 2x and no-Big rules", () => {
-  // Small refused on a 60 bill: Medium is over 2x, so no box.
-  assertEquals(retryBillOffer(at(60_00, { welcomeUsed: true }), "voucher_200"), null);
-  // Welcome refused: Small is not larger, so it is skipped too; Medium over 2x.
-  assertEquals(retryBillOffer(at(60_00), "voucher_welcome"), null);
-  // Medium refused on a 600 bill: Big is never offered.
-  assertEquals(retryBillOffer(at(600_00), "voucher_1000"), null);
-  // A larger voucher within 2x: offered (a catalog where Medium is 150).
-  const close = { ...catalog, voucher_1000: { ...catalog.voucher_1000, price_cents: 150_00 } };
-  assertEquals(retryBillOffer(at(90_00, { catalog: close, welcomeUsed: true }), "voucher_200")?.voucher, "voucher_1000");
+Deno.test("the retry after place_cap keeps the 2x rule and offers only a larger voucher", () => {
+  // Small refused on a 120 bill: Big is over 2x, so no box.
+  assertEquals(retryBillOffer(at(120_00, { welcomeUsed: true }), "voucher_200"), null);
+  // Welcome refused: Small is not larger, so it is skipped too; Big over 2x.
+  assertEquals(retryBillOffer(at(120_00), "voucher_welcome"), null);
+  // Big refused on a 1,200 bill: nothing is larger.
+  assertEquals(retryBillOffer(at(1_200_00), "voucher_5000"), null);
+  // A larger voucher within 2x: offered (a catalog where Big is 300).
+  const close = { ...catalog, voucher_5000: { ...catalog.voucher_5000, price_cents: 300_00 } };
+  assertEquals(retryBillOffer(at(180_00, { catalog: close, welcomeUsed: true }), "voucher_200")?.voucher, "voucher_5000");
 });
 
 /** A reference UUIDv5 on WebCrypto's SHA-1, to check the pure one against. */

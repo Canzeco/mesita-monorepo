@@ -235,13 +235,13 @@ Deno.test("stripeStateByPlace: none · onboarding · charging in the requested m
 // MESITA-5303: withVouchersUpTo's Prepay gate reads the same room the
 // Offers page's vouchersOnSale does (_shared/wallet/vouchers.ts), from one batched
 // read instead of the single-place pair (place_credit_limit,
-// wallet_place_outstanding). voucher_200 in MXN: price MX$100, bonus 10% =
-// MX$10, credit MX$110 (11,000 cents) at the catalog's fallback bonus.
+// wallet_place_outstanding). voucher_200 in MXN: price MX$200, bonus 10% =
+// MX$20, credit MX$220 (22,000 cents) at the catalog's fallback bonus.
 Deno.test("vouchersFitRoom: the cheapest voucher's credit against outstanding and the limit", () => {
   const room = (outstandingCents: number, limitCents: number | null): CreditRoomRow => ({ currency: "mxn", outstandingCents, limitCents });
   // Landing exactly on the limit still fits (overCreditLimit's own rule).
-  assertEquals(vouchersFitRoom(room(0, 11_000), ["voucher_200"]), true);
-  assertEquals(vouchersFitRoom(room(1, 11_000), ["voucher_200"]), false);
+  assertEquals(vouchersFitRoom(room(0, 22_000), ["voucher_200"]), true);
+  assertEquals(vouchersFitRoom(room(1, 22_000), ["voucher_200"]), false);
   // No live credit line (limit 0, MESITA-5744; null for a place the read
   // did not find): never on sale, whatever is on it.
   assertEquals(vouchersFitRoom(room(0, null), ["voucher_200"]), false);
@@ -250,8 +250,8 @@ Deno.test("vouchersFitRoom: the cheapest voucher's credit against outstanding an
   assertEquals(vouchersFitRoom(undefined, ["voucher_200"]), true);
   // Nothing to sell costs nothing, but an outstanding past the limit still
   // fails closed, exactly as vouchersOnSale's own room branch does.
-  assertEquals(vouchersFitRoom(room(999_999, 11_000), []), false);
-  assertEquals(vouchersFitRoom(room(11_000, 11_000), []), true);
+  assertEquals(vouchersFitRoom(room(999_999, 22_000), []), false);
+  assertEquals(vouchersFitRoom(room(22_000, 22_000), []), true);
   assertEquals(vouchersFitRoom(room(0, 0), []), false);
 });
 

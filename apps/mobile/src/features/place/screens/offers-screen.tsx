@@ -14,7 +14,7 @@ import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help"
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
-import { ALWAYS_SHOWN, offerLockWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
+import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -178,17 +178,18 @@ export function OffersScreen({ id, offerKey = "" }: { id: string; offerKey?: str
   const creditLine = placeCreditWords(moneyBox?.place_credit, currency, locale, place?.name);
   const asked = isVoucherKey(offerKey) ? offerKey : null;
   // Only a voucher this guest can buy now, with a price, is ever the pick.
-  const buyable = (key: VoucherKey) => offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
+  // Never a pack that went off sale (Welcome, Medium: MESITA-6667).
+  const buyable = (key: VoucherKey) => !RETIRED_VOUCHERS.includes(key) && offerLockWord(moneyBox, key) === null && moneyBox?.catalog[key] != null;
   // A PACK IS PICKED ON OPEN (MESITA-6219, D7, the web's vouchers.tsx;
-  // MESITA-6292): the asked one, else Medium when it can be bought, else
-  // the cheapest that can.
-  const opener = (["voucher_1000", "voucher_200", "voucher_5000"] as const).find(buyable) ?? null;
+  // MESITA-6292): the asked one, else Big when it can be bought, else
+  // Small (MESITA-6667).
+  const opener = (["voucher_5000", "voucher_200"] as const).find(buyable) ?? null;
   const want = picked !== undefined ? picked : asked && buyable(asked) ? asked : opener;
   // The button's words and the checkout's key are one pick (MESITA-6373).
   const pick = payPick(want, moneyBox?.catalog, currency, buyable);
   const anyBuyable = [...ALWAYS_SHOWN, ...sell].some(buyable);
   const dim = moneyBox?.test_mode !== true;
-  const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k))];
+  const keys = [...ALWAYS_SHOWN, ...sell.filter((k) => !ALWAYS_SHOWN.includes(k) && !RETIRED_VOUCHERS.includes(k))];
   // Sold-out packs go last (the web's `ordered`).
   const soldOut = (key: VoucherKey) => stockWord(moneyBox, key) !== null;
   const ordered = [...keys].sort((a, b) => Number(soldOut(a)) - Number(soldOut(b)));

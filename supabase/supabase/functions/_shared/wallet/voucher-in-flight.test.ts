@@ -125,14 +125,14 @@ const SETTLE = {
 };
 
 Deno.test("Mesita's vouchers switch: a new buy is refused, whatever the owner's switches say; clearing it sells again", () => {
-  assertEquals(buyRefusal(offerFrom(offerInput(OWNER_ON)), "voucher_1000", ACCOUNT), null);
+  assertEquals(buyRefusal(offerFrom(offerInput(OWNER_ON)), "voucher_5000", ACCOUNT), null);
   const stopped = offerFrom(offerInput({ ...OWNER_ON, admin_vouchers_off: true }));
   assertEquals(stopped.sell, []);
   for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
     const refusal = buyRefusal(stopped, k, ACCOUNT);
     assertEquals([refusal?.status, refusal?.code], [409, "not_available"]);
   }
-  assertEquals(buyRefusal(offerFrom(offerInput({ ...OWNER_ON, admin_vouchers_off: false })), "voucher_1000", ACCOUNT), null);
+  assertEquals(buyRefusal(offerFrom(offerInput({ ...OWNER_ON, admin_vouchers_off: false })), "voucher_5000", ACCOUNT), null);
 });
 
 Deno.test("a purchase in flight when Mesita set the switch completes: the same tap again credits it once, with no second charge", async () => {

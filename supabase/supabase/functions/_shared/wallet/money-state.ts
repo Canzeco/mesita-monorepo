@@ -42,14 +42,17 @@ export type MoneyVoucherKey = (typeof MONEY_VOUCHER_KEYS)[number];
 
 /** MESITA-5134: the order a one-voucher preview picks in (the place card,
  *  the list rows): the first of these on sale is the one shown. */
-export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_1000", "voucher_200", "voucher_5000"];
+export const PREVIEW_ORDER: readonly MoneyVoucherKey[] = ["voucher_5000", "voucher_200", "voucher_1000"];
 
 /** WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
  *  Welcome Discount from all the app for the MVP"). Its key stays in the
  *  catalog so old purchases read, but moneyState never lists it: not in
  *  `sell`, not in `unavailable`, never a preview. The buy door refuses it
- *  (vouchers.ts buyRefusal), whatever the owner's stored switch says. */
-export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome"]);
+ *  (vouchers.ts buyRefusal), whatever the owner's stored switch says.
+ *  MEDIUM IS GONE FOR THE MVP TOO (Pato, 2026-12-11, MESITA-6667: "(Small:
+ *  $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two vouchers
+ *  sell, Small and Big; voucher_1000 leaves the same way. */
+export const OFF_SALE_VOUCHERS: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_1000"]);
 
 /** The voucher a preview shows: the first of PREVIEW_ORDER in `sell` (the
  *  vouchers on sale, the guest's own when known), or null when none is. */

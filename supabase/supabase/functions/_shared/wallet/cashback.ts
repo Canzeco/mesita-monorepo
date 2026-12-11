@@ -54,7 +54,8 @@ export type CashbackRates = {
   /** The one Cashback rate, every bill (MESITA-5124). */
   returning_bps: number;
   /** The bonus each voucher gives, in basis points of its price: the
-   *  package's (MESITA-5134), Small 10 %, Medium 15 %, Big 50 %. */
+   *  package's (MESITA-5134): Small 10 %, Big 20 %; Medium 20 %, off sale
+   *  (MESITA-6667). */
   small_bonus_bps: number;
   medium_bonus_bps: number;
   big_bonus_bps: number;
@@ -418,7 +419,9 @@ export async function placeCashbackFor(
 
 /** The four voucher keys in today's fixed order (PREVIEW_ORDER,
  *  money-state.ts): the seed and every fallback. */
-export const DEFAULT_PREVIEW_ORDER = ["voucher_welcome", "voucher_1000", "voucher_200", "voucher_5000"] as const;
+// BIG FIRST SINCE MESITA-6667 (two vouchers sell, Small and Big; Big does
+// the job Medium did, so a card says its +20%).
+export const DEFAULT_PREVIEW_ORDER = ["voucher_welcome", "voucher_5000", "voucher_200", "voucher_1000"] as const;
 export type PreviewOrderKey = (typeof DEFAULT_PREVIEW_ORDER)[number];
 
 /** The saved order, or DEFAULT_PREVIEW_ORDER when the read fails or the row

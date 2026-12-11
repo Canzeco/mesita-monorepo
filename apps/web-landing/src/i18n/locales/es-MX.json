@@ -227,7 +227,6 @@
           "tag": "Tú los prendes",
           "line": "Los invitados pagan y tienen más. Mesita fija el bono; tú prendes o apagas cada tamaño.",
           "small": "Small",
-          "medium": "Medium",
           "big": "Big",
           "pays": "Paga {{price}} · tiene {{credit}}"
         },

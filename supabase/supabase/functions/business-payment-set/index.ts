@@ -37,13 +37,17 @@
 // out of the schema: `voucher_welcome` is no key (400 unknown_switch, On or
 // Off). The answer's settings still carry it as false.
 //
+// MESITA-6667, MEDIUM IS GONE FOR THE MVP: `voucher_1000` On is refused
+// (400 unknown_switch); Off is still taken, so a stale On can be cleared.
+// Its stored value sells nothing either way (moneyState never lists it).
+//
 // MESITA-5727: "Is this your guest?" is asked on every checkout
 // (service-bill-get); no place switch decides it.
 //
 // MESITA-6542: `bids` (Payments › Bids) is a plain switch: whether the place
 // takes guest bids, default On, no gate to turn it On.
 //
-// Body: { place_id: uuid, key: voucher_200|voucher_1000|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
+// Body: { place_id: uuid, key: voucher_200|voucher_1000 (Off only)|voucher_5000|stripe_payments|cash_payments|pay_cards|bids, enabled: boolean }
 // Response: { ok: true, settings: { ...every setting } }
 //   400 { code: unknown_switch | invalid }
 //   409 { code: needs_contract | needs_stripe | offers_on | cashback_off | pay_off_by_mesita }
@@ -56,7 +60,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isPaymentKey } from "../_shared/business/payments.ts";
-import { retiredKey } from "../_shared/business/payment-offers.ts";
+import { offSaleSwitchOn, retiredKey } from "../_shared/business/payment-offers.ts";
 import { setPaymentSwitch } from "../_shared/business/payment-switch.ts";
 
 const UNKNOWN_SWITCH = { ok: false, code: "unknown_switch", error: "This page changed. Reload it." };
@@ -77,6 +81,8 @@ serveJson("business-payment-set", async (req) => {
   if (typeof enabled !== "boolean") {
     return json({ ok: false, code: "invalid", error: "enabled must be true or false" }, 400);
   }
+  // MESITA-6667: Medium is off sale; its switch only turns Off.
+  if (offSaleSwitchOn(key, enabled)) return json(UNKNOWN_SWITCH, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;

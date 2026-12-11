@@ -10,22 +10,22 @@ const PLACE: CatalogPlace = {
   hours: null, timezone: null, zone: "Centro", distanceKm: 0.31, isPremier: true, isAd: false, lat: null, lng: null,
 };
 const nothing = () => undefined;
-const offers = { sell: ["voucher_welcome", "voucher_1000"], voucher_pct: { voucher_welcome: 50, voucher_1000: 15 } };
+const offers = { sell: ["voucher_welcome", "voucher_5000"], voucher_pct: { voucher_welcome: 50, voucher_5000: 20 } };
 
 test("the Home Discounts percent never leads with Welcome (gone, MESITA-6212), and there is no Pay box", () => {
-  expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Discounts +15%", word: "Discounts", pct: 15 }]);
-  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_1000", "voucher_200"], voucher_pct: { voucher_1000: 15, voucher_200: 10 } } })[0]?.words).toBe("Discounts +15%");
+  expect(cardOffers({ ...PLACE, offers })).toEqual([{ key: "prepay", words: "Discounts +20%", word: "Discounts", pct: 20 }]);
+  expect(cardOffers({ ...PLACE, offers: { sell: ["voucher_5000", "voucher_200"], voucher_pct: { voucher_5000: 20, voucher_200: 10 } } })[0]?.words).toBe("Discounts +20%");
   expect(cardOffers({ ...PLACE, offers: { sell: [] } })).toEqual([]);
 });
 
 test("the Home card offers Reserve and Discounts, words only (MESITA-5348)", async () => {
   const both = await render(<PlaceCard place={{ ...PLACE, reservable: true, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
   expect(both.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(both.getByLabelText("Discounts +15% at Pinto")).toBeTruthy();
-  expect(both.queryByText(/\+?15%|Pay \d+%|Cashback/)).toBeNull();
+  expect(both.getByLabelText("Discounts +20% at Pinto")).toBeTruthy();
+  expect(both.queryByText(/\+?20%|Pay \d+%|Cashback/)).toBeNull();
 
   const prepayOnly = await render(<PlaceCard place={{ ...PLACE, offers }} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
-  expect(prepayOnly.getByLabelText("Discounts +15% at Pinto")).toBeTruthy();
+  expect(prepayOnly.getByLabelText("Discounts +20% at Pinto")).toBeTruthy();
   expect(prepayOnly.queryByLabelText("Reserve at Pinto")).toBeNull();
 
   const none = await render(<PlaceCard place={PLACE} saved={false} onOpen={nothing} onSave={nothing} onShare={nothing} />);
@@ -39,6 +39,6 @@ test("the Search map card offers what the Home card does, with Premier (MESITA-5
   );
   expect(view.getByText("Promoted")).toBeTruthy();
   expect(view.getByLabelText("Reserve at Pinto")).toBeTruthy();
-  expect(view.getByLabelText("Discounts +15% at Pinto")).toBeTruthy();
+  expect(view.getByLabelText("Discounts +20% at Pinto")).toBeTruthy();
   expect(view.queryByLabelText(/^Pay /)).toBeNull();
 });

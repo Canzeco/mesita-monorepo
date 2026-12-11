@@ -129,7 +129,7 @@ export function PreviewOrderCard({
         </div>
       ) : (
         <p className="text-muted-foreground mt-4 text-sm">
-          Medium, Small, Big. The order can be changed once the server finishes updating; reload in a few minutes.
+          Big, Small. The order can be changed once the server finishes updating; reload in a few minutes.
         </p>
       )}
     </SectionCard>

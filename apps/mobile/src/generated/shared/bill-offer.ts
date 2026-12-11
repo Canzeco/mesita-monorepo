@@ -9,7 +9,9 @@
 // before tip, minus spendable credit; the tip is never paid with credit):
 //   - the smallest voucher on sale whose price covers the remainder, but only
 //     when that price is at most 2x the remainder;
-//   - never Big (voucher_5000), never Welcome (gone for the MVP, MESITA-6212).
+//   - Small or Big, the two vouchers on sale (MESITA-6667: Big, MX$2,000
+//     +20%, does the job Medium did); never Welcome or Medium, both off sale
+//     for the MVP (MESITA-6212, MESITA-6667).
 // Why the cap: the guest was going to pay this bill anyway, so every bonus
 // here is a discount on a sale the place already had (independent CEO
 // review, finding 1). If the buy door refuses the pick with place_cap, the
@@ -53,11 +55,11 @@ export const BILL_OFFER_MAX_MULTIPLE = 2;
 /** The bonus wait when a line does not carry one (3 hours). */
 const BONUS_WAIT_SEC = 3 * 60 * 60;
 
-/** The vouchers the box may offer, in the order among equal prices. Big
- *  (voucher_5000) is not here, so it is never offered: its bonus is set in the
- *  catalog and a discount on a sale the place already had. Welcome is not here
- *  either: it is off sale for the MVP (MESITA-6212). */
-const TIE_ORDER: readonly BillOfferKey[] = ["voucher_200", "voucher_1000"];
+/** The vouchers the box may offer, in the order among equal prices: Small
+ *  and Big, the two on sale (MESITA-6667). Welcome and Medium are not here:
+ *  both are off sale for the MVP (MESITA-6212, MESITA-6667). The 2x cap is
+ *  what keeps a large voucher off a small bill. */
+const TIE_ORDER: readonly BillOfferKey[] = ["voucher_200", "voucher_5000"];
 
 /** The voucher the Pay Bill box offers, or null for no box. Pure. */
 export function pickBillOffer(input: BillOfferInput): BillOffer | null {
@@ -85,7 +87,7 @@ export function pickBillOffer(input: BillOfferInput): BillOffer | null {
 }
 
 /** The one retry after the buy door refused `refused` (place_cap): the next larger voucher, under the same rules (at most
- *  2x what is left, never Big), or null to hide the box. Pure. */
+ *  2x what is left), or null to hide the box. Pure. */
 export function retryBillOffer(input: BillOfferInput, refused: BillOfferKey): BillOffer | null {
   const refusedPrice = input.catalog[refused]?.price_cents ?? 0;
   const notLarger = TIE_ORDER.filter((k) => k === refused || (input.catalog[k]?.price_cents ?? 0) <= refusedPrice);

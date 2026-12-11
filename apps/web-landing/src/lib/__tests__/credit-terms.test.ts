@@ -33,13 +33,12 @@ describe("the Business page's credit numbers", () => {
   const bids = read("wallet/bids.ts");
   const payments = read("business/payments.ts");
 
-  it("the three vouchers equal the server's catalog", () => {
+  it("the two vouchers on sale equal the server's catalog (MESITA-6667)", () => {
     const keys = {
       small: "voucher_200",
-      medium: "voucher_1000",
       big: "voucher_5000",
     };
-    for (const size of ["small", "medium", "big"] as const) {
+    for (const size of ["small", "big"] as const) {
       expect(VOUCHERS[size].price_cents).toBe(
         num(money, new RegExp(`${keys[size]}: \\{ price_cents: ([0-9_]+)`)),
       );
@@ -47,9 +46,9 @@ describe("the Business page's credit numbers", () => {
         num(money, new RegExp(`${size}_bonus_bps: ([0-9_]+)`)),
       );
     }
-    expect(mxn(voucherCreditCents("medium"))).toBe("MX$1,200");
-    expect(mxn(voucherPlaceCents("medium"))).toBe("MX$1,000"); // 0% Mesita fee (MESITA-6645)
-    expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$15.000");
+    expect(mxn(voucherCreditCents("small"))).toBe("MX$220");
+    expect(mxn(voucherPlaceCents("big"))).toBe("MX$2,000"); // 0% Mesita fee (MESITA-6645)
+    expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$2.400");
   });
 
   it("the bid amounts and bonus fall equal the server's", () => {

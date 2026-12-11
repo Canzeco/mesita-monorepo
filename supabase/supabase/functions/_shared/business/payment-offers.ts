@@ -35,6 +35,14 @@ export function retiredKey(key: unknown): boolean {
   return key === "prepayments" || key === "loyalty_cards";
 }
 
+/** MEDIUM IS GONE FOR THE MVP (MESITA-6667): turning `voucher_1000` On is
+ *  refused (400 unknown_switch); Off is still taken, so a stale On can be
+ *  cleared. Its stored value sells nothing either way (moneyState never
+ *  lists it). Pure. */
+export function offSaleSwitchOn(key: unknown, enabled: unknown): boolean {
+  return key === "voucher_1000" && enabled === true;
+}
+
 /** The patch one offer switch writes, given the place's settings now: the
  *  switch itself; On also sets stripe_payments (vouchers and cashback need
  *  card payments on); `prepayments` follows the vouchers, On exactly while

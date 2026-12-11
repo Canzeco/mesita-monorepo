@@ -92,8 +92,11 @@ export function isOfferSwitchKey(v: unknown): v is OfferSwitchKey {
 }
 /** The voucher switches that sell; `prepayments` is On exactly while one is.
  *  MESITA-6514: Welcome's switch left the schema (MESITA-6212 took it off
- *  sale), so it is no key, no column read and no offer. */
-export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+ *  sale), so it is no key, no column read and no offer.
+ *  MESITA-6667: Medium is off sale for the MVP, so its stored switch
+ *  (voucher_1000, still a column) neither keeps Prepayments on nor counts
+ *  as an offer. */
+export const SELLING_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
 
 export function isPaymentKey(v: unknown): v is PaymentKey {
   return typeof v === "string" && (PAYMENT_KEYS as readonly string[]).includes(v);
@@ -425,7 +428,7 @@ export type ListRowOffers = {
   welcome_pct: number | null;
   returning_pct: number | null;
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
-   *  package's since MESITA-5134: Welcome 50, Small 10, Medium 15, Big 50). */
+   *  package's: Small 10, Big 20 since MESITA-6667). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
   /** MESITA-5158: Admin › Offers' preview order, for the client's
    *  previewVoucherOf (after Welcome takes Small's place). Absent: fixed. */

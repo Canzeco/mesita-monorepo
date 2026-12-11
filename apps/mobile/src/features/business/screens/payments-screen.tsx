@@ -37,7 +37,7 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KE
 
 // MANAGE › PAYMENTS, PART I (web-business payments/PaymentsPanel, StripeRow,
 // VoucherSplit): one column, the web's order: the test band, Stripe, Buy
-// Credits (Small · Medium · Big, each its switch and "?"), Pay Bill and the
+// Credits (Small · Big, each its switch and "?"; Medium went off sale, MESITA-6667), Pay Bill and the
 // cash waiting for Received; Credit (../payments/credit-box) sits between
 // Stripe and Buy Credits, with Mesita's unread decision above all. A switch
 // saves at once, one key a call; the decisions are ../payments/rules
@@ -52,11 +52,10 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KE
 // THE FEE BREAKDOWN (MESITA-6649, web payments/FeeLedger): first in the
 // management view, ../payments/ledger-box.
 
-const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
+const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
   { key: "voucher_200", name: "Small", note: "offers.noteMany", field: "small_bonus_bps", times: 1 },
-  { key: "voucher_1000", name: "Medium", note: "offers.noteMany", field: "medium_bonus_bps", times: 10 },
-  { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 100 },
+  { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 10 },
 ];
 const STAGE: Record<StripeStage, { label: string; tone: StatusTone }> = {
   none: { label: "Not connected", tone: "grey" },

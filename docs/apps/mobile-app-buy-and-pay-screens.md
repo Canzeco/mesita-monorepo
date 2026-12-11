@@ -4,7 +4,7 @@ How the phone app's screens buy credits, pay a bill and send a gift. The look of
 
 ## A place's offers: Buy Credits
 
-`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists Small · Medium · Big as one column of low white rows, always all of them.
+`place/[id]/offers` (`features/place/screens/offers-screen.tsx`) lists Small · Big as one column of low white rows, always both.
 
 - **The place's credit.** Directly above the rows one thin grey line reads "MX\$4,000 of MX\$6,000 credits available": the offer read's `place_credit`, `available_cents` of `limit_cents`, in the place's currency, worded by the shared `placeCreditWords`. A sold-out place with a limit reads "MX\$0 of MX\$6,000 credits available"; an answer with no amounts or a place with no limit shows no line. The available amount counts purchases still being paid.
 - **A row** holds the size and its bonus percent, what the guest pays and gets, the split between now and the bonus that lands later, and the pick mark ([the place screen table](mobile-app.md)).

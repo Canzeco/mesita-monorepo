@@ -113,7 +113,8 @@ export type VoucherEntry = {
 /** ONE PACKAGE FOR EVERY PLACE (Pato, 2026-11-28, MESITA-5134: "only one
  *  package fits all"; "Small: 100 · Medium: 1,000 · Big: 10,000", "10% 15%
  *  50%"): cashback 5 %, Welcome +50 % (the guest's first Small at a place),
- *  Small +10 %, Medium +20 % (MESITA-6652, was +15 %), Big +50 %. The live numbers are the
+ *  Small +10 %, Big +20 % (Pato, 2026-12-11, MESITA-6667: two vouchers sell;
+ *  Medium +20 % is off sale and keeps its number). The live numbers are the
  *  cashback_defaults row, edited in Admin › Offers for every place at once
  *  (range and ladder CHECKs in SQL); these are its seed and the fallback when
  *  the row is missing. pgTAP pins the seed to the same five. */
@@ -122,7 +123,7 @@ export const OFFER_PACKAGE = {
   welcome_bonus_bps: 5000,
   small_bonus_bps: 1000,
   medium_bonus_bps: 2000,
-  big_bonus_bps: 5000,
+  big_bonus_bps: 2000,
 } as const;
 
 /** What the guest paid is spendable at once, so a voucher bought at the
@@ -131,24 +132,24 @@ export const OFFER_PACKAGE = {
  *  history of every number lives in git; purchases keep their stored price
  *  and bonus, so receipts never read this catalog. */
 export const VOUCHER_CATALOG: Record<MoneyVoucherKey, VoucherEntry> = {
-  voucher_200: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_200: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.small_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   voucher_1000: { price_cents: 1_000_00, bonus_bps: OFFER_PACKAGE.medium_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
-  voucher_5000: { price_cents: 10_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_5000: { price_cents: 2_000_00, bonus_bps: OFFER_PACKAGE.big_bonus_bps, kind: "open", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
   // Welcome: the guest's first Small at each place, once per guest per place.
-  voucher_welcome: { price_cents: 100_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
+  voucher_welcome: { price_cents: 200_00, bonus_bps: OFFER_PACKAGE.welcome_bonus_bps, kind: "earned", available_after_sec: 0, bonus_after_sec: BONUS_WAIT_SEC },
 };
 
 /** THE ONE TABLE OF SIZES (MESITA-5134): each voucher key, the size the
  *  guest sees and its price as a multiple of the currency's base. The keys
  *  keep their names (a renamed key resets live config): voucher_200 sells
- *  MX$100 and voucher_5000 MX$10,000. Every surface reads this, never the
+ *  MX$200 and voucher_5000 MX$2,000. Every surface reads this, never the
  *  number in a key's name. */
 export type VoucherSize = "welcome" | "small" | "medium" | "big";
 export const VOUCHER_SIZES: Record<MoneyVoucherKey, { size: VoucherSize; multiplier: number }> = {
   voucher_welcome: { size: "welcome", multiplier: 1 },
   voucher_200: { size: "small", multiplier: 1 },
-  voucher_1000: { size: "medium", multiplier: 10 },
-  voucher_5000: { size: "big", multiplier: 100 },
+  voucher_1000: { size: "medium", multiplier: 5 },
+  voucher_5000: { size: "big", multiplier: 10 },
 };
 
 /** A price per voucher, per currency (lower case), in centavos. */
@@ -158,7 +159,7 @@ export type VoucherPriceTable = Record<string, Record<MoneyVoucherKey, number>>;
  *  currency (places.currency, MESITA-3913); a currency missing here sells
  *  none. The bonus and the wait are the package's, the same everywhere.
  *  Filled from VOUCHER_CURRENCY_LIST below: the base times VOUCHER_SIZES'
- *  multiplier (MESITA-5134: Welcome and Small ×1, Medium ×10, Big ×100).
+ *  multiplier (MESITA-6667: Welcome and Small ×1, Medium ×5, Big ×10).
  *  MESITA-5551: THE LIVE PRICES ARE CONFIGURATION, the package row
  *  (cashback_defaults.voucher_base_cents and the four *_price_mult); this
  *  table is its seed and the fallback when the row or a number is missing.
@@ -166,16 +167,16 @@ export type VoucherPriceTable = Record<string, Record<MoneyVoucherKey, number>>;
 export const VOUCHER_PRICE_CENTS: VoucherPriceTable = {};
 
 /** The currencies that sell vouchers (MESITA-3919). `small` is the base,
- *  Small's and Welcome's price in whole units: MX$100, US$5, CA$5 (MESITA-5134,
- *  MX$20 ≈ US$1); Medium is 10× it and Big 100×. */
+ *  Small's and Welcome's price in whole units: MX$200, US$10, CA$10 (MESITA-6667,
+ *  MX$20 ≈ US$1); Medium is 5× it and Big 10×. */
 // THREE SINCE MESITA-3943 (Pato, 2026-11-14: "just leave mex and usa and
 // canada"): the launch countries. Europe, the UK and Japan wait (tax work:
 // reverse-charge fee invoices, DAC7, voucher VAT); Brazil is outside Stripe's
 // Managed Risk; Colombia, Chile and Peru have no Stripe accounts.
 export const VOUCHER_CURRENCY_LIST: readonly { code: string; country: string; small: number }[] = [
-  { code: "MXN", country: "Mexico", small: 100 },
-  { code: "USD", country: "United States", small: 5 },
-  { code: "CAD", country: "Canada", small: 5 },
+  { code: "MXN", country: "Mexico", small: 200 },
+  { code: "USD", country: "United States", small: 10 },
+  { code: "CAD", country: "Canada", small: 10 },
 ];
 
 /** Where vouchers and cards are not offered, and why (Admin › Payments). */

@@ -28,7 +28,7 @@ export function monitorCapabilityOff(kind: "vouchers" | "payouts", p: PlacePayme
     return stripeTakesCards(p) ? null : { line: "monitor.offStripe", anchor: "stripe-account" };
   }
   // Vouchers: the same rule Offers draws (offers-state): Accept Prepayments
-  // on, the Stripe Account taking cards, and Small, Medium or Big on.
+  // on, the Stripe Account taking cards, and Small or Big on.
   if (vouchersLive(p)) return null;
   return { line: "monitor.offVouchers", anchor: "prepaid-vouchers" };
 }

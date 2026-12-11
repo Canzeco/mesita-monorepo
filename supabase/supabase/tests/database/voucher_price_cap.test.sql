@@ -20,13 +20,13 @@ select ok(
 -- ━━━ Today's prices pass, unchanged ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select ok(
-  (select voucher_base_cents = '{"mxn": 10000, "usd": 500, "cad": 500}'::jsonb
-          and (welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult) = (1, 1, 10, 100)
+  (select voucher_base_cents = '{"mxn": 20000, "usd": 1000, "cad": 1000}'::jsonb
+          and (welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult) = (1, 1, 5, 10)
      from public.cashback_defaults where id),
   'the seed row holds today''s base and multipliers');
 select lives_ok(
   $$update public.cashback_defaults set updated_at = now() where id$$,
-  'the seed row passes the cap: its dearest price is MX$10,000');
+  'the seed row passes the cap: its dearest price is MX$2,000 (MESITA-6667)');
 
 -- ━━━ The limit itself: 99,999,999 passes, one step more is refused ━━━━━━━━━
 
@@ -51,7 +51,7 @@ select matches(
 select lives_ok(
   $$update public.cashback_defaults
        set voucher_base_cents = '{"mxn": 10000, "usd": 500, "cad": 500}', big_price_mult = 100 where id$$,
-  'back to the seed');
+  'back to the old seed (base MX$100, Big ×100; before MESITA-6667)');
 select throws_ok(
   $$update public.cashback_defaults set voucher_base_cents = '{"mxn": 10000, "usd": 1000000, "cad": 500}' where id$$,
   '23514', null, 'a US$ base whose Big would cost 100,000,000 is refused, whatever the other currencies');

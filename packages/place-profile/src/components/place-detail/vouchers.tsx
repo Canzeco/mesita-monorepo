@@ -11,7 +11,7 @@ import { cn } from "../../lib/cn";
 import { limitReopenLine } from "../../lib/limit-reopen";
 import { dateLocale, moneyLabel, timeOfDay } from "../../lib/money";
 import { checkoutLines, creditsHelp } from "../../lib/credits-help";
-import { bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, GREEN_FADED, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "../../lib/offers";
+import { bonusAfterSec, bonusLandsWords, bonusWaitSec, bonusWaitSpan, bonusWaitWords, GREEN_FADED, offerLockWord, offerReasonWord, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords, RETIRED_VOUCHERS } from "../../lib/offers";
 import { MONEY_VOUCHER_KEYS, moneyState, type MoneyVoucherKey, NOT_YET_SELLABLE, type VoucherReason } from "../../money-state";
 import type { PlaceDetail, VoucherCatalogLine } from "../../place-detail";
 import { useModal } from "./use-modal";
@@ -84,8 +84,9 @@ const STANDARD: Product[] = [
   // unlimited … like it's not unlimited but we have a lot"): the row's stock
   // word is the server's (Sold out; plenty says nothing, MESITA-5362; "Few
   // left" left with MESITA-5583); no word when the room is unknown.
+  // TWO PACKS (Pato, 2026-12-11, MESITA-6667): Small MX$200 +10% and Big
+  // MX$2,000 +20%; Medium is off sale and has no row.
   { key: "voucher_200", name: "Small Bonus", short: "Small", brief: null },
-  { key: "voucher_1000", name: "Medium Bonus", short: "Medium", brief: null },
   { key: "voucher_5000", name: "Big Bonus", short: "Big", brief: null },
 ];
 
@@ -98,7 +99,7 @@ const STANDARD: Product[] = [
 // Welcome and Small both sell (MESITA-5336; MESITA-5134 hid Small while
 // Welcome sold). The numbers are the server's catalog line.
 // WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212): no special
-// offer; the page lists Small · Medium · Big.
+// offer; the page lists Small · Big (Medium left with MESITA-6667).
 const SPECIAL: Product[] = [];
 
 /** "MX$1,200" from cents: the one money format (moneyLabel, MESITA-5559).
@@ -167,6 +168,8 @@ function offerRules(money: PlaceDetail["money"], locale?: string | null) {
   // showed Pay and no Apple Pay / Google Pay, and every buy was refused).
   // Test mode still greys nothing (`dim`).
   const buyable = (k: MoneyVoucherKey) => {
+    // Off sale (Welcome, Medium): never buyable, even by a `?voucher=` link.
+    if (RETIRED_VOUCHERS.includes(k)) return false;
     if (money?.vouchers_on_sale === false) return false;
     // Nothing of it fits in the place's room (MESITA-5300).
     if (money?.stock?.[k]?.state === "sold_out") return false;
@@ -244,8 +247,7 @@ export function readyClock(iso: string, now = new Date(), locale?: string | null
 
 /** THE MOST OF ONE VOUCHER IN A BASKET (MESITA-4647): the server's own caps
  *  (`_shared/wallet/vouchers.ts` BASKET_MAX_QTY 5; BASKET_ONE_ONLY Welcome
- *  and, since MESITA-5134, Big: MX$15,000 of credit each against a place's
- *  MX$50,000 limit). The server refuses past them whatever this says. */
+ *  and, since MESITA-5134, Big). The server refuses past them whatever this says. */
 export const BASKET_MAX: Record<MoneyVoucherKey, number> = {
   voucher_welcome: 1,
   voucher_200: 5,
@@ -938,11 +940,12 @@ export function VouchersPane({
   const [payingNow, setPayingNow] = useState(false);
   const opened = useRef(new Set<MoneyVoucherKey>());
   const asked = !loading && pick && (MONEY_VOUCHER_KEYS as readonly string[]).includes(pick) && buyable(pick as MoneyVoucherKey) ? (pick as MoneyVoucherKey) : null;
-  // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Medium
-  // when it can be bought, else the cheapest that can; the button always
+  // A PACK IS PICKED ON OPEN (Pato, 2026-12-06, MESITA-6219, D7): Big, the
+  // pack the cards preview (MESITA-6667; Medium before), when it can be
+  // bought, else Small; the button always
   // reads a real "Pay X · Get Y". The confirmation still stands before any
   // charge (MESITA-5354).
-  const opener = (["voucher_1000", "voucher_200", "voucher_5000"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
+  const opener = (["voucher_5000", "voucher_200"] as const).find((k) => !loading && co.live && buyable(k) && co.maxQty(k) >= 1) ?? null;
   const selected = picked !== undefined ? picked : (asked ?? opener);
   // The screen's basket is one line of one; the server's basket (many lines,
   // its own caps) is untouched (decision, MESITA-5584).

@@ -192,8 +192,8 @@ Deno.test("Accept Stripe Payments Off while an offer is on: 409 offers_on and th
 Deno.test("an offer switch On with no signed agreement or no charging account: 409 and no write", async () => {
   // No contract row, no account row: the agreement is asked first.
   const d = db();
-  const r = await set(d, "voucher_1000", true);
+  const r = await set(d, "voucher_5000", true);
   assertEquals(r.status, 409);
   assertEquals(d.ops.filter((o) => o.table === "place_settings" && o.kind !== "select").length, 0);
-  assertEquals(d.rows[PLACE].voucher_1000, false);
+  assertEquals(d.rows[PLACE].voucher_5000, false);
 });

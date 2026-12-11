@@ -203,7 +203,6 @@ function Point({ mark: Mark, title, children }: { mark: Icon; title: string; chi
  *  the place's currency. A voucher the catalog lacks is left out. */
 const VOUCHERS = [
   { key: "voucher_200", name: "Small" },
-  { key: "voucher_1000", name: "Medium" },
   { key: "voucher_5000", name: "Big" },
 ] as const;
 

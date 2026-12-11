@@ -14,9 +14,9 @@ Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing
   assertEquals(maxCashbackBps(rates), 500);
 });
 
-const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 };
+const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 };
 
-Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10, Medium 20, Big 50 (MESITA-5134)", () => {
+Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10, Medium 20, Big 20 (MESITA-5134, MESITA-6667)", () => {
   const { returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps } = CASHBACK_DEFAULTS;
   assertEquals({ returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps }, PKG);
   assertEquals(packageRuleBroken(PKG), null);

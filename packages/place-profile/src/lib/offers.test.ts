@@ -52,8 +52,10 @@ describe("bonusWaitSec", () => {
 // sends the percent (consumer-wallet-get), and without it there is no offer.
 describe("offerSlides", () => {
   it("is one Prepay slide at the server's percent, and none without one", () => {
-    const [slide] = offerSlides({ sell: ["voucher_1000"], voucher_pct: { voucher_1000: 15 } });
-    expect([slide?.key, slide?.bonus, slide?.voucher]).toEqual(["prepay", 15, "voucher_1000"]);
-    expect(offerSlides({ sell: ["voucher_1000"] })).toEqual([]);
+    const [slide] = offerSlides({ sell: ["voucher_5000"], voucher_pct: { voucher_5000: 20 } });
+    expect([slide?.key, slide?.bonus, slide?.voucher]).toEqual(["prepay", 20, "voucher_5000"]);
+    expect(offerSlides({ sell: ["voucher_5000"] })).toEqual([]);
+    // Medium is off sale (MESITA-6667): it is never the slide.
+    expect(offerSlides({ sell: ["voucher_1000"], voucher_pct: { voucher_1000: 20 } })).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is lega
 
 ## How Mesita works today (read this to the lawyer first)
 
-- **Mesita processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$100 +10%, Medium MX$1,000 +20%, Big MX$10,000 +50%, §5) or an accepted bid (§13). There is no cashback and no discount. A bill can be paid by card through Mesita only where the place turned Mesita Payments on (none has, 2026-12-11): a direct charge on the place's own Stripe account, the place the merchant of record, with no Mesita fee (§10).
+- **Mesita processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$200 +10% or Big MX$2,000 +20%, §5) or an accepted bid (§13). There is no cashback and no discount. A bill can be paid by card through Mesita only where the place turned Mesita Payments on (none has, 2026-12-11): a direct charge on the place's own Stripe account, the place the merchant of record, with no Mesita fee (§10).
 - **The word "Discounts" on a button.** While a place has a voucher on sale, its card on Home shows a green button that says **Discounts**, on the guest web (mesita.ai) and on the phone; the place screen's button says Buy Credits. On the guest web it only opens the app's download page; in the app, buying a voucher is the only thing it leads to. The "discount" is the voucher's bonus credit, never money off the bill.
 - **The place is the seller.** Every voucher is a direct charge on the place's own Stripe account in Mexico. The guest's money lands with the place; Mesita never receives or holds it.
 - **Credit is the place's debt.** The guest's credit can only be spent at that place, at the table, through the waiter (§10). It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (the ledger); the debt is the place's, and the place's owner signs the Credit Account saying so (§2).
@@ -24,12 +24,12 @@ The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is lega
 
 **B. Credit and the guest**
 
-4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? Does Big (MX$10,000 +50%) need anything Small and Medium do not?
+4. Is a voucher with a bonus the place's gift card under consumer law (PROFECO)? What must the guest terms say, and who must say it: the place, Mesita, or both? A MX$10,000 voucher with a +50% bonus was removed from the MVP on 2026-12-11 and may come back as financing for a place (§5): what would it need that Small (MX$200) and Big (MX$2,000) do not?
 5. Credit never expires today. May it expire, and may the bonus expire on different terms from the price paid? Is there a minimum period?
 6. A place closes or leaves Mesita while guests still hold credit. Mesita refunds each guest's unspent paid money to their card from the place's Stripe balance and cancels the bonus, but does not back the debt itself. Is that lawful? What must a guest be told before buying?
 7. A guest wants prepaid money back after the card refund window has closed. What route must exist, and who owes it?
 8. A guest deletes their account while holding credit. May the bonus be cancelled while the money they paid is refunded, or may the whole balance be cancelled?
-9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$10,000 a voucher, and a guest can hold several.
+9. Anti-money-laundering: does selling prepaid vouchers count as a "vulnerable activity" (prepaid cards, vales, monederos)? Above what amount? Big is MX$2,000 a voucher, and a guest can hold several; the MX$10,000 voucher that may come back (§5) would raise that.
 10. **"Credits are not refundable."** Does this line (the checkout copy under Buy Credits and on the voucher ticket, §5) hold under PROFECO? If not, what may the checkout say? The same question for the "no refunds" line on what a place pays Mesita (Referrals, Open questions): a bank can reverse a card payment whatever the checkout says.
 
 **C. Tax and invoices**

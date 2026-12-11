@@ -3,7 +3,8 @@ import { numberWord } from "@/lib/number-word";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
 // 🦚 Core § 4, Credits Mechanisms (Vouchers) (MESITA-5126): what the app sells. ONE PACKAGE
-// FOR EVERY PLACE (MESITA-5134): the same three vouchers everywhere, read from
+// FOR EVERY PLACE (MESITA-5134): the same two vouchers everywhere (Small and
+// Big, MESITA-6667; Medium is off sale), read from
 // OFFER_NUMBERS (the twin of the
 // `cashback_defaults` row). No credit back on bills: cashback is off in the
 // MVP (MESITA-5145). No Welcome voucher in the MVP (MESITA-6212).
@@ -22,12 +23,6 @@ const VOUCHERS = [
     pay: mx(price(N.smallMult)),
     gets: mx(credit(price(N.smallMult), N.smallBonusBps)),
     bonus: `+${pct(N.smallBonusBps)}`,
-  },
-  {
-    name: "Medium",
-    pay: mx(price(N.mediumMult)),
-    gets: mx(credit(price(N.mediumMult), N.mediumBonusBps)),
-    bonus: `+${pct(N.mediumBonusBps)}`,
   },
   {
     name: "Big",
@@ -51,8 +46,8 @@ function Offers({ lang = "en" }: { lang?: LandingLang }) {
           </p>
           <h2 className="font-display text-3xl font-semibold tracking-tight md:text-5xl">
             {w.title(
-              mx(price(N.mediumMult)),
-              mx(credit(price(N.mediumMult), N.mediumBonusBps)),
+              mx(price(N.bigMult)),
+              mx(credit(price(N.bigMult), N.bigBonusBps)),
             )}
           </h2>
           <p className="text-muted-foreground text-base leading-relaxed md:text-lg">

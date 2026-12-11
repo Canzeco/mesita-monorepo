@@ -38,8 +38,8 @@ Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee
   }
   // A place whose signed range gives another fee reads its own, rounded down.
   const at333 = voucherSplits(lines, 333);
-  assertEquals(at333.voucher_200.fee_cents, 3_33);
-  assertEquals(at333.voucher_200.place_cents, 96_67);
+  assertEquals(at333.voucher_200.fee_cents, 6_66);
+  assertEquals(at333.voucher_200.place_cents, 193_34);
   const unknown = voucherSplits(lines, null);
   assertEquals([unknown.voucher_1000.fee_cents, unknown.voucher_1000.place_cents], [null, null]);
 });

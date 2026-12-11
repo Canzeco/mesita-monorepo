@@ -69,7 +69,7 @@ No number is typed into the catalog. Premier's price and the fee percentages com
 
 ## The older landing (switch off)
 
-With `GUEST_WEB` off, `/` is one static page built from `components/landing/`: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), Open Mesita and Claim your place; the hero, "The app for going out."; Consumer Solutions (Global Discovery · Reservations Agent · Discount Credits); Restaurant Solutions (Place Discovery · Prepaid Sales); the eight Restaurant Modules; Voucher Offers (Small, Medium, Big); Pricing; a closing door per side; and a footer. It says what 🦚 Core's pitch sections say and nothing on it says Soon. The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. Checkout is described as led by the waiter: the waiter scans the guest's QR, and no code is named.
+With `GUEST_WEB` off, `/` is one static page built from `components/landing/`: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), Open Mesita and Claim your place; the hero, "The app for going out."; Consumer Solutions (Global Discovery · Reservations Agent · Discount Credits); Restaurant Solutions (Place Discovery · Prepaid Sales); the eight Restaurant Modules; Voucher Offers (Small, Big); Pricing; a closing door per side; and a footer. It says what 🦚 Core's pitch sections say and nothing on it says Soon. The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. Checkout is described as led by the waiter: the waiter scans the guest's QR, and no code is named.
 
 ## Legal, share card, and checks
 

@@ -21,8 +21,8 @@ function door(...answers: ({ ok: true; data: PaymentSettings } | { ok: false; er
 }
 
 describe("the offer switches", () => {
-  it("are the three vouchers, each its own key; cashback and Welcome are no switch", () => {
-    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_1000", "voucher_5000"]);
+  it("are the two vouchers, each its own key; cashback, Welcome and Medium are no switch", () => {
+    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_5000"]);
   });
 
   it("takes what the server saved, with one call", async () => {

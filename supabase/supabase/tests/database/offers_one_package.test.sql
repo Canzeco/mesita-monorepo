@@ -23,7 +23,7 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134'
 
 select is(
   (select (returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
-  '(500,5000,1000,2000,5000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +50%');
+  '(500,5000,1000,2000,2000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +20% (MESITA-6667)');
 select is(
   (select (column_default)::text from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'medium_bonus_bps'),
@@ -192,8 +192,8 @@ select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134'
 
 select is(
   (select preview_order from public.cashback_defaults where id),
-  '{voucher_welcome,voucher_1000,voucher_200,voucher_5000}'::text[],
-  'the preview order defaults to Welcome, Medium, Small, Big');
+  '{voucher_welcome,voucher_5000,voucher_200,voucher_1000}'::text[],
+  'the preview order defaults to Welcome, Big, Small, Medium (MESITA-6667)');
 
 select lives_ok(
   $$update public.cashback_defaults set preview_order = '{voucher_5000,voucher_200,voucher_1000,voucher_welcome}' where id$$,
