@@ -1,6 +1,6 @@
 # Me › Referrals
 
-Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Three tabs that never move, Explanation · Setup · Payouts, explain the deal, get a code and Stripe ready, and show what the code earned. There is no other referral site.
+Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Three tabs that never move, How it works · Your code · Payouts, explain the deal, get a code and Stripe ready, and show what the code earned. There is no other referral site.
 
 Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's onboarding returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
 
@@ -8,7 +8,7 @@ A link straight into `/me/partners` (Stripe's return, a notification) lands with
 
 ## Three tabs that never move
 
-Under the header sits a top menu of three tabs, always in this order, in every state: **Explanation · Setup · Payouts** (es-MX Explicación · Configurar · Pagos; pt-BR Explicação · Configurar · Pagamentos). Only what a tab holds follows the guest. Each tab is its own scroll and each pulls to refresh, which reads the standing, the purchases and the payouts again. The three stay mounted, so a tap in progress survives a tab switch. In Stripe test mode a banner above the tabs says so on every tab.
+Under the header sits a top menu of three tabs, always in this order, in every state: **How it works · Your code · Payouts** (es-MX Cómo funciona · Tu código · Pagos; pt-BR Como funciona · Seu código · Pagamentos; MESITA-6724). The code still names them explain · setup · payouts. Only what a tab holds follows the guest. Each tab is its own scroll and each pulls to refresh, which reads the standing, the purchases and the payouts again. The three stay mounted, so a tap in progress survives a tab switch. In Stripe test mode a banner above the tabs says so on every tab.
 
 **Which tab opens.** While the standing loads, no tab is selected and the body is a skeleton. The first answer that is on picks the tab once; after that only the guest's taps move it.
 
@@ -26,12 +26,13 @@ What the program is, the same for everyone.
 
 Top to bottom:
 
-- **Deal**, on the page, not in a card: a big "Earn **50%**" (the 50% in Mesita pink-600) and one line: bring restaurants with your code; they pay 10% less and you get 50% of what they pay. Opening soon pill above it while off; "Couldn't check" and Try again when the read failed.
-- **Example**, a receipt at Max's list price: Max plan US$999.00, Your code: 10% off −US$99.90, The place pays US$899.10, then a pink band "You earn 50%" US$449.55.
-- **How it works**, numbered as Setup numbers its cards, the lead words bold: ① **Get your code** in Setup. ② **Connect Stripe** so Mesita can pay you. ③ **Share your code** with restaurants; they type it each time they pay.
-- **What pays you 50%:** check marks for Adding a place, Buying Pro or Max, Upgrading to Max, Renewals with your code; a grey cross for "Vouchers and bills don't count". The list is true while `premier_subscriptions` is off. With it on, only adding a place takes a code ([The deal](deal.md)), and this copy owes an edit.
-- **Good to know:** the place types the code at each payment, renewals included; a refund takes the commission back; the 50% goes to Stripe and Stripe sends it to the bank.
-- **Set up my code**, a button to Setup, last: only when the program is on, the guest has not left and has no live code.
+Cleaner since MESITA-6724 (Pato: "make this page cleaner and clearer"), with no pink:
+
+- **Deal**, one black box: "Bring a restaurant to Mesita", a big "Earn 50%", and "of its first Premier purchase. The place pays 10% less with your code." The Opening soon pill sits above it while off; "Couldn't check" and Try again when the read failed.
+- **Example**, three rows on a hairline card: Premier, one year US$120 · The place pays, with your code US$108 · You earn **US$54**, the last one big.
+- **Steps**, one line each, numbered as Setup numbers its cards: ① **Get your code** ② **Connect Stripe** so we can pay you ③ **Share it** with restaurants.
+- **Get your code**, a button to the Your code tab: only when the program is on, the guest has not left and has no live code.
+- One small line, last: paid to your bank through Stripe when the place pays.
 
 ## Setup
 
