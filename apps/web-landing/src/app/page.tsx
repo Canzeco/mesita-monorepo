@@ -21,12 +21,12 @@ import { guestWebOn } from "@/lib/guest-web";
 // `components/landing/solutions.ts`, `offers.tsx` and `pricing.tsx`.
 //
 //   1. <Nav />      Five anchors, Open Mesita, Claim your place (leads)
-//   2. <Hero />     Core § 2, Mesita Summary
-//   3. <Guests />   Core § 3, Consumer Solutions             (#guests)
-//   4. <Places />   Core § 4, Restaurant Solutions           (#restaurants)
-//   5. <Modules />  Core § 5, Restaurant Modules             (#modules)
-//   6. <Offers />   Core § 7, Voucher Offers                 (#offers)
-//   7. <Pricing />  Core § 8, what Mesita costs              (#pricing)
+//   2. <Hero />     Core § 1, Mesita Summary
+//   3. <Guests />   Core § 2, Consumer Solutions             (#guests)
+//   4. <Places />   Core § 3, Restaurant Solutions           (#restaurants)
+//   5. <Modules />  Core § 6, Restaurant Modules             (#modules)
+//   6. <Offers />   Core § 4, Credits Mechanisms               (#offers)
+//   7. <Pricing />  Core § 5, Revenue Streams              (#pricing)
 //   8. <Close />    One door per side, restaurants first
 //   9. <Footer />
 

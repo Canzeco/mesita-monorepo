@@ -24,10 +24,19 @@ import { CitiesPanel } from "../search/SearchCities";
 export const HOME_LOCATION_CLASS =
   "border-transparent bg-[#141414] text-white hover:bg-[#2a2a2a] focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] lg:rounded-[12px] lg:text-sm";
 
+/** THE TOP BAR'S LOOK (MESITA-6611, the canvas's "Monterrey ▾"): on the
+ *  ink band from md, a 44px round pill with a #3a3a3a hairline, no fill,
+ *  white 15px semibold words, pin and chevron. Merged over the box's own
+ *  classes, so only these differ. */
+const BAR_LOCATION_CLASS =
+  "h-11 max-w-[220px] gap-2 rounded-full border-[#3a3a3a] bg-transparent px-4 text-[15px] text-white hover:bg-white/10 focus-visible:ring-white lg:rounded-full lg:border-[#3a3a3a] lg:bg-transparent lg:text-[15px] lg:hover:bg-white/10";
+
 /** The city a visitor with no pick is in. */
 const DEFAULT_CITY = "Monterrey";
 
-export function LocationPicker() {
+/** `bar`: the wide top bar's pill (shell/TopBar, MESITA-6611); the list
+ *  opens under it from its right edge. Home's phone header keeps the box. */
+export function LocationPicker({ bar = false }: { bar?: boolean }) {
   const t = useT();
   const active = useActiveLocation();
   const coords = useUserLocation();
@@ -69,7 +78,7 @@ export function LocationPicker() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("home.location.change", { place: label })}
-        className={cn(HOME_LOCATION_CLASS, "ml-0 max-w-full")}
+        className={cn(HOME_LOCATION_CLASS, "ml-0 max-w-full", bar && BAR_LOCATION_CLASS)}
       >
         <MapPin className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
         <span className="min-w-0 truncate">{label}</span>
@@ -87,7 +96,10 @@ export function LocationPicker() {
             setActiveLocation({ kind: "city", id: c.id });
             setOpen(false);
           }}
-          className="absolute top-12 right-0 z-50 md:right-auto md:left-0 lg:right-0 lg:left-auto"
+          className={cn(
+            "absolute top-12 right-0 z-50 md:right-auto md:left-0 lg:right-0 lg:left-auto",
+            bar && "top-[52px] md:right-0 md:left-auto",
+          )}
         />
       )}
     </div>

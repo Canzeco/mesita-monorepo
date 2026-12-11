@@ -6,6 +6,7 @@
       "search": "Search",
       "app": "App",
       "addPlace": "Adicionar",
+      "addAPlace": "Adicionar um lugar",
       "business": "Para negócios"
     },
     "getApp": {
@@ -120,6 +121,8 @@
       "places": "Para lugares",
       "mesita": "Mesita",
       "soon": "Em breve",
+      "appStore": "Baixar na App Store",
+      "playStore": "Disponível no Google Play",
       "iphone": "Mesita para iPhone",
       "iphoneLine": "Encontre lugares, reserve, pague na mesa",
       "android": "Mesita para Android",
@@ -348,7 +351,8 @@
       "failedTitle": "Não foi possível carregar o Social",
       "emptyTitle": "Nenhuma atividade ainda",
       "emptyLine": "Quando alguém curtir ou vir um lugar, aparece aqui."
-    }
+    },
+    "searchLabel": "Buscar lugares, abre Search"
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",

@@ -18,7 +18,7 @@ A place on mesita.ai, in `apps/web-landing`, behind `GUEST_WEB` like every guest
 - **From `md`:** the centred white modal over a dark scrim (`overlay/SlideOverShell.tsx`). A card is a link to `/place/<slug>`; the `@place` parallel slot of `(guest)/layout.tsx` intercepts it (`@place/(.)place/[id]`) and draws the place over the page, which stays. A pasted address draws Home's grid with the place over it (`PlacePage`). Contact and Menu opened from the modal stay in it; a Contact or Menu address opened directly is a full screen.
 - **Below `md`:** every place screen is a `PlaceLayer`, a full screen over the shell with Back (history, else Home). The bottom bar is under it.
 - From `/`, which `app/page.tsx` draws outside the group, a card is a plain link (a full load), because a soft navigation would leave the centre empty.
-- **The menu's lit tab** (`use-lit-tab.ts`): a place opened over Search keeps Search lit; any other place lights Home.
+- **The menu's lit tab** (`use-lit-tab.ts`, in the top bar from `md`): a place opened over Search keeps Search lit; any other place lights Home.
 
 ## The screen
 

@@ -15,7 +15,7 @@
 //   App       app       /app (every Mesita app; the web never signs in)
 //
 // For business (/business, Mesita Business; /about until MESITA-6614) is no
-// tab since MESITA-6485: the side menu and the App page link it, and it
+// tab since MESITA-6485: the top bar and the App page link it, and it
 // lights App.
 
 /** The menu's tabs, in order. */

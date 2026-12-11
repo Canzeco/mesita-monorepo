@@ -1,6 +1,8 @@
 import { titledMetadata } from "@/lib/request-language";
 
+import { WIDE_PAGE_H } from "@/components/guest/chrome";
 import { SearchClient } from "@/components/guest/search/SearchClient";
+import { cn } from "@/lib/utils";
 
 // /search (MESITA-6438): the map and its results, behind GUEST_WEB like every
 // guest page. Off, proxy.ts answers /search before this page with the "Open
@@ -24,9 +26,13 @@ export default function SearchPage() {
   const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
   return (
     // The phone: the screen less the bar (4.5rem plus the safe area); the map
-    // is the page (MESITA-6485). From md: the screen less the 64px top menu.
+    // is the page (MESITA-6485). From md: the screen less the 72px top bar
+    // (MESITA-6611, WIDE_PAGE_H).
     <div
-      className="guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col md:h-dvh"
+      className={cn(
+        "guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col",
+        WIDE_PAGE_H,
+      )}
       data-guest-search
     >
       <SearchClient apiKey={mapKey} />

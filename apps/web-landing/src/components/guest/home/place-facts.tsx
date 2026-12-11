@@ -32,8 +32,8 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
 
 /**
  * THE ROUND 4 FACT LINES (MESITA-6571, the R4Search board), one formatter
- * for every board row: Search's list rows, and Home's grid cards
- * (PlaceGridFacts, MESITA-6573). Line two is grey words joined by " · ", each only when the place
+ * for every board row: Search's list rows (Home's wide card splits the same
+ * parts in two lines since MESITA-6611, PlaceGridFacts). Line two is grey words joined by " · ", each only when the place
  * has it:
  *
  *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
@@ -81,24 +81,41 @@ export function PlaceOpenLine({ place, className }: { place: Place; className?: 
 }
 
 /**
- * HOME'S GRID CARD FACTS (the Round 4 board, MESITA-6573): the board rows'
- * two grey 13px lines, no icons, each one line with an ellipsis:
+ * HOME'S WIDE CARD FACTS (MESITA-6611's canvas): three grey 14px lines, no
+ * icons, each one line with an ellipsis, each only when the place has it:
  *
- *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
+ *   $ · Taco restaurant
+ *   2.3 km · ★ 4.7 (8.9K)
  *   Open · until 03:30
  *
- * The same formatter as Search's rows (placeFactLine, PlaceOpenLine). A
- * place with neither line draws nothing.
+ * The parts are the board formatter's (cardFacts, PlaceOpenLine). A place
+ * with none draws nothing.
  */
+export function placeGridLines(place: Place): { kind: string | null; where: string | null } {
+  const facts = cardFacts(place);
+  const price = facts.price ?? priceSymbolsFromRange(place.price_range);
+  const stars = facts.rating ? `★ ${facts.rating}${facts.reviews ? ` (${facts.reviews})` : ""}` : null;
+  const join = (parts: (string | null | undefined)[]) => {
+    const kept = parts.filter((part): part is string => Boolean(part));
+    return kept.length > 0 ? kept.join(" · ") : null;
+  };
+  return { kind: join([price, facts.kind]), where: join([facts.distance, stars]) };
+}
+
 export function PlaceGridFacts({ place }: { place: Place }) {
-  const line = placeFactLine(place);
+  const { kind, where } = placeGridLines(place);
   const open = placeOpenFact(place);
-  if (!line && !open) return null;
+  if (!kind && !where && !open) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 text-[13px] leading-[18px] text-[#5d5d5d]" data-row-facts>
-      {line ? (
+    <div className="flex min-w-0 flex-col text-sm leading-[1.45] text-[#5d5d5d]" data-row-facts>
+      {kind ? (
         <span className="block truncate" data-row-kind>
-          {line}
+          {kind}
+        </span>
+      ) : null}
+      {where ? (
+        <span className="block truncate" data-row-where>
+          {where}
         </span>
       ) : null}
       <PlaceOpenLine place={place} />

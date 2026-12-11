@@ -34,7 +34,7 @@
 
 Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` calls `notFound()` while the switch is off and draws `GuestShell` while it is on. The layout reads the request's `Accept-Language`, so every guest page renders per request. `/` is drawn by `app/page.tsx`, outside the group, because it is also the older landing's address.
 
-- **From `md` (768px):** a dark side menu down the window's left (`components/guest/shell/SideNav.tsx`, 96px wide): the white Mesita mark, then Home, Search, Add (opens the Add a place dialog) and For business (`/business`), each an icon over its word, and a green Get the app (to `/app`) at its foot. The page fills the rest at full height. The `.guest-dark` class in `globals.css` turns the guest tokens inside it to ink and paper. The guest layout sets `theme-color` to the same ink (`GUEST_INK`).
+- **From `md` (768px):** a 72px ink (`#141414`) top bar across the window (`components/guest/shell/TopBar.tsx`): the word "Mesita" with its Beta tag (a link Home), then Home, Search, Add a place (opens the Add a place dialog) and For business (`/business`) as round pills, the lit one white; at the right the city select (Home's `LocationPicker`, "Monterrey ▾" with no pick, [C1.1](landing-home.md)) and a green Get the app (`--action-buy-credits`, to `/app`). Below `xl` (1280px) the pills show icons only, and below `lg` (1024px) Get the app does too; the words stay for a screen reader, so the bar never wraps. It is not sticky: Home and Search fill the window under it (`WIDE_PAGE_H` in `chrome.ts`), and a long page scrolls it away. The `.guest-dark` class in `globals.css` turns the guest tokens inside it to ink and paper. The guest layout sets `theme-color` to the same ink (`GUEST_INK`).
 - **Below `md`:** one column that copies the phone app. The page draws its own header, and the bottom bar is Home · Search · App (`BottomBar`, `nav-items.ts`).
 - **Phone or wide is CSS breakpoints alone**, never a script, so the server's first paint is already the right frame.
 - **A place** opened from a card, or a pasted `/place/<slug>`, is from `md` a white panel centred over a dark scrim (`overlay/SlideOverShell.tsx`): 440px wide, up to 880px tall, over Home's grid or Search's map, which do not move. The scrim, Escape or the place's Back closes it. Below `md` it is a full screen.
@@ -43,6 +43,8 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 ## `/app`
 
 `AppDownload.tsx` lists every Mesita app in three groups of rows. For guests: Mesita for iPhone and for Android, both "Soon" and inert (`aria-disabled`, no link) until the app is in a store. For places: Mesita Business (`business.mesita.ai`), Mesita Service (`service.mesita.ai`) and Add your place (Business). Then For business (`/business`), Terms and Privacy. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the list.
+
+**The stores** (`src/lib/app-stores.ts`, MESITA-6620) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, each unset unless `https` on its store's host. Unset, `/app` is the page above. Set, that row links its store in plain text (badge files come on launch day) and `/app` sends a phone of that OS to it with a 307 (server-side `User-Agent`); `/app?all` keeps the list.
 
 `/sign` answers with a 307 to `/app`.
 
@@ -54,14 +56,14 @@ Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words 
 - the hero: "Liquidity that comes with future customers.", the lede, **No bank, no loan, no equity.**, pills Restaurants · Cafés · Bars, Claim, and `public/business/hero.webp`;
 - **Value Propositions** (`#what`): Place Discovery (Profile · Premier), Credit Vouchers (Small · Medium · Big, no amounts) and Credit Bids, drawn only while `BIDS_ON`;
 - **Pricing**: Business Free (US\$0, the voucher fee, a checklist) and Business Premier (Pro's price; Pro and Max are not named);
-- **Get Mesita on your phone**: the QR to `/app` and the official badges of `LIVE_STORES`, an empty list until the app is in a store;
+- **Get Mesita on your phone**: the QR to `/app` and a button per set store (`LIVE_STORES` of `lib/app-stores.ts`), none until the app is in a store;
 - a closing line and Claim.
 
 `BIDS_ON` is a constant, false today. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)).
 
 ## The older landing (switch off)
 
-With `GUEST_WEB` off, `/` is one static page built from `components/landing/`: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), Open Mesita and Claim your place; the hero, "The app for going out."; Consumer Solutions (Global Discovery · Reservations Agent · Discount Credits); Restaurant Solutions (More Customers · Prepaid Sales); the eight Restaurant Modules; Voucher Offers (Small, Medium, Big); Pricing; a closing door per side; and a footer. It says what 🦚 Core's pitch sections say and nothing on it says Soon. The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. Checkout is described as led by the waiter: the waiter scans the guest's QR, and no code is named.
+With `GUEST_WEB` off, `/` is one static page built from `components/landing/`: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), Open Mesita and Claim your place; the hero, "The app for going out."; Consumer Solutions (Global Discovery · Reservations Agent · Discount Credits); Restaurant Solutions (Place Discovery · Prepaid Sales); the eight Restaurant Modules; Voucher Offers (Small, Medium, Big); Pricing; a closing door per side; and a footer. It says what 🦚 Core's pitch sections say and nothing on it says Soon. The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. Checkout is described as led by the waiter: the waiter scans the guest's QR, and no code is named.
 
 ## Legal, share card, and checks
 
