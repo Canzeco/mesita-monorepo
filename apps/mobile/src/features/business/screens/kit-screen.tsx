@@ -85,11 +85,11 @@ function Kit() {
       </View>
       <SectionCard icon="ticket" title="Buy Credits" subtitle="2 of 3 on" right={<Switch on={on} onPress={() => setOn(!on)} label="Small" />}>
         <SplitBar
-          title="What the guest paid"
+          title="What the guest bid"
           total="MX$500"
           parts={[
-            { label: "Place", cents: 47500, amount: "MX$475", tone: "place" },
-            { label: "Mesita", cents: 2500, amount: "MX$25", tone: "mesita", note: "5% fee" },
+            { label: "Place", cents: 45000, amount: "MX$450", tone: "place" },
+            { label: "Mesita", cents: 5000, amount: "MX$50", tone: "mesita", note: "10% fee" },
           ]}
           caption="Card, 21 Nov"
         />

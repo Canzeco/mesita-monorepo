@@ -48,7 +48,7 @@ describe("the Business page's credit numbers", () => {
       );
     }
     expect(mxn(voucherCreditCents("medium"))).toBe("MX$1,150");
-    expect(mxn(voucherPlaceCents("medium"))).toBe("MX$950");
+    expect(mxn(voucherPlaceCents("medium"))).toBe("MX$1,000");
     expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$15.000");
   });
 

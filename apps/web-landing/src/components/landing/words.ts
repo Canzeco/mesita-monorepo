@@ -73,7 +73,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. La comisión de Mesita es el 5% del precio de cada voucher; las cuentas y el uso del crédito no pagan comisión. El dinero va directo al lugar; Mesita nunca lo retiene.",
+    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Los vouchers, las cuentas y el uso del crédito no pagan comisión de Mesita; un bid aceptado paga el 10%. El lugar paga la comisión de Stripe. El dinero va directo al lugar; Mesita nunca lo retiene.",
   },
   {
     name: "Credits",
@@ -154,14 +154,14 @@ const EN = {
       },
       {
         title: "The place is paid when the voucher sells.",
-        body: "Minus Mesita’s 5% fee. It stays in control through the credit limit in the Credits module.",
+        body: "Minus Stripe’s card fee; Mesita takes no fee on vouchers. It stays in control through the credit limit in the Credits module.",
       },
     ],
   },
   pricing: {
     eyebrow: "Pricing",
     title: "Free to claim. Free to use.",
-    line: "A restaurant pays only to rank higher, and a 5% fee on vouchers guests buy through Mesita.",
+    line: "A restaurant pays only to rank higher, and a 10% fee on the bids it accepts. Vouchers carry no Mesita fee.",
     plan: "Plan",
     price: "Price",
     what: "What you get",
@@ -175,8 +175,8 @@ const EN = {
           { name: "Max", price: `${usd("premier_max_cents")} a year`, what: "Shows up highest on Home and the Map, marked Promoted." },
           {
             name: "Payments fee",
-            price: "5%",
-            what: "Of every voucher bought in the app. Bills and spending credit carry no fee.",
+            price: "10%",
+            what: "Of every bid a place accepts. Vouchers, bills and spending credit carry no Mesita fee; the place pays Stripe’s fee.",
           },
         ],
       },
@@ -269,14 +269,14 @@ const ES: LandingWords = {
       },
       {
         title: "El lugar cobra cuando se vende el voucher.",
-        body: "Menos la comisión de 5% de Mesita. Mantiene el control con el límite de crédito del módulo Credits.",
+        body: "Menos la comisión de la tarjeta de Stripe; Mesita no cobra comisión en vouchers. Mantiene el control con el límite de crédito del módulo Credits.",
       },
     ],
   },
   pricing: {
     eyebrow: "Precios",
     title: "Gratis para reclamar. Gratis para usar.",
-    line: "Un restaurante solo paga por aparecer más arriba, y una comisión de 5% en los vouchers que los invitados compran con Mesita.",
+    line: "Un restaurante solo paga por aparecer más arriba, y una comisión de 10% en los bids que acepta. Los vouchers no pagan comisión de Mesita.",
     plan: "Plan",
     price: "Precio",
     what: "Qué recibes",
@@ -290,8 +290,8 @@ const ES: LandingWords = {
           { name: "Max", price: `${usd("premier_max_cents", "es-MX")} al año`, what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado." },
           {
             name: "Comisión de Payments",
-            price: "5%",
-            what: "De cada voucher comprado en la app. Las cuentas y el uso del crédito no pagan comisión.",
+            price: "10%",
+            what: "De cada bid que acepta un lugar. Los vouchers, las cuentas y el uso del crédito no pagan comisión de Mesita; el lugar paga la de Stripe.",
           },
         ],
       },

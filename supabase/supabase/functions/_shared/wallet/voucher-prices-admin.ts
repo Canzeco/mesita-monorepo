@@ -111,7 +111,7 @@ export async function adminVoucherPrices(admin: SupabaseClient) {
     // MESITA-6016: the bonuses' and the fee's stamps, which a save of either
     // sends back as `expected_package_stamp` / `expected_fee_stamp`. The
     // package's is null when its read failed (no save is possible). The fee's
-    // is that of the numbers shown, the 5 % fallback included: the save judges
+    // is that of the numbers shown, the code's fallback included: the save judges
     // it against the stored fee, so a fallback never saves over another range.
     package_stamp: cashback_defaults ? packageStamp(cashback_defaults) : null,
     fee_stamp: feeStamp(fee),

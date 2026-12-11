@@ -21,7 +21,7 @@ export function BidPie({
   giveCents: number;
   creditCents: number;
   currency: string;
-  /** The accessible sentence: "Credits MX$1,704: MX$950 you get…". */
+  /** The accessible sentence: "Credits MX$1,704: MX$900 you get…". */
   label: string;
   size?: number;
 }) {

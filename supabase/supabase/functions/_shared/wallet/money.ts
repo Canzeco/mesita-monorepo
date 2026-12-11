@@ -1,21 +1,29 @@
 // Money constants and arithmetic (MESITA-3302). Server only: clients never
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
-// Mesita's fee is 5% of each direct charge on the place's connected account,
-// recorded on the row (application_fee_cents) and computed in fee.ts alone
-// (voucherFeeCents, MESITA-5610). It is collected at the charge
-// only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
-// is off, so no charge carries an application fee yet. The fee invoice
-// (MESITA-3461) is gone (MESITA-5423): a place is never billed.
+// Mesita's fee (Pato, 2026-12-11, MESITA-6459): 0% on vouchers and bills,
+// 10% of the amount on a bid. The place pays Stripe's own fee on every
+// charge (fees.payer = account). The fee is recorded on the row
+// (application_fee_cents) and computed in fee.ts alone (MESITA-5610). It is
+// collected at the charge only when money_config.collect_fee is on (fee.ts,
+// MESITA-5548); the switch is off, so no charge carries an application fee
+// yet. The fee invoice (MESITA-3461) is gone (MESITA-5423): a place is never
+// billed.
 // Every number is integer centavos; a rate is basis points,
 // rounded down.
 
 import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
-/** Mesita's fee on a voucher purchase, in basis points. 5% [estimated: open
- *  with owners, MESITA-3273]; changing it is a PR, never a knob. */
-export const MESITA_FEE_BPS_VOUCHER = 500;
+/** Mesita's fee on a voucher purchase, in basis points: 0% (Pato,
+ *  2026-12-11, MESITA-6459: "Voucher Fee (stripe fee. no mesita fee) + 0%
+ *  Mesita Fee"). Changing it is a PR, never a knob. */
+export const MESITA_FEE_BPS_VOUCHER = 0;
+
+/** Mesita's fee on a bid, in basis points: 10% of the bid's amount (Pato,
+ *  2026-12-11, MESITA-6459: "Bid Fee (stripe fee. + 10% Mesita Fee)").
+ *  Twin of the 1000 in wallet_bid_accept_open (SQL). Changing it is a PR. */
+export const MESITA_FEE_BPS_BID = 1000;
 
 /** The fallback currency when a place's is unknown. Each place's own is
  *  places.currency, set from its country (MESITA-3913). */

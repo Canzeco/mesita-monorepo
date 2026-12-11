@@ -31,6 +31,8 @@ export type Pricing = {
   vouchers: { prices: Record<string, Record<PricedVoucher, number>>; bonus_bps: Record<PricedVoucher, number> };
   voucher_stamp: string;
   fee_bps: number;
+  /** MESITA-6459: Mesita's fee on a bid (10%); absent from a server before it. */
+  bid_fee_bps?: number | null;
   bonus_wait_sec: number;
   platform: Record<PlatformKey, CountryPrices>;
   platform_stamp: string;

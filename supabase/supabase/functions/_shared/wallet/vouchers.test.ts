@@ -577,13 +577,16 @@ Deno.test("place credit: the offer carries it from the same room as the stock an
   }
 });
 
-Deno.test("MESITA-6354: the fee is 5% whatever the place's line recorded, on the price only, rounded down", async () => {
-  const fake = fakeAdmin({ feeBps: 1000 });
-  const r = await openPurchaseRow(fake.admin, BUY);
-  assertEquals(r.ok, true);
-  const lead = fake.opens[0].p_lead as Record<string, unknown>;
-  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200", "mxn", 500));
-  assertEquals(lead.application_fee_cents, Math.floor((lead.amount_cents as number) * 500 / 10000));
+Deno.test("MESITA-6459: a voucher buy stores no Mesita fee, whatever the place's line recorded", async () => {
+  for (const feeBps of [1000, 500]) {
+    const fake = fakeAdmin({ feeBps });
+    const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_5000"] });
+    assertEquals(r.ok, true);
+    const lead = fake.opens[0].p_lead as Record<string, unknown>;
+    assertEquals(lead.application_fee_cents, 0);
+    const big = (fake.opens[0].p_followers as Record<string, unknown>[])[0];
+    assertEquals(big.application_fee_cents, 0);
+  }
 });
 
 Deno.test("MESITA-5409: a place with no credit line (limit 0) cannot sell", async () => {
@@ -623,14 +626,14 @@ Deno.test("MESITA-5551: a page opened at the old price is refused with price_cha
   assertEquals(priceChanged(seenNew, now), null);
 });
 
-Deno.test("MESITA-5551: a buy opens its rows at the stored price, with the bonus and the fee on that price", async () => {
+Deno.test("MESITA-5551: a buy opens its rows at the stored price, with the bonus on that price and no fee (MESITA-6459)", async () => {
   const fake = fakeAdmin({ prices: NEW_PRICES });
   const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_5000"] });
   assertEquals(r.ok, true);
   const lead = fake.opens[0].p_lead as Record<string, unknown>;
-  assertEquals([lead.amount_cents, lead.bonus_cents, lead.application_fee_cents], [150_00, 15_00, 7_50]);
+  assertEquals([lead.amount_cents, lead.bonus_cents, lead.application_fee_cents], [150_00, 15_00, 0]);
   const big = (fake.opens[0].p_followers as Record<string, unknown>[])[0];
-  assertEquals([big.amount_cents, big.bonus_cents, big.application_fee_cents], [7_500_00, 3_750_00, 375_00]);
+  assertEquals([big.amount_cents, big.bonus_cents, big.application_fee_cents], [7_500_00, 3_750_00, 0]);
   // No stored row: today's prices.
   const plain = fakeAdmin({});
   await openPurchaseRow(plain.admin, BUY);

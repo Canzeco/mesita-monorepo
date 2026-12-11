@@ -44,6 +44,12 @@ Deno.test("voucherSplits: fee + place = price at the place's fee; an unknown fee
   assertEquals([unknown.voucher_1000.fee_cents, unknown.voucher_1000.place_cents], [null, null]);
 });
 
-Deno.test("placeFeeBps (MESITA-6354): 5% everywhere, whatever the place's line recorded", () => {
-  for (const raw of [700, "300", 0, null, undefined, 2001, 12.5]) assertEquals(placeFeeBps(raw), 500, String(raw));
+Deno.test("placeFeeBps (MESITA-6459): a voucher's fee is 0% everywhere, whatever the place's line recorded", () => {
+  for (const raw of [700, "300", 500, 0, null, undefined, 2001, 12.5]) assertEquals(placeFeeBps(raw), 0, String(raw));
+  // So the owner's split reads the whole price as the place's.
+  const split = voucherSplits(catalogLines("mxn"), placeFeeBps());
+  for (const k of MONEY_VOUCHER_KEYS) {
+    assertEquals(split[k].fee_cents, 0, k);
+    assertEquals(split[k].place_cents, catalogLines("mxn")[k].price_cents, k);
+  }
 });

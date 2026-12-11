@@ -22,7 +22,7 @@ import {
   VOUCHERS,
   type VoucherSize,
 } from "@/lib/credit-terms";
-import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
+import { bidFeePct, bidKeepPct, usd } from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6627, the "Business page — desktop (1440)" artboard
 // of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
@@ -47,7 +47,8 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // THREE LANGUAGES: every word is a `guest.business.*` key of
 // i18n/locales/{en,es-MX,pt-BR}.json. Product, plan and module names stay
 // English in every language. NUMBERS COME FROM CONFIG, never from the
-// catalog: Premier's price, the 5% fee and the 95% a place keeps from
+// catalog: Premier's price, the bid's 10% fee and the 90% a place gets of a
+// bid (vouchers carry no Mesita fee, MESITA-6459) from
 // lib/platform-prices.ts (the page never names Pro or Max); the voucher
 // sizes, the bid amounts and bonus fall, and the countries from
 // lib/credit-terms.ts. Both are twins of the server's, pinned by tests.
@@ -396,8 +397,8 @@ export function BusinessPage() {
     t(`${NS}.${key}`, vars);
 
   const premier = usd("premier_pro_cents", locale);
-  const fee = voucherFeePct();
-  const keep = voucherKeepPct();
+  const fee = bidFeePct();
+  const keep = bidKeepPct();
   const money = (cents: number) => mxn(cents, locale);
 
   const segments: [string, string][] = [
@@ -605,7 +606,7 @@ export function BusinessPage() {
               line={k("solutions.prepaid.line")}
               items={[
                 k("solutions.prepaid.items.regulars"),
-                k("solutions.prepaid.items.keep", { keep }),
+                k("solutions.prepaid.items.keep"),
                 k("solutions.prepaid.items.repay"),
                 k("solutions.prepaid.items.cap"),
               ]}

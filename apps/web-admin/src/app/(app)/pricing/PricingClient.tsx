@@ -51,13 +51,20 @@ export function PricingClient({ initial }: { initial: Pricing }) {
 
       <SectionCard
         icon={<LockSimpleIcon aria-hidden />}
-        title="Mesita's fee on Buy Credits and Pay Bill"
-        subtitle="Charged on the price only, never on the bonus. The same at every place, whatever its credit line recorded. Nobody can change it."
+        title="Mesita's fee"
+        subtitle="Buy Credits and Pay Bill carry no Mesita fee; a bid carries Mesita's fee on its amount, never on the bonus. The place pays Stripe's fee on every charge. The same at every place. Set in code; nobody can change it here."
         right={<Chip>Locked</Chip>}
       >
-        <p className="mt-4 text-2xl font-semibold tabular-nums" data-pricing-fee>
-          {pctText(initial.fee_bps)}%
-        </p>
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1">
+          <dt className="text-muted-foreground text-sm">Buy Credits and Pay Bill</dt>
+          <dd className="text-2xl font-semibold tabular-nums" data-pricing-fee>
+            {pctText(initial.fee_bps)}%
+          </dd>
+          <dt className="text-muted-foreground text-sm">Bids</dt>
+          <dd className="text-2xl font-semibold tabular-nums" data-pricing-bid-fee>
+            {initial.bid_fee_bps == null ? "—" : `${pctText(initial.bid_fee_bps)}%`}
+          </dd>
+        </dl>
         <p className="text-muted-foreground mt-1 text-sm">
           The bonus lands {waitHours} hours after purchase; that is set in code, not here.
         </p>

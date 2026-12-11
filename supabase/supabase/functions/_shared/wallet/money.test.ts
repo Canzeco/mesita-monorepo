@@ -2,7 +2,7 @@
 // down. Money, so pinned.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { bps, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, voucherPriceRuleBroken, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
+import { bps, MESITA_FEE_BPS_BID, MESITA_FEE_BPS_VOUCHER, OFFER_PACKAGE, VOUCHER_CATALOG, VOUCHER_SIZES, voucherBonusCents, vouchersUpToPct, voucherPriceCents, voucherPricesFrom, voucherPriceConfigFrom, voucherPriceRuleBroken, VOUCHER_PRICE_MAX_CENTS, VOUCHER_BASE_MAX_CENTS, VOUCHER_PRICE_MULT_MAX, VOUCHER_PRICE_CENTS, VOUCHER_CURRENCY_LIST, toStripeAmount, fromStripeAmount, currencyForCountry, countryForCurrency } from "./money.ts";
 
 Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(999_99, 500), 4999);
@@ -11,8 +11,9 @@ Deno.test("bps rounds down to the cent", () => {
   assertEquals(bps(0, 500), 0);
 });
 
-Deno.test("the voucher fee rate is 5%", () => {
-  assertEquals(MESITA_FEE_BPS_VOUCHER, 500);
+Deno.test("Mesita's fee: 0% on a voucher, 10% on a bid (MESITA-6459)", () => {
+  assertEquals(MESITA_FEE_BPS_VOUCHER, 0);
+  assertEquals(MESITA_FEE_BPS_BID, 1000);
 });
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {

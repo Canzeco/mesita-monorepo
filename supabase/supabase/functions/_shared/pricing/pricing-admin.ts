@@ -9,7 +9,8 @@
 //        and a bonus percent. The bonus amount is worked out from the
 //        percent, never typed. Every place sells the same three; a place
 //        only switches each on or off.
-//   4.   Mesita's fee on Buy Credits and Pay Bill: 5 %, shown, never edited.
+//   4.   Mesita's fee: 0% on Buy Credits and Pay Bill, 10% on a bid
+//        (MESITA-6459), shown, never edited.
 //   5–7. Adding a place, a year of Premier Pro, a year of Premier Max: a
 //        price per country plus one for every other country, in US$.
 //   8.   Credit line sizes: US$1,000 and US$10,000, shown (set in code).
@@ -28,6 +29,7 @@ import { errorMessage } from "../core/errors.ts";
 import { writeVoucherPricingRow } from "../wallet/cashback-save.ts";
 import {
   BONUS_WAIT_SEC,
+  MESITA_FEE_BPS_BID,
   MESITA_FEE_BPS_VOUCHER,
   MIN_CHARGE_CENTS,
   PRICED_VOUCHERS,
@@ -176,6 +178,7 @@ export async function adminPricingGet(admin: SupabaseClient, livemode: boolean =
     voucher_stamp: voucherStamp(vouchers.section),
     voucher_updated_at: vouchers.updatedAt,
     fee_bps: MESITA_FEE_BPS_VOUCHER,
+    bid_fee_bps: MESITA_FEE_BPS_BID,
     bonus_wait_sec: BONUS_WAIT_SEC,
     platform: platform.prices,
     platform_currency: PLATFORM_PRICE_CURRENCY,
@@ -275,7 +278,7 @@ export async function adminPricingSave(
   pay: PricingStripe = envPricingStripe(),
 ): Promise<Response> {
   if (["fee_bps", "voucher_fee_bps", "voucher_fee_min_bps", "voucher_fee_max_bps"].some((k) => body[k] !== undefined)) {
-    return json({ ok: false, code: "fee_locked", error: "Mesita's fee is 5% everywhere and cannot be changed." }, 400);
+    return json({ ok: false, code: "fee_locked", error: "Mesita's fee is set in code (0% on vouchers and bills, 10% on bids) and cannot be changed here." }, 400);
   }
   const vInput = body.vouchers;
   const savesVouchers = vInput !== undefined;

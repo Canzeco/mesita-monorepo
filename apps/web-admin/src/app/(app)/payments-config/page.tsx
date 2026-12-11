@@ -107,7 +107,7 @@ export default async function PaymentsConfigPage({ searchParams }: { searchParam
         {/* MESITA-4698: Stage 1 of a place's Offers; editable since MESITA-4700. */}
         {/* MESITA-6354: the voucher prices and bonuses moved to Admin › Pricing. */}
         <Notice tone="info">
-          Voucher prices and bonuses are set on <a href="/pricing" className="underline underline-offset-2">Pricing</a>. Mesita&apos;s fee is 5%, locked.
+          Voucher prices and bonuses are set on <a href="/pricing" className="underline underline-offset-2">Pricing</a>. Mesita&apos;s fee is locked: 0% on vouchers and bills, 10% on bids.
         </Notice>
         <VouchersCard res={res} rows={rows} />
         {/* WHAT EACH VOUCHER COSTS THE PLACE (MESITA-5145): from the one global

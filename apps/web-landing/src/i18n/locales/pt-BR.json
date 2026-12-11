@@ -203,7 +203,7 @@
           "line": "Receba antes da refeição.",
           "items": {
             "regulars": "Seus clientes frequentes compram crédito para as próximas visitas.",
-            "keep": "{{keep}} cai na sua própria conta Stripe quando eles compram.",
+            "keep": "O que eles pagam cai na sua própria conta Stripe quando compram, menos a taxa do cartão da Stripe. A Mesita não cobra taxa nos vouchers.",
             "repay": "Você paga em refeições, aos preços do seu cardápio.",
             "cap": "O Mesita limita o que você pode dever, então você nunca vende mais do que pode servir."
           }
@@ -324,13 +324,13 @@
       },
       "pricing": {
         "title": "Business Pricing",
-        "lede": "O Claim é grátis. Você paga ao Mesita só quando vende crédito.",
+        "lede": "O Claim é grátis. O Mesita cobra taxa só nos bids que você aceita.",
         "free": {
           "name": "Business Free",
           "tag": "Comece aqui",
           "price": "US$0",
-          "note": "{{fee}} de cada voucher que você vende",
-          "noteBids": "{{fee}} de cada voucher ou bid que você vende",
+          "note": "Sem taxa da Mesita nos vouchers que você vende",
+          "noteBids": "{{fee}} de cada bid que você aceita; sem taxa da Mesita nos vouchers",
           "items": {
             "profile": "Perfil, montado por IA e com o seu Claim",
             "credit": "Credit Vouchers e Gifts",

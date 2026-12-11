@@ -125,7 +125,8 @@ export async function saveCashbackDefaults(
 ): Promise<Response> {
   // MESITA-6354: the voucher prices, the three voucher bonuses and the fee
   // left this door. The prices and bonuses are set on Admin › Pricing
-  // (admin-pricing-save); the fee is 5 %, locked, and nobody edits it.
+  // (admin-pricing-save); the fee is locked in code (0% on vouchers and
+  // bills, 10% on bids, MESITA-6459), and nobody edits it here.
   const moved = MOVED_TO_PRICING.find((k) => body[k] !== undefined && body[k] !== null);
   if (moved) {
     return json({
@@ -133,7 +134,7 @@ export async function saveCashbackDefaults(
       code: moved.startsWith("voucher_fee") ? "fee_locked" : "moved_to_pricing",
       field: moved,
       error: moved.startsWith("voucher_fee")
-        ? "Mesita's fee is 5% everywhere and cannot be changed."
+        ? "Mesita's fee is set in code (0% on vouchers and bills, 10% on bids) and cannot be changed here."
         : "Voucher prices and bonuses are set on Admin › Pricing.",
     }, 400);
   }

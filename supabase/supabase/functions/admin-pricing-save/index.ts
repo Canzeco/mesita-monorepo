@@ -2,8 +2,8 @@
 //
 // admin-pricing-save — Admin › Pricing's one save (MESITA-6354, Pato,
 // 2026-12-08): the voucher prices and bonuses, and the prices to add a place
-// and for Premier Pro and Max per country. The fee is not here: it is 5 %,
-// locked, and a body naming it is refused with 400 fee_locked.
+// and for Premier Pro and Max per country. The fee is not here: it is set in
+// code (0% on vouchers and bills, 10% on bids, MESITA-6459), locked, and a body naming it is refused with 400 fee_locked.
 //
 // Body: { vouchers?: { prices?: { mxn?: { voucher_200?, voucher_1000?, voucher_5000? }, usd?, cad? },
 //                      bonus_bps?: { voucher_200?, voucher_1000?, voucher_5000? } },

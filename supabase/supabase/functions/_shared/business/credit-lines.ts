@@ -335,8 +335,8 @@ export async function markDecisionsSeen(
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };
 
-/** Mesita's fee as a new line records it: 5 %, a range of 5 % to 5 %
- *  (MESITA-6354: the fee is locked; the editable range left Admin). Kept
+/** Mesita's voucher fee as a new line records it: 0%, a range of 0% to 0%
+ *  (MESITA-6459; locked since MESITA-6354, when it was 5%). Kept
  *  async so its callers do not move. */
 export function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
   return Promise.resolve({ min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER });

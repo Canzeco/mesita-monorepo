@@ -42,9 +42,11 @@ import {
   FEE_FINDING_CURRENCY,
   FEE_FINDING_READ_FAILED,
   FEE_PAYER,
+  bidSplit,
   feeAtCharge,
   intentFollowsRows,
   NO_FEE_AT_CHARGE,
+  placeFeeBps,
   recordFeeReturned,
   spreadFeeReturned,
   storedFeeCents,
@@ -902,9 +904,13 @@ Deno.test("inFlight logs nothing; each call site logs key_mismatch for any body 
 // ── One home (MESITA-5610) ─────────────────────────────────────────────────
 
 Deno.test("the fee of a charge: the voucher's price times the place's fee, rounded down, never on the bonus", () => {
-  // The code's prices and the fallback 5%.
-  assertEquals(voucherFeeCents("voucher_200"), 5_00);
-  assertEquals(voucherFeeCents("voucher_5000"), 500_00);
+  // The code's prices and the voucher's fee, 0% (MESITA-6459).
+  assertEquals(voucherFeeCents("voucher_200"), 0);
+  assertEquals(voucherFeeCents("voucher_5000"), 0);
+  for (const raw of [500, "300", 0, null, undefined, 2001]) {
+    assertEquals(voucherFeeCents("voucher_5000", "mxn", placeFeeBps(raw)), 0, String(raw));
+  }
+  // The arithmetic, for a rate passed in.
   // The place's own fee (MESITA-5409).
   assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 10_00);
   assertEquals(voucherFeeCents("voucher_200", "mxn", 0), 0);
@@ -914,6 +920,39 @@ Deno.test("the fee of a charge: the voucher's price times the place's fee, round
   // Rounded down to the cent: 333 bps of MX$300.00 is 999.0; of US$10.00 is 33.3.
   assertEquals(voucherFeeCents("voucher_200", "mxn", 333, t), 9_99);
   assertEquals(voucherFeeCents("voucher_200", "usd", 333, t), 33);
+});
+
+// ── The rates (MESITA-6459, Pato 2026-12-11) ───────────────────────────────
+
+Deno.test("a bid's fee is 10% of its amount, the place gets the rest; the two add up", () => {
+  assertEquals(bidSplit(100000), { fee_cents: 10000, place_cents: 90000 });
+  assertEquals(bidSplit(50000), { fee_cents: 5000, place_cents: 45000 });
+  assertEquals(bidSplit(20000), { fee_cents: 2000, place_cents: 18000 });
+  // Rounded down, and never more than the amount.
+  assertEquals(bidSplit(999), { fee_cents: 99, place_cents: 900 });
+});
+
+Deno.test("a voucher's charge never carries an application fee, even with collect_fee on", async () => {
+  const fee = voucherFeeCents("voucher_5000", "mxn", placeFeeBps());
+  assertEquals(fee, 0);
+  const rows = [{ application_fee_cents: fee, fee_collected: null }];
+  let marked = 0;
+  const store = { markFee: () => { marked++; return Promise.resolve(true); } };
+  assertEquals(await chargeFeeParams(store, LEAD, rows, { collect: true, currency: "mxn" }), {});
+  assertEquals(await chargeFeeParams(store, LEAD, rows, { collect: false, currency: "mxn" }), {});
+  assertEquals(marked, 0);
+});
+
+Deno.test("a bid's 10% rides on the charge only when collect_fee is on", async () => {
+  const rows = [{ application_fee_cents: bidSplit(100000).fee_cents, fee_collected: null }];
+  let marked = 0;
+  const store = { markFee: () => { marked++; return Promise.resolve(true); } };
+  // Off (today): no application fee, no mark.
+  assertEquals(await chargeFeeParams(store, LEAD, rows, { collect: false, currency: "mxn" }), {});
+  assertEquals(marked, 0);
+  // On: MX$100 of a MX$1,000 bid, the row marked first.
+  assertEquals(await chargeFeeParams(store, LEAD, rows, { collect: true, currency: "mxn" }), { application_fee_amount: 10000 });
+  assertEquals(marked, 1);
 });
 
 Deno.test("marking a purchase: one statement, the fee's word on the lead and its followers, only while opening with no PaymentIntent; the amount is not written", async () => {

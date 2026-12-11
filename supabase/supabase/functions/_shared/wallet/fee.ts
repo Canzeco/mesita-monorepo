@@ -1,6 +1,12 @@
-// Mesita's fee at the voucher charge (MESITA-5548, Genesis A6 build task 3).
+// Mesita's fee at the charge (MESITA-5548, Genesis A6 build task 3).
 //
-// THE one module that decides whether a voucher charge carries Mesita's fee,
+// THE RATES (Pato, 2026-12-11, MESITA-6459): a voucher and a bill carry 0%
+// of Mesita's fee; a bid carries 10% of its amount (bidFeeCents). The place
+// pays Stripe's own fee on every charge (fees.payer = account). So a voucher
+// row stores application_fee_cents 0 and its charge never carries an
+// application fee, whatever collect_fee says; only a bid's charge can.
+//
+// THE one module that decides whether a charge carries Mesita's fee,
 // how much Stripe is asked for, whether a refund returns it, and who pays
 // Stripe's own processing fee. No other file decides any of the four.
 //
@@ -57,27 +63,31 @@
 //                account, not of the charge: the charge is the same either
 //                way.
 //
-// Switching collect_fee on waits for the Stripe Mexico platform
-// (MESITA-5077): today's US platform is refused an application fee on a
-// Mexican account (MESITA-3280). The switch is Pato's.
+// Switching collect_fee on waits for Stripe: today's US platform is refused
+// an application fee on a Mexican account (live answer 2026-11-08,
+// MESITA-3280; Stripe staff call MX an undocumented exception that depends
+// on the platform's own configuration, MESITA-6459). Pato asks Stripe
+// support to enable it; US and Canadian places could carry it now. The
+// switch is Pato's.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
-import { bps, fromStripeAmount, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
+import { bps, fromStripeAmount, MESITA_FEE_BPS_BID, MESITA_FEE_BPS_VOUCHER, MONEY_CURRENCY, toStripeAmount, voucherPriceCents, type VoucherPriceTable } from "./money.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
 /** Who pays Stripe's processing fee. */
 export type FeePayer = "application" | "account";
 
-/** decision (MESITA-5548, Genesis open question 1): Mesita pays Stripe's
- *  fee out of its 5%, so the place keeps 95%. Flip this one word to
- *  "account" for "the place pays Stripe's fee" (configuration B). */
+/** Who pays Stripe's processing fee once a fee is collected. Unread while
+ *  every account is created with collecting false (business/payments.ts):
+ *  the place pays Stripe's fee on every charge (Pato, 2026-12-11,
+ *  MESITA-6459), and an existing account's payer can never change. */
 export const FEE_PAYER: FeePayer = "application";
 
 /** `controller.fees` for a NEW Connect account. `collecting` false is
- *  today's accounts (the place pays Stripe: no fee reaches Mesita to pay it
- *  from). True is the posture for the accounts the Mexican platform creates
- *  (MESITA-5077); an existing account keeps the payer it was created with. */
+ *  today's accounts (the place pays Stripe). True is kept for a platform
+ *  that collects at the charge and pays Stripe out of it (MESITA-5077,
+ *  canceled); an existing account keeps the payer it was created with. */
 export function controllerFees(collecting: boolean): { payer: FeePayer } {
   return { payer: collecting ? FEE_PAYER : "account" };
 }
@@ -93,21 +103,30 @@ export const FEE_AT_CHARGE = "application_fee";
 export const STRIPE_FEE_LINE_OF_MESITA = FEE_AT_CHARGE;
 
 /** Mesita's fee on one voucher: floor(price × fee_bps / 10000), the price
- *  only, never the bonus. MESITA-5409: fee_bps is the place's
- *  (place_credit_limit_info.fee_bps); the constant is only the fallback.
- *  The one computation of a charge's fee (MESITA-5610): its result is stored
- *  on the row when the purchase opens and read from there ever after. */
+ *  only, never the bonus. fee_bps is placeFeeBps, 0% (MESITA-6459), so the
+ *  answer is 0 for every voucher; the argument stays for the tests.
+ *  The one computation of a voucher charge's fee (MESITA-5610): its result is
+ *  stored on the row when the purchase opens and read from there ever after. */
 export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_CURRENCY, feeBps: number = MESITA_FEE_BPS_VOUCHER, prices?: VoucherPriceTable | null): number {
   return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
 }
 
-/** The place's fee in basis points: 5 %, every place, always (MESITA-6354,
- *  Pato, 2026-12-08: "The fee is 5% everywhere and never changes"). Whatever
- *  a credit line recorded on the day it was signed (its fee range stays on
- *  the line, as signed) is no longer read. The argument is kept so callers
- *  that pass place_credit_limit_info.fee_bps need not change. */
+/** The place's voucher fee in basis points: 0%, every place, always (Pato,
+ *  2026-12-11, MESITA-6459: vouchers and bills carry no Mesita fee; it was
+ *  5% from MESITA-6354 until then). Whatever a credit line recorded on the
+ *  day it was signed (its fee range stays on the line, as signed) is not
+ *  read. The argument is kept so callers that pass
+ *  place_credit_limit_info.fee_bps need not change. */
 export function placeFeeBps(_raw?: unknown): number {
   return MESITA_FEE_BPS_VOUCHER;
+}
+
+/** How a bid's amount divides (MESITA-6459): Mesita's 10% of the amount,
+ *  the place the rest, before Stripe's own fee, which the place pays.
+ *  MX$1,000 → Mesita MX$100, the place MX$900. The twin of the fee
+ *  wallet_bid_accept_open stores on the bid's purchase row. Pure. */
+export function bidSplit(amountCents: number): { fee_cents: number; place_cents: number } {
+  return saleSplit(amountCents, MESITA_FEE_BPS_BID);
 }
 
 /** How one sale at `priceCents` divides (MESITA-5695): Mesita's fee is
