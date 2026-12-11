@@ -137,7 +137,8 @@ export function CreatePage() {
         >
           <Search className="h-6 w-6 shrink-0 text-[#5d5d5d]" strokeWidth={2} aria-hidden />
           <input
-            type="search"
+            type="text"
+            enterKeyHint="search"
             value={term}
             onChange={(e) => look(e.target.value)}
             placeholder={t("guest.create.placeholder")}
