@@ -132,7 +132,8 @@ function memoryDb() {
     },
     async open(args): Promise<OpenResult> {
       await tick();
-      const mine = [...rows.values()].filter((r) => r.consumer_id === args.consumerId && r.status === "open");
+      // As in SQL: a null guest (an anonymous add, MESITA-6612) equals no row.
+      const mine = [...rows.values()].filter((r) => args.consumerId !== null && r.consumer_id === args.consumerId && r.status === "open");
       const same = mine.find((r) => r.google_place_id === args.googlePlaceId);
       if (same) return { outcome: "reused", row: { ...same } };
       if (mine.length >= 3) return { outcome: "too_many" };
@@ -1501,4 +1502,109 @@ Deno.test("catalog (money): no stored Price for the saved amount still opens Che
   const down = await savePrice(a, s, 1500);
   assertEquals([down.status, down.body.code], [502, "stripe_unavailable"]);
   assertEquals(a.row(), before);
+});
+
+// ═══ Anonymous add: the guest web, no sign-in (MESITA-6612) ═════════════
+
+const ANON = { ...START, consumerId: null };
+const anonDeps = (m: ReturnType<typeof memoryDb>, s: ReturnType<typeof fakeStripe>, places: PlaceDeps, over: Partial<StartDeps["config"]> = {}): StartDeps => ({
+  ...startDeps(m, s, places, over),
+  ensureCustomer: () => Promise.resolve(null),
+});
+
+Deno.test("anonymous add (money): the same amount and Checkout lines as a signed add; no payer, no Customer", async () => {
+  const signed = { m: memoryDb(), s: fakeStripe(), p: fakePlaces() };
+  const anon = { m: memoryDb(), s: fakeStripe(), p: fakePlaces() };
+  const a = await startPlaceCreate(startDeps(signed.m, signed.s, signed.p.places, { priceCents: 250 }), START);
+  const b = await startPlaceCreate(anonDeps(anon.m, anon.s, anon.p.places, { priceCents: 250 }), ANON);
+  assertEquals(b.status, 200);
+  assertEquals(b.body.amount_cents, a.body.amount_cents);
+  assertEquals(b.body.amount_cents, 250);
+  const rowA = signed.m.rows.get(String(a.body.row_id))!;
+  const rowB = anon.m.rows.get(String(b.body.row_id))!;
+  assertEquals(rowB.consumer_id, null);
+  assertEquals(rowB.amount_cents, rowA.amount_cents);
+  assertEquals(rowB.plan_tier, 0);
+  const pa = signed.s.sessions.get(rowA.checkout_session_id!)!.params as Record<string, unknown>;
+  const pb = anon.s.sessions.get(rowB.checkout_session_id!)!.params as Record<string, unknown>;
+  assertEquals(pb.line_items, pa.line_items);
+  assertEquals(pb.mode, "payment");
+  assertEquals(pb.payment_method_types, ["card"]);
+  assertEquals(pa.customer, "cus_1");
+  assert(!("customer" in pb), "an anonymous Checkout names no Customer");
+  const meta = pb.metadata as Record<string, string>;
+  assertEquals(meta.row_id, rowB.id);
+  assert(!("consumer_id" in meta) && !("payer_id" in meta), "no payer in the metadata");
+  assertEquals(anon.s.sessions.get(rowB.checkout_session_id!)!.amount_total, 250);
+});
+
+Deno.test("anonymous add (unwanted writes): a plan or a partner code is refused sign_in, with no row and no Stripe call", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const deps = { ...anonDeps(m, s, p.places, PLANS_ON), checkPartnerCode: fakeCodes().check };
+  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 1 })).body.code, "sign_in");
+  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 2 })).body.code, "sign_in");
+  assertEquals((await startPlaceCreate(deps, { ...ANON, partnerCode: "MESA10" })).body.code, "sign_in");
+  assertEquals(m.rows.size, 0);
+  assertEquals(s.calls.length, 0);
+});
+
+Deno.test("anonymous add: a place Mesita holds opens free, and charging off answers free_mode; no row, no Checkout", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  assertEquals((await startPlaceCreate(anonDeps(m, s, p.places, { paid: false }), ANON)).body.code, "free_mode");
+  p.catalog.set("gid_1", { id: "place_1", slug: "taqueria", creation_payment_id: null });
+  const ans = await startPlaceCreate(anonDeps(m, s, p.places), ANON);
+  assertEquals(ans.body, { ok: true, exists: true, place: { id: "place_1", slug: "taqueria" } });
+  assertEquals(m.rows.size, 0);
+  assertEquals(s.calls.length, 0);
+});
+
+Deno.test("anonymous add (money): a paid session creates the place once with no owner; a session that names a guest never settles it", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const ans = await startPlaceCreate(anonDeps(m, s, p.places), ANON);
+  const row = m.rows.get(String(ans.body.row_id))!;
+  const sess = s.sessions.get(row.checkout_session_id!)!;
+  // A session for this row that names a guest is not this row's.
+  assertEquals(classifyPlaceCreateSession({ ...sess, payment_status: "paid", metadata: { ...(sess.metadata as Record<string, string>), consumer_id: GUEST } }, row).kind, "mismatch");
+  s.pay(row.checkout_session_id!);
+  const bg: Promise<unknown>[] = [];
+  await Promise.all([
+    advanceForPoll(m.db, s.stripe, p.places, { ...row }, { livemode: false, nowMs: T0, background: (x) => bg.push(x) }),
+    sweepPlaceCreates(m.db, s.stripe, p.places, { livemode: false, nowMs: T0, limit: 10, createLimit: 10 }),
+  ]);
+  await Promise.all(bg);
+  assertEquals(p.creates(), 1);
+  assertEquals(statusOf(m, row.id), "created");
+  assertEquals(m.rows.get(row.id)!.consumer_id, null);
+  assertEquals(s.refundCount(), 0);
+});
+
+Deno.test("anonymous add: a guest's session never settles an anonymous row, nor an anonymous session a guest's row", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const guestRow = await openRow(m, s);
+  const anonRow = m.insert({ consumer_id: null, checkout_session_id: guestRow.sessionId });
+  const sess = s.sessions.get(guestRow.sessionId)!;
+  const paid = { ...sess, payment_status: "paid" };
+  assertEquals(classifyPlaceCreateSession({ ...paid, metadata: { ...(sess.metadata as Record<string, string>), row_id: anonRow.id } }, anonRow).kind, "mismatch");
+  const noGuest = { ...(sess.metadata as Record<string, string>) };
+  delete noGuest.consumer_id;
+  assertEquals(classifyPlaceCreateSession({ ...paid, metadata: noGuest }, guestRow).kind, "mismatch");
+  assertEquals(classifyPlaceCreateSession(paid, guestRow).kind, "paid");
+});
+
+Deno.test("anonymous adds: no per-guest reuse or cap, but the address limit holds; a refused start leaves no open row", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  for (let i = 0; i < 2; i++) assertEquals((await startPlaceCreate(anonDeps(m, s, p.places, { startsPerIpHour: 2 }), ANON)).body.ok, true);
+  const third = await startPlaceCreate(anonDeps(m, s, p.places, { startsPerIpHour: 2 }), ANON);
+  assertEquals(third.body.code, "slow_down");
+  assertEquals([...m.rows.values()].filter((r) => r.status === "open").length, 2);
+  assertEquals(checkoutsOpened(s), 2);
 });
