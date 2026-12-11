@@ -52,5 +52,15 @@
     "refund": {
       "title": "El crédito no es reembolsable y nunca vence"
     }
+  },
+  "v5": {
+    "stripeOpen": "Tu propia cuenta de Stripe. Los pagos de los clientes llegan ahí en cuanto pagan.",
+    "stripeDone": "Stripe ya puede cobrar.",
+    "accountOpen": "Tu acuerdo con Mesita. Lo firmas una vez para este lugar.",
+    "accountLocked": "Tu acuerdo con Mesita. Se abre después de Stripe.",
+    "accountDone": "Firmado.",
+    "lineOpen": "El máximo de crédito que tus clientes pueden tener en tu lugar a la vez. Mesita revisa cada solicitud.",
+    "lineReview": "Mesita está revisando tu solicitud. Su respuesta aparece aquí.",
+    "lineDone": "Aprobada."
   }
 }

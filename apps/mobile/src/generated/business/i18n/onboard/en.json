@@ -52,5 +52,15 @@
     "refund": {
       "title": "Credit is not refundable and never expires"
     }
+  },
+  "v5": {
+    "stripeOpen": "Your own Stripe account. Guest payments land there the moment they pay.",
+    "stripeDone": "Stripe can take payments.",
+    "accountOpen": "Your agreement with Mesita. You sign it once for this place.",
+    "accountLocked": "Your agreement with Mesita. Opens after Stripe.",
+    "accountDone": "Signed.",
+    "lineOpen": "The most credit guests can hold at your place at once. Mesita reviews each request.",
+    "lineReview": "Mesita is reviewing your request. Its answer shows here.",
+    "lineDone": "Approved."
   }
 }
