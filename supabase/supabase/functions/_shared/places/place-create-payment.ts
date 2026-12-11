@@ -1834,10 +1834,13 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
-  // MESITA-6612: an anonymous add (the guest web, no sign-in) buys the place
-  // only, at the place's own price: a plan or a code needs the guest's account.
-  if (input.consumerId === null && (plan > 0 || partnerCodeSent(raw.partnerCode))) {
-    return refuse("sign_in", "Sign in to the Mesita app to add a plan or use a partner code.");
+  // MESITA-6612: an anonymous add (the guest web, no sign-in) names no payer.
+  // MESITA-6756 (Pato: "you can add premier without [signing in], it's
+  // okey"): it may buy Premier Pro or Max with the place; the plan is granted
+  // with no payer (premier_add_days by "", payer_id null). A partner code
+  // still needs the guest's account.
+  if (input.consumerId === null && partnerCodeSent(raw.partnerCode)) {
+    return refuse("sign_in", "Sign in to the Mesita app to use a partner code.");
   }
   const subscriptionsOn = config.subscriptionsOn === true;
   // MESITA-6697 (Pato, 2026-12-11): the add always offers "Add place" and

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, ChevronRight, Globe2, Loader2, MapPin, Search, Sparkles, Star, X } from "lucide-react";
+import { BadgeCheck, ChevronRight, Crown, Globe2, Loader2, MapPin, Search, Sparkles, Star, X } from "lucide-react";
 import { LocalDialog } from "../home/LocalDialog";
 
 import { addPricing, previewToAdd, startAdd, suggestToAdd, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
@@ -53,6 +53,9 @@ export function CreatePage() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<AddPreview | null | undefined>(undefined);
+  // MESITA-6756: Create alone or Create + Premier (Pro or Max), no sign-in.
+  const [withPremier, setWithPremier] = useState(false);
+  const [tier, setTier] = useState<1 | 2>(1);
   const wanted = useRef("");
 
   useEffect(() => {
@@ -115,6 +118,8 @@ export function CreatePage() {
     });
     const price = pricing ?? (await addPricing(browserSupabase()));
     setPricing(price);
+    setWithPremier(false);
+    setTier(1);
     // Charging off: the free add needs the guest's account, in the app.
     if (price && !price.paid) {
       setChosen(null);
@@ -129,6 +134,7 @@ export function CreatePage() {
       googlePlaceId: row.placeId,
       name: row.mainText,
       returnUrl: `${window.location.origin}${window.location.pathname}`,
+      plan: withPremier && premierOn ? tier : 0,
     });
     if (answer.kind === "checkout") {
       window.location.assign(answer.url);
@@ -140,9 +146,12 @@ export function CreatePage() {
     else setError(answer.error ?? t("guest.addPlace.failed"));
   };
 
-  const price = pricing
-    ? `US$${(pricing.priceCents / 100).toFixed(pricing.priceCents % 100 ? 2 : 0)}`
-    : null;
+  const usd = (cents: number) => `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+  const optionFor = (plan: 0 | 1 | 2) => pricing?.options.find((o) => o.plan === plan) ?? null;
+  const premierOn = optionFor(1) !== null && optionFor(2) !== null;
+  const picked = withPremier && premierOn ? optionFor(tier) : optionFor(0);
+  const price = picked ? usd(picked.totalCents) : pricing ? usd(pricing.priceCents) : null;
+  const premierFrom = optionFor(1);
 
   const showList = term.trim().length >= 2;
   return (
@@ -302,6 +311,71 @@ export function CreatePage() {
                 <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
                 {t("guest.create.preview.ai")}
               </p>
+              {premierOn ? (
+                <div role="radiogroup" aria-label={t("guest.create.choice.label")} className="flex flex-col gap-2" data-create-choice>
+                  {([false, true] as const).map((premier) => {
+                    const on = withPremier === premier;
+                    const cents = premier ? premierFrom?.totalCents : optionFor(0)?.totalCents;
+                    return (
+                      <div
+                        key={String(premier)}
+                        className={`rounded-[14px] border-2 transition ${on ? "border-[#141414]" : "border-[#ebebeb]"}`}
+                      >
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setWithPremier(premier)}
+                          className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none"
+                        >
+                          <span
+                            aria-hidden
+                            className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#141414]" : "border-[#c4c4c4]"}`}
+                          >
+                            {on ? <span className="size-2.5 rounded-full bg-[#141414]" /> : null}
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="flex items-center gap-1.5 text-[16px] font-bold">
+                              {premier ? <Crown className="h-4 w-4 text-[#940543]" strokeWidth={2.2} aria-hidden /> : null}
+                              {t(premier ? "guest.create.choice.premier" : "guest.create.choice.create")}
+                            </span>
+                            <span className="text-[13px] text-[#5d5d5d]">
+                              {t(premier ? "guest.create.choice.premierLine" : "guest.create.choice.createLine")}
+                            </span>
+                          </span>
+                          {cents ? (
+                            <span className="shrink-0 text-[15px] font-bold">
+                              {premier ? t("guest.create.choice.from", { price: usd(cents) }) : usd(cents)}
+                            </span>
+                          ) : null}
+                        </button>
+                        {premier && on ? (
+                          <div className="flex gap-2 px-4 pb-3" data-create-tier>
+                            {([1, 2] as const).map((n) => {
+                              const o = optionFor(n);
+                              return (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  aria-pressed={tier === n}
+                                  onClick={() => setTier(n)}
+                                  className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-bold transition ${tier === n ? "bg-[#141414] text-white" : "bg-[#f3f3f3] text-[#141414]"}`}
+                                >
+                                  {t(n === 1 ? "guest.create.choice.pro" : "guest.create.choice.max")}
+                                  {o ? <span className="font-semibold opacity-80">{usd(o.planCents)}</span> : null}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {withPremier && picked?.renews ? (
+                    <p className="text-[13px] text-[#5d5d5d]">{t("guest.create.choice.renews")}</p>
+                  ) : null}
+                </div>
+              ) : null}
               <p className="text-[14px] leading-[1.45] text-[#5d5d5d]">{t("guest.addPlace.stripe")}</p>
               {error ? <p className="text-[15px] font-semibold text-[#d61f2c]">{error}</p> : null}
               <button

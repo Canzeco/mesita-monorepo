@@ -106,14 +106,39 @@ export async function previewToAdd(
   }
 }
 
-export type AddPricing = { paid: boolean; priceCents: number };
+/** One way to pay (MESITA-6756): the place alone (plan 0) or + a year of
+ *  Premier Pro (1) or Max (2). The server prices every part. */
+export type AddOption = {
+  plan: 0 | 1 | 2;
+  totalCents: number;
+  planCents: number;
+  renews: boolean;
+  recommended: boolean;
+};
+
+export type AddPricing = { paid: boolean; priceCents: number; options: AddOption[] };
+
+const optionOf = (raw: unknown): AddOption | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const plan = o.plan;
+  if (plan !== 0 && plan !== 1 && plan !== 2) return null;
+  if (typeof o.total_cents !== "number" || !(o.total_cents > 0)) return null;
+  return {
+    plan,
+    totalCents: o.total_cents,
+    planCents: typeof o.plan_cents === "number" ? o.plan_cents : 0,
+    renews: o.renews === true,
+    recommended: o.recommended === true,
+  };
+};
 
 /** What adding costs now, or null when it can't be read. */
 export async function addPricing(
   client: SupabaseClient,
 ): Promise<AddPricing | null> {
   try {
-    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown }>(
+    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; options?: unknown }>(
       client,
       "consumer-place-create-anonymous-get",
       {},
@@ -125,7 +150,10 @@ export async function addPricing(
       !(cents > 0)
     )
       return null;
-    return { paid: res.paid, priceCents: cents };
+    const options = Array.isArray(res.options)
+      ? res.options.map(optionOf).filter((o): o is AddOption => o !== null)
+      : [];
+    return { paid: res.paid, priceCents: cents, options };
   } catch {
     return null;
   }
@@ -137,10 +165,10 @@ export type StartAnswer =
   | { kind: "free" }
   | { kind: "refused"; error: string | null };
 
-/** Open Stripe Checkout for one new place (the place only). */
+/** Open Stripe Checkout for one new place, alone or + Premier (MESITA-6756). */
 export async function startAdd(
   client: SupabaseClient,
-  input: { googlePlaceId: string; name: string; returnUrl: string },
+  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2 },
 ): Promise<StartAnswer> {
   try {
     const res = await invokeAddEF<{
@@ -151,6 +179,7 @@ export async function startAdd(
       google_place_id: input.googlePlaceId,
       name: input.name,
       return_url: input.returnUrl,
+      plan: input.plan ?? 0,
     });
     if (res.exists === true && typeof res.place?.id === "string") {
       return {

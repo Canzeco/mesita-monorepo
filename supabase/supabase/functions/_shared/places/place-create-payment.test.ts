@@ -1556,16 +1556,32 @@ Deno.test("anonymous mark (unwanted writes): only the anonymous door marks its r
   assert(!openedAnonymously({ consumer_id: null }), "an unmarked null row is not");
 });
 
-Deno.test("anonymous add (unwanted writes): a plan or a partner code is refused sign_in, with no row and no Stripe call", async () => {
+Deno.test("anonymous add (unwanted writes): a partner code is refused sign_in, with no row and no Stripe call", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
   const deps = { ...anonDeps(m, s, p.places, PLANS_ON), checkPartnerCode: fakeCodes().check };
-  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 1 })).body.code, "sign_in");
-  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 2 })).body.code, "sign_in");
   assertEquals((await startPlaceCreate(deps, { ...ANON, partnerCode: "MESA10" })).body.code, "sign_in");
+  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 1, partnerCode: "MESA10" })).body.code, "sign_in");
   assertEquals(m.rows.size, 0);
   assertEquals(s.calls.length, 0);
+});
+
+Deno.test("anonymous add (money, MESITA-6756): + Premier opens one Checkout for the place and the plan, no payer, row marked anonymous", async () => {
+  for (const plan of [1, 2] as const) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const p = fakePlaces();
+    const res = await startPlaceCreate(anonDeps(m, s, p.places, PLANS_ON), { ...ANON, plan });
+    assertEquals(res.status, 200, JSON.stringify(res.body));
+    assertEquals(m.rows.size, 1);
+    const row = [...m.rows.values()][0];
+    assertEquals(row.consumer_id, null);
+    assertEquals(row.anonymous, true);
+    assertEquals(row.plan_tier, plan);
+    assert(row.plan_amount_cents > 0, "the plan is charged");
+    assertEquals(row.amount_cents, (row.place_amount_cents ?? 0) + row.plan_amount_cents);
+  }
 });
 
 Deno.test("anonymous add: a place Mesita holds opens free, and charging off answers free_mode; no row, no Checkout", async () => {

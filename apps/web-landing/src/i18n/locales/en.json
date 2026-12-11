@@ -416,6 +416,17 @@
       },
       "preview": {
         "ai": "An AI builds its full profile from the web in seconds."
+      },
+      "choice": {
+        "label": "What to create",
+        "create": "Create",
+        "createLine": "The place's profile, built by AI",
+        "premier": "Create + Premier",
+        "premierLine": "Plus a year of Premier: first on the map",
+        "from": "from {{price}}",
+        "pro": "Pro",
+        "max": "Max",
+        "renews": "Premier renews yearly; turn renewal off any time."
       }
     }
   },
