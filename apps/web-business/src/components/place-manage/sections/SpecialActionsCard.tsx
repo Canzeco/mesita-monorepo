@@ -146,7 +146,7 @@ export function SpecialActionsCard({ place }: { place: AdminPlace }) {
         </Row>
         <Row
           name="Fast Update"
-          detail="Google's facts. Never touches the photos or Mesita's own name, text or categories. Keeps pinned fields. Also runs by itself every N views."
+          detail="Google's facts, the name included. Never touches the photos or Mesita's own text or categories. Keeps pinned fields. Also runs by itself every N views."
           note={noteFor("google")}
         >
           <button
