@@ -15,6 +15,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { canManage, ownerOnly, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { flagOn } from "../_shared/core/flags.ts";
+import { readPlaces } from "../_shared/places/place-read.ts";
 import { ensureFeeCustomer, startCardSetup } from "../_shared/wallet/bid-fee.ts";
 import {
   isAllowedReturnUrl,
@@ -45,7 +46,7 @@ serveJson("business-fee-card-setup", async (req) => {
 
   const key = paymentsStripeKey();
   if (!key) return json({ ok: false, code: "stripe_off", error: "Stripe isn't set up on this server" }, 503);
-  const { data: place, error } = await admin.from("places").select("name").eq("id", placeId).maybeSingle();
+  const { data: place, error } = await readPlaces(admin, "name").eq("id", placeId).maybeSingle();
   if (error || !place) return json({ ok: false, error: "place not found" }, 404);
 
   const stripe = stripeClient(key);
