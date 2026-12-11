@@ -42,11 +42,11 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 - **A place** opened from a card, or a pasted `/place/<slug>`, is from `md` a white panel centred over a dark scrim (`overlay/SlideOverShell.tsx`): 440px wide, up to 880px tall, over Home's grid or Search's map, which do not move. The scrim, Escape or the place's Back closes it. Below `md` it is a full screen.
 - **Routes and words.** `components/guest/routes.ts` is the one route table. `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs. The language is the device's: `Accept-Language` on the server, then the browser's list. There is no picker and nothing is saved.
 
-**One verb (MESITA-6718, Pato: "use always the same word").** Making a place Mesita does not list yet is **Create** everywhere on the guest web: the rail, the page title ("Create a place"), its button, each result row, Search's "Not on Mesita yet? Create it.", the dialog and `/pricing`. Spanish says Crear, Portuguese Criar. Claiming a place is a different act and keeps Claim.
+**One verb (MESITA-6718).** Making a place Mesita does not list yet is **Create** everywhere (Crear, Criar): rail, title, buttons, rows, Search, the dialog, `/pricing`. Claim stays Claim.
 
 ## `/app`
 
-`AppDownload.tsx` is the Consumers page (MESITA-6712, Pato: "four value propositions … QR below … don't add the Add a place nor the Referrals"; MESITA-6718 drew it like the Create page): white, one centred 760px column; a pink "Get the app" pill, the title, one line; one white card with the QR (from `md`) beside "On a computer? Scan this with your phone." and the two store boxes ("Soon" until live); the four tiles two by two, Global Discovery · Reservations Agent · Visit Discounts · Send Gifts; Terms · Privacy. `/referrals` (`ReferralsPage.tsx`, Pato: "make a full page"): the deal, where the code lives, the stores, the QR.
+`AppDownload.tsx` is the Consumers page (MESITA-6712; drawn like Create in MESITA-6718): one centred column; a pink "Get the app" pill, the title, one line; one card with the QR (from `md`) and the two store boxes ("Soon" until live); four tiles two by two; Terms · Privacy. No Add a place, no Referrals. `/referrals` (`ReferralsPage.tsx`, Pato: "make a full page"): the deal, where the code lives, the stores, the QR.
 
 **The stores** (`src/lib/app-stores.ts`, MESITA-6620) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, each unset unless `https` on its store's host. Unset, `/app` is the page above. Set, that row links its store in plain text (badge files come on launch day) and `/app` sends a phone of that OS to it with a 307 (server-side `User-Agent`); `/app?all` keeps the list.
 
