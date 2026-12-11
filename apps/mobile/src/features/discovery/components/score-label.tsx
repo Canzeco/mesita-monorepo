@@ -37,8 +37,8 @@ function ordinal(n: number): string {
 /**
  * TEMPORARY, as on the web (MESITA-4449): the server's score parts on the
  * photo, so Discovery's knobs can be judged on a phone. Every number is the
- * row's `area`; nothing is computed here. Discovery's Score overlay switch
- * turns it off without a build. TO REMOVE with the web's.
+ * row's `area`; nothing is computed here. Hidden unless Admin › Discovery ›
+ * Score overlay is on (MESITA-6748); no build needed either way.
  */
 export function ScoreLabel({ area, ad, lane, rank }: { area: Area | null; ad: boolean; lane?: string; rank: Rank | null }) {
   if (!area) return null;

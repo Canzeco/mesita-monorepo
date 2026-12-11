@@ -404,8 +404,8 @@ export type GeneralConfig = {
   /**
    * Home's temporary score overlay on each row's photo (MESITA-4449) is
    * drawn (MESITA-4757, Pato: "toggle if show score data on top of images
-   * or if not"). Display only: it changes no rank. The catalog EF sends it
-   * on every rank answer as `showScores`.
+   * or if not"). Off unless set (MESITA-6748). Display only: it changes no
+   * rank. The catalog EF sends it on every rank answer as `showScores`.
    */
   showScores: boolean;
   // `minReviews` retired (MESITA-2702), and `map.googleMinReviews` with it
@@ -583,8 +583,10 @@ export const DEFAULT_GENERAL: GeneralConfig = {
   // result, and the live blob predates the key — so the default is what
   // every surface reads until the operator says otherwise.
   requireActive: true,
-  // ON: the overlay was always drawn before the switch (MESITA-4757).
-  showScores: true,
+  // OFF (MESITA-6748, Pato: "hide the scores, but in admin discovery keep
+  // a switch"): the overlay is a debug readout, shown only once the
+  // operator turns Admin › Discovery › Score overlay on.
+  showScores: false,
 };
 
 /** The signal numbers. A blob with no `params` reads these. */
@@ -635,9 +637,9 @@ export const DISCOVERY_DEFAULTS: DiscoveryConfig = {
   social: DEFAULT_SOCIAL,
 };
 
-/** What a failed config read serves: the defaults, with the score overlay
- *  OFF. The stored default is ON (MESITA-4757), but an operator who hid the
- *  scores must not see them reappear on a read error. */
+/** What a failed config read serves: the defaults, the score overlay OFF
+ *  (pinned here too, so a later default change cannot show it on a read
+ *  error). */
 export const DISCOVERY_READ_FAILED: DiscoveryConfig = {
   ...DISCOVERY_DEFAULTS,
   general: { ...DEFAULT_GENERAL, showScores: false },

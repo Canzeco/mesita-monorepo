@@ -173,7 +173,7 @@ export const rankSchema = z.object({
   /** Each page-1 id's rank before the shuffle, for the score label (it can
    *  exceed the page size: the first screen draws from deeper weaves). */
   preShuffle: z.record(z.string(), z.number()).catch({}),
-  /** Discovery's Score overlay switch (MESITA-4757); absent is on, as on the web. */
+  /** Discovery's Score overlay switch (MESITA-4757); absent is off (MESITA-6748). */
   showScores: z.boolean().optional().catch(undefined),
 });
 export type CatalogRank = z.infer<typeof rankSchema>;

@@ -171,7 +171,7 @@ export function HomeScreen(nav: Nav) {
         listKey={questionKey(question)}
         isSaved={isSaved}
         rank={catalog.rank}
-        showScores={catalog.rank?.showScores !== false}
+        showScores={catalog.rank?.showScores === true}
         more={catalog.hasNextPage === true}
         loadingMore={catalog.isFetchingNextPage}
         moreFailed={catalog.isFetchNextPageError}

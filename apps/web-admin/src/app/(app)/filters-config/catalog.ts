@@ -440,7 +440,8 @@ export const DEFAULT_NAME: NameConfig = {
 
 export const DEFAULT_GENERAL: GeneralConfig = {
   requireActive: true,
-  showScores: true,
+  // Off unless the Score overlay switch is on (MESITA-6748).
+  showScores: false,
 };
 
 /** Mirrors DEFAULT_SIGNAL_PARAMS. */
