@@ -64,13 +64,13 @@ function readFlags(v: unknown): Record<string, boolean> {
 }
 
 export async function getIdentity(): Promise<Result<Identity>> {
-  const r = await efInvoke<Omit<Identity, "places"> & { ok: true; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
+  const r = await efInvoke<Omit<Identity, "places" | "inviteError"> & { ok: true; invite_error?: unknown; places?: Array<Omit<MyPlace, "onboarded"> & { onboarding?: unknown }> }>(
     "business-identity-get",
     {},
   );
   if (!r.ok) return fail(r);
   const { email, phone, isSuperAdmin } = r.data;
-  const inviteError = typeof (r.data as { invite_error?: unknown }).invite_error === "string" ? (r.data as { invite_error: string }).invite_error : null;
+  const inviteError = typeof r.data.invite_error === "string" ? r.data.invite_error : null;
   const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
   return { ok: true, data: { email, phone, isSuperAdmin, places, flags: readFlags(r.data.flags), inviteError } };
 }
