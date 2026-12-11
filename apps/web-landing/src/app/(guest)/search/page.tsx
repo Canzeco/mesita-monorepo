@@ -39,8 +39,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
   return (
     // The phone: the screen less the bar (4.5rem plus the safe area); the map
-    // is the page (MESITA-6485). From md: the screen less the 72px top bar
-    // (MESITA-6611, WIDE_PAGE_H).
+    // is the page (MESITA-6485). From md: the screen's full height beside
+    // the side menu (MESITA-6673, WIDE_PAGE_H).
     <div
       className={cn(
         "guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col",
