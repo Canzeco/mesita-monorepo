@@ -15,10 +15,16 @@
 //                              row expire (or the row moves to paid if
 //                              Stripe completed it)
 // Row answer: { ok, status, amount_cents, currency: "usd", name,
-//   place: { id, slug } | null }. Only a row with no payer (consumer_id null)
-// is read: a guest's own row, or none, is 404 `not_found`. The row id (a
-// random uuid, only in the Checkout's return address) is the capability.
-// Rows of the other Stripe mode are read, never moved (C2).
+//   place: { id, slug } | null }. Only a row the anonymous door opened is
+// read: consumer_id null AND its own Checkout session's metadata names this
+// row and no payer (consumer_id is ON DELETE SET NULL, so a deleted guest's
+// row is null too; its session still names the guest). A guest's own row, a
+// deleted guest's, one with no session, an unreadable session, or none is 404
+// `not_found`. The row id (a random uuid, only in the Checkout's return
+// address) is the capability. A row of the other Stripe mode cannot be
+// checked with this mode's key, so it is 404 too.
+// A row column marking the anonymous door (a migration) is the follow-up
+// that drops this Stripe read.
 //
 // verify_jwt = true (the publishable key's JWT); no session is read.
 
@@ -27,17 +33,26 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
+import {
+  boostLivemode,
+  boostStripeKey,
+  stripeClient,
+} from "../_shared/integrations/stripe/stripe.ts";
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import {
   advanceForPoll,
   logEvent,
+  openedAnonymously,
   supabasePlaceCreateDb,
   supabasePlaceDeps,
   viewOf,
 } from "../_shared/places/place-create-payment.ts";
 
-const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
+const NOT_FOUND = {
+  ok: false,
+  code: "not_found",
+  error: "We couldn't find that payment.",
+};
 
 serveJson("consumer-place-create-anonymous-get", async (req) => {
   const ctx = openRequest(req);
@@ -45,28 +60,32 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
-  if (body.row_id === undefined || body.row_id === null) return json(await placeCreatePricing(admin));
+  if (body.row_id === undefined || body.row_id === null) {
+    return json(await placeCreatePricing(admin));
+  }
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 
   const db = supabasePlaceCreateDb(admin);
   const places = supabasePlaceDeps(admin);
   let row = await db.get(body.row_id);
-  // Only an anonymous row: a guest's own row answers exactly like none.
+  // Only a row the anonymous door opened: a guest's own row, or a deleted
+  // guest's (consumer_id SET NULL), answers exactly like none.
   if (!row || row.consumer_id !== null) return json(NOT_FOUND, 404);
-
   const key = boostStripeKey();
-  if (key) {
-    try {
-      row = await advanceForPoll(db, stripeClient(key), places, row, {
-        livemode: boostLivemode(),
-        nowMs: Date.now(),
-        cancel: body.cancel === true,
-        background: runInBackground,
-      });
-    } catch (err) {
-      // The visitor sees the row as it stands; the next poll or the cron moves it.
-      logEvent("poll_failed", { row_id: row.id, error: String(err) }, "error");
-    }
+  if (!key) return json(NOT_FOUND, 404);
+  const stripe = stripeClient(key);
+  if (!(await openedAnonymously(stripe, row))) return json(NOT_FOUND, 404);
+
+  try {
+    row = await advanceForPoll(db, stripe, places, row, {
+      livemode: boostLivemode(),
+      nowMs: Date.now(),
+      cancel: body.cancel === true,
+      background: runInBackground,
+    });
+  } catch (err) {
+    // The visitor sees the row as it stands; the next poll or the cron moves it.
+    logEvent("poll_failed", { row_id: row.id, error: String(err) }, "error");
   }
   return json(await viewOf(places, row));
 });
