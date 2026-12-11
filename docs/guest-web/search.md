@@ -22,6 +22,7 @@ The list column, top to bottom:
   - The buttons follow Home's rules (`listCardReservable`, `cardOfferBoxes`), but where Home's card leaves a button out, a Search row draws it grey and not clickable, never hidden. A greyed button wears a small lock before its word, on Home's cards too (MESITA-6665).
   - The photo, name and facts are the row's one link. The buttons never select or open the place.
 - An area with no places says so in one muted line.
+- **Scrolling the rows down hides the chips** (MESITA-6687, after the phone's MESITA-6684): the chips fold away while the rows go down and the bar stays; a scroll back up, the top, or a search brings them back.
 
 **Selection.** Nothing is selected until the guest taps a pin or a row. The selected pin's row is filled grey and scrolls into view. A row click selects its place and opens it, as the centred modal over the map ([C1](place.md)).
 

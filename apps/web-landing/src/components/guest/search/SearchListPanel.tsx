@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Trans } from "react-i18next";
 
 import type { Place } from "@/lib/api/places";
@@ -27,6 +28,7 @@ export function SearchListPanel({
   filterLabel,
   selectedId,
   onSelect,
+  onFoldChips,
 }: {
   places: Place[];
   loading: boolean;
@@ -34,14 +36,25 @@ export function SearchListPanel({
   filterLabel: string | null;
   selectedId: string | null;
   onSelect: (place: Place) => void;
+  /** Scrolling down folds the chips above (true); up, or the top, unfolds them. */
+  onFoldChips?: (fold: boolean) => void;
 }) {
   const t = useT();
+  const lastY = useRef(0);
   const firstLoad = loading && places.length === 0;
   return (
     <div
       className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5"
       aria-busy={loading}
       data-search-list
+      onScroll={(e) => {
+        const y = e.currentTarget.scrollTop;
+        const dy = y - lastY.current;
+        lastY.current = y;
+        if (y <= 8) onFoldChips?.(false);
+        else if (dy > 6) onFoldChips?.(true);
+        else if (dy < -6) onFoldChips?.(false);
+      }}
     >
       {firstLoad ? (
         <>
