@@ -30,7 +30,7 @@ export function vouchersLive(p: PlacePayments): boolean {
 export const PACKAGE_SEED = {
   returning_bps: 500,
   small_bonus_bps: 1000,
-  medium_bonus_bps: 1500,
+  medium_bonus_bps: 2000,
   big_bonus_bps: 5000,
 } as const;
 

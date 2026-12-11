@@ -47,7 +47,7 @@ describe("the Business page's credit numbers", () => {
         num(money, new RegExp(`${size}_bonus_bps: ([0-9_]+)`)),
       );
     }
-    expect(mxn(voucherCreditCents("medium"))).toBe("MX$1,150");
+    expect(mxn(voucherCreditCents("medium"))).toBe("MX$1,200");
     expect(mxn(voucherPlaceCents("medium"))).toBe("MX$1,000"); // 0% Mesita fee (MESITA-6645)
     expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$15.000");
   });
