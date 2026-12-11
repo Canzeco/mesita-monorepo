@@ -16,3 +16,5 @@ Key words: **Discover** (the map screen), **the frame** (side menu, bottom bar, 
 - [The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)
 - [Shared links on the web](links.md)
 - [Search engines](seo.md)
+
+**One verb.** Making a place Mesita does not list yet is **Create** everywhere (Crear, Criar): the menu, titles, buttons, rows, Search, the dialog and `/pricing`; Claim stays Claim.

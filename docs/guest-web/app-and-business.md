@@ -6,12 +6,12 @@ Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages:
 
 `src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
 
-One white column, top to bottom:
+One centred white column, drawn like Create, top to bottom:
 
 - below `md` the phone header (`BrandHeader`: the word Mesita with its Beta tag);
-- the title "The app for going out.", one line, and **Mesita for iPhone** and **Mesita for Android** as two white boxes with a hairline (`StoreBoxes`, `light`);
-- four value propositions as grey tiles, each a coloured icon square, a name and one line: **Global Discovery**, **Reservations Agent**, **Visit Discounts**, **Send Gifts**;
-- from `md`, the QR to `/app` with "On a computer? Scan this with your phone.";
+- a pink "Get the app" pill, the title "The app for going out." and one line;
+- one card holding, from `md`, the QR to `/app`, and **Mesita for iPhone** and **Mesita for Android** as two store boxes (`StoreBoxes`);
+- four value propositions as tiles two by two, each a coloured icon square, a name and one line: **Global Discovery**, **Reservations Agent**, **Visit Discounts**, **Send Gifts**;
 - two small links, Terms and Privacy.
 
 Nothing for places and no Referrals sit on this page.
@@ -31,9 +31,9 @@ Nothing for places and no Referrals sit on this page.
 - **Below `md` only**, a sticky wine header (`#940543`): the white mark and Mesita (a link to `/`), then the menu Discover · Business (lit, a white pill with wine words) · App. Under 700px the menu takes a second row and scrolls sideways. The phone's bottom bar is off on this page. From `md` the side menu replaces it.
 - **The hero**: pills Restaurants · Cafés · Bars, "Liquidity that comes with future customers.", the lede, two buttons, **Add your place** (ink; opens Add a place) and **Claim your place** (outlined; to Mesita Business), then **No bank, no loan, no equity.**, "Available in" and the countries with flags, and `public/business/hero.webp`.
 - **Business Solutions** (`#solutions`): Place Discovery and Prepaid Sales, each a promise with ticks and chips.
-- **Credit Mechanisms** (`#mechanisms`): Vouchers (per size: what the guest pays and holds, what the place receives), Bids (the amounts and how the bonus falls; nothing is charged with no taker) and Gifts.
+- **Credit Mechanisms** (`#mechanisms`): Vouchers, Bids and Gifts, each card the icon, the name and its pink tag on one line, then two short paragraphs of plain text, no rows: the sizes and what they hold, the bids' amounts and falling bonus, how a gift travels.
 - **Business Modules** (`#modules`): Monitor (Views · Visits · Vouchers · Bids · Gifts · Payouts) and Manage.
-- **Business Pricing** (`#pricing`): Business Free (US$0, the fees, a checklist, Claim) and Business Premier (marked Promoted, at the Premier price; Pro and Max are not named).
+- **Business Pricing** (`#pricing`): Business Free (US$0, the fees, a checklist, Claim) and Business Premier (US$120 a year, "More visibility on Mesita", higher spots on Home and the map; the page never says "Promoted").
 - **Download the App** (`#app`): the QR to `/app` in a pink box and one button per live store, none until a store is set.
 - A closing ink card, "Get cash before the meal.", with Claim.
 
@@ -41,7 +41,7 @@ Under 1000px the hero, mechanisms, modules and app band stack; under 860px the t
 
 **Bids.** `BIDS_ON` is a constant in the page, `true` while bids are on in production. Off, the Bids card, chip, module tile and the pricing words that name bids are not drawn. No anonymous read answers the `bids` flag, so turning bids off means flipping this constant in the same PR.
 
-**The numbers.** Premier's price and the fees (0% on vouchers, 10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+**The numbers.** Premier's price and the fees (10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`. The voucher fee shown is the announced 5% (`ANNOUNCED_VOUCHER_FEE_BPS`), ahead of the server, which still charges 0%. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
 
 ## `/pricing`, `/terms`, `/privacy`
 
