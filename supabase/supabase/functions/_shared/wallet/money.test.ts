@@ -121,7 +121,7 @@ Deno.test("the list pill's line is the best bonus among what the place sells, We
 // ── MESITA-5551: the prices are configuration ─────────────────────────────
 
 // The migration that last set the seed (MESITA-6667); 20261206100000 created the columns.
-const PRICE_MIGRATION = new URL("../../../migrations/20270130163700_two_vouchers_small_and_big.sql", import.meta.url);
+const PRICE_MIGRATION = new URL("../../../migrations/20270131020000_two_vouchers_small_and_big.sql", import.meta.url);
 
 Deno.test("no stored price reads exactly today's prices: a missing row, an empty row and the seeded row all equal the code's table (MESITA-5551)", () => {
   assertEquals(voucherPricesFrom(null), VOUCHER_PRICE_CENTS);

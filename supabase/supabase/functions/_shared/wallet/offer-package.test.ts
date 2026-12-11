@@ -1,7 +1,7 @@
 // MESITA-5134 — one package for every place. Its numbers live in the
 // cashback_defaults row (seeded by 20261128230000_offers_one_package.sql,
 // Medium moved to +20 % by 20270130140100_medium_bonus_20.sql, MESITA-6652,
-// Big to +20 % by 20270130163700_two_vouchers_small_and_big.sql, MESITA-6667),
+// Big to +20 % by 20270131020000_two_vouchers_small_and_big.sql, MESITA-6667),
 // fall back to OFFER_PACKAGE in money.ts, and are printed by the landing from
 // apps/web-landing/src/lib/offer-numbers.ts. MESITA-5145: Cashback is off in
 // the MVP, so the landing prints no cashback number; the seed keeps 5 %. A promise on the landing is a
@@ -16,7 +16,7 @@ const LANDING = new URL("../../../../../apps/web-landing/src/lib/offer-numbers.t
 const MIGRATIONS = [
   "20261128230000_offers_one_package.sql",
   "20270130140100_medium_bonus_20.sql",
-  "20270130163700_two_vouchers_small_and_big.sql",
+  "20270131020000_two_vouchers_small_and_big.sql",
 ].map((name) => new URL(`../../../migrations/${name}`, import.meta.url));
 
 /** The landing's OFFER_NUMBERS, parsed from its source (never imported or edited here). */
