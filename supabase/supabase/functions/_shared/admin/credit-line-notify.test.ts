@@ -70,7 +70,10 @@ Deno.test("approved: one email to the signer, in Spanish for a peso place, with 
   assertEquals(body.to, ["owner@example.com"]);
   assertEquals(body.from, "Mesita <hola@mesita.ai>");
   assertEquals(body.subject, "Mesita aprobó tu línea de crédito");
-  assertStringIncludes(body.text, "MX$18,000 (US$1,000)");
+  // MESITA-6751: the US$ size, today's amount as an estimate, and the step left: accept it.
+  assertStringIncludes(body.text, "línea de crédito de US$1,000");
+  assertStringIncludes(body.text, "(unos MX$18,000 hoy)");
+  assertStringIncludes(body.text, "acéptala en Pagos");
   assertStringIncludes(body.text, "Taquería Uno");
   assertStringIncludes(body.text, `https://business.mesita.ai/places/${PLACE}/payments`);
 });

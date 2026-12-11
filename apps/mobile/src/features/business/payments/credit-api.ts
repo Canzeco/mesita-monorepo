@@ -6,7 +6,7 @@ import { failed } from "./rules";
 import { readCreditLines, type AnswerValue, type CreditLineView } from "./credit";
 
 // Credit's doors (web-business lib/business-api.ts: signLoyaltyCardsContract,
-// requestCreditLine, withdrawCreditLine, markCreditDecisionSeen).
+// requestCreditLine, acceptCreditLine, withdrawCreditLine, markCreditDecisionSeen).
 
 /** The Credit Account; `signed` only at the current terms version. */
 export type LoyaltyCardsContract = {
@@ -54,6 +54,17 @@ export async function requestLine(
       ...(body.questionnaire ? { questionnaire: body.questionnaire } : {}),
       lang: body.lang,
     },
+    z.object({ line: z.unknown() }).passthrough(),
+  );
+  return readCreditLines([r.line])[0] ?? null;
+}
+
+/** MESITA-6751: the owner accepts a line Mesita approved, at the rate date
+ *  and terms version the screen showed; the line is live from then. */
+export async function acceptLine(placeId: string, body: { lineId: string; fxDate: string | null; termsVersion: string }): Promise<CreditLineView | null> {
+  const r = await callBusiness(
+    "business-credit-line-accept",
+    { place_id: placeId, line_id: body.lineId, fx_date: body.fxDate, terms_version: body.termsVersion },
     z.object({ line: z.unknown() }).passthrough(),
   );
   return readCreditLines([r.line])[0] ?? null;

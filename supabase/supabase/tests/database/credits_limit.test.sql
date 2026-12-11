@@ -14,7 +14,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(57);
+select plan(59);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-0000000a5409');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5409');
@@ -47,6 +47,15 @@ $$;
 create or replace function pg_temp.decide(p_line uuid, p_action text, p_note text default null)
 returns jsonb language sql as $$
   select public.admin_decide_credit_line(p_line, p_action, p_note, '00000000-0000-4000-8000-0000000a5409')
+$$;
+
+-- MESITA-6751: the owner accepts an approved line, fixing its local amount
+-- (business-credit-line-accept writes it so).
+create or replace function pg_temp.accept(p_line uuid, p_local bigint)
+returns jsonb language sql as $$
+  select public.place_credit_line_accept(p_line, l.place_id, l.livemode, 18, current_date, l.fx_source, p_local,
+                                         'credit-2026-12-2', '00000000-0000-4000-8000-0000000a5409', null, null, null)
+    from public.place_credit_lines l where l.id = p_line
 $$;
 
 -- Money in flight counts as outstanding (wallet_place_outstanding).
@@ -148,13 +157,17 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000015409', 'acct_test_5409', false, true);
 
 select is(pg_temp.decide((select id from l1), 'approve') - 'line_id' - 'place_id',
-  jsonb_build_object('ok', true, 'limit_before_cents', 0, 'limit_after_cents', 1000000),
-  'approve is live at once');
+  jsonb_build_object('ok', true, 'limit_before_cents', 0, 'limit_after_cents', 0),
+  'MESITA-6751: an approved line adds nothing until the owner accepts it');
+select is(pg_temp.accept((select id from l1), 1000000) - 'line_id',
+  jsonb_build_object('ok', true, 'replay', false, 'limit_before_cents', 0, 'limit_after_cents', 1000000),
+  'accepting makes it live');
 select is(pg_temp.decide((select id from l1), 'approve') ->> 'code', 'not_pending', 'approve only from pending');
 select is(pg_temp.decide((select id from l1), 'reject') ->> 'code', 'not_pending', 'reject only from pending');
 
 create temp table l2 as select pg_temp.request('00000000-0000-4000-8000-000000015409', false, 1000000, 1800000, now() - interval '1 day') as id;
-select is(pg_temp.decide((select id from l2), 'approve') ->> 'limit_after_cents', '2800000', 'limit = Σ approved lines');
+select is(pg_temp.decide((select id from l2), 'approve') ->> 'limit_after_cents', '1000000', 'approved, not yet accepted: no capacity');
+select is(pg_temp.accept((select id from l2), 1800000) ->> 'limit_after_cents', '2800000', 'limit = Σ accepted lines');
 
 create temp table l3 as select pg_temp.request('00000000-0000-4000-8000-000000015409', false, 100000, 1800000, now()) as id;
 select is(pg_temp.decide((select id from l3), 'reject') ->> 'code', 'note_required', 'reject needs a note (MESITA-5550)');
@@ -248,6 +261,7 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000025409', 'acct_test_5409b', false, true);
 create temp table f1 as select pg_temp.request('00000000-0000-4000-8000-000000025409', false, 100000, 1800000, now() - interval '1 day') as id;
 select pg_temp.decide((select id from f1), 'approve');
+select pg_temp.accept((select id from f1), 1800000);
 -- MESITA-6645: the SQL still answers the Admin fee (0) clamped into the
 -- line's signed range (200..1000); no price reads it (fee.ts placeFeeBps is 0).
 select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 200,

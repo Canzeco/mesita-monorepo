@@ -134,6 +134,17 @@ function fake(world: World) {
               state.lines.push(line);
               return { data: line, error: null };
             }
+            // MESITA-6751: the waiting read, a request pending or an approved
+            // line the owner has not accepted, as a list.
+            if ("or" in filters) {
+              return {
+                data: state.lines.filter((l) =>
+                  l.livemode === filters.livemode &&
+                  (l.status === "pending" || (l.status === "approved" && !l.accepted_at && !l.ended_at))
+                ),
+                error: null,
+              };
+            }
             const found = state.lines.find((l) =>
               "request_id" in filters ? l.request_id === filters.request_id : l.status === filters.status && l.livemode === filters.livemode
             );
@@ -146,6 +157,10 @@ function fake(world: World) {
       for (const m of ["select", "is", "in", "limit", "order"]) chain[m] = () => chain;
       chain.eq =(column: string, value: unknown) => {
         filters[column] = value;
+        return chain;
+      };
+      chain.or = (expr: string) => {
+        filters.or = expr;
         return chain;
       };
       chain.insert = (row: Line) => {

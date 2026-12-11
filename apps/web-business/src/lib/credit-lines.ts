@@ -8,7 +8,9 @@ import { EN_T } from "@/i18n/english";
 import type { CreditQuestionnaire } from "./credit-questionnaire";
 import { dateLocale } from "@/i18n/date-locale";
 
-export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
+/** MESITA-6751: `to_accept` is a line Mesita approved that waits for the
+ *  owner's acceptance; it is live only once accepted. */
+export type CreditLineState = "pending" | "to_accept" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
 
 export type CreditLineView = {
@@ -34,6 +36,8 @@ export type CreditLineView = {
   decision_note: string | null;
   ended_at: string | null;
   end_note: string | null;
+  /** MESITA-6751: when the owner accepted it; absent from an older server. */
+  accepted_at?: string | null;
   used_cents: number;
   remaining_cents: number;
 };
@@ -45,6 +49,8 @@ export type CreditLineBlock =
   | "needs_contract"
   | "currency_unsupported"
   | "pending_exists"
+  /** MESITA-6751: an approved line waits for the owner to accept it. */
+  | "accept_pending"
   | "fx_unavailable"
   | "fx_stale";
 
@@ -120,7 +126,7 @@ export type CreditLineCatalog = {
   signer: { name: string | null; email: string | null };
 };
 
-const STATES: readonly CreditLineState[] = ["pending", "live", "rejected", "withdrawn", "ended"];
+const STATES: readonly CreditLineState[] = ["pending", "to_accept", "live", "rejected", "withdrawn", "ended"];
 
 export function readCreditLines(v: unknown): CreditLineView[] | null {
   if (!Array.isArray(v)) return null;
@@ -275,7 +281,8 @@ export function termsChangedSinceLastLine(lines: readonly CreditLineView[], cata
 // Which of the eight cases the row is in: its one grey line, an optional
 // link, and its one action. First matching case wins (the plan's table).
 
-export type CreditLineAction = "none" | "request" | "request_more" | "withdraw";
+/** MESITA-6751: `accept` is the owner's one recorded click on a line Mesita approved. */
+export type CreditLineAction = "none" | "request" | "request_more" | "withdraw" | "accept";
 
 export type CreditLineRowCase = {
   case: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -324,6 +331,7 @@ export function blockSentence(block: CreditLineBlock | null, t: TFunction = EN_T
     case "not_owner":
     case "currency_unsupported":
     case "pending_exists":
+    case "accept_pending":
       return t(`credit.block.${block}`);
     case "fx_unavailable":
     case "fx_stale":
@@ -341,6 +349,8 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const owner = i.catalog?.blocked_by !== "not_owner";
   const live = i.lines.some((l) => l.state === "live");
   const pending = i.lines.find((l) => l.state === "pending") ?? null;
+  // MESITA-6751: Mesita approved it; it is live once the owner accepts it.
+  const toAccept = i.lines.find((l) => l.state === "to_accept") ?? null;
   const stripe = !i.takesCards || i.catalog?.blocked_by === "stripe_not_charging";
   const signed = i.lines.filter((l) => l.kind === "signed");
   const latestSigned = signed.slice().sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
@@ -371,6 +381,9 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   if (i.catalog === null) {
     return { case: 5, line: live ? `${usage} · ${t("credit.row.reloadMore")}` : t("credit.row.optionsFailed"), link: null, action: "none" };
   }
+  if (!live && toAccept) {
+    return { case: 6, line: t(owner ? "credit.row.toAccept" : "credit.row.toAcceptEditor", { amount: usd(toAccept) }), link: null, action: owner ? "accept" : "none" };
+  }
   if (!live && pending) {
     return { case: 6, line: t("credit.row.pendingSent", { amount: usd(pending), date: i.formatDay(pending.signed_at) }), link: null, action: owner ? "withdraw" : "none" };
   }
@@ -390,7 +403,9 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
     return { case: 8, line: usage, link: { href: i.agreementHref ?? "#loyalty-cards-agreement", label: "Sign the Credit Account to request more" }, action: "none", ...(approved ? {} : keepReason) };
   }
   const rejectedSuffix = !pending && !approved && lastRejected;
-  const suffix = pending
+  const suffix = toAccept
+    ? ` · ${t(owner ? "credit.row.toAccept" : "credit.row.toAcceptEditor", { amount: usd(toAccept) })}`
+    : pending
     ? ` · ${t("credit.row.pendingWaiting", { amount: usd(pending) })}`
     : approved
       ? ` · ${t("credit.row.added", { amount: money(approved.local_cents, approved.currency), date: i.formatDay(approved.decided_at) })}`
@@ -399,7 +414,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
         : !owner
           ? ` · ${t("credit.row.ownerCanMore")}`
           : "";
-  const action = !owner ? "none" : pending ? "withdraw" : "request_more";
+  const action = !owner ? "none" : toAccept ? "accept" : pending ? "withdraw" : "request_more";
   return rejectedSuffix
     ? { case: 8, line: `${usage}${suffix}`, link: null, action, reason }
     : { case: 8, line: `${usage}${suffix}`, link: null, action };
@@ -436,5 +451,30 @@ export function readCreditDecision(v: unknown): CreditDecision | null {
     currency: d.currency,
     note: typeof d.note === "string" && d.note.trim() ? d.note : null,
     decided_at: d.decided_at,
+  };
+}
+
+// ── The owner accepts (MESITA-6751) ─────────────────────────────────────
+// Mesita approved a line; the owner accepts its amount with one recorded
+// click. The local amount is fixed at the day's ECB rate at that click, so
+// the dialog shows the size at the rate the page read (the catalog's), and
+// the server answers rate_changed with the new amount when the day moved.
+
+/** What the accept dialog shows: the line's US$ size at today's rate, or
+ *  null when the rate or the size is unread (the button stays off). */
+export function acceptQuote(
+  line: Pick<CreditLineView, "usd_cents" | "currency">,
+  catalog: Pick<CreditLineCatalog, "fx" | "options" | "terms"> | null,
+): { usd_cents: number; local_cents: number; rate: string; rate_date: string; source: "ecb" | "identity"; terms_version: string } | null {
+  if (!catalog?.fx || line.usd_cents === null) return null;
+  const option = catalog.options.find((o) => o.usd_cents === line.usd_cents);
+  if (!option) return null;
+  return {
+    usd_cents: line.usd_cents,
+    local_cents: option.local_cents,
+    rate: catalog.fx.rate,
+    rate_date: catalog.fx.rate_date,
+    source: catalog.fx.source,
+    terms_version: catalog.terms.version,
   };
 }

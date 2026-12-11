@@ -45,7 +45,7 @@ Known gaps in the path as it stands:
 
 - The add dialog cannot be closed while a place is being added, and an added place stays on Mesita even if the owner never claims it.
 - One tap on Agree signs the Credit Account, which fixes the place's currency. There is no review step and no undo.
-- Sign and send on a credit line is a signature too. A sent request can only be withdrawn and sent again.
+- A sent credit line request can only be withdrawn and sent again. Accept on an approved line is recorded and fixes its amount for good.
 
 **Trust and safety**
 

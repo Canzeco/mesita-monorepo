@@ -9,8 +9,9 @@ import { Text } from "@/components/text";
 import { colors, disabledOpacity, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import type { BusinessT } from "../access/words";
-import { attemptCredit, markDecisionSeen, requestLine, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
+import { acceptLine, attemptCredit, markDecisionSeen, requestLine, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
 import {
+  acceptQuote,
   afterSend,
   answersFromDraft,
   blockSentence,
@@ -70,7 +71,7 @@ const CURRENCY_NAME: Record<string, string> = {
   JPY: "Japanese yen",
 };
 const SUPPORT = "mailto:support@mesita.ai?subject=Credit%20line";
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch"]);
 
 /** Signed at an older terms version: a new one to sign. */
 export const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
@@ -112,6 +113,9 @@ export function CreditBox({
   const [viewing, setViewing] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [accepting, setAccepting] = useState(false);
+  // MESITA-6751: Mesita approved it; live once the owner accepts it.
+  const toAccept = lines.find((l) => l.state === "to_accept") ?? null;
   const live = lines.some((l) => l.state === "live");
   const pending = lines.find((l) => l.state === "pending") ?? null;
   const room = limit?.limit_cents != null && live ? headline(limit.limit_cents, limit.outstanding_cents) : null;
@@ -126,6 +130,8 @@ export function CreditBox({
         : t("offers.creditLeft", { amount: money(room.cents, currency) })
       : live
         ? null
+        : toAccept
+          ? t("credit.row.toAccept", { amount: toAccept.usd_cents !== null ? money(toAccept.usd_cents, "USD") : money(toAccept.local_cents, toAccept.currency) })
         : pending
           ? t("offers.creditWaiting")
           : t("offers.creditNone"),
@@ -138,6 +144,8 @@ export function CreditBox({
       : { label: "Not signed", tone: "grey" }
     : live
       ? { label: "Live", tone: "green" }
+      : toAccept
+        ? { label: "Approved", tone: "amber" }
       : pending
         ? { label: "Pending", tone: "amber" }
         : { label: "No line", tone: "grey" };
@@ -178,9 +186,41 @@ export function CreditBox({
     ]);
   }
 
+  // MESITA-6751: the owner's one recorded click. The amount is the line's
+  // US$ size at the rate the page read; a rate of another day (rate_changed)
+  // rereads the page and waits for a new click.
+  function askAccept() {
+    const quote = toAccept ? acceptQuote(toAccept, catalog) : null;
+    if (!toAccept) return;
+    if (!quote) return onError(t("credit.accept.unread"));
+    const local = money(quote.local_cents, toAccept.currency);
+    const usd = money(quote.usd_cents, "USD");
+    const body = quote.source === "identity"
+      ? t("credit.accept.bodyUsd", { amount: usd })
+      : t("credit.accept.body", { usd, amount: local, rate: Number(quote.rate).toFixed(4), currency: toAccept.currency, date: fullDay(quote.rate_date, lng) });
+    Alert.alert(t("credit.accept.title"), `${body}\n\n${t("credit.accept.record", { version: quote.terms_version })}`, [
+      { text: t("credit.accept.later"), style: "cancel" },
+      {
+        text: t("credit.accept.button", { amount: local }),
+        onPress: () => {
+          setAccepting(true);
+          onError(null);
+          void attempt(acceptLine(placeId, { lineId: toAccept.id, fxDate: quote.rate_date, termsVersion: quote.terms_version })).then(async (r) => {
+            setAccepting(false);
+            const read = await refetch();
+            if (!r.ok) {
+              return onError(r.code === "rate_changed" ? t("credit.accept.rateChanged") : !r.code || !KNOWN.has(r.code) ? `${r.error} (line ${toAccept.id.slice(0, 8)})` : r.error);
+            }
+            if (!read) onError(t("credit.savedReload"));
+          });
+        },
+      },
+    ]);
+  }
+
   const lineState = rowState(rowCase.case, lines);
   const value = room ? (room.over ? t("offers.creditOver", { amount: money(room.cents, currency) }) : t("offers.creditLeft", { amount: money(room.cents, currency) })) : null;
-  const busy = withdrawing || requesting;
+  const busy = withdrawing || requesting || accepting;
   const date = contract.signed_at && (contract.signed || resign) ? fullDay(contract.signed_at, lng) : null;
 
   return (
@@ -301,6 +341,8 @@ export function CreditBox({
                 <Pill label="Request" disabled={busy} onPress={() => setRequesting(true)} />
               ) : rowCase.action === "request_more" ? (
                 <Pill label="Request more" quiet disabled={busy} onPress={() => setRequesting(true)} />
+              ) : rowCase.action === "accept" ? (
+                <Pill label={accepting ? "Accepting…" : "Accept"} disabled={busy} onPress={askAccept} />
               ) : rowCase.action === "withdraw" ? (
                 <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} quiet disabled={busy} onPress={askWithdraw} />
               ) : null}
@@ -381,9 +423,11 @@ export function CreditBox({
 /** The row's state in one box: Pending, Live, Not approved, Not available. */
 function rowState(c: number, lines: CreditLineView[]): { label: string; tone: StatusTone } | null {
   const pending = lines.some((l) => l.state === "pending");
+  const toAccept = lines.some((l) => l.state === "to_accept");
   const live = lines.some((l) => l.state === "live");
   const lastSigned = lines.filter((l) => l.kind === "signed").sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
   if (c === 2 || c === 3 || c === 4) return { label: "Not available", tone: "grey" };
+  if (toAccept && (c === 6 || c === 8)) return { label: "Approved", tone: "amber" };
   if (pending && (c === 6 || c === 8)) return { label: "Pending", tone: "amber" };
   if (c === 7 && lastSigned?.state === "rejected") return { label: "Not approved", tone: "red" };
   if (live && (c === 5 || c === 8)) return { label: "Live", tone: "green" };
@@ -839,7 +883,11 @@ export function CreditDecisionNotice({
   }, [placeId, lineId]);
   const approved = decision.decision === "approved";
   const local = money(decision.localCents, decision.currency);
-  const amount = decision.usdCents === null || decision.currency === "USD" ? local : `${local} (${money(decision.usdCents, "USD")})`;
+  // MESITA-6751: an approval's local amount is fixed when the owner accepts
+  // it, so the notice names the US$ size and the step left.
+  const amount = approved && decision.usdCents !== null
+    ? money(decision.usdCents, "USD")
+    : decision.usdCents === null || decision.currency === "USD" ? local : `${local} (${money(decision.usdCents, "USD")})`;
   return (
     <View style={[styles.card, styles.notice]} accessibilityLiveRegion="polite">
       <View style={[styles.smallMark, { backgroundColor: approved ? colors.statusGreen : colors.statusRed }]}>
@@ -847,7 +895,11 @@ export function CreditDecisionNotice({
       </View>
       <View style={styles.flex}>
         <Text role="strong">{approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}</Text>
-        {approved ? null : (
+        {approved ? (
+          <Text role="small" tone="muted">
+            {t("credit.decisionAccept")}
+          </Text>
+        ) : (
           <Text role="small" tone="muted">
             {decision.note ? t("credit.decisionReason", { reason: decision.note }) : t("credit.decisionNoReason")}
           </Text>

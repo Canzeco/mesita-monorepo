@@ -9,9 +9,11 @@
 //   credit_account_signed  a live loyalty_cards_contracts row at the current
 //                          terms version (readContract `signed`, the Offers
 //                          switch's rule; an outdated signature reads false)
-//   has_approved_line      place_credit_lines_live has a row: approved, not
-//                          ended, this mode, the place's currency
-//   ever_approved_line     place_credit_lines has a row approved in this mode,
+//   has_approved_line      place_credit_lines_live has a row: approved,
+//                          accepted by the owner (MESITA-6751), not ended,
+//                          this mode, the place's currency
+//   ever_approved_line     place_credit_lines has a row approved and accepted
+//                          (MESITA-6751) in this mode,
 //                          ended or not, in the place's currency (MESITA-5865;
 //                          the currency since MESITA-5895, as has_approved_line
 //                          reads it): the place has held a
@@ -99,7 +101,9 @@ export async function everApprovedLineByPlace(
       .select("place_id, currency")
       .in("place_id", [...ids])
       .eq("livemode", livemode)
-      .eq("status", "approved"),
+      .eq("status", "approved")
+      // MESITA-6751: a line the owner never accepted was never held.
+      .not("accepted_at", "is", null),
     readPlaces(admin, "id, currency").in("id", [...ids]),
   ]);
   const error = lines.error ?? places.error;

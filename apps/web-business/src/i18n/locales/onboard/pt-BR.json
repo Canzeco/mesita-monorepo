@@ -8,7 +8,8 @@
     "review": "O Mesita está revisando seu pedido de linha de crédito. Esta página muda para suas ofertas assim que for aprovado.",
     "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
     "unknown": "Não foi possível verificar em que passo seu lugar está. Recarregue a página.",
-    "done": "Sua linha de crédito foi aprovada. Abrindo suas ofertas…"
+    "done": "Sua linha de crédito foi aprovada. Abrindo suas ofertas…",
+    "accept": "A Mesita aprovou sua linha de crédito. Aceite-a para ativá-la."
   },
   "stripe": {
     "open": "Sua própria conta Stripe, onde caem as vendas de vouchers. Nada mais abre até ela poder receber pagamentos.",
@@ -22,13 +23,14 @@
     "unknown": "Não foi possível verificar este passo. Recarregue a página."
   },
   "line": {
-    "open": "Uma linha de crédito é o máximo de crédito que seus clientes podem ter no seu lugar ao mesmo tempo. Protege eles e você: as vendas pausam quando ela enche. As linhas têm tamanhos fixos; escolha um, responda algumas perguntas e assine. O Mesita revisa cada pedido.",
+    "open": "Uma linha de crédito é o máximo de crédito que seus clientes podem ter no seu lugar ao mesmo tempo. Protege eles e você: as vendas pausam quando ela enche. As linhas têm tamanhos fixos; escolha um e responda algumas perguntas. O Mesita revisa cada pedido, e você aceita o valor quando ele é aprovado.",
     "done": "A Mesita aprovou sua linha de crédito.",
     "locked": "Abre quando a Credit Account estiver assinada.",
     "lockedBoth": "Abre quando o Stripe puder receber pagamentos e a Credit Account estiver assinada.",
     "review": "A Mesita está analisando seu pedido. A resposta aparece nesta página.",
     "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
-    "unknown": "Não foi possível verificar este passo. Recarregue a página."
+    "unknown": "Não foi possível verificar este passo. Recarregue a página.",
+    "accept": "A Mesita aprovou sua linha de crédito. Aceite o valor para ativá-la: ele é fixado na sua moeda pelo câmbio desse dia."
   },
   "stripeExpired": "O link de configuração do Stripe expirou. Abra de novo.",
   "stripeChecking": "O Stripe ainda está verificando seus dados. Recarregue esta página em um instante.",

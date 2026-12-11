@@ -22,7 +22,7 @@ type Rows = {
   linesError?: Err;
   /** Every approved line, ended or not, by place and livemode (MESITA-5865).
    *  Default: the live `lines` above, on PLACE. */
-  approved?: { place_id?: string; livemode: boolean; currency?: string }[];
+  approved?: { place_id?: string; livemode: boolean; currency?: string; accepted?: boolean }[];
   approvedError?: Err;
   /** places.currency by place (MESITA-5895); default "MXN" for every place. */
   currencies?: Record<string, string | null>;
@@ -43,12 +43,16 @@ function fake(rows: Rows) {
           select: () => ({
             in: (_col: string, ids: string[]) => ({
               eq: (_c1: string, livemode: boolean) => ({
-                eq: (_c2: string, status: string) => {
-                  seen.everLivemode.push(livemode);
-                  const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, currency: "mxn", ...l }));
-                  const data = all.filter((l) => status === "approved" && l.livemode === livemode && ids.includes(l.place_id));
-                  return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
-                },
+                eq: (_c2: string, status: string) => ({
+                  // MESITA-6751: only lines the owner accepted.
+                  not: (col: string, op: string, value: unknown) => {
+                    if (col !== "accepted_at" || op !== "is" || value !== null) throw new Error("unexpected filter");
+                    seen.everLivemode.push(livemode);
+                    const all = (rows.approved ?? rows.lines ?? []).map((l) => ({ place_id: PLACE, currency: "mxn", accepted: true, ...l }));
+                    const data = all.filter((l) => status === "approved" && l.accepted && l.livemode === livemode && ids.includes(l.place_id));
+                    return Promise.resolve({ data: rows.approvedError ? null : data, error: rows.approvedError ?? null });
+                  },
+                }),
               }),
             }),
           }),
@@ -253,6 +257,9 @@ Deno.test("a line approved and later ended still counts as ever approved; a live
     ever_approved_line: true,
   });
   // Approved only in the other Stripe mode: not this universe's line.
+  // MESITA-6751: approved but never accepted by the owner was never held.
+  const waiting = fake({ lines: [], approved: [{ livemode: false, accepted: false }] });
+  assertEquals((await readOnboardingState(waiting.client, PLACE, { env: TEST_MODE })).ever_approved_line, false);
   const other = fake({ lines: [], approved: [{ livemode: true }] });
   assertEquals((await readOnboardingState(other.client, PLACE, { env: TEST_MODE })).ever_approved_line, false);
   // A failed read is unknown, never a false "never approved".

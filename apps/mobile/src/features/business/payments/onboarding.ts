@@ -12,7 +12,8 @@ export type OnboardingState = {
   ever_approved_line: boolean | null;
 };
 
-export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
+/** MESITA-6751: `accept` is step 3 once Mesita approved a line the owner has not accepted. */
+export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected" | "accept";
 export type OnboardSteps = { stripe: StepStatus; account: StepStatus; line: StepStatus; rejection: string | null; complete: boolean };
 
 function gated(own: boolean | null, before: boolean | null): StepStatus {
@@ -29,7 +30,8 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
   let rejection: string | null = null;
   if (line === "open") {
     const latest = lines.filter((l) => l.kind === "signed").sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
-    if (lines.some((l) => l.state === "pending")) line = "review";
+    if (lines.some((l) => l.state === "to_accept")) line = "accept";
+    else if (lines.some((l) => l.state === "pending")) line = "review";
     else if (latest?.state === "rejected") {
       line = "rejected";
       rejection = latest.decision_note?.trim() || null;

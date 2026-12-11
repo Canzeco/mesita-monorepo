@@ -44,7 +44,10 @@ begin
           'credit-2026-12', (select sha256 from public.credit_terms where version = 'credit-2026-12'),
           'pending', now() - interval '1 day')
   returning id into v_line;
-  return public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6542');
+  perform public.admin_decide_credit_line(v_line, 'approve', null, '00000000-0000-4000-8000-0000000a6542');
+  -- MESITA-6751: a line is live only once the owner accepts it.
+  return public.place_credit_line_accept(v_line, p_place, false, 18, current_date, 'ecb', 1000000,
+                                         'credit-2026-12-2', '00000000-0000-4000-8000-0000000a6542', null, null, null);
 end
 $$;
 select pg_temp.line('00000000-0000-4000-8000-000000016542');

@@ -92,7 +92,12 @@ export type LogEntry = { word: string; by: string | null; at: string | null; not
  * the decider was kept, or by an account that is gone, has no name. A pending
  * request has none.
  */
-export function decisionLog(l: Pick<AdminCreditLine, "status" | "fx_source" | "decided_at" | "decision_note" | "ended_at" | "end_note" | "decided_by_email" | "ended_by_email">): LogEntry[] {
+/** MESITA-6751: an approved line the owner has not accepted yet (an older
+ *  server sends no accepted_at: read as accepted). */
+export const awaitingOwner = (l: Pick<AdminCreditLine, "status" | "ended_at" | "accepted_at">): boolean =>
+  l.status === "approved" && !l.ended_at && l.accepted_at === null;
+
+export function decisionLog(l: Pick<AdminCreditLine, "status" | "fx_source" | "decided_at" | "decision_note" | "ended_at" | "end_note" | "decided_by_email" | "ended_by_email" | "accepted_at" | "accepted_by_email">): LogEntry[] {
   if (l.status === "pending") return [];
   const word = l.status === "rejected" ? "Rejected"
     : l.status === "withdrawn" ? "Withdrawn"
@@ -100,6 +105,10 @@ export function decisionLog(l: Pick<AdminCreditLine, "status" | "fx_source" | "d
     : l.fx_source === "legacy" ? "Carried over"
     : "Approved";
   const log: LogEntry[] = [{ word, by: l.decided_by_email ?? null, at: l.decided_at, note: l.decision_note }];
+  // MESITA-6751: a requested line is live from the owner's acceptance.
+  if (l.status === "approved" && l.accepted_at && (l.fx_source === "ecb" || l.fx_source === "identity")) {
+    log.push({ word: "Accepted", by: l.accepted_by_email ?? null, at: l.accepted_at, note: null });
+  }
   if (l.ended_at) log.push({ word: "Ended", by: l.ended_by_email ?? null, at: l.ended_at, note: l.end_note });
   return log;
 }
@@ -380,7 +389,8 @@ export function CreditLinesClient({
   /** The line's state as a chip: a request, a live line, or the last decision. */
   const stateChip = (l: AdminCreditLine, kind: "pending" | "live" | "history") => {
     if (kind === "pending") return <Chip tone="warning">Pending</Chip>;
-    if (kind === "live") return <Chip tone="success">Live</Chip>;
+    // MESITA-6751: approved, waiting for the owner's acceptance: not live yet.
+    if (kind === "live") return awaitingOwner(l) ? <Chip tone="warning">Waiting for owner</Chip> : <Chip tone="success">Live</Chip>;
     const word = decisionLog(l).at(-1)?.word ?? "—";
     return <Chip tone={word === "Rejected" ? "danger" : "neutral"}>{word}</Chip>;
   };
@@ -542,7 +552,7 @@ export function CreditLinesClient({
       const moves = newest && (newest.fee_min_bps !== l.fee_min_bps || newest.fee_max_bps !== l.fee_max_bps);
       return (
         <div className="flex flex-col gap-2 text-sm">
-          <p>{`${l.place_name}: ${money(l.local_cents, l.currency)}${l.usd_cents === null ? "" : ` (${money(l.usd_cents, "USD")} at ${l.fx_rate})`}, live at once. New total limit: ${money((l.limit_cents ?? 0) + l.local_cents, l.currency)}. Fee range ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</p>
+          <p>{`${l.place_name}: ${l.usd_cents === null ? money(l.local_cents, l.currency) : `${money(l.usd_cents, "USD")} (about ${money(l.local_cents, l.currency)} at the request's rate, ${l.fx_rate})`}. It goes live when the owner accepts it, at that day's rate; the owner is emailed.`}</p>
           {moves ? <Notice tone="warning">{`This line moves the place's fee range from ${pct(newest.fee_min_bps)}–${pct(newest.fee_max_bps)} to ${pct(l.fee_min_bps)}–${pct(l.fee_max_bps)}.`}</Notice> : null}
         </div>
       );
@@ -629,10 +639,10 @@ export function CreditLinesClient({
 
       {tab === "lines" ? (
         <>
-          <SectionCard icon={<ClockIcon aria-hidden />} title="Pending" subtitle="Approve is live at once. Approve re-checks that the place's Stripe account charges and its currency is the line's.">
+          <SectionCard icon={<ClockIcon aria-hidden />} title="Pending" subtitle="An approved line goes live once the owner accepts it, its amount fixed at that day's rate. Approve re-checks that the place's Stripe account charges and its currency is the line's.">
             <div className="mt-4">{table(pending, "pending")}</div>
           </SectionCard>
-          <SectionCard icon={<HandCoinsIcon aria-hidden />} title="Live" subtitle="Each place's lines fill oldest first. Ending one drops the limit at once.">
+          <SectionCard icon={<HandCoinsIcon aria-hidden />} title="Live" subtitle="Each place's lines fill oldest first. Ending one drops the limit at once. A line waiting for the owner adds nothing until accepted; End withdraws the approval.">
             <div className="mt-4">{table(live, "live")}</div>
           </SectionCard>
           <SectionCard icon={<ListChecksIcon aria-hidden />} title="History" subtitle="Rejected, withdrawn and ended lines.">

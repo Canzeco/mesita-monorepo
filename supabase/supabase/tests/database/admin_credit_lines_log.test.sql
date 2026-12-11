@@ -74,6 +74,10 @@ select pg_temp.decide((select id from l1), 'approve', null, '00000000-0000-4000-
 create temp table l2 as
   select pg_temp.request('00000000-0000-4000-8000-000000015690', 1800000, now() - interval '2 days') as id;
 select pg_temp.decide((select id from l2), 'approve');
+-- MESITA-6751: both are live once the owner accepts them.
+select public.place_credit_line_accept(l.id, l.place_id, false, 18, current_date, 'ecb', l.local_cents, 'credit-2026-12-2',
+                                       '00000000-0000-4000-8000-0000000a5690', null, null, null)
+  from public.place_credit_lines l where l.id in ((select id from l1), (select id from l2));
 -- A third request: rejected by staff, with the reason.
 create temp table l3 as
   select pg_temp.request('00000000-0000-4000-8000-000000015690', 1800000, now() - interval '1 day') as id;

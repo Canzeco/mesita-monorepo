@@ -120,7 +120,7 @@ export function AccountsCard({
           </div>
           <ul id="credits-account" className="divide-border border-border scroll-mt-24 divide-y border-t">
             <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
-            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} />
+            <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} catalog={catalog} />
           </ul>
           <CreditLinesTable lines={lines} />
           {feeRow ? (

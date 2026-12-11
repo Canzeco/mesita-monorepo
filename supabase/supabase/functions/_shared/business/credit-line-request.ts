@@ -1,4 +1,11 @@
-// A place's credit line request, signed by sending it (MESITA-5409).
+// A place's credit line request (MESITA-5409).
+//
+// MESITA-6751 (Pato, MESITA-6702): the request carries no signature; the
+// Credit Account is the one signature. The rate, the local amount and the
+// terms version stored here are the preview the owner read when asking; the
+// owner fixes them at acceptance, after Mesita approves
+// (credit-line-accept.ts), and only then is the line live. While an approved
+// line waits for the owner, a new request is accept_pending.
 //
 // The order is fixed: the request_id replay first (a replay returns the
 // stored line; a changed payload is request_id_conflict), then the
@@ -80,6 +87,8 @@ export type RequestDeps = {
   contractSigned: boolean;
   /** places.currency, upper case; the stored line holds it lower case (MESITA-6213) */
   currency: string;
+  /** The place's request waiting for Mesita, or (MESITA-6751) its approved
+   *  line waiting for the owner to accept it, in this livemode. */
   pending(): Promise<CreditLineRow | null>;
   /** MESITA-5686: the place's approved lines in this livemode, ended ones
    *  included: what opens the next size. */
@@ -175,6 +184,9 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   }
   if (!fxSupported(deps.currency)) return fail("currency_unsupported", `Credit lines aren't available in ${deps.currency} yet`);
   const pending = await deps.pending();
+  if (pending?.status === "approved") {
+    return fail("accept_pending", "Mesita approved a credit line for your place. Accept it before asking for another", { line_id: pending.id });
+  }
   if (pending) return fail("pending_exists", "A request is already waiting for Mesita", { line_id: pending.id });
   if (req.terms_version !== deps.terms.version) {
     return fail("terms_changed", "The credit line terms changed. Reload the page to read them and sign again", {

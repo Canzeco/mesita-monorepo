@@ -14,12 +14,12 @@
   "agreementNewVersion": "Hay una nueva versión lista para firmar.",
   "linesOldestFirst": "Las ventas usan primero la línea más antigua.",
   "pickAmount": "Elige un monto.",
-  "rateFrozen": "{{rate}} {{currency}} por USD (BCE, {{date}}), fijo al enviar.",
+  "rateFrozen": "{{rate}} {{currency}} por USD (BCE, {{date}}) hoy. El monto se fija al tipo de cambio del día en que aceptes la línea aprobada.",
   "aboutBusiness": "Sobre tu negocio. Mesita lee estas respuestas junto con tu solicitud.",
   "fee": "Comisión de Mesita: {{today}} del precio de cada voucher, nunca del bono. La misma en todos los lugares; no cambia.",
   "termsChanged": "Los términos cambiaron desde tu última línea de crédito. Léelos antes de firmar.",
-  "signingAs": "Firmas como {{name}}. Si Mesita aprueba, queda activa al instante.",
-  "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y toca Sign and send otra vez.",
+  "signingAs": "Enviando como {{name}}. Si Mesita la aprueba, aceptas el monto para activarla.",
+  "termsChangedOpen": "Los términos cambiaron mientras esto estaba abierto. Léelos abajo y toca Enviar de nuevo.",
   "savedReload": "Guardado. Recarga la página para verlo.",
   "agreementLoadFailed": "El acuerdo no cargó.",
   "agreementTextMissing": "El texto de esta versión no está disponible aquí. Pídele una copia a Mesita.",
@@ -31,7 +31,8 @@
     "currency_unsupported": "Las líneas de crédito aún no están disponibles en tu moneda.",
     "pending_exists": "Ya hay una solicitud esperando a Mesita.",
     "fx": "Tipo de cambio no disponible, inténtalo más tarde.",
-    "closed": "Las solicitudes están cerradas por ahora. Recarga la página."
+    "closed": "Las solicitudes están cerradas por ahora. Recarga la página.",
+    "accept_pending": "Mesita aprobó una línea de crédito para tu lugar. Acéptala antes de pedir otra."
   },
   "row": {
     "limitUnread": "No pudimos leer tu límite.",
@@ -47,7 +48,9 @@
     "lastRejected": "La última solicitud no fue aprobada",
     "pendingWaiting": "{{amount}} esperando a Mesita",
     "added": "{{amount}} agregado el {{date}}",
-    "ownerCanMore": "El dueño puede solicitar más"
+    "ownerCanMore": "El dueño puede solicitar más",
+    "toAccept": "Mesita aprobó {{amount}} · acéptala para activarla",
+    "toAcceptEditor": "Mesita aprobó {{amount}} · el dueño la acepta para activarla"
   },
   "table": {
     "legacy": "Traspasada · {{amount}}",
@@ -76,5 +79,17 @@
   "answerWhole": "\"{{label}}\" debe ser un número entero",
   "sizeOpensOnce": "{{amount}} se abre cuando Mesita apruebe una línea de {{needs}}",
   "linesUnread": "No pudimos leer tus líneas de crédito. Recarga la página.",
-  "cardAbout": "Tu acuerdo con Mesita y tus líneas de crédito: cuánto pueden prepagar los clientes aquí."
+  "cardAbout": "Tu acuerdo con Mesita y tus líneas de crédito: cuánto pueden prepagar los clientes aquí.",
+  "decisionAccept": "Acéptala en Pagos para activarla: el monto se fija en tu moneda al tipo de cambio de ese día.",
+  "accept": {
+    "title": "Acepta tu línea de crédito",
+    "body": "Mesita aprobó {{usd}}. Al tipo de cambio de hoy, {{rate}} {{currency}} por USD (BCE, {{date}}), son {{amount}}, fijos durante toda la vida de la línea. Se activa en cuanto la aceptes.",
+    "bodyUsd": "Mesita aprobó {{amount}}. Se activa en cuanto la aceptes.",
+    "record": "Tu clic queda registrado como tu aceptación de este monto, bajo la Cuenta de Créditos que firmaste y los términos de la línea de crédito ({{version}}).",
+    "unread": "El tipo de cambio de hoy no cargó. Recarga la página para ver el monto.",
+    "button": "Aceptar {{amount}}",
+    "busy": "Aceptando…",
+    "later": "Ahora no",
+    "rateChanged": "El tipo de cambio cambió. Revisa el nuevo monto y acepta de nuevo."
+  }
 }

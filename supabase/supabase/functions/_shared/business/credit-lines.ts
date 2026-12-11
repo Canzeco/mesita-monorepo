@@ -2,15 +2,20 @@
 // the catalog and the reads every credit-line EF uses.
 // Mirrored by apps/web-business and apps/web-admin (credit-lines.ts there).
 //
-// A place's limit is the sum of its approved, not-ended lines in the current
-// livemode and its currency (SQL: place_credit_limit_info). Credit issued
+// A place's limit is the sum of its live lines (approved, accepted by the
+// owner, not ended) in the current livemode and its currency (SQL:
+// place_credit_limit_info). MESITA-6751: a request carries no signature;
+// after Mesita approves it, the owner accepts the amount with one recorded
+// click (business-credit-line-accept), and only then are the rate, the local
+// amount and the terms fixed and the line live. Credit issued
 // draws on the oldest line with room (signed_at, then id) and a spend repays
 // the oldest line that is owed; each ledger entry names its line
 // (wallet_entry_lines, MESITA-5590). What each line holds is read from SQL
 // (place_credit_line_chain, through readLineUse): the rule lives there only.
 //
 // The one writer of place_credit_lines (MESITA-5448): insertCreditLine and
-// withdrawCreditLine, and markDecisionsSeen for the read stamp (MESITA-5737).
+// withdrawCreditLine, markDecisionsSeen for the read stamp (MESITA-5737) and
+// acceptCreditLineRow for the owner's acceptance (MESITA-6751, an RPC).
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
@@ -27,7 +32,8 @@ export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as
 
 /** The refusal for an amount outside the catalog, in English. */
 export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
-/** The text a request signs today. `credit-2026-12-2` (MESITA-5637): clause 4
+/** The credit line terms an owner accepts today (MESITA-6751: at
+ *  acceptance, no longer at the request). `credit-2026-12-2` (MESITA-5637): clause 4
  *  says what the ledger does, redeemed credit frees the oldest line first.
  *  `credit-2026-12` said newest first; it stays stored as signed and lines
  *  signed at it keep it. A new text is a new version in a migration. */
@@ -40,6 +46,7 @@ export type CreditLineErrorCode =
   | "amount_not_in_catalog"
   | "size_locked"
   | "pending_exists"
+  | "accept_pending"
   | "not_owner"
   | "currency_unsupported"
   | "fx_unavailable"
@@ -67,6 +74,9 @@ export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; r
   // answers { needs_usd_cents }.
   size_locked: { status: 409, retryable: false },
   pending_exists: { status: 409, retryable: false },
+  // MESITA-6751: an approved line is waiting for the owner to accept it; a
+  // new request waits until it is accepted (or ended). Answers { line_id }.
+  accept_pending: { status: 409, retryable: false },
   not_owner: { status: 403, retryable: false },
   currency_unsupported: { status: 409, retryable: false },
   fx_unavailable: { status: 503, retryable: true },
@@ -121,6 +131,9 @@ export type CreditLineRow = {
   decision_note: string | null;
   ended_at: string | null;
   end_note: string | null;
+  /** MESITA-6751: when the owner accepted the line (null while it waits). */
+  accepted_at: string | null;
+  accepted_by_email: string | null;
   /** MESITA-5598: the request's questionnaire as it was asked and answered
    *  (StoredQuestionnaire, read through storedQuestionnaire); null on a line
    *  sent without one. Never part of a CreditLineView. */
@@ -128,10 +141,11 @@ export type CreditLineRow = {
 };
 
 export const CREDIT_LINE_COLUMNS =
-  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, questionnaire";
+  "id, place_id, livemode, request_id, usd_cents, currency, fx_rate, fx_date, fx_source, local_cents, fee_min_bps, fee_max_bps, fee_bps, terms_version, status, signed_by_email, signed_at, decided_at, decision_note, ended_at, end_note, accepted_at, accepted_by_email, questionnaire";
 
-/** pending · live (approved, not ended) · rejected · withdrawn · ended */
-export type CreditLineState = "pending" | "live" | "rejected" | "withdrawn" | "ended";
+/** pending · to_accept (approved, waiting for the owner, MESITA-6751) ·
+ *  live (approved, accepted, not ended) · rejected · withdrawn · ended */
+export type CreditLineState = "pending" | "to_accept" | "live" | "rejected" | "withdrawn" | "ended";
 export type CreditLineKind = "signed" | "legacy" | "manual";
 
 export type CreditLineView = {
@@ -157,12 +171,14 @@ export type CreditLineView = {
   decision_note: string | null;
   ended_at: string | null;
   end_note: string | null;
+  accepted_at: string | null;
+  accepted_by_email: string | null;
   used_cents: number;
   remaining_cents: number;
 };
 
-export function lineState(row: Pick<CreditLineRow, "status" | "ended_at">): CreditLineState {
-  if (row.status === "approved") return row.ended_at ? "ended" : "live";
+export function lineState(row: Pick<CreditLineRow, "status" | "ended_at" | "accepted_at">): CreditLineState {
+  if (row.status === "approved") return row.ended_at ? "ended" : row.accepted_at ? "live" : "to_accept";
   return row.status;
 }
 
@@ -207,6 +223,8 @@ export function lineViews(rows: readonly CreditLineRow[], placeCurrency: string,
       decision_note: r.decision_note,
       ended_at: r.ended_at,
       end_note: r.end_note,
+      accepted_at: r.accepted_at ?? null,
+      accepted_by_email: r.accepted_by_email ?? null,
       used_cents: u,
       remaining_cents: i === undefined ? 0 : Number(r.local_cents) - u,
     };
@@ -228,7 +246,7 @@ export async function readLineUse(admin: SupabaseClient, placeId: string, livemo
   return new Map(((data ?? []) as { line_id: string; used_cents: number | string }[]).map((r) => [r.line_id, Number(r.used_cents)]));
 }
 
-/** Inserts a signed pending line (business-credit-line-request); 23505 on a unique index. */
+/** Inserts a pending request (business-credit-line-request); 23505 on a unique index. */
 export async function insertCreditLine(admin: SupabaseClient, placeId: string, row: NewLine) {
   return await admin.from("place_credit_lines").insert({ place_id: placeId, ...row })
     .select(CREDIT_LINE_COLUMNS).single();
@@ -492,8 +510,9 @@ export function inCatalog(usdCents: number): boolean {
 // ── The order of sizes (MESITA-5686, Genesis A2) ────────────────────────
 // A place requests US$1,000 first, then US$10,000, then US$100,000. A size
 // opens once the place holds an approved catalog line of the size below it:
-// a line it signed at a catalog amount (fx_source ecb or identity) that
-// Mesita approved, live or ended since (the place had it). A carried-over or
+// a line it requested at a catalog amount (fx_source ecb or identity) that
+// Mesita approved and the owner accepted (MESITA-6751), live or ended since
+// (the place had it). A carried-over or
 // granted line (legacy, manual) opens nothing. Several lines of one size are
 // legal, so a size held is still open. The caller passes the lines of one
 // livemode: a test-mode line never opens a live size. This is the one rule:
@@ -501,7 +520,7 @@ export function inCatalog(usdCents: number): boolean {
 // catalog by it, so the dialog never computes it.
 
 /** The fields of a line the rule reads. */
-export type SizeHistoryLine = Pick<CreditLineRow, "usd_cents" | "status" | "fx_source">;
+export type SizeHistoryLine = Pick<CreditLineRow, "usd_cents" | "status" | "fx_source" | "accepted_at">;
 
 export type SizeOpening = { open: true } | { open: false; needs_usd_cents: number };
 
@@ -514,7 +533,8 @@ export function sizeOpening(lines: readonly SizeHistoryLine[], usdCents: number)
   // sets ended_at and leaves status approved, and a place that once held the
   // smaller size has shown it can carry it. Do not add an ended_at filter.
   const held = lines.some((l) =>
-    l.status === "approved" && (l.fx_source === "ecb" || l.fx_source === "identity") && Number(l.usd_cents) === below
+    l.status === "approved" && !!l.accepted_at && (l.fx_source === "ecb" || l.fx_source === "identity") &&
+    Number(l.usd_cents) === below
   );
   return held ? { open: true } : { open: false, needs_usd_cents: below };
 }
@@ -550,4 +570,85 @@ export function readFeeInput(
   if (fee === null || fee < min || fee > max) return bad("voucher_fee_bps", min, max);
   const next = { min_bps: min, max_bps: max, fee_bps: fee };
   return { ok: true, fee: next, changed: min !== saved.min_bps || max !== saved.max_bps || fee !== saved.fee_bps };
+}
+
+// ── The owner accepts (MESITA-6751, Pato in MESITA-6702) ────────────────
+// The Credit Account is the one signature. After Mesita approves a request,
+// the owner accepts the amount with one recorded click; the day's ECB rate,
+// the local amount and the terms version are fixed on the row at that click,
+// and only then is the line live (place_credit_line_accept, under the row
+// lock; the guard trigger refuses any later change).
+
+/** business-credit-line-accept's body, read: the line, and the rate date and
+ *  terms version the owner was shown (null when the body names none). */
+export type CreditLineAccept = { line_id: string; fx_date: string | null; terms_version: string | null };
+
+export function parseCreditLineAccept(
+  body: Record<string, unknown>,
+): CreditLineAccept | { code: CreditLineErrorCode; error: string } {
+  const lineId = body.line_id;
+  if (typeof lineId !== "string" || !UUID.test(lineId)) return { code: "bad_request", error: "line_id must be a uuid" };
+  const fxDate = body.fx_date;
+  if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
+    return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };
+  }
+  const terms = body.terms_version;
+  if (terms !== undefined && terms !== null && (typeof terms !== "string" || terms.length === 0 || terms.length > 64)) {
+    return { code: "bad_request", error: "terms_version must be a terms version" };
+  }
+  return {
+    line_id: lineId.toLowerCase(),
+    fx_date: (fxDate as string | null | undefined) ?? null,
+    terms_version: (terms as string | null | undefined) ?? null,
+  };
+}
+
+/** What place_credit_line_accept writes. */
+export type AcceptWrite = {
+  line_id: string;
+  place_id: string;
+  livemode: boolean;
+  fx_rate: string;
+  fx_date: string;
+  fx_source: "ecb" | "identity";
+  local_cents: number;
+  terms_version: string;
+  by: string;
+  by_email: string | null;
+  ip: string | null;
+  user_agent: string | null;
+};
+
+export type AcceptWriteResult =
+  | { ok: true; replay: boolean; limit_before_cents?: number; limit_after_cents?: number }
+  | { ok: false; code: CreditLineErrorCode; status?: string };
+
+/** Fixes the accepted terms on the row (the RPC); throws when it cannot be asked. */
+export async function acceptCreditLineRow(admin: SupabaseClient, w: AcceptWrite): Promise<AcceptWriteResult> {
+  const { data, error } = await admin.rpc("place_credit_line_accept", {
+    p_line_id: w.line_id,
+    p_place_id: w.place_id,
+    p_livemode: w.livemode,
+    p_fx_rate: w.fx_rate,
+    p_fx_date: w.fx_date,
+    p_fx_source: w.fx_source,
+    p_local_cents: w.local_cents,
+    p_terms_version: w.terms_version,
+    p_by: w.by,
+    p_by_email: w.by_email,
+    p_ip: w.ip,
+    p_user_agent: w.user_agent,
+  });
+  if (error) throw new Error(`place_credit_line_accept: ${error.message}`);
+  const r = (data ?? {}) as Record<string, unknown>;
+  if (r.ok === true) {
+    return {
+      ok: true,
+      replay: r.replay === true,
+      ...(typeof r.limit_before_cents === "number" ? { limit_before_cents: r.limit_before_cents } : {}),
+      ...(typeof r.limit_after_cents === "number" ? { limit_after_cents: r.limit_after_cents } : {}),
+    };
+  }
+  const code = typeof r.code === "string" && r.code in CREDIT_LINE_ERRORS ? r.code as CreditLineErrorCode : "bad_request";
+  return { ok: false, code, ...(typeof r.status === "string" ? { status: r.status } : {}) };
 }

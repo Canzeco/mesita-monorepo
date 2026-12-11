@@ -25,6 +25,7 @@ const STATUS: Record<StepStatus, { label: string; tone: StatusTone }> = {
   unknown: { label: "Couldn't check", tone: "grey" },
   review: { label: "Waiting on Mesita", tone: "amber" },
   rejected: { label: "Not approved", tone: "red" },
+  accept: { label: "Approved", tone: "amber" },
 };
 const BAR: Record<StepStatus, string> = {
   done: colors.statusGreenInk,
@@ -33,6 +34,7 @@ const BAR: Record<StepStatus, string> = {
   unknown: colors.muted,
   review: colors.statusAmberInk,
   rejected: colors.statusRedInk,
+  accept: colors.statusAmberInk,
 };
 
 export const STEPS = [
@@ -47,7 +49,7 @@ export function currentStep(steps: OnboardSteps): StepKey | null {
   for (const s of STEPS) {
     const status = steps[s.key];
     if (status === "done") continue;
-    return status === "open" || status === "review" || status === "rejected" ? s.key : null;
+    return status === "open" || status === "review" || status === "rejected" || status === "accept" ? s.key : null;
   }
   return null;
 }
@@ -121,6 +123,8 @@ export function Progress({ steps, current, t }: { steps: OnboardSteps; current: 
   const at = STEPS.find((s) => s.key === current);
   const next = steps.complete
     ? t("onboard.next.done")
+    : current === "line" && steps.line === "accept"
+      ? t("onboard.next.accept")
     : current === "line" && steps.line === "review"
       ? t("onboard.next.review")
       : current === "line" && steps.line === "rejected"
