@@ -1,6 +1,6 @@
 # 13. Bids
 
-A guest bids for credits; places compete to accept. Behind the `bids` flag, Off in production. The phone screens are Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md); the Business screens are Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md); the team's pushes are below. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
+A guest bids for credits; places compete to accept. Behind the `bids` flag, On in production since 2026-12-10 (MESITA-6574); Admin › Flags turns it off again. The phone screens are Docs › Apps, [Bid Credits on the phone](../apps/mobile-app-bids.md); the Business screens are Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md); the team's pushes are below. The ticket: Docs › Tickets, [Bid](../tickets/bid.md).
 
 **The place screen's button.** The place read (`consumer-place-get`) answers `bids`: true only with the flag on and the place's `place_settings.bids` on (`placeTakesBids` in `_shared/places/place-detail.ts`; a missing row or a failed read is false, as `wallet_bid_open` reads it). The web and the phone draw Bid Credits only then. It does not check pesos, an active place, a closure, the voucher switches or a charging Stripe account; Send and Accept still do.
 

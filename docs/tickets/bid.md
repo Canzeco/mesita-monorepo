@@ -1,6 +1,6 @@
 # 5. Bid (a guest bids for credits)
 
-A guest bids MX$200, MX$500 or MX$1,000 to the places they pick; the first place to accept wins. Behind the `bids` flag, Off in production. The money rules: Docs › Credits, [Bids](../credits/bids.md).
+A guest bids MX$200, MX$500 or MX$1,000 to the places they pick; the first place to accept wins. Behind the `bids` flag, On in production since 2026-12-10 (MESITA-6574); Admin › Flags turns it off again. The money rules: Docs › Credits, [Bids](../credits/bids.md).
 
 ```mermaid
 flowchart LR
