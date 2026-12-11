@@ -10,6 +10,8 @@
       "business": "Para negócios"
     },
     "getApp": {
+      "title": "Baixe o app da Mesita",
+      "close": "Fechar",
       "button": "Baixe o app",
       "qr": "QR code para mesita.ai/app"
     },
@@ -114,6 +116,10 @@
       "social": "Social",
       "gift": "Presente",
       "referral": "Código de Referrals"
+    },
+    "referralsDialog": {
+      "deal": "Traga restaurantes para a Mesita com seu código. Eles pagam 10% menos e você recebe 50% do que pagam.",
+      "where": "Seu código fica no app da Mesita, em Referrals."
     },
     "apps": {
       "title": "Os apps da Mesita",

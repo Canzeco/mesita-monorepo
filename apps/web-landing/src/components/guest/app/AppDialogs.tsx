@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { useT } from "@/i18n/useT";
+import { AppQr } from "../AppQr";
+import { StoreBoxes } from "../AppDownload";
+import { LocalDialog } from "../home/LocalDialog";
+import { APP_DIALOG_EVENT, type AppDialogKind } from "./open-app-dialogs";
+
+// GET THE APP AND REFERRALS ARE MODALS (MESITA-6664, Pato on the /app page:
+// "referrals make a modal ... get an app make a modal"). One floating card
+// over the page: a plum top with the words and the two store boxes, then a
+// white foot (the QR for Get the app, where the code lives for Referrals).
+// /app stays a page: the QR's address, the phone's App tab and the hand-offs.
+export function AppDialogs() {
+  const t = useT();
+  const [kind, setKind] = useState<AppDialogKind | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setKind((e as CustomEvent<{ kind: AppDialogKind }>).detail.kind);
+    window.addEventListener(APP_DIALOG_EVENT, on);
+    return () => window.removeEventListener(APP_DIALOG_EVENT, on);
+  }, []);
+  const close = () => setKind(null);
+  const referrals = kind === "referrals";
+  const title = referrals ? t("home.banner.refTitle") : t("guest.getApp.title");
+  return (
+    <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
+      <div className="flex min-h-0 flex-col overflow-y-auto" data-app-dialog={kind ?? undefined}>
+        <div className="flex flex-col gap-4 bg-[var(--brand-pink-950)] p-5 text-white">
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {referrals ? (
+                <p className="text-[13px] font-semibold text-white/85">{t("home.banner.refEyebrow")}</p>
+              ) : null}
+              <h2 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em]">{title}</h2>
+              <p className="text-[15px] leading-[1.4] text-white/85">
+                {referrals ? t("guest.referralsDialog.deal") : t("guest.apps.iphoneLine")}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={t("guest.getApp.close")}
+              onClick={close}
+              className="-mt-1.5 -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
+            </button>
+          </div>
+          <StoreBoxes className="grid gap-2" />
+        </div>
+        {referrals ? (
+          <p className="text-foreground p-5 text-[15px] leading-[1.4]">{t("guest.referralsDialog.where")}</p>
+        ) : (
+          <div className="hidden flex-col items-center gap-3 p-5 text-center md:flex">
+            <AppQr size={148} />
+            <p className="text-muted-foreground text-sm">{t("guest.apps.scan")}</p>
+          </div>
+        )}
+      </div>
+    </LocalDialog>
+  );
+}

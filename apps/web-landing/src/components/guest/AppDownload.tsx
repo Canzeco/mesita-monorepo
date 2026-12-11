@@ -7,6 +7,7 @@ import { useT } from "@/i18n/useT";
 import { BUSINESS_URL, SERVICE_URL } from "@/components/landing/urls";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/app-stores";
 import { BrandHeader } from "./BrandHeader";
+import { openAddPlace } from "./add/open-add-place";
 import { AppQr } from "./AppQr";
 import { routeHref } from "./routes";
 
@@ -16,7 +17,8 @@ import { routeHref } from "./routes";
 // MESITA-6659 (Pato on the grey list of rows: "this looks like shit"):
 //
 //   PLUM BAND     The Mesita apps · Mesita for iPhone · Mesita for Android
-//   FOR PLACES    Mesita Business (ink tile) · Add your place (pink tile)
+//   FOR PLACES    Mesita Business (ink tile) · Add your place (pink tile,
+//                 opens the Add a place modal, MESITA-6664)
 //                 Mesita Service (one grey row)
 //   LINKS         For business · Terms · Privacy
 //
@@ -67,12 +69,54 @@ function StoreBox({ name, line, href, soon }: { name: string; line: string; href
   );
 }
 
+/** The two stores, for the plum band here and the Get the app and Referrals
+ *  modals (AppDialogs, MESITA-6664). */
+export function StoreBoxes({ className }: { className?: string }) {
+  const t = useT();
+  const soon = t("guest.apps.soon");
+  return (
+    <div className={className}>
+      <StoreBox
+        name={t("guest.apps.iphone")}
+        line={t(APP_STORE_URL ? "guest.apps.appStore" : "guest.apps.appStoreLine")}
+        href={APP_STORE_URL || undefined}
+        soon={soon}
+      />
+      <StoreBox
+        name={t("guest.apps.android")}
+        line={t(PLAY_STORE_URL ? "guest.apps.playStore" : "guest.apps.playStoreLine")}
+        href={PLAY_STORE_URL || undefined}
+        soon={soon}
+      />
+    </div>
+  );
+}
+
 /** A door for a place, Home's banner tile (HomeBanner): 22px corners, the
  *  white round icon at the foot. */
-function Tile(props: { className: string; eyebrow: string; title: string; line: string; icon: ReactNode; href: string }) {
+function Tile(props: {
+  className: string;
+  eyebrow: string;
+  title: string;
+  line: string;
+  icon: ReactNode;
+  href: string;
+  /** A plain click opens this instead of following the link. */
+  onOpen?: () => void;
+}) {
+  const { onOpen } = props;
   return (
     <a
       href={props.href}
+      onClick={
+        onOpen
+          ? (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onOpen();
+            }
+          : undefined
+      }
       className={`${FOCUS} focus-visible:ring-primary flex min-h-42 min-w-0 flex-col justify-between gap-3 rounded-[22px] p-4 text-white transition active:scale-[0.97] ${props.className}`}
     >
       <span className="flex min-w-0 flex-col gap-1">
@@ -92,7 +136,6 @@ function Tile(props: { className: string; eyebrow: string; title: string; line: 
 
 export function AppDownload() {
   const t = useT();
-  const soon = t("guest.apps.soon");
   const link =
     "text-foreground focus-visible:ring-primary flex min-h-11 items-center rounded text-[15px] font-semibold underline underline-offset-[3px] outline-none focus-visible:ring-2";
   return (
@@ -104,20 +147,7 @@ export function AppDownload() {
             <h1 className="text-[32px] leading-[1.15] font-extrabold tracking-[-0.02em]">{t("guest.apps.title")}</h1>
             <p className="text-base leading-[1.4] text-white/85">{t("guest.apps.iphoneLine")}</p>
           </div>
-          <div className="grid gap-2 md:grid-cols-2 md:gap-3">
-            <StoreBox
-              name={t("guest.apps.iphone")}
-              line={t(APP_STORE_URL ? "guest.apps.appStore" : "guest.apps.appStoreLine")}
-              href={APP_STORE_URL || undefined}
-              soon={soon}
-            />
-            <StoreBox
-              name={t("guest.apps.android")}
-              line={t(PLAY_STORE_URL ? "guest.apps.playStore" : "guest.apps.playStoreLine")}
-              href={PLAY_STORE_URL || undefined}
-              soon={soon}
-            />
-          </div>
+          <StoreBoxes className="grid gap-2 md:grid-cols-2 md:gap-3" />
         </div>
       </section>
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-6 pb-7 md:flex-row md:items-start md:gap-10 md:px-6 md:py-10">
@@ -140,6 +170,7 @@ export function AppDownload() {
                 line={t("guest.apps.addPlaceLine")}
                 icon={<SquarePlus className="h-[18px] w-[18px]" strokeWidth={2} />}
                 href={BUSINESS_URL}
+                onOpen={() => openAddPlace()}
               />
             </div>
             <a
