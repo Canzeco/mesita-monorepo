@@ -3,7 +3,7 @@
 // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
 // page called Payments"; was Offers, MESITA-3296).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
-// are Mesita's, the same at every place (Small +10% at MX$100, Medium +15% at
+// are Mesita's, the same at every place (Small +10% at MX$100, Medium +20% at
 // MX$1,000, Big +50% at MX$10,000); a place turns EACH offer on or off.
 // ONE WIDE COLUMN (MESITA-6298, Pato 2026-12-07: "maybe one wide column, not
 // two columns. design this clearer"), full width, top to bottom:

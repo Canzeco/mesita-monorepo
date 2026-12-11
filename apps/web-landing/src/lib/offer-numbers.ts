@@ -13,7 +13,7 @@
 export const OFFER_NUMBERS = {
   welcomeBonusBps: 5000,
   smallBonusBps: 1000,
-  mediumBonusBps: 1500,
+  mediumBonusBps: 2000,
   bigBonusBps: 5000,
   baseMxn: 100,
   welcomeMult: 1,

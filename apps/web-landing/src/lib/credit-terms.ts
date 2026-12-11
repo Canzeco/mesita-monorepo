@@ -19,7 +19,7 @@ export const VOUCHERS: Record<
   { price_cents: number; bonus_bps: number }
 > = {
   small: { price_cents: 100_00, bonus_bps: 1000 },
-  medium: { price_cents: 1_000_00, bonus_bps: 1500 },
+  medium: { price_cents: 1_000_00, bonus_bps: 2000 },
   big: { price_cents: 10_000_00, bonus_bps: 5000 },
 };
 

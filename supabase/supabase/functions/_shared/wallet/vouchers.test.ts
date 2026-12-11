@@ -53,10 +53,10 @@ Deno.test("every switched-on voucher sells but Welcome, gone for the MVP (MESITA
   assertEquals(o.charges_enabled, true);
   assertEquals(o.mesita_pay, true);
   assertEquals("pay_cards" in o.vouchers, false);
-  // The package (MESITA-5134): Small MX$100 +10%, Medium MX$1,000 +15%,
+  // The package (MESITA-5134): Small MX$100 +10%, Medium MX$1,000 +20%,
   // Big MX$10,000 +50%, Welcome MX$100 +50%; all in 3 hours.
   assertEquals(o.catalog.voucher_200, { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 0, bonus_after_sec: 10800 });
-  assertEquals(o.catalog.voucher_1000, { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 0, bonus_after_sec: 10800 });
+  assertEquals(o.catalog.voucher_1000, { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 0, bonus_after_sec: 10800 });
   assertEquals(o.catalog.voucher_5000, { price_cents: 1000000, bonus_cents: 500000, credit_cents: 1500000, available_after_sec: 0, bonus_after_sec: 10800 });
   assertEquals(o.catalog.voucher_welcome, { price_cents: 10000, bonus_cents: 5000, credit_cents: 15000, available_after_sec: 0, bonus_after_sec: 10800 });
   // The live package row's numbers win over the fallback.
@@ -402,7 +402,7 @@ Deno.test("priceChanged: every line's expected_cents must be today's price and c
   assertEquals(stale, [{ voucher: "voucher_5000", qty: 1, price_cents: 1_000_000, bonus_cents: 500_000, credit_cents: 1_500_000 }]);
   // No expected_cents at all counts as changed; a changed bonus alone too.
   assertEquals(priceChanged([{ voucher: "voucher_1000", qty: 2 }], lines)?.length, 1);
-  assertEquals(priceChanged([{ voucher: "voucher_1000", qty: 1, expected: { price_cents: 100_000, credit_cents: 120_000 } }], lines) !== null, true);
+  assertEquals(priceChanged([{ voucher: "voucher_1000", qty: 1, expected: { price_cents: 100_000, credit_cents: 115_000 } }], lines) !== null, true);
   // The body's shape: expected_cents on each item, or beside the old voucher field.
   const parsed = parseBasket({ items: [{ voucher: "voucher_1000", qty: 2, expected_cents: { price_cents: 100_000, credit_cents: 115_000 } }] });
   assertEquals(parsed.ok && parsed.items, [{ voucher: "voucher_1000", qty: 2, expected: { price_cents: 100_000, credit_cents: 115_000 } }]);
@@ -442,10 +442,10 @@ Deno.test("basketUnits: one unit per row, Welcome leads; sameUnits compares bask
 });
 
 Deno.test("the Credits Limit counts the whole basket's credit", () => {
-  // 2× Small (MX$110 credit each) + Medium (MX$1,150): MX$1,370.
+  // 2× Small (MX$110 credit each) + Medium (MX$1,200): MX$1,420.
   const basket = ["voucher_200", "voucher_200", "voucher_1000"] as const;
-  assertEquals(overCreditLimit(LIMIT - 1_370_00, basket, LIMIT), false);
-  assertEquals(overCreditLimit(LIMIT - 1_369_00, basket, LIMIT), true);
+  assertEquals(overCreditLimit(LIMIT - 1_420_00, basket, LIMIT), false);
+  assertEquals(overCreditLimit(LIMIT - 1_419_00, basket, LIMIT), true);
 });
 
 Deno.test("a basket's rows: the lead under the request_id, one follower per other unit, all in the one locked call", async () => {
@@ -456,7 +456,7 @@ Deno.test("a basket's rows: the lead under the request_id, one follower per othe
   const followers = fake.opens[0].p_followers as Array<Record<string, unknown>>;
   assertEquals(followers.map((f) => [f.voucher, f.amount_cents, f.bonus_cents, "request_id" in f]), [
     ["voucher_200", 10000, 1000, false],
-    ["voucher_1000", 100000, 15000, false],
+    ["voucher_1000", 100000, 20000, false],
   ]);
 });
 
@@ -498,7 +498,7 @@ Deno.test("a basket's metadata names the lead and carries the sums; a single vou
   const many = voucherMetadata({ purchaseId: ROW, placeId: PLACE, consumerId: GUEST, voucher: "voucher_200", followers: ["voucher_200", "voucher_1000"] });
   assertEquals(many.purchase_id, ROW);
   assertEquals(many.amount_cents, "120000");
-  assertEquals(many.bonus_cents, "17000");
+  assertEquals(many.bonus_cents, "22000");
   assertEquals(many.basket, "3");
   assertEquals(many.basket_items, "voucher_200x2,voucher_1000x1");
 });
