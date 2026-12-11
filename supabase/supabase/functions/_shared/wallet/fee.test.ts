@@ -906,7 +906,7 @@ Deno.test("the fee of a charge: the voucher's price times the place's fee, round
   assertEquals(voucherFeeCents("voucher_200"), 0);
   assertEquals(voucherFeeCents("voucher_5000"), 0);
   // The place's own fee (MESITA-5409).
-  assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 10_00);
+  assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 20_00);
   assertEquals(voucherFeeCents("voucher_200", "mxn", 0), 0);
   // A stored price table (MESITA-5551): the fee is on the stored price.
   const t = voucherPricesFrom({ voucher_base_cents: { mxn: 15000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 2, medium_price_mult: 10, big_price_mult: 50 });

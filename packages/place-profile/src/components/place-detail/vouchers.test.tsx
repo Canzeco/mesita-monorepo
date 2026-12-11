@@ -16,11 +16,12 @@ const OFFER: PlaceMoney = {
   vouchers: { voucher_welcome: true, voucher_200: true, voucher_1000: true, voucher_5000: true },
   test_mode: true,
   currency: "mxn",
-  sell: ["voucher_200", "voucher_1000"],
-  unavailable: { voucher_5000: "not_yet", voucher_welcome: "used" },
+  // The two packs on sale since MESITA-6667: Small MX$200 +10%, Big MX$2,000 +20%.
+  sell: ["voucher_200", "voucher_5000"],
+  unavailable: { voucher_welcome: "used" },
   catalog: {
-    voucher_200: { price_cents: 10000, bonus_cents: 1000, credit_cents: 11000, available_after_sec: 10800 },
-    voucher_1000: { price_cents: 100000, bonus_cents: 15000, credit_cents: 115000, available_after_sec: 10800 },
+    voucher_200: { price_cents: 20000, bonus_cents: 2000, credit_cents: 22000, available_after_sec: 10800 },
+    voucher_5000: { price_cents: 200000, bonus_cents: 40000, credit_cents: 240000, available_after_sec: 10800 },
   },
   balance: { available_cents: 22000, pending_cents: 10000, held_cents: 0, spendable_cents: 22000 },
 };
@@ -30,8 +31,8 @@ const STALE_SELL: PlaceMoney = {
   ...OFFER,
   test_mode: false,
   // A stale server's retired key, outside the client's key type.
-  sell: ["voucher_200", "voucher_1000", "voucher_story"] as unknown as PlaceMoney["sell"],
-  unavailable: { voucher_5000: "not_yet", voucher_welcome: "used" },
+  sell: ["voucher_200", "voucher_5000", "voucher_story"] as unknown as PlaceMoney["sell"],
+  unavailable: { voucher_welcome: "used" },
 };
 
 function render(money: PlaceMoney | undefined, onBuyVoucher?: () => void): string {
@@ -56,12 +57,13 @@ describe("Vouchers tab", () => {
   it("the pay button reads in Spanish for a Spanish guest, with both amounts filled", () => {
     const live = { ...OFFER, test_mode: false };
     const pane = <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} />;
-    // Medium is picked on open (MESITA-6219, D7): the button names its price
-    // (MESITA-6429), the card says what lands now and in 3 hours.
-    expect(renderToStaticMarkup(pane)).toContain("Get MX$1,000 right now");
+    // Big is picked on open (MESITA-6219, D7; Medium before MESITA-6667): the
+    // button names its price (MESITA-6429), the card says what lands now and
+    // in 3 hours.
+    expect(renderToStaticMarkup(pane)).toContain("Get MX$2,000 right now");
     const spanish = renderToStaticMarkup(<PlaceProfileI18nProvider locale="es-MX">{pane}</PlaceProfileI18nProvider>);
-    expect(spanish).toContain("Recibe MX$1,000 ahora");
-    expect(spanish).toContain("Recibe MX$150 en 3 horas");
+    expect(spanish).toContain("Recibe MX$2,000 ahora");
+    expect(spanish).toContain("Recibe MX$400 en 3 horas");
     expect(spanish).not.toContain("Get MX$");
     function Label() {
       return <>{usePlaceProfileT()("payGet", { pay: "MX$100", get: "MX$110" })}</>;
@@ -77,17 +79,17 @@ describe("Vouchers tab", () => {
     const live = { ...OFFER, test_mode: false };
     const html = renderToStaticMarkup(
       <PlaceProfileI18nProvider locale="es-MX">
-        <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} pick="voucher_1000" />
+        <VouchersPane place={{ money: live, name: "Probe", photos: [] } as unknown as PlaceDetail} actions={{ onBuyVoucher: () => {} }} pick="voucher_200" />
       </PlaceProfileI18nProvider>,
     );
-    expect(row(html, "voucher_1000")).toContain("data-picked");
-    const deal = row(html, "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(deal).toContain("MX$1,000");
-    expect(deal).toContain("MX$150");
+    expect(row(html, "voucher_200")).toContain("data-picked");
+    const deal = row(html, "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(deal).toContain("MX$200");
+    expect(deal).toContain("MX$20 ");
     const at = html.indexOf('data-offer-pay="');
     expect(at).toBeGreaterThan(-1);
     const button = html.slice(html.indexOf(">", at) + 1, html.indexOf("</button>", at));
-    expect(button).toBe("Pay MX$1,000");
+    expect(button).toBe("Pay MX$200");
     expect(payGetAmounts({ price_cents: 100000, bonus_cents: 15000 }, "mxn")).toEqual({ pay: "MX$1,000", get: "MX$1,150" });
     expect(payGetAmounts({ price_cents: 10000, bonus_cents: 0 }, "mxn")).toEqual({ pay: "MX$100", get: "MX$100" });
   });
@@ -119,41 +121,45 @@ describe("Vouchers tab", () => {
     expect(render({ ...OFFER, test_mode: false })).not.toContain(TEST_BAND_TEXT);
   });
 
-  // THE THREE, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding; Welcome
-  // gone, MESITA-6212): Small, Medium, Big are on every page; what the guest
-  // can't buy is locked.
-  it("shows the three always, locking what the server doesn't sell; Buy only on `sell`", () => {
-    const html = render({ ...OFFER, test_mode: false }, () => {});
+  // THE TWO, ALWAYS (MESITA-5439, reverses MESITA-4603's hiding; Welcome
+  // gone, MESITA-6212; Medium gone, MESITA-6667): Small and Big are on every
+  // page; what the guest can't buy is locked.
+  it("shows the two always, locking what the server doesn't sell; Buy only on `sell`; never Medium", () => {
+    const html = render({ ...OFFER, test_mode: false, sell: ["voucher_200"], unavailable: { voucher_5000: "not_yet" } }, () => {});
     expect(row(html, "voucher_200")).not.toContain("data-voucher-locked");
-    expect(row(html, "voucher_1000")).not.toContain("data-voucher-locked");
     expect(row(html, "voucher_5000")).toContain("data-voucher-locked");
+    // Medium never shows, even when an old server still sells it (MESITA-6667).
+    const medium = { price_cents: 100000, bonus_cents: 20000, credit_cents: 120000, available_after_sec: 10800 };
+    const stale = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], catalog: { ...OFFER.catalog, voucher_1000: medium } }, () => {});
+    expect(stale).not.toContain('data-voucher="voucher_1000"');
+    expect(html).not.toContain('data-voucher="voucher_1000"');
     // Welcome never shows, even when the server still sells it (MESITA-6212).
     expect(html).not.toContain('data-voucher="voucher_welcome"');
     const sold = render({ ...OFFER, test_mode: false, sell: ["voucher_welcome", "voucher_200"], catalog: { ...OFFER.catalog, voucher_welcome: OFFER.catalog.voucher_200! } }, () => {});
     expect(sold).not.toContain('data-voucher="voucher_welcome"');
-    // An older read: switches on, no `sell`: the three still show, all locked.
+    // An older read: switches on, no `sell`: the two still show, all locked.
     const older = render({ ...placeMoneyFrom({ charges_enabled: true, vouchers: { voucher_200: true } })!, test_mode: false }, () => {});
-    for (const k of ["voucher_200", "voucher_1000", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
+    for (const k of ["voucher_200", "voucher_5000"]) expect(row(older, k)).toContain("data-voucher-locked");
     // A paused sale reads Paused.
-    const paused = render({ ...OFFER, sell: ["voucher_1000"], unavailable: { ...OFFER.unavailable, voucher_200: "paused" } }, () => {});
+    const paused = render({ ...OFFER, sell: ["voucher_5000"], unavailable: { ...OFFER.unavailable, voucher_200: "paused" } }, () => {});
     expect(row(paused, "voucher_200")).toContain("Paused for now");
   });
 
   // ONE LABEL PER GREY VOUCHER (Pato, Genesis B2 point 5, MESITA-5719): the
   // owner's switch reads "Not available", never a place's "Not at this place
   // yet"; Sold out keeps its word; no grey row is mute.
-  it("a voucher switched off reads Not available; Mesita's override greys all three the same way", () => {
-    const all = ["voucher_200", "voucher_1000", "voucher_5000"];
+  it("a voucher switched off reads Not available; Mesita's override greys both the same way", () => {
+    const all = ["voucher_200", "voucher_5000"];
     const label = (h: string, k: string) => row(h, k).replace(/<[^>]+>/g, " ");
-    const oneOff = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000"], unavailable: { voucher_5000: "off" }, catalog: { ...OFFER.catalog, voucher_5000: OFFER.catalog.voucher_1000! } }, () => {});
+    const oneOff = render({ ...OFFER, test_mode: false, sell: ["voucher_200"], unavailable: { voucher_5000: "off" } }, () => {});
     expect(row(oneOff, "voucher_5000")).toContain("data-voucher-locked");
     expect(label(oneOff, "voucher_5000")).toContain("Not available");
-    for (const k of ["voucher_200", "voucher_1000"]) expect(row(oneOff, k)).not.toContain("data-voucher-locked");
+    expect(row(oneOff, "voucher_200")).not.toContain("data-voucher-locked");
     // admin_vouchers_off: the server marks every voucher "off" and Prepay off.
-    const override = render({ ...OFFER, test_mode: false, sell: [], vouchers_on_sale: false, vouchers_paused: "off", unavailable: { voucher_200: "off", voucher_1000: "off", voucher_5000: "off" } }, () => {});
+    const override = render({ ...OFFER, test_mode: false, sell: [], vouchers_on_sale: false, vouchers_paused: "off", unavailable: { voucher_200: "off", voucher_5000: "off" } }, () => {});
     for (const k of all) expect(label(override, k)).toContain("Not available");
     // Sold out keeps its own word.
-    const mixed = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_1000", "voucher_5000"], unavailable: {}, stock: { voucher_5000: { state: "sold_out", max_qty: 0 } } }, () => {});
+    const mixed = render({ ...OFFER, test_mode: false, sell: ["voucher_200", "voucher_5000"], unavailable: {}, stock: { voucher_5000: { state: "sold_out", max_qty: 0 } } }, () => {});
     expect(label(mixed, "voucher_5000")).toContain("Sold out");
     // No grey row without a label, whatever the reason.
     for (const html of [oneOff, override, mixed, render({ ...OFFER, test_mode: false }, () => {})]) {
@@ -177,10 +183,10 @@ describe("Vouchers tab", () => {
     expect(pesos(1050, "mxn")).toBe("MX$10.50");
     // The H1 card (MESITA-6429): the price, what lands now, the bonus and
     // when it lands.
-    const medium = row(render(OFFER), "voucher_1000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(medium).toContain("Pay MX$1,000 Get MX$1,000 right now Get MX$150 in 3 hours");
-    expect(row(render(OFFER), "voucher_1000")).toContain("+15%");
-    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Pay MX$100");
+    const big = row(render(OFFER), "voucher_5000").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(big).toContain("Pay MX$2,000 Get MX$2,000 right now Get MX$400 in 3 hours");
+    expect(row(render(OFFER), "voucher_5000")).toContain("+20%");
+    expect(row(render(OFFER), "voucher_200").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("Pay MX$200");
   });
 
   it("no amount on the page reads without its currency (MESITA-5559)", () => {

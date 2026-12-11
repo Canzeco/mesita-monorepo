@@ -13,28 +13,31 @@ import {
   retryBillOffer,
 } from "./bill-offer";
 
-// MX$ prices: Welcome and Small MX$100, Medium MX$1,000, Big MX$10,000.
+// MX$ prices (MESITA-6667): Welcome and Small MX$200, Big MX$2,000; Medium
+// (MX$1,000) keeps its line and is off sale.
 const catalog = {
-  voucher_welcome: { price_cents: 10_000, bonus_cents: 5_000 },
-  voucher_200: { price_cents: 10_000, bonus_cents: 1_000 },
-  voucher_1000: { price_cents: 100_000, bonus_cents: 15_000 },
-  voucher_5000: { price_cents: 1_000_000, bonus_cents: 500_000 },
+  voucher_welcome: { price_cents: 20_000, bonus_cents: 10_000 },
+  voucher_200: { price_cents: 20_000, bonus_cents: 2_000 },
+  voucher_1000: { price_cents: 100_000, bonus_cents: 20_000 },
+  voucher_5000: { price_cents: 200_000, bonus_cents: 40_000 },
 };
 const all = ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"];
 
 const pick = (remainderCents: number, sell = all) => pickBillOffer({ remainderCents, sell, catalog, welcomeUsed: false });
 
-test("the phone reads the shared pick: smallest that covers, at most twice what is left, never Big", () => {
-  expect(pick(50_000)?.voucher).toBe("voucher_1000");
-  expect(pick(5_000)?.voucher).toBe("voucher_200"); // never Welcome (MESITA-6212)
-  expect(pick(5_000, all.filter((k) => k !== "voucher_welcome"))?.voucher).toBe("voucher_200");
-  expect(pick(200_000)).toBeNull();
+test("the phone reads the shared pick: smallest that covers, at most twice what is left, Small or Big, never Medium", () => {
+  expect(pick(150_000)?.voucher).toBe("voucher_5000");
+  expect(pick(15_000)?.voucher).toBe("voucher_200"); // never Welcome (MESITA-6212)
+  expect(pick(15_000, all.filter((k) => k !== "voucher_welcome"))?.voucher).toBe("voucher_200");
+  // MX$500 left: Small does not cover, Big is over twice; Medium is off sale (MESITA-6667).
+  expect(pick(50_000)).toBeNull();
   expect(pick(2_000_000)).toBeNull();
   expect(pick(0)).toBeNull();
 });
 
-test("the retry after place_cap keeps the 2× and no-Big rules", () => {
-  expect(retryBillOffer({ remainderCents: 50_000, sell: all, catalog, welcomeUsed: false }, "voucher_1000")).toBeNull();
+test("the retry after place_cap keeps the 2× rule and never offers Medium", () => {
+  expect(retryBillOffer({ remainderCents: 15_000, sell: all, catalog, welcomeUsed: false }, "voucher_200")).toBeNull();
+  expect(retryBillOffer({ remainderCents: 150_000, sell: all, catalog, welcomeUsed: false }, "voucher_5000")).toBeNull();
 });
 
 test("what is left is the bill before tip minus the credit applied", () => {
@@ -43,14 +46,14 @@ test("what is left is the bill before tip minus the credit applied", () => {
 });
 
 test("the box's amounts", () => {
-  const offer = pick(50_000);
+  const offer = pick(150_000);
   if (!offer) throw new Error("no offer");
   const words = billOfferWords(offer, "mxn", "Casa");
-  expect(words.heading).toBe("Buy credits for MX$1,000 here and pay this bill with it");
-  expect(words.pays).toBe("MX$500 pays this bill");
-  expect(words.stays).toBe("MX$500 + MX$150 bonus stays at Casa for your next visit");
-  expect(words.button).toBe("Buy Credits MX$1,000");
-  expect(words.bought).toBe("✓ Credits bought · MX$500 applied to this bill");
+  expect(words.heading).toBe("Buy credits for MX$2,000 here and pay this bill with it");
+  expect(words.pays).toBe("MX$1,500 pays this bill");
+  expect(words.stays).toBe("MX$500 + MX$400 bonus stays at Casa for your next visit");
+  expect(words.button).toBe("Buy Credits MX$2,000");
+  expect(words.bought).toBe("✓ Credits bought · MX$1,500 applied to this bill");
   expect(`${Object.values(words).join(" ")}`).not.toMatch(/prepay|voucher|cashback/i);
 });
 

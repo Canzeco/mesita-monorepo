@@ -3,16 +3,16 @@
 // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
 // page called Payments"; was Offers, MESITA-3296).
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134, Pato 2026-11-28): the numbers
-// are Mesita's, the same at every place (Small +10% at MX$100, Medium +20% at
-// MX$1,000, Big +50% at MX$10,000); a place turns EACH offer on or off.
+// are Mesita's, the same at every place (Small +10% at MX$200, Big +20% at
+// MX$2,000; MESITA-6667, Medium is off sale); a place turns EACH offer on or off.
 // ONE WIDE COLUMN (MESITA-6298, Pato 2026-12-07: "maybe one wide column, not
 // two columns. design this clearer"), full width, top to bottom:
 //   Stripe       #stripe-account    · ./StripeRow
 //   Credit       #credits-account   · ./CreditsPanel, a disclosure: open while
 //                                     the setup is unfinished or a link points
 //                                     into it, closed once done
-//   Buy Credits  #prepaid-vouchers  · the card: Small, Medium, Big as
-//                                     three tiles in a row, each its switch,
+//   Buy Credits  #prepaid-vouchers  · the card: Small and Big as
+//                                     two tiles in a row, each its switch,
 //                                     "?" (./VoucherSplit) and its sum
 //   Pay Bill     #visit-checkout    · the card: the owner's switch under
 //                                     Mesita's (`admin_pay_off`), the Mesita
@@ -82,24 +82,23 @@ import { ReturnFocus, useModalKeys } from "@/lib/use-modal-keys";
 const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
 const SECTION = "flex flex-col overflow-hidden p-0 sm:p-0";
 
-// THE THREE VOUCHERS (MESITA-5134; Welcome gone for the MVP, MESITA-6212), in this order. The voucher prices are the
-// server's catalog in the place's currency (MX$100 · 1,000 · 10,000; US$5 ·
-// 50 · 500); an older server without one falls back to BASE, the twin of
-// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Small ×1, Medium ×10,
-// Big ×100). Display only: the guest's buy is priced by the server.
-const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
+// THE TWO VOUCHERS (MESITA-5134; Welcome gone for the MVP, MESITA-6212; Medium off sale, MESITA-6667), in this order. The voucher prices are the
+// server's catalog in the place's currency (MX$200 · 2,000; US$10 ·
+// 100); an older server without one falls back to BASE, the twin of
+// VOUCHER_PRICE_CENTS in _shared/wallet/money.ts (Small ×1,
+// Big ×10). Display only: the guest's buy is priced by the server.
+const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 type VoucherRowKey = keyof PlacePayments["catalog"];
 type OfferRow = { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number; mark: Icon };
 // The marks are the Vouchers list's (VoucherBadge): the ticket for a size.
 const OFFER_ROWS: OfferRow[] = [
   { key: "voucher_200", name: "Small", note: "offers.noteMany", field: "small_bonus_bps", times: 1, mark: TicketIcon },
-  { key: "voucher_1000", name: "Medium", note: "offers.noteMany", field: "medium_bonus_bps", times: 10, mark: TicketIcon },
-  { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 100, mark: TicketIcon },
+  { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 10, mark: TicketIcon },
 ];
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the three offers, Pay Bill (MESITA-5605) and
+/** Every switch on this page: the two offers, Pay Bill (MESITA-5605) and
  *  Mesita Payments (`pay_cards`, MESITA-6656). */
 const CARDS_KEY = "pay_cards" as const;
 type SwitchKey = OfferKey | typeof PAY_BILL_KEY | typeof CARDS_KEY;
@@ -315,7 +314,7 @@ export function PaymentsPanel({
         />
       </div>
 
-      {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the three vouchers
+      {/* BUY CREDITS (MESITA-5134; its look MESITA-5795): the two vouchers
           in grey (no colour since MESITA-6314), each its fixed rate and price and its own
           switch. The anchor keeps its old name: Monitor's "Turn on in Payments"
           links here (CapabilityOff). */}
@@ -364,7 +363,7 @@ export function PaymentsPanel({
           {/* THE THREE VOUCHERS as one row of tiles (MESITA-6298), one under
               another on a narrow screen. A voucher switched off is quieter,
               never hidden. */}
-          <ul className="border-border grid grid-cols-1 gap-4 border-t p-5 sm:p-6 lg:grid-cols-3" data-place-state="offer_rows">
+          <ul className="border-border grid grid-cols-1 gap-4 border-t p-5 sm:p-6 lg:grid-cols-2" data-place-state="offer_rows">
             {OFFER_ROWS.flatMap((r) => {
               const isOn = settings[r.key] === true;
               const cat = initial.catalog[r.key as VoucherRowKey];

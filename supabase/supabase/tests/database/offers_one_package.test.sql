@@ -23,7 +23,7 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134'
 
 select is(
   (select (returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
-  '(500,5000,1000,2000,5000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +50%');
+  '(500,5000,1000,2000,2000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +20% (MESITA-6667)');
 select is(
   (select (column_default)::text from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'medium_bonus_bps'),
@@ -91,19 +91,19 @@ select throws_like(
   $$update public.place_settings set loyalty_cards = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'cashback_off:%', 'Cashback is refused with cashback_off: first, before the Stripe and agreement checks (MESITA-5145)');
 select throws_like(
-  $$update public.place_settings set voucher_1000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
+  $$update public.place_settings set voucher_5000 = true, prepayments = true where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'needs_stripe:%', 'a voucher without a charging Stripe account is refused the same way');
 
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
 values ('00000000-0000-4000-8000-000000015134', 'acct_test_5134', true, true);
 select lives_ok(
-  $$update public.place_settings set voucher_1000 = true, prepayments = true
+  $$update public.place_settings set voucher_5000 = true, prepayments = true
      where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'an account charging in either mode lets a voucher on (the door asks for the server''s mode)');
 select lives_ok(
   $$update public.place_settings set loyalty_cards = false where place_id = '00000000-0000-4000-8000-000000015134'$$,
   'each offer is its own switch: writing Cashback off is allowed and leaves the voucher on');
-select is((select voucher_1000 from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
+select is((select voucher_5000 from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'), true,
   'the voucher is still on');
 
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled)
@@ -124,7 +124,7 @@ select is(
      from public.loyalty_cards_contracts where place_id = '00000000-0000-4000-8000-000000015134'),
   'draft-2026-11:false,package-2026-11:true', 'the old row ends, the new one is the live one');
 select is(
-  (select (loyalty_cards, prepayments, voucher_1000)::text from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'),
+  (select (loyalty_cards, prepayments, voucher_5000)::text from public.place_settings where place_id = '00000000-0000-4000-8000-000000015134'),
   '(f,t,t)', 're-signing keeps the place''s offers on (Cashback stays off, MESITA-5145)');
 select ok(
   not has_function_privilege('authenticated', 'public.loyalty_cards_contract_resign(uuid, text, uuid, text, text, text, text, text, text)', 'EXECUTE')
@@ -192,8 +192,8 @@ select is(public.wallet_place_outstanding('00000000-0000-4000-8000-000000015134'
 
 select is(
   (select preview_order from public.cashback_defaults where id),
-  '{voucher_welcome,voucher_1000,voucher_200,voucher_5000}'::text[],
-  'the preview order defaults to Welcome, Medium, Small, Big');
+  '{voucher_welcome,voucher_5000,voucher_200,voucher_1000}'::text[],
+  'the preview order defaults to Welcome, Big, Small, Medium (MESITA-6667)');
 
 select lives_ok(
   $$update public.cashback_defaults set preview_order = '{voucher_5000,voucher_200,voucher_1000,voucher_welcome}' where id$$,

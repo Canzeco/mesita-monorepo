@@ -180,8 +180,8 @@ export function vouchersOnSale(
   return { vouchers_on_sale: true, vouchers_paused: null };
 }
 
-/** The vouchers a guest can be sold (Welcome is off sale for the MVP,
- *  MESITA-6212: OFF_SALE_VOUCHERS). */
+/** The vouchers a guest can be sold: Small and Big (Welcome and Medium are
+ *  off sale for the MVP, MESITA-6212 and MESITA-6667: OFF_SALE_VOUCHERS). */
 const SELLING_VOUCHERS: readonly MoneyVoucherKey[] = MONEY_VOUCHER_KEYS.filter((k) => !OFF_SALE_VOUCHERS.has(k));
 
 /** The catalog in one currency (MESITA-3914); a currency without voucher
@@ -478,11 +478,11 @@ export function priceChanged(
   }));
 }
 
-/** At most this many of one voucher in a basket (Small and Medium). */
+/** At most this many of one voucher in a basket (Small). */
 export const BASKET_MAX_QTY = 5;
 /** One unit: Welcome (once per guest per place) and
- *  Big (MESITA-5134: MX$15,000 of credit each, against a MX$50,000 Credits
- *  Limit; "One Big per purchase"). */
+ *  Big (MESITA-5134: "One Big per purchase"; kept at MX$2,000, MESITA-6667:
+ *  a guest who wants more buys again). */
 export const BASKET_ONE_ONLY: ReadonlySet<MoneyVoucherKey> = new Set(["voucher_welcome", "voucher_5000"]);
 
 /** Vouchers that existed and are not sold any more: STORIES ARE GONE (Pato,

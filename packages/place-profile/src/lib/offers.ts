@@ -60,7 +60,8 @@ export type OfferInput = {
 /** THE PREVIEW'S ONE VOUCHER (MESITA-5134, Pato): the purple Prepay
  *  preview (Home's card, the place's chips, the map card, "Prepay N%")
  *  shows ONE voucher's bonus, the first the place sells in the fixed order
- *  Welcome → Medium → Small → Big (PREVIEW_ORDER, _shared/wallet/money-state.ts).
+ *  Big → Small (PREVIEW_ORDER, _shared/wallet/money-state.ts; Welcome and
+ *  Medium are off sale and never previewed).
  *  Null when Prepay is not on sale here. */
 export function previewVoucherOf(
   o: Pick<OfferInput, "sell" | "vouchers_on_sale" | "preview_order"> | null | undefined,
@@ -93,11 +94,15 @@ export function previewOrder(order: readonly string[] | null | undefined): Money
  *  offer". */
 // WELCOME IS GONE FOR THE MVP (Pato, 2026-12-06, MESITA-6212: "Remove
 // Welcome Discount from all the app"): three packs, Small · Medium · Big.
-export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_1000", "voucher_5000"];
+// MEDIUM IS GONE FOR THE MVP TOO (Pato, 2026-12-11, MESITA-6667: "(Small:
+// $200MX: 10% Bonus). (Big: $2000MX: 20% Bonus). JUST THAT."): two packs,
+// Small · Big.
+export const ALWAYS_SHOWN: readonly MoneyVoucherKey[] = ["voucher_200", "voucher_5000"];
 
-/** A voucher no guest surface shows or sells (MESITA-6212). The key stays in
- *  the catalog types for historic purchases only. */
-export const RETIRED_VOUCHERS: readonly string[] = ["voucher_welcome"];
+/** A voucher no guest surface shows or sells (Welcome, MESITA-6212; Medium,
+ *  MESITA-6667). The key stays in the catalog types for historic purchases
+ *  only. */
+export const RETIRED_VOUCHERS: readonly string[] = ["voucher_welcome", "voucher_1000"];
 
 /** The money read an offer's lock needs (PlaceMoney's fields). */
 export type OfferLockInput = {
@@ -241,7 +246,7 @@ export function voucherPct(offers: Pick<OfferInput, "voucher_pct"> | null | unde
 /** The place's slides, in the fixed order; none = nothing to show. */
 export function offerSlides(offers: OfferInput | null | undefined): OfferSlide[] {
   if (!offers) return [];
-  // ONE VOUCHER (MESITA-5134): the preview's, Welcome → Medium → Small → Big.
+  // ONE VOUCHER (MESITA-5134): the preview's, Big → Small (MESITA-6667).
   const lead = previewVoucherOf(offers);
   const pct = lead ? voucherPct(offers, lead) : 0;
   if (!lead || pct <= 0) return [];

@@ -46,10 +46,12 @@ const NAME: Record<string, string> = {
   voucher_5000: "Big",
 };
 // The sizes; no Welcome in the MVP (MESITA-6212), so it is never listed.
+// Medium is off sale (MESITA-6667) and stays listed, said so: its numbers
+// are still on the row.
 const ORDER = ["voucher_200", "voucher_1000", "voucher_5000"];
 const WHO: Record<string, string> = {
   voucher_200: "As many as they like",
-  voucher_1000: "As many as they like",
+  voucher_1000: "Off sale",
   voucher_5000: "One per purchase",
 };
 

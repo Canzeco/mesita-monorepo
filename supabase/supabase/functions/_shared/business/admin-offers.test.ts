@@ -106,9 +106,9 @@ Deno.test("the stamp: only the switches sent, never an owner's column, always wh
   assertEquals(adminOffersView(PLACE, null), { place_id: PLACE, admin_vouchers_off: false, admin_pay_off: false, by: null, at: null, note: null });
 });
 
-Deno.test("vouchers switched off by Mesita: the four vouchers read not on sale and a buy is refused, whatever the owner's switches say", async () => {
+Deno.test("vouchers switched off by Mesita: the vouchers read not on sale and a buy is refused, whatever the owner's switches say", async () => {
   const d = db();
-  assertEquals(offerOf(d.rows[PLACE]).sell.length, 3);
+  assertEquals(offerOf(d.rows[PLACE]).sell.length, 2);
   const res = await setAdminOffers(d.client, { id: PATO }, { place_id: PLACE, vouchers_off: true, note: "Chargebacks" }, "admin-place-offers-set", T1);
   assertEquals(res.status, 200);
   assertEquals(await res.json(), { ok: true, place_id: PLACE, admin_vouchers_off: true, admin_pay_off: false, by: PATO, at: T1, note: "Chargebacks" });
@@ -119,7 +119,7 @@ Deno.test("vouchers switched off by Mesita: the four vouchers read not on sale a
   assertEquals(offer.vouchers_on_sale, false);
   assertEquals(offer.mesita_pay, false);
   assertEquals(offer.preview_voucher, null);
-  assertEquals(offer.unavailable, { voucher_200: "off", voucher_1000: "off", voucher_5000: "off" });
+  assertEquals(offer.unavailable, { voucher_200: "off", voucher_5000: "off" });
   for (const k of ["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"] as const) {
     assertEquals(buyRefusal(offer, k, ACCOUNT)?.code, "not_available", k);
   }
@@ -145,7 +145,7 @@ Deno.test("clearing a switch returns the place to the owner's own settings, and 
   const small = db({ [PLACE]: { ...OWNER_ROW, voucher_200: false } });
   await setAdminOffers(small.client, { id: PATO }, { place_id: PLACE, vouchers_off: true, note: "x" }, "admin-place-offers-set", T1);
   await setAdminOffers(small.client, { id: PATO }, { place_id: PLACE, vouchers_off: false }, "admin-place-offers-set", T2);
-  assertEquals(offerOf(small.rows[PLACE]).sell, ["voucher_1000", "voucher_5000"]);
+  assertEquals(offerOf(small.rows[PLACE]).sell, ["voucher_5000"]);
 });
 
 Deno.test("Pay Bill switched off by Mesita: the bill-open gate refuses at that place alone; a failed read opens nothing", async () => {
@@ -154,7 +154,7 @@ Deno.test("Pay Bill switched off by Mesita: the bill-open gate refuses at that p
   assertEquals(await payBillOff(d.client, PLACE), true);
   assertEquals(await payBillOff(d.client, OTHER), false);
   // The vouchers are another switch.
-  assertEquals(offerOf(d.rows[PLACE]).sell.length, 3);
+  assertEquals(offerOf(d.rows[PLACE]).sell.length, 2);
   // No settings row reads not set.
   assertEquals(await payBillOff(db({}).client, PLACE), false);
   // A read that fails throws (the door's 500), never "not off".

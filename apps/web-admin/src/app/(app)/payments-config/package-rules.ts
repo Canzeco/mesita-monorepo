@@ -26,12 +26,14 @@ export const PACKAGE_FIELDS: readonly PackageField[] = ["returning_bps", "small_
 export type VoucherSize = "welcome" | "small" | "medium" | "big";
 export const VOUCHER_SIZES: readonly VoucherSize[] = ["small", "medium", "big"];
 
-/** The package Mesita ships (the seed row): 5% · +10 · +15 · +50. */
+/** The package Mesita ships (the seed row): 5% · +10 · +20 · +20. Small
+ *  and Big sell; Medium is off sale and keeps its numbers, because the
+ *  ladder Small ≤ Medium ≤ Big still holds on the row (MESITA-6667). */
 export const PACKAGE_SEED: CashbackDefaults = {
   returning_bps: 500,
   small_bonus_bps: 1000,
   medium_bonus_bps: 2000,
-  big_bonus_bps: 5000,
+  big_bonus_bps: 2000,
 };
 
 const pct = (bps: number) => `${bps / 100}%`;

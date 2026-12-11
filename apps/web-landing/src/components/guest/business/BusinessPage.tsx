@@ -409,7 +409,7 @@ export function BusinessPage() {
     ["bars", "🍻"],
   ];
 
-  const voucherRows: Row[] = (["small", "medium", "big"] as VoucherSize[]).map(
+  const voucherRows: Row[] = (["small", "big"] as VoucherSize[]).map(
     (size) => ({
       label: k(`mechanisms.vouchers.${size}`),
       note: k("mechanisms.vouchers.pays", {

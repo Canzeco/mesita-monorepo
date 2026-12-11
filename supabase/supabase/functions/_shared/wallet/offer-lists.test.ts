@@ -63,7 +63,7 @@ Deno.test("MESITA-6212: a list row never sells Welcome, even with its stored swi
   Deno.env.set("PAYMENTS_STRIPE_MODE", "test");
   const rows = await withVouchersUpTo(admin({ paused: false, handle: null, followers: 0, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(rows[0].offers.sell.includes("voucher_welcome"), false);
-  assertEquals(rows[0].preview_voucher, "voucher_1000");
+  assertEquals(rows[0].preview_voucher, "voucher_5000");
   assertEquals("voucher_welcome" in rows[0].offers.voucher_pct, false);
 });
 
@@ -88,7 +88,7 @@ Deno.test("withVouchersUpTo: no credit line is off sale; a line approved sells a
   assertEquals([noLine[0].vouchers_on_sale, noLine[0].mesita_pay], [false, true]);
   const line = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(line[0].vouchers_on_sale, true);
-  assertEquals(line[0].offers.sell, ["voucher_200", "voucher_1000", "voucher_5000"]);
+  assertEquals(line[0].offers.sell, ["voucher_200", "voucher_5000"]);
   const usedUp = await withVouchersUpTo(admin({ ...base, limitCents: 6_000_000, outstandingCents: 6_000_000 }) as never, [{ id: PLACE }]);
   assertEquals(usedUp[0].vouchers_on_sale, false);
   const unknown = await withVouchersUpTo(admin(base) as never, [{ id: PLACE }]);

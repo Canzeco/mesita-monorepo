@@ -178,7 +178,7 @@ export const giftsAnalytics = z.object({
   waiting_value: z.array(currencyTotal).catch([]),
 });
 
-const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_1000", "voucher_5000"] as const;
+const OFFERED_VOUCHER_KEYS = ["voucher_200", "voucher_5000"] as const;
 const placePayments = z.object({
   test_mode: z.boolean().catch(false),
   account: z

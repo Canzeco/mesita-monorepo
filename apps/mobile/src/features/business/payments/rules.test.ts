@@ -20,8 +20,8 @@ const edgeError = (kind: "refusal" | "network" | "server", code: string) =>
   new EdgeError({ message: "x", fn: "business-payment-set", kind, retry: "safe", code, status: null, body: {}, requestId: null });
 
 describe("the offer switches", () => {
-  it("are the three vouchers; Pay Bill is its own key", () => {
-    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_1000", "voucher_5000"]);
+  it("are the two vouchers, Small and Big (MESITA-6667); Pay Bill is its own key", () => {
+    expect([...OFFER_KEYS]).toEqual(["voucher_200", "voucher_5000"]);
     expect(PAY_BILL_KEY).toBe("cash_payments");
   });
 

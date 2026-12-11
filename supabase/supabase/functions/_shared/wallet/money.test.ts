@@ -16,27 +16,28 @@ Deno.test("the voucher fee rate is 5%", () => {
 });
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {
-  // Welcome and Small MX$100, Medium MX$1,000, Big MX$10,000 (×1, ×1, ×10, ×100);
-  // bonuses Welcome 50 · Small 10 · Medium 20 · Big 50, the seed's.
-  assertEquals(voucherPriceCents("voucher_welcome"), 100_00);
-  assertEquals(voucherPriceCents("voucher_200"), 100_00);
-  assertEquals(voucherBonusCents("voucher_200"), 10_00);
+  // MESITA-6667: Small MX$200 +10% and Big MX$2,000 +20% sell. Welcome
+  // (MX$200 +50%) and Medium (MX$1,000 +20%) keep their lines, off sale.
+  // Multipliers ×1, ×1, ×5, ×10.
+  assertEquals(voucherPriceCents("voucher_welcome"), 200_00);
+  assertEquals(voucherPriceCents("voucher_200"), 200_00);
+  assertEquals(voucherBonusCents("voucher_200"), 20_00);
   assertEquals(voucherPriceCents("voucher_1000"), 1_000_00);
   assertEquals(voucherBonusCents("voucher_1000"), 200_00);
-  assertEquals(voucherPriceCents("voucher_5000"), 10_000_00);
-  assertEquals(voucherBonusCents("voucher_5000"), 5_000_00);
-  assertEquals(voucherBonusCents("voucher_welcome"), 50_00);
+  assertEquals(voucherPriceCents("voucher_5000"), 2_000_00);
+  assertEquals(voucherBonusCents("voucher_5000"), 400_00);
+  assertEquals(voucherBonusCents("voucher_welcome"), 100_00);
   // The package row's numbers win over the fallback.
-  assertEquals(voucherBonusCents("voucher_5000", "mxn", { voucher_5000: 3000 }), 3_000_00);
-  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_5000: 3000 }), 10_00);
-  // US and Canadian dollars: base 5 (MX$20 ≈ US$1): $5, $5, $50, $500.
+  assertEquals(voucherBonusCents("voucher_5000", "mxn", { voucher_5000: 3000 }), 600_00);
+  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_5000: 3000 }), 20_00);
+  // US and Canadian dollars: base 10 (MX$20 ≈ US$1): $10, $10, $50, $100.
   for (const cur of ["usd", "cad"]) {
-    assertEquals(voucherPriceCents("voucher_welcome", cur), 5_00);
-    assertEquals(voucherPriceCents("voucher_200", cur), 5_00);
+    assertEquals(voucherPriceCents("voucher_welcome", cur), 10_00);
+    assertEquals(voucherPriceCents("voucher_200", cur), 10_00);
     assertEquals(voucherPriceCents("voucher_1000", cur), 50_00);
-    assertEquals(voucherPriceCents("voucher_5000", cur), 500_00);
+    assertEquals(voucherPriceCents("voucher_5000", cur), 100_00);
   }
-  assertEquals(voucherBonusCents("voucher_200", "usd"), 50);
+  assertEquals(voucherBonusCents("voucher_200", "usd"), 1_00);
   assertEquals(voucherPriceCents("voucher_200", "eur"), null);
   assertEquals(voucherPriceCents("voucher_200", "jpy"), null);
   assertEquals(Object.keys(VOUCHER_PRICE_CENTS).sort(), ["cad", "mxn", "usd"]);
@@ -44,8 +45,8 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
   assertEquals(VOUCHER_SIZES, {
     voucher_welcome: { size: "welcome", multiplier: 1 },
     voucher_200: { size: "small", multiplier: 1 },
-    voucher_1000: { size: "medium", multiplier: 10 },
-    voucher_5000: { size: "big", multiplier: 100 },
+    voucher_1000: { size: "medium", multiplier: 5 },
+    voucher_5000: { size: "big", multiplier: 10 },
   });
   for (const cur of Object.keys(VOUCHER_PRICE_CENTS)) {
     const row = VOUCHER_CURRENCY_LIST.find((r) => r.code === cur.toUpperCase())!;
@@ -53,21 +54,22 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
       assertEquals(voucherPriceCents(k as keyof typeof VOUCHER_SIZES, cur), row.small * 100 * v.multiplier, `${cur} ${k}`);
     }
   }
-  assertEquals(VOUCHER_CURRENCY_LIST.map((r) => [r.code, r.small]), [["MXN", 100], ["USD", 5], ["CAD", 5]]);
+  assertEquals(VOUCHER_CURRENCY_LIST.map((r) => [r.code, r.small]), [["MXN", 200], ["USD", 10], ["CAD", 10]]);
   // The catalog's own lines (pesos) agree with the price table.
   for (const [k, v] of Object.entries(VOUCHER_CATALOG)) assertEquals(v.price_cents, voucherPriceCents(k as keyof typeof VOUCHER_CATALOG), k);
 });
 
-Deno.test("the fallback catalog is the package's seed: 5% cashback, 50 · 10 · 20 · 50 (MESITA-5134)", () => {
-  assertEquals(OFFER_PACKAGE, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 });
+Deno.test("the fallback catalog is the package's seed: 5% cashback, 50 · 10 · 20 · 20 (MESITA-5134, MESITA-6667)", () => {
+  assertEquals(OFFER_PACKAGE, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 2000 });
   assertEquals(
     [VOUCHER_CATALOG.voucher_welcome.bonus_bps, VOUCHER_CATALOG.voucher_200.bonus_bps, VOUCHER_CATALOG.voucher_1000.bonus_bps, VOUCHER_CATALOG.voucher_5000.bonus_bps],
-    [5000, 1000, 2000, 5000],
+    [5000, 1000, 2000, 2000],
   );
-  // Prepay beats Pay; one bigger voucher beats ten smaller ones.
+  // Prepay beats Pay; one Big beats ten Smalls (10 × MX$20 < MX$400).
   assertEquals(OFFER_PACKAGE.returning_bps < OFFER_PACKAGE.small_bonus_bps, true);
-  assertEquals(voucherBonusCents("voucher_1000") > 10 * voucherBonusCents("voucher_200"), true);
-  assertEquals(voucherBonusCents("voucher_5000") > 10 * voucherBonusCents("voucher_1000"), true);
+  assertEquals(voucherBonusCents("voucher_5000") > 10 * voucherBonusCents("voucher_200"), true);
+  // No fixed voucher pays more than a bid's floor (20%, bid_config.floor_bps).
+  assertEquals(Math.max(OFFER_PACKAGE.small_bonus_bps, OFFER_PACKAGE.big_bonus_bps) <= 2000, true);
 });
 
 Deno.test("every Stripe zero-decimal currency converts at the boundary; ISK and UGX stay as Stripe writes them (MESITA-5889)", () => {
@@ -108,32 +110,44 @@ Deno.test("the list pill's line is the best bonus among what the place sells, We
   assertEquals(vouchersUpToPct([]), null);
   assertEquals(vouchersUpToPct(["voucher_200"]), 10);
   assertEquals(vouchersUpToPct(["voucher_200", "voucher_1000"]), 20);
-  assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"]), 50);
+  assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"]), 20);
   assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"], { voucher_5000: 3000 }), 30);
   // Welcome is once per guest: the line says what every guest gets.
   assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000"]), 20);
   assertEquals(vouchersUpToPct(["voucher_welcome"]), null);
-  assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]), 50);
+  assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]), 20);
 });
 
 // ── MESITA-5551: the prices are configuration ─────────────────────────────
 
-const PRICE_MIGRATION = new URL("../../../migrations/20261206100000_voucher_prices_config.sql", import.meta.url);
+// The migration that last set the seed (MESITA-6667); 20261206100000 created the columns.
+const PRICE_MIGRATION = new URL("../../../migrations/20270131020000_two_vouchers_small_and_big.sql", import.meta.url);
 
 Deno.test("no stored price reads exactly today's prices: a missing row, an empty row and the seeded row all equal the code's table (MESITA-5551)", () => {
   assertEquals(voucherPricesFrom(null), VOUCHER_PRICE_CENTS);
   assertEquals(voucherPricesFrom({}), VOUCHER_PRICE_CENTS);
-  const seeded = { voucher_base_cents: { mxn: 10000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 };
+  const seeded = { voucher_base_cents: { mxn: 20000, usd: 1000, cad: 1000 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 };
   assertEquals(voucherPricesFrom(seeded), VOUCHER_PRICE_CENTS);
-  assertEquals(VOUCHER_PRICE_CENTS.mxn, { voucher_welcome: 100_00, voucher_200: 100_00, voucher_1000: 1_000_00, voucher_5000: 10_000_00 });
+  assertEquals(VOUCHER_PRICE_CENTS.mxn, { voucher_welcome: 200_00, voucher_200: 200_00, voucher_1000: 1_000_00, voucher_5000: 2_000_00 });
 });
 
 Deno.test("the migration seeds the code's own base and multipliers (MESITA-5551)", async () => {
   const sql = await Deno.readTextFile(PRICE_MIGRATION);
-  const base = /voucher_base_cents jsonb not null\s+default '([^']+)'::jsonb/.exec(sql)?.[1];
+  const base = /alter column voucher_base_cents set default '([^']+)'::jsonb/.exec(sql)?.[1];
   assertEquals(JSON.parse(base ?? "null"), Object.fromEntries(VOUCHER_CURRENCY_LIST.map((r) => [r.code.toLowerCase(), r.small * 100])));
-  const mult = Object.fromEntries([...sql.matchAll(/add column if not exists (\w+)_price_mult integer not null default (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const mult = Object.fromEntries([...sql.matchAll(/alter column (\w+)_price_mult set default (\d+)/g)].map((m) => [m[1], Number(m[2])]));
   assertEquals(mult, Object.fromEntries(Object.values(VOUCHER_SIZES).map((v) => [v.size, v.multiplier])));
+  // The typed prices it stores (they win over base × multiplier) are the code's own.
+  const typed = JSON.parse(/alter column voucher_prices_cents set default '([^']+)'::jsonb/.exec(sql)?.[1] ?? "null");
+  for (const cur of Object.keys(VOUCHER_PRICE_CENTS)) {
+    const { voucher_welcome: _w, ...priced } = VOUCHER_PRICE_CENTS[cur];
+    assertEquals(typed[cur], priced, cur);
+  }
+  // The row is set to the same values as the defaults.
+  const set = /update public\.cashback_defaults\s+set ([\s\S]*?)\s+where id;/.exec(sql)?.[1] ?? "";
+  assertEquals(set.includes(`voucher_base_cents = '${base}'::jsonb`), true);
+  assertEquals(set.includes(`voucher_prices_cents = '${JSON.stringify(typed).replaceAll('":', '": ').replaceAll(',"', ', "')}'::jsonb`), true);
+  assertEquals(/medium_price_mult = 5,\s+big_price_mult = 10,/.test(set), true);
 });
 
 Deno.test("a stored base and a stored multiplier price every voucher in that currency; the others keep theirs (MESITA-5551)", () => {
@@ -145,8 +159,8 @@ Deno.test("a stored base and a stored multiplier price every voucher in that cur
   // The bonus is on the stored price (the fee too: fee.test.ts).
   assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_200: 1000, prices: t }), 30_00);
   // No table: the code's.
-  assertEquals(voucherPriceCents("voucher_200", "mxn", null), 100_00);
-  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_200: 1000 }), 10_00);
+  assertEquals(voucherPriceCents("voucher_200", "mxn", null), 200_00);
+  assertEquals(voucherBonusCents("voucher_200", "mxn", { voucher_200: 1000 }), 20_00);
 });
 
 Deno.test("a number the row should never hold reads the code's, one number at a time; a currency the code does not sell never sells (MESITA-5551)", () => {
@@ -157,9 +171,10 @@ Deno.test("a number the row should never hold reads the code's, one number at a 
     medium_price_mult: 20,
     big_price_mult: 100000,
   });
-  assertEquals(t.mxn, { voucher_welcome: 100_00, voucher_200: 100_00, voucher_1000: 2_000_00, voucher_5000: 10_000_00 });
-  assertEquals(t.usd.voucher_200, 5_00);
-  assertEquals(t.cad.voucher_200, 5_00);
+  // Bad base, Welcome, Small and Big multipliers read the code's (200, ×1, ×1, ×10); Medium's ×20 is stored.
+  assertEquals(t.mxn, { voucher_welcome: 200_00, voucher_200: 200_00, voucher_1000: 4_000_00, voucher_5000: 2_000_00 });
+  assertEquals(t.usd.voucher_200, 10_00);
+  assertEquals(t.cad.voucher_200, 10_00);
   assertEquals("eur" in t, false);
   assertEquals(voucherPriceCents("voucher_200", "eur", { eur: { voucher_welcome: 1, voucher_200: 1, voucher_1000: 1, voucher_5000: 1 } }), null);
   for (const bad of [[], "x", 7, null]) assertEquals(voucherPricesFrom({ voucher_base_cents: bad }), VOUCHER_PRICE_CENTS);
@@ -170,7 +185,7 @@ Deno.test("a number the row should never hold reads the code's, one number at a 
 // ── MESITA-5586: no price passes Stripe's charge limit ────────────────────
 
 const CAP_MIGRATION = new URL("../../../migrations/20261208120000_voucher_price_cap.sql", import.meta.url);
-const SEED_CONFIG = { voucher_base_cents: { mxn: 10000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 };
+const SEED_CONFIG = { voucher_base_cents: { mxn: 20000, usd: 1000, cad: 1000 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 5, big_price_mult: 10 };
 
 Deno.test("the stored configuration reads back as stored; no row is the code's base and multipliers (MESITA-5586)", () => {
   assertEquals(voucherPriceConfigFrom(null), SEED_CONFIG);
@@ -178,7 +193,7 @@ Deno.test("the stored configuration reads back as stored; no row is the code's b
   const stored = { voucher_base_cents: { mxn: 15000, usd: 700, cad: 600 }, welcome_price_mult: 2, small_price_mult: 3, medium_price_mult: 20, big_price_mult: 50 };
   assertEquals(voucherPriceConfigFrom(stored), stored);
   // A currency the code does not sell is never answered.
-  assertEquals(voucherPriceConfigFrom({ voucher_base_cents: { mxn: 15000, eur: 500 } }).voucher_base_cents, { mxn: 15000, usd: 500, cad: 500 });
+  assertEquals(voucherPriceConfigFrom({ voucher_base_cents: { mxn: 15000, eur: 500 } }).voucher_base_cents, { mxn: 15000, usd: 1000, cad: 1000 });
   assertEquals(voucherPriceRuleBroken(SEED_CONFIG), null);
 });
 
@@ -214,7 +229,7 @@ Deno.test("the reader: a stored price above the limit is never the price; that v
   // The CHECK refuses this row; the reader still never answers a charge Stripe refuses.
   const t = voucherPricesFrom({ voucher_base_cents: { mxn: 1_000_000, usd: 500, cad: 500 }, welcome_price_mult: 1, small_price_mult: 1, medium_price_mult: 10, big_price_mult: 100 });
   assertEquals(t.mxn, { voucher_welcome: 1_000_000, voucher_200: 1_000_000, voucher_1000: 10_000_000, voucher_5000: VOUCHER_PRICE_CENTS.mxn.voucher_5000 });
-  assertEquals(t.usd, VOUCHER_PRICE_CENTS.usd);
+  assertEquals(t.usd, { voucher_welcome: 5_00, voucher_200: 5_00, voucher_1000: 50_00, voucher_5000: 500_00 });
   for (const cur of Object.keys(t)) for (const price of Object.values(t[cur])) assertEquals(price <= VOUCHER_PRICE_MAX_CENTS, true);
   // The limit itself is a price.
   assertEquals(voucherPricesFrom({ ...SEED_CONFIG, voucher_base_cents: { mxn: 729_927, usd: 500, cad: 500 }, big_price_mult: 137 }).mxn.voucher_5000, VOUCHER_PRICE_MAX_CENTS);

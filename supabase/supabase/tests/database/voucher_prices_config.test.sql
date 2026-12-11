@@ -16,28 +16,28 @@ select plan(24);
 
 select is(
   (select voucher_base_cents from public.cashback_defaults where id),
-  '{"mxn": 10000, "usd": 500, "cad": 500}'::jsonb,
-  'the base is MX$100, US$5, CA$5');
+  '{"mxn": 20000, "usd": 1000, "cad": 1000}'::jsonb,
+  'the base is MX$200, US$10, CA$10 (MESITA-6667)');
 select is(
   (select (welcome_price_mult, small_price_mult, medium_price_mult, big_price_mult)::text from public.cashback_defaults where id),
-  '(1,1,10,100)', 'the multipliers are Welcome ×1, Small ×1, Medium ×10, Big ×100');
+  '(1,1,5,10)', 'the multipliers are Welcome ×1, Small ×1, Medium ×5, Big ×10');
 select is(
   (select jsonb_object_agg(c.key, jsonb_build_array(
             c.value::int * d.welcome_price_mult, c.value::int * d.small_price_mult,
             c.value::int * d.medium_price_mult, c.value::int * d.big_price_mult))
      from public.cashback_defaults d, jsonb_each_text(d.voucher_base_cents) c where d.id),
-  '{"mxn": [10000, 10000, 100000, 1000000], "usd": [500, 500, 5000, 50000], "cad": [500, 500, 5000, 50000]}'::jsonb,
-  'base × multiplier is exactly the twelve prices the code sold at');
+  '{"mxn": [20000, 20000, 100000, 200000], "usd": [1000, 1000, 5000, 10000], "cad": [1000, 1000, 5000, 10000]}'::jsonb,
+  'base × multiplier is exactly the twelve prices the code seeds');
 select is(
   (select array_agg(column_name::text || '=' || column_default order by column_name)
      from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name like '%\_price\_mult'),
-  array['big_price_mult=100', 'medium_price_mult=10', 'small_price_mult=1', 'welcome_price_mult=1'],
+  array['big_price_mult=10', 'medium_price_mult=5', 'small_price_mult=1', 'welcome_price_mult=1'],
   'a fresh row seeds the same multipliers');
 select is(
   (select trim(both '''' from split_part(column_default, '::', 1))::jsonb from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'voucher_base_cents'),
-  '{"mxn": 10000, "usd": 500, "cad": 500}'::jsonb,
+  '{"mxn": 20000, "usd": 1000, "cad": 1000}'::jsonb,
   'a fresh row seeds the same base');
 select ok(
   not exists (select 1 from information_schema.columns
@@ -74,7 +74,7 @@ select is(
       'voucher', 'voucher_200', 'bonus_cents', 1000, 'application_fee_cents', 500,
       'request_id', '00000000-0000-4000-8000-0000000b5551', 'pay_source', 'card'),
     '[]'::jsonb, 5000000) ->> 'ok',
-  'true', 'a Small opens at today''s MX$100');
+  'true', 'a Small opens at the price it was sent (MX$100 here)');
 
 -- ━━━ A save: a new price, no deploy ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -90,7 +90,7 @@ select is(
   (select (old_row -> 'voucher_base_cents' ->> 'mxn') || '>' || (new_row -> 'voucher_base_cents' ->> 'mxn')
           || ' ' || (old_row ->> 'big_price_mult') || '>' || (new_row ->> 'big_price_mult') || ':' || changed_by
      from public.cashback_defaults_history order by id desc limit 1),
-  '10000>15000 100>50:pato@prices', 'the save is logged: the old prices, the new ones and who');
+  '20000>15000 10>50:pato@prices', 'the save is logged: the old prices, the new ones and who');
 select is(
   (select (amount_cents, bonus_cents, application_fee_cents)::text from public.wallet_purchases
     where request_id = '00000000-0000-4000-8000-0000000b5551'),
