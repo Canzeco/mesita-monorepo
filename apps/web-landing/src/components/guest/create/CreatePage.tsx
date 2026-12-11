@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, ChevronRight, Globe2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
+import { BadgeCheck, ChevronRight, Globe2, Loader2, MapPin, Search, Sparkles, Star, X } from "lucide-react";
+import { LocalDialog } from "../home/LocalDialog";
 
-import { addPricing, startAdd, suggestToAdd, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
+import { addPricing, previewToAdd, startAdd, suggestToAdd, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
 import { openApp } from "@/lib/anonymous";
 import { placeHref } from "@/lib/place-route";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -16,8 +17,10 @@ import { useT } from "@/i18n/useT";
 // google"): no popup while searching. As the guest types, the places the map
 // knows by that name (the suggest lane, places only, no addresses) list
 // right under the field: a place Mesita has opens its page; a new one goes
-// on to its price and payment right here, in the same card (Pato: "why the
-// fuck you have TWO UIs"): no modal. Back from Stripe, the shell's
+// on to a preview of it in a modal (MESITA-6723, Pato: "show a preview of
+// the place in a modal, the preview actually fetches the image"): the
+// listing's photo, name, kind, rating and address, then its price and
+// Continue. Back from Stripe, the shell's
 // AddPlaceDialog waits for the place and opens it. Under it, three reasons (Pato: "write great
 // uvps … built by ai, instantly seen by everyone on Mesita").
 const LOOKUP_REST_MS = 250;
@@ -42,6 +45,8 @@ export function CreatePage() {
   const [pricing, setPricing] = useState<AddPricing | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<AddPreview | null | undefined>(undefined);
+  const wanted = useRef("");
 
   useEffect(() => {
     token.current = crypto.randomUUID();
@@ -83,6 +88,11 @@ export function CreatePage() {
     }
     setError(null);
     setChosen(row);
+    setPreview(undefined);
+    wanted.current = row.placeId;
+    void previewToAdd(browserSupabase(), row.placeId).then((p) => {
+      if (wanted.current === row.placeId) setPreview(p);
+    });
     const price = pricing ?? (await addPricing(browserSupabase()));
     setPricing(price);
     // Charging off: the free add needs the guest's account, in the app.
@@ -130,8 +140,7 @@ export function CreatePage() {
           className="mt-10 flex w-full items-center gap-2 rounded-full border border-[#e5e5e5] bg-white p-2 pl-6 shadow-[0_8px_30px_rgba(0,0,0,0.08)] focus-within:border-[#141414]"
           onSubmit={(e) => {
             e.preventDefault();
-            if (chosen) void pay(chosen);
-            else if (rows[0]) void pick(rows[0]);
+            if (rows[0]) void pick(rows[0]);
           }}
           data-create-search
         >
@@ -149,7 +158,7 @@ export function CreatePage() {
           />
           <button
             type="submit"
-            disabled={paying || (!chosen && rows.length === 0)}
+            disabled={rows.length === 0}
             className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-7 text-lg font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-40"
           >
             <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
@@ -161,33 +170,7 @@ export function CreatePage() {
             className="mt-3 w-full overflow-hidden rounded-[20px] border border-[#ebebeb] bg-white text-left shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
             data-create-results
           >
-            {chosen ? (
-              <div className="flex flex-col gap-4 p-6" data-create-pay>
-                <div className="flex items-center gap-4">
-                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#f3f0ff] text-[#5b3fd6]">
-                    <Sparkles className="h-5 w-5" strokeWidth={2} />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[17px] font-bold">{chosen.mainText}</span>
-                    {chosen.secondaryText ? <span className="truncate text-sm text-[#5d5d5d]">{chosen.secondaryText}</span> : null}
-                  </span>
-                  <button type="button" onClick={() => setChosen(null)} className="shrink-0 text-sm font-semibold text-[#5d5d5d] underline-offset-2 hover:underline">
-                    {t("guest.addPlace.back")}
-                  </button>
-                </div>
-                <p className="text-[15px] leading-[1.45] text-[#4a4a4a]">{t("guest.addPlace.stripe")}</p>
-                {error ? <p className="text-[15px] font-semibold text-[#d61f2c]">{error}</p> : null}
-                <button
-                  type="button"
-                  disabled={paying}
-                  onClick={() => void pay(chosen)}
-                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-base font-bold text-white transition hover:opacity-90 disabled:opacity-50"
-                >
-                  {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
-                  {price ? t("guest.addPlace.pay", { price }) : t("guest.addPlace.payNoPrice")}
-                </button>
-              </div>
-            ) : busy && rows.length === 0 ? (
+            {busy && rows.length === 0 ? (
               <p className="flex items-center gap-2 px-6 py-5 text-[15px] text-[#5d5d5d]">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 {t("guest.create.results.searching")}
@@ -252,6 +235,74 @@ export function CreatePage() {
           ))}
         </section>
       </div>
+      <LocalDialog open={chosen !== null} onClose={() => setChosen(null)} ariaLabel={chosen?.mainText ?? ""} fit>
+        {chosen ? (
+          <div className="flex min-h-0 flex-col overflow-y-auto bg-white text-left text-[#141414]" data-create-preview>
+            <div className="relative h-[220px] w-full shrink-0 bg-[#f3f3f3]">
+              {preview?.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <span className="absolute inset-0 flex items-center justify-center">
+                  {preview === undefined ? (
+                    <Loader2 className="h-6 w-6 animate-spin text-[#9a9a9a]" aria-hidden />
+                  ) : (
+                    <MapPin className="h-8 w-8 text-[#9a9a9a]" aria-hidden />
+                  )}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setChosen(null)}
+                aria-label={t("guest.addPlace.close")}
+                className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white/95 text-[#141414] shadow outline-none focus-visible:ring-2"
+              >
+                <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+              </button>
+              {preview?.photoUrl && preview.photoAuthor ? (
+                <span className="absolute bottom-2 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] text-white">
+                  {t("guest.create.preview.photoBy", { author: preview.photoAuthor })}
+                </span>
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-4 p-6">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="text-[24px] leading-tight font-extrabold tracking-[-0.02em]">{preview?.name || chosen.mainText}</h2>
+                {preview?.category || preview?.rating ? (
+                  <p className="flex items-center gap-1.5 text-[15px] text-[#4a4a4a]">
+                    {preview?.category ? <span>{preview.category}</span> : null}
+                    {preview?.category && preview?.rating ? <span aria-hidden>·</span> : null}
+                    {preview?.rating ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="h-4 w-4 fill-[#141414]" aria-hidden />
+                        {preview.rating.toFixed(1)}
+                        {preview.reviewCount ? ` (${preview.reviewCount.toLocaleString("en-US")})` : ""}
+                      </span>
+                    ) : null}
+                  </p>
+                ) : null}
+                <p className="text-[15px] text-[#5d5d5d]">{preview?.address || chosen.secondaryText}</p>
+              </div>
+              <p className="flex items-center gap-2 rounded-[12px] bg-[#f3f0ff] px-4 py-3 text-[14px] font-semibold text-[#5b3fd6]">
+                <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
+                {t("guest.create.preview.ai")}
+              </p>
+              <p className="text-[14px] leading-[1.45] text-[#5d5d5d]">{t("guest.addPlace.stripe")}</p>
+              {error ? <p className="text-[15px] font-semibold text-[#d61f2c]">{error}</p> : null}
+              <button
+                type="button"
+                disabled={paying}
+                onClick={() => void pay(chosen)}
+                className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-base font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                data-create-pay
+              >
+                {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
+                {price ? t("guest.addPlace.pay", { price }) : t("guest.addPlace.payNoPrice")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </LocalDialog>
     </main>
   );
 }

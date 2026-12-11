@@ -412,6 +412,10 @@
           "name": "The owner takes it from there",
           "line": "The place can claim its profile for free and sell prepaid visits to new guests."
         }
+      },
+      "preview": {
+        "photoBy": "Photo by {{author}}",
+        "ai": "An AI builds its full profile from the web in seconds."
       }
     }
   },

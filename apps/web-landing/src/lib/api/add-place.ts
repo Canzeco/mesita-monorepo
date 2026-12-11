@@ -64,6 +64,45 @@ export async function suggestToAdd(
   });
 }
 
+/** The place as the map's listing shows it, read once and never stored
+ *  (MESITA-6723; the app's previewGooglePlace, the same lane). */
+export type AddPreview = {
+  name: string;
+  address: string | null;
+  category: string | null;
+  rating: number | null;
+  reviewCount: number | null;
+  photoUrl: string | null;
+  photoAuthor: string | null;
+};
+
+export async function previewToAdd(
+  client: SupabaseClient,
+  placeId: string,
+): Promise<AddPreview | null> {
+  try {
+    const res = await invokeAddEF<{ preview?: Record<string, unknown> }>(
+      client,
+      "consumer-places-suggest",
+      { previewPlaceId: placeId },
+    );
+    const p = res.preview;
+    if (!p) return null;
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    return {
+      name: str(p.name) ?? "",
+      address: str(p.address),
+      category: str(p.category),
+      rating: num(p.rating),
+      reviewCount: num(p.reviewCount),
+      photoUrl: str(p.photoUrl),
+      photoAuthor: str(p.photoAuthor),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export type AddPricing = { paid: boolean; priceCents: number };
 
 /** What adding costs now, or null when it can't be read. */
