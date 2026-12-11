@@ -50,7 +50,7 @@ The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as t
 
 ## Behind a pasted address
 
-From `md` a pasted place (a reload, a shared link) draws as the same centred modal over **Discover's map** (`components/guest/search/DiscoverScreen.tsx`, the screen `/` draws), as when it opens from the map (MESITA-6741). The old Home card grid it used to sit on is deleted. Closing the modal goes back in history, or to Discover on a link opened in a fresh tab.
+From `md` a pasted place (a reload, a shared link) draws as the same centred modal over **Discover's map**; while it loads, its skeleton sits in that modal over the map, never a full page (MESITA-6746) (`components/guest/search/DiscoverScreen.tsx`, the screen `/` draws), as when it opens from the map (MESITA-6741). The old Home card grid it used to sit on is deleted. Closing the modal goes back in history, or to Discover on a link opened in a fresh tab.
 
 ## The switch off
 
