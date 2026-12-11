@@ -17,7 +17,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
-import { callerLimitSubject, limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
+import { callerLimitSubject, limitHashKey, limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 
 const LIMIT = "premier_ad_records_per_caller_day";
@@ -35,7 +35,7 @@ serveJson("consumer-premier-ad-record", async (req) => {
   const viewer = await callerLimitSubject(req, ctx.env, ctx.user?.id ?? null);
   if (viewer === null) return json({ ok: true, ignored: true });
   // The act: this viewer, this place, this kind, as a uuid-shaped hash.
-  const act = (await limitSubjectHash(ctx.env.serviceKey, `premier-ad:${viewer}:${placeId}:${kind}`)).slice(0, 32);
+  const act = (await limitSubjectHash(limitHashKey(), `premier-ad:${viewer}:${placeId}:${kind}`)).slice(0, 32);
   const ref = `${act.slice(0, 8)}-${act.slice(8, 12)}-${act.slice(12, 16)}-${act.slice(16, 20)}-${act.slice(20, 32)}`;
   const take = await limitTake(ctx.admin, LIMIT, viewer, ref);
   if (take.status === "refused") {

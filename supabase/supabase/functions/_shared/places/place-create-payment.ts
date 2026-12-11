@@ -63,9 +63,21 @@
 //                     (the subscription is cancelled, the plan's part refunded)
 //
 // Every refund of a subscription row (the whole payment or the plan's part)
-// cancels the subscription first, so a refunded add never renews. A partner
-// code never reaches a subscription start: referral discounts do not apply
-// to these products (`partner_codes_off`).
+// cancels the subscription first, so a refunded add never renews.
+//
+// A partner code works on every add (MESITA-6577, Pato 2026-12-11: "Referral
+// only works when buying the place, adding the place, not when upgrading
+// subscription of a place that has already being added"): Standard, Pro and
+// Max at add take it; an upgrade or renewal of a place already added refuses
+// it (premier/subscription-checkout.ts, `partner_codes_off`). On a
+// subscription add the 10% comes off the FIRST invoice only: the lines stay at
+// their list prices (the yearly line is the plan's own recurring price) and a
+// `duration: once` coupon for the discount, made for this row alone
+// (couponKey), rides on the Checkout. Stripe then charges list − discount now
+// and renews at the full yearly price. The row stores the discounted parts as
+// a pack row does (discountedLines), so a refund of the plan's part gives back
+// what was paid for it, and the partner's 50% reads the first invoice's
+// PaymentIntent (payment_intent_id), never a renewal.
 //
 // A payment made with a partner code owes its partner a commission
 // (MESITA-5768, _shared/partners/commission.ts): recorded when the row is
@@ -616,6 +628,9 @@ export function sessionExpiresSec(row: Pick<PlaceCreateRow, "created_at">): numb
 
 export const checkoutKey = (rowId: string) => `place-create-checkout-${rowId}`;
 export const refundKey = (rowId: string) => `place-create-refund-${rowId}`;
+/** MESITA-6577: the one-use coupon that takes a code's discount off a
+ *  subscription add's first invoice. */
+export const couponKey = (rowId: string) => `place-create-coupon-${rowId}`;
 /** The plan's part only, after premier_add_days refused (MESITA-5712). */
 export const planRefundKey = (rowId: string) => `place-create-plan-refund-${rowId}`;
 /** premier_add_days's request id: the plan lands once per row. */
@@ -648,8 +663,21 @@ export function placeCreateCheckoutParams(args: {
    *  stored yearly Pro or Max Price, or recurring price_data). Absent on a
    *  subscription row: recurring price_data at the row's plan amount. */
   planLine?: Record<string, unknown>;
+  /** MESITA-6577: a subscription row with a partner code. `list` is the two
+   *  parts at their list prices (they add up to the row's list_amount_cents)
+   *  and `coupon` the duration-once coupon for the row's discount: the lines
+   *  charge the list prices, the coupon takes the discount off the first
+   *  invoice, and the yearly price renews in full. Required for such a row. */
+  discount?: { list: { placeCents: number; planCents: number }; coupon: string };
 }): Record<string, unknown> {
   const { row, standard } = args;
+  const codedSubscription = isSubscriptionRow(row) && !!row.partner_code;
+  if (codedSubscription) {
+    const d = args.discount;
+    if (!d || d.list.placeCents + d.list.planCents !== row.list_amount_cents) {
+      throw new Error("place_create: a subscription with a code needs its list parts and coupon");
+    }
+  }
   const urls = returnUrls(args.returnUrl, row.id);
   const plan = row.plan_tier ?? 0;
   const metadata: Record<string, string> = {
@@ -665,7 +693,9 @@ export function placeCreateCheckoutParams(args: {
   const customer = args.customer ? { customer: args.customer } : {};
   // The code rides on the session so settle can match it (MESITA-5752).
   if (row.partner_code) metadata.partner_code = row.partner_code;
-  const placeCents = row.place_amount_cents ?? row.amount_cents;
+  // A subscription with a code charges its lines at list (MESITA-6577).
+  const placeCents = codedSubscription ? args.discount!.list.placeCents : row.place_amount_cents ?? row.amount_cents;
+  const planListCents = codedSubscription ? args.discount!.list.planCents : row.plan_amount_cents;
   const lineItems: Record<string, unknown>[] = [
     standard && standard.unitAmountCents === placeCents
       ? { quantity: 1, price: standard.priceId }
@@ -697,7 +727,7 @@ export function placeCreateCheckoutParams(args: {
       ...(args.planLine ?? {
         price_data: {
           currency: PLACE_CREATE_CURRENCY,
-          unit_amount: toStripeAmount(row.plan_amount_cents, PLACE_CREATE_CURRENCY),
+          unit_amount: toStripeAmount(planListCents, PLACE_CREATE_CURRENCY),
           recurring: { interval: "year", interval_count: 1 },
           product_data: { name: `${checkoutPlanLineName(plan)}, renews yearly` },
         },
@@ -713,6 +743,8 @@ export function placeCreateCheckoutParams(args: {
       expires_at: sessionExpiresSec(row),
       metadata,
       line_items: lineItems,
+      // MESITA-6577: the code's discount, on the first invoice only.
+      ...(codedSubscription ? { discounts: [{ coupon: args.discount!.coupon }] } : {}),
       subscription_data: {
         metadata: subscriptionMeta,
         description: `${refillLabel(plan)} · ${refillPerk(plan)} · ${(row.name ?? "").trim() || "a new place"}`.slice(0, 500),
@@ -1697,8 +1729,8 @@ export type StartDeps = {
     plansOn: boolean;
     /** MESITA-6466, the `premier_subscriptions` flag: on, Pro and Max are a
      *  yearly subscription (one Checkout in mode subscription), the tiers are
-     *  on sale whatever `plansOn` says, and partner codes are refused. Absent
-     *  or off: exactly as before. */
+     *  on sale whatever `plansOn` says; a partner code takes its 10% off the
+     *  first invoice (MESITA-6577). Absent or off: exactly as before. */
     subscriptionsOn?: boolean;
   };
   /** The keyed hash of the caller's address (the door refuses a call with none). */
@@ -1750,7 +1782,13 @@ export type StartInput = {
 
 /** The start once its code was checked: the stored code, or null; and the
  *  stored "Mesita Standard" Price the place line charges (MESITA-6460). */
-type CheckedInput = StartInput & { code: string | null; standard?: CatalogPrice; planLine?: Record<string, unknown> };
+type CheckedInput = StartInput & {
+  code: string | null;
+  standard?: CatalogPrice;
+  planLine?: Record<string, unknown>;
+  /** MESITA-6577: a subscription start with a code: the parts at list. */
+  listParts?: { placeCents: number; planCents: number };
+};
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
 function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
@@ -1802,12 +1840,9 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   if (plan > 0 && !config.plansOn && !subscriptionsOn) {
     return refuse("plans_off", "A Premier plan can't be added with a place right now.");
   }
-  // MESITA-6466: referral discounts do not apply to Standard, Pro or Max
-  // sold as the pricing plan sells them; a sent code opens nothing.
-  if (subscriptionsOn && partnerCodeSent(raw.partnerCode)) {
-    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: "partner_codes_off", why: "subscriptions" });
-    return refuse("partner_codes_off", "Partner codes don't apply to adding a place.");
-  }
+  // MESITA-6577: a partner code works on every add, Pro and Max sold as a
+  // subscription included; only an upgrade of a place already added refuses
+  // it (premier/subscription-checkout.ts).
   const planMode: PlanMode = subscriptionsOn && plan > 0 ? "subscription" : "pack";
 
   const stripe = deps.stripe;
@@ -1855,7 +1890,8 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     country = addable?.country ?? null;
   }
   // The server prices both parts; the client only names the plan. A code
-  // takes its share off the whole payment, spread over the two lines.
+  // takes its share off the whole payment, spread over the two lines (on a
+  // subscription add, off the first invoice by a coupon: MESITA-6577).
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
@@ -1902,6 +1938,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     charge_cents: price.charge_cents,
   });
   const [placeCharge, planCharge] = discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
+  if (input.code && planMode === "subscription") input.listParts = { placeCents: parts.placeCents, planCents: parts.planCents };
   if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
     return refuse("below_minimum", "This amount is below Stripe's minimum charge.");
   }
@@ -2055,10 +2092,11 @@ async function openCheckout(
   let sessionId = "";
   try {
     const customer = await deps.ensureCustomer();
+    const discount = isSubscriptionRow(row) && row.partner_code ? await firstInvoiceCoupon(stripe, row, input) : undefined;
     const session = await stripe(
       "POST",
       "checkout/sessions",
-      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard, planLine: input.planLine }),
+      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard, planLine: input.planLine, discount }),
       { idempotencyKey: checkoutKey(row.id) },
     );
     sessionId = String(session.id ?? "");
@@ -2114,6 +2152,36 @@ async function openCheckout(
     logEvent("expire_row_failed", { row_id: row.id, error: String(err) }, "error");
   }
   return refuse("stripe_unavailable", "Couldn't open checkout. Try again.", 503);
+}
+
+/** MESITA-6577: the coupon that takes a subscription add's partner discount
+ *  off its first invoice: `duration: once`, the row's discount_cents off, one
+ *  redemption, made once per row (couponKey). Throws when the start named no
+ *  list parts (openCheckout then closes the row: 503). */
+async function firstInvoiceCoupon(
+  stripe: StripeCall,
+  row: PlaceCreateRow,
+  input: CheckedInput,
+): Promise<{ list: { placeCents: number; planCents: number }; coupon: string }> {
+  const list = input.listParts;
+  const discountCents = row.discount_cents ?? 0;
+  if (!list || discountCents <= 0) throw new Error("place_create: no list parts or discount for the coupon");
+  const coupon = await stripe("POST", "coupons", firstInvoiceCouponParams(row), { idempotencyKey: couponKey(row.id) });
+  const id = String(coupon.id ?? "");
+  if (!id) throw new Error("coupon: no id");
+  return { list, coupon: id };
+}
+
+/** The coupon's parameters, fixed by the row so a retry sends the same ones. Pure. */
+export function firstInvoiceCouponParams(row: Pick<PlaceCreateRow, "id" | "partner_code" | "discount_cents">): Record<string, unknown> {
+  return {
+    amount_off: toStripeAmount(row.discount_cents ?? 0, PLACE_CREATE_CURRENCY),
+    currency: PLACE_CREATE_CURRENCY,
+    duration: "once",
+    max_redemptions: 1,
+    name: `Partner code ${row.partner_code ?? ""}`.trim().slice(0, 40),
+    metadata: { row_id: row.id, partner_code: row.partner_code ?? "" },
+  };
 }
 
 // ── The free create's door (C1) ──────────────────────────────────────────

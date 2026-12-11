@@ -46,7 +46,7 @@ import { takeInboundCall } from "../_shared/reservations/inbound-cap.ts";
 serveJson("agent-caller-identify", async (req) => {
   const ctx = await requireAgentRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { admin, env } = ctx;
+  const { admin } = ctx;
 
   const bodyRes = await readJson<{ caller_phone?: unknown; expect?: unknown }>(req);
   if (!bodyRes.ok) return bodyRes.response;
@@ -54,7 +54,7 @@ serveJson("agent-caller-identify", async (req) => {
   const expect = body.expect === "place" || body.expect === "guest" ? body.expect : null;
   const tail = phoneTail(body.caller_phone);
   if (body.expect === "call") {
-    const answer = await takeInboundCall(admin, env.serviceKey, tail);
+    const answer = await takeInboundCall(admin, tail);
     return json(answer.body, answer.status);
   }
   if (tail.length < 10) {

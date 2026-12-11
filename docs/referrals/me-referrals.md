@@ -27,7 +27,7 @@ Top to bottom:
 - **Deal**, on the page, not in a card: a big "Earn **50%**" (the 50% in Mesita pink-600) and one line: bring restaurants with your code; they pay 10% less and you get 50% of what they pay. Opening soon pill above it while off; "Couldn't check" and Try again when the read failed.
 - **Example**, a receipt at Max's list price: Max plan US$999.00, Your code: 10% off −US$99.90, The place pays US$899.10, then a pink band "You earn 50%" US$449.55.
 - **How it works**, numbered as Setup numbers its cards, the lead words bold: ① **Get your code** in Setup. ② **Connect Stripe** so Mesita can pay you. ③ **Share your code** with restaurants; they type it each time they pay.
-- **What pays you 50%:** check marks for Adding a place, Buying Pro or Max, Upgrading to Max, Renewals with your code; a grey cross for "Vouchers and bills don't count".
+- **What pays you 50%:** check marks for Adding a place, Buying Pro or Max, Upgrading to Max, Renewals with your code; a grey cross for "Vouchers and bills don't count". The copy predates MESITA-6577: with `premier_subscriptions` on, only the add earns ([The deal](deal.md)).
 - **Good to know:** the place types the code at each payment, renewals included; a refund takes the commission back; the 50% goes to Stripe and Stripe sends it to the bank.
 - **Set up my code**, a button to Setup, last: only when the program is on, the guest has not left and has no live code.
 

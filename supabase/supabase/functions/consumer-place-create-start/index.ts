@@ -20,8 +20,9 @@
 //         Checkout in mode `subscription` (the one-time Standard line + the
 //         yearly Pro or Max line, both charged now, no trial; renews yearly
 //         until renewal is turned off), plans are on sale whatever
-//         genesis_premier_plans says, and a sent partner_code is refused
-//         `partner_codes_off` (referral discounts do not apply). The answer
+//         genesis_premier_plans says, and a partner_code takes its 10% off
+//         the first invoice only (MESITA-6577: a duration-once coupon; the
+//         yearly price renews in full). The answer
 //         adds mode: "subscription" and renews_on. The place is still made
 //         only from the paid row; its premier_subscriptions row is written
 //         once the place exists. Off: exactly as before.

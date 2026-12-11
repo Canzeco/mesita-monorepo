@@ -60,14 +60,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { consumerOrAnonymousRequest } from "../_shared/core/request.ts";
-import { callerAddress, limitSubjectHash } from "../_shared/core/limits.ts";
+import { callerAddress, limitHashKey, limitSubjectHash } from "../_shared/core/limits.ts";
 import { isActivityKind, isMesitaPlaceId } from "../_shared/social/place-activity.ts";
 import { type ActivityBody, recordActivity } from "../_shared/social/activity-record.ts";
 
 serveJson("consumer-activity-track", async (req) => {
   const ctx = await consumerOrAnonymousRequest(req);
   if (ctx instanceof Response) return ctx;
-  const { env, admin, user, testGuest } = ctx;
+  const { admin, user, testGuest } = ctx;
 
   const bodyRes = await readJson<ActivityBody>(req);
   if (!bodyRes.ok) return bodyRes.response;
@@ -83,6 +83,6 @@ serveJson("consumer-activity-track", async (req) => {
   }
   // A signed-out view is capped per address and place an hour (MESITA-6190).
   const address = user ? null : callerAddress(req);
-  const viewSubject = address ? await limitSubjectHash(env.serviceKey, `view:${address}:${placeId}`) : null;
+  const viewSubject = address ? await limitSubjectHash(limitHashKey(), `view:${address}:${placeId}`) : null;
   return await recordActivity({ admin, user, testGuest, viewSubject }, { kind, placeId, body: bodyRes.body });
 });

@@ -4,7 +4,19 @@
 
 import { assert, assertEquals, assertNotEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 import { type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { isLimitKey, LIMIT_KEYS, limitSubjectHash, limitSubjectId, limitTake, readLimitTake } from "./limits.ts";
+import {
+  callerLimitSubject,
+  isLimitKey,
+  LIMIT_KEYS,
+  limitHashKey,
+  limitSubjectHash,
+  limitSubjectId,
+  limitTake,
+  MissingHashKeyError,
+  PHONE_HASH_KEY_ENV,
+  readLimitTake,
+} from "./limits.ts";
+import type { EFEnv } from "./auth.ts";
 
 /** What the tables accept (app_limit_takes_subject_shape). */
 const SUBJECT_SHAPE = /^[0-9a-f-]{32,64}$/;
@@ -48,13 +60,41 @@ Deno.test("an id is a subject as it is; anything else is refused", () => {
 
 Deno.test("a hashed subject fits the table, never holds the value, and is the same each time", async () => {
   const phone = "+5215512345678";
-  const subject = await limitSubjectHash("service-key", phone);
+  const subject = await limitSubjectHash("phone-hash-key", phone);
   assert(SUBJECT_SHAPE.test(subject), subject);
   assert(!subject.includes("5215512345678"));
-  assertEquals(await limitSubjectHash("service-key", phone), subject);
-  assertNotEquals(await limitSubjectHash("service-key", "+5215512345679"), subject);
+  assertEquals(await limitSubjectHash("phone-hash-key", phone), subject);
+  assertNotEquals(await limitSubjectHash("phone-hash-key", "+5215512345679"), subject);
   assertNotEquals(await limitSubjectHash("another-key", phone), subject);
-  await assertRejects(() => limitSubjectHash("", phone));
+  await assertRejects(() => limitSubjectHash("", phone), MissingHashKeyError);
+});
+
+/** Runs `fn` with PHONE_HASH_KEY set to `value` (undefined: unset). */
+async function withHashKey<T>(value: string | undefined, fn: () => Promise<T> | T): Promise<T> {
+  const before = Deno.env.get(PHONE_HASH_KEY_ENV);
+  if (value === undefined) Deno.env.delete(PHONE_HASH_KEY_ENV);
+  else Deno.env.set(PHONE_HASH_KEY_ENV, value);
+  try {
+    return await fn();
+  } finally {
+    if (before === undefined) Deno.env.delete(PHONE_HASH_KEY_ENV);
+    else Deno.env.set(PHONE_HASH_KEY_ENV, before);
+  }
+}
+
+Deno.test("MESITA-5905: the hash key is PHONE_HASH_KEY; unset or blank fails closed (auth/abuse)", async () => {
+  assertEquals(await withHashKey("phone-hash-key", () => limitHashKey()), "phone-hash-key");
+  await withHashKey(undefined, () => assertThrows(() => limitHashKey(), MissingHashKeyError));
+  await withHashKey("   ", () => assertThrows(() => limitHashKey(), MissingHashKeyError));
+});
+
+Deno.test("MESITA-5905: a caller hashed by address is keyed on PHONE_HASH_KEY, never the service-role key", async () => {
+  const env = { url: "http://127.0.0.1:1", anonKey: "anon", serviceKey: "service-role-key" } as EFEnv;
+  const req = () => new Request("http://x/", { headers: { "cf-connecting-ip": "203.0.113.7" } });
+  const subject = await withHashKey("phone-hash-key", () => callerLimitSubject(req(), env, null));
+  assertEquals(subject, await limitSubjectHash("phone-hash-key", "address:203.0.113.7"));
+  assertNotEquals(subject, await limitSubjectHash("service-role-key", "address:203.0.113.7"));
+  await withHashKey(undefined, () => assertRejects(() => callerLimitSubject(req(), env, null), MissingHashKeyError));
 });
 
 Deno.test("only an explicit answer allows or refuses", () => {
