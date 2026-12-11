@@ -9,8 +9,8 @@ export function str(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v : undefined;
 }
 
-/** Guest-facing place label — the one Mesita name (`name`, MESITA-2828),
- *  never Google's own label (`google_name` is Search's alias only). */
+/** Guest-facing place label — the place's one name (`name`), which is
+ *  Google's, copied from `google_name` (MESITA-6669). */
 export function resolvePlaceDisplayName(row: Row): string {
   return str(row.name) ?? "Place";
 }

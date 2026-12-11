@@ -6,12 +6,6 @@ export type ProfileResult = {
   city?: string | null;
   /** Canonical Presentation — always English (Mesita core language). */
   description?: string | null;
-  /**
-   * Clean Mesita display name (§8.4 v3): the Google label stripped of chain
-   * suffixes, slogans, and city tags; proper case. NOT applied by
-   * applyProfileToUpdate — only the place-name-door may land it (gate D2).
-   */
-  mesita_name?: string | null;
   /** Mesita tags (MESITA-2790): vocabulary slugs; filtered by the caller. */
   tags?: unknown;
   /** Mesita Families (MESITA-2891): 1–7 family slugs; filtered by the caller. */

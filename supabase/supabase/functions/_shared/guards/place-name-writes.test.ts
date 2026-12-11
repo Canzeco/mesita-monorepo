@@ -1,21 +1,13 @@
-// Source guard: three writers of `place_profiles.name`, and no other.
+// Source guard: one writer of `places.name`, and no other.
 //
-// `place_profiles.name` is the one Mesita name (MESITA-2828): stored, seeded
-// from Google at Create, refined by the Description step, edited by the
-// operator. A straggler write elsewhere — above all in an enrich path —
-// would silently revert an operator's rename on the next run, the sticky-sync
-// clobber MESITA-917 closed. `deno test` has no database attached and
-// TypeScript cannot tell one `name:` key from another, so this scan is the
-// only check that runs before deploy.
-//
-// The allowed writers:
-//   · _shared/places/save-place.ts            — Create seeds `name` from google_name
-//   · _shared/places/place-name-door.ts       — the Description step's inference,
-//                                        gate D2 (machine-owned values only)
-//   · admin-web-update-place/build-update.ts — the operator's edit
-//
-// The Enricher writes google_name (Google's own label, Search's alias) and
-// reaches `name` ONLY through the door.
+// A place has one name, Google's (MESITA-6669). A trigger copies
+// place_google.google_name into places.name; the only code that writes
+// `name` is Create (_shared/places/save-place.ts), which seeds it from
+// google_name before the Google row exists. Any other write would be
+// overwritten by the trigger at best, and at worst bring back a second,
+// editable name. `deno test` has no database attached and TypeScript cannot
+// tell one `name:` key from another, so this scan is the only check that
+// runs before deploy.
 
 import { assertEquals } from "jsr:@std/assert@1";
 
@@ -105,15 +97,12 @@ function placeWriteCalls(src: string): string[] {
   return out;
 }
 
-/** The three writers of the Mesita name (MESITA-2828). */
+/** The one writer of places.name (MESITA-6669): Create seeds it from Google. */
 const NAME_WRITERS = new Set([
   "_shared/places/save-place.ts",
-  "_shared/places/place-name-door.ts",
-  // The operator's edit: the whitelist builds `update.name` (MESITA-2982).
-  "_shared/places/place-update.ts",
 ]);
 
-Deno.test("only Create, the name door and the operator's save write place_profiles.name", async () => {
+Deno.test("only Create writes places.name", async () => {
   const offenders: string[] = [];
   const seenWriters = new Set<string>();
   for (const { path, text } of await tsSources()) {
@@ -130,22 +119,24 @@ Deno.test("only Create, the name door and the operator's save write place_profil
     if (placeWriteCalls(src).some((call) => BARE_NAME_KEY.test(call))) writes = true;
     if (!writes) continue;
     if (NAME_WRITERS.has(path)) seenWriters.add(path);
-    else offenders.push(`${path} — writes place_profiles.name outside the three allowed writers`);
+    else offenders.push(`${path} — writes places.name outside Create`);
   }
   assertEquals(
     offenders,
     [],
-    `place_profiles.name is the Mesita name: Create seeds it, the name door ` +
-      `(_shared/places/place-name-door.ts) lands the Description step's inference, ` +
-      `admin-web-update-place takes the operator's edit. Nothing else writes it.\n` +
+    `places.name is Google's name (MESITA-6669): a trigger copies google_name ` +
+      `into it and only Create seeds it. Nothing else writes it.\n` +
       offenders.join("\n"),
   );
-  // The door itself must still be a writer, or the guard is scanning nothing.
+  // The scan must still see a write, or it has gone blind: a known writer
+  // shape is caught (Create's own seed goes through placeProfileInsertPatch).
+  const probe = `await writePlace(admin, { mode: "update", id, patch: { name: "x" } });`;
   assertEquals(
-    seenWriters.has("_shared/places/place-name-door.ts"),
+    placeWriteCalls(probe).some((call) => BARE_NAME_KEY.test(call)),
     true,
-    "the name door no longer writes `name:` — the scan has gone blind",
+    "the scan no longer catches a `name:` handed to writePlace — it has gone blind",
   );
+  void seenWriters;
 });
 
 // ── the guard above only works if `path` is RELATIVE (MESITA-1075) ──────────
@@ -157,7 +148,7 @@ Deno.test("only Create, the name door and the operator's save write place_profil
 // EVERY edge function. The observed damage was two innocent files reported as
 // offenders: `business-place-update/index.ts` (admin-web-update-place since
 // MESITA-2090) and `_shared/places/save-place.ts`,
-// both operator-initiated writers, which is exactly what mesita_name is FOR.
+// both operator-initiated writers.
 // An agent trusting that local run either wastes a cycle or "fixes" a real
 // writer. CI never caught it because CI checks out at a clean path.
 Deno.test("the source scan yields paths relative to the functions dir", async () => {
@@ -198,42 +189,5 @@ Deno.test("the source scan yields paths relative to the functions dir", async ()
   assertEquals(
     realEnricher.every((s) => s.path.includes("enrich")),
     true,
-  );
-});
-
-Deno.test("the Enricher reaches the Mesita name only through the door", async () => {
-  const offenders: string[] = [];
-  for (const { path, text } of await tsSources()) {
-    if (!/enrich|cron-enrich/.test(path)) continue;
-    const src = stripLineComments(text);
-    for (const m of src.matchAll(PLACE_TABLE)) {
-      const window = src.slice(m.index ?? 0, (m.index ?? 0) + 2000);
-      if (!WRITE_CALL.test(window)) continue;
-      const payload = window.slice(window.search(WRITE_CALL));
-      if (BARE_NAME_KEY.test(payload)) {
-        offenders.push(`${path} — enrichment path writes name`);
-      }
-    }
-    if (placeWriteCalls(src).some((call) => BARE_NAME_KEY.test(call))) {
-      offenders.push(`${path} — enrichment path hands writePlace a name`);
-    }
-  }
-  assertEquals(
-    offenders,
-    [],
-    `the Mesita name may only be written through _shared/places/place-name-door.ts ` +
-      `(gate D2: blank / google-copy / the door's own last value). A raw write ` +
-      `in an enrich path would reintroduce the sticky-sync clobber.\n` +
-      offenders.join("\n"),
-  );
-  // Every enrich-path writer of the name goes through the door: the import
-  // is the proof. The door's own file is in _shared/, outside this filter.
-  const callers = (await tsSources()).filter((s) =>
-    /enrich|cron-enrich/.test(s.path) && /applyInferredPlaceName\(/.test(s.text)
-  );
-  assertEquals(
-    callers.every((s) => s.text.includes("place-name-door.ts")),
-    true,
-    "an enrich path calls the door without importing it",
   );
 });

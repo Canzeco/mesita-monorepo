@@ -92,13 +92,13 @@ Deno.test("savePlaceData accepts a fetchGoogleBasics payload (no `name` key)", a
       res.ok ? null : res.body,
     )}`,
   );
-  // Both names persist (MESITA-2828): Google's own label, and the Mesita
-  // name seeded from it for the name door and the operator to refine.
+  // Both columns carry Google's name (MESITA-6669): Create seeds `name`
+  // from it, a trigger keeps it so.
   assertEquals(writes.place_google.google_name, "Cuerno Calzada");
   assertEquals(
     writes.places.name,
     "Cuerno Calzada",
-    "create seeds the Mesita name from Google's label",
+    "create seeds the name from Google's",
   );
   // Slug and returned label derive from the Google observation, not "".
   assertEquals(writes.places.slug, "cuerno-calzada");

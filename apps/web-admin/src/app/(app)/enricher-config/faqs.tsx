@@ -75,7 +75,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     q: "What does Fast Update never change?",
     a: (
       <p>
-        Photos, the Mesita name, Mesita&apos;s text, the category and the zone. It also keeps any edit a person
+        Photos, Mesita&apos;s text, the category and the zone. It also keeps any edit a person
         made, and never blanks a field that is already filled.
       </p>
     ),

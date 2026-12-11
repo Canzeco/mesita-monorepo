@@ -58,7 +58,7 @@ function weekdayName(day: Day, language: string): string {
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** The Basics fields an operator may own (MESITA-2829, families MESITA-2893). */
-type OperatorField = "name" | "description" | "tags" | "family_keys";
+type OperatorField = "description" | "tags" | "family_keys";
 
 // Brand marks live in /public/channels (Simple Icons SVGs, same set as
 // consumer). Generic contact fields keep lucide fallbacks.
@@ -328,8 +328,6 @@ type DayHours = { closed: boolean; open: string; close: string; more: { open: st
 // Address is deliberately absent: it is native (Google/Enricher-sourced) and
 // business-place-update does not accept it — Location renders read-only.
 type Form = {
-  /** The Mesita name → place_profiles.name (MESITA-2828). Blank ⇒ the place follows Google. */
-  name: string;
   /** Canonical Presentation — English (Mesita core). The column stays
    * `description`; the FIELD is Presentation (Pato, 2026-08-23). */
   description: string;
@@ -362,7 +360,6 @@ function placeToForm(v: AdminPlace): Form {
   const channels: Record<string, string> = {};
   for (const c of CHANNELS) channels[c.key as string] = str(v[c.key]);
   return {
-    name: v.name ?? "",
     description: v.description ?? "",
     tags: (Array.isArray(v.tags) ? v.tags : []).filter((t): t is string => typeof t === "string"),
     // Undefined is the view's word for "none stored", never a pick.
@@ -391,13 +388,10 @@ function boxToPatch(
     // Each Basics key rides only when it differs from what is saved
     // (MESITA-2893 for families, MESITA-6030 for the rest): the door marks a
     // sent key as operator-owned, and an untouched one must stay Enrich's.
-    const changed = (k: "name" | "description" | "tags" | "family_keys") =>
+    const changed = (k: "description" | "tags" | "family_keys") =>
       !saved || !sliceEqual(f[k], saved[k]);
-    // An empty name clears it → the place follows google_name again.
-    const name = f.name.trim().slice(0, limits.placeNameMax);
     return {
       id,
-      ...(changed("name") ? { name: name.length > 0 ? name : null } : {}),
       ...(changed("description") ? { description: nz(f.description.slice(0, limits.descriptionMax)) } : {}),
       ...(changed("tags") ? { tags: f.tags.slice(0, limits.tagsPerPlaceMax) } : {}),
       ...(changed("family_keys") ? { family_keys: f.family_keys.slice(0, limits.familiesPerPlaceMax) } : {}),
@@ -467,24 +461,20 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
     () =>
       !sliceEqual(
         {
-          name: form.name,
           description: form.description,
           tags: form.tags.join(","),
           family_keys: form.family_keys.join(","),
         },
         {
-          name: saved.name,
           description: saved.description,
           tags: saved.tags.join(","),
           family_keys: saved.family_keys.join(","),
         },
       ),
     [
-      form.name,
       form.description,
       form.tags,
       form.family_keys,
-      saved.name,
       saved.description,
       saved.tags,
       saved.family_keys,
@@ -578,13 +568,14 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
         title="Basics"
         subtitle={t("profile.aboutSubtitle")}
       >
-        {/* The seven Basics rows, in Pato's order (2026-10-27, "things to
-            save": Google Name · Google Price · Google Category · Mesita Name ·
-            Mesita Families · Mesita Presentation · Mesita Tags). One list, so
-            a reorder or a restored row is one edit. One field per row.
-            Mesita name, families, presentation and tags are the operator's to
-            edit; an edit sticks through Enrich until its Reset (MESITA-2829,
-            families since MESITA-2893). */}
+        {/* The six Basics rows, in Pato's order (2026-10-27, "things to
+            save": Google Name · Google Price · Google Category · Mesita
+            Families · Mesita Presentation · Mesita Tags). One list, so a
+            reorder or a restored row is one edit. One field per row. The
+            name is Google's and nobody edits it (MESITA-6669). Families,
+            presentation and tags are the operator's to edit; an edit sticks
+            through Enrich until its Reset (MESITA-2829, families since
+            MESITA-2893). */}
         <div className="mt-5 grid gap-4">
           {[
             <ReadField key="google-name" label="Google name" auto boxed>
@@ -594,16 +585,6 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
               <PriceDisplay level={place.price_level} currency={place.currency} />
             </ReadField>,
             <PlaceGoogleCategoriesField key="google-category" />,
-            <TextField
-              key="name"
-              label="Mesita name"
-              labelRight={resetControl("name")}
-              value={form.name}
-              onChange={(x) => set("name", x.slice(0, limits.placeNameMax))}
-              maxLength={limits.placeNameMax}
-              disabled={anyPending}
-              placeholder={(place.google_name ?? "").trim() || undefined}
-            />,
             <PlaceFamilyField
               key="families"
               labelRight={resetControl("family_keys")}

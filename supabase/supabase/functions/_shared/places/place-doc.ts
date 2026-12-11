@@ -2,7 +2,7 @@
 // MESITA-1247 "Mesita as documents" §C). Since MESITA-5494 (backend refactor
 // 4b) a place is five tables, split by writer, every column under its old name:
 //   • places            the place itself: slug, state, content_state, currency,
-//                        the Mesita name and every field Mesita/owner/operator says
+//                        the name (Google's, copied in) and every field Mesita/owner/operator says
 //   • place_google      what Google says        • place_foursquare  what Foursquare says
 //   • place_enrichment  what the Enricher measured or derived
 //   • place_settings    the owner's switches (reservations, pay, payments)
@@ -24,12 +24,10 @@
 //
 // LANDMINES CARRIED IN FROM REPO LAW (MESITA-1279's issue body), enforced
 // here rather than rediscovered:
-//   • `place_profiles.name` is the stored Mesita name (MESITA-2828; it was a
-//     GENERATED coalesce(mesita_name, google_name) before). Three writers
-//     only: Create seeds it, the name door (_shared/places/place-name-door.ts)
-//     lands the Description step's inference, business-place-update takes
-//     the operator's edit. `_shared/guards/place-name-writes.test.ts` source-scans
-//     every other enrich-path write for a bare `name:`.
+//   • `places.name` is Google's name (MESITA-6669): a trigger copies
+//     place_google.google_name into it. Only Create seeds it (save-place.ts);
+//     `_shared/guards/place-name-writes.test.ts` source-scans every other
+//     write for a bare `name:`.
 //   • `google_place_id` is the immutable external identity spine once set.
 //     The one caller that ever WRITES it is the create path (save-place.ts,
 //     mode: "insert"); no update call site in the codebase sets it.
@@ -80,7 +78,7 @@ export type PlaceProfileRow = {
   id: string;
   created_at: string;
   updated_at: string;
-  /** The one Mesita name, stored (MESITA-2828). Blank ⇒ the trigger copies google_name. */
+  /** Google's name (MESITA-6669): a trigger copies place_google.google_name in. */
   name: string;
   /** Immutable once set — see the header. Settable only via mode: "insert". */
   google_place_id: string | null;
@@ -440,8 +438,8 @@ function checkPlaceProfileField(key: string, v: unknown): string | null {
 }
 
 /**
- * A place always has a name (MESITA-2828): the name-fallback trigger copies
- * google_name into a blank `name`, and place_profiles_name_present refuses
+ * A place always has a name (MESITA-6669): the name trigger copies
+ * google_name into `name`, and place_profiles_name_present refuses
  * the row when both are blank. A PARTIAL mirror — Postgres checks the whole
  * row, but this door only ever sees one patch. The one case fully knowable
  * from a patch alone: both fields present in the SAME patch, both empty.

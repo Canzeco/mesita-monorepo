@@ -33,7 +33,6 @@ export type PlaceUpdateActor = "admin" | "owner";
 
 /** What the place's owner edits: the profile guests read. */
 export const OWNER_WRITABLE_FIELDS = [
-  "name",
   "description",
   "hours",
   "phone",
@@ -63,7 +62,8 @@ export const OWNER_WRITABLE_FIELDS = [
   "reservation_target",
 ] as const;
 
-const OWNER_KEYS: ReadonlySet<string> = new Set(["id", ...OWNER_WRITABLE_FIELDS]);
+// "name" is accepted and dropped (MESITA-6669): an older phone build may send it.
+const OWNER_KEYS: ReadonlySet<string> = new Set(["id", "name", ...OWNER_WRITABLE_FIELDS]);
 
 /** The first key an owner may not send, or null. Pure. */
 export function firstNonOwnerField(body: Record<string, unknown>): string | null {
@@ -200,7 +200,7 @@ export async function applyPlaceUpdate(
     place = row as unknown as Record<string, unknown>;
   }
 
-  // A typed name, Presentation, tags or families stick through every Enrich
+  // A typed Presentation, tags or families stick through every Enrich
   // (MESITA-2829, MESITA-2893): a typed value marks the field, a Reset clears
   // the mark. An owner's edit sticks the same way an operator's does.
   const marks = await markOperatorFields(admin, placeId, {

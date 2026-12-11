@@ -11,8 +11,7 @@
 // CLOSED_PERMANENTLY (the liveness halt).
 //
 // Around the commit (MESITA-2420): a field a person pinned is withheld, so
-// an Enrich writes around a correction instead of over it; the Mesita Name
-// the synthesis inferred lands through _shared/places/place-name-door.ts; and each
+// an Enrich writes around a correction instead of over it; and each
 // step the run bought is stamped from what landed (_shared/enrich/steps.ts). What the run
 // spent, per step, is stored as one place_enrichment_runs row (_shared/enrich/run-cost.ts).
 

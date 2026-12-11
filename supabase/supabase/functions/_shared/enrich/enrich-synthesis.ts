@@ -29,7 +29,6 @@ const PROFILE_SCHEMA = {
   type: "object",
   properties: {
     description: { type: ["string", "null"] },
-    mesita_name: { type: ["string", "null"] },
     // Mesita tags (MESITA-2790): slugs copied from the TAG VOCABULARY block.
     tags: { type: "array", items: { type: "string" } },
     // Mesita Families (MESITA-2891): 1–7 slugs from the FAMILY LIST block.
@@ -58,8 +57,7 @@ export async function synthesizeProfile(input: {
   familyVocabulary?: string[];
   /** Google's cuisine suggestion line (familyHintLine, MESITA-4238). */
   familyHint?: string;
-  // The branch anchor for the FRANCHISE RULE below, and the hint the Mesita
-  // Zone is read from (MESITA-2937): zone is Google's colonia / neighborhood
+  // The hint the Mesita Zone is read from (MESITA-2937): zone is Google's colonia / neighborhood
   // when it names one, city the fallback.
   zone?: string | null;
   city?: string | null;
@@ -77,7 +75,7 @@ export async function synthesizeProfile(input: {
     familyVocabulary, familyHint, limits,
   } = input;
 
-  // Where this branch actually is — the qualifier the franchise rule spends.
+  // Where this branch actually is — the Mesita Zone is read from it.
   const branchAnchor = [
     zone ? `Neighborhood / zone: ${zone}` : "",
     city ? `City: ${city}` : "",
@@ -198,21 +196,6 @@ export function buildPresentationInput(place: {
     `dishes or experiences, history or neighborhood, why visit) — only when ` +
     `the sources support it. Write shorter only when the sources cannot ` +
     `fill that length; never pad with filler or invented detail. ` +
-    `"mesita_name" is the clean public display name, in proper case: strip ` +
-    `slogans, legal forms (S.A. de C.V., LLC, Inc.), store numbers and ` +
-    `internal branch codes. ` +
-    `FRANCHISE RULE — a chain branch is named BRAND + WHERE IT IS. When the ` +
-    `place is one location of a franchise or chain (a brand with many ` +
-    `branches: Starbucks, Tim Hortons, Domino's, Carl's Jr.), the bare brand ` +
-    `is NOT a usable name — every branch in the city would read identically. ` +
-    `Keep the locating qualifier the given name already carries, or append ` +
-    `the neighborhood/zone from the LOCATION ANCHOR below when it carries ` +
-    `none: "Starbucks" in Polanco → "Starbucks Polanco"; "Tim Hortons TEC ` +
-    `Campus" stays "Tim Hortons TEC Campus". Use the city only when no zone ` +
-    `is given, and never invent a branch or a location the anchor does not ` +
-    `show. An INDEPENDENT place — one location, not a chain — is NOT a ` +
-    `franchise: never bolt a zone onto it. Return null when the given name ` +
-    `already follows this rule. ` +
     `"tags" are Mesita tags: up to ${tagsMax} slugs copied VERBATIM ` +
     `from the TAG VOCABULARY below that the sources clearly support (service, ` +
     `vibe, drinks, occasion, amenities…); [] when none is supported. ` +
@@ -226,7 +209,7 @@ export function buildPresentationInput(place: {
     (familyLines.length ? `\n\nFAMILY LIST:\n${familyLines.join("\n")}` : "") +
     (familyLines.length && place.familyHint ? `\n${place.familyHint}` : "") +
     (branchAnchor
-      ? `\n\nLOCATION ANCHOR (the franchise rule spends this; the zone is read from it): ${branchAnchor}`
+      ? `\n\nLOCATION ANCHOR (the zone is read from it): ${branchAnchor}`
       : "") +
     (grounding
       ? `\n\n--- SOURCE MATERIAL ---\n${grounding}`
