@@ -354,28 +354,23 @@
   color: var(--foreground);
 }
 
-/* THE WINE HEADER (MESITA-6643, Pato 2026-12-10: "the header must always be
-   pink/red as Mesita"; it was ink, MESITA-6502; the hot pink became wine,
-   MESITA-6651: "make it like wine"). Every guest web header is wine #940543
-   (brand-pink-800), as /business's. The
-   top menu and the phone's header row wear `.guest-dark` beside (or inside)
-   `.guest-web`: the band turns wine, its words paper. bg-card is the band,
-   text-foreground the wordmark (the Beta tag takes its colour), the muted
-   words white at 85%, bg-primary/text-primary-foreground a white pill
-   with wine words, and the hairline under the
-   band melts into it. Declared after `.guest-web`, so on one element it
-   wins. A light control on the band (Home's location box) wraps itself in
-   `.guest-web` again to get the light greys back. */
+/* THE BANDS ARE WHITE (MESITA-6686, Pato 2026-12-11: "remove the stupid
+   wine color header"; they were wine #940543 since MESITA-6651, ink before
+   MESITA-6643). The phone header row and the bottom bar wear `.guest-dark`
+   beside `.guest-web`; the class keeps its name, but the band is white, its
+   words ink, the muted words grey, bg-primary an ink pill with white words,
+   and a hairline edges it. Declared after `.guest-web`, so on one element it
+   wins. */
 .guest-dark {
-  --background: var(--brand-pink-800);
-  --foreground: var(--paper);
-  --card: var(--brand-pink-800);
-  --card-foreground: var(--paper);
-  --muted-foreground: rgba(255, 255, 255, 0.85);
-  --primary: var(--paper);
-  --primary-foreground: var(--brand-pink-800);
-  --border: var(--brand-pink-800);
-  --ring: var(--paper);
+  --background: var(--paper);
+  --foreground: #141414;
+  --card: var(--paper);
+  --card-foreground: #141414;
+  --muted-foreground: #6b6b6b;
+  --primary: #141414;
+  --primary-foreground: var(--paper);
+  --border: #ebebeb;
+  --ring: #141414;
   color: var(--foreground);
 }
 

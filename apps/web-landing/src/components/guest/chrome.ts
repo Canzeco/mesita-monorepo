@@ -17,13 +17,11 @@ export const HEADER_BAND_HEIGHT = "h-14";
 export const HOME_WORDMARK_CLASS =
   "font-wordmark text-foreground shrink-0 text-3xl leading-none font-bold tracking-[-0.03em] whitespace-nowrap select-none";
 
-/** The header wine (MESITA-6651; hot pink MESITA-6643, ink MESITA-6502):
- *  `--brand-pink-800`
- *  in globals.css, the header band's colour (`.guest-dark`), and the
- *  browser's theme-color on every guest page, so a phone's browser chrome
- *  runs into the band. A meta tag cannot read a CSS variable, hence the
- *  value twice; change both together. */
-export const GUEST_PINK = "#940543";
+/** The browser's theme-color on every guest page: white since MESITA-6686
+ *  (Pato: "remove the stupid wine color header"; wine #940543 since
+ *  MESITA-6651), so a phone's browser chrome and an installed app's title bar
+ *  run into the white bands (`.guest-dark` in globals.css). */
+export const GUEST_PINK = "#ffffff";
 
 /** THE WIDE SIDE MENU (MESITA-6673, in place of MESITA-6611's top bar):
  *  from md the menu is a column at the left (shell/TopBar), so a page that

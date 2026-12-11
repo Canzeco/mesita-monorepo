@@ -3,10 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Gift, Store, SquarePlus, type LucideIcon } from "lucide-react";
+import { Compass, Download, Gift, Store, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { openAddPlace } from "../add/open-add-place";
 import { openAppDialog } from "../app/open-app-dialogs";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
@@ -28,8 +27,9 @@ import { isAtRoute, routeHref } from "../routes";
 // The white mark and "Mesita" link Home. MESITA-6681 (Pato: "use icons in
 // home search and business. do this: Home Search / Business Referrals Add
 // Place Get App"): every row has its icon, in two groups split by a gap:
-// Discover (MESITA-6683: Home and Search merged), then Business, Referrals (the Referrals modal), Add a
-// place (the Add a place modal) and Get the app (the Get the app modal).
+// Discover (MESITA-6683: Home and Search merged), then Business, Referrals
+// (the Referrals modal) and Get the app (the Get the app modal); Add a place
+// left the menu in MESITA-6686 (it stays on /business).
 // The lit row is white with wine words. Below md the phone header and the
 // bottom bar stay, and /business its own wrapping header.
 const ITEM =
@@ -95,7 +95,6 @@ export function TopBar() {
         <div className="flex flex-col gap-1">
           <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
           <Row icon={Gift} label={t("guest.nav.referrals")} onOpen={() => openAppDialog("referrals")} />
-          <Row icon={SquarePlus} label={t("guest.nav.addAPlace")} onOpen={() => openAddPlace()} />
           <Row icon={Download} label={t("guest.nav.getApp")} onOpen={() => openAppDialog("app")} />
         </div>
       </nav>

@@ -60,11 +60,8 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { useMapFilters } from "@/lib/use-map-filters";
 import {
-  useLocateUser,
   useOnUserFix,
   useUserLocation,
-  useUserLocationError,
-  useUserLocationLocating,
   type Coords,
 } from "@/lib/use-user-location";
 import { cn } from "@/lib/utils";
@@ -107,9 +104,7 @@ import type { City } from "@/lib/cities";
 import { SearchCities } from "./SearchCities";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
-import { SearchListPanel } from "./SearchListPanel";
 import { useWide } from "../use-wide";
-import { SearchLocateButton } from "./SearchLocateButton";
 import {
   mapFingerIsDown,
   SearchMap,
@@ -144,9 +139,6 @@ export function SearchClient({
   const router = useRouter();
   const supabase = useMemo(() => browserSupabase(), []);
   const userLocation = useUserLocation();
-  const locating = useUserLocationLocating();
-  const locationError = useUserLocationError();
-  const locate = useLocateUser();
   const [places, setPlaces] = useState<Place[]>([]);
   // Places n+1…m of the last load (MESITA-3980): small dots, never in the rail.
   const [dots, setDots] = useState<MapDot[]>([]);
@@ -159,11 +151,6 @@ export function SearchClient({
   const railScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // SCROLLING THE LIST DOWN HIDES THE CHIPS (Pato, 2026-12-11, MESITA-6687,
-  // after the phone's MESITA-6684: "when i scroll, the categories must be
-  // hidden"): from md the family chips fold away while the rows go down and
-  // the search field stays; a scroll back up, or the top, brings them back.
-  const [chipsFolded, setChipsFolded] = useState(false);
   // 0-based position of the card nearest the rail's scroll start.
   const [railIndex, setRailIndex] = useState(0);
   // The family chips (none, or one family) ride this store and the catalog
@@ -249,8 +236,6 @@ export function SearchClient({
     input.setSelectionRange(end, end);
   }, [initialQuery]);
   const querying = query.trim().length >= MIN_QUERY;
-  // A search remounts the list at its top: the chips come back with it.
-  if (querying && chipsFolded) setChipsFolded(false);
   const matches = useMemo(
     () => (querying ? filterByName(catalog, query) : []),
     [querying, catalog, query],
@@ -451,21 +436,6 @@ export function SearchClient({
     ),
   );
 
-  // The location disc (MESITA-2298): with a fix, centre on the visitor;
-  // without one, ask — the answer centres (useOnUserFix above).
-  const recentreOnGuest = useCallback(() => {
-    if (!location) {
-      locateAskedRef.current = true;
-      locate();
-      return;
-    }
-    askCamera({ kind: "center", lat: location.lat, lng: location.lng });
-    if (catalogIsStale(lastFetchedCenter.current, location)) {
-      clearPendingReload();
-      void loadAt(location, boxAtSight(lastBoxRef.current, location));
-    }
-  }, [askCamera, clearPendingReload, loadAt, location, locate]);
-
   // THE CITIES SHORTCUT (MESITA-6504): the camera goes to the city's centre
   // and the map loads there, as the location disc does.
   const CITY_ZOOM = 11;
@@ -516,10 +486,9 @@ export function SearchClient({
     catalog.map((p) => p.id),
     selectedId,
   );
-  // FROM md NOTHING IS PRE-SELECTED (MESITA-6571): the rail's default page
-  // is a phone idea; on a wide window only a tap selects, so no row is filled
-  // and no pin is ink until the guest picks one.
-  const shownSelectedId = wide ? selectedId : railSelectedId;
+  // THE CAROUSEL'S PAGE IS THE SELECTION ON EVERY WIDTH (MESITA-6686): the
+  // wide list is gone, so a wide window selects as the phone does.
+  const shownSelectedId = railSelectedId;
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {
@@ -629,16 +598,6 @@ export function SearchClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogKey, railShown]);
 
-  // A PIN TAP SHOWS ITS ROW (MESITA-6571): from md the selected place's row
-  // scrolls into the list's view.
-  useEffect(() => {
-    if (!wide || !shownSelectedId) return;
-    const row = document.querySelector<HTMLElement>(
-      `[data-search-list] [data-place-id="${CSS.escape(shownSelectedId)}"]`,
-    );
-    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [wide, shownSelectedId]);
-
   // THE CLEAR WINDOW (MESITA-3020): the map between the chip row's foot and
   // the card rail's top, measured live into CSS variables, never React state
   // (MESITA-3035).
@@ -652,31 +611,21 @@ export function SearchClient({
       if (box.height <= 0) return;
       const last = clearInsetsRef.current;
       const root = frame.parentElement ?? frame;
-      // From md the rail is hidden (the list sits beside the map).
-      const wide = window.matchMedia("(min-width: 48rem)").matches;
-      // From md the bar and chips sit in the left column: nothing covers
-      // the map's top.
-      const chips = wide
-        ? null
-        : root.querySelector<HTMLElement>("[data-search-chip-band]");
-      const chipsBox = chips?.getBoundingClientRect();
-      const top = wide
-        ? 0
-        : chipsBox && chipsBox.height > 0
-          ? chipsBox.bottom - box.top
+      // DISCOVER (MESITA-6686): on every width the bar row covers the map's
+      // top and the carousel its foot.
+      const barRow = root.querySelector<HTMLElement>("[data-search-bar-row]");
+      const barBox = barRow?.getBoundingClientRect();
+      const top =
+        barBox && barBox.height > 0
+          ? barBox.bottom - box.top
           : (last?.top ?? 0);
-      const rail = wide
-        ? null
-        : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
+      const rail = frame.querySelector<HTMLElement>("[data-search-rail-cards]");
       const railBox = rail?.getBoundingClientRect();
-      const bottom = wide
-        ? 0
-        : railBox && railBox.height > 0
+      const bottom =
+        railBox && railBox.height > 0
           ? box.bottom - railBox.top
           : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
-      // FROM md NOTHING COVERS THE MAP'S SIDES (MESITA-6571): the list is a
-      // column beside it and a place opens as the centred modal.
       if (
         setSightFrame({
           top: top / box.height,
@@ -692,7 +641,7 @@ export function SearchClient({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
-    for (const sel of ["[data-search-chip-band]", "[data-search-rail-cards]"]) {
+    for (const sel of ["[data-search-bar-row]", "[data-search-rail-cards]"]) {
       const el = (frame.parentElement ?? frame).querySelector(sel);
       if (el) ro.observe(el);
     }
@@ -700,32 +649,19 @@ export function SearchClient({
   }, [searchMode, catalogLoading]);
 
   return (
-    // FROM md THE ROUND 4 BOARD (MESITA-6571, R4Search; MESITA-6504 had the
-    // map as the page under floating panels): two columns. The list column,
-    // 390px from lg (a tablet, md–lg, gets 280–340px so the map keeps room
-    // beside the 96px side menu) with a hairline at its right, holds the
-    // header block (the bar, the chips) and the places the map loaded; the map fills the rest, with
-    // the city picker at its top left. A place opens as the centred modal
-    // (MESITA-6563). The list column is `contents` on a phone, so the bar
-    // and chips float over the map there as before.
+    // DISCOVER (MESITA-6686): one layout on every width. The map fills the
+    // page; the bar and the city button float over its top, the place
+    // carousel over its foot. A place opens as the modal (MESITA-6563).
     <div
-      className="relative flex min-h-0 flex-1 flex-col md:flex-row"
+      className="relative flex min-h-0 flex-1 flex-col"
       data-search-grid
     >
       <div
-        className="md:border-hairline md:bg-card contents md:relative md:flex md:min-h-0 md:w-[clamp(280px,45%,340px)] md:shrink-0 md:flex-col md:overflow-hidden md:border-r lg:w-[390px]"
+        className="contents"
         data-search-left
       >
         <SearchHeader
-          locate={
-            <SearchLocateButton
-              located={location !== null}
-              locating={locating}
-              error={locationError}
-              onClick={recentreOnGuest}
-            />
-          }
-          chipsHidden={querying || (wide && chipsFolded)}
+          city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
           bar={
             <SearchBar
               query={query}
@@ -778,23 +714,6 @@ export function SearchClient({
             </div>
           )}
         </SearchHeader>
-        {wide && !querying && (
-          <div className="hidden min-h-0 flex-1 flex-col md:flex">
-            <SearchListPanel
-              places={catalog}
-              loading={catalogLoading}
-              failed={fetchFailed}
-              filterLabel={
-                FILTERABLE_PLACE_FAMILIES.find(
-                  (f) => f.key === filters.familyKeys[0],
-                )?.label ?? null
-              }
-              selectedId={shownSelectedId}
-              onSelect={(p) => setSelectedId(p.id)}
-              onFoldChips={setChipsFolded}
-            />
-          </div>
-        )}
       </div>
       <div
         ref={mapFrameRef}
@@ -816,7 +735,6 @@ export function SearchClient({
           onCameraMoveStart={clearPendingReload}
           pinLook={wide ? "rating" : "disk"}
         />
-        <SearchCities city={city} label={cityLabel} onPick={jumpToCity} />
         {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
         {!searchMode && (

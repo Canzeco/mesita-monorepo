@@ -33,8 +33,8 @@ export function BottomBar() {
       // bar shows.
       hidden={!barShowsOn(pathname)}
       className={cn(
-        // Wine like the header (MESITA-6657, `.guest-dark`): white words, the
-        // lit item a white circle with a wine icon.
+        // White like the header (MESITA-6686, `.guest-dark`): ink words, the
+        // lit item an ink circle with a white icon.
         "guest-web guest-dark border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
         Z_BOTTOM_NAV,
       )}

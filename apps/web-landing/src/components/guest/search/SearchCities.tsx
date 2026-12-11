@@ -75,7 +75,7 @@ export function SearchCities({
   return (
     <div
       ref={rootRef}
-      className="absolute top-4 left-4 z-20 hidden flex-col items-start gap-2.5 md:flex"
+      className="relative flex shrink-0"
       data-search-cities
     >
       <button
@@ -83,7 +83,7 @@ export function SearchCities({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="focus-visible:ring-primary inline-flex h-10 items-center gap-2 rounded-[12px] border border-transparent bg-[#141414] px-3 text-sm font-semibold text-white transition outline-none hover:bg-[#2a2a2a] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]"
+        className="focus-visible:ring-primary shadow-float inline-flex h-12 items-center gap-2 rounded-[12px] border border-transparent bg-[#141414] px-3.5 text-sm font-semibold text-white transition outline-none hover:bg-[#2a2a2a] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]"
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span>{label}</span>
