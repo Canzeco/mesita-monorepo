@@ -17,12 +17,12 @@ Deno.test("the voucher fee rate is 5%", () => {
 
 Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one package)", () => {
   // Welcome and Small MX$100, Medium MX$1,000, Big MX$10,000 (×1, ×1, ×10, ×100);
-  // bonuses Welcome 50 · Small 10 · Medium 15 · Big 50, the seed's.
+  // bonuses Welcome 50 · Small 10 · Medium 20 · Big 50, the seed's.
   assertEquals(voucherPriceCents("voucher_welcome"), 100_00);
   assertEquals(voucherPriceCents("voucher_200"), 100_00);
   assertEquals(voucherBonusCents("voucher_200"), 10_00);
   assertEquals(voucherPriceCents("voucher_1000"), 1_000_00);
-  assertEquals(voucherBonusCents("voucher_1000"), 150_00);
+  assertEquals(voucherBonusCents("voucher_1000"), 200_00);
   assertEquals(voucherPriceCents("voucher_5000"), 10_000_00);
   assertEquals(voucherBonusCents("voucher_5000"), 5_000_00);
   assertEquals(voucherBonusCents("voucher_welcome"), 50_00);
@@ -58,11 +58,11 @@ Deno.test("the catalog's prices, bonuses and fees, in centavos (MESITA-5134: one
   for (const [k, v] of Object.entries(VOUCHER_CATALOG)) assertEquals(v.price_cents, voucherPriceCents(k as keyof typeof VOUCHER_CATALOG), k);
 });
 
-Deno.test("the fallback catalog is the package's seed: 5% cashback, 50 · 10 · 15 · 50 (MESITA-5134)", () => {
-  assertEquals(OFFER_PACKAGE, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 });
+Deno.test("the fallback catalog is the package's seed: 5% cashback, 50 · 10 · 20 · 50 (MESITA-5134)", () => {
+  assertEquals(OFFER_PACKAGE, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 });
   assertEquals(
     [VOUCHER_CATALOG.voucher_welcome.bonus_bps, VOUCHER_CATALOG.voucher_200.bonus_bps, VOUCHER_CATALOG.voucher_1000.bonus_bps, VOUCHER_CATALOG.voucher_5000.bonus_bps],
-    [5000, 1000, 1500, 5000],
+    [5000, 1000, 2000, 5000],
   );
   // Prepay beats Pay; one bigger voucher beats ten smaller ones.
   assertEquals(OFFER_PACKAGE.returning_bps < OFFER_PACKAGE.small_bonus_bps, true);
@@ -107,11 +107,11 @@ Deno.test("Stripe gets yen and Chilean pesos in whole units; the ledger keeps hu
 Deno.test("the list pill's line is the best bonus among what the place sells, Welcome left out (MESITA-3312, MESITA-5134)", () => {
   assertEquals(vouchersUpToPct([]), null);
   assertEquals(vouchersUpToPct(["voucher_200"]), 10);
-  assertEquals(vouchersUpToPct(["voucher_200", "voucher_1000"]), 15);
+  assertEquals(vouchersUpToPct(["voucher_200", "voucher_1000"]), 20);
   assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"]), 50);
   assertEquals(vouchersUpToPct(["voucher_200", "voucher_5000"], { voucher_5000: 3000 }), 30);
   // Welcome is once per guest: the line says what every guest gets.
-  assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000"]), 15);
+  assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000"]), 20);
   assertEquals(vouchersUpToPct(["voucher_welcome"]), null);
   assertEquals(vouchersUpToPct(["voucher_welcome", "voucher_200", "voucher_1000", "voucher_5000"]), 50);
 });

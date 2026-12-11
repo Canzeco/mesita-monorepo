@@ -16,7 +16,7 @@ export const PAY_BILL_KEY = "cash_payments" as const;
 export type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
 
 /** The package Mesita ships, in basis points, when the server sent none. */
-export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 } as const;
+export const PACKAGE_SEED = { returning_bps: 500, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 } as const;
 
 /** A failed call: the server's sentence, and its code only when it is a
  *  refusal (a no, not an unknown outcome). */

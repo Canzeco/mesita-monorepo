@@ -1,6 +1,6 @@
 -- MESITA-5134 — one package for every place, each offer its own switch.
 -- The numbers live once, in cashback_defaults (cashback 5%, Welcome +50%,
--- Small +10%, Medium +15%, Big +50%) under the credits agreement v2's
+-- Small +10%, Medium +20%, Big +50%) under the credits agreement v2's
 -- ceilings and the ladder; every reader reads that row for every place; each
 -- save is logged; each voucher needs a charging Stripe account and a signed
 -- agreement, and Cashback (loyalty_cards) is off in the MVP (MESITA-5145); a re-sign keeps the switches; the
@@ -23,11 +23,11 @@ insert into public.consumers (id) values ('00000000-0000-4000-8000-0000000a5134'
 
 select is(
   (select (returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps)::text from public.cashback_defaults where id),
-  '(500,5000,1000,1500,5000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +15%, Big +50%');
+  '(500,5000,1000,2000,5000)', 'the package: cashback 5%, Welcome +50%, Small +10%, Medium +20%, Big +50%');
 select is(
   (select (column_default)::text from information_schema.columns
     where table_schema = 'public' and table_name = 'cashback_defaults' and column_name = 'medium_bonus_bps'),
-  '1500', 'a fresh row seeds the package');
+  '2000', 'a fresh row seeds the package');
 
 select lives_ok(
   $$update public.cashback_defaults set returning_bps = 100, small_bonus_bps = 1000, medium_bonus_bps = 1000, big_bonus_bps = 5000, welcome_bonus_bps = 5000 where id$$,
