@@ -41,4 +41,4 @@ export async function setPremierRenewal(placeId: string, renew: boolean): Promis
 }
 
 /** "Premier Pro" / "Premier Max": a product name, English always. */
-export const premierName = (tier: 1 | 2) => (tier === 2 ? "Premier Max" : "Premier Pro");
+export const premierName = (tier: 1 | 2) => (tier === 2 ? "Premier Max" : "Premier");

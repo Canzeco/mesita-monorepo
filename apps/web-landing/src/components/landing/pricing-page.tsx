@@ -7,8 +7,8 @@ import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import type { AppLanguage } from "@/i18n/language";
 import { usd, type PlatformPriceKey } from "@/lib/platform-prices";
 
-// /pricing (MESITA-6470, pricing plan step 8): Standard, Premier Pro and
-// Premier Max in en, es-MX and pt-BR, and the rules a buyer must read before
+// /pricing (MESITA-6470, pricing plan step 8; one Premier since MESITA-6696): Standard and
+// Premier in en, es-MX and pt-BR, and the rules a buyer must read before
 // paying. Every line says what the code does TODAY (Docs › Premier):
 //
 //   PREMIER_RENEWS     false while the `premier_subscriptions` flag is off
@@ -71,15 +71,9 @@ const EN: Words = {
     },
     {
       key: "premier_pro_cents",
-      name: "Premier Pro",
+      name: "Premier",
       per: "a year",
-      what: "Shows up higher on Home and the Map, marked Promoted.",
-    },
-    {
-      key: "premier_max_cents",
-      name: "Premier Max",
-      per: "a year",
-      what: "Shows up highest on Home and the Map, marked Promoted.",
+      what: "Shows up higher on Home and the Map, marked Promoted. US$10 a month, charged yearly.",
     },
   ],
   premierTitle: "How Premier works",
@@ -120,15 +114,9 @@ const ES: Words = {
     },
     {
       key: "premier_pro_cents",
-      name: "Premier Pro",
+      name: "Premier",
       per: "al año",
-      what: "Aparece más arriba en Home y en el mapa, marcado Promocionado.",
-    },
-    {
-      key: "premier_max_cents",
-      name: "Premier Max",
-      per: "al año",
-      what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado.",
+      what: "Aparece más arriba en Home y en el mapa, marcado Promocionado. US$10 al mes, cobrado al año.",
     },
   ],
   premierTitle: "Cómo funciona Premier",
@@ -168,15 +156,9 @@ const PT: Words = {
     },
     {
       key: "premier_pro_cents",
-      name: "Premier Pro",
+      name: "Premier",
       per: "por ano",
-      what: "Aparece mais acima no Home e no mapa, marcado Promovido.",
-    },
-    {
-      key: "premier_max_cents",
-      name: "Premier Max",
-      per: "por ano",
-      what: "Aparece no topo no Home e no mapa, marcado Promovido.",
+      what: "Aparece mais acima no Home e no mapa, marcado Promovido. US$10 por mês, cobrado por ano.",
     },
   ],
   premierTitle: "Como o Premier funciona",

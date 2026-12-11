@@ -83,9 +83,9 @@ const PAID_SESSION = {
   livemode: false,
 };
 
-Deno.test("packs: one year, Pro US$100 and Max US$1,000, card only, named with the price", () => {
+Deno.test("packs: one year, Premier US$120 (Max kept at US$1,000 but never sold), card only, named with the price", () => {
   assertEquals(REFILL_PACK_DAYS, 365);
-  assertEquals(REFILL_PACK_CENTS, { 1: 10000, 2: 100000 });
+  assertEquals(REFILL_PACK_CENTS, { 1: 12000, 2: 100000 });
   const p = refillCheckoutParams({
     customer: "cus_1",
     purchaseId: "u1",
@@ -98,17 +98,19 @@ Deno.test("packs: one year, Pro US$100 and Max US$1,000, card only, named with t
   }) as Record<string, unknown> & { line_items: Array<{ price_data: { unit_amount: number; currency: string; product_data: { name: string } } }> };
   assertEquals(p.mode, "payment");
   assertEquals(p.payment_method_types, ["card"]);
-  assertEquals(p.line_items[0].price_data.unit_amount, 10000);
-  assertEquals(p.line_items[0].price_data.product_data.name.includes(" · US$100 for one year"), true);
+  assertEquals(p.line_items[0].price_data.unit_amount, 12000);
+  assertEquals(p.line_items[0].price_data.product_data.name.includes(" · US$120 for one year"), true);
   assertEquals(p.line_items[0].price_data.currency, "usd");
   assertEquals(p.success_url, "https://mesita.ai/place/x?refill={CHECKOUT_SESSION_ID}");
 });
 
-Deno.test("parseRefillStart: tier 1 or 2 and a Mesita return address", () => {
+Deno.test("parseRefillStart: tier 1 (Premier) and a Mesita return address; Max is retired (MESITA-6696)", () => {
   const place_id = "00000000-0000-4000-8000-000000000001";
   assertEquals(parseRefillStart({ place_id, tier: 3, return_url: "https://mesita.ai" }).ok, false);
-  assertEquals(parseRefillStart({ place_id, tier: 2, return_url: "https://evil.example" }).ok, false);
-  assertEquals(parseRefillStart({ place_id, tier: 2, return_url: "https://mesita.ai/p" }).ok, true);
+  assertEquals(parseRefillStart({ place_id, tier: 1, return_url: "https://evil.example" }).ok, false);
+  assertEquals(parseRefillStart({ place_id, tier: 1, return_url: "https://mesita.ai/p" }).ok, true);
+  const max = parseRefillStart({ place_id, tier: 2, return_url: "https://mesita.ai/p" });
+  assertEquals(max.ok ? null : max.code, "tier_retired");
 });
 
 Deno.test("notice: only when the place already runs at or above the tier", () => {
@@ -400,7 +402,7 @@ Deno.test("plans on: renewing a running Pro year charges the full price once, qu
   assertEquals(s.rpcs.some((r) => r.name === "premier_upgrade_quote"), false);
   const line = (s.params[0] as { line_items: Array<{ price_data: { unit_amount: number; product_data: { name: string } } }> }).line_items[0];
   assertEquals(line.price_data.unit_amount, 9900);
-  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Pro · Shows up higher · US$99 for one more year · Bar");
+  assertEquals(line.price_data.product_data.name, "Renewal · Mesita Premier · Shows up higher · US$99 for one more year · Bar");
   assertEquals([s.rows[0].kind, s.rows[0].days, s.rows[0].amount_cents], ["renew", 365, 9900]);
 
   // A second press while the first Checkout is open answers that Checkout,

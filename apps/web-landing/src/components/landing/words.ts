@@ -65,7 +65,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: con Pro, a ${usd("premier_pro_cents", "es-MX")} al año, aparece más arriba, y con Max, a ${usd("premier_max_cents", "es-MX")} al año, aparece hasta arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
+    body: `El plan de pago que muestra el lugar más arriba en Home y en el mapa, siempre marcado Promocionado: por ${usd("premier_pro_cents", "es-MX")} al año (US$10 al mes, cobrado al año) aparece más arriba. Premier solo ordena; los invitados ven el lugar solo cuando coincide con lo que buscaron.`,
   },
   {
     name: "Reservations",
@@ -114,7 +114,7 @@ const EN = {
     table: "Table for 4 · Fri 9:00 pm",
     confirmed: "Confirmed by phone ✓",
     promoted: "Promoted",
-    highest: "Shows up highest",
+    highest: "Shows up higher",
   },
   guests: {
     eyebrow: "Consumer Solutions",
@@ -171,8 +171,7 @@ const EN = {
         who: "For restaurants",
         plans: [
           { name: "Free", price: "US$0", what: "Your profile, claimed and edited by you." },
-          { name: "Pro", price: `${usd("premier_pro_cents")} a year`, what: "Shows up higher on Home and the Map, marked Promoted." },
-          { name: "Max", price: `${usd("premier_max_cents")} a year`, what: "Shows up highest on Home and the Map, marked Promoted." },
+          { name: "Premier", price: `${usd("premier_pro_cents")} a year`, what: "Shows up higher on Home and the Map, marked Promoted. US$10 a month, charged yearly." },
           {
             name: "Payments fee",
             price: "10%",
@@ -229,7 +228,7 @@ const ES: LandingWords = {
     table: "Mesa para 4 · vie 9:00 pm",
     confirmed: "Confirmada por teléfono ✓",
     promoted: "Promocionado",
-    highest: "Aparece hasta arriba",
+    highest: "Aparece más arriba",
   },
   guests: {
     eyebrow: "Soluciones para invitados",
@@ -286,8 +285,7 @@ const ES: LandingWords = {
         who: "Para restaurantes",
         plans: [
           { name: "Free", price: "US$0", what: "Tu perfil, reclamado y editado por ti." },
-          { name: "Pro", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: "Aparece más arriba en Home y en el mapa, marcado Promocionado." },
-          { name: "Max", price: `${usd("premier_max_cents", "es-MX")} al año`, what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado." },
+          { name: "Premier", price: `${usd("premier_pro_cents", "es-MX")} al año`, what: "Aparece más arriba en Home y en el mapa, marcado Promocionado. US$10 al mes, cobrado al año." },
           {
             name: "Comisión de Payments",
             price: "10%",

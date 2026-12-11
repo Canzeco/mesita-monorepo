@@ -1,6 +1,6 @@
 # One-time purchases
 
-A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Pro or Max. Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind. With `premier_subscriptions` on, the two Premier doors stop selling these years and open a subscription instead ([Premier subscriptions](subscriptions.md)).
+A one-time year is what every Premier door sells today: one Stripe Checkout payment on Mesita's own account, in US dollars, card only, for 365 days of Premier (US$120; Max is retired and no door sells it: a start for tier 2 answers 400 `tier_retired`, MESITA-6696). Nothing renews, no invoice is made, no card is saved. The paid days land in `place_manual_premier`, and the place's level follows them. The server decides everything; the client sends only `place_id`, `tier` and `return_url`, never a price or a kind. With `premier_subscriptions` on, the two Premier doors stop selling these years and open a subscription instead ([Premier subscriptions](subscriptions.md)).
 
 ## The days
 
@@ -13,11 +13,11 @@ A one-time year is what every Premier door sells today: one Stripe Checkout paym
 
 ## Kinds of purchase
 
-With both flags off a door sells only a **new** year at the full price, and Max over a running Pro is refused `upgrade_needed`. With `genesis_premier_plans` on, `premier_refill_check` names three kinds from the place's days, stored on `premier_refill_purchases.kind`:
+With both flags off a door sells only a **new** year at the full price, of Premier. With `genesis_premier_plans` on, `premier_refill_check` names three kinds from the place's days, stored on `premier_refill_purchases.kind`:
 
-- **new**: a year of Pro or Max at the full price.
+- **new**: a year of Premier at the full price.
 - **renew**: a year of the same plan at the full price, queued behind the running one.
-- **upgrade**: Pro to Max for the difference on the Pro days left, at today's prices; the end date does not move. Upgrades only go up: Pro while Max runs or is queued is refused `downgrade`.
+- **upgrade** (unreachable since Max is retired): Pro to Max for the difference on the Pro days left, at today's prices; the end date does not move. Upgrades only go up: Pro while Max runs or is queued is refused `downgrade`.
 
 A caller sells an upgrade only by passing `p_upgrade_ok`, which `consumer-premier-refill-start` and `business-premier-start` do only while `genesis_premier_plans` is on.
 

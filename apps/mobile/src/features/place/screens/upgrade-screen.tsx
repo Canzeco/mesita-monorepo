@@ -28,6 +28,7 @@ import {
   REFILL_POLL_MS,
   runningEnd,
   samePack,
+  SOLD_TIERS,
   startRefill,
   suitePlanName,
   upgradeStart,
@@ -361,7 +362,7 @@ function OldRows({ boost, busy, starting, onStart }: { boost: PlaceBoost; busy: 
             </View>
           ) : null}
         </View>
-        {([1, 2] as const).map((tier) => {
+        {SOLD_TIERS.map((tier) => {
           const pack = boost.packs.find((p) => p.tier === tier);
           const off = !pack || !pack.available;
           const reason = !pack ? null : !pack.available ? t(refusedKey(pack.code)) : pack.notice ? `${pack.notice}.` : null;

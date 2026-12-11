@@ -4,10 +4,10 @@
   "visibility1": "Aparece mais acima",
   "visibility2": "Aparece no topo",
   "noPlan": "Nenhum plano ativo.",
-  "aboutPlans": "Pro e Max mostram este lugar mais acima na Home e na Search, marcado como Promovido.",
-  "aboutGuests": "Os clientes podem comprar Pro ou Max para este lugar no app Mesita. A Mesita nunca cobra você.",
-  "noUpgrade": "Nenhum Pro ou Max ativo agora.",
-  "noUpgradeShop": "Nenhum Pro ou Max ativo agora.",
+  "aboutPlans": "O Premier mostra este lugar mais acima na Home e na Search, marcado como Promovido.",
+  "aboutGuests": "Qualquer pessoa pode comprar o Premier para este lugar no app Mesita. A Mesita nunca cobra você.",
+  "noUpgrade": "Nenhum Premier ativo agora.",
+  "noUpgradeShop": "Nenhum Premier ativo agora.",
   "perYear": "por ano",
   "forDays_one": "por {{count}} dia",
   "forDays_other": "por {{count}} dias",
@@ -24,8 +24,8 @@
     "unlisted": "Este lugar está oculto na Mesita agora.",
     "paid_higher": "O plano do lugar já é mais alto.",
     "cap_reached": "Já há um ano de dias na fila.",
-    "upgrade_needed": "Passar de Pro para Max ainda não está disponível.",
-    "no_pro": "O Pro terminou; recarregue para ver os planos.",
+    "upgrade_needed": "Este plano não é mais vendido.",
+    "no_pro": "O Premier terminou; recarregue para ver os planos.",
     "in_progress": "Já há um pagamento aberto para este plano. Tente de novo em alguns minutos.",
     "stripe_unavailable": "Os pagamentos não estão disponíveis agora.",
     "not_available": "Comprar Premier aqui ainda não está disponível.",
@@ -67,7 +67,7 @@
       "2": "Alta visibilidade na Home e na Search"
     },
     "max": {
-      "1": "Tudo do Pro",
+      "1": "Tudo do Premier",
       "2": "Visibilidade máxima na Home e na Search"
     }
   },
@@ -87,9 +87,9 @@
     "payerGuest": "Um cliente",
     "guestRenewalOff": "Um cliente paga este plano, então só ele pode religar a renovação. Você pode assinar quando ele terminar.",
     "upgradeNote": "Você paga agora a diferença pelo resto deste ano; a data de renovação não muda.",
-    "upgradePastDue": "O último pagamento falhou: atualize o cartão antes de passar para o Max.",
-    "upgradePending": "A Stripe abriu uma fatura pela diferença; o Max começa quando ela for quitada.",
-    "upgraded": "Passando para o Max. Aparece aqui quando a Stripe confirmar o pagamento.",
+    "upgradePastDue": "O último pagamento falhou: atualize o cartão primeiro.",
+    "upgradePending": "A Stripe abriu uma fatura pela diferença; a mudança começa quando ela for quitada.",
+    "upgraded": "Mudando o plano. Aparece aqui quando a Stripe confirmar o pagamento.",
     "renewsYearly": "Renova todo ano até você desligar a renovação.",
     "waiting": "Já pagou? Sua assinatura aparece aqui em poucos minutos."
   }

@@ -83,7 +83,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Premier",
-    body: `The paid plan that shows the place higher on Home and the Map, always marked Promoted: with Pro at ${usd("premier_pro_cents")} a year it shows up higher, and with Max at ${usd("premier_max_cents")} a year it shows up highest. Premier only orders; guests still see the place only when it matches what they asked for.`,
+    body: `The paid plan that shows the place higher on Home and the Map, always marked Promoted: for ${usd("premier_pro_cents")} a year (US$10 a month, charged yearly) it shows up higher. Premier only orders; guests still see the place only when it matches what they asked for.`,
   },
   {
     name: "Reservations",

@@ -1,7 +1,8 @@
 // THE THREE PLATFORM PRICES THE LANDING SHOWS (MESITA-6470). TWIN of
 // PLATFORM_PRICE_SEED in supabase/supabase/functions/_shared/pricing/
 // platform-prices.ts, the seed Admin › Pricing starts from and the live
-// `platform_prices` row read on 2026-12-09 (US$10, US$100, US$1,000). The
+// `platform_prices` row (US$10 to add, US$120 a year for Premier since
+// MESITA-6696; Max, US$1,000, is no longer sold or shown). The
 // landing is anonymous and no `consumer-*` read answers prices yet, so the
 // numbers live here; change them with an Admin › Pricing save.
 // `platform-prices.test.ts` fails when this file and the seed disagree.
@@ -14,9 +15,9 @@
 export const PLATFORM_PRICE_CENTS = {
   /** Standard: adding a place Mesita does not list yet, one time. */
   place_create_cents: 10_00,
-  /** Premier Pro, one year. */
-  premier_pro_cents: 100_00,
-  /** Premier Max, one year. */
+  /** Premier, one year (the one plan, MESITA-6696; the key keeps its name). */
+  premier_pro_cents: 120_00,
+  /** Max, one year: kept as the server's twin; no page sells or shows it. */
   premier_max_cents: 1_000_00,
 } as const;
 

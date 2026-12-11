@@ -12,7 +12,7 @@ import type { AddTierOption, AddTiers } from "@/lib/business-api";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 
-export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Standard", 1: "Premier Pro", 2: "Premier Max" };
+export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Standard", 1: "Premier", 2: "Premier Max" };
 
 /** "US$10": dollars, never a bare "$" (it reads as pesos). */
 export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
@@ -43,7 +43,7 @@ export function AddTierStep({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">{t("add.tiers.pickOne")}</p>
-      <div role="radiogroup" aria-label="Standard, Premier Pro or Premier Max" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Standard or Premier" className="flex flex-col gap-2">
         {tiers.options.map((o) => {
           const on = o.plan === plan;
           return (

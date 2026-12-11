@@ -13,8 +13,8 @@ export default function PremierLoading() {
           </div>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        {[0, 1, 2].map((n) => (
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[0, 1].map((n) => (
           <div key={n} className="border-border bg-card rounded-3xl border p-6 sm:p-7">
             <div className={cn(BONE_CLASS, "h-6 w-24")} />
             <div className={cn(BONE_CLASS, "mt-2 h-4 w-40 max-w-full")} />

@@ -127,9 +127,13 @@ export async function startRefill(input: {
   );
 }
 
-const SUITE_PLAN: Record<number, string> = { 0: "Free", 1: "Pro", 2: "Max" };
+const SUITE_PLAN: Record<number, string> = { 0: "Free", 1: "Premier", 2: "Max" };
 
-/** "Mesita Free", "Mesita Pro", "Mesita Max"; an unknown tier is "Mesita". */
+/** MESITA-6696 (Pato, 2026-12-11): Premier is one plan. The tiers any door
+ *  sells; Max (2) is only named on a place that still holds Max days. */
+export const SOLD_TIERS = [1] as const;
+
+/** "Mesita Free", "Mesita Premier"; "Mesita Max" only for old Max days; an unknown tier is "Mesita". */
 export function suitePlanName(tier: number): string {
   const plan = SUITE_PLAN[tier];
   return plan ? `Mesita ${plan}` : "Mesita";
@@ -218,10 +222,10 @@ export type PlanRow = { tier: TierRank; kind: RefillKind; pack: RefillPack; buya
 export function planRows(boost: Pick<PlaceBoost, "level" | "refill" | "packs">): PlanRow[] {
   const level = currentPlan(boost)?.tier ?? boost.level;
   const rows: PlanRow[] = [];
-  for (const tier of [1, 2] as const) {
+  for (const tier of SOLD_TIERS) {
     const pack = boost.packs.find((p) => p.tier === tier);
     if (!pack || tier < level || pack.code === "downgrade") continue;
-    const kind: RefillKind = pack.kind ?? (level === tier ? "renew" : level === 1 && tier === 2 ? "upgrade" : "new");
+    const kind: RefillKind = pack.kind ?? (level === tier ? "renew" : "new");
     rows.push({ tier, kind, pack, buyable: pack.available && !!pack.kind });
   }
   const order: Record<RefillKind, number> = { new: 0, upgrade: 1, renew: 2 };

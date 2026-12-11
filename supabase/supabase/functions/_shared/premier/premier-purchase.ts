@@ -58,11 +58,18 @@ export const REFILL_PACK_DAYS = 365;
 /** The seed and fallback only (MESITA-6354): the live prices are Admin ›
  *  Pricing's, one for every country since MESITA-6388 (premierPackCents in
  *  _shared/pricing). TWIN of PLATFORM_PRICE_SEED. */
-export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 100_00, 2: 1_000_00 };
+export const REFILL_PACK_CENTS: Record<RefillTier, number> = { 1: 120_00, 2: 1_000_00 };
 
-/** The plan guests read (MESITA-3916, "Premier 2X/5X" until then): tier 1 is
- *  Mesita Pro, tier 2 Mesita Max. */
-export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" : "Mesita Pro");
+/** MESITA-6696 (Pato, 2026-12-11): Premier is one plan, Free and Premier.
+ *  Tier 1 is Premier, the only tier any door sells; tier 2 (Max) is retired:
+ *  every start refuses it (`tier_retired`), and a place that still holds Max
+ *  days keeps them until they run out. Max may come back: put 2 here. */
+export const SOLD_TIERS: readonly RefillTier[] = [1];
+export const isSoldTier = (tier: number): tier is RefillTier => (SOLD_TIERS as readonly number[]).includes(tier);
+
+/** The plan guests read: tier 1 is Mesita Premier (Mesita Pro until
+ *  MESITA-6696); tier 2, Mesita Max, is only read on rows bought before. */
+export const refillLabel = (tier: number): string => (tier === 2 ? "Mesita Max" : "Mesita Premier");
 /** What the plan gives, in the guest's words (MESITA-6389: Pro shows up higher, Max highest; never a multiplier). */
 export const refillPerk = (tier: number): string => (tier === 2 ? "Shows up highest" : "Shows up higher");
 
@@ -75,7 +82,8 @@ export function parseRefillStart(body: Record<string, unknown>): { ok: true; sta
   const placeId = body.place_id;
   if (!isUuid(placeId)) return { ok: false, code: "place_invalid", error: "place_id must be a Mesita place id" };
   const tier = Number(body.tier);
-  if (tier !== 1 && tier !== 2) return { ok: false, code: "tier_invalid", error: "tier must be 1 (Pro) or 2 (Max)" };
+  if (tier !== 1 && tier !== 2) return { ok: false, code: "tier_invalid", error: "tier must be 1 (Premier)" };
+  if (!isSoldTier(tier)) return { ok: false, code: "tier_retired", error: "Premier is one plan now; Max is no longer sold" };
   const returnUrl = body.return_url;
   if (typeof returnUrl !== "string" || !isAllowedReturnUrl(returnUrl)) {
     return { ok: false, code: "return_url_invalid", error: "return_url is not a Mesita address" };

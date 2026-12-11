@@ -4,10 +4,10 @@
   "visibility1": "Shows up higher",
   "visibility2": "Shows up highest",
   "noPlan": "No plan running.",
-  "aboutPlans": "Pro and Max show this place higher on Home and Search, marked Promoted.",
-  "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
-  "noUpgrade": "No Pro or Max running now.",
-  "noUpgradeShop": "No Pro or Max running now.",
+  "aboutPlans": "Premier shows this place higher on Home and Search, marked Promoted.",
+  "aboutGuests": "Anyone can buy Premier for this place in the Mesita app. Mesita never charges you.",
+  "noUpgrade": "No Premier running now.",
+  "noUpgradeShop": "No Premier running now.",
   "perYear": "per year",
   "forDays_one": "for {{count}} day",
   "forDays_other": "for {{count}} days",
@@ -24,8 +24,8 @@
     "unlisted": "This place is hidden on Mesita right now.",
     "paid_higher": "The place's plan is already higher.",
     "cap_reached": "A year of days is queued already.",
-    "upgrade_needed": "Moving Pro to Max isn't open yet.",
-    "no_pro": "Pro has ended; reload to see the plans.",
+    "upgrade_needed": "This plan isn't sold any more.",
+    "no_pro": "Premier has ended; reload to see the plans.",
     "in_progress": "A payment for this plan is already open. Try again in a few minutes.",
     "stripe_unavailable": "Payments are not available right now.",
     "not_available": "Buying Premier here isn't available yet.",
@@ -67,8 +67,8 @@
       "2": "High visibility on Home and Search"
     },
     "max": {
-      "1": "Everything in Pro",
-      "2": "Max visibility on Home and Search"
+      "1": "Everything in Premier",
+      "2": "Top visibility on Home and Search"
     }
   },
   "featNo": {
@@ -87,9 +87,9 @@
     "payerGuest": "A guest",
     "guestRenewalOff": "A guest pays this plan, so only they can turn renewal back on. You can subscribe yourself once it ends.",
     "upgradeNote": "You pay the difference for the rest of this year now; the renewal date stays the same.",
-    "upgradePastDue": "The last payment failed: update the card before moving to Max.",
-    "upgradePending": "Stripe opened an invoice for the difference; Max starts once it is settled.",
-    "upgraded": "Moving to Max. It shows here once Stripe confirms the payment.",
+    "upgradePastDue": "The last payment failed: update the card first.",
+    "upgradePending": "Stripe opened an invoice for the difference; the change starts once it is settled.",
+    "upgraded": "Changing the plan. It shows here once Stripe confirms the payment.",
     "renewsYearly": "Renews every year until you turn renewal off.",
     "waiting": "Paid? Your subscription shows here within a few minutes."
   }

@@ -1,7 +1,7 @@
 // MESITA-5752 — a partner code on the Premier starts (consumer-premier-refill-start
 // and business-premier-start share startRefill). Against an in-memory
 // database and a recording Stripe: 10% off the amount the server named,
-// rounded half up (a year of Max 99900 → 89910; the upgrade quote 49315 →
+// rounded half up (a year of Premier 9900 → 8910; the upgrade quote 49315 →
 // 44383); the row stores code, list and discount; a refused code opens no
 // row and no Checkout; flag off refuses a sent code (partner_codes_off,
 // MESITA-5894) and opens nothing; a
@@ -183,32 +183,23 @@ function world(place: Place, opts: { partners: boolean; saved?: string; owner?: 
 const google = (id: string) => ({ id, email: `${id}@gmail.com`, emailLower: `${id}@gmail.com`, phone: null }) as unknown as AuthedUser;
 
 async function start(w: ReturnType<typeof world>, body: Record<string, unknown> = {}) {
-  const res = await startOwnerRefill({ admin: w.admin, user: google(OWNER) }, { place_id: PLACE, tier: 2, return_url: RETURN, ...body }, w.money);
+  const res = await startOwnerRefill({ admin: w.admin, user: google(OWNER) }, { place_id: PLACE, tier: 1, return_url: RETURN, ...body }, w.money);
   return { status: res.status, body: await res.json() as Record<string, unknown> };
 }
 
 const checkouts = (w: ReturnType<typeof world>) => w.calls.filter((c) => c === "POST checkout/sessions").length;
 
-Deno.test("money: a year of Max listed 99900 charges 89910 with a code; the row stores code, list 99900 and discount 9990", async () => {
+Deno.test("money: a year of Premier listed 9900 charges 8910 with a code; the row stores code, list 9900 and discount 990", async () => {
   const w = world({ kind: "new", level: 0 }, { partners: true });
   const { status, body } = await start(w, { partner_code: "mesa2026" });
   assertEquals(status, 200);
-  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 99900, 9990]);
+  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 9900, 990]);
   const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [89910, "MESA2026", 99900, 9990]);
+  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [8910, "MESA2026", 9900, 990]);
   const p = w.params[0];
-  assertEquals(p.line_items[0].price_data.unit_amount, 89910, "Stripe is charged the discounted amount");
+  assertEquals(p.line_items[0].price_data.unit_amount, 8910, "Stripe is charged the discounted amount");
   assertEquals(p.metadata.partner_code, "MESA2026");
   assert(!("discounts" in p), "no Stripe coupon");
-});
-
-Deno.test("money: the upgrade quoted at 49315 charges 44383 with a code (4932 off, half up)", async () => {
-  const w = world({ kind: "upgrade", level: 1 }, { partners: true });
-  const { body } = await start(w, { partner_code: "MESA2026" });
-  assertEquals(body.ok, true);
-  const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.kind, row.amount_cents, row.list_amount_cents, row.discount_cents], ["upgrade", 44383, 49315, 4932]);
-  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 44383);
 });
 
 Deno.test("money: an unknown, expired, deactivated or own code refuses the start: no row, no Checkout; the code's not-found is code_not_found", async () => {
@@ -226,7 +217,7 @@ Deno.test("money: no code, the purchase is exactly as before; flag off, a sent c
   const plain = await start(w);
   assertEquals(Object.keys(plain.body).sort(), ["ok", "url"]);
   const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [99900, null, null, 0]);
+  assertEquals([row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents], [9900, null, null, 0]);
   assert(!("partner_code" in w.params[0].metadata));
 
   const off = world({ kind: "new", level: 0 }, { partners: false });
@@ -238,7 +229,7 @@ Deno.test("money: no code, the purchase is exactly as before; flag off, a sent c
   // Without the code the guest pays the list price, which Pay then shows.
   const listed = await start(off);
   assertEquals(listed.body.ok, true);
-  assertEquals(off.params[0].line_items[0].price_data.unit_amount, 99900);
+  assertEquals(off.params[0].line_items[0].price_data.unit_amount, 9900);
 });
 
 Deno.test("money: a session paid at the list price for a row that stored a discount is not settled; the discounted one is", async () => {
@@ -246,12 +237,12 @@ Deno.test("money: a session paid at the list price for a row that stored a disco
   await start(w, { partner_code: "MESA2026" });
   const row = w.tables.premier_refill_purchases[0];
   const session = w.sessions.cs_1;
-  Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 99900 });
+  Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: "pi_1", amount_total: 9900 });
   const purchase = () => ({ ...row }) as unknown as RefillPurchase;
   assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, purchase(), Date.now()), "open");
   assertEquals(w.rpcs.filter((n) => n === "premier_refill_settle").length, 0, "nothing granted");
   // A row whose list less discount is not its charge is never trusted.
-  session.amount_total = 89910;
+  session.amount_total = 8910;
   assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, { ...purchase(), discount_cents: 9000 }, Date.now()), "open");
   assertEquals(await settleRefillPurchase(w.admin, w.money.stripe, purchase(), Date.now()), "granted");
 });
@@ -263,12 +254,12 @@ Deno.test("money: the guest's open Checkout at the full price is closed, not res
   const coded = await start(w, { partner_code: "MESA2026" });
   assertEquals([coded.body.ok, coded.body.url], [true, "https://checkout.stripe.com/c/pay/cs_2"]);
   assertEquals(w.sessions.cs_1.status, "expired");
-  assertEquals(w.tables.premier_refill_purchases.map((r) => [r.status, r.amount_cents]), [["expired", 99900], ["open", 89910]]);
+  assertEquals(w.tables.premier_refill_purchases.map((r) => [r.status, r.amount_cents]), [["expired", 9900], ["open", 8910]]);
   // The same code again resumes the discounted Checkout, with the same
   // fields the new start answered (MESITA-5893).
   const again = await start(w, { partner_code: "MESA2026" });
   assertEquals(again.body, { ...coded.body, resumed: true });
-  assertEquals([again.body.partner_code, again.body.list_cents, again.body.discount_cents], ["MESA2026", 99900, 9990]);
+  assertEquals([again.body.partner_code, again.body.list_cents, again.body.discount_cents], ["MESA2026", 9900, 990]);
   assertEquals(checkouts(w), 2);
 });
 
@@ -279,31 +270,31 @@ Deno.test("money: two starts with a code at once never open two Checkouts for th
   assert(live.length <= 1, `${live.length} live Checkouts`);
   const open = w.tables.premier_refill_purchases.filter((r) => r.status === "open");
   assert(open.length <= 1);
-  for (const r of open) assertEquals(r.amount_cents, 89910);
+  for (const r of open) assertEquals(r.amount_cents, 8910);
 });
 
 Deno.test("the guest's door takes the code too (consumer-premier-refill-start parses partner_code)", async () => {
-  const parsed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
+  const parsed = parseRefillStart({ place_id: PLACE, tier: 1, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
   assert(parsed.ok);
   assertEquals(parsed.start.partnerCode, "MESA2026");
   const w = world({ kind: "new", level: 0 }, { partners: true });
   const res = await startRefill({ admin: w.admin, user: google(OWNER) }, parsed.start, w.money);
   const body = await res.json() as Record<string, unknown>;
   assertEquals([body.ok, body.partner_code], [true, "MESA2026"]);
-  assertEquals(w.tables.premier_refill_purchases[0].amount_cents, 89910);
+  assertEquals(w.tables.premier_refill_purchases[0].amount_cents, 8910);
 });
 
 // ── MESITA-6554: the place's saved code ─────────────────────────────────────
 
 const saved = (w: ReturnType<typeof world>) => w.tables.place_partner_codes.map((r) => r.code);
 
-Deno.test("money: the owner's start with no code applies the place's saved code by itself (Max 99900 → 89910)", async () => {
+Deno.test("money: the owner's start with no code applies the place's saved code by itself (Premier 9900 → 8910)", async () => {
   const w = world({ kind: "new", level: 0 }, { partners: true, saved: "MESA2026" });
   const { body } = await start(w);
-  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 99900, 9990]);
+  assertEquals([body.ok, body.partner_code, body.list_cents, body.discount_cents], [true, "MESA2026", 9900, 990]);
   const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.amount_cents, row.partner_code], [89910, "MESA2026"]);
-  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 89910);
+  assertEquals([row.amount_cents, row.partner_code], [8910, "MESA2026"]);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 8910);
 });
 
 Deno.test("money: a saved code is checked again at the start: expired, own or off is skipped at the list price the code-less screen showed", async () => {
@@ -312,8 +303,8 @@ Deno.test("money: a saved code is checked again at the start: expired, own or of
     const { body } = await start(w);
     assertEquals([body.ok, "partner_code" in body], [true, false], code);
     const [row] = w.tables.premier_refill_purchases;
-    assertEquals([row.amount_cents, row.partner_code ?? null], [99900, null], code);
-    assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900, code);
+    assertEquals([row.amount_cents, row.partner_code ?? null], [9900, null], code);
+    assertEquals(w.params[0].line_items[0].price_data.unit_amount, 9900, code);
   }
 });
 
@@ -338,19 +329,19 @@ Deno.test("money: flag off, the saved code is never applied (the list price, as 
   const w = world({ kind: "new", level: 0 }, { partners: false, saved: "MESA2026" });
   const { body } = await start(w);
   assertEquals([body.ok, "partner_code" in body], [true, false]);
-  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 9900);
 });
 
 Deno.test("money: a guest sponsoring an unowned place never gets a saved code, and never saves one", async () => {
-  const parsed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x" });
+  const parsed = parseRefillStart({ place_id: PLACE, tier: 1, return_url: "https://mesita.ai/place/x" });
   assert(parsed.ok);
   const w = world({ kind: "new", level: 0 }, { partners: true, saved: "MESA2026", owner: false });
   const res = await startRefill({ admin: w.admin, user: google(OWNER) }, parsed.start, w.money);
   const body = await res.json() as Record<string, unknown>;
   assertEquals([body.ok, "partner_code" in body], [true, false]);
-  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 99900);
+  assertEquals(w.params[0].line_items[0].price_data.unit_amount, 9900);
 
-  const typed = parseRefillStart({ place_id: PLACE, tier: 2, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
+  const typed = parseRefillStart({ place_id: PLACE, tier: 1, return_url: "https://mesita.ai/place/x", partner_code: "MESA2026" });
   assert(typed.ok);
   const v = world({ kind: "new", level: 0 }, { partners: true, owner: false });
   await startRefill({ admin: v.admin, user: google(OWNER) }, typed.start, v.money);

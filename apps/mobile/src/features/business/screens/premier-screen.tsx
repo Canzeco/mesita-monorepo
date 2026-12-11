@@ -21,7 +21,7 @@ import { day } from "../monitor/model";
 import { getPremier, type PlacePremier, type PremierPack, type PremierSubscription, turnOffPremierRenewal } from "../premier/api";
 
 /** The level's name, index = Premier level. A product name: English always. */
-const LEVEL_NAME = ["No Premier", "Pro", "Max"] as const;
+const LEVEL_NAME = ["No Premier", "Premier", "Max"] as const;
 const levelOf = (n: number): 0 | 1 | 2 => (n === 1 || n === 2 ? n : 0);
 const ORIGINS = new Set(["mesita", "guest", "owner"]);
 
@@ -178,7 +178,8 @@ function Tiers({ data, t, lng, footnote }: { data: PlacePremier; t: BusinessT; l
         cta={level === 0 ? <CurrentMark t={t} /> : null}
         t={t}
       />
-      {([1, 2] as const).map((tier) => {
+      {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
+      {([1] as const).map((tier) => {
         const p = price(tier);
         return (
           <Tier

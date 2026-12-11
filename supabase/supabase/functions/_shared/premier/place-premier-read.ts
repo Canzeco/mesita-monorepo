@@ -35,7 +35,7 @@ import type { AuthedUser } from "../core/auth.ts";
 import { flagOn } from "../core/flags.ts";
 import { canManage, isLiveManager, type ManagerRow, type PlaceRole } from "../business/place-access.ts";
 import { type Manual, MANUAL_COLUMNS, PREMIER_CURRENCY, premierRankOf, readBoostPlace } from "./boost.ts";
-import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier } from "./premier-purchase.ts";
+import { checkRefill, REFILL_PACK_CENTS, REFILL_PACK_DAYS, type RefillTier, SOLD_TIERS } from "./premier-purchase.ts";
 import { mayBuyRefill, type RefillStripe, refillSeats } from "./refill-checkout.ts";
 import { othersCheckoutOpen, type PurchaseState, quotePacks, settleOwnPurchases } from "./refill-read.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -188,9 +188,10 @@ export async function readPlacePremier(
   });
 }
 
-/** Pro and Max as a guest buys them: list price, period, currency. Pure. */
+/** Premier as a guest buys it (MESITA-6696: the one sold tier): list
+ *  price, period, currency. Pure. */
 export function premierCatalog(pack: Record<RefillTier, number> = REFILL_PACK_CENTS): Array<{ tier: RefillTier; days: number; price_cents: number; currency: string }> {
-  return ([1, 2] as RefillTier[]).map((tier) => ({
+  return SOLD_TIERS.map((tier) => ({
     tier,
     days: REFILL_PACK_DAYS,
     price_cents: pack[tier],

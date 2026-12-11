@@ -46,7 +46,7 @@ const CREATE_ERROR_KEY: Record<string, string> = { account_deleted: "search.acco
 const BUSINESS_ADD_PATH = "/business/add";
 const RETURN_POLL_MS = 2_000;
 const RETURN_POLL_FOR_MS = 30_000;
-const TIER_NAME = { 0: "Standard", 1: "Premier Pro", 2: "Premier Max" } as const;
+const TIER_NAME = { 0: "Standard", 1: "Premier", 2: "Premier Max" } as const;
 /** "US$10": dollars, never a bare "$" (it reads as pesos). */
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;

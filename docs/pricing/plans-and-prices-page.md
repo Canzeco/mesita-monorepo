@@ -1,12 +1,13 @@
 # Plans and prices
 
-`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Standard** (adding a place Mesita does not list yet, one time), **Premier Pro** and **Premier Max** (yearly, shown higher and highest, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
+`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Standard** (adding a place Mesita does not list yet, one time) and **Premier** (US$120 a year, "US$10 a month, charged yearly", shown higher, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
 
 ## The plans
 
 - **Standard**, one time: adds a place Mesita does not list yet; it shows up as usual.
-- **Premier Pro**, a year: shows up higher on Home and the Map, marked Promoted.
-- **Premier Max**, a year: shows up highest on Home and the Map, marked Promoted.
+- **Premier**, US$120 a year ("US$10 a month, charged yearly"): shows up higher on Home and the Map, marked Promoted.
+
+Max is not shown: Premier is one plan since 2026-12-11 (MESITA-6696).
 
 No multiplier or score is named; the outcomes are said in plain words. What Premier does to ranking is in [Premier](../premier/README.md).
 
@@ -34,6 +35,6 @@ Always said:
 
 Prices are in US dollars, paid by card. No converted price is shown, and every amount carries "US$", grouped as the reader's language groups it (pt-BR "US$1.000").
 
-The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents`, `premier_max_cents`) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Pricing change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
+The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents` = Premier, and `premier_max_cents`, kept as a twin but shown nowhere) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Pricing change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
 
 Mesita's fee is not an Admin setting but server constants ([Mesita's fee](mesitas-fee.md)). `VOUCHER_FEE_BPS` and `BID_FEE_BPS` in `platform-prices.ts` are their twins; `voucherFeePct()`, `voucherKeepPct()` and `bidFeePct()` turn them into the percentages the pages print, and the same test fails when the twins disagree.
