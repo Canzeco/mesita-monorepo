@@ -27,7 +27,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { readTextCapped, serveJson } from "../_shared/core/http.ts";
 import { adminClient, readEFEnv } from "../_shared/core/auth.ts";
-import { limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
+import { limitHashKey, limitSubjectHash, limitTake } from "../_shared/core/limits.ts";
 import {
   deliverSignInCode,
   hookReplayed,
@@ -80,9 +80,11 @@ serveJson("webhook-auth-sms-send", async (req) => {
   const admin = adminClient(envRes.env);
   // MESITA-6174: Auth sends each call once; a repeated webhook-id is a replay.
   if (await hookReplayed(admin, req.headers.get("webhook-id"))) return hookError(409, "This hook call was already handled");
+  // MESITA-5905: both counts are keyed on PHONE_HASH_KEY; unset, the take
+  // throws MissingHashKeyError and deliverSignInCode sends no code (500).
   const outcome = await deliverSignInCode(phone, code, {
-    take: async (to) => limitTake(admin, SIGN_IN_LIMIT_KEY, await limitSubjectHash(envRes.env.serviceKey, to)),
-    takeDaily: async () => limitTake(admin, SIGN_IN_DAILY_KEY, await limitSubjectHash(envRes.env.serviceKey, "sign-in-codes-all")),
+    take: async (to) => limitTake(admin, SIGN_IN_LIMIT_KEY, await limitSubjectHash(limitHashKey(), to)),
+    takeDaily: async () => limitTake(admin, SIGN_IN_DAILY_KEY, await limitSubjectHash(limitHashKey(), "sign-in-codes-all")),
     send: (to, otp) => sendSignInSms(to, otp),
     record: (delivery) => recordSignInDelivery(admin, delivery),
     log: (line) => (line.outcome === "sent" ? console.log : console.error)(JSON.stringify(line)),

@@ -19,9 +19,12 @@
 // decision: a take that cannot be asked (a database error) lets the call
 // through, like the sign-in code's cap: a broken counter never silences the
 // line for everyone.
+// MESITA-5905: the hash is keyed on PHONE_HASH_KEY. Unset, the take throws
+// MissingHashKeyError, the tool answers 500 and the workflow's only way on is
+// the capped step: a missing key fails closed, never an uncounted line.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { type LimitSubject, limitSubjectHash, limitTake, type LimitTake } from "../core/limits.ts";
+import { type LimitSubject, limitHashKey, limitSubjectHash, limitTake, type LimitTake, MissingHashKeyError } from "../core/limits.ts";
 import { DEFAULT_ZONE, zoneDay } from "../core/local-time.ts";
 
 export const INBOUND_CALL_LIMIT_KEY = "inbound_calls_per_caller_day" as const;
@@ -36,8 +39,8 @@ export function inboundCallSubjectValue(tail: string, at: Date): string {
   return `inbound-call:${who}:${zoneDay(at, DEFAULT_ZONE)}`;
 }
 
-export async function inboundCallSubject(serviceKey: string, tail: string, at: Date): Promise<LimitSubject> {
-  return await limitSubjectHash(serviceKey, inboundCallSubjectValue(tail, at));
+export async function inboundCallSubject(hashKey: string, tail: string, at: Date): Promise<LimitSubject> {
+  return await limitSubjectHash(hashKey, inboundCallSubjectValue(tail, at));
 }
 
 /** The tool's answer to a take: 200 lets the call on, 429 sends it to the
@@ -50,17 +53,19 @@ export function inboundCallAnswer(take: LimitTake): { status: number; body: Reco
   return { status: 200, body: { ok: true } };
 }
 
-/** One take for this call. */
+/** One take for this call. `hashKey` defaults to limitHashKey(); a missing
+ *  key throws MissingHashKeyError (fails closed), never a call let through. */
 export async function takeInboundCall(
   admin: SupabaseClient,
-  serviceKey: string,
   tail: string,
   at = new Date(),
+  hashKey: string = limitHashKey(),
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   let take: LimitTake;
   try {
-    take = await limitTake(admin, INBOUND_CALL_LIMIT_KEY, await inboundCallSubject(serviceKey, tail, at));
+    take = await limitTake(admin, INBOUND_CALL_LIMIT_KEY, await inboundCallSubject(hashKey, tail, at));
   } catch (e) {
+    if (e instanceof MissingHashKeyError) throw e;
     take = { status: "failed", error: e instanceof Error ? e.message : String(e) };
   }
   return inboundCallAnswer(take);

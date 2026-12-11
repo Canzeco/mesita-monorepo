@@ -19,7 +19,8 @@
 // Mesita places, most reviewed first, when Discovery's Admin & Business
 // Searchbar box has "Show results on an empty query" on.
 //
-// MESITA-5769: titled "Find your place". MESITA-6273: it is Add a place's
+// MESITA-6642: restyled to the "Mesita Business — Add a place" canvas; no
+// card, the field is the page. MESITA-5769: titled "Find your place". MESITA-6273: it is Add a place's
 // page (/add), no longer All beside Selected and Yours on Places.
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
@@ -36,11 +37,9 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
 import { addPrice, firstPlan } from "./AddTierStep";
-import { Card } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
-import { INPUT_BASE } from "@/components/ui/manage";
 import { claimHref, placeTabHref, returnUrl } from "@/lib/routes";
 import { attempt } from "@/lib/attempt";
 
@@ -69,10 +68,19 @@ function newSessionToken(): string {
 function Thumb({ photo }: { photo: string | null }) {
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt="" className="size-12 shrink-0 rounded-xl object-cover" />;
+    return <img src={photo} alt="" className="size-14 shrink-0 rounded-2xl object-cover" />;
   }
-  return <span className="bg-muted size-12 shrink-0 rounded-xl" />;
+  return <span className="bg-muted size-14 shrink-0 rounded-2xl" />;
 }
+
+// A result row's look (MESITA-6642): photo, name over its line, a tag, and
+// one action on the right.
+const ROW = "hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-2xl px-2 py-4 text-left transition-colors";
+const NAME = "block truncate text-base font-semibold";
+const LINE = "text-muted-foreground mt-0.5 block truncate text-sm";
+const TAG = "hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold sm:inline";
+const ACT_INK = "bg-foreground text-background inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold";
+const ACT_LINE = "border-border inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold";
 
 export function ClaimSearch() {
   const t = useT();
@@ -245,22 +253,24 @@ export function ClaimSearch() {
   const unnamed = t("places.unnamed");
 
   return (
-    <Card className="flex flex-col gap-4">
-      {/* All (Pato, MESITA-3151: places you don't manage, in one word). Say
-          what to type (MESITA-3149): the search finds places by their Google
-          name, not by what the owner calls them. */}
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight">{t("search.findTitle")}</h2>
-        <p className="text-muted-foreground text-sm">{t("search.findSub")}</p>
-      </div>
+    <section className="flex flex-col gap-5">
+      {/* The search is the page (MESITA-6642): a big outlined field and a
+          pink Search, its title as the field's label and what to type under
+          it (MESITA-3149: Google's name, not what the owner calls it). */}
+      <label htmlFor="claim-search" className="text-sm font-bold">
+        {t("search.findTitle")}
+      </label>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void search(q);
         }}
-        className="flex gap-2"
+        className="-mt-2 flex gap-2 sm:gap-3"
       >
+        <div className="border-foreground flex h-14 min-w-0 flex-1 items-center gap-3 rounded-full border-2 px-5 sm:h-16 sm:px-6">
+          <Search className="text-muted-foreground size-5 shrink-0" aria-hidden />
         <input
+          id="claim-search"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -273,21 +283,23 @@ export function ClaimSearch() {
             setTooShort(false);
           }}
           placeholder={t("search.placeholder")}
-          className={`${INPUT_BASE} h-11 min-w-0 px-3`}
+          className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-lg"
           aria-label={t("search.aria")}
           enterKeyHint="search"
           autoFocus
         />
+        </div>
         <button
           type="submit"
           disabled={busy}
           aria-label="Search"
-          className="bg-foreground text-background inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60 sm:px-5"
+          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[var(--brand-pink)] px-5 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
         >
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
+          {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Search className="size-5 sm:hidden" aria-hidden />}
           <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>
         </button>
       </form>
+      <p className="text-muted-foreground -mt-1 text-sm">{t("search.findSub")}</p>
       {tooShort && !typed ? <p className="text-muted-foreground text-sm">{t("search.tooShort", { n: MIN_QUERY })}</p> : null}
       {busy && typed ? (
         <p role="status" className="text-muted-foreground inline-flex items-center gap-2 text-sm">
@@ -306,7 +318,7 @@ export function ClaimSearch() {
       ) : null}
       {empty ? <p className="text-muted-foreground text-sm">{t("search.empty")}</p> : null}
       {!typed && shown && shown.length > 0 ? (
-        <p className="type-eyebrow text-muted-foreground -mb-2">{t("search.onMesita")}</p>
+        <p className="border-border -mb-3 border-b pb-3 text-sm font-bold">{t("search.onMesita")}</p>
       ) : null}
       {shown && shown.length > 0 && !empty ? (
         <ul className="divide-border divide-y">
@@ -314,28 +326,30 @@ export function ClaimSearch() {
             p.id ? (
               <li key={p.id}>
                 {p.mine === "owner" ? (
-                  <Link href={placeTabHref(p.id, "profile")} className="hover:bg-muted/50 flex items-center gap-4 px-1 py-3">
+                  <Link href={placeTabHref(p.id, "profile")} className={ROW}>
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{p.name ?? unnamed}</span>
-                      <span className="text-muted-foreground block truncate text-sm">{p.mine ? t(MINE_KEY[p.mine]) : (p.address ?? "")}</span>
+                      <span className={NAME}>{p.name ?? unnamed}</span>
+                      <span className={LINE}>{p.address ?? ""}</span>
                     </span>
-                    <span className="border-border shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold">Open</span>
+                    <span className={`${TAG} bg-status-green text-status-green-foreground`}>{t(MINE_KEY.owner)}</span>
+                    <span className={ACT_LINE}>Open</span>
                   </Link>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setClaiming({ place: p as ClaimablePlace, added: false, enriching: false })}
-                    className="hover:bg-muted/50 flex w-full items-center gap-4 px-1 py-3 text-left"
+                    className={ROW}
                   >
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{p.name ?? unnamed}</span>
-                      <span className="text-muted-foreground block truncate text-sm">
+                      <span className={NAME}>{p.name ?? unnamed}</span>
+                      <span className={LINE}>
                         {p.mine ? t(MINE_KEY[p.mine]) : p.claimed_by ? t("search.claimedBy", { who: p.claimed_by }) : (p.address ?? "")}
                       </span>
                     </span>
-                    <span className="border-border shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold">{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
+                    {!p.mine && !p.claimed_by ? <span className={`${TAG} bg-[var(--brand-pink-50)] text-[var(--brand-pink-700)]`}>{t("search.onMesita")}</span> : null}
+                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_INK}>{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
                   </button>
                 )}
               </li>
@@ -344,17 +358,15 @@ export function ClaimSearch() {
                 <button
                   type="button"
                   onClick={() => openAdd(p)}
-                  className="hover:bg-muted/50 flex w-full items-center gap-4 px-1 py-3 text-left"
+                  className={ROW}
                 >
                   <Thumb photo={null} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{p.name ?? unnamed}</span>
-                    <span className="text-muted-foreground block truncate text-sm">
-                      {t("search.notOnMesita")}
-                      {p.address ? ` · ${p.address}` : ""}
-                    </span>
+                    <span className={NAME}>{p.name ?? unnamed}</span>
+                    <span className={LINE}>{p.address ?? ""}</span>
                   </span>
-                  <span className="bg-foreground text-background inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold">
+                  <span className={`${TAG} bg-muted text-muted-foreground`}>{t("search.notOnMesita")}</span>
+                  <span className={ACT_INK}>
                     <Plus className="size-4" aria-hidden />
                     Add and claim
                   </span>
@@ -384,6 +396,6 @@ export function ClaimSearch() {
         enriching={claiming?.enriching ?? false}
         onClose={() => setClaiming(null)}
       />
-    </Card>
+    </section>
   );
 }

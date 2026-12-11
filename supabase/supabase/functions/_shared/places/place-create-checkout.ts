@@ -243,8 +243,8 @@ export async function checkoutStarted(
  *  three products (place only, + Pro, + Max), Pro recommended. With
  *  `premier_subscriptions` on (MESITA-6466) the three are always shown,
  *  Standard picked first, Pro and Max with their renewal date and yearly
- *  price, `mode: "subscription"` and `partner_codes: false` (referral
- *  discounts do not apply). Admin ›
+ *  price and `mode: "subscription"`; a partner code applies at add as on
+ *  every add (MESITA-6577), so no `partner_codes: false`. Admin ›
  *  Pricing's prices (MESITA-6354), one per product, the same in every country
  *  (MESITA-6388, MESITA-6405): no place is asked about, so a sent
  *  `google_place_id` changes nothing. */
@@ -270,7 +270,6 @@ export async function placeCreatePricing(
   if (subscriptionsOn) {
     body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), { nowMs: Date.now() });
     body.mode = "subscription";
-    body.partner_codes = false;
   } else if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
   // asks for one (`start_flow: true`); a paid add's answer showed the tiers.

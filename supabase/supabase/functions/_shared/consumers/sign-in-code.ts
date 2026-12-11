@@ -15,7 +15,7 @@
 
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { phoneDigits } from "../core/phone.ts";
-import type { LimitKey, LimitTake } from "../core/limits.ts";
+import { type LimitKey, type LimitTake, MissingHashKeyError } from "../core/limits.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 /** The host of the web app, for the WebOTP line (`@host #code`) that lets
@@ -153,6 +153,11 @@ export type SignInCodeOutcome =
   | { ok: true; sid: string | null }
   | { ok: false; status: number; message: string };
 
+function hashKeyMissing(deps: SignInCodeDeps, fn: string): SignInCodeOutcome {
+  deps.log({ fn, outcome: "hash_key_missing" });
+  return { ok: false, status: 500, message: "Server misconfigured" };
+}
+
 /** Checks the country, takes the number's slot and the day's slot, then texts
  *  the code. */
 export async function deliverSignInCode(phone: string, code: string, deps: SignInCodeDeps): Promise<SignInCodeOutcome> {
@@ -168,6 +173,9 @@ export async function deliverSignInCode(phone: string, code: string, deps: SignI
   try {
     take = await deps.take(phone);
   } catch (err) {
+    // MESITA-5905: no PHONE_HASH_KEY fails closed; any other throw is a take
+    // that could not be asked, which sends anyway.
+    if (err instanceof MissingHashKeyError) return hashKeyMissing(deps, fn);
     take = { status: "failed", error: String(err) };
   }
   if (take.status === "refused") {
@@ -182,6 +190,7 @@ export async function deliverSignInCode(phone: string, code: string, deps: SignI
     try {
       daily = await deps.takeDaily();
     } catch (err) {
+      if (err instanceof MissingHashKeyError) return hashKeyMissing(deps, fn);
       daily = { status: "failed", error: String(err) };
     }
     if (daily.status === "refused") {

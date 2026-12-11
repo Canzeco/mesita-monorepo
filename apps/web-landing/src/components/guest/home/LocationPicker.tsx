@@ -29,7 +29,7 @@ export const HOME_LOCATION_CLASS =
  *  white 15px semibold words, pin and chevron. Merged over the box's own
  *  classes, so only these differ. */
 const BAR_LOCATION_CLASS =
-  "h-11 max-w-[220px] gap-2 rounded-full border-[#3a3a3a] bg-transparent px-4 text-[15px] text-white hover:bg-white/10 focus-visible:ring-white lg:rounded-full lg:border-[#3a3a3a] lg:bg-transparent lg:text-[15px] lg:hover:bg-white/10";
+  "h-11 max-w-[220px] gap-2 rounded-full border-white/60 bg-transparent px-4 text-[15px] font-semibold text-white hover:bg-white/15 focus-visible:ring-white lg:rounded-full lg:border-white/60 lg:bg-transparent lg:text-[15px] lg:hover:bg-white/15";
 
 /** The city a visitor with no pick is in. */
 const DEFAULT_CITY = "Monterrey";

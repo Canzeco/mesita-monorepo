@@ -11,5 +11,7 @@
   "stateRejected": "Mesita no aprobó esta solicitud.",
   "rejectedNote": "La nota de Mesita: {{note}}",
   "addSub": "Encuentra tu lugar en Google Maps y demuestra que es tuyo. Si aún no está en Mesita, se agrega al reclamarlo.",
-  "addTitle": "Agregar un lugar"
+  "addTitle": "Agregar un lugar",
+  "workingOn": "Trabajando en",
+  "current": "En uso"
 }
