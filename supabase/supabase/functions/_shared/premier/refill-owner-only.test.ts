@@ -199,22 +199,22 @@ Deno.test("get: a claimed place shows no pack to anyone but its owner", async ()
   for (const who of [GUEST, null]) {
     const body = await read(claimed, who);
     assertEquals(body.owner, "other");
-    assertEquals(body.packs.map((p) => [p.available, p.code]), [[false, "owner_only"], [false, "owner_only"]]);
+    assertEquals(body.packs.map((p) => [p.available, p.code]), [[false, "owner_only"]]);
   }
   // The editor's ownership box still reads "you" (a seat here); the packs follow the buying rule.
   const editor = await read(claimed, EDITOR);
   assertEquals(editor.owner, "you");
-  assertEquals(editor.packs.map((p) => p.available), [false, false]);
+  assertEquals(editor.packs.map((p) => p.available), [false]);
 });
 
 Deno.test("get: the owner, and anyone on an unclaimed place, see the packs for sale", async () => {
   const mine = await read([seat(OWNER, "owner")], OWNER);
   assertEquals(mine.owner, "you");
-  assertEquals(mine.packs.map((p) => [p.available, p.code]), [[true, undefined], [true, undefined]]);
+  assertEquals(mine.packs.map((p) => [p.available, p.code]), [[true, undefined]]);
   for (const who of [GUEST, null]) {
     const body = await read([], who);
     assertEquals(body.owner, "none");
-    assertEquals(body.packs.map((p) => p.available), [true, true]);
+    assertEquals(body.packs.map((p) => p.available), [true]);
   }
 });
 

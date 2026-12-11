@@ -65,7 +65,7 @@ Deno.test("one price (money, MESITA-6405): Premier is priced from default alone;
 });
 
 Deno.test("one price (money, MESITA-6388): a save is one price per product; a country of its own is refused", () => {
-  assertEquals(PLATFORM_PRICE_SEED, { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000 }, premier_max_cents: { default: 100000 } });
+  assertEquals(PLATFORM_PRICE_SEED, { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 12000 }, premier_max_cents: { default: 100000 } });
   assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000 }), null);
   assertEquals(countryPricesRuleBroken("Premier Pro", { default: 10000, MX: 4900 })?.code, PRICE_KEY_NOT_DEFAULT);
   assertEquals(countryPricesRuleBroken("Premier Pro", { MX: 4900 })?.error, "Premier Pro needs a price.");

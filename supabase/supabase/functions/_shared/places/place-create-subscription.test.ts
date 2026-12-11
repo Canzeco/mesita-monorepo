@@ -261,15 +261,14 @@ async function poll(m: ReturnType<typeof memoryDb>, s: ReturnType<typeof fakeStr
 
 // ═══ The tier step ═══════════════════════════════════════════════════════
 
-Deno.test("with subscriptions on, the three options start on Standard and Pro and Max say when and at what they renew", () => {
+Deno.test("with subscriptions on, the two options start on Standard and Premier says when and at what it renews", () => {
   const options = placeCreateOptions(1000, { 1: 10000, 2: 100000 }, { nowMs: T0 });
-  assertEquals(options.map((o) => [o.plan, o.total_cents, o.recommended]), [[0, 1000, true], [1, 11000, false], [2, 101000, false]]);
+  assertEquals(options.map((o) => [o.plan, o.total_cents, o.recommended]), [[0, 1000, true], [1, 11000, false]]);
   assertEquals(options[0].renews, undefined);
   assertEquals([options[1].renews, options[1].renewal_cents, options[1].renews_on], [true, 10000, "2027-12-09"]);
-  assertEquals(options[2].renewal_cents, 100000);
-  // Off: exactly as before, Pro recommended and nothing renews.
+  // Off: exactly as before, Premier recommended and nothing renews.
   const before = placeCreateOptions(1000, { 1: 10000, 2: 100000 });
-  assertEquals(before.map((o) => o.recommended), [false, true, false]);
+  assertEquals(before.map((o) => o.recommended), [false, true]);
   assert(before.every((o) => o.renews === undefined));
   assertEquals(renewsOn(Date.parse("2026-02-28T23:00:00Z")), "2027-02-28");
 });

@@ -179,25 +179,25 @@ Deno.test("flag off: start answers 404 not_available with no row and no Stripe; 
 
 Deno.test("flag on: the owner gets a Checkout on Mesita's account for the server's amount; the row is the owner's", async () => {
   const w = world({ kind: "new", level: 0 }, { flag: true });
-  const { status, body } = await start(w, OWNER, { tier: 2 });
+  const { status, body } = await start(w, OWNER, { tier: 1 });
   assertEquals(status, 200);
   assertEquals(body.url, "https://checkout.stripe.com/c/pay/cs_1");
   const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.consumer_id, row.tier, row.amount_cents, row.kind], [OWNER, 2, 99900, "new"]);
+  assertEquals([row.consumer_id, row.tier, row.amount_cents, row.kind], [OWNER, 1, 9900, "new"]);
   const p = w.params[0] as Record<string, unknown> & { line_items: Array<{ price_data: { unit_amount: number } }>; success_url: string };
-  assertEquals(p.line_items[0].price_data.unit_amount, 99900);
+  assertEquals(p.line_items[0].price_data.unit_amount, 9900);
   assertEquals(p.success_url, `${RETURN}?refill={CHECKOUT_SESSION_ID}`);
 });
 
 Deno.test("money (MESITA-6405): the Premier checkout charges the one default price; a country entry left in an older row is never charged", async () => {
   const platform = { place_create_cents: { default: 1000 }, premier_pro_cents: { default: 10000, MX: 4900 }, premier_max_cents: { default: 100000, MX: 49900 }, updated_at: "t", updated_by: "x" };
-  for (const tier of [1, 2] as const) {
+  for (const tier of [1] as const) {
     const w = world({ kind: "new", level: 0 }, { flag: true, platform });
     const { status } = await start(w, OWNER, { tier });
     assertEquals(status, 200);
     const [row] = w.tables.premier_refill_purchases;
     const p = w.params[0] as { line_items: Array<{ price_data: { unit_amount: number } }> };
-    const want = tier === 1 ? 10000 : 100000;
+    const want = 10000;
     assertEquals([row.amount_cents, p.line_items[0].price_data.unit_amount], [want, want], `tier ${tier}`);
     assertEquals(w.rpcs.includes("place_country"), false, "no country is read to price it");
   }
@@ -235,17 +235,17 @@ Deno.test("flag on: Pro for a Max place is refused downgrade; a full queue cap_r
   }
 });
 
-Deno.test("flag on: Pro to Max is the upgrade for the difference, the end date unchanged", async () => {
+Deno.test("MESITA-6696: Max is retired; a start for tier 2 is refused tier_retired, no row, no Stripe", async () => {
   const w = world({ kind: "upgrade", level: 1 }, { flag: true });
-  const { body } = await start(w, OWNER, { tier: 2 });
-  assertEquals(body.ok, true);
-  const [row] = w.tables.premier_refill_purchases;
-  assertEquals([row.kind, row.amount_cents, row.days], ["upgrade", 49315, 200]);
+  const { status, body } = await start(w, OWNER, { tier: 2 });
+  assertEquals([status, body.code], [400, "tier_retired"]);
+  assertEquals(w.tables.premier_refill_purchases.length, 0);
+  assertEquals(w.calls, []);
 });
 
 // ── The read: the quote and the settle ───────────────────────────────────
 
-Deno.test("read, flag on: the owner sees both plans with kind, amount and end date; an editor sees them refused owner_only", async () => {
+Deno.test("read, flag on: the owner sees Premier, the one plan, with kind, amount and end date; an editor sees it refused owner_only", async () => {
   const w = world({ kind: "upgrade", level: 1 }, { flag: true });
   w.tables.place_manual_premier.push({ id: "d0", place_id: PLACE, tier: 1, starts_at: "2026-06-22T12:00:00Z", ends_at: PRO_ENDS, source: "admin", granted_by: null });
   const mine = await read(w, OWNER, "owner");
@@ -253,20 +253,19 @@ Deno.test("read, flag on: the owner sees both plans with kind, amount and end da
   assertEquals(mine.plan, { tier: 1, ends_at: PRO_ENDS });
   assertEquals(mine.packs!.map((p) => [p.tier, p.kind, p.price_cents, p.currency, p.ends_at, p.available]), [
     [1, "renew", 9900, "usd", YEAR_ON, true],
-    [2, "upgrade", 49315, "usd", PRO_ENDS, true],
   ]);
   assert(mine.no_refund && typeof (mine.no_refund as { en: unknown }).en === "string");
   const editor = await read(w, EDITOR, "editor");
-  assertEquals(editor.packs!.map((p) => [p.available, p.code]), [[false, "owner_only"], [false, "owner_only"]]);
+  assertEquals(editor.packs!.map((p) => [p.available, p.code]), [[false, "owner_only"]]);
 });
 
 Deno.test("money: with partner codes on, the read says so and each plan's price with a code is 10% off, rounded half up (Pro 9900 to 8910)", async () => {
   const off = await read(world({ kind: "upgrade", level: 1 }, { flag: true }), OWNER, "owner");
   assertEquals(off.partner_codes, false);
-  assertEquals(off.packs!.map((p) => p.with_code_cents), [undefined, undefined]);
+  assertEquals(off.packs!.map((p) => p.with_code_cents), [undefined]);
   const on = await read(world({ kind: "upgrade", level: 1 }, { flag: true, partners: true }), OWNER, "owner");
   assertEquals(on.partner_codes, true);
-  assertEquals(on.packs!.map((p) => [p.price_cents, p.with_code_cents]), [[9900, 8910], [49315, 44383]]);
+  assertEquals(on.packs!.map((p) => [p.price_cents, p.with_code_cents]), [[9900, 8910]]);
 });
 
 Deno.test("money: a paid owner Checkout settles through the one settle and grants once, even when two reads race", async () => {
@@ -301,11 +300,11 @@ Deno.test("read (MESITA-5893): while another guest's Checkout for the place is o
     stripe_checkout_session_id: "cs_x", created_at: new Date().toISOString(), amount_cents: 49315, currency: "usd",
   });
   const mine = await read(w, OWNER, "owner");
-  assertEquals(mine.packs!.map((p) => [p.available, p.code]), [[false, "in_progress"], [false, "in_progress"]]);
+  assertEquals(mine.packs!.map((p) => [p.available, p.code]), [[false, "in_progress"]]);
   // Its Checkout's lifetime over, the row no longer blocks the page.
   w.tables.premier_refill_purchases[0].created_at = new Date(Date.now() - 40 * 60_000).toISOString();
   const later = await read(w, OWNER, "owner");
-  assertEquals(later.packs!.map((p) => p.available), [true, true]);
+  assertEquals(later.packs!.map((p) => p.available), [true]);
 });
 
 Deno.test("currentPlan: the running tier's end, queued renewals counted; nothing at level 0", () => {

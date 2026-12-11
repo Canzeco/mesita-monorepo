@@ -121,7 +121,7 @@ function Hero({ lang = "en" }: { lang?: LandingLang }) {
           </span>
           <span className="border-border/60 bg-background/90 absolute -right-3 bottom-24 flex items-center gap-2 rounded-2xl border px-3.5 py-2 shadow-lg backdrop-blur-md md:-right-10">
             <span className="bg-pink-gradient flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white">
-              Max
+              Ad
             </span>
             <span className="text-[13px] leading-tight font-semibold">
               {h.promoted}

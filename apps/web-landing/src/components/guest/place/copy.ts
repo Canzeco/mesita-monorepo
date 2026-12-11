@@ -10,7 +10,7 @@ import { usePlaceProfileLocale, type PlaceProfileLocale } from "@mesita/place-pr
 const EN = {
   opensInApp: "Opens in the Mesita app",
   upgrade: "Upgrade this place",
-  upgradeSub: "Promote it with Mesita Pro or Max in the app",
+  upgradeSub: "Promote it with Mesita Premier in the app",
   claim: "Claim this business",
   claimSub: "Is this place yours? Manage it on Mesita",
   cancel: "Cancel",
@@ -48,7 +48,7 @@ const CATALOGS: Record<PlaceProfileLocale, Record<PlaceCopyKey, string>> = {
   "es-MX": {
     opensInApp: "Se abre en la app de Mesita",
     upgrade: "Upgrade de este lugar",
-    upgradeSub: "Promuévelo con Mesita Pro o Max en la app",
+    upgradeSub: "Promuévelo con Mesita Premier en la app",
     claim: "Reclama este negocio",
     claimSub: "¿Este lugar es tuyo? Adminístralo en Mesita",
     cancel: "Cancelar",
@@ -81,7 +81,7 @@ const CATALOGS: Record<PlaceProfileLocale, Record<PlaceCopyKey, string>> = {
   "pt-BR": {
     opensInApp: "Abre no app Mesita",
     upgrade: "Upgrade deste lugar",
-    upgradeSub: "Promova com Mesita Pro ou Max no app",
+    upgradeSub: "Promova com Mesita Premier no app",
     claim: "Reivindique este negócio",
     claimSub: "Este lugar é seu? Gerencie no Mesita",
     cancel: "Cancelar",

@@ -25,6 +25,7 @@ import { isPlaceOwner, mayBuyRefill, openPurchases, refillSeats, SESSIONLESS_DEA
 import { readSavedCodeView } from "../partners/saved-code.ts";
 import {
   checkRefill,
+  isSoldTier,
   PURCHASE_COLUMNS,
   purchaseLine,
   REFILL_PACK_DAYS,
@@ -254,7 +255,9 @@ export async function quotePacks(
   const offers: Array<{ offer?: RefillOffer; code?: string }> = plans
     ? await Promise.all(([1, 2] as RefillTier[]).map((tier, i) => offerFor(admin, placeId, tier, checks[i])))
     : [{}, {}];
-  return ([1, 2] as RefillTier[]).map((tier, i) => {
+  // MESITA-6696: only the sold tiers (Premier) are quoted; Max is retired.
+  return ([1, 2] as RefillTier[]).flatMap((tier, i) => isSoldTier(tier) ? [i] : []).map((i) => {
+    const tier = ([1, 2] as RefillTier[])[i];
     const c = checks[i];
     const { offer, code: offerCode } = offers[i];
     const notice = (offer && upgradeNotice(offer)) ?? refillNotice(c, tier);

@@ -3,7 +3,7 @@ import { PRICING_WORDS, PricingPage } from "@/components/landing/pricing-page";
 import { isAppLanguage, type AppLanguage } from "@/i18n/language";
 import { requestLanguage } from "@/lib/request-language";
 
-// /pricing (MESITA-6470): Standard, Premier Pro, Premier Max. Outside the
+// /pricing (MESITA-6470, MESITA-6696): Standard and Premier. Outside the
 // guest web's group, like /terms, so it answers whatever GUEST_WEB says. The
 // language is `?lang=en|es-MX|pt-BR` when given (a shareable link), else
 // the request's Accept-Language, else English.
