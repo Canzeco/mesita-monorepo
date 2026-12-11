@@ -8,7 +8,7 @@ Full width (`PlaceScroll`), its cards in one column, two from `lg`, a card never
 
 ## The cards, in order
 
-**Reservations and visibility** (`reservations/ReservationsPanel.tsx`):
+**Reservations** (`reservations/ReservationsPanel.tsx`), then **Visibility** in a card of its own under it (MESITA-6693, Pato: "visibility on its own box"):
 
 - **Table requests**: the word On or Off over one grey line, with a switch. It saves the moment it flips, as the operator's answer, so a later Enrich cannot reopen or close bookings.
 - **Booking phone**: the number the Reservationist dials and where it comes from, with **Change** (or **Add** when there is none). The field opens on that tap with Save, Cancel and, for a number of the place's own, **Use Google's number**. The server stores it as E.164. How booking works is [Reservations](../reservations/README.md) and [Voice agent](../voice-agent/README.md).
