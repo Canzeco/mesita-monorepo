@@ -7,13 +7,13 @@ Where a place sees the bids guests send it and accepts one. The money rules are 
 **The page.** Top to bottom, the same on the web and the phone:
 
 - **The header.** "Settings in Payments" (to Payments › Bids) and, on the web, Export (CSV of both lists, paged through the History cursor; every cell passes `safeCell`).
-- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after the 5% fee"); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase. All from `stats`.
+- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after the 10% fee"); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase. All from `stats`.
 - **Live now.** Its header carries the credit room ("MX$… of MX$… credits available"). Each bid: the guest (name and photo only with Show profile on, else "Private guest"), what they pay, the bonus now with "falling", Credit you owe (red), You receive (green), the clock and a bold amber "N places competing". From lg the web draws a table; below lg, and on the phone, a block with the amber box and a full-height green Accept beside it. Accept is left out for an editor and disabled when the room does not hold the credit ("Not enough credit available"), when the time is up, or while another Accept is open.
 - **History.** Every other bid sent here, newest first, 50 at a time (Older); "Showing N of M", M being the server's `stats.ended` (every bid here past live and accepting). When · Guest paid · Bonus · Credit you owe (red) · Status (the ticket catalog's word and colour). A row opens the ticket.
 
 **Polling.** The page reads the live list every 5 seconds while it is visible (web) or focused with the app in front (phone), and never while an Accept is out. The clock ticks locally from `seconds_left`; a bid at zero reads Expired before the server says so. A failed read keeps the last list and says "Couldn't refresh the bids". When a bid leaves the live list the whole page is read again.
 
-**Accept.** A window (web `<dialog>`, phone sheet): "Accept Ana's bid?", "Bonus now 70.42%, still falling.", the pie (green: the cash; red: the rest; "Credits MX$1,704" inside), You get now (green) and You give away (red), and the sentence "You are accepting **MX$950 in cash** in exchange for **MX$1,704 of your credits**: MX$1,000 now and the MX$704 bonus in 3 hours. This cannot be undone." Then:
+**Accept.** A window (web `<dialog>`, phone sheet): "Accept Ana's bid?", "Bonus now 70.42%, still falling.", the pie (green: the cash; red: the rest; "Credits MX$1,704" inside), You get now (green) and You give away (red), and the sentence "You are accepting **MX$900 in cash** in exchange for **MX$1,704 of your credits**: MX$1,000 now and the MX$704 bonus in 3 hours. This cannot be undone." Then:
 
 - accepted: the window closes, the page reads again and the ticket opens;
 - 202 processing: "The guest's payment is still going through", and the window waits until the bid leaves the live list;
