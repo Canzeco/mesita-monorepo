@@ -24,8 +24,8 @@ export function searchFactLine(place: Place): string | null {
 // board A4, Pato 2026-12-11: "maybe 50% wide image, 50% wide info"): a white
 // card, the photo filling its left half top to bottom, the info in the right
 // half: the name, the grey line (kind · $ · ★ 4.7 (8.9K), no distance), Open
-// green or Closed red with the hour, then the four buttons two by two
-// (SearchRowButtons: only Share works). The photo, name and facts are one
+// green or Closed red with the hour, the address (MESITA-6706, Pato: "more
+// details of the place"), then Reserve · Discounts (SearchRowButtons). The photo, name and facts are one
 // link that selects the place and opens it; the buttons never do. The
 // selected place's card wears an ink ring; the selection is the map's, so a
 // pin tap rings its card.
@@ -99,6 +99,11 @@ export function SearchListRow({
             </span>
           ) : null}
           <PlaceOpenLine place={place} className="text-foreground text-[13px]" />
+          {place.address ? (
+            <span className="text-muted-foreground line-clamp-2 text-[13px]" data-row-address>
+              {place.address}
+            </span>
+          ) : null}
         </Anchor>
         <SearchRowButtons place={place} className="mt-auto pt-2.5" />
       </div>

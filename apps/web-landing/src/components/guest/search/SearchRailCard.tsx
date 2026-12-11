@@ -22,22 +22,20 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 //   │[Promo]││ Name                 │
 //   │ photo ││ Kind · $$ · ★ 4.7    │  ← no distance (MESITA-6609)
 //   │       ││ Open · until 03:30   │
-//   │       ││ [ Like ▯ ][ Share   ] │  ← Like opens /app, Share works here
 //   │       ││ [Reserve ][Discounts] │  ← red, green; grey when not offered
 //   └───────┘└──────────────────────┘
 //
 // THE APP'S PLACE ITEM (MESITA-6609, Pato 2026-12-10; it reverses
 // MESITA-6571's "no buttons in a Search row"): the list rows beside the map
-// wear the same four buttons (SearchRowButtons). A place that takes no
+// wear the same buttons (SearchRowButtons; MESITA-6706: Reserve · Discounts
+// only, no Like or Share). A place that takes no
 // reservations or sells no credits shows that cell grey, never hidden.
 //
 // EVERY MAP CARD ONE HEIGHT (Pato, MESITA-6319), so the rail never jumps:
 // 1 + 8 + 22 + 2 + 40 + 8 + 32 + 8 + 32 + 8 + 1 = 162, held at 164px (as
 // before MESITA-6571). Buttons are 32 tall (Home's).
 //
-// The web cannot like (MESITA-6431): Like wears the small phone mark and
-// opens /app (Home's CardActions). Share sends the place's own
-// mesita.ai/place/<slug> address. Reserve and Discounts open /app.
+// Reserve and Discounts open the app modal naming the place.
 
 /** Every map card's height, in px (MESITA-6319; 164 again with the four
  *  buttons, MESITA-6609). */
@@ -74,7 +72,7 @@ export function RailCardSkeleton() {
 }
 
 // ONE TAP OPENS the place (Pato, MESITA-2824); the ring marks the pin the rail
-// is on. Like and Share are siblings of that tap target,
+// is on. The buttons are siblings of that tap target,
 // so they never open the place.
 export function RailCard({ place, selected, onOpen }: { place: Place; selected: boolean; onOpen: () => void }) {
   const photo = cardPhoto(place);

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Gift, Store, type LucideIcon } from "lucide-react";
+import { Compass, Download, Gift, PlusSquare, Smartphone, Store, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -30,6 +30,10 @@ import { isAtRoute, routeHref } from "../routes";
 // Discover (MESITA-6683: Home and Search merged), then Business, Referrals
 // (the Referrals modal) and Get the app (the Get the app modal); Add a place
 // left the menu in MESITA-6686 (it stays on /business).
+// THE MENU SINCE MESITA-6706 (Pato 2026-12-11): two groups split by a gap,
+// Create (/create, one big field that opens Add a place) · Discover, then
+// Consumers (/app, the apps page) · Businesses (/business) · Referrals (the
+// Referrals modal); a Get App button (the Get the app modal) at the foot.
 // The lit row is white with wine words. Below md the phone header and the
 // bottom bar stay, and /business its own wrapping header.
 const ITEM =
@@ -78,6 +82,8 @@ export function TopBar() {
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
   const business = isAtRoute(pathname, routeHref("business"));
+  const create = isAtRoute(pathname, routeHref("create"));
+  const consumers = isAtRoute(pathname, routeHref("app"));
   return (
     <aside
       className="guest-web sticky top-0 hidden h-dvh w-[244px] shrink-0 flex-col border-r border-[#ebebeb] bg-white px-3 pt-7 pb-6 text-[#141414] md:flex"
@@ -92,13 +98,24 @@ export function TopBar() {
         {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
         <span className="font-extrabold">Mesita</span>
       </Link>
-      {/* The rows sit in the menu's middle, one group, 6px apart. */}
+      {/* The rows sit in the menu's middle, two groups. */}
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
-        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && (lit === "home" || lit === "search")} />
-        <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
+        <Row icon={PlusSquare} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
+        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
+        <span aria-hidden className="h-5" />
+        <Row icon={Smartphone} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
+        <Row icon={Store} label={t("guest.nav.businesses")} href={routeHref("business")} on={business} />
         <Row icon={Gift} label={t("guest.nav.referrals")} onOpen={() => openAppDialog("referrals")} />
-        <Row icon={Download} label={t("guest.nav.getApp")} onOpen={() => openAppDialog("app")} />
       </nav>
+      <button
+        type="button"
+        onClick={() => openAppDialog("app")}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141414] text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+        data-menu-get-app
+      >
+        <Download className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+        {t("guest.nav.getApp")}
+      </button>
     </aside>
   );
 }

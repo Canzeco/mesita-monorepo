@@ -1,13 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Heart, Share2 } from "lucide-react";
-
 import type { OfferInput } from "@mesita/place-profile";
 import { VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
-import { placeShareUrl } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -15,11 +11,9 @@ import { OffLock } from "../home/place-card";
 import { cardOfferBoxes, listCardReservable } from "../home/offer-button";
 import { Skeleton } from "../home/Skeleton";
 
-// A DISCOVER CARD'S FOUR BUTTONS (MESITA-6690, Pato 2026-12-11), Like · Share
-// over Reserve · Discounts, two by two:
-// - Share works on the web: the system share sheet, else the link copied
-//   (https://mesita.ai/place/<slug>).
-// - Like, grey, opens the Get the app modal: liking needs an account.
+// A DISCOVER CARD'S TWO BUTTONS (MESITA-6690; MESITA-6706, Pato 2026-12-11:
+// "don't use button to save not even to share, just Reserve (red) Discounts
+// (Green)"), side by side:
 // - Reserve is red and Discounts green when the place offers them ("the red
 //   and green must ask you to use the app in an special modal"): each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
@@ -33,9 +27,7 @@ const CELL =
   "flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
-const GREY = "bg-soft text-foreground hover:bg-muted";
 const OFF = "bg-muted text-muted-foreground cursor-not-allowed";
-const ICON = "h-3 w-3 shrink-0";
 
 /** What a card may offer, on Home's rules. */
 export function searchRowOffers(place: Place): {
@@ -65,7 +57,7 @@ function Blocked({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Like · Share over Reserve · Discounts. */
+/** Reserve · Discounts. */
 export function SearchRowButtons({
   place,
   className,
@@ -74,56 +66,10 @@ export function SearchRowButtons({
   className?: string;
 }) {
   const t = useT();
-  const shareUrl = placeShareUrl(place);
   const { reservable, creditsPct } = searchRowOffers(place);
   const discounts = t("home.card.discounts");
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1800);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  const share = async () => {
-    try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({ title: place.name, url: shareUrl });
-        return;
-      }
-    } catch (err) {
-      // The guest closed the sheet: nothing to do.
-      if (err instanceof DOMException && err.name === "AbortError") return;
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-    } catch {
-      window.prompt(t("home.card.copyPrompt"), shareUrl);
-    }
-  };
   return (
     <div className={cn("grid grid-cols-2 gap-1.5", className)} data-row-buttons>
-      <button
-        type="button"
-        onClick={() => openAppDialog("app")}
-        aria-label={t("home.card.likeInApp", { place: place.name })}
-        className={cn(CELL, LIVE, GREY)}
-        data-tile-save
-      >
-        <Heart className={ICON} strokeWidth={2.25} aria-hidden />
-        <span className="truncate">{t("home.card.like")}</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => void share()}
-        aria-label={t("home.card.shareSpoken", { place: place.name })}
-        className={cn(CELL, LIVE, GREY)}
-        data-tile-share
-      >
-        <Share2 className={ICON} strokeWidth={2.25} aria-hidden />
-        <span aria-live="polite" className="truncate">
-          {copied ? t("home.card.copied") : t("home.card.share")}
-        </span>
-      </button>
       {reservable ? (
         <button
           type="button"
@@ -157,7 +103,7 @@ export function SearchRowButtons({
   );
 }
 
-/** The four buttons while the catalog loads. */
+/** The two buttons while the catalog loads. */
 export function SearchRowButtonsSkeleton({
   className,
 }: {
@@ -165,7 +111,7 @@ export function SearchRowButtonsSkeleton({
 }) {
   return (
     <div className={cn("grid grid-cols-2 gap-1.5", className)} aria-hidden>
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1].map((i) => (
         <Skeleton key={i} className="h-9 rounded-[10px]" />
       ))}
     </div>

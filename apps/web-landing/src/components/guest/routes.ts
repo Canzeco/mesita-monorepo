@@ -62,6 +62,8 @@ export const ROUTE_MAP = {
   app: row("/app", "app", "tab", null),
   // Its own pink menu header is its only menu (MESITA-6638): no bottom bar.
   business: row("/business", "app", "page", "app", false),
+  // Create (MESITA-6706): one big field that opens Add a place.
+  create: row("/create", "app", "page", "app", false),
 } as const satisfies Record<string, RouteRow>;
 
 export type RouteId = keyof typeof ROUTE_MAP;
@@ -139,6 +141,7 @@ const OPEN_ROUTES: ReadonlySet<RouteId> = new Set<RouteId>([
   "placeMenu",
   "app",
   "business",
+  "create",
 ]);
 
 /** Can a visitor without an account open this pathname? */

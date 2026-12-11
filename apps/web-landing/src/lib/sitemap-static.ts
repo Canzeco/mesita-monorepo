@@ -41,6 +41,7 @@ export function staticSitemap({
   return [
     entry("/", guestWeb ? "daily" : "monthly", 1),
     entry("/business", "monthly", 0.8),
+    entry("/create", "monthly", 0.6),
     entry("/home/nearby", "daily", 0.6),
     entry("/home/popular", "daily", 0.6),
     entry("/home/social", "daily", 0.4),
