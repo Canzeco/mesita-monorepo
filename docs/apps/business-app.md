@@ -10,7 +10,11 @@
 - [B2.6 Bids](business-app-bids.md), behind the `bids` flag
 - [Business onboarding](business-app-onboarding.md), the owner's path from sign-in to a first sale
 
-**The phone twin.** The phone app has a Business side, a functional twin of this console: [A2 §13](mobile-app-business-side.md). business.mesita.ai keeps working until the phone reaches parity.
+**The phone twin.** The phone app has a Business side, a functional twin of this console: [A2 §13](mobile-app-business-side.md). Both stay (Pato, 2026-12-11: "keep both"), and every page of this console points owners to the phone app (below).
+
+## The phone app's bar
+
+Every page, signed in or out, starts with one thin brand-pink bar (`components/shell/AppBar.tsx`, MESITA-6641): a phone icon from `sm`, one line, "Manage your place from your phone with the Mesita app." in the console's language (`appbar.line`, en, es-MX, pt-BR), and a white **Get the app** pill (an English literal, as every button) that opens https://mesita.ai/app in a new tab. That page sends each phone to its store (MESITA-6620), so the bar does not change when the store links land. It is mounted in three places: on the landing above its black header, on the sign-in hop (`/auth/post-signin`), and in the console frame on top of the page column, beside the side menu from lg and above the phone's top bar below lg. It scrolls away with the page; the menu and the phone's top bar stay where they were, and it covers no navigation.
 
 ## Sign-in and builds
 
@@ -30,7 +34,7 @@ The side menu is the only navigation (`components/shell/BusinessShell.tsx`); pla
 
 The current place is the one in the URL, else the last place you opened this visit, else the first you run. The menu is never empty: with no place at all the switcher reads "Choose a place" and both groups still show, every row greyed and not a link. Hiding a row is never the gate: every place door asks the server (`place-access`) and a stranger gets 404.
 
-The menu is THE Mesita pink `#fb2b7b` (`brand-pink`, MESITA-6644; it was near-black) for everyone, owners, editors and Mesita staff alike, as mesita.ai's header: white rows with monochrome Phosphor icons at 20px, the open page a white-20% pill with a solid icon, the dot soft white. The place card is one step darker (`brand-pink-600`) and the Mesita app tile is white with pink words. `.business-rail` in `globals.css` swaps the tokens inside the menu only; the top bar and the pages stay light. The menu is 288px wide at every width, the phone's, so the card's two pills fit their words. Every row is one size, 40px on one inset. Rows carry no browser `title` that repeats their name; `aria-label` names them, and a title stays only where it adds something (a row's dot, a greyed row's "choose a place first", the place card's "switch place"). On a short window the groups scroll and the foot tiles stay pinned.
+The menu is wine `#940543` (`brand-pink-800`, MESITA-6651; it was hot pink, before that near-black) for everyone, owners, editors and Mesita staff alike, as mesita.ai's header: white rows with monochrome Phosphor icons at 20px, the open page a white-20% pill with a solid icon, the dot soft white. The place card is one step darker (`brand-pink-900`) and the Mesita app tile is white with wine words. `.business-rail` in `globals.css` swaps the tokens inside the menu only; the top bar and the pages stay light. The menu is 288px wide at every width, the phone's, so the card's two pills fit their words. Every row is one size, 40px on one inset. Rows carry no browser `title` that repeats their name; `aria-label` names them, and a title stays only where it adds something (a row's dot, a greyed row's "choose a place first", the place card's "switch place"). On a short window the groups scroll and the foot tiles stay pinned.
 
 **On a phone** (below lg, managers work on their feet) a top bar holds the menu button, the open page's name (Places on `/places`, `/add` and `/claim`; Account on `/account`) and the current place's photo, which opens `/places`. The button slides the same side menu in from the left over the page (288px, behind a dim scrim), with the same rows, dots and the same dark menu; a row, the scrim, Esc or any navigation closes it, and the button wears a row's dot. There is no icon strip, so the page has the whole width.
 

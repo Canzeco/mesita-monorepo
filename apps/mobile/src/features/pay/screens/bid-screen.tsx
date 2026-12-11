@@ -76,7 +76,7 @@ export function useNow(on: boolean): number {
 /** BID CREDITS (Pato's mockup, 2026-12-09, MESITA-6543): Send a bid, then
  *  the bid itself as it lives (the bonus falling every second, Cancel),
  *  is accepted (who, the credit, when the bonus is ready, See the ticket) or
- *  ends (no place in 40 minutes; nothing charged). The blue is Bid Credits'
+ *  ends (no place in 60 minutes; nothing charged). The blue is Bid Credits'
  *  everywhere. Behind the `bids` flag: off, the screen says Bids are not
  *  available yet. */
 export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTicket: (bidId: string) => void }) {
@@ -155,7 +155,9 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
       toast(t(BID_REFUSAL[code] ?? "bids.refusal.failed"));
     },
   });
-  const ready = pickedIds.length > 0 && card !== null && !send.isPending;
+  // A bid is a race: it goes to at least min_places places (MESITA-6646).
+  const enough = pickedIds.length >= rules.min_places;
+  const ready = enough && card !== null && !send.isPending;
   const hours = Math.round(rules.bonus_after_sec / 3600);
 
   return (
@@ -184,7 +186,7 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
         <View style={[styles.card, styles.bonusCard]}>
           <Text role="strong" tone="bidSoftInk">{t("bids.bonusTitle", { start: wholePct(rules.start_bps) })}</Text>
           <Text role="small" tone="bidSoftInk">
-            {t("bids.bonusLine", { points: Math.round(rules.decay_bps_per_min / 100), floor: wholePct(rules.floor_bps) })} {t("bids.waitLine", { hours })}
+            {t("bids.bonusLine", { count: Math.round(rules.decay_bps_per_min / 100), floor: wholePct(rules.floor_bps), hold: rules.hold_min })} {t("bids.waitLine", { hours })}
           </Text>
           <Text role="small" tone="bidSoftInk">
             {moneyLabel(amount, rules.currency)} → {moneyLabel(amount + bonusCentsAt(amount, rules.start_bps), rules.currency)} … {moneyLabel(amount + bonusCentsAt(amount, rules.floor_bps), rules.currency)}
@@ -206,6 +208,7 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
               <Text role="label" tone="bid">{t("bids.changePlaces")}</Text>
             </Pressable>
           )}
+          {enough ? null : <Text role="small" tone="muted">{t("bids.pick.min", { count: rules.min_places })}</Text>}
         </View>
         <View style={[styles.card, styles.switchRow]}>
           <View style={styles.grow}>
@@ -226,7 +229,7 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
         {card ? <Text role="small" tone="muted" style={styles.center}>{t("bids.payWith", { card: cardTitle(card) })}</Text> : null}
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
-        {/* Grey until a place is picked (the mockup). */}
+        {/* Grey until enough places are picked (the mockup; MESITA-6646). */}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !ready, busy: send.isPending }}

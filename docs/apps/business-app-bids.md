@@ -13,7 +13,7 @@ Where a place sees the bids guests send it and accepts one. The money rules are 
 
 **Polling.** The page reads the live list every 5 seconds while it is visible (web) or focused with the app in front (phone), and never while an Accept is out. The clock ticks locally from `seconds_left`; a bid at zero reads Expired before the server says so. A failed read keeps the last list and says "Couldn't refresh the bids". When a bid leaves the live list the whole page is read again.
 
-**Accept.** A window (web `<dialog>`, phone sheet): "Accept Ana's bid?", "Bonus now 70.42%, still falling.", the pie (green: the cash; red: the rest; "Credits MX$1,704" inside), You get now (green) and You give away (red), and the sentence "You are accepting **MX$950 in cash** in exchange for **MX$1,704 of your credits**: MX$1,000 now and the MX$704 bonus in 3 hours. This cannot be undone." Then:
+**Accept.** A window (web `<dialog>`, phone sheet): "Accept Ana's bid?", "Bonus now 35.21%, still falling.", the pie (green: the cash; red: the rest; "Credits MX$1,704" inside), You get now (green) and You give away (red), and the sentence "You are accepting **MX$950 in cash** in exchange for **MX$1,704 of your credits**: MX$1,000 now and the MX$704 bonus in 3 hours. This cannot be undone." Then:
 
 - accepted: the window closes, the page reads again and the ticket opens;
 - 202 processing: "The guest's payment is still going through", and the window waits until the bid leaves the live list;

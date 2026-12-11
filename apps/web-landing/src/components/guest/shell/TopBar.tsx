@@ -20,14 +20,14 @@ import { isAtRoute, routeHref } from "../routes";
 
 // THE WIDE TOP BAR (MESITA-6611, Pato 2026-12-10: "no me gusta la barra
 // lateral, lo vamos a hacer arriba"; it replaces MESITA-6563's 96px side
-// menu). From md (768px) up, a 72px band in THE Mesita pink (#fb2b7b,
-// MESITA-6643; it was ink) across the window's
+// menu). From md (768px) up, a 72px wine band (#940543, brand-pink-800;
+// MESITA-6651, was hot pink, MESITA-6643, was ink) across the window's
 // top, 40px in at the sides:
 //
 //   Mesita Beta  (Home) Search  Add a place  For business      (⌖ Monterrey ▾) [Get the app]
 //
 // The word "Mesita" with its Beta tag links Home. The items are 15px pills,
-// the lit one white with pink words (brand-pink-text), the others white; Add a place opens
+// the lit one white with wine words, the others white; Add a place opens
 // the one Add a place dialog, For business opens /business (MESITA-6614).
 // At the right the city select (Home's LocationPicker as a hairline pill:
 // the city Home and Search look from) and Get the app, ink, to /app. Below
@@ -37,8 +37,8 @@ import { isAtRoute, routeHref } from "../routes";
 // fill the window under it (WIDE_PAGE_H). /business hides it: that page
 // draws its own pink menu header (MESITA-6638).
 const ITEM =
-  "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-500)] xl:px-[18px]";
-const ITEM_ON = "bg-white font-semibold text-[var(--brand-pink-600)]";
+  "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] xl:px-[18px]";
+const ITEM_ON = "bg-white font-semibold text-[var(--brand-pink-800)]";
 const ITEM_OFF =
   "font-semibold text-white/90 hover:bg-white/15 hover:text-white";
 const ICON = "h-[18px] w-[18px] shrink-0 xl:hidden";
@@ -76,7 +76,7 @@ export function TopBar() {
   if (business) return null;
   return (
     <header
-      className="guest-web guest-dark hidden h-18 shrink-0 items-center gap-6 bg-[var(--brand-pink-500)] px-6 text-white md:flex lg:gap-8 lg:px-10"
+      className="guest-web guest-dark hidden h-18 shrink-0 items-center gap-6 bg-[var(--brand-pink-800)] px-6 text-white md:flex lg:gap-8 lg:px-10"
       data-guest-top-bar
     >
       <Wordmark className="text-[26px] text-white" />
@@ -118,7 +118,7 @@ export function TopBar() {
         </div>
         <Link
           href={routeHref("app")}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-3 text-[15px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-500)] active:scale-[0.98] lg:px-[18px]"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-3 text-[15px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] active:scale-[0.98] lg:px-[18px]"
           data-get-app
         >
           <Smartphone

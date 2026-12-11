@@ -15,7 +15,8 @@
 //
 // Body: { lat?: number, lng?: number }
 // Response: { ok: true, rules: { amounts_cents, currency, start_bps,
-//   floor_bps, decay_bps_per_min, max_places, bonus_after_sec,
+//   floor_bps, decay_bps_per_min, hold_min, min_places, max_places,
+//   bonus_after_sec,
 //   bonus_wait_line }, places: [{ place_id, name, photo, address, lat, lng,
 //   distance_m, saved }], place_names: { [place_id]: { name, photo } },
 //   bids: [{ id, status, amount_cents, currency,

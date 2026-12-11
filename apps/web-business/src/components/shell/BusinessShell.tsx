@@ -20,11 +20,11 @@
 //            to /account (email, sign-out live there), and the white Mesita
 //            app tile to the guest app (MESITA-6330), in the same tab
 //
-// The menu is THE Mesita pink (#fb2b7b) for everyone (MESITA-6644; it was
+// The menu is wine (#940543, MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
 // MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
 // Manage, white rows, the open page a white-20% pill, and the Mesita app
-// tile white with pink words. There is no tab row
+// tile white with wine words. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
 //
@@ -43,6 +43,9 @@
 // closes it, and so does any navigation. No icon strip: the page has the
 // whole width. The button wears a row's dot, so its news still shows.
 //
+// Over the page column, on every page: the phone app's bar (AppBar,
+// MESITA-6641), a line and "Get the app" to mesita.ai/app.
+//
 // Hiding a row is never the gate: every place door asks the server
 // (business-* → place-access) and a stranger gets 404.
 
@@ -59,6 +62,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
+import { AppBar } from "./AppBar";
 import { PlaceTabFlagsProvider } from "@/lib/place-tab";
 import {
   ACCOUNT,
@@ -535,6 +539,12 @@ export function BusinessShell({
 
       {/* While the drawer is open, the page behind it takes no focus. */}
       <div inert={open}>
+        {/* The phone app's bar (MESITA-6641): on top of the page column,
+            beside the rail from lg and above the phone's top bar below it;
+            it scrolls away, the top bar stays. */}
+        <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-72">
+          <AppBar />
+        </div>
         <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
         <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}

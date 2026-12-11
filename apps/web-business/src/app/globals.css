@@ -359,22 +359,22 @@
 }
 
 /* The menu everyone sees (MESITA-6555, the phone's menu from MESITA-6536).
-   THE Mesita pink #fb2b7b (brand-pink, MESITA-6644, Pato 2026-12-10: "the
-   header must always be pink"; it was ink #141414), as mesita.ai's header:
+   Wine #940543 (brand-pink-800; MESITA-6651, Pato: "that pink looks like
+   shit, make it like wine"; hot pink MESITA-6644, ink before), as mesita.ai's header:
    white words, the open page a white-20% pill. Only the tokens the rail
    draws with change, and only inside it. The place card is one step darker
-   (brand-pink-600), and the Mesita app tile turns white with pink words, so
+   (brand-pink-900), and the Mesita app tile turns white with wine words, so
    it still stands out on the pink. */
 .business-rail {
-  --card: var(--brand-pink-500);
+  --card: var(--brand-pink-800);
   --foreground: #ffffff;
   --muted: rgb(255 255 255 / 0.2);
   --muted-foreground: rgb(255 255 255 / 0.85);
   --border: rgb(255 255 255 / 0.4);
-  --rail-card: var(--brand-pink-600);
+  --rail-card: var(--brand-pink-900);
   --rail-mesita: #ffffff;
   --rail-mesita-hover: rgb(255 255 255 / 0.9);
-  --rail-mesita-foreground: var(--brand-pink-600);
+  --rail-mesita-foreground: var(--brand-pink-800);
   color-scheme: dark;
 }
 
