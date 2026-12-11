@@ -98,11 +98,11 @@ select is(
 
 select is(
   (select array[voucher_fee_min_bps, voucher_fee_bps, voucher_fee_max_bps] from public.cashback_defaults),
-  array[500, 500, 500], 'Mesita''s fee: 5 %, locked (MESITA-6354)');
+  array[0, 0, 0], 'Mesita''s voucher fee: 0 %, locked (MESITA-6645)');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_bps = 1100$$,
-  '23514', null, 'the fee cannot move off 5 %');
+  '23514', null, 'the fee cannot move off 0 %');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_max_bps = 2100$$,
@@ -113,7 +113,7 @@ select throws_ok(
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000015409', false),
   jsonb_build_object('limit_cents', 0, 'currency', 'mxn', 'tier', 'credit_lines', 'next', null,
-                     'fee_bps', 500, 'fee_line_id', null),
+                     'fee_bps', 0, 'fee_line_id', null),
   'a place with no line: limit 0, fee = the Admin fee');
 
 select ok(
@@ -248,24 +248,26 @@ insert into public.place_payment_accounts (place_id, stripe_account_id, livemode
 values ('00000000-0000-4000-8000-000000025409', 'acct_test_5409b', false, true);
 create temp table f1 as select pg_temp.request('00000000-0000-4000-8000-000000025409', false, 100000, 1800000, now() - interval '1 day') as id;
 select pg_temp.decide((select id from f1), 'approve');
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
-  'with a signed line the fee is 5 % (MESITA-6354)');
+-- MESITA-6645: the SQL still answers the Admin fee (0) clamped into the
+-- line's signed range (200..1000); no price reads it (fee.ts placeFeeBps is 0).
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 200,
+  'with a signed line the recorded fee is the Admin fee held in the line''s range');
 select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100$$, '23514', null,
-  'the fee cannot be lowered either');
+  'nor can it be set to any other rate');
 
 select is(
   (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 5000000, 'Trusted', '00000000-0000-4000-8000-0000000a5409', null) ->> 'ok'),
   'true', 'Grant credit line writes an approved manual line');
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) - 'limit_cents' - 'currency' - 'tier' - 'next',
-  jsonb_build_object('fee_bps', 500, 'fee_line_id', (select id from f1)),
+  jsonb_build_object('fee_bps', 200, 'fee_line_id', (select id from f1)),
   'a grant never moves the fee');
 select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 100, ' ', '00000000-0000-4000-8000-0000000a5409', null) ->> 'code',
   'note_required', 'a grant needs a note');
 
 update public.place_credit_lines set ended_at = now(), end_note = 'x' where place_id = '00000000-0000-4000-8000-000000025409';
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
-  'every line ended: limit 0 and the 5 % fee');
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 0,
+  'every line ended: limit 0 and the Admin fee, 0 % (MESITA-6645)');
 
 -- ━━━ The currency locks once a line is approved ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

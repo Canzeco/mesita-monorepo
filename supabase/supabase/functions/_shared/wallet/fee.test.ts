@@ -480,8 +480,8 @@ Deno.test("fee returned: a Stripe read or a ledger write that fails throws, so t
 });
 
 Deno.test("who pays Stripe: Mesita once the fee is collected; today's accounts stay as they were created", () => {
-  assertEquals(FEE_PAYER, "application");
-  assertEquals(controllerFees(true), { payer: "application" });
+  assertEquals(FEE_PAYER, "account");
+  assertEquals(controllerFees(true), { payer: "account" });
   assertEquals(controllerFees(false), { payer: "account" });
   for (const c of [CONNECT_CONTROLLER, CONNECT_CONTROLLER_NO_DASHBOARD]) assertEquals(c.fees, { payer: "account" });
 });
@@ -902,9 +902,9 @@ Deno.test("inFlight logs nothing; each call site logs key_mismatch for any body 
 // ── One home (MESITA-5610) ─────────────────────────────────────────────────
 
 Deno.test("the fee of a charge: the voucher's price times the place's fee, rounded down, never on the bonus", () => {
-  // The code's prices and the fallback 5%.
-  assertEquals(voucherFeeCents("voucher_200"), 5_00);
-  assertEquals(voucherFeeCents("voucher_5000"), 500_00);
+  // The code's prices and the fallback 0% (MESITA-6645).
+  assertEquals(voucherFeeCents("voucher_200"), 0);
+  assertEquals(voucherFeeCents("voucher_5000"), 0);
   // The place's own fee (MESITA-5409).
   assertEquals(voucherFeeCents("voucher_200", "mxn", 1000), 10_00);
   assertEquals(voucherFeeCents("voucher_200", "mxn", 0), 0);

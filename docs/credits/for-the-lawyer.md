@@ -9,7 +9,7 @@ The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is lega
 - **The place is the seller.** Every voucher is a direct charge on the place's own Stripe account in Mexico. The guest's money lands with the place; Mesita never receives or holds it.
 - **Credit is the place's debt.** The guest's credit can only be spent at that place, at the table, through the waiter (§10). It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (the ledger); the debt is the place's, and the place's owner signs the Credit Account saying so (§2).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link (§11). It stays spendable only at that place. In live mode sending waits on this list.
-- **The fee.** Mesita's fee is 5% of the price, never the bonus (§7). Today no charge carries it, so Mesita earns nothing on a voucher. It starts only once Pato picks one of the two routes in MESITA-6459: Stripe sales enabling US→MX destination charges with a platform fee, or Mesita as merchant of record (which needs this lawyer). The rule is decided: a place nets 95%, and Stripe's fee comes out of Mesita's 5% (§7).
+- **The fee.** The place is the merchant of record and pays Stripe's fee. Mesita takes 0% on vouchers and bills, and 10% of the price of an accepted bid, never the bonus (§7). The 10% is not taken from the guest's charge: Mesita charges the place's card for it once a month, on Mesita's own Stripe account.
 - **No refunds.** The checkout says "Credits are not refundable." Staff return money by hand only for Mesita's own error, fraud, a place that closed for good, or where the law requires it (§8).
 - **A place can close.** Staff close it, refund each guest's unspent paid money to their card (the bonus is cancelled) and ask the owner to pay Mesita the credit still owed (§9).
 - **Live, no real sale yet.** Stripe has run in live mode since 2026-12-06. No real place is connected in live mode and no real voucher has been bought yet (MESITA-3279); the live Stripe key also needs replacing first (MESITA-6521).
@@ -18,7 +18,7 @@ The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is lega
 
 **A. Does Mesita need a license?**
 
-1. With this setup (the money goes straight to the place, Mesita keeps the record and, later, takes a 5% fee from each sale), does Mesita need any license or registration in Mexico (Ley Fintech, CNBV, Banxico, CONDUSEF)?
+1. With this setup (the money goes straight to the place, Mesita keeps the record, and Mesita charges the place a monthly 10% fee on the bids it brought), does Mesita need any license or registration in Mexico (Ley Fintech, CNBV, Banxico, CONDUSEF)?
 2. Is credit that is spendable only at one place, never cash and never withdrawable, outside "fondos de pago electrónico"? (A secondary source, Rankia, says yes; please confirm.) Does it change anything that Mesita keeps the record while the place holds the money?
 3. Guests can send credit to a friend, still spendable only at that place (§11). Does that change the answer to 2?
 

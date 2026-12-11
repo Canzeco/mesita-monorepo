@@ -29,19 +29,27 @@ export function usd(key: PlatformPriceKey, locale = "en-US"): string {
   return `US$${dollars.toLocaleString(locale, { maximumFractionDigits: 2 })}`;
 }
 
-// MESITA'S FEE ON A VOUCHER (MESITA-6614). TWIN of MESITA_FEE_BPS_VOUCHER in
-// supabase/supabase/functions/_shared/wallet/money.ts (5%, changing it is a
-// PR there, never a knob). The Business page says the fee and what the place
-// keeps (95%) from this one number; `platform-prices.test.ts` fails when the
-// two files disagree.
-export const VOUCHER_FEE_BPS = 500;
+// MESITA'S FEE ON A VOUCHER AND ON A BID (MESITA-6614, MESITA-6645). TWINS of
+// MESITA_FEE_BPS_VOUCHER (0%) and MESITA_FEE_BPS_BID (10%) in
+// supabase/supabase/functions/_shared/wallet/money.ts (changing either is a
+// PR there, never a knob). The Business page says the fees and what the place
+// keeps from these numbers; `platform-prices.test.ts` fails when the two
+// files disagree.
+export const VOUCHER_FEE_BPS = 0;
+export const BID_FEE_BPS = 1000;
 
-/** "5%": Mesita's fee on each voucher sold. */
+/** "10%": Mesita's fee on each bid it brings. */
+export function bidFeePct(): string {
+  return `${BID_FEE_BPS / 100}%`;
+}
+
+/** "0%": Mesita's fee on each voucher sold. */
 export function voucherFeePct(): string {
   return `${VOUCHER_FEE_BPS / 100}%`;
 }
 
-/** "95%": what the place keeps of each voucher a guest buys. */
+/** "100%": what the place keeps of each voucher a guest buys, before
+ *  Stripe's card fee. */
 export function voucherKeepPct(): string {
   return `${(10_000 - VOUCHER_FEE_BPS) / 100}%`;
 }

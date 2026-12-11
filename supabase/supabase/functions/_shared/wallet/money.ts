@@ -13,9 +13,15 @@
 import { isZeroDecimalCurrency, moneyLabel } from "../core/money-label.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
 
-/** Mesita's fee on a voucher purchase, in basis points. 5% [estimated: open
- *  with owners, MESITA-3273]; changing it is a PR, never a knob. */
-export const MESITA_FEE_BPS_VOUCHER = 500;
+/** Mesita's fee on a voucher purchase, in basis points: 0 (Pato,
+ *  2026-12-10, MESITA-6645: bills and vouchers are free; the restaurant pays
+ *  only Stripe's fee). Changing it is a PR, never a knob. */
+export const MESITA_FEE_BPS_VOUCHER = 0;
+
+/** Mesita's fee on a bid, in basis points: 10% of what the guest paid
+ *  (MESITA-6645). Owed, not taken at the charge: Mesita charges each place
+ *  monthly (MESITA-6648). wallet_bid_accept_open writes the same number. */
+export const MESITA_FEE_BPS_BID = 1000;
 
 /** The fallback currency when a place's is unknown. Each place's own is
  *  places.currency, set from its country (MESITA-3913). */

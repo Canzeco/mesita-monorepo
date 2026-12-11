@@ -126,7 +126,7 @@ const catalog = (o: Partial<CreditLineCatalog> = {}): CreditLineCatalog => ({
   terms: { version: "credit-2026-12", text: "Terms" }, can_request: true, blocked_by: null, signer: { name: "Pat", email: null }, ...o,
 });
 const base = (o: Partial<CreditLineCaseInputs> = {}): CreditLineCaseInputs => ({
-  limit: { limit_cents: 5_000_000, outstanding_cents: 3_535_600, fee_bps: 500 },
+  limit: { limit_cents: 5_000_000, outstanding_cents: 3_535_600, fee_bps: 0 },
   lines: [line({})], catalog: catalog(), currency: "MXN", takesCards: true, agreementSigned: true, now: NOW,
   formatDay: (iso) => (iso ? iso.slice(0, 10) : ""), ...o,
 });
@@ -172,7 +172,7 @@ describe("creditLineCase", () => {
   it("8: a live line shows its usage and Request more", () => {
     const c = creditLineCase(base());
     expect(c).toMatchObject({ case: 8, action: "request_more" });
-    expect(c.line).toBe("MX$35,356 of MX$50,000 used · Mesita fee 5%");
+    expect(c.line).toBe("MX$35,356 of MX$50,000 used");
   });
   it("8: a live line with a pending request offers Withdraw, even though the server blocks with pending_exists", () => {
     const c = creditLineCase(base({ lines: [line({}), pending], catalog: catalog({ blocked_by: "pending_exists" }) }));

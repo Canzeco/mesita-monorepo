@@ -23,7 +23,7 @@ import {
   VOUCHERS,
   type VoucherSize,
 } from "@/lib/credit-terms";
-import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
+import { bidFeePct, usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6627, the "Business page — desktop (1440)" artboard
 // of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
@@ -48,7 +48,7 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // THREE LANGUAGES: every word is a `guest.business.*` key of
 // i18n/locales/{en,es-MX,pt-BR}.json. Product, plan and module names stay
 // English in every language. NUMBERS COME FROM CONFIG, never from the
-// catalog: Premier's price, the 5% fee and the 95% a place keeps from
+// catalog: Premier's price, the fees (0% on vouchers, 10% on bids) and what a place keeps from
 // lib/platform-prices.ts (the page never names Pro or Max); the voucher
 // sizes, the bid amounts and bonus fall, and the countries from
 // lib/credit-terms.ts. Both are twins of the server's, pinned by tests.
@@ -399,6 +399,7 @@ export function BusinessPage() {
 
   const premier = usd("premier_pro_cents", locale);
   const fee = voucherFeePct();
+  const bidFee = bidFeePct();
   const keep = voucherKeepPct();
   const money = (cents: number) => mxn(cents, locale);
 
@@ -692,6 +693,7 @@ export function BusinessPage() {
               price={k("pricing.free.price")}
               note={k(BIDS_ON ? "pricing.free.noteBids" : "pricing.free.note", {
                 fee,
+                bidFee,
               })}
               items={[
                 k("pricing.free.items.profile"),

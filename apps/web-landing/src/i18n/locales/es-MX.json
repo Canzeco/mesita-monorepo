@@ -203,7 +203,7 @@
           "line": "Cobra antes de la comida.",
           "items": {
             "regulars": "Tus clientes frecuentes compran crédito para sus próximas visitas.",
-            "keep": "El {{keep}} llega a tu propia cuenta de Stripe cuando compran.",
+            "keep": "El {{keep}} llega a tu propia cuenta de Stripe cuando compran, menos la comisión de Stripe.",
             "repay": "Lo pagas en comidas, a los precios de tu menú.",
             "cap": "Mesita limita lo que puedes deber, así nunca vendes más de lo que puedes servir."
           }
@@ -329,8 +329,8 @@
           "name": "Business Free",
           "tag": "Empieza aquí",
           "price": "US$0",
-          "note": "{{fee}} de cada voucher que vendes",
-          "noteBids": "{{fee}} de cada voucher o bid que vendes",
+          "note": "{{fee}} de comisión Mesita en los vouchers que vendes",
+          "noteBids": "{{fee}} en vouchers · {{bidFee}} en bids que trae Mesita",
           "items": {
             "profile": "Perfil, armado por IA y con tu Claim",
             "credit": "Credit Vouchers y Gifts",

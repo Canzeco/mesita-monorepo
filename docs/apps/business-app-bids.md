@@ -7,7 +7,7 @@ Where a place sees the bids guests send it and accepts one. The money rules are 
 **The page.** Top to bottom, the same on the web and the phone:
 
 - **The header.** "Settings in Payments" (to Payments › Bids) and, on the web, Export (CSV of both lists, paged through the History cursor; every cell passes `safeCell`).
-- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after the 5% fee"); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase. All from `stats`.
+- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after Mesita's 10% fee": the price less Mesita's 10%, before Stripe's fee); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase. All from `stats`.
 - **Live now.** Its header carries the credit room ("MX$… of MX$… credits available"). Each bid: the guest (name and photo only with Show profile on, else "Private guest"), what they pay, the bonus now with "falling", Credit you owe (red), You receive (green), the clock and a bold amber "N places competing". From lg the web draws a table; below lg, and on the phone, a block with the amber box and a full-height green Accept beside it. Accept is left out for an editor and disabled when the room does not hold the credit ("Not enough credit available"), when the time is up, or while another Accept is open.
 - **History.** Every other bid sent here, newest first, 50 at a time (Older); "Showing N of M", M being the server's `stats.ended` (every bid here past live and accepting). When · Guest paid · Bonus · Credit you owe (red) · Status (the ticket catalog's word and colour). A row opens the ticket.
 

@@ -91,7 +91,7 @@ export const MODULES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita’s fee is 5% of each voucher’s price; bills and spending credit carry no fee. The money goes straight to the place; Mesita never holds it.",
+    body: "The place’s own Stripe account and the payments made through it by card, Apple Pay and Google Pay. Mesita charges no fee on vouchers or bills, only 10% on a bid it brings; the place pays Stripe’s card fee. The money goes straight to the place; Mesita never holds it.",
   },
   {
     name: "Credits",

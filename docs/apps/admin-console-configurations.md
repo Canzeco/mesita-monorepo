@@ -34,7 +34,7 @@ Each card saves only its own slices (`BOX_SLICES` in `PipelineBoxes.tsx`), so tw
 Every price on the platform, set by hand, in eight boxes:
 
 - **Small**, **Medium** and **Big voucher**: a table of the selling currencies (MXN, USD, CAD) with the price, the bonus it buys and what the guest gets, and one bonus percent field. The bonus amount is worked out from the percent, and every place sells the same vouchers, switching each on or off.
-- **Mesita's fee**: 5% on Buy Credits and Pay Bill, on the price only, never the bonus, shown locked; nobody can change it.
+- **Mesita's fee**: 0% on Buy Credits and Pay Bill, 10% on an accepted bid, on the price only, never the bonus, shown locked; nobody can change it (Docs › Credits, §7).
 - **Price to add a place**, **Premier Pro** and **Premier Max**: one US$ price each, the same in every country: one box, one number. A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's CHECK `platform_prices_one_price_check` refuses it too. Premier Pro must cost less than Premier Max, judged against the other box's saved price and again on the server. Each save first makes the price a Stripe Price in `STRIPE_MODE`'s universe and stores its id; each box shows the Price it charges, and a box with none for its amount enables Save for the same number (Docs › Discovery › [The Stripe catalog](../discovery/stripe-catalog.md)).
 - **Credit line sizes**: read-only, set in code.
 
