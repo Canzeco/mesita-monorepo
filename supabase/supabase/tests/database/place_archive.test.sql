@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a6617'),
@@ -22,6 +22,13 @@ select ok(
     and not has_function_privilege('anon', 'public.place_archive(uuid)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.place_archive(uuid)', 'EXECUTE'),
   'place_archive is service-role only'
+);
+
+-- MESITA-6637: the same pinned search_path as the other definer functions.
+select ok(
+  (select prosecdef and proconfig @> array['search_path=pg_catalog, public, pg_temp']
+     from pg_proc where oid = 'public.place_archive(uuid)'::regprocedure),
+  'place_archive is security definer with search_path pg_catalog, public, pg_temp'
 );
 
 -- The lock key is the one place_invite_accept takes.
