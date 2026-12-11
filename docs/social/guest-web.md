@@ -1,6 +1,6 @@
 # Social on the guest web
 
-The guest web at mesita.ai (`apps/web-landing`) shows Social read-only, exactly as the server shows it to anyone without an account. A visitor can read the feed, a place's Social tab and the likes preview on Home cards, but cannot like, open a person card, block or report: those live in the phone app, and every such button sends the visitor to the download page, `/app`. The rest of the guest web is in [Guest web](../guest-web/README.md).
+The guest web at mesita.ai (`apps/web-landing`) shows Social read-only, exactly as the server shows it to anyone without an account. A visitor reads a place's Social tab; Discover has no Social feed. A visitor cannot like, open a person card, block or report: those live in the phone app, and every such button sends the visitor to the download page, `/app`. The rest of the guest web is in [Guest web](../guest-web/README.md).
 
 ## What a visitor sees
 
