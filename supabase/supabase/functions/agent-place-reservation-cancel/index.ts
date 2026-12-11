@@ -10,7 +10,7 @@
 // reservation_target endpoint), else 403. cancelled_by = business — and
 // the guest is then CALLED: cancelTicket owes notice_kind='guest_cancel' and
 // the engine (intent cancel_notice) puts a2 on the line with call_context
-// "cancelled_by_venue" (Docs › Reservations §B leg 6). The guest's
+// "cancelled_by_venue" (docs/reservations/paths-end-to-end.md). The guest's
 // Me › Notifications row is written here too (outcome place_cancelled).
 // Auth: anon bearer + x-agent-secret.
 //

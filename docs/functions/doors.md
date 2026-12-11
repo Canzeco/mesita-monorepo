@@ -1,22 +1,38 @@
 # How a function opens
 
-**Tables are closed by default.** The event trigger `ensure_rls` (`public.rls_auto_enable()`, defined in a migration) turns on row level security for every table created in `public`. With no policy, only Edge Functions reach it.
+A function's first lines open its caller's door, one function per caller in `supabase/supabase/functions/_shared/core/request.ts`. The door either returns a context the handler works with, or the exact refusal to send. Behind the doors the tables are closed: the event trigger `ensure_rls` (`public.rls_auto_enable()`) turns on row level security for every new table in `public`, and with no policy only an Edge Function's service-role client reaches it.
 
-Every handler opens through its caller's door in `_shared/core/request.ts`, in three lines: `const ctx = await require…Request(req); if (ctx instanceof Response) return ctx; const { env, admin, user } = ctx;`.
+```ts
+const ctx = await requireConsumerRequest(req);
+if (ctx instanceof Response) return ctx;
+const { env, admin, user } = ctx;
+```
 
-All doors share one base, `openRequest`: CORS preflight, 405 for any method but POST, 500 when the Supabase env is missing, then the service-role client. Each door then adds its own check:
+## The shared base
 
-| Prefix | Door | What it checks |
+Every door runs `openRequest` first, in this order: answer a CORS preflight, refuse any method but POST with 405, answer 500 when the Supabase environment is missing, then build the service-role client (`admin`). Then the door adds its own check. The body is read after the door, in the handler, so a caller's 401 or 403 always comes before its 400.
+
+## The doors
+
+| Prefix | Door | Who gets in |
 | --- | --- | --- |
-| `consumer-*` | `requireConsumerRequest` | A signed-in guest. Its `signIn` option turns the 401 into `{ code: "sign_in" }` with the screen's own words. |
-| `consumer-*` (Social's reads) | `consumerOrAnonymousRequest` | A guest or nobody. |
-| `business-*` | `requireBusinessRequest` | A Google sign-in (`requireBusinessSuperAdmin` for ops-only doors). |
-| `admin-*` | `requireAdminRequest` | A super-admin. |
-| `agent-*` | `requireAgentRequest` | The `x-agent-secret`. |
-| `cron-*`, `internal-*` | `requireInternalRequest` | A service-role bearer (verify_jwt on). |
-| `internal-enricher-*` | `requireEnrichWriteRequest` | `ENRICH_WRITE_KEY`. |
-| `service-*`, `public-*`, a `consumer-*` with its own in-code proof | `openRequest` alone | Its own proof, in code. |
+| `consumer-*` | `requireConsumerRequest` | A signed-in guest. An anonymous session is refused. Its `signIn` option turns the 401 into `{ code: "sign_in", error: <the screen's words> }`, which the app turns into its sign-in sheet. |
+| `consumer-*` (reads a visitor may make) | `consumerOrAnonymousRequest` | A guest, or nobody: `user` is null with no session or with the project key. A broken session is a 401 `session_invalid`, never served as anonymous. |
+| `business-*` | `requireBusinessRequest` | A real Google sign-in, read fresh from the Auth server: a Google identity under the account's own email and no password identity. Otherwise 403 `google_only`. Which place the member may touch is checked per place after the door. |
+| `business-*` (ops only) | `requireBusinessSuperAdmin` | The same, and a super-admin; else 403. |
+| `admin-*` | `requireAdminRequest` | A super-admin (`super_admins`): 401 with no identity, 403 otherwise. |
+| `agent-*` | `requireAgentRequest` | An `x-agent-secret` header equal to the agents' tool secret in Vault. A missing or wrong secret is 401; a Vault read that fails is 503. |
+| `cron-*`, `internal-*` | `requireInternalRequest` | A service-role bearer. |
+| `internal-enricher-*` | `requireEnrichWriteRequest` | `Authorization: Bearer <ENRICH_WRITE_KEY>`, compared in constant time. |
+| `service-*`, `public-*`, a `consumer-*` with its own proof | `openRequest` alone | Anyone; the handler checks its own proof (a scan token, a calendar token). |
+| `webhook-*` | none | Each answers its vendor's protocol (signatures, plain text, hook envelopes) and opens by hand. |
 
-The body is read after the door, so a caller's 401/403 always comes before its 400. Webhooks (`webhook-*`) answer their vendor's protocol and open by hand. A caught failure answers through `failWithRequestId` (`_shared/core/http.ts`): one `request_id` in the log line and in the 500.
+## Two limits on every guest
 
-[Callers](callers.md) lists the prefixes, live and retired.
+After a guest is known, `requireConsumerRequest` and `consumerOrAnonymousRequest` check two more things at once. A suspended guest (an open row in `consumer_suspensions`) gets 403 `suspended`; a failed read lets the guest through, so an outage never locks every guest out. A door may pass `suspendedOk` for the few calls a suspended guest still needs. And the test guest (`consumers.is_test_guest`, the account store reviewers and end-to-end flows sign in with) is limited by one rule per `consumer-*` function in `_shared/core/test-guest.ts`: `open`, refused at the door (`buy`, `pay`, `credit`, `account`), reserving only at a test place (`reserve`), or writing nothing another person sees (`uncounted`). The context carries `testGuest: true` for the handler.
+
+## The internal role check is safe only behind the gateway
+
+`requireInternalRequest` decodes the bearer's role without verifying its signature. That is safe only because the gateway verifies it first, on a function deployed with `verify_jwt = true`. The functions that run this check are listed in the header of `_shared/core/internal.ts`, and `internal-callers.test.ts` holds that list to the code and to `config.toml`. The enricher's two write functions (`internal-enricher-place-write`, `internal-enricher-sources-sync`) run with `verify_jwt = false`, so their key, never the role check, is their lock. One function calls another only through the helpers in `internal.ts`.
+
+The caller words themselves are on [Names and callers](callers.md).

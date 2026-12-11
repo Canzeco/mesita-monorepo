@@ -1,9 +1,18 @@
-# The place — ONE entity
+# The place
 
-- **place** — the restaurant, whole: the row Single Place opens, the page a guest reads. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Credit Account, the credit lines, and the credit ledger all hang on the place; an owner with several places holds several places
-- Storage is five tables, strictly 1:1 on one UUID:
-  - `places` — the place's own row: its lifecycle `status` (`active` · `paused` · `archived`; Disable writes `paused`, Delete writes `archived`), `content_status` (`generating` · `ready` · `failed`), and Mesita's words about it (name, hours, channels, photos, category, tags, families, Presentation). Code and app JSON still say `state` / `content_state`
-  - `place_google` (what Google says) · `place_foursquare` (what Foursquare says) · `place_enrichment` (what the Enricher measured: the embedding, `enriched_at`, the found flags) · `place_settings` (the owner's switches: reservations, vouchers, Pay Bill, and Mesita's overrides above them). The Enricher and admin write them through one door (`_shared/places/place-doc.ts`); menus are entered by hand, never enriched
-  - There is no place view. EFs read a place through one reader (`_shared/places/place-read.ts`); RLS on each table is the privacy boundary. **Clients never write a place**
-- **profile** is the place's PUBLIC FACE — what the place reader answers, the **Profile** module an owner claims and edits, and the admin word for the first Single Place tab (**Profile · Reviews · Preview · Admin**). The guest never sees the word: the consumer's first tab says **Overview**, and **Presentation** is the heading over the narrative (`places.description`, the Enricher's word too). Every word used once: place = the page · Overview = the tab · Presentation = the heading
-- **project and unit are NOT entities.** "project" survives only in old code identifiers; never add a new `*-project` EF or `projectId` wire key. "unit" is retired entirely
+A **place** is one entity: the restaurant, café or bar, whole. Everything else hangs on it, and there is no organization, venue or project above or beside it. The data model and who edits each field are in [Atlas](../atlas/README.md).
+
+- **place** — the restaurant, whole: the page a guest reads, the row an operator opens. Guests see its name, never a category noun. The Stripe account, the Premier plan, the Credit Account, the credit lines and the credit ledger all hang on the place; an owner with several places holds several places.
+- **the place's tables** — five, strictly one-to-one on one UUID:
+  - `places` — the place's own row: its lifecycle `status` (`active` · `paused` · `archived`; Disable writes `paused`, Delete writes `archived`), its `content_status` (`generating` · `ready` · `failed`), Google's `business_status`, and Mesita's words about it (name, hours, channels, photos, categories, tags, families, Presentation). The Edge Functions' JSON keeps the older field names `state` and `content_state`.
+  - `place_google` (what Google says) · `place_foursquare` (what Foursquare says) · `place_enrichment` (what the Enricher measured: the embedding, `enriched_at`, the found flags) · `place_settings` (the owner's switches, and Mesita's overrides above them).
+  - The functions write a place through one door, `_shared/places/place-doc.ts`, and read it through one reader, `_shared/places/place-read.ts`. Row level security on each table is the privacy boundary. **Clients never write a place.**
+- **profile** — the place's public face: what the reader answers, the **Profile** module an owner claims and edits, and the first page of a place in Mesita Business. The guest never reads the word.
+- **Overview** — the place screen's first tab.
+- **Presentation** — the heading over the narrative about the place (`places.description`), and the Enricher's word for that text. Every word once: place = the page · Overview = the tab · Presentation = the heading.
+- **name** — `places.name` is Google's name, copied by trigger, and only Create writes it. Google's name finds a place; it is also what the guest reads ([Creation](../creation/README.md)).
+- **project · unit** — not entities. "project" survives only in old identifiers; never add a `*-project` function or a `projectId` wire key. "unit" is gone.
+
+## The placeId trap
+
+`placeId` is two wires. On create (`admin-place-create`) it is a Google Place ID. Everywhere `readPlaceIdAlias` (`_shared/core/http.ts`) reads it, it is the Mesita row UUID, and an older body may still send it as `projectId`. Never run a create body through `readPlaceIdAlias`.

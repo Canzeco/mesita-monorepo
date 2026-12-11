@@ -1,6 +1,6 @@
 // Supabase Edge Function — cron-reservations-retry (internal)
 //
-// THE waker for every parked reservation leg (Docs › Reservations §B). The
+// THE waker for every parked reservation leg (docs/voice-agent/reservation-calls.md). The
 // call engine can't sleep (the edge runtime dies at ~400s), so anything that
 // must happen later is PARKED on the row and this poller — pg_cron, every
 // minute — hands the due ones back to the engine.

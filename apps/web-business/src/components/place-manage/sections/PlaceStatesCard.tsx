@@ -6,7 +6,7 @@
 // Account · Pay Bill · Vouchers (MESITA-3597; Loyalty Cards and App Payments
 // left, MESITA-5347; Plan and Billing left, MESITA-5423: Mesita never bills a
 // place). The names are PLACE_STATE_ROWS' labels, the admin console's too
-// (MESITA-5942: Docs › Vocabulary's words), so the two consoles never differ.
+// (MESITA-5942: docs/vocabulary/state.md's words), so the two consoles never differ.
 // A failed read shows "?", never a false no.
 
 import { useEffect, useState } from "react";

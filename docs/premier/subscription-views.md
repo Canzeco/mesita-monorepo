@@ -1,10 +1,10 @@
-# Premier subscription views
+# Subscription views
 
-How the owner and the payer see and steer a [Premier subscription](subscriptions.md). Everything here is **behind the `premier_subscriptions` flag, off in production**: off, the reads add nothing and every door below answers 404 `not_available` (or, for the list, `enabled: false`), so Business › Premier and Me › Plan show no subscription and the one-time years of [Premier purchases](purchases.md) are still what the pages sell. The views and the Portal are `_shared/premier/subscription-manage.ts`, which writes nothing. The renewal toggle on both pages is [Premier renewal control](renewal-control.md)'s doors, `business-premier-renewal` and `consumer-premier-renewal`: this page owns no toggle of its own.
+Three places show a [Premier subscription](subscriptions.md): the owner's card on Business › Premier, the payer's **Premier you pay for** card on the phone's Me › Plan, and Stripe's Customer Portal for card and invoices. Each says what runs, until when, who pays and who may press the renewal toggle. **Behind the `premier_subscriptions` flag, off in production**: off, the reads add nothing and every door below answers 404 `not_available` (the list answers `enabled: false`), so the pages still sell [one-time years](purchases.md). The views and the Portal are `_shared/premier/subscription-manage.ts`, which writes nothing; the toggles are [Renewal control](renewal-control.md)'s doors, `business-premier-renewal` and `consumer-premier-renewal`.
 
 ## Who steers renewal
 
-The views say who may press the toggle by the rule the doors enforce ([Premier renewal control](renewal-control.md#who-controls-renewal)), read from the place's live owner seat each time (no row changes when a claim lands or is revoked):
+The views say who may press the toggle by the rule the doors enforce ([Renewal control](renewal-control.md#who-controls-renewal)), read from the place's live owner seat each time (no row changes when a claim lands or is revoked):
 
 - **Nobody owns the place:** the payer, from Me › Plan.
 - **Someone owns it:** the owner, from Business › Premier. The payer reads "Managed by the owner" and can still turn renewal off while it renews, never back on (403 `place_managed_by_owner`: the cardholder can always stop their card). A payer who is also the owner keeps the toggle.
@@ -39,7 +39,7 @@ The Business Console (`/places/<id>/premier`, `PremierPanel`) then shows, under 
 
 `consumer-premier-subscriptions-list` answers `{enabled, subscriptions}`: every row the caller pays in status `active`, `past_due` or `scheduled`, newest first, with `place_id`, `place_name`, `tier`, `status`, `renews`, `period_end`, `managed_by_owner` and `can_toggle`. `can_toggle` says the toggle works the way it points: true while the row renews (the payer can always turn it off, a scheduled take-over included), and while it is off only when nobody else owns the place and the row is not `scheduled`. Only the caller's own rows; flag off, `enabled: false` and none.
 
-The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card under Mesita One when the list has a row: **Premier Pro** / **Premier Max** (never bare Pro or Max, the guest's own Mesita One plans in `_shared/consumers/guest-plan.ts`), the place, "Renews Mar 4, 2027" or "Ends …. Renewal is off.", then **Turn off renewal** or **Turn renewal back on** (`consumer-premier-renewal` with the row's `place_id` and `renewal_off` / `renewal_on`) when `can_toggle`, and "Managed by the owner" once the place is claimed (with **Turn off renewal** while it still renews). A `scheduled` row (an owner's take-over) reads its start date and **Turn off renewal**, which cancels it before its first charge ([Cancel a take-over](renewal-control.md#cancel-a-take-over)).
+The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card under Mesita One when the list has a row: **Premier Pro** / **Premier Max** (never bare Pro or Max, the guest's own Mesita One plans in `_shared/consumers/guest-plan.ts`), the place, "Renews Mar 4, 2027" or "Ends …. Renewal is off.", then **Turn off renewal** or **Turn renewal back on** (`consumer-premier-renewal` with the row's `place_id` and `renewal_off` / `renewal_on`) when `can_toggle`, and "Managed by the owner" once the place is claimed (with **Turn off renewal** while it still renews). A `scheduled` row (an owner's take-over) reads its start date and **Turn off renewal**, which cancels it before its first charge ([Cancel a take-over](take-over.md#cancel-a-take-over)).
 
 ## The doors
 
@@ -48,7 +48,7 @@ The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card
 | `business-premier-portal-start` | `{return_url}` | `{url}`; 404 `no_customer`; 400 `return_url_invalid` (not a Mesita address) |
 | `consumer-premier-subscriptions-list` | `{}` | the list above |
 
-The toggles call `business-premier-renewal` and `consumer-premier-renewal`: body `{place_id, action}`, answer `{ok, renews, status, current_period_end}`, refusals in [Premier renewal control](renewal-control.md#the-doors). The pages read `renews` and reload the view.
+The toggles call `business-premier-renewal` and `consumer-premier-renewal`: body `{place_id, action}`, answer `{ok, renews, status, current_period_end}`, refusals in [Renewal control](renewal-control.md#the-doors). The pages read `renews` and reload the view.
 
 **The Customer Portal.** `business-premier-portal-start` opens a Portal session for the caller's **own** Stripe customer, read from `consumer_stripe_customers` by the caller's id and `STRIPE_MODE`; the body never names a customer, so no caller can open another's. The Portal is for card changes and invoices: its configuration (a Stripe dashboard setting, set in test mode; the live account needs the same before the flag goes on) has **cancellation and plan changes off**. The customer is the guest's one customer, shared with Mesita One and saved cards. There is no guest Portal door: the phone may not point to a payment page.
 

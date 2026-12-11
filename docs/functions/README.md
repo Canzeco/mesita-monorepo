@@ -1,22 +1,21 @@
 # Functions
 
-**No inventory.** There is no list of Edge Functions here, and there should not be one.
+Mesita's backend is a set of Supabase Edge Functions, one small HTTP endpoint each, under `supabase/supabase/functions/<name>/index.ts`. Every app (the phone app, the four web apps), every vendor webhook, every cron job and the Render enricher reaches the database only through one of them: the chain is always client → Edge Function → Postgres. The two Supabase services a client calls directly, Auth and Storage, are not the database.
 
-Every function already describes itself: the `// Supabase Edge Function — <name>` header at the top of `supabase/supabase/functions/<name>/index.ts`. That header sits next to the code it describes, so it cannot drift. A copy of it here drifts the moment a function is added, renamed or deleted. Docs explain; they do not inventory.
+**The name is the access rule.** A function is named `<caller>-<thing>-<verb>` (`consumer-place-get`, `admin-admins-list`, `cron-wallet-settle`). The first word is its one caller, from a closed set of nine (`consumer`, `business`, `service`, `admin`, `agent`, `webhook`, `cron`, `internal`, `public`), and that caller decides which door the function opens through: a signed-in guest, a Google sign-in, a super-admin, a shared secret, a service-role token. A function never serves two kinds of caller. Tests read the names and the apps' source, so a call from the wrong app fails CI.
 
-The naming convention carries the rest. `<caller>-<thing>-<verb>` (`admin-admins-list`, `consumer-place-get`): the caller prefix IS the ACL, one door per caller, never shared. Natural callers may invoke artificial ones, never the reverse. Clients call functions, never the DB: the chain is always app client → Edge Function → Postgres, and the function is the only thing that reads or writes the database. The two things a client calls on Supabase directly, Auth and Storage, are not the database (📱 [Apps](../README.md)).
-
-**The one exception: the warm ping.** pg_cron's `keep-console-warm` job calls the consoles' first-load functions, natural-caller ones (`business-*`, `admin-*`), every 30 s with the header `x-mesita-warm: 1`. That is cron reaching a door that is not its own. It is allowed because the ping never reaches the handler: `servedHandler` in `_shared/core/http.ts` answers it first with a 204, with no auth, no data and nothing written, so the isolate stays warm for the next real click. The job's list of functions lives in the cron job itself (`cron.job`), not here.
-
-To read the whole surface at once, generate it from the headers:
+**There is no inventory here, on purpose.** Each function describes itself in the header comment at the top of its `index.ts` (`// Supabase Edge Function — <name>`, then what it does, its body, its answers and its errors). That text sits beside the code and changes with it; a copy here would drift the day a function is added or renamed. To read the whole surface at once, print the headers:
 
 ```bash
-cd supabase/supabase/functions && head -3 */index.ts
+cd supabase/supabase/functions && head -12 */index.ts
 ```
+
+Every function follows the same life: it **serves** through one wrapper (`serveJson`) that answers a keep-warm ping, refuses an outdated phone app and turns a crash into a readable JSON error; it **opens** through its caller's door in `_shared/core/request.ts`; it does its work in a shared domain module under `_shared/`; and it **deploys** when its folder and its `config.toml` block reach `main`, and leaves the cloud three days after both are deleted.
 
 ## Topics
 
-- [The caller registry](callers.md)
+- [Names and callers](callers.md)
 - [How a function serves](serving.md)
 - [How a function opens](doors.md)
-- [How a function reaches the cloud and leaves it](deploy.md)
+- [Shared code](shared-code.md)
+- [How a function deploys and is retired](deploy.md)

@@ -433,8 +433,8 @@ const NOTICE_DIALING = ["running"];
  * Cancel + owe the notice, as a compare-and-swap (MESITA-5919): the write
  * lands only while the ticket is live (pending or confirmed), under
  * reservation_write's row lock, so of two cancels at once exactly one lands.
- * `notice` names the side that must HEAR about it (Docs › Reservations §B
- * legs 5/6): 'place_cancel' when the guest walks away from a table the place
+ * `notice` names the side that must HEAR about it (docs/reservations/
+ * paths-end-to-end.md): 'place_cancel' when the guest walks away from a table the place
  * is holding, 'guest_cancel' when the place calls it off. null = nobody to
  * tell (the ticket never got confirmed). The notice is armed only when no
  * notice is dialing; the cancel itself lands either way. When `noticeArmed`,
@@ -493,7 +493,7 @@ export async function cancelTicket(
 /**
  * The guest walks away from their own ticket — the tail the three guest-side
  * cancel doors share (app, a2 Confirmer, a3 inbound). A CONFIRMED table means
- * the place is holding it and must hear (Docs › Reservations §B leg 5); so
+ * the place is holding it and must hear (docs/reservations/paths-end-to-end.md); so
  * does an open counter-offer — a1 asked the place to hold its options
  * (MESITA-3630; the engine speaks it as an "offer_release"). Other pending
  * tickets owe nothing. A cancelled ticket answers `already`; a final one or

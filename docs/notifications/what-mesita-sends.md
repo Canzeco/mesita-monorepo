@@ -1,0 +1,44 @@
+# What Mesita sends
+
+Every notice Mesita sends, who gets it, what triggers it, which code writes it, and which switch decides its push. A notice is a Me › Notifications row (`consumer_notifications.kind`) plus, usually, a push; a few are a push alone, an email, or a phone call.
+
+## Rows and pushes
+
+The push's title is the place's name ("Mesita" when there is none) and its body is the sentence from `_shared/notifications/push-text.ts` in the reader's language. The list on the phone draws its own sentence from the row's kind and payload, in the app's language ([Me › Notifications](me-notifications.md)).
+
+| Kind | To | Trigger and writer | Push switch · body |
+| --- | --- | --- | --- |
+| `reservation` (outcome `made`) | Guest | A new reservation is accepted (`reservation-book.ts`); a replay writes nothing | `reservation_made` · "Is being asked for your table." |
+| `reservation` (`confirmed`, `declined`, `unreachable`, `unresolved`, `place_cancelled`) | Guest | The booking ends: the place confirmed or said no, nobody who books was reached, it ended with no table for another reason, or the place cancelled on the phone. Written by the reservation engine (`_shared/reservations/reservation-notification.ts`) | `reservation_finished` · "Confirmed your table.", "Couldn't take your table.", "Didn't answer when Mesita called.", "Didn't confirm your table yet.", "Cancelled your table." |
+| `reservation` (`counter_offer`, `change_proposed`) | Guest | The place offered other times, or asked to change a confirmed table ([Place calls in](../voice-agent/place-calls-in.md)) | `reservation_needs_answer` · "Offered another time.", "Asked to change your table." |
+| `credit_arrived` | Guest | A voucher purchase was credited. SQL writes it in the credit's own transaction (`wallet_credit_purchase` → `wallet_notify_purchase_credited`), once per purchase (`_shared/wallet/credit-push.ts`) | `voucher_principal_credited` · "{amount} in credits arrived." or "… Bonus of {bonus} in 3 hours." |
+| `credit_ready` | Guest | A pending bonus turned available; the settle cron writes the rows (`wallet_notify_ready_credit_rows`) and pushes each | `bonus_credited` · "Your bonus of {amount} in credits arrived." |
+| `bill_paid` | Guest | A bill was paid. `pay_bill_pay`, the one door that sets a bill paid, writes it once per bill (`_shared/bills/bill-paid-push.ts`) | `bill_payment_completed` · "{amount} paid." |
+| `ticket_ended` | Guest | A pay ticket ended unpaid (the waiter or the timer ended it, or one side left), once per bill (`tellGuest` in `_shared/bills/pay-bill.ts`) | No push |
+| `premier_renewal` | Whoever controls the renewal | A Premier year renews within seven days; the daily cron `cron-premier-renewal-reminders` writes it once per period (`_shared/premier/renewal-reminder.ts`) | `premier_renewal_reminder` · "Your Premier {tier} renews on {date} for {amount}." |
+| `premier_renewal_failed` · `premier_ended` | The payer | A renewal payment failed (once per invoice), or Stripe's retries ran out (`_shared/premier/subscription-notices.ts`) | `premier_billing` · renewal failed / Premier ended |
+| `premier_take_over` | The place's owner | A guest's Premier on the owner's place ended and the owner scheduled no take-over | `premier_billing` · "Subscribe to keep it Premier." |
+
+A guest's own cancel writes no row. Amounts in a sentence are written by `moneyLabel` with their currency; a row that names no amount is not pushed, because a guessed number is worse than none. The Premier flows are [Premier](../premier/README.md); the money rows are [Credits](../credits/README.md) and [Pay bill](../pay-bill/README.md).
+
+A reservation row is a copy of what the reservation already holds: a failed write is logged and never fails the run that recorded the outcome, and a row that was not written is not pushed. The reservation pushes go out whatever the guest chose on Reserve (app only, or app and call): an app guest has no other channel, and a call guest can miss the ring.
+
+## Push without a row: bids to a place's team
+
+When a guest sends a bid to a place, every live member of that place's team whose own **New bid** switch is on gets up to three pushes while the bid is live: "New bid · {amount} at {percent} · {minutes} minutes" at the start, "Bid now at {percent} · {credit} credit" halfway down the bonus's fall, and "Last 10 minutes: {amount} at {percent}". Only the minute cron `cron-bid-pushes` sends them (`_shared/wallet/bid-team-push.ts`), behind the `bids` flag and the admin switch `bid_team`. Each stage is claimed once per bid and place (`wallet_bid_team_push_claim`, three tries); a late tick sends only the highest stage due and skips the lower ones; the bid's status is read again just before sending, so an accepted bid gets nothing more. The guest who bid is never told, and a person on two teams named in one bid hears each stage once. The push opens Business › Bids on that bid. These pushes have no row and no catch-up. Bids themselves are [Bids](../bids/README.md).
+
+## Calls
+
+A reservation's news reaches a guest by phone only when they chose **App + call** on the Reserve page: a2 rings on a confirmed table, on other times offered, on an end without a table, and when the place cancels ([A reservation's calls](../voice-agent/reservation-calls.md)). The reminder call before a table is off unless switched on in the console.
+
+## Email
+
+`_shared/integrations/email/email.ts` is the one email sender (Resend). It sends nothing until both `EMAIL_API_KEY` and `EMAIL_FROM` are set, and never throws.
+
+- **Live:** after an admin approves or rejects a credit line, the owner gets one email at the address on the request (`_shared/admin/credit-line-notify.ts`), in a language picked from the line's currency, one per decision ([Credit lines](../credit-lines/README.md)).
+- **Waiting:** when a Premier renewal fails and the place's owner is not the payer, a row goes to `premier_owner_emails`, an outbox. Nothing drains it yet, so those rows wait with `emailed_at` null.
+- Stripe sends its own receipts and renewal emails to its customer, the payer.
+
+## Text messages
+
+Mesita sends text messages only for the sign-in code, through Twilio; `webhook-twilio-sms-status` records what became of each ([Sign-in](../sign-in/README.md)). No notice goes by SMS or WhatsApp.

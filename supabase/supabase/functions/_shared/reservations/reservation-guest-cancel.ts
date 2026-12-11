@@ -67,8 +67,8 @@ export async function cancelOwnReservation(
   // (MESITA-5917); only it needs the place's zone.
   const cancel_until = await guestCancelUntilOf(admin, row);
   // A CONFIRMED table means the place is holding it — it must HEAR about the
-  // cancel or this becomes a Mesita-made no-show (Docs › Reservations §B
-  // leg 5). So does an open counter-offer: the place is holding its options
+  // cancel or this becomes a Mesita-made no-show (docs/reservations/
+  // paths-end-to-end.md). So does an open counter-offer: the place is holding its options
   // (MESITA-3630). Other pending tickets owe nothing: never ring a place to
   // cancel what it never agreed to.
   // ONE cancel write-shape for all four doors (app + a2/a3/a4 voice) —
