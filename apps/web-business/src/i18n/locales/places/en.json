@@ -11,5 +11,7 @@
   "stateRejected": "Mesita didn't approve this claim.",
   "rejectedNote": "Mesita's note: {{note}}",
   "addSub": "Find your place on Google Maps and prove it's yours. If it isn't on Mesita yet, it's added when you claim it.",
-  "addTitle": "Add a place"
+  "addTitle": "Add a place",
+  "workingOn": "Working on",
+  "current": "Working on it"
 }
