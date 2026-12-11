@@ -7,7 +7,7 @@ import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-
 import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { AppMark, OffLock } from "./place-card";
+import { AppMark } from "./place-card";
 import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 
 // THE CARD'S OFFER AND RESERVE ROW, imported from the old guest web's
@@ -58,21 +58,10 @@ const CORNER_MARK = "absolute top-1 right-1 h-2.5 w-2.5";
 /** The grid card's cell (MESITA-6611's canvas): 14px bold in a 44px pill. */
 const GRID_CELL =
   "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-sm font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
-/** A grid cell the place does not offer (Pato 2026-12-10: "if no reserve
- *  nor credits, put that button disabled"): grey fill, grey words, not
- *  clickable, never hidden. */
-const GRID_OFF =
-  "relative flex min-w-0 cursor-not-allowed items-center justify-center bg-[#f2f2f2] px-2 font-sans text-sm font-bold whitespace-nowrap text-[#9a9a9a]";
-
-/** A card cell the place does not offer (MESITA-6629, Pato 2026-12-10: "if
- *  no reserve nor credits, put that button disabled"): grey, not clickable,
- *  never hidden. */
-const BANNER_OFF =
-  "pointer-events-auto relative flex min-w-0 cursor-not-allowed items-center justify-center px-[3px] font-sans text-xs font-semibold whitespace-nowrap bg-muted text-muted-foreground";
 
 /** RESERVE | DISCOUNTS ON ONE ROW (MESITA-5348): two equal halves 8px
  *  apart. Red Reserve, green Discounts. BOTH cells always, in the same spot
- *  on every card: one the place does not offer is grey and disabled, never
+ *  on every card, always live since MESITA-6738 (once: one the place did not offer was grey; never
  *  hidden (Pato: "if no reserve nor credits, put that button disabled";
  *  MESITA-6611 on the wide card, MESITA-6629 on the phone row).
  *  `size="grid"`: Home's wide card (MESITA-6611's canvas): 44px round pills,
@@ -98,11 +87,10 @@ export function PlaceBannerRow({
   const word = t("home.card.discounts");
   if (size === "grid") return <GridOfferPair name={name} reservable={reservable} box={box} className={className} />;
   const cell = cn(CARD_BUTTON_BOX, BANNER_CELL);
-  const off = cn(CARD_BUTTON_BOX, BANNER_OFF);
   const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
   return (
     <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
-      {reservable ? (
+      {(
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.reserveInApp", { place: name })}
@@ -112,34 +100,25 @@ export function PlaceBannerRow({
           Reserve
           <AppMark className={CORNER_MARK} />
         </Link>
-      ) : (
-        <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
-          <OffLock />
-          Reserve
-        </button>
       )}
-      {box ? (
+      {(
         <Link
           href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: `${word} +${box.pct}%`, place: name })}
-          className={cn(cell, box.tone)}
+          aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
+          className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
           data-tile-bonus
-          data-card-offer={box.key}
+          data-card-offer={box?.key}
         >
           <span className="truncate">{word}</span>
           <AppMark className={CORNER_MARK} />
         </Link>
-      ) : (
-        <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
-          <OffLock />
-          <span className="truncate">{word}</span>
-        </button>
       )}
     </div>
   );
 }
 
-/** Home's wide card's Reserve | Discounts: both cells always (MESITA-6611). */
+/** Home's wide card's Reserve | Discounts: both cells always (MESITA-6611),
+ *  always in colour and live (MESITA-6738): the app says the rest. */
 function GridOfferPair({
   name,
   reservable,
@@ -154,11 +133,10 @@ function GridOfferPair({
   const t = useT();
   const word = t("home.card.discounts");
   const cell = cn(GRID_BUTTON_BOX, GRID_CELL);
-  const off = cn(GRID_BUTTON_BOX, GRID_OFF);
   const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
   return (
     <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
-      {reservable ? (
+      {(
         <Link
           href={APP_PAGE}
           aria-label={t("home.card.reserveInApp", { place: name })}
@@ -167,27 +145,17 @@ function GridOfferPair({
         >
           Reserve
         </Link>
-      ) : (
-        <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
-          <OffLock />
-          Reserve
-        </button>
       )}
-      {box ? (
+      {(
         <Link
           href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: `${word} +${box.pct}%`, place: name })}
-          className={cn(cell, box.tone)}
+          aria-label={t("home.card.creditsInApp", { words: box ? `${word} +${box.pct}%` : word, place: name })}
+          className={cn(cell, box?.tone ?? VOUCHER_TONE.voucher_1000)}
           data-tile-bonus
-          data-card-offer={box.key}
+          data-card-offer={box?.key}
         >
           <span className="truncate">{word}</span>
         </Link>
-      ) : (
-        <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
-          <OffLock />
-          <span className="truncate">{word}</span>
-        </button>
       )}
     </div>
   );

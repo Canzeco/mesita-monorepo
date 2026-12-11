@@ -7,7 +7,6 @@ import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAppDialog } from "../app/open-app-dialogs";
-import { OffLock } from "../home/place-card";
 import { cardOfferBoxes, listCardReservable } from "../home/offer-button";
 import { Skeleton } from "../home/Skeleton";
 
@@ -17,17 +16,14 @@ import { Skeleton } from "../home/Skeleton";
 // - Reserve is red and Discounts green when the place offers them ("the red
 //   and green must ask you to use the app in an special modal"): each opens
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
-// - "if blocked, its blocked because it doesn't offer": a place that takes no
-//   reservations, or sells no credits, shows that cell grey with the lock,
-//   not clickable. The rules are Home's (listCardReservable, cardOfferBoxes);
-//   a Google-only row offers neither.
+// - Never locked since MESITA-6738: a place that takes no reservations or
+//   sells no credits still shows both in colour; the app says the rest.
 
 /** One cell: 36px, a word, centred, never wrapped. */
 const CELL =
   "flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
-const OFF = "bg-muted text-muted-foreground cursor-not-allowed";
 
 /** What a card may offer, on Home's rules. */
 export function searchRowOffers(place: Place): {
@@ -51,16 +47,10 @@ export function searchRowOffers(place: Place): {
 /** The places column's size (MESITA-6711). */
 const BIG = "h-11 rounded-[12px] text-sm";
 
-function Blocked({ children, big }: { children: React.ReactNode; big?: boolean }) {
-  return (
-    <button type="button" disabled className={cn(CELL, OFF, big && BIG)}>
-      <OffLock className="mr-0 h-3 w-3" />
-      <span className="truncate">{children}</span>
-    </button>
-  );
-}
-
-/** Reserve · Discounts. */
+/** Reserve · Discounts: always in colour, never locked (MESITA-6738, Pato
+ *  2026-12-11: "don't block them. display with color, but when clicked, use
+ *  the modal to download app"). Each opens the app modal naming the place;
+ *  the bonus shows only when the place sells credits. */
 export function SearchRowButtons({
   place,
   className,
@@ -72,39 +62,29 @@ export function SearchRowButtons({
   big?: boolean;
 }) {
   const t = useT();
-  const { reservable, creditsPct } = searchRowOffers(place);
+  const { creditsPct } = searchRowOffers(place);
   const discounts = t("home.card.discounts");
+  const words = big && creditsPct !== null ? `${discounts} +${creditsPct}%` : discounts;
   return (
     <div className={cn("grid grid-cols-2 gap-1.5", className)} data-row-buttons>
-      {reservable ? (
-        <button
-          type="button"
-          onClick={() => openAppDialog("reserve", place.name)}
-          aria-label={t("home.card.reserveInApp", { place: place.name })}
-          className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground", big && BIG)}
-          data-tile-reserve
-        >
-          Reserve
-        </button>
-      ) : (
-        <Blocked big={big}>Reserve</Blocked>
-      )}
-      {creditsPct !== null ? (
-        <button
-          type="button"
-          onClick={() => openAppDialog("discounts", place.name)}
-          aria-label={t("home.card.creditsInApp", {
-            words: `${discounts} +${creditsPct}%`,
-            place: place.name,
-          })}
-          className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000, big && BIG)}
-          data-tile-bonus
-        >
-          <span className="truncate">{big ? `${discounts} +${creditsPct}%` : discounts}</span>
-        </button>
-      ) : (
-        <Blocked big={big}>{discounts}</Blocked>
-      )}
+      <button
+        type="button"
+        onClick={() => openAppDialog("reserve", place.name)}
+        aria-label={t("home.card.reserveInApp", { place: place.name })}
+        className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground", big && BIG)}
+        data-tile-reserve
+      >
+        Reserve
+      </button>
+      <button
+        type="button"
+        onClick={() => openAppDialog("discounts", place.name)}
+        aria-label={t("home.card.creditsInApp", { words, place: place.name })}
+        className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000, big && BIG)}
+        data-tile-bonus
+      >
+        <span className="truncate">{words}</span>
+      </button>
     </div>
   );
 }
