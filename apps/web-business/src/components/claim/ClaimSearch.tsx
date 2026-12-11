@@ -326,7 +326,7 @@ export function ClaimSearch() {
             p.id ? (
               <li key={p.id}>
                 {p.mine === "owner" ? (
-                  <Link href={placeTabHref(p.id, "profile")} className={ROW}>
+                  <Link href={placeTabHref(p.id, "inbox")} className={ROW}>
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>
