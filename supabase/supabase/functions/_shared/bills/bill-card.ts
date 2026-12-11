@@ -7,8 +7,10 @@
 // merchant of record and pays only Stripe's fee. Mesita's fee is 0: the
 // PaymentIntent carries NO application_fee_amount.
 //
-//   1. billCardGate: pay_cards On, Mesita has not paused Pay Bill, Accept
-//      Stripe Payments On, and the place's account charges in this universe;
+//   1. billCardGate: pay_cards On, the owner's Pay Bill switch
+//      (cash_payments) On, Mesita has not paused Pay Bill, Accept Stripe
+//      Payments On, and the place's account charges in this universe, the
+//      same test pay_bill_accept_card makes (MESITA-6660);
 //      the card is on the guest's own platform customer (ownCard);
 //   2. pay_bill_accept_card holds the credit on ONE card row and sets
 //      charging_at: the ticket reads confirming, so nothing ends it while
@@ -18,9 +20,12 @@
 //      ever be paid by it), then confirmed with use_stripe_sdk;
 //   4. succeeded → settlePaidPayment (wallet_settle_payment routes the row to
 //      pay_bill_card_paid); requires_action → the client_secret for 3-D
-//      Secure; a decline → cancelled, then pay_bill_card_failed: the credit
-//      is free and the bill is back at version + 1 (another card, or Pay at
-//      the table).
+//      Secure; processing → charging; a decline → cancelled, then
+//      pay_bill_card_failed: the credit is free and the bill is back at
+//      version + 1 (another card, or Pay at the table). A card_error from
+//      confirm is stepped on the PI's real status, read again: never a
+//      decline for a PI still processing or asking for 3-D Secure. A replay
+//      that finds the PI requires_confirmation confirms it (same key).
 //
 // DOUBLE CHARGE: every Stripe call carries a key named after the bill's
 // version or its row (billcard-clone:<payment>, billcard-pi:<bill>:<version>,
@@ -63,14 +68,20 @@ function refuse(status: number, code: string, error: string, detail?: Record<str
 }
 
 /** THE SWITCH, read the way moneyState reads `pay` = card: Mesita Payments
- *  On, Accept Stripe Payments On, Pay Bill not paused by Mesita, and the
- *  place's account charging in this universe. Pure. */
+ *  On, Accept Stripe Payments On, the owner's Pay Bill (cash_payments) On,
+ *  Pay Bill not paused by Mesita, and the place's account charging in this
+ *  universe. pay_bill_accept_card refuses card_off on the same switches
+ *  (MESITA-6660): Pay Bill Off still lets a bill already open be paid with
+ *  credit and at the table, never by card. Pure. */
 export function billCardGate(
-  settings: Pick<PaymentSettings, "pay_cards" | "stripe_payments"> & { admin_pay_off?: boolean },
+  settings: Pick<PaymentSettings, "pay_cards" | "stripe_payments" | "cash_payments"> & { admin_pay_off?: boolean },
   account: Pick<AccountRow, "stripe_account_id" | "charges_enabled" | "livemode"> | null,
   livemode: boolean,
 ): { ok: true; account: string } | BillCardRefusal {
-  if (settings.pay_cards !== true || settings.stripe_payments === false || settings.admin_pay_off === true) {
+  if (
+    settings.pay_cards !== true || settings.stripe_payments === false || settings.cash_payments === false ||
+    settings.admin_pay_off === true
+  ) {
     return refuse(409, "card_off", "This place takes the bill at the table. Pay there.");
   }
   if (!account || account.charges_enabled !== true || account.livemode !== livemode) {
@@ -204,8 +215,34 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
     return { version: r.version ?? null, bill: r.outcome ?? null };
   };
 
-  /** Where a PaymentIntent stands, as the guest's next step. */
-  const stepOf = async (pi: Record<string, unknown>): Promise<BillCardOk | BillCardRefusal> => {
+  /** Confirm the named PaymentIntent, always under the row's one key, so a
+   *  replay of a confirm that already ran answers Stripe's first result. A
+   *  card_error leaves the PI where it really stands (requires_payment_method
+   *  for a decline, but it may be processing or requires_action): read it and
+   *  step on that, never assume a decline (MESITA-6660). */
+  const confirm = async (piId: string): Promise<BillCardOk | BillCardRefusal> => {
+    let confirmed: Record<string, unknown>;
+    try {
+      confirmed = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/confirm`, { use_stripe_sdk: true }, {
+        stripeAccount: account,
+        idempotencyKey: `billcard-confirm:${paymentId}`,
+      });
+    } catch (err) {
+      if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
+      if (err instanceof StripeError && err.type === "card_error") {
+        const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
+        return await stepOf(after, false);
+      }
+      throw err;
+    }
+    return await stepOf(confirmed, false);
+  };
+
+  /** Where a PaymentIntent stands, as the guest's next step. `mayConfirm`:
+   *  a PI still requires_confirmation was never confirmed (the first request
+   *  died between naming and confirming), so the replay confirms it; after
+   *  a confirm it is never confirmed twice. */
+  const stepOf = async (pi: Record<string, unknown>, mayConfirm = true): Promise<BillCardOk | BillCardRefusal> => {
     const piId = String(pi.id);
     switch (pi.status) {
       case "succeeded": {
@@ -216,8 +253,12 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
       }
       case "processing":
         return done("charging", { status: "processing", payment_intent_id: piId });
-      case "requires_action":
-      case "requires_confirmation": {
+      case "requires_confirmation":
+        // Never a client_secret for a PI nobody confirmed: the phone's
+        // 3-D Secure would stall the ticket until the cron's ten minutes.
+        if (mayConfirm) return await confirm(piId);
+        return refuse(409, "confirming", "We're checking this payment. Wait a moment.");
+      case "requires_action": {
         const secret = typeof pi.client_secret === "string" ? pi.client_secret : null;
         if (!args.publishableKey || !secret) {
           const f = await fail("needs_auth_unavailable", piId);
@@ -280,22 +321,7 @@ export async function runBillCard(store: BillCardStore, stripe: StripeCall, args
     return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", f);
   }
 
-  let confirmed: Record<string, unknown>;
-  try {
-    confirmed = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/confirm`, { use_stripe_sdk: true }, {
-      stripeAccount: account,
-      idempotencyKey: `billcard-confirm:${paymentId}`,
-    });
-  } catch (err) {
-    if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
-    if (err instanceof StripeError && err.type === "card_error") {
-      // A decline leaves the PI requires_payment_method: read it for the code.
-      const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
-      return await stepOf({ ...after, status: after.status === "succeeded" ? "succeeded" : "requires_payment_method" });
-    }
-    throw err;
-  }
-  return await stepOf(confirmed);
+  return await confirm(piId);
 }
 
 /** The PaymentIntent's body: card only, the bill's whole card part and tip,

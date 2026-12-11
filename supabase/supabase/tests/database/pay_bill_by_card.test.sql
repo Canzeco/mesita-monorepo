@@ -12,13 +12,15 @@
 --     needs_review, never lost; a paid row is never failed;
 --   · Stripe's MX$10 minimum, a bill the waiter already received, and a bill
 --     credit covers are refused; a row the cron gives up on marks the bill
---     for review.
+--     for review; a late cancel then leaves that row and its bill alone
+--     (MESITA-6660), and a row Mesita retries that Stripe cancels reopens
+--     the bill with its review mark cleared.
 
 begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(35);
+select plan(40);
 
 insert into public.places (id, slug, status, content_status, currency, name) values
   ('00000000-0000-4000-8000-000000016653', 'mesita-6653-card', 'active', 'generating', 'MXN', 'Card Probe');
@@ -167,6 +169,17 @@ insert into s select 'ps', (pg_temp.card(5, id, 1)->>'payment_id')::uuid from s 
 select public.wallet_give_up('payment', id, 'give_up') from s where k = 'ps';
 select isnt((select needs_review_at from public.pay_bills where id = (select id from s where k = 'stuck')), null,
   'Stripe never answered: both phones read "checking"');
+select is((select public.wallet_release_payment(id, 'failed', 'pi_canceled')->>'outcome' from s where k = 'ps'), 'unchanged',
+  'MESITA-6660: a late cancel on a row in review changes nothing');
+select is((select pg_temp.bill(id) || '|' || (needs_review_at is not null)::text from public.pay_bills where id = (select id from s where k = 'stuck')),
+  'accepted|1|card|30000|0|true|true', 'the bill stays charging and marked for review, at its version');
+select is((select split_part(pg_temp.row(id), '|', 1) from s where k = 'ps'), 'needs_review', 'the row stays in review for Mesita');
+-- Mesita's Retry settle puts the row back to open; Stripe then says canceled.
+update public.wallet_payments set status = 'open' where id = (select id from s where k = 'ps');
+select is((select public.wallet_release_payment(id, 'failed', 'pi_canceled')->>'bill' from s where k = 'ps'), 'reopened',
+  'a retried row Stripe cancels gives the bill back');
+select is((select pg_temp.bill(id) || '|' || (needs_review_at is not null)::text from public.pay_bills where id = (select id from s where k = 'stuck')),
+  'sent|2|-|-|-|false|false', 'at a new version, its review mark cleared');
 
 select * from finish();
 rollback;

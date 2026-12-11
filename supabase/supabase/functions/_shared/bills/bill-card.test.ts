@@ -76,13 +76,19 @@ const ACCEPTED = {
 
 Deno.test("the switch: Off, paused by Mesita, card payments off or no charging account refuse", () => {
   const acct = { stripe_account_id: "acct_place", charges_enabled: true, livemode: false };
-  assertEquals((billCardGate({ pay_cards: false, stripe_payments: true }, acct, false) as { code: string }).code, "card_off");
-  assertEquals((billCardGate({ pay_cards: true, stripe_payments: false }, acct, false) as { code: string }).code, "card_off");
-  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, admin_pay_off: true }, acct, false) as { code: string }).code, "card_off");
-  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true }, null, false) as { code: string }).code, "no_account");
-  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true }, { ...acct, charges_enabled: false }, false) as { code: string }).code, "no_account");
-  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true }, acct, true) as { code: string }).code, "no_account");
-  assertEquals(billCardGate({ pay_cards: true, stripe_payments: true }, acct, false), { ok: true, account: "acct_place" });
+  assertEquals((billCardGate({ pay_cards: false, stripe_payments: true, cash_payments: true }, acct, false) as { code: string }).code, "card_off");
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: false, cash_payments: true }, acct, false) as { code: string }).code, "card_off");
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true, admin_pay_off: true }, acct, false) as { code: string }).code, "card_off");
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, null, false) as { code: string }).code, "no_account");
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, { ...acct, charges_enabled: false }, false) as { code: string }).code, "no_account");
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, acct, true) as { code: string }).code, "no_account");
+  assertEquals(billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, acct, false), { ok: true, account: "acct_place" });
+});
+
+Deno.test("MESITA-6660: the owner's Pay Bill Off refuses a card, as pay_bill_accept_card does", () => {
+  const acct = { stripe_account_id: "acct_place", charges_enabled: true, livemode: false };
+  assertEquals((billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: false }, acct, false) as { code: string }).code, "card_off");
+  assertEquals(billCardGate({ pay_cards: true, stripe_payments: true, cash_payments: true }, acct, false), { ok: true, account: "acct_place" });
 });
 
 Deno.test("the PaymentIntent carries no Mesita fee and routes to the bill's row", () => {
@@ -202,4 +208,66 @@ Deno.test("a refused accept (under Stripe's MX$10) calls Stripe never", async ()
   assert(!r.ok);
   assertEquals(r.code, "card_minimum");
   assertEquals(calls.length, 0);
+});
+
+Deno.test("MESITA-6660: a card_error from confirm with the PI still processing frees nothing", async () => {
+  const { store, log } = fakeStore(ACCEPTED);
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_7", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "card_error", "card_declined", 402, "declined");
+    if (c.method === "GET") return { id: "pi_7", status: "processing" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+  const r = await runBillCard(store, stripe, ARGS);
+  assert(r.ok);
+  assertEquals(r.status, "charging");
+  assertEquals(r.card, { status: "processing", payment_intent_id: "pi_7" });
+  assertEquals(log, ["accept", "attach:pi_7"], "the row is not failed: the bill stays charging");
+  assert(!calls.some((c) => c.path.endsWith("/cancel")), "never cancelled");
+});
+
+Deno.test("MESITA-6660: a card_error from confirm with the PI asking for 3-D Secure hands back the client_secret", async () => {
+  const { store, log } = fakeStore(ACCEPTED);
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_8", status: "requires_confirmation" };
+    if (c.path.endsWith("/confirm")) throw new StripeError(c.path, "card_error", "authentication_required", 402, "auth");
+    if (c.method === "GET") return { id: "pi_8", status: "requires_action", client_secret: "pi_8_secret" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+  const r = await runBillCard(store, stripe, ARGS);
+  assert(r.ok);
+  assertEquals(r.card, { status: "requires_action", payment_intent_id: "pi_8", client_secret: "pi_8_secret", stripe_account: "acct_place", publishable_key: "pk_test_x" });
+  assertEquals(log, ["accept", "attach:pi_8"]);
+  assert(!calls.some((c) => c.path.endsWith("/cancel")), "never cancelled");
+});
+
+Deno.test("MESITA-6660: a replay that finds the PI never confirmed confirms it under the row's one key", async () => {
+  const { store, log } = fakeStore({ ...ACCEPTED, outcome: "replayed", payment_intent_id: "pi_9" });
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.method === "GET") return { id: "pi_9", status: "requires_confirmation", client_secret: "pi_9_secret" };
+    if (c.path.endsWith("/confirm")) return { id: "pi_9", status: "succeeded" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+  const r = await runBillCard(store, stripe, ARGS);
+  assert(r.ok);
+  assertEquals(r.status, "closed");
+  assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_9", "POST payment_intents/pi_9/confirm"]);
+  assertEquals(calls[1].key, `billcard-confirm:${PAY}`, "the same key the first request used: one confirm at Stripe");
+  assertEquals(log, ["accept", "paid:pi_9"]);
+});
+
+Deno.test("MESITA-6660: a PI still unconfirmed after a confirm never hands out a client_secret", async () => {
+  const { store, log } = fakeStore({ ...ACCEPTED, outcome: "replayed", payment_intent_id: "pi_10" });
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.method === "GET") return { id: "pi_10", status: "requires_confirmation", client_secret: "s" };
+    if (c.path.endsWith("/confirm")) return { id: "pi_10", status: "requires_confirmation", client_secret: "s" };
+    throw new Error(`unexpected ${c.path}`);
+  });
+  const r = await runBillCard(store, stripe, ARGS);
+  assert(!r.ok);
+  assertEquals(r.code, "confirming");
+  assertEquals(calls.filter((c) => c.path.endsWith("/confirm")).length, 1, "confirmed once, never in a loop");
+  assertEquals(log, ["accept"]);
 });
