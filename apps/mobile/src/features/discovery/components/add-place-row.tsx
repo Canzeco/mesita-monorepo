@@ -48,8 +48,10 @@ function PlaceCardHeight() {
 
 /** The one banner that closes each Home batch (MESITA-6533), one black box
  *  since MESITA-6714 (Pato: "both advices inside the same black box", no
- *  pink): a place card's height, two rows split by a hairline. "Add your
- *  place" opens Add a place; "Earn 50%" opens Me › Referrals. */
+ *  pink): a place card's height, holding two dark boxes side by side
+ *  (MESITA-6721, Pato: "horizontal division, black box, with 2 boxes
+ *  inside"). "Add your place" opens Add a place; "Earn 50%" opens Me ›
+ *  Referrals. */
 export function HomeBanner({ onPlace, onReferrals }: { onPlace: () => void; onReferrals: () => void }) {
   const t = useT();
   return (
@@ -63,7 +65,6 @@ export function HomeBanner({ onPlace, onReferrals }: { onPlace: () => void; onRe
           icon="store"
           onPress={onPlace}
         />
-        <View style={styles.hairline} />
         <Row
           testID="home-banner-referrals"
           eyebrow={t("home.banner.refLine")}
@@ -82,14 +83,14 @@ function Row(props: { testID: string; eyebrow: string; title: string; icon: "sto
       accessibilityRole="button"
       accessibilityLabel={`${props.title}. ${props.eyebrow}`}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [styles.inner, pressed && styles.pressed]}
       testID={props.testID}
     >
       <View style={styles.words}>
-        <Text style={styles.eyebrow} numberOfLines={1}>
+        <Text style={styles.eyebrow} numberOfLines={2}>
           {props.eyebrow}
         </Text>
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={styles.title} numberOfLines={2}>
           {props.title}
         </Text>
       </View>
@@ -132,14 +133,13 @@ const styles = StyleSheet.create({
   sizerHalf: { flex: 1 },
   sizerSquare: { width: "100%", aspectRatio: 1 },
   sizerInfo: { paddingHorizontal: 8, borderRightWidth: 1 },
-  box: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", borderRadius: radius["2xl"], backgroundColor: colors.ink },
-  row: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
-  rowPressed: { backgroundColor: colors.onPhotoFill },
-  hairline: { height: StyleSheet.hairlineWidth, marginHorizontal: 16, backgroundColor: colors.onInkLine },
-  words: { flex: 1, gap: 2 },
+  box: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", gap: 8, padding: 8, borderRadius: radius["2xl"], backgroundColor: colors.meHero },
+  inner: { flex: 1, justifyContent: "space-between", padding: 14, borderRadius: radius.xl, backgroundColor: colors.meHeroAvatar },
+  words: { gap: 2 },
   eyebrow: { ...text.sm, fontWeight: weight.semibold, color: colors.paper, opacity: 0.7 },
-  title: { ...text["2xl"], fontWeight: weight.bold, color: colors.paper },
+  title: { ...text.xl, fontWeight: weight.bold, color: colors.paper },
   round: {
+    alignSelf: "flex-end",
     width: 36,
     height: 36,
     alignItems: "center",
