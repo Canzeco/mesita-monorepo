@@ -54,7 +54,7 @@ export default async function PaymentsPage({
         // A failed read (MESITA-5795; the kit's LoadFailed since MESITA-5811).
         <LoadFailed title={t("offers.loadError")} message={payments.error} retryHref={placeTabHref(id, "payments")} />
       ) : onboarded === false && stripeView ? (
-        <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} bids={bids} />
+        <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (
         // MESITA-6713: Switches, Analytics, Accounts (./PaymentsPanel).
         <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} feeCardBack={feeCard === "saved"} />

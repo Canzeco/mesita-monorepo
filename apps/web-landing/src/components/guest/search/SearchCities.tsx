@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, MapPin, X } from "lucide-react";
+import { Building2, Check, ChevronDown, MapPin, Menu } from "lucide-react";
 
 import { CONTINENTS, flagEmoji, type City, type Country } from "@/lib/cities";
 import { cn } from "@/lib/utils";
@@ -233,150 +233,143 @@ export function CitiesPanel({
   );
 }
 
-/** The city with that id and its country. */
-function findCity(cityId: string | null): { city: City; country: Country } | null {
-  if (!cityId) return null;
-  for (const ct of CONTINENTS)
-    for (const country of ct.countries) {
-      const city = country.cities.find((c) => c.id === cityId);
-      if (city) return { city, country };
-    }
-  return null;
-}
-
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
  *  a rounded square in its country's colour holding the country's flag. */
 export function CityIcon({ country, size = 40 }: { country: Country; size?: number }) {
+  // A round flag (MESITA-6739, Pato: "the background must just be the flag
+  // but with an icon"): the flag emoji blown up and clipped to a circle,
+  // the country colour behind it where a system has no flag emoji, and a
+  // white city mark on top.
   return (
     <span
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-[12px]"
+      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full"
       style={{ width: size, height: size, background: country.color }}
     >
-      <span className="leading-none select-none" style={{ fontSize: Math.round(size * 0.55) }}>
+      <span
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 leading-none select-none"
+        style={{ fontSize: Math.round(size * 1.75) }}
+      >
         {flagEmoji(country.id)}
       </span>
+      <Building2
+        className="relative text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]"
+        style={{ width: Math.round(size * 0.46), height: Math.round(size * 0.46) }}
+        strokeWidth={2.4}
+      />
     </span>
   );
 }
 
-/** THE CITY MENU, FROM md (MESITA-6711, Pato 2026-12-11: "Menu, you select
- *  the CITY, not country"): under the search bar, one white pill, the city's
- *  coloured icon, its name and a chevron. A tap swaps the places column for
- *  the cities column (CitiesColumn, MESITA-6717); SearchClient holds `open`.
- *  Below md the dark city button stays. */
+/** THE CITY LINE, FROM md (MESITA-6739, Pato 2026-12-11: "MENU,
+ *  guadalajara, monterrey, ciudad de mexico … list all in one line; we use
+ *  a menu because the lateral menu is too long"): under the search bar, one
+ *  line of white pills that scrolls sideways. First "Menu", which drops a
+ *  list of every city with its country; then one pill per city, its round
+ *  flag icon and its name; the city the map is in is dark. A pick flies the
+ *  map there. It replaces MESITA-6717's cities column. Below md the dark
+ *  city button stays. */
 export function CityChips({
   activeId,
-  label,
-  open,
-  onToggle,
+  onPick,
 }: {
   /** The city the map is in, or null when the guest has moved away. */
   activeId: string | null;
-  /** The city the bar names (SearchClient's `cityLabel`). */
-  label: string;
-  /** Whether the cities column is showing. */
-  open: boolean;
-  onToggle: () => void;
+  onPick: (city: City) => void;
 }) {
   const t = useT();
-  const found = findCity(activeId);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const line = useRef<HTMLDivElement>(null);
+  const all = CONTINENTS.flatMap((continent) => continent.countries.flatMap((country) => country.cities.map((c) => ({ c, country }))));
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const down = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", down);
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", down);
+    };
+  }, [open]);
+  useEffect(() => {
+    line.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId]);
+  const pill =
+    "shadow-float inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
-    <div className="flex min-w-0 items-center py-1" data-search-city-chips>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls="search-cities-column"
-        aria-label={t("guest.search.cities.title")}
-        className="shadow-float bg-card text-foreground hover:bg-soft focus-visible:ring-primary inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full pr-4 pl-1.5 text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 active:scale-[0.98]"
-      >
-        {found ? <CityIcon country={found.country} size={32} /> : <MapPin className="ml-2 h-4 w-4" aria-hidden />}
-        {label}
-        <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} strokeWidth={2.4} aria-hidden />
-      </button>
+    <div ref={box} className="relative min-w-0" data-search-city-chips>
+      <div ref={line} className="flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={cn(pill, "bg-card text-foreground hover:bg-soft px-4", open && "bg-soft")}
+          data-cities-menu-button
+        >
+          <Menu className="h-4 w-4" strokeWidth={2.4} aria-hidden />
+          {t("guest.search.cities.menu")}
+        </button>
+        {all.map(({ c, country }) => {
+          const on = activeId === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => onPick(c)}
+              aria-current={on || undefined}
+              className={cn(pill, "pr-4 pl-1.5", on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft")}
+            >
+              <CityIcon country={country} size={32} />
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
+      {open ? (
+        <ul
+          ref={list}
+          role="menu"
+          aria-label={t("guest.search.cities.title")}
+          className="bg-card shadow-float absolute top-full left-1 z-40 max-h-[min(440px,60vh)] w-[300px] overflow-y-auto rounded-[16px] p-1.5"
+          data-cities-menu
+        >
+          {all.map(({ c, country }) => {
+            const on = activeId === c.id;
+            return (
+              <li key={c.id} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-current={on || undefined}
+                  onClick={() => {
+                    onPick(c);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    "hover:bg-muted focus-visible:bg-muted text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2.5 text-left transition outline-none",
+                    on && "bg-soft",
+                  )}
+                >
+                  <CityIcon country={country} size={30} />
+                  <span className={cn("min-w-0 flex-1 truncate text-[15px]", on ? "font-bold" : "font-medium")}>{c.name}</span>
+                  <span className="text-muted-foreground shrink-0 text-[13px]">{t(country.labelKey)}</span>
+                  {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }
 
-/** THE CITIES COLUMN (MESITA-6717, Pato 2026-12-11: "the menu left shows the
- *  menu, then the lateral bar just shows the items and countries, its kinda
- *  like the bar to list places but for countries … always show all the
- *  countries"): it takes the places column's place, in its look — no
- *  overlay, no tabs. A title and a close, then every country of every
- *  continent: a heading with its coloured flag icon and name, its cities as
- *  rows under it; the city the map is in is bold with a check. A pick flies
- *  the map there and brings the places back; Escape closes. */
-export function CitiesColumn({
-  cityId,
-  onPick,
-  onClose,
-}: {
-  cityId: string | null;
-  onPick: (city: City) => void;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const listRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", key);
-    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
-  return (
-    <div id="search-cities-column" className="flex min-h-0 flex-1 flex-col" data-cities-column>
-      <header className="flex shrink-0 items-center justify-between px-4 pt-4 pb-2">
-        <h2 className="text-[15px] font-bold">{t("guest.search.cities.title")}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("guest.search.cities.close")}
-          className="hover:bg-muted focus-visible:ring-primary flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2"
-        >
-          <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-        </button>
-      </header>
-      <div ref={listRef} className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
-        {CONTINENTS.flatMap((continent) =>
-          continent.countries.map((country) => (
-            <section
-              key={country.id}
-              aria-label={t(country.labelKey)}
-              className="bg-card shrink-0 overflow-hidden rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-            >
-              <h3 className="flex items-center gap-3 px-4 pt-4 pb-2">
-                <CityIcon country={country} size={32} />
-                <span className="text-[17px] font-bold">{t(country.labelKey)}</span>
-                <span className="text-muted-foreground ml-auto text-[13px]">{t(continent.labelKey)}</span>
-              </h3>
-              <ul role="list" className="flex flex-col pb-2">
-                {country.cities.map((c) => {
-                  const on = cityId === c.id;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        aria-current={on || undefined}
-                        onClick={() => onPick(c)}
-                        className={cn(
-                          "hover:bg-muted focus-visible:ring-primary text-foreground flex h-11 w-full items-center gap-3 px-4 pl-[60px] text-left text-[15px] transition outline-none focus-visible:ring-2",
-                          on ? "bg-soft font-bold" : "font-medium",
-                        )}
-                      >
-                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        {on ? <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )),
-        )}
-      </div>
-    </div>
-  );
-}

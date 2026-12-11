@@ -1,8 +1,6 @@
 import { titledMetadata } from "@/lib/request-language";
 
-import { WIDE_PAGE_H } from "@/components/guest/chrome";
-import { SearchClient } from "@/components/guest/search/SearchClient";
-import { cn } from "@/lib/utils";
+import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 
 // /search (MESITA-6438): the map and its results, behind GUEST_WEB like every
 // guest page. Off, proxy.ts answers /search before this page with the "Open
@@ -36,20 +34,5 @@ function firstQ(raw: string | string[] | undefined): string {
 export default async function SearchPage({ searchParams }: Props) {
   // The words Home's bar sent open in the field, filtered as if typed
   // (MESITA-6628).
-  const initialQuery = firstQ((await searchParams).q);
-  const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
-  return (
-    // The phone: the screen less the bar (4.5rem plus the safe area); the map
-    // is the page (MESITA-6485). From md: the screen's full height beside
-    // the side menu (MESITA-6673, WIDE_PAGE_H).
-    <div
-      className={cn(
-        "guest-web bg-card flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-[28rem] flex-col",
-        WIDE_PAGE_H,
-      )}
-      data-guest-search
-    >
-      <SearchClient apiKey={mapKey} initialQuery={initialQuery} />
-    </div>
-  );
+  return <DiscoverScreen initialQuery={firstQ((await searchParams).q)} />;
 }

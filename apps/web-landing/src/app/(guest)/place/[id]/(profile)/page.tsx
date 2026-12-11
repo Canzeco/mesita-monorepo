@@ -1,6 +1,6 @@
-import { HomeScreen } from "@/components/guest/home/HomeScreen";
 
 import { PlacePage } from "@/components/guest/place/PlacePage";
+import { DiscoverScreen } from "@/components/guest/search/DiscoverScreen";
 import {
   loadPlaceOrLeave,
   placeCanonicalRef,
@@ -43,8 +43,9 @@ export default async function PlaceRoute({
         ),
       )
     : null;
-  // From lg the centre is Home's feed (Nearby) and the place sits in the
-  // right column (@place/place/[id]); below lg the place is the screen.
+  // From md the place is the centred modal over Discover's map, as when it
+  // opens from the map (MESITA-6741: it drew the old Home grid); below md
+  // the place is the screen.
   return (
     <>
       {ld ? (
@@ -56,7 +57,7 @@ export default async function PlaceRoute({
       <PlacePage
         place={place}
         placeRef={safeDecode(id).trim()}
-        desktop={<HomeScreen lens="near" />}
+        desktop={<DiscoverScreen />}
       />
     </>
   );

@@ -114,7 +114,8 @@
         "co": "Colombia",
         "cl": "Chile",
         "uy": "Uruguay",
-        "close": "Cerrar"
+        "close": "Cerrar",
+        "menu": "Menú"
       },
       "listLabel": "Lugares en el mapa"
     },
@@ -202,7 +203,7 @@
       "payNoPrice": "Continuar",
       "backTitle": "Pagado. Creando {{name}}",
       "backLine": "Una IA está armando su perfil con lo que hay en la web. Su página se abre aquí cuando esté lista.",
-      "backFailedTitle": "Este lugar no se agregó",
+      "backFailedTitle": "Este lugar no se creó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
       "failed": "No se pudo crear este lugar. Intenta de nuevo."
     },

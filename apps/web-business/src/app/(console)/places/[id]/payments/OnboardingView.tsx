@@ -4,15 +4,20 @@
 // sequence of steps built to get the owner through onboarding"): what a place
 // that is not onboarded sees on Payments, and nothing else. It replaced the
 // Onboard page (MESITA-5597), whose three steps it keeps.
-// THE LOOK (MESITA-6713, board V5-Setup, Pato 2026-12-11): a title, "Three
-// steps, then your payments switch on.", the three steps, then "Your payments
-// switch on": the onboarded view's Switches table (./SwitchesTable) with
-// every switch locked until step 3 is approved. Its prices and fees are the
-// server's, never typed here. The plum How-it-works card and the progress
-// strip are gone.
-//   1 Connect Stripe            openStripe (./StripeRow)
-//   2 Sign the Credit Account   the Sign dialog (./AgreementRow)
-//   3 Request a credit line     ./CreditLineRequestDialog (./CreditLineRow's flow)
+// THREE STEPS (MESITA-6736, Pato 2026-12-11: "hide payments switch on in
+// onboarding… try to simplify… Create Stripe Account, Create Credits
+// Account, Turn On Payments"): a title, then
+//   1 Create Stripe account       openStripe (./StripeRow)
+//   2 Open your Credits account   ONE dialog (./CreditLineRequestDialog): the
+//                                 Credit Account and the credit line, signed
+//                                 together. "Sign and send" signs the Credit
+//                                 Account first when it is not signed yet,
+//                                 then sends the request; the server keeps
+//                                 that order (needs_contract) either way.
+//   3 Turn on payments            no button here: Mesita's approval makes the
+//                                 place onboarded and Payments then draws the
+//                                 Switches (./page). The locked Switches
+//                                 preview is gone from setup.
 // EVERY LOCK IS THE SERVER'S: a step's state comes from the onboarding state
 // business-place-get derives (`onboardSteps`), and the server repeats each
 // lock when the step is tried (MESITA-5577); its refusal is shown as it says
@@ -36,18 +41,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
-import { CheckIcon, InfoIcon, LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckIcon, InfoIcon } from "@phosphor-icons/react/dist/ssr";
 import { accountCopy, openStripe } from "./StripeRow";
 import { useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
-import { AgreementDialog, useAgreement } from "./AgreementRow";
-import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
-import { voucherSwitchRows } from "./PaymentsPanel";
 import type { CreditLineCatalog, CreditLineView } from "@/lib/credit-lines";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
-import { getPlacePayments, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
+import { getPlacePayments, signLoyaltyCardsContract, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 
@@ -60,17 +62,38 @@ const BUTTON = cn(
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
 
 const STEPS = [
-  { n: 1, key: "stripe", title: "Connect Stripe" },
-  { n: 2, key: "account", title: "Sign the Credit Account" },
-  { n: 3, key: "line", title: "Request a credit line" },
+  { n: 1, key: "stripe", title: "Create Stripe account" },
+  { n: 2, key: "credits", title: "Open your Credits account" },
+  { n: 3, key: "payments", title: "Turn on payments" },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"];
+type Three = Record<StepKey, StepStatus>;
+
+/** The three steps from the server's four facts (`onboardSteps`): step 2 is
+ *  the Credit Account and the credit line together, done when a line is
+ *  approved; step 3 has nothing to do on this view (an approved line swaps
+ *  it for the Switches). */
+function threeSteps(steps: OnboardSteps): Three {
+  const credits: StepStatus =
+    steps.line === "done"
+      ? "done"
+      : steps.stripe !== "done"
+        ? steps.stripe === "unknown"
+          ? "unknown"
+          : "locked"
+        : steps.account === "unknown"
+          ? "unknown"
+          : steps.account === "open"
+            ? "open"
+            : steps.line;
+  return { stripe: steps.stripe, credits, payments: steps.complete ? "done" : "locked" };
+}
 
 /** The step that asks for something now: the first one not done, unless it
  *  is locked or unread (then nothing on the page is the owner's to do). */
-function currentStep(steps: OnboardSteps): StepKey | null {
+function currentStep(three: Three): StepKey | null {
   for (const s of STEPS) {
-    const status = steps[s.key];
+    const status = three[s.key];
     if (status === "done") continue;
     return status === "open" || status === "review" || status === "rejected" ? s.key : null;
   }
@@ -99,11 +122,8 @@ export function OnboardingView({
   onboarding,
   initial,
   back,
-  bids = false,
 }: {
   placeId: string;
-  /** The `bids` flag: the Bid row in the locked Switches table. */
-  bids?: boolean;
   /** The server's onboarding state; fresh after each router.refresh(). */
   onboarding: OnboardingState;
   initial: PlacePayments;
@@ -130,7 +150,8 @@ export function OnboardingView({
   }
 
   const steps = onboardSteps(onboarding, lines);
-  const current = currentStep(steps);
+  const three = threeSteps(steps);
+  const current = currentStep(three);
 
   async function stripe() {
     setOpening(true);
@@ -143,24 +164,23 @@ export function OnboardingView({
     window.location.assign(r.data.url);
   }
 
-  const agreement = useAgreement({
-    placeId,
-    onError: setError,
-    onSigned: (now) => {
-      setContract(now);
-      void refetch();
-      // The next step opens when the server says this one is done.
-      router.refresh();
-    },
-    // MESITA-6029: no answer; the server's read says whether it signed.
-    onUnknown: () => {
-      void refetch().then((now) => {
-        if (!now?.contract?.signed) return;
-        setError(null);
-        router.refresh();
-      });
-    },
-  });
+  // Step 2's one signature: the Credit Account first when it is not signed,
+  // then the request (the dialog calls send after this). Returns the
+  // server's refusal, or null when the Credit Account is signed. A call with
+  // no answer may have signed (MESITA-6029): the server's read decides.
+  async function signAccount(): Promise<string | null> {
+    if (contract.signed) return null;
+    const r = await attempt(signLoyaltyCardsContract(placeId));
+    if (r.ok) {
+      setContract(r.data);
+      return null;
+    }
+    if (!r.code || r.code === "internal") {
+      const now = await refetch();
+      if (now?.contract?.signed) return null;
+    }
+    return r.error;
+  }
 
   const live = lines.some((l) => l.state === "live");
   const waiting = lines.some((l) => l.state === "pending");
@@ -193,35 +213,30 @@ export function OnboardingView({
   const stripeCopy = accountCopy(account);
   const say: Record<StepKey, string> = {
     stripe:
-      steps.stripe === "done"
+      three.stripe === "done"
         ? t("onboard.v5.stripeDone")
-        : steps.stripe === "unknown"
+        : three.stripe === "unknown"
           ? t("onboard.stripe.unknown")
           : back === "return"
             ? t("onboard.stripeChecking")
             : account.state === "none"
               ? t("onboard.v5.stripeOpen")
               : t(stripeCopy.line, { count: stripeCopy.count ?? 0 }),
-    account:
-      steps.account === "done"
-        ? t("onboard.v5.accountDone")
-        : steps.account === "unknown"
-          ? t("onboard.account.unknown")
-          : steps.account === "open"
-            ? t("onboard.v5.accountOpen")
-            : t("onboard.v5.accountLocked"),
-    line:
-      steps.line === "done"
-        ? t("onboard.v5.lineDone")
-        : steps.line === "review"
-          ? t("onboard.v5.lineReview")
-          : steps.line === "rejected"
+    credits:
+      three.credits === "done"
+        ? t("onboard.v5.creditsDone")
+        : three.credits === "review"
+          ? t("onboard.v5.creditsReview")
+          : three.credits === "rejected"
             ? steps.rejection
               ? t("credit.decisionReason", { reason: steps.rejection })
               : t("credit.decisionNoReason")
-            : steps.line === "unknown"
+            : three.credits === "unknown"
               ? t("onboard.line.unknown")
-              : t("onboard.v5.lineOpen"),
+              : three.credits === "locked"
+                ? t("onboard.v5.creditsLocked")
+                : t("onboard.v5.creditsOpen"),
+    payments: t("onboard.v5.payOn"),
   };
   // The current step's one button.
   const action: Record<StepKey, ReactNode> = {
@@ -230,25 +245,14 @@ export function OnboardingView({
         {opening ? "Opening…" : (stripeCopy.button ?? "Connect Stripe")}
       </button>
     ),
-    account: (
-      <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || agreement.signing} onClick={agreement.open}>
-        Sign
-      </button>
-    ),
-    line:
-      steps.line === "review" ? null : (
+    credits:
+      three.credits === "review" ? null : (
         <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
-          {steps.line === "rejected" ? "Request again" : "Request"}
+          {three.credits === "rejected" ? "Request again" : "Open account"}
         </button>
       ),
+    payments: null,
   };
-
-  const rates = initial.fee_rates;
-  const previewRows: SwitchRow[] = [
-    { key: "pay_cards", kind: "bill", name: PAYMENT_NAMES.bill, explanation: t("offers.explainBill"), feeBps: rates?.bill_bps ?? null, on: false, locked: true },
-    ...voucherSwitchRows(initial, t).map((v): SwitchRow => ({ ...v, kind: "voucher", feeBps: rates?.voucher_bps ?? initial.fee_bps ?? null, on: false, locked: true })),
-    ...(bids ? [{ key: "bids", kind: "bid" as const, name: PAYMENT_NAMES.bid, explanation: t("offers.explainBid"), feeBps: rates?.bid_bps ?? null, on: false, locked: true }] : []),
-  ];
 
   return (
     <div className="flex flex-col gap-7">
@@ -266,7 +270,7 @@ export function OnboardingView({
 
       <ol className="flex flex-col">
         {STEPS.map(({ n, key, title }) => {
-          const status = steps[key];
+          const status = three[key];
           const done = status === "done";
           const now = key === current;
           const mark = done ? (
@@ -281,7 +285,7 @@ export function OnboardingView({
             <span className={cn(CIRCLE, "text-muted-foreground border-2 border-border bg-white")}>{n}</span>
           );
           return (
-            <Step key={key} n={n} status={status} mark={mark}>
+            <Step key={key} n={n} status={status} mark={mark} last={n === STEPS.length}>
               <div id={`onboard-step-${n}`} className="scroll-mt-24">
                 {now ? (
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[20px] border-2 bg-white px-7 py-[22px]" style={{ borderColor: WINE }}>
@@ -307,32 +311,16 @@ export function OnboardingView({
             </Step>
           );
         })}
-        <Step
-          last
-          mark={
-            <span className={cn(CIRCLE, "bg-foreground text-paper")}>
-              <CheckIcon size={18} weight="bold" />
-            </span>
-          }
-        >
-          <div className="flex flex-col gap-3.5" data-onboard-switches>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h2 className="font-sans text-lg font-semibold">{t("offers.setupFinal")}</h2>
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <LockSimpleIcon size={14} weight="bold" aria-hidden />
-                {t("offers.lockedUntil")}
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-border bg-white">
-              <SwitchesTable rows={previewRows} preview />
-            </div>
-            <p className="text-sm text-muted-foreground">{t("offers.setupFine")}</p>
-          </div>
-        </Step>
       </ol>
 
-      <AgreementDialog contract={contract} currency={currency} flow={agreement} />
-      {flow.open && catalog ? <CreditLineRequestDialog catalog={catalog} currency={currency} flow={flow} /> : null}
+      {flow.open && catalog ? (
+        <CreditLineRequestDialog
+          catalog={catalog}
+          currency={currency}
+          flow={flow}
+          account={contract.signed ? undefined : { text: contract.text ?? null, sign: signAccount, onSigned: () => router.refresh() }}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>
           {error}

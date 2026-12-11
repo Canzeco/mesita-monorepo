@@ -16,7 +16,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 ## Where it draws
 
 - **Opened from a card.** A card is a link to `/place/<slug>`. The `@place` parallel slot of `(guest)/layout.tsx` intercepts it (`@place/(.)place/[id]`), so the page under it stays. From `md` the place is the centred white modal over a dark scrim ([The frame](frame.md#the-place-modal)); below `md` it is a full screen with Back.
-- **Pasted or shared.** `app/(guest)/place/[id]/(profile)/page.tsx` draws the place itself, as the same modal from `md` over the card grid described below, and as a full screen below `md`.
+- **Pasted or shared.** `app/(guest)/place/[id]/(profile)/page.tsx` draws the place itself, as the same modal from `md` over Discover's map, and as a full screen below `md`.
 - **Contact and menus** opened from the modal stay in it. A Contact or menu address opened directly is a full screen.
 - **Back** goes back in history, else to `/`. The side menu lights Discover.
 
@@ -50,7 +50,7 @@ The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as t
 
 ## Behind a pasted address
 
-From `md` a pasted place draws over the guest web's **card grid** (`components/guest/home/HomeScreen.tsx`, ranked Nearby), the last place the old Home screen still shows. The grid reads `consumer-catalog-list` from the device's stored city, else Distrito Tec. On top, a plum band with every city as a row of circles (a tap stores that city on the device) and the families as round pictures (a tap filters; tapping the lit one clears it). Then white cards of 260px or more: a 4:3 photo (a Premier place's **Promoted** pill on it), the name, up to three grey lines (price and kind, distance and rating, Open or Closed), the likes bar, then Reserve and Discounts and Like and Share pills. Here every app button is a plain link to `/app`. After the 12th place, then every 24th, sits a pair of tiles: **Your place** (opens Add a place) and **Earn 50%** (opens the Referrals modal). Closing the place modal goes back in history, or to Discover on a link opened in a fresh tab, so the grid is seen only behind the place.
+From `md` a pasted place (a reload, a shared link) draws as the same centred modal over **Discover's map** (`components/guest/search/DiscoverScreen.tsx`, the screen `/` draws), as when it opens from the map (MESITA-6741). The old Home card grid it used to sit on is deleted. Closing the modal goes back in history, or to Discover on a link opened in a fresh tab.
 
 ## The switch off
 
