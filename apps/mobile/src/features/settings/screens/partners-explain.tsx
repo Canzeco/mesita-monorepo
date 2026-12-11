@@ -18,9 +18,10 @@ import { FailedLine, Panel, parts, SoonPill, StepMark, type TabMode } from "./pa
 // draws the same in every state; only the pill, the failed line and the
 // button into Setup change.
 
-/** The worked example's plan: Max, a year, US$999. A code takes 10% off,
- *  rounded half up like the server; the referrer earns 50% of what is paid (MESITA-6526). */
-const EXAMPLE_LIST_CENTS = 99_900;
+/** The worked example's plan: Premier, a year, US$120 (MESITA-6696). A code
+ *  takes 10% off (US$108), rounded half up like the server; the referrer earns
+ *  50% of what is paid, US$54 (MESITA-6526, MESITA-6698). */
+const EXAMPLE_LIST_CENTS = 120_00;
 const EXAMPLE_PAYS_CENTS = Math.round(EXAMPLE_LIST_CENTS * 0.9);
 const EXAMPLE_OFF_CENTS = EXAMPLE_LIST_CENTS - EXAMPLE_PAYS_CENTS;
 const EXAMPLE_EARN_CENTS = Math.round(EXAMPLE_PAYS_CENTS * 0.5);
@@ -43,7 +44,8 @@ export function ExplainTab({
     [t("mePartners.stepStripeLead"), t("mePartners.stepStripeRest")],
     [t("mePartners.stepShareLead"), t("mePartners.stepShareRest")],
   ];
-  const pays = [t("mePartners.earnsAdd"), t("mePartners.earnsPlan"), t("mePartners.earnsUpgrade"), t("mePartners.earnsRenewal")];
+  // MESITA-6698: only a place's first Premier purchase pays the referrer.
+  const pays = [t("mePartners.earnsPlan")];
   const canSetUp = mode === "on" && standing !== null && !standing.deactivated && standing.code?.status !== "active";
 
   return (

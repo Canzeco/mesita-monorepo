@@ -29,13 +29,11 @@ Each switch is a column of `place_settings`, written one at a time by `business-
 - There is no "Is this your guest?" switch: every checkout asks. There is no switch for credits: a guest's credit is always accepted where Pay Bill is on.
 - **The owner tunes no number.** Prices and bonuses are Mesita's ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 
-## The Buy Credits card
+## The Switches table
 
-In the management view the two vouchers are two tiles in a row (one column on a narrow screen), "N of 2 on" in the header. Each tile shows its name and note, On or Off in a status box, a "?" and the switch, then the bonus ("+20%") as the loudest figure over "Guest pays MX$2,000 · Guest gets MX$2,400". A voucher that is off is grey, never hidden.
+In the management view the two vouchers are rows of Payments › Switches (`SwitchesTable.tsx`), between Bill and Bid: Voucher - Small and Voucher - Big, each with its green mark, the bonus as a green chip by the name, one paragraph ("The guest pays MX$2,000 now. You owe them MX$2,400 to spend at your place. The credit never expires."), Mesita's fee from the server (`fee_rates`) and the switch. A voucher that is off is never hidden.
 
-When the vouchers cannot sell, the card says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once Mesita approves a credit line for this place." with a link to request one, or "Request waiting for Mesita" while a request is pending; with `limit`, the used-up banner.
-
-**The split panel.** The "?" beside a voucher opens how one sale divides (`VoucherSplit.tsx`): what the guest pays, what the place receives, Mesita's fee, the credits the place issues (price now, bonus after the wait) and the credit line used (face value). Two bars, drawn with the Monitor voucher ticket's `SplitBarView`, show the same. Every amount is the server's (`fee_cents`, `place_cents` from `business-payments-get`); Stripe's processing fee is not in it, and the footer says card processing is separate. The page's sentences read in English, Spanish and Portuguese (`offers.*` in the web-business catalogs).
+When the vouchers cannot sell, an amber strip above the table says why, reading the same reason the guest's offer uses (`vouchers_paused`): with `no_line`, "Voucher sales start once Mesita approves a credit line for this place." with a link to request one; with `limit`, the used-up line. The page's sentences read in English, Spanish and Portuguese (`offers.*` in the web-business catalogs).
 
 ## Mesita's override
 

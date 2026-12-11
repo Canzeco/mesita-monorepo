@@ -13,7 +13,7 @@ The first code that checks valid for the place's owner is saved, and a later val
 - `business-partner-code-check` with `save: true`. The Business Console's field sends it on every check, and the answer adds `saved`.
 - A Premier start sent a valid code by the place's live owner. So the phone's Upgrade page saves a code too.
 
-Only an owner, or a super-admin in the Business Console, may save; an editor gets 403 `owner_only`. A refused code is never saved, so an owner can never save their own code (`own_code`).
+Only an owner, or a super-admin in the Business Console, may save; an editor gets 403 `owner_only`. A refused code is never saved. Since MESITA-6698 an owner may save their own code; a saved code applies only to the place's first Premier purchase, and a later start skips it.
 
 ## How it is used
 

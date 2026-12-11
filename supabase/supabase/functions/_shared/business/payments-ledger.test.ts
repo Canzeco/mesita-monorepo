@@ -202,3 +202,19 @@ Deno.test("Stripe's fee is read from the charge's balance transaction on the pla
   const row = purchaseRow({ ...base, voucher: "bid", application_fee_cents: 100_00, stripe_fee_cents: written[0].fee.cents });
   assertEquals(row.net_cents, 1_000_00 - 45_24 - 100_00);
 });
+
+Deno.test("ledgerSums splits the vouchers by size and they add up to the voucher sum (MESITA-6713)", () => {
+  const base = { stripe_fee_cents: 0, stripe_fee_currency: "mxn", stripe_fee_payer: "account", currency: "mxn", refunded_cents: 0, application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice" };
+  const rows = [
+    purchaseRow({ ...base, id: "a", voucher: "voucher_200", amount_cents: 20_000, paid_at: "2026-12-10T12:00:00Z" }),
+    purchaseRow({ ...base, id: "b", voucher: "voucher_200", amount_cents: 20_000, paid_at: "2026-12-10T13:00:00Z" }),
+    purchaseRow({ ...base, id: "c", voucher: "voucher_5000", amount_cents: 200_000, paid_at: "2026-12-10T14:00:00Z" }),
+    purchaseRow({ ...base, id: "d", voucher: "bid", amount_cents: 60_000, application_fee_cents: 6_000, paid_at: "2026-12-10T15:00:00Z" }),
+  ];
+  const s = ledgerSums(rows, 0);
+  assertEquals(s.vouchers.voucher_200.count, 2);
+  assertEquals(s.vouchers.voucher_200.sales_cents, 40_000);
+  assertEquals(s.vouchers.voucher_5000.sales_cents, 200_000);
+  assertEquals(Object.keys(s.vouchers).sort(), ["voucher_200", "voucher_5000"]);
+  assertEquals(s.vouchers.voucher_200.sales_cents + s.vouchers.voucher_5000.sales_cents, s.voucher.sales_cents);
+});

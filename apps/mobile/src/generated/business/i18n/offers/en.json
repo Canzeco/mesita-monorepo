@@ -82,5 +82,20 @@
   "feeFailed": "We couldn't charge {{amount}}. Bids are paused until it's paid.",
   "feeNoCard": "Add a card to pay {{amount}}. Bids are paused until it's paid.",
   "feeLastPaid": "Last paid {{amount}} on {{date}}.",
-  "feeSaving": "Saving your card…"
+  "feeSaving": "Saving your card…",
+  "switchesTitle": "Switches",
+  "analyticsTitle": "Analytics",
+  "accountsTitle": "Accounts",
+  "colPayment": "Payment",
+  "colExplanation": "Explanation",
+  "colFee": "Mesita fee",
+  "colOn": "On",
+  "explainBill": "The guest pays the bill by card, in the app. The money goes to your Stripe account.",
+  "explainVoucher": "The guest pays {{pays}} now. You owe them {{gets}} to spend at your place. The credit never expires.",
+  "explainBid": "The guest bids a price for a table. They pay it up front, before they arrive.",
+  "feeFree": "Free",
+  "lockedUntil": "Locked until step 3 is approved",
+  "setupTitle": "Three steps, then your payments switch on.",
+  "setupFinal": "Your payments switch on",
+  "setupFine": "Credit never expires and is not refundable. Stripe charges its own card fee on every payment."
 }
