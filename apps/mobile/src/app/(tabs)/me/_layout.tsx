@@ -15,6 +15,7 @@ const TITLE: Record<string, string> = {
   phone: "Phone",
   partners: "Referrals",
   reservations: "Reservations",
+  bookings: "Bookings",
   notifications: "Notifications",
   tickets: "Tickets",
   visit: "Visit",

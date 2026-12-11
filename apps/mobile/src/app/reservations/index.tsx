@@ -4,5 +4,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 /** The list lives on the Bookings tab (MESITA-5057); old links land there. */
 export default function Route() {
-  return <Redirect href="/bookings" />;
+  return <Redirect href="/me/bookings" />;
 }

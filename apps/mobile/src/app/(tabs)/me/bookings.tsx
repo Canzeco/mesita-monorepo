@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useGate } from "@/features/auth";
 import { CalendarScreen } from "@/features/settings/screens/calendar-screen";
 import { ReservationsScreen, type BookingsTab } from "@/features/reservations/screens/list-screen";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The Bookings tab: Calendar | Upcoming | Past, one screen (MESITA-5201).
+/** Me › Bookings: Calendar | Upcoming | Past, one screen (MESITA-5201).
+ *  FOUR TABS (Pato, 2026-12-11, MESITA-6688: "home, search, pay y me"):
+ *  Bookings left the bar for a Me tile, under Me's back header.
  *  `?half=calendar` opens it on Calendar (old /me/calendar links). Members
- *  only; the tab is hidden signed out. */
+ *  only: Me's stack guards it. */
 export default function Route() {
   const router = useRouter();
-  const { member } = useGate();
   const params = useLocalSearchParams<{ half?: string }>();
   // A new ?half (Integrations' Calendar row, on a mounted tab) picks again;
   // a tap picks without touching the address.
@@ -20,9 +20,9 @@ export default function Route() {
   if (picked.from !== params.half) setPicked({ from: params.half, half: tabOf(params.half) });
   const half = picked.half;
   const setHalf = (next: BookingsTab) => setPicked({ from: params.half, half: next });
-  if (!member) return <Redirect href="/me" />;
   return (
     <ReservationsScreen
+      header={false}
       half={half}
       onHalf={setHalf}
       calendar={<CalendarScreen />}

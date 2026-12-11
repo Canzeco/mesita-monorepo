@@ -13,7 +13,7 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 // THE DRAWN BAR (Pato, 2026-11-28, MESITA-5102): JavaScript tabs with
 // Mesita's own bar, not the system's glass one. CONSUMER_TABS
 // (lib/route-map.ts, MESITA-5109) is the bar's tab list, in order — Home ·
-// Search · Pay · Bookings · Me. The chrome below (the expo-router segment
+// Search · Pay · Me (MESITA-6688: Bookings is a Me tile). The chrome below (the expo-router segment
 // name, the label, the icon) is set here; CHROME's keys are checked against
 // CONSUMER_TABS below, so a tab added, dropped or reordered in one place
 // fails loudly here.
@@ -21,7 +21,6 @@ const CHROME: Record<ConsumerTabId, TabItem> = {
   home: { route: "(home)", label: "Home", icon: "mark" },
   search: { route: "search", label: "Search", icon: "search" },
   pay: { route: "pay", label: "Pay", icon: "qr" },
-  bookings: { route: "bookings", label: "Bookings", icon: "calendar-check" },
   me: { route: "me", label: "Me", icon: "user" },
 };
 
@@ -107,7 +106,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="(home)" />
       <Tabs.Screen name="search" />
       <Tabs.Screen name="pay" />
-      <Tabs.Screen name="bookings" />
       <Tabs.Screen name="me" />
     </Tabs>
   );

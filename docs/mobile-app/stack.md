@@ -8,7 +8,7 @@ Every row is the tool Expo itself ships or documents. Versions are whatever `npx
 | Embedded pages | `react-native-webview`, for PDF and Drive menus only, https only | Expo's supported web view; a native module, so it reaches guests with a store build |
 | Language | TypeScript strict, `@/*` → `src/*` | Template default |
 | Routing | Expo Router: file-based routes in `src/app`, typed routes on | Expo's router |
-| Tab bar | Mesita's own bar, `src/components/tab-bar.tsx`, on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look: Home · Search · Pay · Bookings · Me, signed out Home · Search · Sign |
+| Tab bar | Mesita's own bar, `src/components/tab-bar.tsx`, on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look: Home · Search · Pay · Me, signed out Home · Search · Sign |
 | Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push, `modal`, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
 | Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and in Me's layout | Expo Router's own auth pattern; in SDK 58 a failed guard redirects |
 | Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls instead of drawn ones |
