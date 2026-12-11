@@ -1,35 +1,22 @@
-# Ticket steps: how each ticket shows where it stands
+# Ticket pages on the phone
 
-A ticket is one thing the guest did that moved money or booked a table. Mesita has five ticket types (reservation, visit, voucher, gift, bid), and each stands on exactly one status from the ticket catalog. The phone app (`apps/mobile`) draws each type's progress its own way: a stepper, a pair of credit parts, a set of tabs or a timeline. This page says what each ticket shows today and where its data comes from.
-
-## The catalog is the one source of status words
-
-- **Source:** `packages/place-profile/src/lib/ticket-catalog.ts`. `supabase/supabase/functions/_shared/tickets/catalog.ts` is its byte-identical copy, and the phone reads its own generated copy at `apps/mobile/src/generated/shared/lib/ticket-catalog.ts`. `deno task sync-shared` copies the file, and `sync-shared:check` plus `_shared/guards/ticket-catalog-twin.test.ts` refuse drift.
-- **Types and statuses:**
-  - Reservation: Pending · Calling · Confirmed · Declined · Cancelled · Expired · Completed.
-  - Visit: In progress · Completed · Cancelled.
-  - Voucher: Processing · Paid, bonus pending · Completed · Failed · Disputed · Refunded.
-  - Gift: Sent · Received · Taken back.
-  - Bid: Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed · Taken by another place.
-- **The words stay English** in every language. They are glossary words, and `test:rules` fails a translated one.
-- **One status box.** Every ticket row wears one `StatusBox` on its right, and every ticket page one under its headline: the catalog's word in the catalog's colour (green, amber, blue, grey or red).
-- **The server sends the status** as `ticket_status` where it can. When an answer has none, the catalog's mappers (`visitTicketStatus`, `voucherTicketStatus`, `giftTicketStatus`, `reservationTicketStatus`, `bidTicketStatus`) read the stored column instead. The stored columns are `pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status`, `reservations.status` and `wallet_bids.status`.
+The phone app (`apps/mobile`) is the only guest app with tickets. Every ticket wears its one catalog status, but each type shows its progress its own way: a visit hands over to Pay Bill and then shows a receipt, a voucher shows two credit parts, a gift shows three tabs, a reservation shows a stepper, a bid shows its own ticket. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has **Visits · Vouchers · Bids · Gifts**, Bids only while the `bids` flag is on. Visits opens first. A link can pick a tab with `?tab=`.
-- **Bookings** (the Bookings tab, `/bookings`) holds the reservation tickets. A `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
-- **Visits** comes from `consumer-visits-list`, 50 at a time, with Load more. Vouchers, Gifts and the payments on Visits come from the one wallet read, `consumer-wallet-get`. A payment that paid a visit is written on that visit, so one meal is one ticket. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`). Bids come from `consumer-bids-list`; a row opens its ticket at `/me/bid` ([Bid Credits on the phone](../bids/mobile-app.md)).
-- An empty tab shows its icon, one line and the one action that fills it.
+- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has four tabs: **Visits · Vouchers · Bids · Gifts**. Bids shows only while the `bids` flag is on. Visits opens first, and a link can pick a tab with `?tab=`.
+- **Bookings** (the first tile of Me, `/me/bookings`) holds the reservation tickets. A `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
+- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`.
+- **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
+- **Empty tabs** show their icon, one line and the one action that fills them.
+- **When the field is missing.** The server sends `ticket_status` where it can. When an answer has none, the catalog's mappers read the stored column instead (`pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status`, `reservations.status`, `wallet_bids.status`).
 
 ## Visit (`/me/visit?id=`)
 
-A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The bill's handshake step is `tab.state` (open, sent, accepted, confirming, declined, paid, cancelled, expired). It is a step, not a status. The catalog folds open, sent, accepted and declined into one **In progress**.
+A visit is a bill at a place, read by `consumer-bill-get` with `{ tab_id }`. The bill's handshake step is `tab.state` (open, sent, accepted, confirming, declined, paid, cancelled, expired). That is a step, not a status: the catalog folds open, sent, accepted and declined into one **In progress**. The flow itself: [Pay bill](../pay-bill/README.md).
 
-What the page shows at each step:
-
-- **Live** (In progress, not signing): the visit page hands over at once to Pay Bill's QR screen (`/pay/code?billId=`), which follows the bill. Pay Bill's own screens are on [17. Buy Credits and Pay Bill on the phone](../mobile-app/buy-and-pay-screens.md).
-- **Confirming** (the waiter pressed Confirm): a spinner and "Confirming…", reading the bill every 2 seconds while the app is in front. After 20 seconds a line says the guest may leave.
+- **Live** (In progress, not signing): the visit page hands over at once to Pay Bill's QR screen (`/pay/code?billId=`), which follows the bill ([Buy and pay screens](../mobile-app/buy-and-pay-screens.md)).
+- **Confirming** (the waiter pressed Confirm): a spinner and "Confirming…", reading the bill every 2 seconds (`VISIT_READ_MS`) while the app is in front. After 20 seconds a line says the guest may leave.
 - **Paid** (Completed): the receipt.
   - The top block: the total, the status box, the place with its photo, and the date.
   - Receipt: Bill, Tip, Total. When credit settled the bill for less, it adds Discount and You paid.
@@ -37,70 +24,41 @@ What the page shows at each step:
   - "Confirmed by staff" with a green tick once the waiter signs.
   - A prepay hint when a voucher would have saved money (`prepay_tip`), which opens the place's Offers.
   - Details (ticket number, visit number with a copy button) and the Timeline. A "Typed by" line names the waiter on a bill the waiter typed.
-- **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English, Spanish or Portuguese. Under it goes "Nothing was paid", or a softer line when cash may have been handed over. **New ticket** opens the QR again.
+- **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English, Spanish or Portuguese ([Visit cancel reasons](../pay-bill/visit-cancel-reasons.md)). Under it goes "Nothing was paid", or a softer line when cash may have been handed over. **New ticket** opens the QR again.
 
-The row and the page add one quiet line the status does not say. On an open bill it reads "Waiting for the bill." On a sent or declined bill it reads "Not paid yet." On a paid bill the waiter has not signed yet it reads "Waiting for the waiter's signature."
+The row and the page add one quiet line the status does not say: "Waiting for the bill." on an open bill, "Not paid yet." on a sent or declined one, and "Waiting for the waiter's signature." on a paid bill the waiter has not signed. The **Timeline** lists what happened, oldest first: opened, billed, chose, each part started, paid or failed, paid, confirmed by the waiter, and Expired or Cancelled at the end.
 
-The **Timeline** panel lists what happened, oldest first: opened, billed, chose, each part started, paid or failed, paid, confirmed by the waiter, and Expired or Cancelled at the end.
+No bill earns credit back: cashback left the product on 2026-12-04, and the visit page draws no cashback panel. The server still subtracts an old bill's cashback from its prepay hint's saving (`_shared/bills/prepay-tip.ts`).
 
 ## Voucher (`/me/credit?placeId=&entry=`)
 
-A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id: `entry` names the row's id, so two same-kind movements in one millisecond (a refund's two reversals) never share an address. A link that names `<kind>.<ms>` still opens, the biggest amount winning a tie. The vouchers sold are Small · Big; a Medium or Welcome bought before they left still reads by its name. A voucher has no step list. Its progress is two credit parts plus the status box.
+A voucher is credit bought ahead with `consumer-voucher-buy` ([Vouchers](../vouchers/README.md)). Its ticket is a line of the wallet read, found by its ledger id: `entry` names the row's id, so two same-kind movements in one millisecond (a refund's two reversals) never share an address. A link that names `<kind>.<ms>` still opens, the biggest amount winning a tie. A voucher bought under a name no longer sold still reads by that name. A voucher has no step list: its progress is two credit parts plus the status box.
 
 - **Your credit** (`voucherParts` in `packages/place-profile/src/lib/offers.ts`):
-  - **Paid**: what the guest paid. It reads "Processing" while the card is still going through, then "Available now".
-  - **Bonus**: the extra. It reads "Available at 18:40" (the place's clock) and the time left, counted when the page opens, while it is on hold, "Available soon" once that time has passed but the server still holds it, then "Available".
+  - **Paid**: what the guest paid. "Processing" while the card is still going through, then "Available now".
+  - **Bonus**: the extra. "Available at 18:40" (the place's clock) and the time left, counted when the page opens, while it is on hold; "Available soon" once that time has passed but the server still holds it; then "Available".
   - **Total**: the two added together.
-- **The bonus waits** the catalog line's `bonus_after_sec`, 3 hours by default. The server writes `bonus_available_at` when the purchase settles (`availableAtFor` in `_shared/wallet/wallet.ts`).
-- **Whether a part is on hold** comes from the wallet line's own `pending`, never the phone's clock.
-- **The status** follows `voucherTicketStatus`:
-  - Processing while the card goes through.
-  - Paid, bonus pending until the bonus lands, then Completed.
-  - Failed when the payment did not go through.
-  - Disputed while a bank chargeback is open, or lost and not yet taken back.
-  - Refunded once money went back. A part refund reads "Refunded MX\$200 of MX\$1,000".
-- **The rest of the page:**
-  - Your balance at the place: Available, Pending, Spend now.
-  - The purchase number with a copy button.
-  - The two legal lines from the wallet read's `checkout_copy`: not refundable, and the invoice comes from the place.
-  - **Pay Bill** when credit is spendable, **Open the Loyalty Card**, and **Gift credit** when the guest may send.
-- **A refunded voucher** opens a refund ticket on the same route. It shows a timeline (Bought, Refunded), the refunded amount, the credit taken back, the refund date, and a link to the original purchase.
-
-On the Vouchers tab, a row whose bonus is still on hold reads **Paid, bonus pending** in blue and says when the bonus lands.
+- **The bonus wait** is the voucher line's `bonus_after_sec`, shown on Admin › Offers. The server writes `bonus_available_at` when the purchase settles (`availableAtFor` in `_shared/wallet/wallet.ts`). Whether a part is on hold comes from the wallet line's own `pending`, never the phone's clock.
+- **The status** follows `voucherTicketStatus`: Processing, then Paid, bonus pending until the bonus lands, then Completed; Failed when the payment did not go through; Disputed while a chargeback is open, or lost and not yet taken back; Refunded once money went back.
+- **The rest of the page:** the balance at the place (Available, Pending, Spend now); the purchase number with a copy button; the two legal lines from `checkout_copy`; **Pay Bill** when credit is spendable, **Open the Loyalty Card**, and **Gift credit** when the guest may send.
+- **A refunded voucher** opens a refund ticket on the same route: a timeline (Bought, Refunded), the refunded amount, the credit taken back, the refund date, and a link to the original purchase.
 
 ## Gift (`/me/gift?id=`)
 
-A gift is credit sent to a friend. It is read from the wallet read's `gifts`, and `gift-screen.tsx` draws it as three tabs along the foot: **Send · Receive · Receipt** ("Enviar · Recibir · Recibo" in es-MX).
+A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from the wallet read's `gifts`, and `gift-screen.tsx` draws it as three tabs along the foot: **Send · Receive · Receipt** ("Enviar · Recibir · Recibo" in es-MX).
 
-- **Where it opens:** a gift still open opens on Receive. A taken or taken-back gift opens on Receipt. The guest can tap any tab, and **Next** moves forward until the gift's own step.
-- **Send:** the "Sent" panel with From, When and Amount.
-- **Receive:** the "Received" panel.
-  - An open gift shows "nobody yet".
-  - A taken-back gift shows nobody, plus when it was taken back.
-  - A taken gift shows who took it and when. If the friend's credit is still on hold, it also says when the credit is ready to spend.
-- **Receipt:** the outcome sentence, then From, To and Amount.
-- **The main button changes with the gift:**
-  - **Take back**, for the sender while the gift is open. It calls `consumer-gift-take-back`, and a refusal names its reason: claimed, taken back or gone.
-  - **Open the Loyalty Card**, for the friend once the gift is taken.
-  - **Done** otherwise.
-- **The Gifts tab rows** carry the same Take back pill.
-- **A wallet line that belongs to a gift** forwards to this page.
+- **Where it opens:** an open gift opens on Receive; a taken or taken-back gift opens on Receipt. The guest can tap any tab, and **Next** moves forward until the gift's own step.
+- **Send** shows the "Sent" panel with From, When and Amount.
+- **Receive** shows the "Received" panel: "nobody yet" on an open gift; nobody, plus when, on a taken-back one; who took it and when on a taken one, and when the friend's credit is ready if it is still on hold.
+- **Receipt** shows the outcome sentence, then From, To and Amount.
+- **The main button:** **Take back** for the sender while the gift is open (`consumer-gift-take-back`; a refusal names its reason: claimed, taken back or gone); **Open the Loyalty Card** for the friend once the gift is taken; **Done** otherwise. The Gifts tab rows carry the same Take back pill, and a wallet line that belongs to a gift forwards to this page.
 
 ## Reservation (Bookings)
 
-A reservation page draws the happy path as a stepper in the catalog's words: **Pending → Calling → Confirmed → Completed** (`RESERVATION_FLOW`, `LifecycleStepper`). Done steps are lit and the current one is in ink.
+A reservation page draws the happy path as a stepper in the catalog's words: **Pending → Calling → Confirmed → Completed** (`RESERVATION_FLOW` in `features/reservations/status.ts`, drawn by `LifecycleStepper`). Done steps are lit and the current one is in ink. A reservation off that path (Declined, Cancelled, Expired) draws no stepper; a banner says why instead. Once a reservation is over, the page offers **Book again** (the place's Reserve screen). The flow: [Reservations](../reservations/README.md).
 
-A reservation off that path (Declined, Cancelled, Expired) draws no stepper. A banner says why instead. Once a reservation is over, the page offers **Book again** (the place's Reserve screen).
+Two moves come only from the clock: a pending table whose time came reads Expired, unless an open counter-offer still waits until its deadline; a confirmed table reads Completed four hours after its time.
 
-Two moves come only from the clock:
+## Bid (`/me/bid`)
 
-- A pending table whose time came reads Expired, unless an open counter-offer still waits until its deadline.
-- A confirmed table reads Completed four hours after its time.
-
-## Bid
-
-A bid is a guest's offer of cash for credits, sent to the places they picked. Its ticket opens at `/me/bid`; the screen and its steps are on [Bid Credits on the phone](../bids/mobile-app.md).
-
-## Gone
-
-Cashback left the product on 2026-12-04: no bill earns credit back, and the visit page draws no cashback panel. Do not rebuild it. The server still subtracts an old bill's cashback from its prepay hint's saving (`_shared/bills/prepay-tip.ts`).
+A bid is a guest's offer of cash for credit, sent to the places they picked. Its ticket and its steps: [Bid Credits on the phone](../bids/mobile-app.md).

@@ -9,7 +9,7 @@
 // (BONUS_WAIT_SEC), as for vouchers. Mesita's fee is 10% of what the guest
 // pays (MESITA-6645): the charge carries no application fee, so the place
 // receives the price less Stripe's fee and owes Mesita the 10%, charged
-// monthly (MESITA-6648; Docs › Credits › Mesita's fee).
+// monthly (MESITA-6648; docs/bids/mesitas-fee.md).
 //
 // The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
 // business-bid-list, business-bid-accept. Behind the `bids` flag.

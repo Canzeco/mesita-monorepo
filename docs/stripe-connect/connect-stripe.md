@@ -1,7 +1,40 @@
-# 1. Connect Stripe
+# Connect Stripe
 
-- **The account.** One Stripe Connect account per place and Stripe mode, created once by `business-payment-onboarding-start` (`_shared/business/connect-onboarding.ts`) with Stripe-hosted onboarding, stored in `place_payment_accounts`. The controller is `CONNECT_CONTROLLER` in `_shared/business/payments.ts`: Express dashboard, `fees.payer = account` (the place pays Stripe), `losses.payments = stripe` (Stripe carries a negative balance the place cannot repay), `requirement_collection = stripe` (Stripe verifies identity, the business and the bank account; Mesita handles no documents). Capabilities `card_payments` and `transfers`, MCC 5812, country MX, US or CA. The account is created with `Stripe-Version: 2026-06-24.preview` (`CONNECT_API_VERSION`); if Stripe refuses that pair, it falls back to no dashboard with the same money posture (`CONNECT_CONTROLLER_NO_DASHBOARD`). `business-payment-dashboard-open` gives the owner a one-time link into the Express dashboard.
-- **The charge.** A direct charge on the place's account (a PaymentIntent with the `Stripe-Account` header, `_shared/wallet/voucher-card.ts`). The place is the merchant of record. The card is the guest's saved card cloned from Mesita's platform customer (`consumer-cards-list` lists them and also answers `publishable_key`, Stripe's key for this mode or null, so the phone asks its wallet sheet whether the wallet works on the device before offering it, `isPlatformPaySupported`), or Apple Pay / Google Pay (`consumer-express-pay-setup`, then `consumer-voucher-buy` with `express: true`; `money_config.express_wallets` narrows or turns off the wallets). The phone app sends `native: true`, which skips the payment method domain check a web caller would need (else `domains_inactive`): its own wallet sheet needs no web domain. The flag is trusted as sent: setup only says whether to offer a wallet, and the buy checks no domain. On the phone, every wallet tap that ends unpaid before the settle (sheet closed, card declined, the sheet itself broken) cancels the PaymentIntent at once with `consumer-voucher-cancel`, releasing its capacity hold; once the sheet has confirmed, a settle that gets no answer reads the purchase's status instead of saying it failed. Only a real card decline reads "declined"; an SDK or configuration error reads the generic failure line.
-- **The mode.** Payments run on `PAYMENTS_STRIPE_MODE`, apart from Premier's `STRIPE_MODE`; anything but exactly `live` is test, and live also needs `STRIPE_ALLOW_LIVE=true` (`_shared/integrations/stripe/stripe.ts`). Payments run in test today. Only Pato flips the mode. Test lines, purchases and balances never count in live, and the reverse.
-- **Ready.** `stripe_ready` is true when the place's account charges in the payments mode. Every surface that sells reads that one rule.
-- **Mexico.** Mesita's platform is a US account. Stripe refuses an application fee from a US platform on a Mexican account, so no charge carries Mesita's fee: vouchers and bills carry none, and the 10% on a bid is charged to the place monthly (§7). The fee payer and the dashboard type cannot change on an existing account.
+The owner presses Connect Stripe on Business › Payments; Mesita creates the place's connected account (once) and sends the owner to Stripe's hosted onboarding, where Stripe collects the identity, business and bank details. When Stripe says the account can charge, the place is **ready**. The account's money posture is fixed at creation: the place pays Stripe's fees, and Stripe, not Mesita, carries a negative balance the place cannot repay.
+
+## Starting onboarding
+
+`business-payment-onboarding-start` (`_shared/business/connect-onboarding.ts`), owner or Mesita staff only:
+
+1. **The country.** The body's country, else the one the place's currency names (`countryForCurrency`, with the place's own country for a currency many countries share). It must be Mexico, the US or Canada (`CONNECT_COUNTRIES`).
+2. **The account.** If the place has no account row in the current payments mode, the door creates one in Stripe and stores it in `place_payment_accounts`. A row from the other mode cannot be reached with this key, so it is replaced and its old id logged. The idempotency key is per place and mode, so a double tap creates one account.
+3. **The link.** A Stripe `account_onboarding` link, returning to the console with `?stripe=return` (or `?stripe=refresh` when the link expired). The door answers `{ ok, url }`.
+
+With no Stripe key on the server it answers 503 `stripe_off`; a Stripe failure answers 502 `stripe` with one plain sentence ("Stripe couldn't open the setup right now…"), and Stripe's own words go to the log.
+
+## What the account is
+
+Accounts are created with controller properties, not a Stripe account `type` (`accountCreateParams` and `CONNECT_CONTROLLER` in `_shared/business/payments.ts`):
+
+| Property | Value | Meaning |
+| --- | --- | --- |
+| `stripe_dashboard.type` | `express` | The owner sees balance, payouts and payments in Stripe's Express dashboard |
+| `fees.payer` | `account` | The place pays Stripe's fees (`controllerFees(false)`, `_shared/wallet/fee.ts`) |
+| `losses.payments` | `stripe` | Stripe carries a negative balance the place cannot repay |
+| `requirement_collection` | `stripe` | Stripe verifies identity, business and bank account; Mesita handles no documents |
+
+Capabilities are `card_payments` and `transfers`; the business profile carries MCC 5812 (restaurants), the owner's email, and `metadata.place_id`.
+
+The account is created with the API version `2026-06-24.preview` (`CONNECT_API_VERSION`, overridable by the env var `STRIPE_CONNECT_API_VERSION`), the first that accepts this combination. If Stripe refuses the Express pair, the door creates the account with no dashboard and the same money posture (`CONNECT_CONTROLLER_NO_DASHBOARD`). The fee payer and the dashboard type can never change on an existing account.
+
+In Stripe's words the account is neither Standard, Express nor Custom: Standard's money posture with an Express dashboard. What `losses.payments = stripe` means when a closing place's refunds take its balance below zero is in [Negative balances](../closure/negative-balances.md). Referral partners' accounts (`_shared/partners/connect.ts`) are a different kind ([Referrals](../referrals/README.md)).
+
+## Ready
+
+`stripe_ready` is true when the place's account charges cards in the payments mode. It is read from the stored snapshot in `place_payment_accounts` (`charges_enabled`, `details_submitted`, `payouts_enabled`, `requirements_due`, `disabled_reason`), through one reader, `_shared/business/onboarding-state.ts`.
+
+The snapshot is refreshed in three ways: `business-payments-get` re-reads it from Stripe when Payments opens; the Connect webhook's `account.updated` event stores Stripe's change ([Disputes and refunds](../disputes-and-refunds/README.md) lists the webhook); and a door about to refuse for "not ready" (signing the Credit Account, requesting a line) asks Stripe first. When Stripe cannot be asked, the answer is unknown, never a false "Connect Stripe first".
+
+## The dashboard
+
+`business-payment-dashboard-open` gives the owner (or staff) a one-time link into the place's Express dashboard, which has no login of its own. An account created without a dashboard gets a plain refusal.

@@ -1,4 +1,6 @@
-# 2. Voucher (buying credits)
+# The voucher ticket
+
+Every voucher purchase is a ticket that stands on exactly one status, shown as one coloured box at the right of its row on the guest's Tickets, the place's Monitor and Admin. The statuses come from the ticket catalog (`packages/place-profile/src/lib/ticket-catalog.ts`, copied to `_shared/tickets/catalog.ts`); how every ticket type works is [Tickets](../tickets/README.md).
 
 ```mermaid
 flowchart LR
@@ -18,9 +20,17 @@ flowchart LR
 
 | Status | Colour | When |
 | --- | --- | --- |
-| Processing | Amber | The card is still going through |
-| Paid, bonus pending | Blue | What you paid is spendable; the bonus is on its 3-hour hold |
+| Processing | Amber | The card is still going through, or the purchase is under review and was never paid |
+| Paid, bonus pending | Blue | What the guest paid is spendable; the bonus is on its 3-hour wait |
 | Completed | Green | All of it is spendable |
-| Refunded | Grey | Money went back to the card, credit removed |
+| Failed | Red | The payment did not go through or the pay window ran out; nothing was issued |
+| Disputed | Red | The cardholder's bank opened a chargeback; a lost one stays here until the credit is taken back |
+| Refunded | Grey | Money went back to the card and the credit was removed; a partial refund reads "Refunded MX$200 of MX$1,000" |
 
-The voucher ticket's two moves are each told once: when it becomes Paid, bonus pending (or Completed, with no bonus) the guest gets one Me › Notifications row, "MX$1,000 in credits at the place. Bonus of MX$200 in 3 hours.", and a push behind `voucher_principal_credited`; when the bonus lands and it becomes Completed, one more row, "MX$200 is ready to spend", and a push behind `bonus_credited`. A basket is one row for its charge. Failed and Refunded tell nothing. Full rules: Docs › Credits, "The guest is told twice per purchase".
+Completed is not final: a refund or the bank can still reach it.
+
+**How a stored row reads** (`voucherTicketStatus`): `opening` and `open` are Processing; `failed` and `expired` are Failed; `paid` is Paid, bonus pending while its bonus entry is still in the future, else Completed; a `paid` purchase with an open or lost dispute is Disputed; `refunded` is Refunded; `partly_refunded` is Refunded, or Disputed while a dispute is open; `needs_review` is Processing if it was never paid, else Refunded or Disputed. A purchase never reads more bought than its money says.
+
+**What the guest is told.** When the ticket becomes Paid, bonus pending (or Completed, with no bonus) the guest gets one Me › Notifications row and a push, "MX$2,000 in credits at (place). Bonus of MX$400 in 3 hours." (switch `voucher_principal_credited`); when the bonus lands and it becomes Completed, one more, "MX$400 is ready to spend" (switch `bonus_credited`). A basket is one ticket for its charge. Failed and Refunded tell nothing.
+
+**What the ticket prints.** The voucher ticket carries the checkout lines: the no-refund line and the invoice line as stored in `money_config.checkout_copy`, else their defaults in the reader's language ([Catalog and prices](catalog-and-prices.md)). The place's Monitor ticket also draws how the sale divides between the place and Mesita ([Business app › Monitor](../business-app/monitor.md)).

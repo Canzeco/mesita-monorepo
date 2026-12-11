@@ -1,12 +1,16 @@
 # Tickets
 
-Every ticket stands on exactly one step of its flow and shows that step as **one coloured status box at the right of its row**. Five ticket types: Reservations, Visits, Vouchers, Gifts, Bids. Each has a fixed list of statuses, and no status exists outside the catalog: `packages/place-profile/src/lib/ticket-catalog.ts`, with a byte-identical copy for the Edge Functions at `supabase/supabase/functions/_shared/tickets/catalog.ts` (`deno task sync-shared` writes it; `sync-shared:check` and `_shared/guards/ticket-catalog-twin.test.ts` refuse drift). The guest's screens read the catalog and define no status word or colour of their own. Phone: `lib/ticket-status.ts`, `components/status-box.tsx`, `features/settings/hub.ts`, `features/reservations/status.ts`, and the gift, visit and credit pages (`features/settings/gift.ts`, `visit.ts`, `credit.ts`) draw the same box as their rows, on the catalog copied to `src/generated/shared/lib/ticket-catalog.ts` by `deno task sync-shared`.
+A **ticket** is one thing a guest did that booked a table or moved money: a reservation, a visit (a bill paid at the table), a voucher (credit bought ahead), a gift (credit sent to a friend) or a bid (cash offered to several places for credit). Every ticket stands on exactly one **status** at a time, and every screen shows that status the same way: one coloured box with one word, at the right of the ticket's row and under the headline of the ticket's own page. The word is the step the ticket stands on; the colour is one of five, and means the same thing on every ticket type.
+
+All statuses live in one file, the **ticket catalog**: `packages/place-profile/src/lib/ticket-catalog.ts`. For each ticket type it lists the statuses, each with an English label (the same word in every language), a colour, whether it is final, and which statuses it may move to. The database stores its own older words (`pay_bills.status`, `wallet_purchases.status`, and so on); pure **mappers** in the catalog read a stored row into its catalog status. The Edge Functions run those mappers and send the answer as `ticket_status`, and every app draws the box from that field. No screen keeps a status word or colour of its own.
+
+This folder holds the catalog and how it is shown. Each ticket type's own system, how its ticket moves from step to step, lives in that type's folder: [Reservations](../reservations/README.md), [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md) and [Bids](../bids/README.md).
 
 ## Topics
 
 - [The catalog](the-catalog.md)
-- [Monitor and admin tickets](monitor-tickets.md)
 - [The five colours](the-five-colours.md)
-- [What the screens show](what-the-screens-show.md)
 - [Rules](rules.md)
-- [Ticket steps: how each ticket shows where it stands](ticket-steps.md)
+- [What the screens show](what-the-screens-show.md)
+- [Ticket pages on the phone](ticket-steps.md)
+- [Monitor and admin tickets](monitor-tickets.md)

@@ -1,7 +1,48 @@
-# 11. Sending credit
+# Sending credit
 
-A guest sends part of their spendable credit at one place to a friend as a one-time link (`consumer-gift-send`, `wallet_gifts`). The credit leaves the sender at once; the first signed-in guest who opens the link takes it, Available at once at that place only (`consumer-gift-claim`); the sender can take it back while it is open (`consumer-gift-take-back`). A gift changes who holds the credit, never what the place owes. In live mode sending waits on `money_config.sending_live`, which waits on the lawyer's text. A place that is gone answers 404 `place_gone`, apart from a link's `gone`.
+How a gift moves: the sender sends, a friend takes it or the sender takes it back, and what each step refuses. Three Edge Functions do it, each calling one database function under the guest's `wallet_lock`; the ledger records each move as an entry (`gift_out`, `gift_in`, `gift_back`) on `wallet_gifts`. Shared code: `_shared/wallet/gift.ts`, `gift-send.ts`, `gift-claim.ts`.
 
-- **The key.** A link's key is 6 characters, drawn at random; `wallet_gifts.token_hash` holds its HMAC-SHA-256 under a key derived (HKDF) from `SUPABASE_SERVICE_ROLE_KEY`, so a copy of the database cannot brute-force the open gifts, and `token_sealed` lets the sender see the link again. A row still under the old unsalted SHA-256 is moved onto its HMAC the first time its link is looked at or taken. A key any gift ever had is refused (`code_taken`) and drawn again, at most 5 times, then 500.
-- **Wrong keys.** `wallet_gift_link_guard` counts the attempt and checks the cap in one call before the lookup, under the bucket's lock (10 an hour per guest, 300 an hour for the public preview); a key that is a real link gives its attempt back. A guard that cannot answer stops the lookup.
-- **Recently bought credit is not giftable.** Under `wallet_lock`, `wallet_send_credit` refuses (`insufficient`) any amount above the sender's spendable credit at the place less the face value still standing of their own purchases there paid inside the dispute window (`money_config.gift_dispute_window_days`; face value = price plus bonus, less what a refund or lost dispute took). A balance rule, not lot tracking: a purchase later spent still counts. The answer's `spendable_cents` is the giftable amount. Older vouchers and received gifts stay giftable. The balance is read at the clock, so two racing sends cannot both pass.
+## Send
+
+On the phone the guest opens a place's Loyalty Card and taps Send Gift (`features/wallet/screens/send-gift-screen.tsx`). If they already have open links there, Send Gift first lists them, to copy one again or make a new one. The guest types an amount; `consumer-gift-send` (`{ place_id, amount_cents, request_id }`) calls `wallet_send_credit`, which:
+
+- takes the amount off the sender's balance at once (`gift_out`, Available now) and writes an `open` row in `wallet_gifts`;
+- answers a 6-character key, from which the phone builds the link `mesita.ai/g/<key>` to share ([Gift links](gift-links.md)).
+
+A replay of the same `request_id` answers `already_sent` with no key. Refusals:
+
+| Code | When |
+| --- | --- |
+| 400 `amount_required` | No whole amount above zero. |
+| 400 `above_cap` | More than one link can carry (`MAX_PAYMENT_INPUT_CENTS`, MX$100,000: a typo guard, never a product limit). |
+| 409 `not_live` | Live mode and `money_config.sending_live` is not on. Test mode always sends. |
+| 404 `place_gone` | The place is not there any more. |
+| 409 `insufficient` | More than the giftable amount; the answer's `spendable_cents` is what can be sent. |
+| 409 `too_many_open` | The sender already has 10 open links at this place (`GIFT_MAX_OPEN`); the answer carries `max_open`. |
+
+**What is giftable.** Under `wallet_lock`, the most a guest can send at a place is their spendable credit there less the face value still standing of their own purchases there paid inside the dispute window (`money_config.gift_dispute_window_days`, 90 days when unset; face value is price plus bonus, less what a refund or lost dispute took). It is a balance rule, not tracking of each voucher: a recent purchase later spent still counts. Older vouchers and gifts received stay giftable. The balance is read under the lock, so two racing sends cannot both pass. The phone's refusals name the server's numbers, for example "You have {{max}} links waiting here. Take one back first."
+
+## Take
+
+A friend opens the link. Signed out, the phone and the web show a read-only preview ([Gift links](gift-links.md)). Signed in, the app's gift screen (`app/(tabs)/pay/gift/[token].tsx`) first looks, then takes:
+
+- **Look** (`consumer-gift-claim` with `look: true`): how much, at which place, whether it is still open, whether it is the caller's own link (`mine`) or already theirs (`yours`).
+- **Take** (`consumer-gift-claim`): `wallet_claim_gift` writes `gift_in` for the friend, Available at once at that place only, and marks the gift `claimed`. A gift is taken once, never by its sender, never across test and live mode.
+
+Refusals: 404 `gone` ("That link isn't here."), 409 `claimed` ("Someone already took this credit."), 409 `taken_back` ("Your friend took this credit back."), 409 `own_gift` ("This is your own link. Send it to a friend."), 429 `too_many_tries` (wrong keys, [Gift links](gift-links.md)).
+
+## Take back
+
+While nobody has taken it, the sender can take a link back from Me › Tickets or the Loyalty Card: `consumer-gift-take-back` (`{ gift_id }`) calls `wallet_take_back_gift`, which returns the credit to the sender at the same place, Available at once (`gift_back`), and marks the gift `taken_back`. The link then gives nothing. Refusals: 404 `gone` (not the caller's), 409 `claimed` ("Your friend already took it").
+
+The sender can also see an open link again: `consumer-gift-link-get` opens the key kept sealed on the row, only for the sender, only while the gift is open and only in the current payments mode.
+
+## What the place sees
+
+The place's Business app has a Gifts page for gifts at the place (`app/business/place/[placeId]/gifts.tsx` on the phone); a claim or a take-back moves it live (`tellPlace`). The gift's amount never changes the place's outstanding: it moves between two guests' balances. [Business app › Monitor](../business-app/monitor.md).
+
+## Limits
+
+- A gift lives at one place; it cannot move credit between places.
+- Gifts never expire: an open link stays open until it is taken or taken back.
+- There is no gift code to type: a gift is a link only.

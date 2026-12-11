@@ -1,29 +1,39 @@
-# C1.7 Plans and prices
+# Plans and prices
 
-`mesita.ai/pricing` lists what a place can pay Mesita for, in `apps/web-landing` ([C. The landing](../guest-web/overview.md) has the rest of the site). The page is `src/app/pricing/page.tsx`; its words and layout are `src/components/landing/pricing-page.tsx`.
+`mesita.ai/pricing` is the public page that lists what a place can pay Mesita for: **Standard** (adding a place Mesita does not list yet, one time), **Premier Pro** and **Premier Max** (yearly, shown higher and highest, marked Promoted). It also states the rules a buyer must read first. It lives in `apps/web-landing`: the route is `src/app/pricing/page.tsx`, its words and layout `src/components/landing/pricing-page.tsx`. The rest of the site is in [Guest web](../guest-web/README.md).
 
-- **The plans.** Standard: adding a place Mesita does not list yet, one time, which shows up as usual. Premier Pro, yearly, shows up higher. Premier Max, yearly, shows up highest. Both are marked Promoted. No multiplier or score is named ([Premier](../premier/overview.md)).
-- **Where it answers.** Outside the guest web's `(guest)` group, like `/terms`, so it answers whatever `GUEST_WEB` says. The footer's "Plans and prices" and a line under the landing's Pricing table link it; the sitemap lists it.
-- **Language.** `?lang=en|es-MX|pt-BR` when given (a shareable link), else the request's `Accept-Language`, else English. Product names stay English in every language, as the glossary keeps them. Promoted reads Promocionado and Promovido.
+## The plans
+
+- **Standard**, one time: adds a place Mesita does not list yet; it shows up as usual.
+- **Premier Pro**, a year: shows up higher on Home and the Map, marked Promoted.
+- **Premier Max**, a year: shows up highest on Home and the Map, marked Promoted.
+
+No multiplier or score is named; the outcomes are said in plain words. What Premier does to ranking is in [Premier](../premier/README.md).
+
+## Where it answers
+
+- The route sits outside the guest web's `(guest)` group, like `/terms`, so it answers whatever the guest web switch (`GUEST_WEB`) says.
+- The footer's "Plans and prices" links it, as does a line under the Pricing table on the About page (`src/components/landing/pricing.tsx`); the sitemap lists it (`src/lib/sitemap-static.ts`).
+- Language: `?lang=en|es-MX|pt-BR` when given (a shareable link), else the request's `Accept-Language`, else English. Product names stay English in every language; Promoted reads Promocionado and Promovido.
 
 ## What it says
 
-Every rule line describes today's product. Two constants in `pricing-page.tsx` carry the switches, because the page is anonymous and cannot read a flag:
+Every rule line describes today's product. The page is anonymous and cannot read a feature flag, so two constants in `pricing-page.tsx` carry the switches:
 
-- **`PREMIER_RENEWS`**, false while the `premier_subscriptions` flag is off: Premier is paid one year at a time and does not renew by itself. True, the line reads that Premier is yearly and renews automatically until renewal is turned off ([Premier subscriptions](../premier/subscriptions.md)). The PR that turns the flag on flips it.
-- **`UPGRADE_NEEDS_CLAIM`**, false until upgrades are gated on a claim: while nobody has claimed a place any signed-in guest may pay for its Premier, and only its owner once it is claimed. True, the line reads that upgrading a place already on Mesita requires claiming it.
+- **`PREMIER_RENEWS`**, false while the `premier_subscriptions` flag is off: the page says Premier is paid one year at a time and does not renew by itself. True, it says Premier is yearly and renews automatically until renewal is turned off ([Premier subscriptions](../premier/subscriptions.md)). The PR that turns the flag on flips it.
+- **`UPGRADE_NEEDS_CLAIM`**, false until upgrades require a claim: while nobody has claimed a place, any signed-in guest may pay for its Premier, and only its owner once it is claimed. True, the line says that upgrading a place already on Mesita requires claiming it first.
 
 Always said:
 
 - no cancelling or downgrading in the middle of a year;
 - adding a place does not make you its owner;
-- paying never gives control of a place, only a verified claim does, and claiming is free;
-- Premier only re-orders places that already pass the discovery quality floors. That line links [Premier](../premier/overview.md) on GitHub (the repo is public).
+- paying never gives control of a place; only a verified claim does, and claiming is free;
+- Premier only re-orders places that already pass Mesita's quality floors. That line links the Premier doc on GitHub (the repo is public).
 
 ## The prices
 
-Prices are in US dollars. No converted price is shown, and every amount carries "US\$", grouped as the reader's language groups it (pt-BR "US\$1.000").
+Prices are in US dollars, paid by card. No converted price is shown, and every amount carries "US$", grouped as the reader's language groups it (pt-BR "US$1.000").
 
-The landing is anonymous and no `consumer-*` read answers `platform_prices`, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents`, `premier_max_cents`) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `platform-prices.test.ts` fails when the two disagree. An Admin › Pricing change owes a landing PR. The older landing's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
+The page is anonymous and no `consumer-*` read answers the platform prices, so `src/lib/platform-prices.ts` holds the three prices (`place_create_cents`, `premier_pro_cents`, `premier_max_cents`) as a twin of the server's `PLATFORM_PRICE_SEED` ([The Stripe catalog](stripe-catalog.md)). `src/lib/__tests__/platform-prices.test.ts` fails when the two disagree, so an Admin › Pricing change owes a landing PR. The About page's Pricing table, its Premier module line and Mesita Business at `/business` read the same module.
 
-Mesita's voucher fee is not an Admin knob but a server constant, `MESITA_FEE_BPS_VOUCHER` (`_shared/wallet/money.ts`). `VOUCHER_FEE_BPS` in `platform-prices.ts` is its twin, `voucherFeePct()` and `voucherKeepPct()` turn it into the two percentages the pages print, and the same test fails when the twins disagree.
+Mesita's fee is not an Admin setting but server constants ([Mesita's fee](mesitas-fee.md)). `VOUCHER_FEE_BPS` and `BID_FEE_BPS` in `platform-prices.ts` are their twins; `voucherFeePct()`, `voucherKeepPct()` and `bidFeePct()` turn them into the percentages the pages print, and the same test fails when the twins disagree.

@@ -1,10 +1,10 @@
 # Monitor and admin tickets
 
-How Business › Monitor and Admin › Offers read tickets in [the catalog](the-catalog.md)'s words, and the money a voucher ticket shows.
+Business › Monitor is the place's log of its visits, vouchers and gifts; Admin › Offers is Mesita's view of voucher sales. Both read tickets in [the catalog](the-catalog.md)'s words, and both open a voucher as a ticket that shows where its money went. This page covers what their Edge Functions answer and how the screens print it.
 
 ## Business › Monitor answers the catalog status
 
-Every Visits, Vouchers and Gifts row of `business-place-monitor-list` carries `ticket_status` in its payload, beside the stored `status`, and a Visits row also `cancel_reason` (null unless Cancelled). Monitor lists paid bills and ended ones, paid vouchers, and every gift. The Business Monitor's own screens read both fields.
+Every Visits, Vouchers and Gifts row of `business-place-monitor-list` carries `ticket_status` in its payload, beside the stored `status`, and a Visits row also `cancel_reason` (null unless Cancelled). Monitor lists paid bills and ended ones, paid vouchers, and every gift. The Business Monitor's screens, on the web and on the phone's Business side, read both fields.
 
 - **A SQL copy of the mappers.** Monitor's lists are built in SQL (`place_monitor_list`, `place_visit_rows`), so the database holds a SQL copy of the catalog's mappers: `ticket_visit_status`, `ticket_visit_cancel_reason` (its 5-argument form returns the stored reason and otherwise derives it; `place_monitor_list` reads it, and `place_visit_rows` lists paid bills only, which carry no reason), `ticket_voucher_status`, `ticket_gift_status`. Two tests hold the copy to the catalog: pgTAP `ticket_status.test.sql` pins every stored value of the three tables to its key, and `_shared/guards/ticket-status-sql.test.ts` runs the catalog's own mapper on the same lines and refuses a different answer.
 - **Vouchers** read Paid, bonus pending until the bonus entry in the ledger lands, and Disputed by the same rule as the catalog's mapper (an open dispute on a purchase that still holds money, or a lost one on a purchase still `paid`; the pins cover each case).
@@ -23,7 +23,7 @@ The Edge Function adds the fields (`voucherBreakdown` in `_shared/business/monit
 
 **The Business Monitor's voucher ticket** reads them: opening a Vouchers row draws two bars, what the guest paid split place / Mesita and what the place issued split credits now / bonus with the bonus's release time, each part named with its amount under the bar, then the field list and the invoice line. `voucherTicket()` in `apps/web-business/src/lib/monitor.ts` reads the payload and prints the server's figures, computing nothing; `SplitBarView` in `components/place-manage/RowModal.tsx` draws a bar. The shares read "accrued" and a refund is its own line beside them, never a net figure. Null shares draw no money bar and no share lines; a bonus with no release time reads "Release time not recorded"; a row without the breakdown opens as the table's own lines.
 
-**The invoice line** is the guest's own, the stored wording (Docs › Credits, Checkout copy): a Vouchers page of `business-place-monitor-list` carries `invoice_note` = { en, es }, read through `guestCheckoutCopy` beside `refund_note`, and the ticket prints it in the owner's language (`invoiceLine()`, the browser's language), with `VOUCHER_INVOICE_LINE`, the default wording, only for an answer without it.
+**The invoice line** is the guest's own, the stored checkout copy (Admin › Configurations › Checkout copy, [Configurations](../admins/configurations.md)): a Vouchers page of `business-place-monitor-list` carries `invoice_note` = { en, es }, read through `guestCheckoutCopy` beside `refund_note`, and the ticket prints it in the owner's language (`invoiceLine()`, the browser's language), with `VOUCHER_INVOICE_LINE`, the default wording, only for an answer without it.
 
 ## Totals per currency
 
@@ -31,7 +31,7 @@ Monitor's Payouts and Gifts analytics name the currency of every total. `busines
 
 ## The admin voucher ticket
 
-Admin › Offers lists the newest 50 voucher purchases under the weekly sales; one opens as a ticket (`?ticket=<id>`, read on the server). `admin-voucher-sales-get` with `purchase_id` answers it: `breakdown` is the owner's Monitor fields from the same `withVoucherBreakdown`, and `admin` holds what only Mesita sees:
+Admin › Offers (route `/payments-config`, `VoucherSalesCard.tsx`) lists the newest 50 voucher purchases under the weekly sales; one opens as a ticket (`?ticket=<id>`, read on the server). `admin-voucher-sales-get` with `purchase_id` answers it: `breakdown` is the owner's Monitor fields from the same `withVoucherBreakdown`, and `admin` holds what only Mesita sees:
 
 - `stripe_fee_cents`: Stripe's fee lines, tax included, as Stripe reported them, never a rate; stored on `wallet_purchases` by `recordStripeFee` in `_shared/wallet/stripe-fee.ts` when the Connect receiver credits the voucher or when staff first open the ticket; a basket spreads the charge's fee over its rows by price; null reads Not recorded.
 - `stripe_fee_payer`: whose side of the charge reported it. `account` when the charge's balance transaction on the place's account carries a Stripe fee line, so Stripe took it from the place; `application` when it carries none because Mesita pays Stripe on that account, and the fee is read from the platform's side instead, the balance transaction of the charge's ApplicationFee on Mesita's own account.

@@ -4,7 +4,7 @@
 // The card lives on Mesita's own Stripe account, on the guest's one platform
 // customer (consumer_stripe_customers, one per guest and mode; Premier's renewal
 // card sits on the same customer). Charges are direct charges on each
-// place's connected account (Docs › Credits, MESITA-3280 answer 6), so a
+// place's connected account (docs/credits/README.md, MESITA-3280 answer 6), so a
 // card saved here is cloned to a place's account before it pays there; that
 // step is its own issue. Add is a SetupIntent the app confirms with Stripe's
 // Payment Element inside its own sheet (MESITA-4065: no Stripe page; Mesita
