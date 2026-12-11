@@ -412,6 +412,10 @@
           "name": "El dueño sigue desde ahí",
           "line": "El lugar puede reclamar su perfil gratis y vender visitas por adelantado a nuevos clientes."
         }
+      },
+      "preview": {
+        "photoBy": "Foto de {{author}}",
+        "ai": "Una IA arma su perfil completo con la web en segundos."
       }
     }
   },

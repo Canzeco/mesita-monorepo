@@ -412,6 +412,10 @@
           "name": "O dono assume dali",
           "line": "O lugar pode reivindicar o perfil de graça e vender visitas antecipadas a novos clientes."
         }
+      },
+      "preview": {
+        "photoBy": "Foto de {{author}}",
+        "ai": "Uma IA monta o perfil completo com a web em segundos."
       }
     }
   },
