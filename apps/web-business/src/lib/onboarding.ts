@@ -37,8 +37,9 @@ export function readOnboarding(v: unknown): OnboardingState {
  *  locked   the step before it is not done
  *  unknown  the server could not read this step, or the one that locks it
  *  review   step 3 only: a request waits for Mesita
- *  rejected step 3 only: the last request was not approved; it can be sent again */
-export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected";
+ *  rejected step 3 only: the last request was not approved; it can be sent again
+ *  accept   step 3 only: Mesita approved a line; the owner accepts it (MESITA-6751) */
+export type StepStatus = "done" | "open" | "locked" | "unknown" | "review" | "rejected" | "accept";
 
 export type OnboardSteps = {
   stripe: StepStatus;
@@ -75,7 +76,8 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
   if (line === "open") {
     const signed = lines.filter((l) => l.kind === "signed");
     const latest = signed.slice().sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0] ?? null;
-    if (lines.some((l) => l.state === "pending")) line = "review";
+    if (lines.some((l) => l.state === "to_accept")) line = "accept";
+    else if (lines.some((l) => l.state === "pending")) line = "review";
     else if (latest?.state === "rejected") {
       line = "rejected";
       rejection = latest.decision_note?.trim() || null;

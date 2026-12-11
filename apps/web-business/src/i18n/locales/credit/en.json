@@ -14,12 +14,12 @@
   "agreementNewVersion": "A new version is ready to sign.",
   "linesOldestFirst": "Sales use the oldest line first.",
   "pickAmount": "Pick an amount.",
-  "rateFrozen": "{{rate}} {{currency}} per USD (ECB, {{date}}), frozen when you send.",
+  "rateFrozen": "{{rate}} {{currency}} per USD (ECB, {{date}}) today. The amount is fixed at the rate of the day you accept the approved line.",
   "aboutBusiness": "About your business. Mesita reads these answers with your request.",
   "fee": "Mesita fee: {{today}} of each voucher's price, never the bonus. The same at every place; it does not change.",
   "termsChanged": "The terms changed since your last credit line. Read them before you sign.",
-  "signingAs": "Signing as {{name}}. If Mesita approves, it's live at once.",
-  "termsChangedOpen": "The terms changed while this was open. Read them below and tap Sign and send again.",
+  "signingAs": "Sending as {{name}}. If Mesita approves, you accept the amount to make it live.",
+  "termsChangedOpen": "The terms changed while this was open. Read them below and tap Send again.",
   "savedReload": "Saved. Reload the page to see it.",
   "agreementLoadFailed": "The agreement didn't load.",
   "agreementTextMissing": "The text of this version isn't available here. Ask Mesita for a copy.",
@@ -31,7 +31,8 @@
     "currency_unsupported": "Credit lines aren't available in your currency yet.",
     "pending_exists": "A request is already waiting for Mesita.",
     "fx": "Exchange rate unavailable, try again later.",
-    "closed": "Requests are closed right now. Reload the page."
+    "closed": "Requests are closed right now. Reload the page.",
+    "accept_pending": "Mesita approved a credit line for your place. Accept it before asking for another."
   },
   "row": {
     "limitUnread": "Couldn't read your limit.",
@@ -47,7 +48,9 @@
     "lastRejected": "Last request not approved",
     "pendingWaiting": "{{amount}} waiting for Mesita",
     "added": "{{amount}} added {{date}}",
-    "ownerCanMore": "The owner can request more"
+    "ownerCanMore": "The owner can request more",
+    "toAccept": "Mesita approved {{amount}} · accept it to make it live",
+    "toAcceptEditor": "Mesita approved {{amount}} · the owner accepts it to make it live"
   },
   "table": {
     "legacy": "Carried over · {{amount}}",
@@ -76,5 +79,17 @@
   "answerWhole": "\"{{label}}\" must be a whole number",
   "sizeOpensOnce": "{{amount}} opens once Mesita approves a {{needs}} line",
   "linesUnread": "Couldn't read your credit lines. Reload the page.",
-  "cardAbout": "Your agreement with Mesita and your credit lines: how much guests can prepay here."
+  "cardAbout": "Your agreement with Mesita and your credit lines: how much guests can prepay here.",
+  "decisionAccept": "Accept it on Payments to make it live: the amount is fixed in your currency at that day's exchange rate.",
+  "accept": {
+    "title": "Accept your credit line",
+    "body": "Mesita approved {{usd}}. At today's rate, {{rate}} {{currency}} per USD (ECB, {{date}}), that is {{amount}}, fixed for the life of the line. It is live as soon as you accept.",
+    "bodyUsd": "Mesita approved {{amount}}. It is live as soon as you accept.",
+    "record": "Your click is recorded as your acceptance of this amount, under the Credit Account you signed and the credit line terms ({{version}}).",
+    "unread": "Today's exchange rate didn't load. Reload the page to see the amount.",
+    "button": "Accept {{amount}}",
+    "busy": "Accepting…",
+    "later": "Not now",
+    "rateChanged": "The exchange rate changed. Check the new amount and accept again."
+  }
 }

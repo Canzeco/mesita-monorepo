@@ -902,6 +902,21 @@ export async function requestCreditLine(
   return { ok: true, data: r.data.line };
 }
 
+/** MESITA-6751: the owner accepts a line Mesita approved, at the rate date
+ *  and terms version the dialog showed; the line is live from then. */
+export async function acceptCreditLine(
+  placeId: string,
+  lineId: string,
+  fxDate: string | null,
+  termsVersion: string,
+): Promise<{ ok: true; data: CreditLineView } | { ok: false; error: string; code: string | null; extra: Record<string, unknown> | null }> {
+  const r = await efInvoke<{ line: CreditLineView }>("business-credit-line-accept", {
+    place_id: placeId, line_id: lineId, fx_date: fxDate, terms_version: termsVersion,
+  });
+  if (!r.ok) return { ok: false, error: r.error, code: r.code, extra: r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null };
+  return { ok: true, data: r.data.line };
+}
+
 /** MESITA-5409: withdraws a request still waiting for Mesita. */
 export async function withdrawCreditLine(placeId: string, lineId: string): Promise<Result<true>> {
   const r = await efInvoke<Record<string, unknown>>("business-credit-line-withdraw", { place_id: placeId, line_id: lineId });

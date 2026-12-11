@@ -8,7 +8,8 @@
     "review": "Mesita está revisando tu solicitud de línea de crédito. Esta página cambia a tus ofertas en cuanto se apruebe.",
     "rejected": "Mesita no aprobó tu última solicitud. Puedes enviar otra.",
     "unknown": "No pudimos revisar en qué paso va tu lugar. Recarga la página.",
-    "done": "Tu línea de crédito está aprobada. Abriendo tus ofertas…"
+    "done": "Tu línea de crédito está aprobada. Abriendo tus ofertas…",
+    "accept": "Mesita aprobó tu línea de crédito. Acéptala para activarla."
   },
   "stripe": {
     "open": "Tu propia cuenta de Stripe, donde llegan las ventas de vouchers. Nada más se abre hasta que pueda recibir pagos.",
@@ -22,13 +23,14 @@
     "unknown": "No pudimos revisar este paso. Recarga la página."
   },
   "line": {
-    "open": "Una línea de crédito es lo máximo que tus clientes pueden tener en crédito en tu lugar a la vez. Los protege a ellos y a ti: las ventas se pausan cuando se llena. Las líneas vienen en tamaños fijos; elige uno, responde unas preguntas y firma. Mesita revisa cada solicitud.",
+    "open": "Una línea de crédito es lo máximo que tus clientes pueden tener en crédito en tu lugar a la vez. Los protege a ellos y a ti: las ventas se pausan cuando se llena. Las líneas vienen en tamaños fijos; elige uno y responde unas preguntas. Mesita revisa cada solicitud, y tú aceptas el monto cuando se aprueba.",
     "done": "Mesita aprobó tu línea de crédito.",
     "locked": "Se abre cuando la Credit Account esté firmada.",
     "lockedBoth": "Se abre cuando Stripe pueda recibir pagos y la Credit Account esté firmada.",
     "review": "Mesita está revisando tu solicitud. Su respuesta aparece en esta página.",
     "rejected": "Mesita no aprobó tu última solicitud. Puedes enviar otra.",
-    "unknown": "No pudimos revisar este paso. Recarga la página."
+    "unknown": "No pudimos revisar este paso. Recarga la página.",
+    "accept": "Mesita aprobó tu línea de crédito. Acepta el monto para activarla: se fija en tu moneda al tipo de cambio de ese día."
   },
   "stripeExpired": "El enlace de configuración de Stripe expiró. Ábrelo de nuevo.",
   "stripeChecking": "Stripe sigue revisando tus datos. Recarga esta página en un momento.",

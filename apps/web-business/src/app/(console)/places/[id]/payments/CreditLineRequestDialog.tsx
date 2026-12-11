@@ -387,7 +387,7 @@ export function CreditLineRequestDialog({
             disabled={!option || !optionOpen || !catalog.fx || sending || !canRequest || (!!account && !account.text)}
             onClick={() => void signAndSend()}
           >
-            {sending ? "Sending…" : "Sign and send"}
+            {sending ? "Sending…" : account ? "Sign and send" : "Send request"}
           </button>
         </div>
       </div>

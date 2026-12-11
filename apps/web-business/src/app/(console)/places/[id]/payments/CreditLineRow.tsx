@@ -12,24 +12,25 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
-import { requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
-import { afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
+import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
+import { acceptQuote, afterSend, money, termsChangedSinceLastLine, type CreditLineCatalog, type CreditLineRowCase, type CreditLineView } from "@/lib/credit-lines";
 import { answersFromDraft, draftFromLast, refusedField, type AnswerDraft, type AnswerValue } from "@/lib/credit-questionnaire";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
+import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
 import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
  *  so a report can be traced. */
-const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit"]);
+const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", "amount_not_in_catalog", "fx_unavailable", "fx_stale", "not_owner", "stripe_not_charging", "needs_contract", "currency_unsupported", "bad_questionnaire", "terms_changed", "size_locked", "request_limit", "accept_pending", "not_approved", "currency_mismatch"]);
 
 export type UseCreditLines = {
   /** The page's open time: "recent" is measured against it, never the clock. */
   openedAt: number;
-  busy: "send" | "withdraw" | null;
+  busy: "send" | "withdraw" | "accept" | null;
   usd: number | null;
   pick: (usdCents: number) => void;
   open: boolean;
@@ -53,6 +54,14 @@ export type UseCreditLines = {
   termsRefusedTick: number;
   send: () => Promise<void>;
   withdraw: () => Promise<void>;
+  /** MESITA-6751: the approved line waiting for the owner, or null. */
+  toAccept: CreditLineView | null;
+  /** The accept dialog: open, its error, and the owner's one click. */
+  accepting: boolean;
+  acceptError: string | null;
+  askAccept: () => void;
+  cancelAccept: () => void;
+  accept: () => Promise<void>;
 };
 
 export function useCreditLines({
@@ -72,7 +81,9 @@ export function useCreditLines({
   const t = useT();
   const { language } = useLanguage();
   const [openedAt] = useState(() => Date.now());
-  const [busy, setBusy] = useState<"send" | "withdraw" | null>(null);
+  const [busy, setBusy] = useState<"send" | "withdraw" | "accept" | null>(null);
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const [usd, setUsd] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -88,6 +99,7 @@ export function useCreditLines({
   const [termsRefusedTick, setTermsRefusedTick] = useState(0);
   const termsChanged = termsChangedSinceLastLine(lines, catalog);
   const pendingLine = lines.find((l) => l.state === "pending") ?? null;
+  const toAccept = lines.find((l) => l.state === "to_accept") ?? null;
 
   // A kept request id never meets a different amount (request_id_conflict).
   function pick(usdCents: number) {
@@ -183,7 +195,33 @@ export function useCreditLines({
     if (!now) onPageError(t("credit.savedReload"));
   }
 
+  // MESITA-6751: the owner's one recorded click. A rate of another day
+  // (rate_changed) refetches the page so the dialog shows the new amount,
+  // and waits for a new click: nothing is accepted by itself.
+  async function accept() {
+    const quote = toAccept ? acceptQuote(toAccept, catalog) : null;
+    if (!toAccept || !quote) return;
+    setBusy("accept");
+    setAcceptError(null);
+    const r = await attempt(acceptCreditLine(placeId, toAccept.id, quote.rate_date, quote.terms_version));
+    setBusy(null);
+    if (r.ok) {
+      setAccepting(false);
+      const now = await refetch();
+      if (!now) onPageError(t("credit.savedReload"));
+      return;
+    }
+    if (r.code === "rate_changed" || r.code === "terms_changed" || r.code === null) await refetch();
+    setAcceptError(r.code === "rate_changed" ? t("credit.accept.rateChanged") : !r.code || !KNOWN.has(r.code) ? `${r.error} (line ${toAccept.id.slice(0, 8)})` : r.error);
+  }
+
   return {
+    toAccept, accepting, acceptError, accept,
+    askAccept: () => {
+      setAcceptError(null);
+      setAccepting(true);
+    },
+    cancelAccept: () => setAccepting(false),
     openedAt, busy, usd, pick, open, openDialog, cancel, dialogError, limitRetryAt, answers: draft ?? {}, answer,
     badField, badFieldTick, termsChanged, termsRefusedTick, send, withdraw,
   };
@@ -217,11 +255,13 @@ function Bar({ lines, limitCents, outstandingCents }: { lines: CreditLineView[];
  *  nothing. */
 function rowState(rowCase: CreditLineRowCase, lines: CreditLineView[]): { label: string; color: StatusColor } | null {
   const pending = lines.some((l) => l.state === "pending");
+  const toAccept = lines.some((l) => l.state === "to_accept");
   const live = lines.some((l) => l.state === "live");
   const lastSigned = lines
     .filter((l) => l.kind === "signed")
     .sort((a, b) => Date.parse(b.signed_at) - Date.parse(a.signed_at))[0];
   if (rowCase.case === 2 || rowCase.case === 3 || rowCase.case === 4) return { label: "Not available", color: "grey" };
+  if (toAccept && (rowCase.case === 6 || rowCase.case === 8)) return { label: "Approved", color: "amber" };
   if (pending && (rowCase.case === 6 || rowCase.case === 8)) return { label: "Pending", color: "amber" };
   if (rowCase.case === 7 && lastSigned?.state === "rejected") return { label: "Not approved", color: "red" };
   if (live && (rowCase.case === 5 || rowCase.case === 8)) return { label: "Live", color: "green" };
@@ -235,6 +275,7 @@ export function CreditLineRow({
   room,
   currency,
   flow,
+  catalog,
   mark = true,
 }: {
   rowCase: CreditLineRowCase;
@@ -244,6 +285,8 @@ export function CreditLineRow({
   room: { over: boolean; cents: number } | null;
   currency: string;
   flow: UseCreditLines;
+  /** The catalog the page read: today's rate, for the accept dialog (MESITA-6751). */
+  catalog: CreditLineCatalog | null;
   /** The 36px tile; off when the row sits in the Credits card under its own header. */
   mark?: boolean;
 }) {
@@ -260,6 +303,10 @@ export function CreditLineRow({
     ) : rowCase.action === "request_more" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={flow.openDialog}>
         Request more
+      </button>
+    ) : rowCase.action === "accept" ? (
+      <button type="button" className={ACTION} disabled={flow.busy !== null} onClick={flow.askAccept} data-credit-accept-open>
+        {flow.busy === "accept" ? "Accepting…" : "Accept"}
       </button>
     ) : rowCase.action === "withdraw" ? (
       <button type="button" className={cn(ACTION, QUIET)} disabled={flow.busy !== null} onClick={() => setAskingWithdraw(true)}>
@@ -318,6 +365,15 @@ export function CreditLineRow({
         </div>
         {button}
       </div>
+      <AcceptCreditLineDialog
+        line={flow.toAccept}
+        catalog={catalog}
+        open={flow.accepting}
+        busy={flow.busy === "accept"}
+        error={flow.acceptError}
+        onConfirm={() => void flow.accept()}
+        onCancel={flow.cancelAccept}
+      />
       <ConfirmDialog
         open={askingWithdraw}
         danger

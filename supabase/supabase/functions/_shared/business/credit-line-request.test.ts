@@ -39,6 +39,8 @@ function row(over: Partial<CreditLineRow> = {}): CreditLineRow {
     decision_note: null,
     ended_at: null,
     end_note: null,
+    accepted_at: null,
+    accepted_by_email: null,
     ...over,
   };
 }
@@ -241,7 +243,7 @@ Deno.test("request: a new request is checked against the list in the place's cur
   const usd = deps({
     currency: "USD",
     rate: () => Promise.resolve({ ok: true, quote: "USD", rate: "1.00000000", rate_date: "2026-12-02", source: "identity" }),
-    approvedLines: () => Promise.resolve([{ usd_cents: 100_000, status: "approved", fx_source: "identity" }]),
+    approvedLines: () => Promise.resolve([{ usd_cents: 100_000, status: "approved", fx_source: "identity", accepted_at: "2026-12-03T00:00:00Z" }]),
   });
   await requestCreditLine(usd, ask);
   assertEquals(sales(usd), "US$500,000 to US$1,000,000");
@@ -371,6 +373,8 @@ Deno.test("request: guards answer their codes, in order", async () => {
   assertEquals(await code(deps(), { ...ask, usd_cents: 500_000 }), "amount_not_in_catalog");
   assertEquals(await code(deps({ currency: "COP" })), "currency_unsupported");
   assertEquals(await code(deps({ pending: () => Promise.resolve(row()) })), "pending_exists");
+  // MESITA-6751: an approved line waiting for the owner holds the slot too.
+  assertEquals(await code(deps({ pending: () => Promise.resolve(row({ status: "approved", decided_at: "x" })) })), "accept_pending");
   assertEquals(await code(deps({ rate: () => Promise.resolve({ ok: false, code: "fx_unavailable", status: 503, error: "x", retry_after_s: 300 }) })), "fx_unavailable");
   assertEquals(await code(deps({ rate: () => Promise.resolve({ ok: false, code: "fx_stale", status: 503, error: "x" }) })), "fx_stale");
   assertEquals(await code(deps({ insert: () => Promise.resolve("pending_exists") })), "pending_exists", "an insert the one-pending index refuses");
@@ -408,7 +412,7 @@ Deno.test("request: USD places sign at the identity rate even without a preview 
   const d = deps({
     currency: "USD",
     rate: () => Promise.resolve({ ok: true, quote: "USD", rate: "1.00000000", rate_date: "2026-12-02", source: "identity" }),
-    approvedLines: () => Promise.resolve([{ usd_cents: 100_000, status: "approved", fx_source: "identity" }]),
+    approvedLines: () => Promise.resolve([{ usd_cents: 100_000, status: "approved", fx_source: "identity", accepted_at: "2026-12-03T00:00:00Z" }]),
   });
   const r = await requestCreditLine(d, { ...ask, fx_date: null, usd_cents: 1_000_000 });
   assertEquals(r.ok, true);
@@ -432,16 +436,19 @@ Deno.test("request body: request_id uuid, integer usd_cents, optional fx_date", 
 
 Deno.test("chain: only live lines in the place's currency are in the chain, in signed order, each with the use SQL read", () => {
   const views = lineViews([
-    row({ id: "b", status: "approved", decided_at: "x", signed_at: "2026-12-02T00:00:00Z", local_cents: 1_800_000 }),
-    row({ id: "a", status: "approved", decided_at: "x", signed_at: "2026-12-01T00:00:00Z", local_cents: 1_000_000, fx_source: "legacy", usd_cents: null, fx_rate: null, fx_date: null }),
+    row({ id: "b", status: "approved", decided_at: "x", accepted_at: "x", signed_at: "2026-12-02T00:00:00Z", local_cents: 1_800_000 }),
+    row({ id: "a", status: "approved", decided_at: "x", accepted_at: "x", signed_at: "2026-12-01T00:00:00Z", local_cents: 1_000_000, fx_source: "legacy", usd_cents: null, fx_rate: null, fx_date: null }),
     row({ id: "c", status: "rejected", decided_at: "x", signed_at: "2026-12-03T00:00:00Z" }),
-    row({ id: "d", status: "approved", decided_at: "x", ended_at: "y", end_note: "z", signed_at: "2026-11-01T00:00:00Z" }),
-  ], "mxn", new Map([["a", 200_000], ["b", 500_000], ["d", 900_000]]));
+    row({ id: "d", status: "approved", decided_at: "x", accepted_at: "x", ended_at: "y", end_note: "z", signed_at: "2026-11-01T00:00:00Z" }),
+    // MESITA-6751: approved, waiting for the owner: not live, not in the chain.
+    row({ id: "e", status: "approved", decided_at: "x", signed_at: "2026-12-04T00:00:00Z" }),
+  ], "mxn", new Map([["a", 200_000], ["b", 500_000], ["d", 900_000], ["e", 100_000]]));
   assertEquals(views.map((v) => [v.id, v.state, v.kind, v.seq, v.used_cents, v.remaining_cents]), [
     ["d", "ended", "signed", null, 0, 0],
     ["a", "live", "legacy", 1, 200_000, 800_000],
     ["b", "live", "signed", 2, 500_000, 1_300_000],
     ["c", "rejected", "signed", null, 0, 0],
+    ["e", "to_accept", "signed", null, 0, 0],
   ]);
   assertEquals(views[2].fx_rate, "18.0000");
 });
@@ -470,7 +477,7 @@ Deno.test("fee inputs: 0 ≤ min ≤ current ≤ max ≤ 20 %, absent keeps the 
 // lines open nothing. The door refuses a closed size whatever the dialog shows.
 
 const held = (usd_cents: number | null, over: Partial<SizeHistoryLine> = {}): SizeHistoryLine =>
-  ({ usd_cents, status: "approved", fx_source: "ecb", ...over });
+  ({ usd_cents, status: "approved", fx_source: "ecb", accepted_at: "2026-12-03T00:00:00Z", ...over });
 
 Deno.test("sizes: the one rule, sizeOpening", () => {
   const open = (lines: SizeHistoryLine[], usd: number) => {
@@ -484,7 +491,9 @@ Deno.test("sizes: the one rule, sizeOpening", () => {
   // An approved US$1,000 opens US$10,000; US$1,000 stays open (a size held may be asked again).
   assertEquals([open([held(100_000)], 1_000_000), open([held(1_000_000)], 100_000)], ["open", "open"]);
   // An ended line still counts: the place had it. A USD place's identity line counts.
-  assertEquals(open([row({ usd_cents: 100_000, status: "approved", decided_at: "x", ended_at: "y", end_note: "z" })], 1_000_000), "open");
+  assertEquals(open([row({ usd_cents: 100_000, status: "approved", decided_at: "x", accepted_at: "x", ended_at: "y", end_note: "z" })], 1_000_000), "open");
+  // MESITA-6751: an approved line the owner never accepted opens nothing.
+  assertEquals(open([held(100_000, { accepted_at: null })], 1_000_000), 100_000);
   assertEquals(open([held(100_000, { fx_source: "identity" })], 1_000_000), "open");
   // Pending, rejected and withdrawn lines open nothing.
   for (const status of ["pending", "rejected", "withdrawn"] as const) {

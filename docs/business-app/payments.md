@@ -6,7 +6,7 @@ Payments (`/places/<id>/payments`, the menu's Payments row) is where a place set
 
 The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two views on every read:
 
-- **Not onboarded** (the place has never held an approved credit line): only `OnboardingView.tsx`: the title "Three steps, then your payments switch on.", the three onboarding steps, then "Your payments switch on": the Switches table below with every switch locked until step 3 is approved. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
+- **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: the title "Three steps, then your payments switch on.", the three onboarding steps, then "Your payments switch on": the Switches table below with every switch locked until step 3's line is approved and accepted. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
 - **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When Mesita approves the first line, the steps view swaps to the management view without a reload.
 
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
@@ -37,7 +37,7 @@ Only the owner and Mesita staff change anything; the server refuses anyone else 
 | `business-payment-onboarding-start` | Creates the Stripe account, answers the setup link |
 | `business-payment-dashboard-open` | Opens the Stripe dashboard |
 | `business-loyalty-cards-contract-sign` | Signs the Credit Account |
-| `business-credit-line-request`, `-withdraw`, `-seen` | Request, withdraw, mark a decision read |
+| `business-credit-line-request`, `-withdraw`, `-accept`, `-seen` | Request, withdraw, accept an approved line, mark a decision read |
 | `business-payment-set` | One switch |
 | `business-cash-receive` | Marks a cash payment received |
 | `business-fee-card-setup`, `business-fee-card-sync` | The bid fee card |

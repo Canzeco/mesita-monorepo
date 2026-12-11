@@ -45,7 +45,8 @@ import { CheckIcon, InfoIcon } from "@phosphor-icons/react/dist/ssr";
 import { accountCopy, openStripe } from "./StripeRow";
 import { useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
-import type { CreditLineCatalog, CreditLineView } from "@/lib/credit-lines";
+import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
+import { money, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ function currentStep(three: Three): StepKey | null {
   for (const s of STEPS) {
     const status = three[s.key];
     if (status === "done") continue;
-    return status === "open" || status === "review" || status === "rejected" ? s.key : null;
+    return status === "open" || status === "review" || status === "rejected" || status === "accept" ? s.key : null;
   }
   return null;
 }
@@ -225,6 +226,10 @@ export function OnboardingView({
     credits:
       three.credits === "done"
         ? t("onboard.v5.creditsDone")
+        : three.credits === "accept"
+          ? t(canEdit ? "credit.row.toAccept" : "credit.row.toAcceptEditor", {
+            amount: flow.toAccept?.usd_cents != null ? money(flow.toAccept.usd_cents, "USD") : "",
+          })
         : three.credits === "review"
           ? t("onboard.v5.creditsReview")
           : three.credits === "rejected"
@@ -246,7 +251,12 @@ export function OnboardingView({
       </button>
     ),
     credits:
-      three.credits === "review" ? null : (
+      three.credits === "review" ? null : three.credits === "accept" ? (
+        // MESITA-6751: Mesita approved it; the owner's one recorded click makes it live.
+        <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
+          {flow.busy === "accept" ? "Accepting…" : "Accept"}
+        </button>
+      ) : (
         <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
           {three.credits === "rejected" ? "Request again" : "Open account"}
         </button>
@@ -321,6 +331,15 @@ export function OnboardingView({
           account={contract.signed ? undefined : { text: contract.text ?? null, sign: signAccount, onSigned: () => router.refresh() }}
         />
       ) : null}
+      <AcceptCreditLineDialog
+        line={flow.toAccept}
+        catalog={catalog}
+        open={flow.accepting}
+        busy={flow.busy === "accept"}
+        error={flow.acceptError}
+        onConfirm={() => void flow.accept()}
+        onCancel={flow.cancelAccept}
+      />
       {error ? (
         <p role="alert" className={cn(ERROR_BOX_CLASS, "bg-card sticky bottom-4 z-40 text-sm")}>
           {error}

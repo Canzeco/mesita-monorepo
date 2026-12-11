@@ -42,6 +42,10 @@ export type AdminCreditLine = {
    *  was decided before anyone was stored. */
   decided_by_email?: string | null;
   ended_by_email?: string | null;
+  /** MESITA-6751: when the owner accepted the approved line (live from then);
+   *  null while it waits; absent from an older server. */
+  accepted_at?: string | null;
+  accepted_by_email?: string | null;
   /** MESITA-5690: the line's row in place_credit_line_chain; null on a line
    *  that is not live (pending, rejected, withdrawn, ended). */
   used_cents?: number | null;

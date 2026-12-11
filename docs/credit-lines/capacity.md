@@ -4,7 +4,7 @@ Capacity is how much more credit a place may sell right now: its limit minus its
 
 ## The two numbers
 
-- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's approved, not-ended lines in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail).
+- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's live lines (`place_credit_lines_live`: approved, accepted by the owner, not ended) in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail). An approved line the owner has not accepted adds nothing and is not in the chain.
 - `wallet_place_outstanding(place, livemode)` is the outstanding: what the place owes its guests on the ledger plus purchases still being paid that are on hold.
 - Available = limit − outstanding.
 
@@ -22,7 +22,7 @@ Two guests racing for the last room get exactly one success: `wallet_open_purcha
 
 ## Oldest line first, both ways
 
-Lines are ordered by `signed_at`, then id. Credit sold draws on the oldest live line with room. Credit removed repays the oldest line that is owed, an ended line included. The credit line terms (clause 4 of `credit-2026-12-2`) say the same.
+Lines are ordered by `signed_at` (when the request was sent), then id. Credit sold draws on the oldest live line with room; a line waiting for the owner's acceptance is never drawn on. Credit removed repays the oldest line that is owed, an ended line included. The credit line terms (clause 4 of `credit-2026-12-2`) say the same.
 
 Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is full and line 2 has used MX$5,000. A guest spends MX$3,000: line 1 now holds MX$7,000, and the next credit sold draws on line 1's free MX$3,000 first.
 

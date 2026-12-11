@@ -41,7 +41,9 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
   }, [placeId, lineId]);
 
   const approved = decision.decision === "approved";
-  const amount = amountOf(decision);
+  // MESITA-6751: an approval's local amount is fixed when the owner accepts
+  // it, so the notice names the US$ size and the step left.
+  const amount = approved && decision.usd_cents !== null ? money(decision.usd_cents, "USD") : amountOf(decision);
   // MESITA-5802: the decision's own status colour, a glyph that says it
   // without colour alone, and the reason wrapping under the sentence.
   const Icon = approved ? CheckCircleIcon : XCircleIcon;
@@ -54,7 +56,11 @@ export function CreditDecisionNotice({ placeId, decision }: { placeId: string; d
         <p role="status" className="text-foreground text-base font-semibold break-words" data-credit-decision={decision.decision}>
           {approved ? t("credit.decisionApproved", { amount }) : t("credit.decisionRejected", { amount })}
         </p>
-        {approved ? null : (
+        {approved ? (
+          <p className="text-muted-foreground break-words" data-credit-decision-accept>
+            {t("credit.decisionAccept")}
+          </p>
+        ) : (
           <p className="text-muted-foreground break-words" data-credit-decision-reason>
             {decision.note ? t("credit.decisionReason", { reason: decision.note }) : t("credit.decisionNoReason")}
           </p>

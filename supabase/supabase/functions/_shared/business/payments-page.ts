@@ -82,6 +82,8 @@ export function creditLineBlock(i: {
   contractSigned: boolean;
   supported: boolean | null;
   pending: boolean;
+  /** MESITA-6751: an approved line waits for the owner to accept it. */
+  toAccept?: boolean;
   fxError: string | null;
 }): string | null {
   if (!i.canEdit) return "not_owner";
@@ -89,6 +91,7 @@ export function creditLineBlock(i: {
   if (!i.contractSigned) return "needs_contract";
   if (i.supported === false) return "currency_unsupported";
   if (i.pending) return "pending_exists";
+  if (i.toAccept) return "accept_pending";
   return i.fxError;
 }
 
@@ -363,6 +366,7 @@ export async function readPaymentsPage(
     contractSigned: onboarding.credit_account_signed === true,
     supported: catalogBase ? catalogBase.supported : null,
     pending: pendingLine !== null,
+    toAccept: credit_lines?.some((l) => l.state === "to_accept") ?? false,
     fxError: catalogBase ? catalogBase.fx_error?.code ?? null : "fx_unavailable",
   });
   // MESITA-5686: each size open or closed by the request door's own rule,

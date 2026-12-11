@@ -3,8 +3,10 @@
 // MESITA-5409: Admin › Manage › Credit lines. Approve or reject a pending
 // line, or end an approved one, under the row lock (admin_decide_credit_line).
 // Approve re-checks that the place's Stripe account charges in the line's
-// mode and that the place's currency is the line's; it is live at once, no
-// second signature. Reject needs a note, the reason the place reads
+// mode and that the place's currency is the line's. MESITA-6751: an approved
+// line is live only once the owner accepts it (business-credit-line-accept),
+// which fixes its local amount at that day's rate; until then it adds
+// nothing, and End withdraws an approval the owner never accepted. Reject needs a note, the reason the place reads
 // (MESITA-5550). End needs a note; the limit drops at once and new sales
 // above it are refused (credit already sold stays honoured). super_admins only.
 //

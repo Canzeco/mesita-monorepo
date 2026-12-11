@@ -989,6 +989,10 @@ verify_jwt = true
 [functions.business-credit-line-withdraw]
 verify_jwt = true
 
+# MESITA-6751: the owner accepts an approved credit line (one recorded click); the line is live from then.
+[functions.business-credit-line-accept]
+verify_jwt = true
+
 # MESITA-5737: the owner has read Mesita's decision on a request (the notice's stamp).
 [functions.business-credit-line-seen]
 verify_jwt = true

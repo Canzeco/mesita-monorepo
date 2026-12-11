@@ -1,6 +1,6 @@
 # Staff decide a request
 
-Every credit line request is decided by a person at Mesita, by hand, on Admin › Credit lines. Approving makes the line live at once; rejecting needs a reason the owner reads; ending a live line stops new sales above the lower limit while credit already sold stays honoured. Staff can also grant a line of any amount outside the catalog. The owner learns the decision by a notice in the Business console and by email.
+Every credit line request is decided by a person at Mesita, by hand, on Admin › Credit lines. Approving offers the line to the owner, who accepts it to make it live ([Accept a credit line](accept-a-credit-line.md)); rejecting needs a reason the owner reads; ending a live line stops new sales above the lower limit while credit already sold stays honoured. Staff can also grant a line of any amount outside the catalog. The owner learns the decision by a notice in the Business console and by email.
 
 ## The page
 
@@ -14,11 +14,11 @@ The page's **All places** tab is where staff close and reopen a place ([Closure]
 
 `admin-credit-line-decide` (super admins only, under the row lock of `admin_decide_credit_line`):
 
-- **Approve** re-checks that the place's Stripe account still charges in the line's mode and that the place's currency is still the line's. The line is live at once, with no second signature.
+- **Approve** re-checks that the place's Stripe account still charges in the line's mode and that the place's currency is still the line's. The line is not live yet: it adds nothing to the limit until the owner accepts it, and its local amount is fixed at the rate of that day. The page shows it under Live as "Waiting for owner", and its log adds "Accepted by (owner)" once accepted.
 - **Reject** requires a note, and the note is what the owner reads.
-- **End** requires a note. The limit drops at once; credit already sold stays honoured and new sales above the new limit are refused.
+- **End** requires a note. The limit drops at once; credit already sold stays honoured and new sales above the new limit are refused. Ending an approved line the owner never accepted withdraws the approval.
 
-`admin-credit-line-grant` writes an approved line of any amount in the place's own currency: `fx_source manual`, no US-dollar size, no rate, note required. It copies the fee terms of the place's newest signed line and never moves the place's fee. It is the manual path for anything the catalog does not cover.
+`admin-credit-line-grant` writes an approved line of any amount in the place's own currency: `fx_source manual`, no US-dollar size, no rate, note required. A granted line is Mesita's own and is accepted when it is granted (the insert trigger `place_credit_lines_born_accepted`), so it is live at once. It copies the fee terms of the place's newest signed line and never moves the place's fee. It is the manual path for anything the catalog does not cover.
 
 Codes on these doors: `not_pending` (only a pending request can be approved or rejected), `not_approved` (only a live line can be ended), `currency_mismatch`, `stripe_not_charging`, `note_required`, `bad_amount`, `not_found`.
 
@@ -37,17 +37,17 @@ Not used: financial statements, credit-bureau checks, deposits, personal guarant
 
 A decided request is unread until someone who runs the place opens the page that shows it. The stamp is one per line, `place_credit_lines.decision_seen_at`, set through `business-credit-line-seen` (`markDecisionsSeen` stamps the shown decision and every earlier one). Only signed requests raise a notice; a granted, carried-over, withdrawn or ended line does not.
 
-While unread, the menu shows a dot on Payments, and the page opens with "Mesita approved your credit line of MX$18,000 (US$1,000)." or "Mesita didn't approve your request…" with Mesita's reason. The Credit page also shows a rejected request's reason on the lines table and on the Credit line row, and links the signed agreement. Where Mesita staff signed on the owner's behalf, the agreement reads "by Mesita"; a staff email never reaches the console.
+While unread, the menu shows a dot on Payments, and the page opens with "Mesita approved your credit line of US$1,000." and "Accept it on Payments to make it live…", or "Mesita didn't approve your request…" with Mesita's reason. The Credit page also shows a rejected request's reason on the lines table and on the Credit line row, and links the signed agreement. Where Mesita staff signed on the owner's behalf, the agreement reads "by Mesita"; a staff email never reaches the console.
 
 ## The email
 
 After an approve or a reject commits, `admin-credit-line-decide` emails the address that signed the request (`signed_by_email`) once, through `_shared/admin/credit-line-notify.ts`:
 
-- Approved: "Mesita approved your credit line of MX$18,000 (US$1,000) for (place)", live now, with a link to the place's Payments.
+- Approved: "Mesita approved your credit line of US$1,000 for (place)", that it goes live once accepted in Payments at that day's rate ("about MX$18,000 today" for a place outside US dollars), with a link to the place's Payments.
 - Rejected: "Mesita didn't approve your request…", the reason, and a link to Payments to ask again.
 
 The language follows the line's currency (MXN es-MX, BRL pt-BR, otherwise English); the texts are code defaults (`CREDIT_LINE_EMAIL_TEXTS`). Ending a line sends nothing. A repeated decide answers `not_pending` and sends nothing, and the provider's `Idempotency-Key` is the line id. The send goes through the one sender, `_shared/integrations/email/email.ts` (Resend). With `EMAIL_API_KEY` or `EMAIL_FROM` unset it sends nothing and logs a skip. A failed send logs one `[credit-line-notify]` line and never changes the admin's answer: the decision has already landed.
 
 ## After the first approval
 
-Business › Payments shows the onboarding steps until the place has held an approved line in its own currency (`ever_approved_line`), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).
+Business › Payments shows the onboarding steps until the place has held an approved and accepted line in its own currency (`ever_approved_line`), then the management view for good, even if that line later ends. The views are described in [Offers](../offers/README.md) and [Business app](../business-app/README.md).

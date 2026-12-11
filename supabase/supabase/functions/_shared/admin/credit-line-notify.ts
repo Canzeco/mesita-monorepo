@@ -6,7 +6,10 @@
 // back and sends ONE email to the address on the request
 // (place_credit_lines.signed_by_email) through _shared/integrations/email.
 //
-//   approved  the size (local limit and US$), a link to Payments' offers
+//   approved  the size in US$, about how much in the place's currency today,
+//             and a link to Payments to accept it: MESITA-6751, the line is
+//             live only once the owner accepts it, and its local amount is
+//             fixed at the rate of that day
 //   rejected  Mesita's reason (decision_note), a link to request again
 //
 // Ending a line sends nothing. A repeated decide call never reaches here (the
@@ -48,7 +51,8 @@ export function emailLanguage(currency: string): EmailLanguage {
   return "en";
 }
 
-type Vars = { amount: string; place: string; note: string; link: string };
+/** `approx` is " (about MX$18,000 today)" for a place outside US dollars, else "". */
+type Vars = { amount: string; approx: string; place: string; note: string; link: string };
 type Texts = { subject: (v: Vars) => string; text: (v: Vars) => string };
 
 /** The two emails in the three console languages. */
@@ -57,17 +61,17 @@ export const CREDIT_LINE_EMAIL_TEXTS: Record<"approved" | "rejected", Record<Ema
     en: {
       subject: () => "Mesita approved your credit line",
       text: (v) =>
-        `Mesita approved your credit line of ${v.amount} for ${v.place}. It is live now: your place can sell credit up to its new limit.\n\nSee your offers: ${v.link}`,
+        `Mesita approved your credit line of ${v.amount} for ${v.place}. To make it live, accept it in Payments: the amount is fixed in your currency at that day's exchange rate${v.approx}.\n\nAccept your line: ${v.link}`,
     },
     "es-MX": {
       subject: () => "Mesita aprobó tu línea de crédito",
       text: (v) =>
-        `Mesita aprobó tu línea de crédito de ${v.amount} para ${v.place}. Ya está activa: tu lugar puede vender crédito hasta su nuevo límite.\n\nVe tus ofertas: ${v.link}`,
+        `Mesita aprobó tu línea de crédito de ${v.amount} para ${v.place}. Para activarla, acéptala en Pagos: el monto se fija en tu moneda al tipo de cambio de ese día${v.approx}.\n\nAcepta tu línea: ${v.link}`,
     },
     "pt-BR": {
       subject: () => "A Mesita aprovou sua linha de crédito",
       text: (v) =>
-        `A Mesita aprovou sua linha de crédito de ${v.amount} para ${v.place}. Ela já está ativa: seu lugar pode vender crédito até o novo limite.\n\nVeja suas ofertas: ${v.link}`,
+        `A Mesita aprovou sua linha de crédito de ${v.amount} para ${v.place}. Para ativá-la, aceite-a em Pagamentos: o valor é fixado na sua moeda pelo câmbio desse dia${v.approx}.\n\nAceite sua linha: ${v.link}`,
     },
   },
   rejected: {
@@ -96,8 +100,18 @@ export function creditLineEmail(line: DecidedLine, origin = BUSINESS_CONSOLE_ORI
   const lang = emailLanguage(line.currency);
   const local = moneyLabel(Number(line.local_cents), line.currency);
   const usd = line.usd_cents == null || line.currency.toUpperCase() === "USD" ? null : moneyLabel(Number(line.usd_cents), "USD");
+  // MESITA-6751: an approved line's local amount is fixed when the owner
+  // accepts it, so the approval names the US$ size and today's amount as an
+  // estimate; a rejection names the request as it was read.
+  const approxWords: Record<EmailLanguage, (a: string) => string> = {
+    en: (a) => ` (about ${a} today)`,
+    "es-MX": (a) => ` (unos ${a} hoy)`,
+    "pt-BR": (a) => ` (cerca de ${a} hoje)`,
+  };
+  const approved = line.status === "approved" && usd !== null;
   const vars: Vars = {
-    amount: usd ? `${local} (${usd})` : local,
+    amount: approved ? usd! : usd ? `${local} (${usd})` : local,
+    approx: approved ? approxWords[lang](local) : "",
     place: line.place_name?.trim() || "your place",
     note: line.decision_note ?? "",
     link: `${origin.replace(/\/+$/, "")}/places/${line.place_id}/payments`,
