@@ -2,18 +2,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
-import { StatusBox, type StatusTone } from "@/components/status-box";
+import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
 import { webReturnUrl } from "@/lib/web-return";
+import { colors, radius, space, text, weight } from "@/theme";
 
 import {
   createPartnerCode,
   PARTNER_STANDING_KEY,
   startPartnerOnboarding,
+  summaryRows,
   waitingTotals,
   type PartnerAnswer,
   type PartnerCode,
@@ -22,13 +25,16 @@ import {
   type PartnerStripeStatus,
 } from "../partners";
 
-import { day, Dot, FailedLine, HERE, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
+import { day, FailedLine, HERE, LiveCode, Panel, SoonPill, type TabMode } from "./partners-parts";
 
-// REFERRALS › SETUP (MESITA-6341): two numbered cards, each with its status.
-// ① Your code: To do, Active, Expired, Turned off. ② Stripe account: Not
-// started, Setting up, Ready. Either can be done first. Program off: both
+// REFERRALS › YOUR CODE (MESITA-6341; cleaner in MESITA-6737, from the two
+// boards Pato approved). Before a code: ① a black box with Get your code, ②
+// Get paid with Stripe, its three asks as tiles, then one footnote. With a
+// live code: the code huge on the black box with Copy and Share, one line on
+// the deal, Stripe as one row once ready, and Places with your code and
+// Earned from the purchases. Either step can be done first. Program off: both
 // cards say what they will hold, with no button. A guest who left reads that
-// they left.
+// they left. No pink.
 
 export function SetupTab({
   mode,
@@ -75,18 +81,43 @@ export function SetupTab({
       </Panel>
     );
   }
+  const live = standing.code?.status === "active";
   return (
     <>
       <CodeCard code={standing.code} onChanged={onReload} onOff={onOff} />
+      {live ? <Text role="small" tone="muted" style={styles.center}>{t("mePartners.liveLine")}</Text> : null}
       <StripeCard status={standing.stripeStatus} purchases={purchases} onReturn={onReload} onOff={onOff} onPayouts={onPayouts} />
+      {live && purchases ? <Glance purchases={purchases} /> : null}
+      {standing.stripeStatus !== "ready" ? <Text role="caption" tone="muted" style={styles.center}>{t("mePartners.stripeFoot")}</Text> : null}
     </>
   );
 }
 
-const CODE_STATUS: Record<PartnerCode["status"], { key: string; tone: StatusTone }> = {
-  active: { key: "mePartners.codeActive", tone: "green" },
-  expired: { key: "mePartners.codeExpired", tone: "grey" },
-  deactivated: { key: "mePartners.codeOff", tone: "red" },
+/** Places with your code and Earned, at a glance (MESITA-6737); the list
+ *  stays in Payouts. Earned is what the guest keeps, per currency. */
+function Glance({ purchases }: { purchases: PartnerPurchase[] }) {
+  const t = useT();
+  const earned = summaryRows(purchases, null).filter((r) => r.earned > 0);
+  return (
+    <View style={styles.glance} testID="partners-glance">
+      <View style={styles.tile}>
+        <Text role="small" tone="muted">{t("mePartners.statPlaces")}</Text>
+        <Text style={styles.figure}>{String(purchases.length)}</Text>
+      </View>
+      <View style={styles.tile}>
+        <Text role="small" tone="muted">{t("mePartners.statEarned")}</Text>
+        <Text style={styles.figure} adjustsFontSizeToFit numberOfLines={1}>
+          {earned.length ? earned.map((r) => moneyLabel(r.earned, r.currency)).join(" · ") : moneyLabel(0, "usd")}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const CODE_STATUS: Record<PartnerCode["status"], string> = {
+  active: "mePartners.codeActive",
+  expired: "mePartners.codeExpired",
+  deactivated: "mePartners.codeOff",
 };
 
 /** ① Your code: one Generate button, then the code with Copy, Share and how
@@ -122,22 +153,24 @@ function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChan
     onChanged();
   };
 
-  const status = code ? CODE_STATUS[code.status] : { key: "mePartners.codeToDo", tone: "grey" as const };
+  const status = code ? CODE_STATUS[code.status] : "mePartners.codeToDo";
 
+  // The black box: with a live code the code is its own heading (LiveCode).
   return (
     <Panel
-      title={t("mePartners.yourCode")}
+      ink
+      title={live ? undefined : t("mePartners.yourCode")}
       step={1}
-      action={<StatusBox status={{ label: t(status.key), tone: status.tone }} />}
+      action={<Text role="label" tone="onInkSoft">{t(status)}</Text>}
       testID="partners-your-code"
     >
       {live ? (
         <LiveCode code={live} />
       ) : (
         <>
-          <Text role="small" tone="muted">{t("mePartners.codeBody")}</Text>
+          <Text role="body" tone="onInkSoft">{t("mePartners.codeBody")}</Text>
           {code ? (
-            <Text role="small">
+            <Text role="small" tone="onInk">
               {t(code.status === "deactivated" ? "mePartners.turnedOff" : "mePartners.expired", {
                 code: code.code,
                 date: day(code.ended_at ?? code.expires_at, "long"),
@@ -145,35 +178,46 @@ function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChan
             </Text>
           ) : null}
           <Button
+            kind="secondary"
             testID="partners-generate"
             label={code ? t("mePartners.generateAgain") : t("mePartners.generate")}
             busy={pending}
             onPress={() => void generate()}
           />
-          {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
+          {error ? <Text role="small" tone="onInk" accessibilityRole="alert">{error}</Text> : null}
         </>
       )}
     </Panel>
   );
 }
 
-const STRIPE_STATUS: Record<PartnerStripeStatus, { key: string; tone: StatusTone }> = {
-  none: { key: "mePartners.stripeNone", tone: "grey" },
-  onboarding: { key: "mePartners.stripeOnboarding", tone: "amber" },
-  ready: { key: "mePartners.stripeReady", tone: "green" },
+const STRIPE_STATUS: Record<PartnerStripeStatus, string> = {
+  none: "mePartners.stripeNone",
+  onboarding: "mePartners.stripeOnboarding",
+  ready: "mePartners.stripeReady",
 };
 
-/** What Stripe asks for, said before the guest leaves for Stripe's page. */
+const ASKS: { key: string; icon: IconName }[] = [
+  { key: "mePartners.stripeAskName", icon: "user" },
+  { key: "mePartners.stripeAskSite", icon: "globe" },
+  { key: "mePartners.stripeAskBank", icon: "landmark" },
+];
+
+/** What Stripe asks for, said before the guest leaves for Stripe's page:
+ *  three tiles (MESITA-6737); the rest is the footnote under the cards. */
 function StripeAsks() {
   const t = useT();
   return (
     <>
-      <Text role="small" tone="muted">{t("mePartners.stripeBody")}</Text>
-      <Dot>{t("mePartners.stripeAskName")}</Dot>
-      <Dot>{t("mePartners.stripeAskSite")}</Dot>
-      <Dot>{t("mePartners.stripeAskBank")}</Dot>
-      <Text role="small" tone="muted">{t("mePartners.stripeLater")}</Text>
-      <Text role="small" tone="muted">{t("mePartners.stripeNoStore")}</Text>
+      <Text role="body" tone="muted">{t("mePartners.stripeBody")}</Text>
+      <View style={styles.asks}>
+        {ASKS.map((a) => (
+          <View key={a.key} style={styles.ask}>
+            <Icon name={a.icon} size={20} strokeWidth={2} color={colors.ink} />
+            <Text role="label">{t(a.key)}</Text>
+          </View>
+        ))}
+      </View>
     </>
   );
 }
@@ -213,37 +257,64 @@ function StripeCard({
   };
 
   const waiting = status === "ready" || !purchases ? [] : waitingTotals(purchases);
-  const state = STRIPE_STATUS[status];
+
+  // Ready, Stripe is one row (MESITA-6737).
+  if (status === "ready") {
+    return (
+      <View style={styles.readyRow} testID="partners-stripe">
+        <View style={styles.readyMark}>
+          <Icon name="check" size={18} strokeWidth={2.5} color={colors.onInk} />
+        </View>
+        <View style={styles.grow}>
+          <Text role="strong">{t("mePartners.stripeReadyTitle")}</Text>
+          <Text role="small" tone="muted">{t("mePartners.stripeReadyBody")}</Text>
+        </View>
+        <Button kind="secondary" pill testID="partners-see-payouts" label={t("mePartners.tabPayouts")} onPress={onPayouts} />
+      </View>
+    );
+  }
 
   return (
     <Panel
       title={t("mePartners.stripeTitle")}
       step={2}
-      action={<StatusBox status={{ label: t(state.key), tone: state.tone }} />}
+      action={<Text role="label" tone="muted">{t(STRIPE_STATUS[status])}</Text>}
       testID="partners-stripe"
     >
-      {status === "ready" ? (
-        <>
-          <Text role="small" tone="muted">{t("mePartners.stripeReadyBody")}</Text>
-          <Button kind="secondary" pill testID="partners-see-payouts" label={t("mePartners.seePayouts")} onPress={onPayouts} />
-        </>
-      ) : (
-        <>
-          <StripeAsks />
-          {waiting.length > 0 ? (
-            <Text role="label" testID="partners-waiting">
-              {t("mePartners.waiting", { amount: waiting.map((w) => moneyLabel(w.cents, w.currency)).join(" · ") })}
-            </Text>
-          ) : null}
-          <Button
-            testID="partners-connect"
-            label={status === "none" ? t("mePartners.connect") : t("mePartners.continueStripe")}
-            busy={pending}
-            onPress={() => void start()}
-          />
-        </>
-      )}
+      <StripeAsks />
+      {waiting.length > 0 ? (
+        <Text role="label" testID="partners-waiting">
+          {t("mePartners.waiting", { amount: waiting.map((w) => moneyLabel(w.cents, w.currency)).join(" · ") })}
+        </Text>
+      ) : null}
+      <Button
+        testID="partners-connect"
+        label={status === "none" ? t("mePartners.connect") : t("mePartners.continueStripe")}
+        busy={pending}
+        onPress={() => void start()}
+      />
       {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
     </Panel>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { textAlign: "center", paddingHorizontal: space.md },
+  grow: { flex: 1 },
+  asks: { flexDirection: "row", gap: space.sm },
+  ask: { flex: 1, gap: space.sm, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
+  readyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius["2xl"],
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.paper,
+  },
+  readyMark: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  glance: { flexDirection: "row", gap: space.sm },
+  tile: { flex: 1, gap: space.xs, padding: space.lg, borderRadius: radius.xl, backgroundColor: colors.fill },
+  figure: { ...text["3xl"], fontWeight: weight.bold, color: colors.ink },
+});

@@ -2,7 +2,7 @@
 
 Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Three tabs that never move, How it works · Your code · Payouts, explain the deal, get a code and Stripe ready, and show what the code earned. There is no other referral site.
 
-Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's onboarding returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
+Me carries a black **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's onboarding returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
 
 A link straight into `/me/partners` (Stripe's return, a notification) lands with Me under it: the Me tab's stack is anchored on Me, so Back returns to Me.
 
@@ -36,10 +36,13 @@ Cleaner since MESITA-6724 (Pato: "make this page cleaner and clearer"), with no 
 
 ## Setup
 
-Two numbered cards, each with its status. Either can be done first.
+The Your code tab (MESITA-6737): black and white, no pink, no status pills; each status is a plain word at the card's right. Either step can be done first.
 
-- **① Your code** (To do, Active, Ended, Turned off). One Generate button; the drawn code then shows grouped XXXX-XXXX with Copy, Share (the phone's share sheet: one line with the code and its link, `https://mesita.ai/r/<CODE>`; see [The code](code.md)) and "Valid until", which is hidden while the code is in its renewal grace. An expired or turned-off code says so and offers Generate again. Each refusal reads in the app's own words. A new code reaches the other tabs at once.
-- **② Stripe account** (Not started, Setting up, Ready). The card says what Stripe asks before the guest leaves: a legal name, a website or social profile, a bank account (CLABE); later, perhaps a birth date, home address and RFC. "Mesita never stores your bank details." While commissions wait: "Connect Stripe to receive {amount}", one sum per currency. Connect Stripe or Continue on Stripe opens Stripe's page in an in-app browser that returns to `/me/partners`; the guest stays on Setup. Ready reads "Stripe is ready. Your commissions are sent there." with a See payouts button.
+- **① Your code**, a black box (To do, Active, Ended, Turned off). Before a code: "One tap makes it. Places that use it pay 10% less; you earn 50%." and a white **Get your code** button. A live code is the box's hero: "Your code", the code huge and grouped XXXX-XXXX, "Active · Valid until {date}" (the date hidden while the code is in its renewal grace), then Copy and Share side by side (Share is the phone's share sheet: one line with the code and its link, `https://mesita.ai/r/<CODE>`; see [The code](code.md)). An expired or turned-off code says so and offers Generate a new code. Each refusal reads in the app's own words. A new code reaches the other tabs at once.
+- With a live code, one line under the box: a place types it on its first Premier purchase, it pays 10% less, you earn 50%.
+- **② Get paid with Stripe** (Not started, Setting up). "Stripe pays you. It asks for:" and three tiles: Legal name · Website or social · Bank (CLABE). While commissions wait: "Connect Stripe to receive {amount}", one sum per currency. Connect Stripe or Continue on Stripe opens Stripe's page in an in-app browser that returns to `/me/partners`; the guest stays on the tab. Once **Ready**, the card shrinks to one row: a check, "Stripe is ready", "Your 50% is sent there." and a Payouts button.
+- With a live code, two tiles last: **Places with your code** (the purchases made with it) and **Earned** (what the guest keeps, per currency, as Payouts counts it). The lists stay in Payouts.
+- Until Stripe is Ready, one small footnote ends the tab: either step can go first; Mesita never stores your bank details; Stripe may later ask for your birth date, address and RFC.
 - **Off:** both cards say what they will hold, with the Opening soon pill and no button.
 - **Left:** one card, "You've left Referrals", replaces both.
 

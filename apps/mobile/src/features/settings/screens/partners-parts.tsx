@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, text, weight } from "@/theme";
 
 import { displayPartnerCode, referralLink, type PartnerCode } from "../partners";
 
@@ -57,20 +57,23 @@ export function Panel({
   step,
   action,
   testID,
+  ink = false,
   children,
 }: {
   title?: string;
   step?: number;
   action?: ReactNode;
   testID?: string;
+  /** The black box (MESITA-6737): the step that matters now. */
+  ink?: boolean;
   children: ReactNode;
 }) {
   return (
-    <View style={parts.card} testID={testID}>
+    <View style={[parts.card, ink && parts.ink]} testID={testID}>
       {title ? (
         <View style={parts.head}>
-          {step ? <StepMark n={step} /> : null}
-          <Text role="strong" style={parts.grow}>{title}</Text>
+          {step ? <StepMark n={step} onInk={ink} /> : null}
+          <Text role="strong" tone={ink ? "onInk" : "ink"} style={parts.grow}>{title}</Text>
           {action}
         </View>
       ) : null}
@@ -79,10 +82,10 @@ export function Panel({
   );
 }
 
-export function StepMark({ n }: { n: number }) {
+export function StepMark({ n, onInk = false }: { n: number; onInk?: boolean }) {
   return (
-    <View style={parts.stepMark}>
-      <Text role="caption" tone="onInk">{n}</Text>
+    <View style={[parts.stepMark, onInk && parts.stepMarkOnInk]}>
+      <Text role="caption" tone={onInk ? "ink" : "onInk"}>{n}</Text>
     </View>
   );
 }
@@ -144,14 +147,34 @@ export function LiveCode({ code, compact = false }: { code: PartnerCode; compact
   // In its renewal grace a code still works, but its old end is past: no date.
   const showExpiry = !compact && Date.parse(code.expires_at) > shownAt;
 
+  if (!compact) {
+    // MESITA-6737: on the black box, the code huge and centred, then Copy
+    // (grey) and Share (white) side by side.
+    return (
+      <View style={parts.hero}>
+        <Text role="label" tone="onInkSoft">{t("mePartners.yourCode")}</Text>
+        <Text selectable tone="onInk" style={parts.heroCode} testID="partners-code" adjustsFontSizeToFit numberOfLines={1}>
+          {displayPartnerCode(code.code)}
+        </Text>
+        <Text role="small" tone="onInkSoft">
+          {showExpiry ? `${t("mePartners.codeActive")} · ${t("mePartners.validUntil", { date: day(code.expires_at, "long") })}` : t("mePartners.codeActive")}
+        </Text>
+        <View style={[parts.pair, parts.heroButtons]}>
+          <View style={parts.grow}>
+            <Button kind="grey" icon={copied ? "check" : "copy"} label={copied ? t("mePartners.copied") : t("mePartners.copy")} onPress={copy} />
+          </View>
+          <View style={parts.grow}>
+            <Button kind="secondary" icon="share-2" label={t("mePartners.share")} onPress={share} />
+          </View>
+        </View>
+      </View>
+    );
+  }
   return (
     <>
-      <Text role={compact ? "strong" : "title"} selectable style={parts.code} testID={compact ? "partners-code-row" : "partners-code"}>
+      <Text role="strong" selectable style={parts.code} testID="partners-code-row">
         {displayPartnerCode(code.code)}
       </Text>
-      {showExpiry ? (
-        <Text role="small" tone="muted">{t("mePartners.validUntil", { date: day(code.expires_at, "long") })}</Text>
-      ) : null}
       <View style={parts.pair}>
         <View style={parts.grow}>
           <Button kind="secondary" pill icon={copied ? "check" : "copy"} label={copied ? t("mePartners.copied") : t("mePartners.copy")} onPress={copy} />
@@ -169,6 +192,11 @@ export const parts = StyleSheet.create({
   hidden: { display: "none" },
   content: { padding: space.lg, gap: space.lg, paddingBottom: space.xl },
   card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+  ink: { backgroundColor: colors.meHero, borderColor: colors.meHero },
+  stepMarkOnInk: { backgroundColor: colors.paper },
+  hero: { alignItems: "center", gap: space.xs },
+  heroCode: { ...text["5xl"], fontWeight: weight.bold, letterSpacing: 4 },
+  heroButtons: { alignSelf: "stretch", marginTop: space.md },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },
   grow: { flex: 1 },
   between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
