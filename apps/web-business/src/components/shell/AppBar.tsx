@@ -12,7 +12,8 @@
 // Three mounts, each inside a language provider: the landing (Landing.tsx),
 // the sign-in hop (auth/post-signin/loading.tsx) and the console frame
 // (BusinessShell, in the page column beside the rail, above the phone's top
-// bar). It scrolls away with the page and never covers the menu. The button
+// bar). In the console it stays at the top while the page scrolls
+// (MESITA-6722) and never covers the menu. The button
 // is an English literal, as every button is (src/i18n); it opens a new tab
 // so the console stays where it was.
 
