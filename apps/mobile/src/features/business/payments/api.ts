@@ -4,6 +4,7 @@ import { callBusiness } from "@/lib/edge";
 
 import { readCatalog as readCreditCatalog, readCreditLines, type CreditLineCatalog, type CreditLineView } from "./credit";
 import { contractSchema, type LoyaltyCardsContract } from "./credit-api";
+import { readLedger, type Ledger } from "./ledger";
 
 // PAYMENTS' READ AND ITS DOORS (web-business lib/business-api.ts:
 // getPlacePayments, setPlacePayment, receiveGuestCash,
@@ -100,6 +101,7 @@ const read = z.object({
   credit_line_catalog: z.unknown().optional(),
   credit_questionnaire: z.unknown().optional(),
   timezone: z.string().min(1).catch("America/Mexico_City"),
+  ledger: z.unknown().optional(),
 });
 
 export type PlacePayments = {
@@ -124,6 +126,8 @@ export type PlacePayments = {
   lines: CreditLineView[];
   creditCatalog: CreditLineCatalog | null;
   timezone: string;
+  /** MESITA-6649: the fee breakdown; null when the read failed. */
+  ledger: Ledger | null;
 };
 
 /** The catalog's lines; a split that does not add up to the price is no
@@ -171,6 +175,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
     lines,
     creditCatalog: readCreditCatalog(d.credit_line_catalog, d.credit_questionnaire),
     timezone: d.timezone,
+    ledger: readLedger(d.ledger),
   };
 }
 
