@@ -14,7 +14,7 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
 
 - a place Mesita has wears a green **On Mesita** and opens its page;
-- a new place wears a black **Add** and turns the card into the pay step: the name, Back, the Stripe line, and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
+- a new place wears a black **Add** and opens a preview modal: the listing's photo, name, kind, rating and address (read by `previewToAdd` in `src/lib/api/add-place.ts`), then the Stripe line and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
 
 Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or add the city." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
 
