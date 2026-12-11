@@ -4,7 +4,7 @@
 // one place. Any member of the place reads it. Behind the `bids` flag: off,
 // 404 not_available. Each bid carries its status as this place reads it
 // (Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed ·
-// Taken by another place), the falling bonus now, what the place nets (95% of
+// Taken by another place), the falling bonus now, what the place nets (90% of
 // the price), whether its full credit fits the place's room now, how many
 // places it was sent to, its timeline (sent · accepted · bonus · ended) and
 // the guest: first name, last initial and photo when they chose to show
