@@ -65,3 +65,16 @@ Deno.test("closure refund: a basket's rows refund once, on their shared charge",
   ], 33000);
   assertEquals(refundsByCharge(plan).map((r) => r.cents).sort(), [10000, 20000]);
 });
+
+Deno.test("closure refund: credit an open bill holds is neither refunded nor cancelled (MESITA-6616)", () => {
+  // MX$1,000 + MX$150 and a MX$100 gift (ledger MX$1,250), a bill holds MX$200:
+  // MX$1,050 is the guest's to settle, of which the purchase's own is MX$1,050.
+  const plan = closureRefundPlan([p("a", "2026-12-01")], 125000, 20000);
+  assertEquals([plan.refund_cents, plan.cancel_cents], [90000, 15000]);
+  // After the paid part is reversed, the MX$250 left less the MX$200 held
+  // leaves MX$50 of bonus to cancel, never the whole MX$150.
+  const after = closureRefundPlan([p("a", "2026-12-01", { refunded_cents: 100000, reversed_cents: 100000 })], 25000, 20000);
+  assertEquals([after.refund_cents, after.cancel_cents], [0, 5000]);
+  // A hold larger than the ledger plans nothing.
+  assertEquals(closureRefundPlan([p("a", "2026-12-01")], 10000, 20000).rows, []);
+});

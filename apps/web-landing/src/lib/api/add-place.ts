@@ -1,11 +1,14 @@
-// ADD A PLACE ON THE WEB (MESITA-6500): the phone app's calls, word for word
-// (apps/mobile/src/features/place/api.ts and place-create.ts), sent with the
-// guest's own session (sessionSupabase). The server prices everything; the
-// web never sends an amount.
+// ADD A PLACE ON THE WEB, NO SIGN-IN (MESITA-6612, Pato 2026-12-10: "No
+// ocupas reclamar el negocio para agregarlo… simplemente ponle aquí el
+// checkout"): find the place through the open suggest read, then the two
+// anonymous doors, consumer-place-create-anonymous-get (the price, and the
+// payment back from Stripe) and consumer-place-create-anonymous-start (Stripe
+// Checkout for the place only). Sent with the publishable key; no session is
+// kept. The server prices everything; the web never sends an amount.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { EFError, invokeSignedEF } from "./_invoke";
+import { invokeAddEF, invokeEF } from "./_invoke";
 
 export type AddSuggestion = {
   placeId: string;
@@ -34,7 +37,7 @@ export async function suggestToAdd(
   sessionToken: string,
   near: { lat: number; lng: number } | null,
 ): Promise<AddSuggestion[]> {
-  const res = await invokeSignedEF<{ predictions?: RawRow[] }>(
+  const res = await invokeEF<{ predictions?: RawRow[] }>(
     client,
     "consumer-places-suggest",
     {
@@ -67,9 +70,9 @@ export async function addPricing(
   client: SupabaseClient,
 ): Promise<AddPricing | null> {
   try {
-    const res = await invokeSignedEF<{ paid?: unknown; price_cents?: unknown }>(
+    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown }>(
       client,
-      "consumer-place-create-get",
+      "consumer-place-create-anonymous-get",
       {},
     );
     const cents = res.price_cents;
@@ -85,31 +88,10 @@ export async function addPricing(
   }
 }
 
-/** Charging off: the free create. A 402 says charging turned on. */
-export async function createFree(
-  client: SupabaseClient,
-  googlePlaceId: string,
-): Promise<{ kind: "opened"; id: string } | { kind: "paid" }> {
-  try {
-    const res = await invokeSignedEF<{ place: { id: string } }>(
-      client,
-      "consumer-place-create",
-      { googlePlaceId },
-    );
-    return { kind: "opened", id: res.place.id };
-  } catch (err) {
-    if (
-      err instanceof EFError &&
-      (err.status === 402 || err.code === "payment_required")
-    )
-      return { kind: "paid" };
-    throw err;
-  }
-}
-
 export type StartAnswer =
   | { kind: "exists"; id: string; slug: string }
   | { kind: "checkout"; url: string }
+  | { kind: "free" }
   | { kind: "refused"; error: string | null };
 
 /** Open Stripe Checkout for one new place (the place only). */
@@ -118,11 +100,11 @@ export async function startAdd(
   input: { googlePlaceId: string; name: string; returnUrl: string },
 ): Promise<StartAnswer> {
   try {
-    const res = await invokeSignedEF<{
+    const res = await invokeAddEF<{
       exists?: boolean;
       place?: { id?: unknown; slug?: unknown };
       url?: unknown;
-    }>(client, "consumer-place-create-start", {
+    }>(client, "consumer-place-create-anonymous-start", {
       google_place_id: input.googlePlaceId,
       name: input.name,
       return_url: input.returnUrl,
@@ -138,6 +120,12 @@ export async function startAdd(
       return { kind: "checkout", url: res.url };
     return { kind: "refused", error: null };
   } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      (err as { code?: unknown }).code === "free_mode"
+    )
+      return { kind: "free" };
     return {
       kind: "refused",
       error: err instanceof Error ? err.message : null,
@@ -165,19 +153,12 @@ export function addPayment(
   rowId: string,
   cancel = false,
 ): Promise<AddPayment> {
-  return invokeSignedEF<AddPayment>(client, "consumer-place-create-get", {
-    row_id: rowId,
-    ...(cancel ? { cancel: true } : {}),
-  });
-}
-
-/** The phone app's second sign-in step: the server makes the guest's row. */
-export function recordSignIn(
-  client: SupabaseClient,
-): Promise<{ onboarded: boolean }> {
-  return invokeSignedEF<{ onboarded: boolean }>(
+  return invokeAddEF<AddPayment>(
     client,
-    "consumer-phone-signin",
-    {},
+    "consumer-place-create-anonymous-get",
+    {
+      row_id: rowId,
+      ...(cancel ? { cancel: true } : {}),
+    },
   );
 }

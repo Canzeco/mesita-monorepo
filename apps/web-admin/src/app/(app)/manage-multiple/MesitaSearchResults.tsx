@@ -14,7 +14,7 @@ import { factOn, type Row } from "./mesita-search-facts";
 import { StatePill } from "./PlaceFacts";
 import { PlaceStateCells, PlaceStateHeads, PlaceStatePill } from "./PlaceStateCells";
 
-// Every state of Core §10 (MESITA-3595): the Profile States (Premier, a
+// Every state of docs/atlas/place-states.md (MESITA-3595): the Profile States (Premier, a
 // tier, after Enriched, as on the card), then the six Place States, then
 // the three Reviews states.
 const HEAD = "px-3 py-3 text-center font-semibold whitespace-nowrap";

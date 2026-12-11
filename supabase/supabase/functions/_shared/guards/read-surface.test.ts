@@ -178,7 +178,6 @@ const PLACES_READ_ALLOWLIST = [
   "_shared/enrich/google-refetch.ts", // content_state only: no refetch while an Enrich is in flight (MESITA-2420)
   "_shared/places/admin-google-place-update.ts", // content_state gate before Google refresh (MESITA-2737)
   "_shared/reservations/reservation-places.ts",
-  "_shared/places/place-archive.ts", // admin-place-delete (MESITA-5448)
   "_shared/places/place-listed-handler.ts",
   "_shared/reservations/reservation-book.ts",
   "_shared/places/place-scores.ts", // premier_tier for the Premier row of the Profile Scores box (MESITA-4515)
