@@ -40,25 +40,23 @@ export type MeNav = {
 };
 
 /** A cell opens a page. Labels stay English in every language (glossary). */
-type Tile = { key: Exclude<keyof MeNav, "onBusiness" | "onPartners">; label: string; icon: IconName };
+type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: IconName };
 
-/** THE GRID IS NINE CELLS: Bookings (MESITA-6688), then MESITA-6331's eight in
- *  pairs. Referrals and Switch to Business are the two cards under it
- *  (MESITA-6520).
- *  Welcome is gone (MESITA-6212), so its cell and list are too;
- *  Method left Me (Pay, and Buy when a card is saved, still open it);
- *  Referrals is the referral program. */
+/** THE GRID IS TEN CELLS IN PATO'S PAIRS (MESITA-6716): Profile · Plan,
+ *  Instagram · Phone, Notifications · Reservations, Liked · Tickets,
+ *  Business · Settings. Reservations is the old Bookings (its page stays
+ *  /me/bookings); Business is a cell now, opening the app's own Business
+ *  side. Referrals is the one box under the grid. */
 export const ME_TILES: readonly Tile[] = [
-  // FOUR TABS (Pato, 2026-12-11, MESITA-6688): Bookings left the bar and
-  // leads the grid, a plain cell like the rest.
-  { key: "onBookings", label: "Bookings", icon: "calendar-check" },
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onPlan", label: "Plan", icon: "gem" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onPhone", label: "Phone", icon: "phone" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
-  { key: "onTickets", label: "Tickets", icon: "ticket" },
+  { key: "onBookings", label: "Reservations", icon: "calendar-check" },
   { key: "onSaved", label: "Liked", icon: "heart" },
+  { key: "onTickets", label: "Tickets", icon: "ticket" },
+  { key: "onBusiness", label: "Business", icon: "store" },
   { key: "onSettings", label: "Settings", icon: "settings" },
 ];
 
@@ -77,7 +75,7 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
   }
 }
 
-/** Me: the ink card, the eight cells, then the Referrals and Business cards. Signed out, the tab is Sign. */
+/** Me: the ink card, the ten cells, then the Referrals box. Signed out, the tab is Sign. */
 export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
   const member = useGate().member;
   const profile = useMyProfile();
@@ -215,43 +213,22 @@ export function MeView({
               );
             })}
           </View>
-          {/* THE TWO CARDS (MESITA-6520, Pato: "both referrals and business
-              app must be better boxes"; option B, his "your call"): Referrals
-              in Mesita pink with the 50% big (MESITA-6526), then Business on the ink.
-              Business opens the app's own Business side over the tabs
-              (docs/mobile-app/business-side.md, MESITA-6348), so its mark is the
-              swap, not an arrow out. */}
+          {/* REFERRALS, ONE BLACK BOX THE INK CARD'S SIZE (MESITA-6716, Pato:
+              "in a box the same size than the header"): no pink, the 50% big. */}
           <Pressable
             testID="me-referrals"
             accessibilityRole="button"
             accessibilityLabel={`Referrals. ${t("mePartners.earn")} 50%`}
             onPress={nav?.onPartners}
-            style={({ pressed }) => [styles.card, styles.referrals, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.card, pressed && pressedStyle]}
           >
             <View style={styles.cardText}>
-              <Text role="label" tone="meReferralsSoft">Referrals</Text>
+              <Text role="label" tone="onInkSoft">Referrals</Text>
               <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
-              <Text role="small" tone="meReferralsSoft">{t("me.cards.referralsLine")}</Text>
             </View>
             <View style={styles.go}>
-              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.meReferrals} />
+              <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.ink} />
             </View>
-          </Pressable>
-          <Pressable
-            testID="me-switch-business"
-            accessibilityRole="button"
-            accessibilityLabel="Switch to Business"
-            onPress={nav?.onBusiness}
-            style={({ pressed }) => [styles.card, styles.business, pressed && pressedStyle]}
-          >
-            <View style={styles.store}>
-              <Icon strokeWidth={2} name="store" size={22} color={colors.onInk} />
-            </View>
-            <View style={styles.cardText}>
-              <Text role="strong" tone="onInk" numberOfLines={1}>Mesita Business</Text>
-              <Text role="small" tone="onInkSoft" numberOfLines={1}>{t("me.cards.businessLine")}</Text>
-            </View>
-            <Icon strokeWidth={2.25} name="arrow-left-right" size={18} color={colors.onInkSoft} />
           </Pressable>
         </>
       ) : null}
@@ -323,14 +300,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  /** The two cards under the grid (MESITA-6520): full width, panel corners. */
-  card: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.panel },
-  referrals: { backgroundColor: colors.meReferrals },
-  business: { backgroundColor: colors.meHero },
+  /** Referrals under the grid (MESITA-6716): the ink card's ground, corners
+   *  and height (its 68 pt photo plus padding). */
+  card: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 68 + space.lg * 2, paddingHorizontal: space.lg, borderRadius: radius.panel, backgroundColor: colors.meHero },
   cardText: { flex: 1, gap: 2 },
   earn: { letterSpacing: -0.6 },
   go: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onInk, alignItems: "center", justifyContent: "center" },
-  store: { width: 44, height: 44, borderRadius: radius.lg, backgroundColor: colors.meHeroAvatar, alignItems: "center", justifyContent: "center" },
   chip: {
     width: 28,
     height: 28,

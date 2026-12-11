@@ -44,8 +44,8 @@ src/app/
       gift/[token].tsx        a gift link
     me/
       _layout.tsx             guards every Me page but index
-      index.tsx               Me (signed out: phone sign-in; mid-onboarding: onboarding); Bookings is its first tile
-      bookings.tsx            Bookings: Calendar | Upcoming | Past (?half=calendar|past), under Me's back header
+      index.tsx               Me (signed out: phone sign-in; mid-onboarding: onboarding); Reservations is a tile (MESITA-6716)
+      bookings.tsx            Reservations: Calendar | Upcoming | Past (?half=calendar|past), under Me's back header
       profile plan instagram phone notifications tickets saved settings partners
       visit credit gift bid refunds card saved-card add-card contact integrations share delete
       calendar.tsx            redirects to /me/bookings?half=calendar
