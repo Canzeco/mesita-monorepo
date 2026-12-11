@@ -35,8 +35,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { CheckIcon, ClockIcon, CoinsIcon, InfoIcon, LockIcon, PercentIcon, ProhibitIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
-import type { Icon } from "@phosphor-icons/react";
+import { CheckIcon, InfoIcon, LockIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { openStripe, StripeRow } from "./StripeRow";
@@ -184,21 +183,6 @@ function StepHead({ n, title, line, status }: { n: number; title: string; line: 
   );
 }
 
-/** One point of How it works: a mark, a title and what it means. */
-function Point({ mark: Mark, title, children }: { mark: Icon; title: string; children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-4 px-5 py-4 text-sm sm:px-6">
-      <span className={cn(MARK, "text-foreground")} aria-hidden>
-        <Mark size={20} weight="bold" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="font-sans text-base font-semibold">{title}</h3>
-        <div className="text-muted-foreground text-pretty">{children}</div>
-      </div>
-    </li>
-  );
-}
-
 /** The three vouchers (MESITA-5134), as the server's catalog prices them in
  *  the place's currency. A voucher the catalog lacks is left out. */
 const VOUCHERS = [
@@ -219,48 +203,50 @@ function HowItWorks({ initial }: { initial: PlacePayments }) {
   const waitSec = lines.find((l) => l.line.bonus_after_sec != null)?.line.bonus_after_sec ?? null;
   const hours = waitSec != null ? Math.max(1, Math.round(waitSec / 3600)) : null;
   const feeBps = initial.fee_bps ?? initial.credit_line_catalog?.fee.fee_bps ?? null;
+  const facts = [
+    feeBps != null ? t("onboard.how.fee.title", { pct: bpsPct(feeBps) }) : null,
+    hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater"),
+    t("onboard.how.refund.title"),
+  ];
+  // THE PLUM CARD (MESITA-6668, Pato on the canvas: "ship B"): one plum
+  // card, white words. The eyebrow, the title and one line; the three
+  // vouchers as white tiles; one closing line, the fee in bold.
   return (
-    <Card className={SECTION} data-onboard-how>
-      <header className="px-5 py-4 sm:px-6">
-        <p className="type-eyebrow text-muted-foreground">{t("onboard.how.eyebrow")}</p>
-        <h2 className="mt-1 font-sans text-lg font-semibold text-pretty">{t("onboard.how.title")}</h2>
-        <p className="text-muted-foreground mt-1 text-sm text-pretty">{t("onboard.how.lead")}</p>
+    <section
+      className="flex scroll-mt-24 flex-col gap-5 rounded-[22px] bg-[var(--brand-pink-950)] p-5 text-white sm:p-7"
+      data-onboard-how
+    >
+      <header className="flex flex-col gap-1.5">
+        <p className="type-eyebrow text-white/85">{t("onboard.how.eyebrow")}</p>
+        <h2 className="font-sans text-2xl leading-tight font-extrabold tracking-[-0.02em] text-pretty sm:text-3xl">{t("onboard.how.title")}</h2>
+        <p className="max-w-[620px] text-base leading-snug text-pretty text-white/85">{t("onboard.how.lead")}</p>
       </header>
-      <ol className="divide-border border-border divide-y border-t">
-        <Point mark={CoinsIcon} title={t("onboard.how.buy.title")}>
-          <p>{t("onboard.how.buy.body")}</p>
-        </Point>
-        {lines.length > 0 ? (
-          <Point mark={TicketIcon} title={t("onboard.how.vouchers.title")}>
-            <p>{t("onboard.how.vouchers.body")}</p>
-            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" data-onboard-vouchers>
-              {lines.map((l) => (
-                <li key={l.key} className="border-border text-foreground flex flex-col gap-0.5 rounded-xl border px-3 py-2">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold">{l.name}</span>
-                    <span className="text-lg font-bold tabular-nums">+{bpsPct(l.bps)}</span>
-                  </span>
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {t("onboard.how.vouchers.line", { pays: moneyLabel(l.line.price_cents, currency), gets: moneyLabel(l.line.credit_cents, currency) })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Point>
-        ) : null}
-        <Point mark={ClockIcon} title={hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater")}>
-          <p>{t("onboard.how.wait.body")}</p>
-        </Point>
-        {feeBps != null ? (
-          <Point mark={PercentIcon} title={t("onboard.how.fee.title", { pct: bpsPct(feeBps) })}>
-            <p>{t("onboard.how.fee.body")}</p>
-          </Point>
-        ) : null}
-        <Point mark={ProhibitIcon} title={t("onboard.how.refund.title")}>
-          <p>{t("onboard.how.refund.body")}</p>
-        </Point>
-      </ol>
-    </Card>
+      {lines.length > 0 ? (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-onboard-vouchers>
+          {lines.map((l) => (
+            <li key={l.key} className="flex min-w-0 flex-col gap-2.5 rounded-[18px] bg-white px-5 py-[18px] text-foreground">
+              <span className="text-sm font-semibold text-muted-foreground">{l.name}</span>
+              <span className="text-4xl leading-none font-extrabold tracking-[-0.03em] tabular-nums">+{bpsPct(l.bps)}</span>
+              <span className="text-sm leading-snug text-muted-foreground tabular-nums">
+                {t("onboard.how.vouchers.pays", { pays: moneyLabel(l.line.price_cents, currency) })}
+                <br />
+                {t("onboard.how.vouchers.gets", { gets: moneyLabel(l.line.credit_cents, currency) })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="text-sm leading-normal sm:text-base text-white/90">
+        {facts.map((f, i) =>
+          f == null ? null : (
+            <span key={i}>
+              {i > 0 && facts.slice(0, i).some((x) => x != null) ? " · " : null}
+              {i === 0 ? <b className="font-bold text-white">{f}</b> : f}
+            </span>
+          ),
+        )}
+      </p>
+    </section>
   );
 }
 

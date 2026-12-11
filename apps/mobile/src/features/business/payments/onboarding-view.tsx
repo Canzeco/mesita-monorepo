@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -57,7 +57,10 @@ const VOUCHERS = [
   { key: "voucher_5000", name: "Big" },
 ] as const;
 
-/** HOW IT WORKS: why a place wants this. Every number is the server's. */
+/** HOW IT WORKS: why a place wants this. Every number is the server's.
+ *  THE PLUM CARD (MESITA-6668, Pato: "ship B"), as on the web: the eyebrow,
+ *  the title and one line; the three vouchers as white tiles; one closing
+ *  line, the fee in bold. */
 export function HowItWorks({ data, t }: { data: PlacePayments; t: BusinessT }) {
   const lines = VOUCHERS.flatMap((v) => {
     const line = data.catalog[v.key];
@@ -66,57 +69,48 @@ export function HowItWorks({ data, t }: { data: PlacePayments; t: BusinessT }) {
   const waitSec = lines.find((l) => l.line.bonus_after_sec != null)?.line.bonus_after_sec ?? null;
   const hours = waitSec != null ? Math.max(1, Math.round(waitSec / 3600)) : null;
   const feeBps = data.feeBps ?? data.creditCatalog?.fee.fee_bps ?? null;
+  const fee = feeBps != null ? t("onboard.how.fee.title", { pct: bpsPct(feeBps) }) : null;
+  const rest = [hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater"), t("onboard.how.refund.title")];
   return (
-    <View style={styles.card}>
-      <View style={styles.gap2}>
-        <Text role="tag" tone="muted">
+    <View style={styles.plum}>
+      <View style={styles.gap6}>
+        <Text role="tag" tone="onHowPlumSoft">
           {t("onboard.how.eyebrow")}
         </Text>
-        <Text role="heading" accessibilityRole="header">
+        <Text role="title" tone="onHowPlum" accessibilityRole="header">
           {t("onboard.how.title")}
         </Text>
-        <Text role="small" tone="muted">
+        <Text role="body" tone="onHowPlumSoft">
           {t("onboard.how.lead")}
         </Text>
       </View>
-      <Point icon="coins" title={t("onboard.how.buy.title")} body={t("onboard.how.buy.body")} />
       {lines.length > 0 ? (
-        <Point icon="ticket" title={t("onboard.how.vouchers.title")} body={t("onboard.how.vouchers.body")}>
+        <View style={styles.tiles}>
           {lines.map((l) => (
-            <View key={l.key} style={styles.voucher}>
-              <View style={styles.between}>
-                <Text role="label">{l.name}</Text>
-                <Text role="heading" style={styles.num}>
-                  +{bpsPct(l.bps)}
-                </Text>
-              </View>
-              <Text role="caption" tone="muted" style={styles.num}>
-                {t("onboard.how.vouchers.line", { pays: moneyLabel(l.line.price_cents, data.currency), gets: moneyLabel(l.line.credit_cents, data.currency) })}
+            <View key={l.key} style={styles.tile}>
+              <Text role="label" tone="howTileMuted">
+                {l.name}
+              </Text>
+              <Text role="hero" style={styles.num}>
+                +{bpsPct(l.bps)}
+              </Text>
+              <Text role="small" tone="howTileMuted" style={styles.num}>
+                {t("onboard.how.vouchers.pays", { pays: moneyLabel(l.line.price_cents, data.currency) })}
+                {"\n"}
+                {t("onboard.how.vouchers.gets", { gets: moneyLabel(l.line.credit_cents, data.currency) })}
               </Text>
             </View>
           ))}
-        </Point>
+        </View>
       ) : null}
-      <Point icon="clock" title={hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater")} body={t("onboard.how.wait.body")} />
-      {feeBps != null ? <Point icon="badge-percent" title={t("onboard.how.fee.title", { pct: bpsPct(feeBps) })} body={t("onboard.how.fee.body")} /> : null}
-      <Point icon="circle-slash" title={t("onboard.how.refund.title")} body={t("onboard.how.refund.body")} />
-    </View>
-  );
-}
-
-function Point({ icon, title, body, children }: { icon: IconName; title: string; body: string; children?: ReactNode }) {
-  return (
-    <View style={styles.point}>
-      <View style={styles.mark}>
-        <Icon name={icon} size={20} />
-      </View>
-      <View style={[styles.flex, styles.gap2]}>
-        <Text role="strong">{title}</Text>
-        <Text role="small" tone="muted">
-          {body}
-        </Text>
-        {children ? <View style={styles.vouchers}>{children}</View> : null}
-      </View>
+      <Text role="small" tone="onHowPlumSoft">
+        {fee ? (
+          <Text role="strong" tone="onHowPlum">
+            {fee}
+          </Text>
+        ) : null}
+        {rest.map((x, i) => `${fee || i > 0 ? " · " : ""}${x}`).join("")}
+      </Text>
     </View>
   );
 }
@@ -198,13 +192,14 @@ const styles = StyleSheet.create({
   card: { gap: space.lg, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   current: { borderColor: colors.ink },
   gap2: { gap: 4 },
+  gap6: { gap: 6 },
+  plum: { gap: space.lg, padding: 20, borderRadius: 22, backgroundColor: colors.howPlum },
+  tiles: { gap: space.md },
+  tile: { gap: 10, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 18, backgroundColor: colors.onHowPlum },
   flex: { flex: 1, minWidth: 0 },
   point: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
   mark: { width: 36, height: 36, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   markDone: { backgroundColor: colors.business },
-  vouchers: { gap: space.sm, marginTop: space.sm },
-  voucher: { gap: 2, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
-  between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "600" },
   strip: { flexDirection: "row", gap: space.sm },
