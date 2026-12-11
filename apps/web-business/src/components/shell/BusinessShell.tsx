@@ -541,12 +541,15 @@ export function BusinessShell({
       {/* While the drawer is open, the page behind it takes no focus. */}
       <div inert={open}>
         {/* The phone app's bar (MESITA-6641): on top of the page column,
-            beside the rail from lg and above the phone's top bar below it;
-            it scrolls away, the top bar stays. */}
-        <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-72">
-          <AppBar />
+            beside the rail from lg and above the phone's top bar below it.
+            It stays put while the page scrolls under it (MESITA-6722, Pato:
+            "must not be scrollable"); the phone's top bar rides with it. */}
+        <div className="sticky top-0 z-30">
+          <div className="pt-[env(safe-area-inset-top)] lg:pt-0 lg:pl-72">
+            <AppBar />
+          </div>
+          <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
         </div>
-        <PhoneTop title={title} s={switcher} open={open} dot={dot} onOpen={() => setOpenOn(pathname)} button={button} />
         <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
           <main className="mx-auto w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:px-8">
