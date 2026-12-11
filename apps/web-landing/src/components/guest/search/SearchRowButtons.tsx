@@ -1,47 +1,43 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Heart, Share2 } from "lucide-react";
 
 import type { OfferInput } from "@mesita/place-profile";
 import { VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
-import { APP_PAGE } from "@/lib/anonymous";
 import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { placeShareUrl } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { AppMark, CardActions, OffLock } from "../home/place-card";
+import { openAppDialog } from "../app/open-app-dialogs";
+import { OffLock } from "../home/place-card";
 import { cardOfferBoxes, listCardReservable } from "../home/offer-button";
-import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX } from "../home/place-grid-classes";
 import { Skeleton } from "../home/Skeleton";
 
-// A SEARCH ROW'S FOUR BUTTONS (MESITA-6609, Pato 2026-12-10: "sí tienen que
-// tener el botón de like, de share y el botón de reservar y el botón de
-// créditos"; it reverses MESITA-6571's "no buttons in rows"). The phone
-// app's place item: Like · Share on one row (Home's CardActions: Like opens
-// /app, Share sends https://mesita.ai/place/<slug>), Reserve red · the green
-// credits button on the next, its word Home's `home.card.discounts`
-// (MESITA-6579). Both open /app and wear the small phone mark, as Home's
-// cards do. Search's rows draw BOTH cells always: a place that takes no
-// reservations, or sells no credits, shows that cell grey and not clickable,
-// never hidden (Pato: "if no reserve nor credits, put that button disabled").
-// Home's PlaceBannerRow hides a missing cell, so Search draws its own pair
-// from Home's same rules (listCardReservable, cardOfferBoxes).
+// A DISCOVER CARD'S FOUR BUTTONS (MESITA-6690, Pato 2026-12-11), Like · Share
+// over Reserve · Discounts, two by two:
+// - Share works on the web: the system share sheet, else the link copied
+//   (https://mesita.ai/place/<slug>).
+// - Like, grey, opens the Get the app modal: liking needs an account.
+// - Reserve is red and Discounts green when the place offers them ("the red
+//   and green must ask you to use the app in an special modal"): each opens
+//   the app modal naming the place (AppDialogs, kinds reserve · discounts).
+// - "if blocked, its blocked because it doesn't offer": a place that takes no
+//   reservations, or sells no credits, shows that cell grey with the lock,
+//   not clickable. The rules are Home's (listCardReservable, cardOfferBoxes);
+//   a Google-only row offers neither.
 
-/** One cell: a word, centred, never wrapped; the phone mark in its corner. */
-const OFFER_CELL = cn(
-  CARD_BUTTON_BOX,
-  "relative flex min-w-0 items-center justify-center px-2 font-sans text-sm font-semibold whitespace-nowrap outline-none",
-);
+/** One cell: 36px, a word, centred, never wrapped. */
+const CELL =
+  "flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
-/** A cell the place does not offer: grey, not clickable. */
+const GREY = "bg-soft text-foreground hover:bg-muted";
 const OFF = "bg-muted text-muted-foreground cursor-not-allowed";
-const CORNER_MARK = "absolute top-1 right-1 h-2.5 w-2.5";
+const ICON = "h-3.5 w-3.5 shrink-0";
 
-/** What a row may offer, on Home's rules: Reserve with the switch on and a
- *  phone; credits while a voucher is on sale. A Google-only row has
- *  neither. */
+/** What a card may offer, on Home's rules. */
 export function searchRowOffers(place: Place): {
   reservable: boolean;
   creditsPct: number | null;
@@ -60,63 +56,16 @@ export function searchRowOffers(place: Place): {
   };
 }
 
-/** Reserve | credits, two equal halves 8px apart, both always drawn. */
-export function SearchOfferPair({ place }: { place: Place }) {
-  const t = useT();
-  const { reservable, creditsPct } = searchRowOffers(place);
-  const word = t("home.card.discounts");
+function Blocked({ children }: { children: React.ReactNode }) {
   return (
-    <div className={CARD_ACTIONS_ROW} data-place-banner>
-      {reservable ? (
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.reserveInApp", { place: place.name })}
-          className={cn(OFFER_CELL, LIVE, "bg-reserve text-reserve-foreground")}
-          data-tile-reserve
-        >
-          Reserve
-          <AppMark className={CORNER_MARK} />
-        </Link>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className={cn(OFFER_CELL, OFF)}
-          data-tile-reserve="off"
-        >
-          <OffLock />
-          Reserve
-        </button>
-      )}
-      {creditsPct !== null ? (
-        <Link
-          href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", {
-            words: `${word} +${creditsPct}%`,
-            place: place.name,
-          })}
-          className={cn(OFFER_CELL, LIVE, VOUCHER_TONE.voucher_1000)}
-          data-tile-bonus
-        >
-          <span className="truncate">{word}</span>
-          <AppMark className={CORNER_MARK} />
-        </Link>
-      ) : (
-        <button
-          type="button"
-          disabled
-          className={cn(OFFER_CELL, OFF)}
-          data-tile-bonus="off"
-        >
-          <OffLock />
-          <span className="truncate">{word}</span>
-        </button>
-      )}
-    </div>
+    <button type="button" disabled className={cn(CELL, OFF)}>
+      <OffLock />
+      <span className="truncate">{children}</span>
+    </button>
   );
 }
 
-/** Like · Share over Reserve · credits. */
+/** Like · Share over Reserve · Discounts. */
 export function SearchRowButtons({
   place,
   className,
@@ -124,27 +73,100 @@ export function SearchRowButtons({
   place: Place;
   className?: string;
 }) {
+  const t = useT();
+  const shareUrl = placeShareUrl(place);
+  const { reservable, creditsPct } = searchRowOffers(place);
+  const discounts = t("home.card.discounts");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const share = async () => {
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: place.name, url: shareUrl });
+        return;
+      }
+    } catch (err) {
+      // The guest closed the sheet: nothing to do.
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+    } catch {
+      window.prompt(t("home.card.copyPrompt"), shareUrl);
+    }
+  };
   return (
-    <div className={cn("flex flex-col gap-2", className)} data-row-buttons>
-      <CardActions name={place.name} shareUrl={placeShareUrl(place)} />
-      <SearchOfferPair place={place} />
+    <div className={cn("grid grid-cols-2 gap-1.5", className)} data-row-buttons>
+      <button
+        type="button"
+        onClick={() => openAppDialog("app")}
+        aria-label={t("home.card.likeInApp", { place: place.name })}
+        className={cn(CELL, LIVE, GREY)}
+        data-tile-save
+      >
+        <Heart className={ICON} strokeWidth={2.25} aria-hidden />
+        <span className="truncate">{t("home.card.like")}</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => void share()}
+        aria-label={t("home.card.shareSpoken", { place: place.name })}
+        className={cn(CELL, LIVE, GREY)}
+        data-tile-share
+      >
+        <Share2 className={ICON} strokeWidth={2.25} aria-hidden />
+        <span aria-live="polite" className="truncate">
+          {copied ? t("home.card.copied") : t("home.card.share")}
+        </span>
+      </button>
+      {reservable ? (
+        <button
+          type="button"
+          onClick={() => openAppDialog("reserve", place.name)}
+          aria-label={t("home.card.reserveInApp", { place: place.name })}
+          className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground")}
+          data-tile-reserve
+        >
+          Reserve
+        </button>
+      ) : (
+        <Blocked>Reserve</Blocked>
+      )}
+      {creditsPct !== null ? (
+        <button
+          type="button"
+          onClick={() => openAppDialog("discounts", place.name)}
+          aria-label={t("home.card.creditsInApp", {
+            words: `${discounts} +${creditsPct}%`,
+            place: place.name,
+          })}
+          className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000)}
+          data-tile-bonus
+        >
+          <span className="truncate">{discounts}</span>
+        </button>
+      ) : (
+        <Blocked>{discounts}</Blocked>
+      )}
     </div>
   );
 }
 
-/** The four buttons while the catalog loads: two rows of two blocks. */
+/** The four buttons while the catalog loads. */
 export function SearchRowButtonsSkeleton({
   className,
 }: {
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)} aria-hidden>
-      {[0, 1].map((row) => (
-        <div key={row} className={CARD_ACTIONS_ROW}>
-          <Skeleton className={CARD_BUTTON_BOX} />
-          <Skeleton className={CARD_BUTTON_BOX} />
-        </div>
+    <div className={cn("grid grid-cols-2 gap-1.5", className)} aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-9 rounded-[10px]" />
       ))}
     </div>
   );

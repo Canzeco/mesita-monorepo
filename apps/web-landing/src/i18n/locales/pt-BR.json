@@ -102,8 +102,10 @@
         "sg": "Singapura",
         "in": "Índia",
         "kr": "Coreia do Sul",
-        "ae": "Emirados Árabes Unidos"
-      }
+        "ae": "Emirados Árabes Unidos",
+        "all": "Todas as cidades"
+      },
+      "listLabel": "Lugares no mapa"
     },
     "slideOver": {
       "close": "Fechar"
@@ -373,6 +375,12 @@
         "line": "Faça o Claim do seu lugar em minutos. É grátis.",
         "claim": "Faça o Claim do seu lugar"
       }
+    },
+    "appAsk": {
+      "reserveTitle": "Reserve em {{place}} pelo app",
+      "reserveLine": "As mesas de {{place}} são reservadas no app da Mesita.",
+      "discountsTitle": "Os descontos de {{place}} estão no app",
+      "discountsLine": "Compre créditos para {{place}} no app da Mesita e pague menos lá."
     }
   },
   "home": {

@@ -33,9 +33,12 @@ import { isAtRoute, routeHref } from "../routes";
 // The lit row is white with wine words. Below md the phone header and the
 // bottom bar stay, and /business its own wrapping header.
 const ITEM =
-  "flex h-11 w-full items-center gap-3 rounded-[10px] px-3.5 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-[#141414]";
-const ITEM_ON = "bg-[#f2f2f2] font-bold text-[#141414]";
-const ITEM_OFF = "font-semibold text-[#141414] hover:bg-[#f7f7f7]";
+  "flex h-[52px] w-full items-center gap-4 rounded-[10px] px-3 text-base whitespace-nowrap text-[#141414] transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414]";
+// INSTAGRAM'S FEEL (MESITA-6690, Pato: "the lateral menu must feel like the
+// instagram lateral menu"): no filled pill; the page you are on is bold
+// with a thicker, filled-in icon, the rest regular with thin icons.
+const ITEM_ON = "font-bold";
+const ITEM_OFF = "font-normal";
 
 function Row({
   icon: Icon,
@@ -52,7 +55,7 @@ function Row({
 }) {
   const inner = (
     <>
-      <Icon className="h-5 w-5 shrink-0" strokeWidth={on ? 2.4 : 2} aria-hidden />
+      <Icon className="h-[26px] w-[26px] shrink-0" strokeWidth={on ? 2.4 : 1.8} aria-hidden />
       <span className="truncate">{label}</span>
     </>
   );
@@ -77,26 +80,23 @@ export function TopBar() {
   const business = isAtRoute(pathname, routeHref("business"));
   return (
     <aside
-      className="guest-web sticky top-0 hidden h-dvh w-[220px] shrink-0 flex-col gap-8 border-r border-[#ebebeb] bg-white px-4 py-6 text-[#141414] md:flex"
+      className="guest-web sticky top-0 hidden h-dvh w-[244px] shrink-0 flex-col border-r border-[#ebebeb] bg-white px-3 pt-7 pb-6 text-[#141414] md:flex"
       data-guest-top-bar
     >
       <Link
         href={routeHref("home")}
-        className="flex items-center gap-2.5 rounded-lg px-2 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        aria-label="Mesita"
+        className="flex w-fit items-center rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
         data-home-wordmark
       >
         <Image src="/brand/mark-black.svg" alt="" width={30} height={30} className="size-[30px]" />
-        <span className="font-extrabold">Mesita</span>
       </Link>
-      <nav aria-label={t("guest.nav.label")} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && (lit === "home" || lit === "search")} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
-          <Row icon={Gift} label={t("guest.nav.referrals")} onOpen={() => openAppDialog("referrals")} />
-          <Row icon={Download} label={t("guest.nav.getApp")} onOpen={() => openAppDialog("app")} />
-        </div>
+      {/* The rows sit in the menu's middle, one group, 6px apart. */}
+      <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
+        <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && (lit === "home" || lit === "search")} />
+        <Row icon={Store} label={t("guest.nav.business")} href={routeHref("business")} on={business} />
+        <Row icon={Gift} label={t("guest.nav.referrals")} onOpen={() => openAppDialog("referrals")} />
+        <Row icon={Download} label={t("guest.nav.getApp")} onOpen={() => openAppDialog("app")} />
       </nav>
     </aside>
   );

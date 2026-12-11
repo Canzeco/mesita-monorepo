@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { Trans } from "react-i18next";
 
 import type { Place } from "@/lib/api/places";
@@ -10,16 +9,16 @@ import { Skeleton } from "../home/Skeleton";
 import { SearchListRow } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
-// THE MAP'S PLACES, FROM md (MESITA-6571, the Round 4 board R4Search): the
-// 390px list column under the header block. A count line first, "48 places
-// on the map": what the view loaded, never a total (the answer is capped by
-// the operator, MESITA-6431). Then the places as rows (SearchListRow), each
-// with Like · Share and Reserve · Discounts under it (MESITA-6609);
-// the selected pin's row is filled and follows the map. An area with none
-// says so in one muted line. The phone keeps the rail.
+// DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
+// a 480px column at the map's right, light grey. A count line first, "48
+// places on the map": what the view loaded, never a total (the answer is
+// capped by the operator, MESITA-6431). Then the places as half-photo cards
+// (SearchListRow), 16px apart; the selected pin's card is ringed and scrolls
+// into view. An area with none says so in one muted line. The phone keeps
+// the carousel.
 
 /** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
-const COUNT_LINE = "text-muted-foreground px-2.5 pt-3.5 pb-1.5 text-[13px] leading-5";
+const COUNT_LINE = "text-muted-foreground px-1 pt-5 pb-3 text-sm leading-5";
 
 export function SearchListPanel({
   places,
@@ -28,7 +27,6 @@ export function SearchListPanel({
   filterLabel,
   selectedId,
   onSelect,
-  onFoldChips,
 }: {
   places: Place[];
   loading: boolean;
@@ -36,25 +34,14 @@ export function SearchListPanel({
   filterLabel: string | null;
   selectedId: string | null;
   onSelect: (place: Place) => void;
-  /** Scrolling down folds the chips above (true); up, or the top, unfolds them. */
-  onFoldChips?: (fold: boolean) => void;
 }) {
   const t = useT();
-  const lastY = useRef(0);
   const firstLoad = loading && places.length === 0;
   return (
     <div
-      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5"
+      className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto px-4"
       aria-busy={loading}
       data-search-list
-      onScroll={(e) => {
-        const y = e.currentTarget.scrollTop;
-        const dy = y - lastY.current;
-        lastY.current = y;
-        if (y <= 8) onFoldChips?.(false);
-        else if (dy > 6) onFoldChips?.(true);
-        else if (dy < -6) onFoldChips?.(false);
-      }}
     >
       {firstLoad ? (
         <>
@@ -62,18 +49,16 @@ export function SearchListPanel({
           <div aria-hidden className={cn(COUNT_LINE, "flex items-center")}>
             <Skeleton className="h-3.5 w-32 rounded" />
           </div>
-          <ul role="list" aria-hidden className="flex flex-col gap-0.5">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <li key={i} className="flex flex-col gap-2.5 p-2.5">
-                <span className="flex items-center gap-3">
-                  <Skeleton className="h-[68px] w-[68px] shrink-0 rounded-[12px]" />
-                  <span className="flex flex-1 flex-col gap-2">
-                    <Skeleton className="h-4 w-3/4 rounded" />
-                    <Skeleton className="h-3.5 w-2/3 rounded" />
-                    <Skeleton className="h-3.5 w-1/3 rounded" />
-                  </span>
+          <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="bg-card grid grid-cols-2 overflow-hidden rounded-2xl">
+                <Skeleton className="min-h-[190px] rounded-none" />
+                <span className="flex flex-col gap-2 p-3.5">
+                  <Skeleton className="h-4 w-3/4 rounded" />
+                  <Skeleton className="h-3.5 w-2/3 rounded" />
+                  <Skeleton className="h-3.5 w-1/3 rounded" />
+                  <SearchRowButtonsSkeleton className="mt-auto pt-2.5" />
                 </span>
-                <SearchRowButtonsSkeleton />
               </li>
             ))}
           </ul>
@@ -100,7 +85,7 @@ export function SearchListPanel({
           <ul
             role="list"
             className={cn(
-              "flex flex-col gap-0.5 pb-2.5 transition-opacity",
+              "flex flex-col gap-4 pb-4 transition-opacity",
               loading && "opacity-55",
             )}
           >

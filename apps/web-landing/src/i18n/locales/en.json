@@ -102,8 +102,10 @@
         "sg": "Singapore",
         "in": "India",
         "kr": "South Korea",
-        "ae": "United Arab Emirates"
-      }
+        "ae": "United Arab Emirates",
+        "all": "All cities"
+      },
+      "listLabel": "Places on the map"
     },
     "slideOver": {
       "close": "Close"
@@ -373,6 +375,12 @@
         "line": "Claim your place in minutes. It is free.",
         "claim": "Claim your place"
       }
+    },
+    "appAsk": {
+      "reserveTitle": "Reserve at {{place}} in the app",
+      "reserveLine": "Tables at {{place}} are booked in the Mesita app.",
+      "discountsTitle": "Discounts at {{place}} are in the app",
+      "discountsLine": "Buy credits for {{place}} in the Mesita app and pay less there."
     }
   },
   "home": {
