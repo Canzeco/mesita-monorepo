@@ -162,6 +162,7 @@
     },
     "business": {
       "nav": {
+        "business": "Business",
         "claim": "Faça o Claim do seu lugar"
       },
       "hero": {
