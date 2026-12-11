@@ -49,6 +49,17 @@ export function voucherFeePct(): string {
   return `${VOUCHER_FEE_BPS / 100}%`;
 }
 
+// THE FEE THE BUSINESS PAGE ANNOUNCES (MESITA-6719, Pato 2026-12-11: "why
+// the fuck you mention 0% vouchers, is 5%"): the 5% of the money model of
+// 2026-12-11. The server still charges VOUCHER_FEE_BPS until MESITA-6699
+// moves MESITA_FEE_BPS_VOUCHER to 500; then the two are one number again.
+export const ANNOUNCED_VOUCHER_FEE_BPS = 500;
+
+/** "5%": the voucher fee the Business page announces. */
+export function announcedVoucherFeePct(): string {
+  return `${ANNOUNCED_VOUCHER_FEE_BPS / 100}%`;
+}
+
 /** "100%": what the place keeps of each voucher a guest buys, before
  *  Stripe's card fee. */
 export function voucherKeepPct(): string {

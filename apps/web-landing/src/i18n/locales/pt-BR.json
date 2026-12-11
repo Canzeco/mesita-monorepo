@@ -236,7 +236,7 @@
           "items": {
             "catalog": "Seu lugar está no catálogo desde o primeiro dia.",
             "profile": "A IA monta seu perfil a partir da web. Faça o Claim de graça e deixe do seu jeito.",
-            "premier": "O Premier dá espaços promovidos. Eles sempre levam a marca Promovido."
+            "premier": "O Premier coloca seu lugar mais alto na Home e no mapa."
           },
           "chips": {
             "profile": "Perfil",
@@ -258,60 +258,23 @@
         "title": "Credit Mechanisms",
         "lede": "Duas formas de o crédito chegar aos seus clientes. Ele só é gasto no seu lugar e nunca expira.",
         "ledeBids": "Três formas de o crédito chegar aos seus clientes. Ele só é gasto no seu lugar e nunca expira.",
-        "toYou": "para você",
         "vouchers": {
           "name": "Vouchers",
           "tag": "Você ativa",
           "line": "Os clientes pagam e ficam com mais. O Mesita define o bônus; você ativa ou desativa cada tamanho.",
-          "small": "Small",
-          "big": "Big",
-          "pays": "Paga {{price}} · fica com {{credit}}"
+          "body": "Um voucher Small custa {{smallPrice}} e traz {{smallCredit}} para gastar no seu lugar; um Big custa {{bigPrice}} e traz {{bigCredit}}. A Mesita define o bônus e você ativa ou desativa cada tamanho."
         },
         "bids": {
           "name": "Bids",
           "tag": "Você aceita",
           "line": "Um cliente oferece pagar adiantado nos lugares que escolhe. O primeiro a aceitar recebe o dinheiro.",
-          "offer": {
-            "label": "A oferta",
-            "note": "Definida pelo cliente",
-            "value": "{{min}} a {{max}}",
-            "sub": "{{keep}} para você"
-          },
-          "bonus": {
-            "label": "O bônus",
-            "note": "Cai por {{fall}} minutos, depois fica {{hold}}",
-            "value": "{{start}} → {{floor}}",
-            "sub": "espere e dê menos"
-          },
-          "none": {
-            "label": "Se ninguém aceitar",
-            "note": "Depois de {{minutes}} minutos",
-            "value": "Nada é cobrado",
-            "sub": "sem custo para você"
-          }
+          "body": "O cliente escolhe um valor de {{min}} a {{max}}. O bônus começa em {{start}} e cai para {{floor}} em {{fall}} minutos: quanto antes você aceitar, mais o cliente ganha. Se nenhum lugar aceitar em {{minutes}} minutos, nada é cobrado."
         },
         "gifts": {
           "name": "Gifts",
           "tag": "Os clientes compartilham",
           "line": "Um cliente envia crédito do seu lugar a um amigo, que vem gastar.",
-          "travels": {
-            "label": "Como viaja",
-            "note": "Aberto uma vez, por um cliente",
-            "value": "Link de uso único",
-            "sub": "você não configura nada"
-          },
-          "owe": {
-            "label": "O que você deve",
-            "note": "Só muda quem tem o crédito",
-            "value": "O mesmo",
-            "sub": "nunca mais"
-          },
-          "gain": {
-            "label": "O que você ganha",
-            "note": "Com dinheiro que você já tem",
-            "value": "Um cliente novo",
-            "sub": "na sua mesa"
-          }
+          "body": "O amigo abre um link de uso único e o crédito é dele. Você deve exatamente o mesmo, só que a um cliente novo, que vem à sua mesa com dinheiro que você já tem."
         }
       },
       "modules": {
@@ -373,7 +336,7 @@
           "name": "Business Free",
           "tag": "Comece aqui",
           "price": "US$0",
-          "note": "{{fee}} de taxa Mesita nos vouchers que você vende",
+          "note": "{{fee}} de taxa da Mesita nos vouchers que você vende",
           "noteBids": "{{fee}} em vouchers · {{bidFee}} em bids que a Mesita traz",
           "items": {
             "profile": "Perfil, montado por IA e com o seu Claim",
@@ -388,10 +351,10 @@
           "name": "Business Premier",
           "tag": "Opcional",
           "per": "/ ano",
-          "note": "Mais visibilidade, com a marca Promovido",
+          "note": "Mais visibilidade na Mesita",
           "items": {
             "everything": "Tudo do Business Free",
-            "higher": "Espaços promovidos na Home e no mapa"
+            "higher": "Posições mais altas na Home e no mapa"
           },
           "cta": "Obtenha o Premier"
         }
