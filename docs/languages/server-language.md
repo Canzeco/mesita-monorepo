@@ -1,6 +1,6 @@
 # The server's language: refusals, pushes, legal lines
 
-Edge Functions do not translate their answers. No function reads a request's Accept-Language. A function answers in English with a stable machine `code`, and the client turns the code into a sentence from its own catalog, in its own language. The server writes words in a guest's language in only two places: pushes, which no client is there to translate, and a handful of legal lines held in config, which the server sends in more than one language at once for the client to choose.
+Edge Functions do not translate their answers. No function reads a request's Accept-Language. A function answers in English with a stable machine `code`, and the client turns the code into a sentence from its own catalog, in its own language. The server writes words in a reader's language only where no client catalog can: pushes, a handful of legal lines held in config (sent in more than one language at once for the client to choose), and the few owner-facing texts and phone calls listed under [Other words the server writes](#other-words-the-server-writes).
 
 ## Refusals: an English sentence and a code
 
@@ -44,6 +44,15 @@ Some sentences belong to a lawyer, not to the catalogs, so they are data. `money
 The server sends both languages; the client picks. `checkoutLines` (`packages/place-profile/src/lib/credits-help.ts`) reads Spanish for any `es-*`, Portuguese for any `pt-*`, else English. The server has no Portuguese for these lines, so a Portuguese reader gets the answer's `pt` when one exists, else the package's built-in Portuguese default, never English. The phone's Business screens pick `es` for a Spanish locale and `en` otherwise.
 
 A read never refuses on this copy: a missing, empty or malformed line reads its default. A write that would store one is refused.
+
+## Other words the server writes
+
+Each of these keeps its own words beside its code, in the three languages unless noted, and picks the language its own way:
+
+- **The credit request questionnaire** (`_shared/business/credit-questionnaire.ts`): the questions, hints and refusals an owner reads when asking for a credit line. The console sends its language in the request body as `lang`; `questionnaireLanguage` reads it (`es-*` is `es-MX`, `pt-*` is `pt-BR`, else English). Answers are stored in English and matched by key, so a stored request replays in any language. See [Credit lines](../credit-lines/request-a-credit-line.md).
+- **The credit-line decision email** (`CREDIT_LINE_EMAIL_TEXTS` in `_shared/admin/credit-line-notify.ts`): the line stores no language, so the email follows its currency: MXN reads `es-MX`, BRL `pt-BR`, anything else English.
+- **The claim call** (`_shared/business/place-call-code.ts`): the code is spoken in Spanish (`es-MX`, voice Polly.Mia) to a Mexican number (+52) and in English otherwise.
+- **The reservation agents**: every date and time an agent says aloud is Mexican Spanish and Mexico City time (`_shared/reservations/es-speak.ts`), whatever the guest's language. See [Voice agent](../voice-agent/README.md).
 
 ## Dates
 

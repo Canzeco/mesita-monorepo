@@ -37,18 +37,6 @@ The apps use i18next with react-i18next. Each app starts its instance in English
 
 An amount is never written into a translation. A sentence names a slot (`{{amount}}` in i18next catalogs, `{amount}` in place-profile and the push catalog) and the caller fills it with `moneyLabel`'s one format: MX$1,150 or US$29, with the currency in front in every language. Dropping or renaming a slot in a translation would show a guest a price without its currency, or no price at all.
 
-## The checks
+## Checks and changes
 
-- **`deno task check-glossary`**, in CI: every translation has exactly English's keys, and keeps the glossary's words in English. See [The glossary](glossary.md).
-- **Phone app**: `src/lib/i18n/catalogs.test.ts` (jest) holds every es-MX and pt-BR value to English's `{{holes}}` and its written MX$ and US$.
-- **Business Console**: `src/i18n/catalog-money.test.ts` (vitest) holds every translation to the placeholders English passes, and checks that money rows keep MX$ and US$ in all three languages.
-- **Waiter page**: `src/i18n/catalogs.test.ts` (vitest) checks the browser pick, the English fallback, every cancel reason and refusal in all three, and the one money format.
-- **Place screen**: the catalog's TypeScript type lists every key in every language, so a key missing in one language fails the package's typecheck.
-- **Phone versus web place screen**: `deno task token-parity --strict`, in the same CI job, compares the phone's place-screen words against the place catalog.
-
-## Adding a sentence
-
-1. Add the key to English and to every other language of the same catalog (for the console, inside that namespace's folder).
-2. Read it with the app's `useT()` (or `say`, `getServerT`, `placeProfileWord`), never as a literal.
-3. If the sentence holds a glossary word, keep it in English in every translation.
-4. Run `deno task check-glossary` and the app's tests; run `deno task sync-shared` when the catalog is place-profile's or the console's.
+The checks that hold these catalogs, how to add a sentence or a namespace, and how the copies reach the phone are [Managing translations](managing-translations.md).
