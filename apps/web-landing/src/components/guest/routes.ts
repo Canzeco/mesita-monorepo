@@ -60,7 +60,7 @@ export const ROUTE_MAP = {
   // The App page lists every Mesita app (MESITA-6485): the web never signs
   // anyone in. For business is opened from it.
   app: row("/app", "app", "tab", null),
-  // Its own red menu header is its only menu (MESITA-6638): no bottom bar.
+  // Its own pink menu header is its only menu (MESITA-6638): no bottom bar.
   business: row("/business", "app", "page", "app", false),
 } as const satisfies Record<string, RouteRow>;
 

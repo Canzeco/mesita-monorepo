@@ -29,7 +29,7 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // redirects here, 308). It sells liquidity, never "instant": a guest pays
 // today for meals later. Six sections, the names 🦚 Core gives them:
 //
-//   top bar      red: the mark · Mesita · Home Search Business App · Claim
+//   top bar      pink: the mark · Mesita · Home Search Business App · Claim
 //   hero         white: Restaurants · Cafés · Bars, headline, lede, Claim
 //                beside "No bank, no loan, no equity.", the countries, image
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
@@ -65,8 +65,9 @@ export const BIDS_ON = true;
  * launch day. */
 
 const INK = "#141414";
-// Mesita's red: brand.json color.action.reserve (--action-reserve).
-const RED = "#da3743";
+// THE Mesita pink (brand.json role brand-pink, --brand-pink-500); the lit
+// menu pill's word takes brand-pink-text (pink.600), which clears AA on white.
+const PINK_TEXT = "#e10069";
 const GREY = "#f5f5f5";
 const PINK = "#fb2b7b";
 const NS = "guest.business";
@@ -468,14 +469,14 @@ export function BusinessPage() {
       data-guest-business
     >
       {/* The top bar (MESITA-6638, Pato 2026-12-10: "make the header red, it
-          must be a menu header: Mesita Home Search Business App"): Mesita's
-          red (brand action.reserve), the mark and Mesita linking Home, the
+          must be a menu header: Mesita Home Search Business App", then "the
+          header mesita pink color"): THE Mesita pink, the mark and Mesita linking Home, the
           menu with Business lit, and the one door, black. It is the page's
           only header: the shell's ink TopBar and the phone's bottom bar stand
           aside on /business. Below 700px the menu takes a second row. */}
       <header
         className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
-        style={{ background: RED }}
+        style={{ background: PINK }}
       >
         <Link
           href={routeHref("home")}
@@ -503,7 +504,7 @@ export function BusinessPage() {
                 "rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap transition min-[860px]:px-[18px] min-[860px]:py-2.5 " +
                 (on ? "bg-white font-bold" : "font-semibold text-white hover:bg-white/15")
               }
-              style={on ? { color: RED } : undefined}
+              style={on ? { color: PINK_TEXT } : undefined}
             >
               {label}
             </Link>

@@ -34,7 +34,7 @@ import { isAtRoute, routeHref } from "../routes";
 // screen reader), and Get the app below lg, so the band never wraps. Below
 // md the phone header and the bottom bar stay. Not sticky: Home and Search
 // fill the window under it (WIDE_PAGE_H). /business hides it: that page
-// draws its own red menu header (MESITA-6638).
+// draws its own pink menu header (MESITA-6638).
 const ITEM =
   "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] xl:px-[18px]";
 const ITEM_ON = "bg-white font-semibold text-[#141414]";
@@ -71,7 +71,7 @@ export function TopBar() {
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
   const business = isAtRoute(pathname, routeHref("business"));
-  // /business draws its own red menu header (MESITA-6638): one bar, not two.
+  // /business draws its own pink menu header (MESITA-6638): one bar, not two.
   if (business) return null;
   return (
     <header
