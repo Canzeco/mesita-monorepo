@@ -159,6 +159,11 @@ export function SearchClient({
   const railScrollRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // SCROLLING THE LIST DOWN HIDES THE CHIPS (Pato, 2026-12-11, MESITA-6687,
+  // after the phone's MESITA-6684: "when i scroll, the categories must be
+  // hidden"): from md the family chips fold away while the rows go down and
+  // the search field stays; a scroll back up, or the top, brings them back.
+  const [chipsFolded, setChipsFolded] = useState(false);
   // 0-based position of the card nearest the rail's scroll start.
   const [railIndex, setRailIndex] = useState(0);
   // The family chips (none, or one family) ride this store and the catalog
@@ -244,6 +249,8 @@ export function SearchClient({
     input.setSelectionRange(end, end);
   }, [initialQuery]);
   const querying = query.trim().length >= MIN_QUERY;
+  // A search remounts the list at its top: the chips come back with it.
+  if (querying && chipsFolded) setChipsFolded(false);
   const matches = useMemo(
     () => (querying ? filterByName(catalog, query) : []),
     [querying, catalog, query],
@@ -718,7 +725,7 @@ export function SearchClient({
               onClick={recentreOnGuest}
             />
           }
-          chipsHidden={querying}
+          chipsHidden={querying || (wide && chipsFolded)}
           bar={
             <SearchBar
               query={query}
@@ -784,6 +791,7 @@ export function SearchClient({
               }
               selectedId={shownSelectedId}
               onSelect={(p) => setSelectedId(p.id)}
+              onFoldChips={setChipsFolded}
             />
           </div>
         )}
