@@ -56,11 +56,12 @@
   "v5": {
     "stripeOpen": "Tu propia cuenta de Stripe. Los pagos de los clientes llegan ahí en cuanto pagan.",
     "stripeDone": "Stripe ya puede cobrar.",
-    "accountOpen": "Tu acuerdo con Mesita. Lo firmas una vez para este lugar.",
-    "accountLocked": "Tu acuerdo con Mesita. Se abre después de Stripe.",
-    "accountDone": "Firmado.",
-    "lineOpen": "El máximo de crédito que tus clientes pueden tener en tu lugar a la vez. Mesita revisa cada solicitud.",
-    "lineReview": "Mesita está revisando tu solicitud. Su respuesta aparece aquí.",
-    "lineDone": "Aprobada."
+    "creditsOpen": "Tu acuerdo con Mesita y tu línea de crédito, el máximo de crédito que tus clientes pueden tener en tu lugar. Una sola firma.",
+    "creditsLocked": "Tu acuerdo con Mesita y tu línea de crédito. Se abre después de Stripe.",
+    "creditsReview": "Mesita está revisando tu solicitud. Esta página se actualiza sola.",
+    "creditsDone": "Abierta.",
+    "payOn": "Se abre cuando Mesita aprueba tu Credits account. Luego eliges qué te pueden pagar tus clientes.",
+    "readAccount": "Leer la Credit Account",
+    "hideAccount": "Ocultar la Credit Account"
   }
 }
