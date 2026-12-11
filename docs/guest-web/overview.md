@@ -10,7 +10,7 @@
 
 | Address | What it is |
 | --- | --- |
-| `/`, `/home/nearby`, `/home/popular`, `/home/social` | Home and its three lenses ([C1.1](home.md), [C1.4](social.md)) |
+| `/` | Discover, the map and its places ([C1.2](search.md)); `/search` and the old `/home/*` addresses are 308s to it |
 | `/search` | The map and its list ([C1.2](search.md)) |
 | `/place/<slug>` | A place ([C1](place.md)) |
 | `/app` | Every Mesita app; the page a QR points at |

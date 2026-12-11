@@ -4,7 +4,7 @@ What `apps/web-landing` tells search engines ([C. The landing](overview.md) has 
 
 - **One host.** `src/lib/site.ts` holds `SITE_URL`, `https://mesita.ai`. The sitemap, robots.txt, canonicals and structured data all use it.
 - **The sitemap** (`src/app/sitemap.ts`, rebuilt at most once a day).
-  - Static pages come from `src/lib/sitemap-static.ts`: `/`, `/business`, `/home/nearby`, `/home/popular`, `/home/social`, `/search`, `/app`, `/pricing`, `/terms`, `/privacy`, in both switch states.
+  - Static pages come from `src/lib/sitemap-static.ts`: `/`, `/business`, `/create`, `/search`, `/app`, `/pricing`, `/terms`, `/privacy`, in both switch states.
   - With the switch on, `src/lib/sitemap-places.ts` adds one `/place/<slug>` per place, its `lastModified` being the place's `enriched_at` (left out when empty). It asks `consumer-catalog-list` for one rank from a fixed point in Monterrey and then `fill`s the rest of `order` in chunks of 100. A place with no slug, or a slug that is a route word, is skipped. Any failure logs and leaves only the static pages.
   - `consumer-catalog-list` is `verify_jwt = true`, so the server call works only while `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is a JWT (the legacy anon key). An `sb_publishable_` key is refused at the gateway and the sitemap falls back to the static pages.
 - **One address per place.** A place's canonical address is `/place/<slug>`. The id form, or any other spelling of the slug, answers with a permanent redirect there and keeps the query string, so a share link's `?s=` is still counted. `generateMetadata` sets `alternates.canonical` to `/place/<slug>` with no query. Every card (Home, Search, Social) names the slug when it has one. `places.slug` is unique (`places_slug_key`).

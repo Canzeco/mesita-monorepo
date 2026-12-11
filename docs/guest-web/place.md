@@ -30,7 +30,7 @@ The screen is `@mesita/place-profile`'s `PlaceProfile`, read-only, with the web'
   - Contact opens `/place/<id>/contact`, the phone's rows.
 - **A menu** opens `/place/<id>/menu/<n>`: an image or a PDF is drawn here with pdf.js, a Drive menu in Google's frame. A PDF on a host outside Mesita storage is not fetched; it shows "open in a new tab".
 - **The action row** is Reserve · Buy Credits · Bid Credits (red, green, blue). Bid Credits shows only where the place read's `bids` is true. A place with none of the three draws no row.
-- **What opens the app.** Like, Reserve, Buy Credits, Bid Credits and Credits open `/app` and wear a small phone mark, with one line under the action row: "Opens in the Mesita app" (the package's optional `PlaceActions.needsApp`). `/place/<id>/{reserve,offers,upgrade}` redirect to `/app`.
+- **What opens the app.** Like, Reserve, Buy Credits, Bid Credits and Credits open `/app` and wear a small phone mark, with one line under the action row: "Opens in the Mesita app" (the package's optional `PlaceActions.needsApp`). The old `/place/<id>/{reserve,offers,upgrade}` stubs were deleted (MESITA-6709): nothing linked them.
 - **The dots** (`PlaceMoreMenu.tsx`), Mesita places only: Upgrade (opens `/app`; shown where `can_upgrade` is not false), Claim this business (opens Mesita Business: `NEXT_PUBLIC_BUSINESS_URL`, else business.mesita.ai), Cancel.
 
 ## Counts
