@@ -3,7 +3,7 @@ import { flagOn } from "@/lib/identity";
 import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace, stripeViewAfterRefresh } from "@/lib/place-view";
 import { placeTabHref } from "@/lib/routes";
-import { ShellOnboarded, ShellStripeReady } from "@/lib/shell-place";
+import { ShellOnboarded, ShellPayments, ShellStripeReady } from "@/lib/shell-place";
 import { LoadFailed } from "@/components/shell/Page";
 import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
@@ -49,6 +49,10 @@ export default async function PaymentsPage({
     <div className="flex flex-col gap-4 pb-8">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
+      {/* MESITA-6729: the money pages' lock follows this fresh read. */}
+      {stripeView ? (
+        <ShellPayments id={id} stripe={stripeView.onboarding.stripe_ready} signed={stripeView.onboarding.credit_account_signed} />
+      ) : null}
       {manage?.creditDecision ? <CreditDecisionNotice placeId={id} decision={manage.creditDecision} /> : null}
       {!payments.ok ? (
         // A failed read (MESITA-5795; the kit's LoadFailed since MESITA-5811).

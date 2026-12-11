@@ -16,6 +16,7 @@ import { ShellPlaceName } from "@/lib/shell-place";
 import { EnrichingTag } from "@/components/place-manage/GenerateSteps";
 import { enrichmentView } from "@/lib/place-enriched";
 import { PlaceLive } from "@/lib/realtime/place-channel";
+import { PaymentsLock } from "@/components/shell/PaymentsLock";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,10 @@ export default async function PlaceLayout({
         // credit line request is read.
         creditDecisionLine={manage.creditDecision?.line_id ?? null}
         creditDecision={manage.creditDecision?.decision ?? null}
+        // MESITA-6729: the money pages lock until Stripe charges and the
+        // Credit Account is signed (paymentsOn).
+        stripeReady={manage.onboarding.stripe_ready}
+        accountSigned={manage.onboarding.credit_account_signed}
       />
       {/* Mesita is filling in the profile (MESITA-3140). */}
       <PlaceTabTitle right={enrichmentView(manage.place).enriching ? <EnrichingTag /> : null} />
@@ -57,7 +62,9 @@ export default async function PlaceLayout({
         <PreviewButton />
         {/* MESITA-5806: one Realtime channel for this place, while its pages are open. */}
         <PlaceLive placeId={id} on={live}>
-          <PlaceScroll staff={manage.role === "superadmin"}>{children}</PlaceScroll>
+          <PlaceScroll staff={manage.role === "superadmin"}>
+            <PaymentsLock placeId={id}>{children}</PaymentsLock>
+          </PlaceScroll>
         </PlaceLive>
       </div>
     </PlaceManageShell>

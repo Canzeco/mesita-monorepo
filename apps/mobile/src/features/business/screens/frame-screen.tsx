@@ -9,12 +9,13 @@ import { colors } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PLACES, isAnalytics, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, isAnalytics, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace, writeSide } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { AnalyticsStrip } from "../components/analytics-strip";
+import { SetUpPayments } from "../components/set-up-payments";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -81,6 +82,9 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
   const bidsOn = data?.flags.bids === true;
   const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
+  // MESITA-6729: the money pages lock until Stripe charges and the Credit
+  // Account is signed; Payments wears "Complete" until onboarding is done.
+  const locked = read ? !paymentsOn(read.onboarding) : false;
   const menu = menuOf({
     pathname,
     placeId,
@@ -90,6 +94,7 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
     creditDot,
     bidsOn,
     liveBids,
+    complete: locked || read?.onboarded === false,
   });
 
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -107,6 +112,8 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   });
+  const openTab = tabOf(pathname);
+  const lockedTab = openTab !== null && PAYMENTS_LOCKED_TABS.includes(openTab);
   const go = (href: string | null) => (href ? () => router.replace(href as Href) : null);
   const item = (row: MenuRow): MenuItem => ({ ...row, onPress: go(row.href) });
 
@@ -131,9 +138,15 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
       />
       {/* Analytics' pages share one name and this strip (MESITA-6735). */}
       {placeId && isAnalytics(tabOf(pathname)) ? (
-        <AnalyticsStrip tab={tabOf(pathname)} bidsOn={bidsOn} onPick={(k) => router.replace(placeHref(placeId, k) as Href)} />
+        <AnalyticsStrip tab={tabOf(pathname)} bidsOn={bidsOn} locked={locked} onPick={(k) => router.replace(placeHref(placeId, k) as Href)} />
       ) : null}
-      <View style={styles.page}>{children}</View>
+      <View style={styles.page}>
+        {placeId && locked && lockedTab ? (
+          <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
+        ) : (
+          children
+        )}
+      </View>
       <SideMenu
         open={open}
         onClose={() => setOpenOn(null)}

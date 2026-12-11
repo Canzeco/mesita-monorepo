@@ -13,6 +13,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { placeIdFromPathname } from "@/lib/routes";
 import { shellPlaceStatus } from "@/lib/shell-place-check";
+import { paymentsOn } from "@/lib/onboarding";
 
 export type NamedPlace = { id: string; name: string | null; photo: string | null };
 
@@ -46,6 +47,12 @@ let creditDecisionFor: { placeId: string; lineId: string; decision: "approved" |
  *  without waiting for the layout's next read (it is not read again on a
  *  navigation). */
 const creditDecisionShown = new Set<string>();
+
+/** MESITA-6729: each place's payments steps as the server last answered them
+ *  in this visit (the place layout, then Payments after its Stripe refresh).
+ *  Payments are on once Stripe charges and the Credit Account is signed;
+ *  a place nobody answered for counts as on. Never remembered across reloads. */
+const paymentsAnswer = new Map<string, { stripe: boolean | null; signed: boolean | null }>();
 
 const STORE_KEY = "mesita.business.selected-place";
 
@@ -205,6 +212,37 @@ export function markOnboarded(id: string, onboarded: boolean) {
   for (const fn of listeners) fn();
 }
 
+/** Whether this place's money pages are locked (MESITA-6729): the server said
+ *  Stripe does not charge or the Credit Account is unsigned. Payments' fresh
+ *  "Stripe charges" (markStripeReady) wins over the layout's older read. */
+export function paymentsLocked(placeId: string | null): boolean {
+  if (!placeId) return false;
+  const a = paymentsAnswer.get(placeId);
+  if (!a) return false;
+  return !paymentsOn({ stripe_ready: stripeReadyFor === placeId ? true : a.stripe, credit_account_signed: a.signed });
+}
+
+/** The server's payments steps for this place (MESITA-6729). */
+export function markPayments(id: string, stripe: boolean | null, signed: boolean | null) {
+  const was = paymentsAnswer.get(id);
+  if (was?.stripe === stripe && was?.signed === signed) return;
+  paymentsAnswer.set(id, { stripe, signed });
+  if (current) current = { ...current };
+  for (const fn of listeners) fn();
+}
+
+/** The menu and the lock read the answer with this hook, so they draw again
+ *  when it changes. */
+export function usePaymentsLocked(placeId: string | null): boolean {
+  return useSyncExternalStore(subscribe, () => paymentsLocked(placeId), () => false);
+}
+
+/** Rendered by Payments with its read after the Stripe refresh (MESITA-6729). */
+export function ShellPayments({ id, stripe, signed }: { id: string; stripe: boolean | null; signed: boolean | null }) {
+  useEffect(() => markPayments(id, stripe, signed), [id, stripe, signed]);
+  return null;
+}
+
 /** What the place layout read from the server: the place it names, whether
  *  its Stripe account cannot charge yet, and whether it is onboarded. When
  *  the layout itself says the account charges it has caught up with the mark,
@@ -247,9 +285,14 @@ export function ShellPlaceName({
   onboarded = true,
   creditDecisionLine = null,
   creditDecision = null,
+  stripeReady = null,
+  accountSigned = null,
 }: NamedPlace & {
   connectStripe?: boolean;
   onboarded?: boolean;
+  /** MESITA-6729: the layout's read of the two payments steps (null: unread). */
+  stripeReady?: boolean | null;
+  accountSigned?: boolean | null;
   /** MESITA-5737: the unread decision's line and what Mesita decided. */
   creditDecisionLine?: string | null;
   creditDecision?: "approved" | "rejected" | null;
@@ -257,7 +300,8 @@ export function ShellPlaceName({
   useEffect(() => {
     const decision = creditDecisionLine && creditDecision ? { lineId: creditDecisionLine, decision: creditDecision } : null;
     nameShellPlace({ id, name, photo }, connectStripe, onboarded, decision);
-  }, [id, name, photo, connectStripe, onboarded, creditDecisionLine, creditDecision]);
+    markPayments(id, stripeReady, accountSigned);
+  }, [id, name, photo, connectStripe, onboarded, creditDecisionLine, creditDecision, stripeReady, accountSigned]);
   return null;
 }
 
