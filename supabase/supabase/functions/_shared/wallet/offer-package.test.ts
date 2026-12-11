@@ -1,5 +1,6 @@
 // MESITA-5134 — one package for every place. Its numbers live in the
-// cashback_defaults row (seeded by 20261128230000_offers_one_package.sql),
+// cashback_defaults row (seeded by 20261128230000_offers_one_package.sql,
+// Medium moved to +20 % by 20270130140100_medium_bonus_20.sql, MESITA-6652),
 // fall back to OFFER_PACKAGE in money.ts, and are printed by the landing from
 // apps/web-landing/src/lib/offer-numbers.ts. MESITA-5145: Cashback is off in
 // the MVP, so the landing prints no cashback number; the seed keeps 5 %. A promise on the landing is a
@@ -9,7 +10,12 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { OFFER_PACKAGE, VOUCHER_CURRENCY_LIST, VOUCHER_SIZES } from "./money.ts";
 
 const LANDING = new URL("../../../../../apps/web-landing/src/lib/offer-numbers.ts", import.meta.url);
-const MIGRATION = new URL("../../../migrations/20261128230000_offers_one_package.sql", import.meta.url);
+/** The migrations that set the package's numbers, oldest first: a later one's
+ *  values replace an earlier one's. */
+const MIGRATIONS = [
+  "20261128230000_offers_one_package.sql",
+  "20270130140100_medium_bonus_20.sql",
+].map((name) => new URL(`../../../migrations/${name}`, import.meta.url));
 
 /** The landing's OFFER_NUMBERS, parsed from its source (never imported or edited here). */
 async function landingNumbers(): Promise<Record<string, number>> {
@@ -21,10 +27,14 @@ async function landingNumbers(): Promise<Record<string, number>> {
 
 /** The values the migration sets on the cashback_defaults row. */
 async function seededNumbers(): Promise<Record<string, number>> {
-  const sql = await Deno.readTextFile(MIGRATION);
-  const set = /update public\.cashback_defaults\s+set ([\s\S]*?)\s+where id;/.exec(sql)?.[1];
-  if (!set) throw new Error("the cashback_defaults update is not in the migration");
-  return Object.fromEntries([...set.matchAll(/(\w+_bps)\s*=\s*(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const seed: Record<string, number> = {};
+  for (const migration of MIGRATIONS) {
+    const sql = await Deno.readTextFile(migration);
+    const set = /update public\.cashback_defaults\s+set ([\s\S]*?)\s+where id\b/.exec(sql)?.[1];
+    if (!set) throw new Error(`the cashback_defaults update is not in ${migration.pathname}`);
+    for (const m of set.matchAll(/(\w+_bps)\s*=\s*(\d+)/g)) seed[m[1]] = Number(m[2]);
+  }
+  return seed;
 }
 
 Deno.test("the landing's numbers equal the cashback_defaults seed and the code's fallback (MESITA-5134, MESITA-5145)", async () => {
@@ -41,7 +51,7 @@ Deno.test("the landing's numbers equal the cashback_defaults seed and the code's
   };
   assertEquals(asSeed, vouchers, "landing vs migration seed");
   assertEquals(seed, { ...OFFER_PACKAGE }, "migration seed vs money.ts OFFER_PACKAGE");
-  assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 });
+  assertEquals(seed, { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 });
 });
 
 Deno.test("the landing's voucher prices equal the code's seed prices (MESITA-5551, MESITA-6129)", async () => {

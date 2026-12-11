@@ -14,9 +14,9 @@ Deno.test("cashback: one line — every bill is Returning; Welcome earns nothing
   assertEquals(maxCashbackBps(rates), 500);
 });
 
-const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 1500, big_bonus_bps: 5000 };
+const PKG = { returning_bps: 500, welcome_bonus_bps: 5000, small_bonus_bps: 1000, medium_bonus_bps: 2000, big_bonus_bps: 5000 };
 
-Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10, Medium 15, Big 50 (MESITA-5134)", () => {
+Deno.test("the package's fallback is the seed: cashback 5%, Welcome 50, Small 10, Medium 20, Big 50 (MESITA-5134)", () => {
   const { returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps } = CASHBACK_DEFAULTS;
   assertEquals({ returning_bps, welcome_bonus_bps, small_bonus_bps, medium_bonus_bps, big_bonus_bps }, PKG);
   assertEquals(packageRuleBroken(PKG), null);
@@ -27,7 +27,7 @@ Deno.test("package save: the whole package saves; a missing number keeps the sav
   assertEquals(r.ok && r.rates, PKG);
   const partial = readCashbackInput({ big_bonus_bps: 4000 }, PKG);
   assertEquals(partial.ok && partial.rates.big_bonus_bps, 4000);
-  assertEquals(partial.ok && partial.rates.medium_bonus_bps, 1500);
+  assertEquals(partial.ok && partial.rates.medium_bonus_bps, 2000);
   // Nothing saved yet reads the seed.
   assertEquals(readCashbackInput({}).ok, true);
   // An older console's VIP rates are ignored and never written.
@@ -44,7 +44,7 @@ Deno.test("package save: the ceilings and the ladder answer invalid_package nami
     [{ welcome_bonus_bps: -1 }, "Welcome's bonus must be between 0% and 50%."],
     [{ welcome_bonus_bps: 500 }, "Welcome's bonus must be at least Small's (10%)."],
     [{ medium_bonus_bps: 900 }, "Medium's bonus must be at least Small's (10%)."],
-    [{ big_bonus_bps: 1400 }, "Big's bonus must be at least Medium's (15%)."],
+    [{ big_bonus_bps: 1400 }, "Big's bonus must be at least Medium's (20%)."],
     [{ small_bonus_bps: 1250 }, "Small's bonus must be a whole number of basis points."],
   ];
   for (const [patch, error] of cases) {
