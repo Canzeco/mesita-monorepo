@@ -7,6 +7,8 @@ import type { AuthedUser } from "../core/auth.ts";
 import type { Timer } from "../core/timing.ts";
 import { accountForRead, accountView, readContract, readCurrentTerms, readSettings } from "./payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { flagOn } from "../core/flags.ts";
+import { type BidFeeView, bidFeeViewOf } from "../wallet/bid-fee.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
@@ -156,6 +158,19 @@ export async function readPaymentsPage(
   // Supabase drops the isolate after the response, so a Stripe snapshot write
   // still running then is lost; harmless, the next read writes it again.
   const livemode = paymentsLivemode();
+  // MESITA-6648: Mesita's fee on bids, owed and charged monthly; only with the
+  // bid_fee_charge flag on. A failed read is null (the row is left out).
+  const bidFeeP: Promise<BidFeeView | null> = flagOn(admin, "bid_fee_charge")
+    .then(async (on) => {
+      if (!on) return null;
+      const { data, error } = await admin.rpc("place_bid_fee_summary", { p_place_id: placeId, p_livemode: livemode });
+      if (error) throw new Error(error.message);
+      return bidFeeViewOf(data);
+    })
+    .catch((err) => {
+      console.error(`[business-payments-get] bid_fee: ${errorMessage(err)}`);
+      return null;
+    });
   const key = paymentsStripeKey();
   const now = new Date().toISOString();
   const accountP = accountForRead(admin, placeId, key ? stripeClient(key) : null, livemode, (err) => {
@@ -364,9 +379,11 @@ export async function readPaymentsPage(
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   // A failed read still answers a zone: the longitude guess's last resort.
   const timezone = placeZone(profileRes.data as { timezone?: unknown; lng?: unknown } | null);
+  const bid_fee = await bidFeeP;
   timer.log(placeId);
   return json({
     ok: true,
+    bid_fee,
     can_edit: canEdit,
     cashback,
     catalog,

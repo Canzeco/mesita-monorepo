@@ -23,6 +23,7 @@ import { readReservable } from "../reservations/place-reservable.ts";
 import { readPlaces } from "./place-read.ts";
 import { mayBuyRefill, refillSeats } from "../premier/refill-checkout.ts";
 import { flagOn } from "../core/flags.ts";
+import { bidFeePaused } from "../wallet/bid-fee.ts";
 
 // The Reviews tab's "Leave a review on Google" button (MESITA-2916) needs
 // Google's place id: the write-review form takes no `?cid=`. This EF only;
@@ -57,7 +58,10 @@ export async function placeTakesBids(admin: SupabaseClient, placeId: string): Pr
       console.error("[place-detail] place_settings.bids read failed; Bid Credits hidden:", error.message);
       return false;
     }
-    return (data as { bids?: unknown } | null)?.bids === true;
+    if ((data as { bids?: unknown } | null)?.bids !== true) return false;
+    // MESITA-6648: a place whose Mesita fee on bids is unpaid takes no new
+    // bid (wallet_bid_open refuses it too), so the screen hides the button.
+    return !(await bidFeePaused(admin, placeId, paymentsLivemode()));
   } catch (e) {
     console.error("[place-detail] placeTakesBids threw; Bid Credits hidden:", e instanceof Error ? e.message : String(e));
     return false;

@@ -29,6 +29,7 @@ import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
 import { LedgerBox } from "../payments/ledger-box";
+import { MesitaFeeRow } from "../payments/mesita-fee-row";
 import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
 import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
 import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage, type VoucherLine } from "../payments/api";
@@ -423,6 +424,14 @@ function Panel({
       <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         {stripeRow}
       </View>
+
+      {/* MESITA FEE (MESITA-6648), as on web: under Stripe, only with the
+          bid_fee_charge flag on. */}
+      {data.bidFee ? (
+        <View style={styles.card}>
+          <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} />
+        </View>
+      ) : null}
 
       <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
         <CreditBox
