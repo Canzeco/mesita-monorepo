@@ -25,7 +25,7 @@ import { EdgeError, callEdge } from "@/lib/edge";
 
 const CHECK = "consumer-partner-code-check";
 
-export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off";
+export type PartnerCodeRefusal = "not_found" | "expired" | "own_code" | "limit" | "partner_codes_off" | "code_first_only";
 export type PartnerSentence = { en: string; es: string };
 
 export type PartnerCodeAnswer =
@@ -33,7 +33,8 @@ export type PartnerCodeAnswer =
   | { status: PartnerCodeRefusal; message: PartnerSentence | null }
   | { status: "error" };
 
-const REFUSALS: ReadonlySet<string> = new Set(["not_found", "expired", "own_code", "limit", "partner_codes_off"]);
+// MESITA-6698: code_first_only, a code on a place that already paid for Premier.
+const REFUSALS: ReadonlySet<string> = new Set(["not_found", "expired", "own_code", "limit", "partner_codes_off", "code_first_only"]);
 const CODE_SHAPE = /^[A-Za-z0-9]{4,15}$/;
 
 /** Could the typed text be a code at all (4 to 15 letters and digits)? */

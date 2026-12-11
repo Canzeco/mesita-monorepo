@@ -18,7 +18,6 @@ The body is `{ code, place_id?, list_cents? }`: the place being paid for when on
 | `ok` | 200 | the code is live | the stored code, 10 (percent off) and, for each list amount sent, the charge the start will make (`prices`) |
 | `not_found` | 200 | unknown, malformed, deactivated, or its referrer left | "This code doesn't exist" |
 | `expired` | 200 | past `expires_at`, and not a code in its 25-hour grace that renews | "This code has expired" |
-| `own_code` | 200 | the payer is the code's referrer, or the referrer is a live owner of the place being paid for | "You can't use your own code" |
 | `limit` | 429 | the account used up its checks | "Too many codes tried. Try again later", with `retry_at` |
 | `invalid` | 400 | the body is malformed (`code` not a string, a bad `place_id`, a bad `list_cents`) | nothing; a screen bug |
 | `not_available` | 404 | `genesis_partners` is off | no field is shown |
@@ -30,7 +29,7 @@ Every refusal carries its word, an English error and the sentence in English and
 
 ## Own code
 
-`own_code` matches the payer's account against the referrer's consumer row, and the place against the referrer's live `place_members` row with role `owner`. A referrer who manages a place as an editor, without owning it, can use their code there. In the Business Console the payer is the Google account, which can differ from the referrer's phone account, so the console always sends `place_id` and the owner match catches it.
+Since MESITA-6698 (Pato, 2026-12-11) a referrer may use their own code, for any place, theirs included: the check never answers `own_code` (the word stays known to older clients). Whether the code still counts for the place is the start's question, not the check's ([The deal](deal.md): first Premier purchase only).
 
 ## The limit
 

@@ -35,7 +35,7 @@ With `premier_subscriptions` on, the pricing page must also say Premier renews: 
 - Premier is priced on Admin › Pricing (`platform_prices`, column `premier_pro_cents`, US$120 since migration `20270131094900`; `premier_max_cents` stays stored for the retired Max, which nothing sells): one US$ price, for every country, for `REFILL_PACK_DAYS` = 365. `REFILL_PACK_CENTS` is the seed and the fallback when the row cannot be read. Admin › Pricing still refuses a save where Premier (`premier_pro_cents`) costs as much as the stored Max or more. Each save also makes the yearly Stripe Prices "Mesita Premier Pro" and "Mesita Premier Max" ([The Stripe catalog](../pricing/stripe-catalog.md)), which the subscriptions charge.
 - Doors that charge read prices strictly (`premierPackForCharge`): a failed read answers 503 `prices_unavailable` and opens nothing. Doors that only show a price fall back to the seed. No door prices by country.
 - Every amount a person or Stripe reads carries the currency ("US$120"), never a bare "$", which reads as pesos in Mexico.
-- A referral code takes 10% off a one-time year while `genesis_partners` is on (off, a sent code is refused `partner_codes_off`) and never grants days by itself ([Referrals](../referrals/README.md)). A subscription bought for a place that already exists never takes a code.
+- A referral code takes 10% off the place's first Premier purchase only (a later year answers `code_first_only`, MESITA-6698) while `genesis_partners` is on (off, a sent code is refused `partner_codes_off`) and never grants days by itself ([Referrals](../referrals/README.md)). A subscription bought for a place that already exists never takes a code.
 
 ## Who may buy, and where
 
