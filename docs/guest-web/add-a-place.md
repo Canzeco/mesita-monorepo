@@ -8,13 +8,14 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 
 - a purple **Built by AI** pill, the title "Add a place" and the line "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.";
 - one big rounded field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a black **Create** button;
+- the results: autocomplete as the visitor types (250 ms), then a second after the last key `consumer-places-suggest`'s deep mode (autocomplete plus text search, one list) replaces them when it finds as many or more (MESITA-6745). The page is a faint pink (`#fdf5f8`), its tiles white;
 - under it, until the visitor types, six grey pills of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
 - three reasons as grey tiles: **Built by AI**, **Seen by everyone, instantly**, **The owner takes it from there**.
 
 From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
 
 - a place Mesita has wears a green **On Mesita** and opens its page;
-- a new place wears a black **Add** and opens a preview modal: the listing's photo, name, kind, rating and address (read by `previewToAdd` in `src/lib/api/add-place.ts`), then the Stripe line and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
+- a new place wears a black **Create** and opens a preview modal: the listing's photo (no credit line, MESITA-6745), name, kind, rating and address (read by `previewToAdd` in `src/lib/api/add-place.ts`), then the Stripe line and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
 
 Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or add the city." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
 

@@ -24,6 +24,10 @@ import { useT } from "@/i18n/useT";
 // AddPlaceDialog waits for the place and opens it. Under it, three reasons (Pato: "write great
 // uvps … built by ai, instantly seen by everyone on Mesita").
 const LOOKUP_REST_MS = 250;
+// A second after the last key the deep search runs on its own (MESITA-6745,
+// Pato: "call text search every second without typing … also autocomplete,
+// to show more possible results"): autocomplete plus text search, one list.
+const DEEP_REST_MS = 1000;
 const GATHERS = ["photos", "hours", "location", "reviews", "prices", "contact"] as const;
 const UVPS = [
   { key: "ai", Icon: Sparkles, bg: "#f3f0ff", fg: "#5b3fd6" },
@@ -31,6 +35,8 @@ const UVPS = [
   { key: "claim", Icon: BadgeCheck, bg: "#e6f9ef", fg: "#0f8a4b" },
 ] as const;
 
+// The page is a faint Mesita pink, its tiles white (MESITA-6745, Pato:
+// "pure white looks too dead, just a bit").
 export function CreatePage() {
   const t = useT();
   const router = useRouter();
@@ -40,6 +46,7 @@ export function CreatePage() {
   const [asked, setAsked] = useState("");
   const token = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
   const [chosen, setChosen] = useState<AddSuggestion | null>(null);
   const [pricing, setPricing] = useState<AddPricing | null>(null);
@@ -52,6 +59,7 @@ export function CreatePage() {
     token.current = crypto.randomUUID();
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      if (deepTimer.current) clearTimeout(deepTimer.current);
     };
   }, []);
 
@@ -60,6 +68,7 @@ export function CreatePage() {
     setChosen(null);
     setError(null);
     if (timer.current) clearTimeout(timer.current);
+    if (deepTimer.current) clearTimeout(deepTimer.current);
     const n = ++seq.current;
     const q = value.trim();
     if (q.length < 2) {
@@ -79,6 +88,17 @@ export function CreatePage() {
           setAsked(q);
         });
     }, LOOKUP_REST_MS);
+    deepTimer.current = setTimeout(() => {
+      void suggestToAdd(browserSupabase(), q, token.current, null, "deep")
+        .catch(() => null)
+        .then((found) => {
+          // Keep the fast list when the deep one fails or finds less.
+          if (n !== seq.current || !found) return;
+          setRows((now) => (found.length >= now.length ? found : now));
+          setBusy(false);
+          setAsked(q);
+        });
+    }, DEEP_REST_MS);
   };
 
   const pick = async (row: AddSuggestion) => {
@@ -126,7 +146,7 @@ export function CreatePage() {
 
   const showList = term.trim().length >= 2;
   return (
-    <main className="guest-web flex min-h-dvh w-full flex-col items-center bg-white px-5 pt-[14vh] pb-16 text-[#141414]">
+    <main className="guest-web flex min-h-dvh w-full flex-col items-center bg-[#fdf5f8] px-5 pt-[14vh] pb-16 text-[#141414]">
       <div className="flex w-full max-w-[760px] flex-col items-center text-center">
         <span className="mb-6 inline-flex h-9 items-center gap-2 rounded-full bg-[#f3f0ff] px-4 text-sm font-bold text-[#5b3fd6]">
           <Sparkles className="h-4 w-4" strokeWidth={2.2} aria-hidden />
@@ -215,7 +235,7 @@ export function CreatePage() {
         ) : (
           <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label={t("guest.create.gathersLabel")}>
             {GATHERS.map((k) => (
-              <li key={k} className="inline-flex h-9 items-center rounded-full bg-[#f5f5f5] px-4 text-sm font-semibold text-[#141414]">
+              <li key={k} className="inline-flex h-9 items-center rounded-full bg-white px-4 text-sm font-semibold text-[#141414]">
                 {t(`guest.create.gathers.${k}`)}
               </li>
             ))}
@@ -223,7 +243,7 @@ export function CreatePage() {
         )}
         <section className="mt-16 grid w-full gap-3 text-left md:grid-cols-3" data-create-uvps>
           {UVPS.map(({ key, Icon, bg, fg }) => (
-            <div key={key} className="flex flex-col gap-4 rounded-[16px] bg-[#f6f6f6] p-6">
+            <div key={key} className="flex flex-col gap-4 rounded-[16px] bg-white p-6">
               <span aria-hidden className="flex size-12 items-center justify-center rounded-[14px]" style={{ background: bg, color: fg }}>
                 <Icon className="h-6 w-6" strokeWidth={2} />
               </span>
@@ -259,11 +279,6 @@ export function CreatePage() {
               >
                 <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
               </button>
-              {preview?.photoUrl && preview.photoAuthor ? (
-                <span className="absolute bottom-2 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] text-white">
-                  {t("guest.create.preview.photoBy", { author: preview.photoAuthor })}
-                </span>
-              ) : null}
             </div>
             <div className="flex flex-col gap-4 p-6">
               <div className="flex flex-col gap-1.5">
