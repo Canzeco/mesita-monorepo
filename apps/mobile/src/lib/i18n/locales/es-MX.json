@@ -394,7 +394,7 @@
     "codeActive": "Activo",
     "codeExpired": "Vencido",
     "codeOff": "Desactivado",
-    "codeSoon": "Aquí se generará un código para ti.",
+    "codeSoon": "Aquí elegirás tu propio código.",
     "stripeTitle": "Cuenta de Stripe",
     "stripeAskName": "Tu nombre legal",
     "stripeAskSite": "Un sitio web o perfil social",
@@ -417,7 +417,13 @@
     "statusWaiting": "Esperando a Stripe",
     "statusPendingLeft": "Sin pagar",
     "transfersEmpty": "Aún no hay pagos.",
-    "heroEyebrow": "Trae un restaurante a Mesita"
+    "heroEyebrow": "Trae un restaurante a Mesita",
+    "intro": "Cómo funciona: comparte tu código. Un lugar que lo usa en su primera compra de Premier paga 10% menos, y tú ganas el 50% de la parte de Premier. Funciona mejor para influencers.",
+    "chooseCode": "Elige tu código",
+    "createCode": "Crear mi código",
+    "codeFree": "{{code}} está disponible",
+    "codeTaken": "Ese código ya existe. Prueba otro.",
+    "codeBad": "De 3 a 6 letras, sin números ni espacios."
   },
   "home": {
     "likes": {

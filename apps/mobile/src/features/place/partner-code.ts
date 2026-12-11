@@ -35,9 +35,9 @@ export type PartnerCodeAnswer =
 
 // MESITA-6698: code_first_only, a code on a place that already paid for Premier.
 const REFUSALS: ReadonlySet<string> = new Set(["not_found", "expired", "own_code", "limit", "partner_codes_off", "code_first_only"]);
-const CODE_SHAPE = /^[A-Za-z0-9]{4,15}$/;
+const CODE_SHAPE = /^[A-Za-z0-9]{3,15}$/;
 
-/** Could the typed text be a code at all (4 to 15 letters and digits)? */
+/** Could the typed text be a code at all (3 to 15 letters and digits)? */
 export function couldBeCode(raw: string): boolean {
   return CODE_SHAPE.test(raw.trim());
 }

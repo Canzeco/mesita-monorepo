@@ -72,7 +72,8 @@ Deno.test("the deal's numbers: 10% off, 50% commission", () => {
 Deno.test("input in any case loses its spaces and dashes and is converted; a malformed string is no code", () => {
   assertEquals(normalizePartnerCode("mesa2026"), "MESA2026");
   assertEquals(normalizePartnerCode("  Mesa2026 "), "MESA2026");
-  assertEquals(normalizePartnerCode("abc"), null);
+  assertEquals(normalizePartnerCode("abc"), "ABC"); // 3 letters since MESITA-6740
+  assertEquals(normalizePartnerCode("ab"), null);
   // A code is shown grouped (BCDF-GH23); typed back with a space or a dash it is the same code (MESITA-6280).
   assertEquals(normalizePartnerCode("MESA 2026"), "MESA2026");
   assertEquals(normalizePartnerCode("MESA-2026"), "MESA2026");

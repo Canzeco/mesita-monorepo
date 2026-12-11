@@ -90,15 +90,47 @@ export function generateRefusalKey(code: string | null): string {
       return "mePartners.tryAgainSoon";
     case "no_profile":
       return "mePartners.noProfile";
+    case "code_taken":
+      return "mePartners.codeTaken";
+    case "bad_code":
+      return "mePartners.codeBad";
     default:
       return "mePartners.generateFailed";
   }
 }
 
-/** Mesita draws the guest a code, making them a partner on the way. A live
+/** What a guest may type as their code (MESITA-6740, Pato 2026-12-11):
+ *  letters only, 3 to 6, shown and stored in capitals. The server checks the
+ *  same rule (_shared/partners/code.ts chosenPartnerCode). */
+export const CODE_MIN = 3;
+export const CODE_MAX = 6;
+
+/** The field's text as the code it would be: anything but ASCII letters
+ *  dropped, capitals, at most CODE_MAX. Pure. */
+export function typedCode(raw: string): string {
+  return raw.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, CODE_MAX);
+}
+
+/** Whether a typed code has the shape to be checked. Pure. */
+export function codeShapeOk(code: string): boolean {
+  return new RegExp(`^[A-Z]{${CODE_MIN},${CODE_MAX}}$`).test(code);
+}
+
+/** Whether a code is free, as the guest types it: the server's own check,
+ *  writing nothing. */
+export type CodeFree = "free" | "taken" | "off" | "failed";
+
+export function checkCodeFree(code: string, signal?: AbortSignal): Promise<CodeFree> {
+  return callEdge("consumer-partner-code-create", { code, check: true }, z.object({ available: z.boolean() }), { signal }).then(
+    (answer): CodeFree => (answer.available ? "free" : "taken"),
+    (err: unknown): CodeFree => (refusalCode(err) === "not_available" ? "off" : "failed"),
+  );
+}
+
+/** Makes the guest's chosen code, making them a partner on the way. A live
  *  code made elsewhere (409 `has_active_code`) is shown as made. */
-export function createPartnerCode(): Promise<GenerateEnd> {
-  return callEdge("consumer-partner-code-create", {}, z.object({ partner_code: codeSchema }), { mutation: true }).then(
+export function createPartnerCode(code: string): Promise<GenerateEnd> {
+  return callEdge("consumer-partner-code-create", { code }, z.object({ partner_code: codeSchema }), { mutation: true }).then(
     (answer): GenerateEnd => ({ kind: "made", code: answer.partner_code }),
     (err: unknown): GenerateEnd => {
       const code = refusalCode(err);
@@ -328,16 +360,6 @@ export function summaryRows(purchases: Summed[], transfers: Pick<PartnerTransfer
     r.sent = (r.sent ?? 0) + tr.amount_cents;
   }
   return [...rows.values()];
-}
-
-export type PartnerTab = "explain" | "setup" | "payouts";
-
-/** The tab Referrals opens on, once the standing answers on. Pure. */
-export function firstTab(standing: PartnerStanding): PartnerTab {
-  if (standing.deactivated) return "setup";
-  if (standing.code?.status === "active" && standing.stripeStatus === "ready") return "payouts";
-  if (standing.partner || standing.code) return "setup";
-  return "explain";
 }
 
 /** Kept this long: the switch and a new code change rarely. */

@@ -4,11 +4,13 @@ Three Edge Functions serve the referrer directly: one makes a code, two list wha
 
 ## `consumer-partner-code-create`
 
-It takes `{}`; anything sent is ignored, because the code is drawn, never chosen. Any guest may call it. It makes them a referrer on the way (`ensurePartner`), and Stripe need not be started first. It inserts a drawn code with no lookup first. Only a 23505 (the drawn code is taken) draws again, up to 5 times (`CREATE_TRIES`), then it answers `busy`. A 23P01 is read again and never retried.
+It takes `{ code, check? }` (MESITA-6740). `code` is the referrer's choice, 3 to 6 letters, stored in capitals; anything else answers `400 bad_code`. With `check: true` it only reads whether the code is free and answers `200 { ok, code, available }`, writing nothing. Any guest may call it. Creating makes them a referrer on the way (`ensurePartner`), and Stripe need not be started first. A chosen code is inserted once: a 23505 answers `409 code_taken`. An old app that sends no code gets one drawn (6 consonants); a 23505 then draws again, up to 5 times (`CREATE_TRIES`), and answers `busy`. A 23P01 is read again and never retried.
 
 | Answer | HTTP | When |
 | --- | --- | --- |
 | `ok` | 200 | the code is stored; the answer carries it with its expiry |
+| `bad_code` | 400 | the code is not 3 to 6 letters |
+| `code_taken` | 409 | someone holds or ever held the chosen code: "That code is taken. Try another" |
 | `has_active_code` | 409 | the referrer already has a live code, or one in its grace that renews (the answer carries it) |
 | `no_profile` | 409 | the guest has no `consumers` row yet |
 | `partner_deactivated` | 409 | the referrer left the program |

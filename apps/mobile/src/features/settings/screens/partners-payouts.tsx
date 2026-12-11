@@ -47,6 +47,7 @@ export function PayoutsTab({
   onRetry,
   onReload,
   onSetup,
+  embedded = false,
 }: {
   mode: TabMode;
   standing: PartnerStanding | null;
@@ -55,6 +56,9 @@ export function PayoutsTab({
   onRetry: () => void;
   onReload: () => void;
   onSetup: () => void;
+  /** MESITA-6740: inside the one Referrals page, under the code and the
+   *  Get paid card: no second code row and no second connect prompt. */
+  embedded?: boolean;
 }) {
   const t = useT();
   if (mode === "error") {
@@ -77,7 +81,7 @@ export function PayoutsTab({
 
   const left = standing.deactivated;
   const live = !left && standing.code?.status === "active" ? standing.code : null;
-  const codeRow = live ? (
+  const codeRow = live && !embedded ? (
     <Panel title={t("mePartners.yourCode")} testID="partners-share-again">
       <LiveCode code={live} compact />
     </Panel>
@@ -104,7 +108,7 @@ export function PayoutsTab({
     <>
       {codeRow}
 
-      {waiting.length > 0 ? (
+      {waiting.length > 0 && !embedded ? (
         <Panel testID="partners-connect-first">
           <Text role="label">
             {t("mePartners.waiting", { amount: waiting.map((w) => moneyLabel(w.cents, w.currency)).join(" · ") })}

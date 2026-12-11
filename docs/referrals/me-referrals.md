@@ -1,64 +1,22 @@
 # Me › Referrals
 
-Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Three tabs that never move, How it works · Your code · Payouts, explain the deal, get a code and Stripe ready, and show what the code earned. There is no other referral site.
+Me › Referrals is the referrer's whole side of the program, and it lives only in the phone app. Since MESITA-6740 (Pato, 2026-12-11: the three tabs were "too much, no one will onboard") it is one page with no tabs: one line on how it works, the code, and, only once there is money, Stripe and the payouts. There is no other referral site.
 
 Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners`, which is also where Stripe's onboarding returns; the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação").
 
 A link straight into `/me/partners` (Stripe's return, a notification) lands with Me under it: the Me tab's stack is anchored on Me, so Back returns to Me.
 
-## Three tabs that never move
+## One page
 
-Under the header sits a top menu of three tabs, always in this order, in every state: **How it works · Your code · Payouts** (es-MX Cómo funciona · Tu código · Pagos; pt-BR Como funciona · Seu código · Pagamentos; MESITA-6724). The code still names them explain · setup · payouts. Only what a tab holds follows the guest. Each tab is its own scroll and each pulls to refresh, which reads the standing, the purchases and the payouts again. The three stay mounted, so a tap in progress survives a tab switch. In Stripe test mode a banner above the tabs says so on every tab.
+Top to bottom, one scroll that pulls to refresh (the standing, the purchases and the payouts read again). In Stripe test mode a banner above it says so. While the standing loads, the body is a skeleton.
 
-**Which tab opens.** While the standing loads, no tab is selected and the body is a skeleton. The first answer that is on picks the tab once; after that only the guest's taps move it.
+- **How it works**, one small line: share your code; a place that uses it on its first Premier purchase pays 10% less and you earn 50% of the Premier part. It ends "Works best for influencers." (Pato kept the name Referrals and asked for that line instead of a rename.)
+- **Your code** (To do, Active, Ended, Turned off). With no live code the guest types their own: 3 to 6 letters, the field keeps letters only, in capitals, at most 6. 350 ms after the last letter it asks the server whether the code is free and says "PATO is free" or "That code is taken. Try another."; Create my code makes it ([The code](code.md)). A live code shows with Copy, Share (the phone's share sheet: one line with the code and its link, `https://mesita.ai/r/<CODE>`) and "Valid until", hidden while the code is in its renewal grace. An ended code says so above the field. Each refusal reads in the app's own words.
+- **Get paid with Stripe**, only once a place paid with the code or once Stripe's setup started. It says what Stripe asks for (a legal name, a website or social profile, a bank account; later perhaps a birth date, home address and RFC; "Mesita never stores your bank details"), "Connect Stripe to receive {amount}" while commissions wait, and Connect Stripe or Continue on Stripe, which opens Stripe's page in an in-app browser that returns to `/me/partners`.
+- **What you earned**, only once a place paid with the code: the summary per currency (Earned; Waiting for Stripe, On its way or Unpaid; Moved to Stripe; Refunds took back and Kept for money owed when above zero), the purchases with your code with each commission's state, and the payouts to your Stripe with Open Stripe dashboard.
 
-- Program off, or the read failed: Explanation.
-- The guest left the program: Setup.
-- A live code and Stripe ready: Payouts.
-- A referrer, or any code (live, expired, turned off): Setup.
-- Anyone else: Explanation.
-
-**Program off** (`genesis_partners`, or a 404 `not_available` on the standing, a list or a tap): every tab shows its Opening soon state, with nothing to tap. No list is read while the program is off.
-
-## Explanation
-
-What the program is, the same for everyone.
-
-Top to bottom:
-
-Cleaner since MESITA-6724 (Pato: "make this page cleaner and clearer"), with no pink:
-
-- **Deal**, one black box: "Bring a restaurant to Mesita", a big "Earn 50%", and "of its first Premier purchase. The place pays 10% less with your code." The Opening soon pill sits above it while off; "Couldn't check" and Try again when the read failed.
-- **Example**, three rows on a hairline card: Premier, one year US$120 · The place pays, with your code US$108 · You earn **US$54**, the last one big.
-- **Steps**, one line each, numbered as Setup numbers its cards: ① **Get your code** ② **Connect Stripe** so we can pay you ③ **Share it** with restaurants.
-- **Get your code**, a button to the Your code tab: only when the program is on, the guest has not left and has no live code.
-- One small line, last: paid to your bank through Stripe when the place pays.
-
-## Setup
-
-Two numbered cards, each with its status. Either can be done first.
-
-- **① Your code** (To do, Active, Ended, Turned off). One Generate button; the drawn code then shows grouped XXXX-XXXX with Copy, Share (the phone's share sheet: one line with the code and its link, `https://mesita.ai/r/<CODE>`; see [The code](code.md)) and "Valid until", which is hidden while the code is in its renewal grace. An expired or turned-off code says so and offers Generate again. Each refusal reads in the app's own words. A new code reaches the other tabs at once.
-- **② Stripe account** (Not started, Setting up, Ready). The card says what Stripe asks before the guest leaves: a legal name, a website or social profile, a bank account (CLABE); later, perhaps a birth date, home address and RFC. "Mesita never stores your bank details." While commissions wait: "Connect Stripe to receive {amount}", one sum per currency. Connect Stripe or Continue on Stripe opens Stripe's page in an in-app browser that returns to `/me/partners`; the guest stays on Setup. Ready reads "Stripe is ready. Your commissions are sent there." with a See payouts button.
-- **Off:** both cards say what they will hold, with the Opening soon pill and no button.
-- **Left:** one card, "You've left Referrals", replaces both.
-
-## Payouts
-
-The log. No sample rows, ever.
-
-- **Your code**, one compact row with Copy and Share, whenever the guest has a live code.
-- **Connect Stripe to receive {amount}** and a button to Setup, while Stripe is not Ready and something is pending (never for a guest who left).
-- **Summary**, one block per currency, once the purchases are read:
-  - Earned: what the guest keeps (pending and sent, net of refunds).
-  - Waiting for Stripe (Stripe not Ready), On its way (Ready) or Unpaid (a guest who left): not yet moved.
-  - Moved to Stripe: every payout row, whatever became of it; a dash until the payouts are read. After a refund, Earned can read below Moved.
-  - Refunds took back, and Kept for money owed: each only when above zero.
-- **Purchases with your code:** what was bought, the place, the day, "Place paid {amount}", the commission, and its state: Waiting for Stripe or On its way, Moved to Stripe, Reversed, Reversed still owed, No commission. (Sent, Taken back, Expired and Pending are ticket status words, which stay English in every language, so Referrals uses its own.) Newest first, as the server sends them.
-- **Payouts to your Stripe:** each transfer, and Open Stripe dashboard at the foot when Stripe has one. Each of the two lists has its own Try again.
-- **Empty:** with a live code, "No purchases with your code yet"; without one, "Get your code in Setup to start earning" and a button to Setup; a guest who left, "No purchases with your code" and no button. Not a referrer yet (the lists answer 403 `not_partner`): one card that says so, with the button to Setup.
-- **Off:** one card listing the three things the tab will show.
+**Program off** (`genesis_partners`, or a 404 `not_available` on the standing, a list or a tap): the code and Stripe cards say what they will hold, with the Opening soon pill and no button. **Left:** one card, "You've left Referrals". **Read failed:** "Couldn't load" and Try again.
 
 ## Code
 
-`apps/mobile/src/features/settings/`: `partners.ts` (the reads, `summaryRows`, `firstTab`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws them), with one file per tab. Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.
+`apps/mobile/src/features/settings/`: `partners.ts` (the reads, `typedCode`, `checkCodeFree`, `summaryRows`) and `screens/partners-screen.tsx` (`PartnersScreen` owns the reads, `PartnersView` draws the one page from `partners-setup.tsx`'s cards and `partners-payouts.tsx`). Copy is the `mePartners` keys in en, es-MX and pt-BR (`apps/mobile/src/lib/i18n/locales/`); the checkout's code field is `upgrade.partnerCode`.

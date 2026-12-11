@@ -55,13 +55,28 @@ export const PARTNER_DISCOUNT_PERCENT = 10;
 /** What the partner earns of the amount actually paid, after the discount (I1). */
 export const PARTNER_COMMISSION_PERCENT = 50;
 
-/** The stored shape: 4 to 15 capital letters and digits (partner_codes.code's check). */
-export const PARTNER_CODE_RE = /^[A-Z0-9]{4,15}$/;
+/** The stored shape: 3 to 15 capital letters and digits (partner_codes.code's
+ *  check; 3 since MESITA-6740). Codes made since MESITA-6740 are 3 to 6
+ *  letters (CHOSEN_CODE_RE); older ones keep working. */
+export const PARTNER_CODE_RE = /^[A-Z0-9]{3,15}$/;
 
 /** What a typed code may hold before it is upper-cased: ASCII letters and
  *  digits only. Checked first, since upper-casing can turn one character
  *  into two letters ("ß" → "SS"). */
-const TYPED_CODE_RE = /^[A-Za-z0-9]{4,15}$/;
+const TYPED_CODE_RE = /^[A-Za-z0-9]{3,15}$/;
+
+/** A code an influencer types for themself (MESITA-6740, Pato 2026-12-11:
+ *  "3-6 letters, unique, no spaces, only letters"): ASCII letters only,
+ *  stored in capitals, so PATO and pato are one code. */
+export const CHOSEN_CODE_RE = /^[A-Za-z]{3,6}$/;
+
+/** The typed choice as it would be stored, or null when it is not 3 to 6
+ *  letters. Separators drop first, as for any typed code. Pure. */
+export function chosenPartnerCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const typed = raw.replace(CODE_SEPARATORS_RE, "");
+  return CHOSEN_CODE_RE.test(typed) ? typed.toUpperCase() : null;
+}
 
 /** What a phone or a person adds between the characters of a code: spaces
  *  of every kind (NBSP included), ASCII and Unicode dashes (a code is shown
@@ -79,14 +94,15 @@ export function normalizePartnerCode(raw: unknown): string | null {
   return PARTNER_CODE_RE.test(code) ? code : null;
 }
 
-/** The symbols a generated code is drawn from (MESITA-6280): capitals and
- *  digits with no vowels, so a code cannot spell a word, and none of
- *  0 O 1 I L, so it reads back without doubt. 28 symbols. */
-export const PARTNER_CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ23456789";
-/** A generated code's length: 28^8 ≈ 3.8e11 codes. */
-export const PARTNER_CODE_LENGTH = 8;
+/** The symbols a drawn code takes (MESITA-6280, letters only since
+ *  MESITA-6740): consonants, so a code cannot spell a word, and none of
+ *  I L O, so it reads back without doubt. 20 symbols. A code is drawn only
+ *  for an app that sends no choice. */
+export const PARTNER_CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXYZ";
+/** A drawn code's length: 20^6 = 6.4e7 codes. */
+export const PARTNER_CODE_LENGTH = 6;
 /** Random bytes at or past this are dropped, so every symbol is equally
- *  likely: 252 = 256 − 256 mod 28. */
+ *  likely: 240 = 256 − 256 mod 20. */
 export const PARTNER_CODE_BYTE_BOUND = 256 - (256 % PARTNER_CODE_ALPHABET.length);
 
 /** A fresh code: PARTNER_CODE_LENGTH symbols of PARTNER_CODE_ALPHABET from
@@ -354,22 +370,26 @@ export function partnerAnswerFields(
 
 // ── A partner makes their code (MESITA-5743, MESITA-6280) ─────────────────
 //
-// consumer-partner-code-create. Any guest makes one: there is no word to
-// choose. The server draws a fresh code (generatePartnerCode) and the guest
+// consumer-partner-code-create. Any guest makes one, choosing it
+// (MESITA-6740, Pato 2026-12-11: "3-6 letters, unique, no spaces, only
+// letters ... enable users to write them and check if those already exist"):
+// chosenPartnerCode keeps 3 to 6 ASCII letters in capitals, else 400
+// bad_code. { check: true } only reads whether the code is free. The guest
 // joins the program on the way (ensurePartner), with no Stripe needed:
 // commissions earned before payouts are ready wait (commission.ts) and move
 // once they are. A guest who left the program answers partner_deactivated.
 // One live code per partner: a partner with a live code answers
 // has_active_code, and so does one whose code is in its renewal grace and
-// renews (MESITA-5934). A code is unique across Mesita for ever: the insert's
-// 23505 says the drawn code is taken, and the next try draws another; after
+// renews (MESITA-5934). A code is unique across Mesita for ever: a chosen
+// code's 23505 answers code_taken. An app that sends no code gets one drawn
+// (generatePartnerCode); a drawn code that is taken is drawn again, and after
 // CREATE_TRIES it answers busy. A 23P01 (another create won, or the last
 // code's end is a moment ahead on the database's clock) is read again and
 // never retried. The code works for PARTNER_CODE_MONTHS from its creation.
-// No limit slot: nothing typed reaches a lookup, and one live code per
-// partner bounds the writes. Behind genesis_partners: off, 404
-// not_available before any read. Codes typed before MESITA-6280 (vanity
-// words, 4 to 15 characters) keep working and renewing.
+// No limit slot: the check reads one row, and one live code per partner
+// bounds the writes. Behind genesis_partners: off, 404 not_available before
+// any read. Older codes (4 to 15 letters and digits) keep working and
+// renewing.
 
 /** When a code created at `now` expires: the same instant PARTNER_CODE_MONTHS
  *  calendar months later, in UTC. Pure. */
@@ -382,7 +402,7 @@ export function partnerCodeExpiry(now: number): string {
 /** How many codes a create draws before it answers busy. */
 export const CREATE_TRIES = 5;
 
-type CreateRefusal = "has_active_code" | "partner_deactivated" | "try_again" | "busy";
+type CreateRefusal = "has_active_code" | "partner_deactivated" | "try_again" | "busy" | "code_taken" | "bad_code";
 
 /** The sentences the server sends with a refusal (the app prints its own). */
 export const PARTNER_CODE_CREATE_SENTENCES: Record<CreateRefusal, { en: string; es: string }> = {
@@ -392,7 +412,9 @@ export const PARTNER_CODE_CREATE_SENTENCES: Record<CreateRefusal, { en: string; 
   },
   busy: { en: "Couldn't make your code right now. Try again", es: "No pudimos crear tu código ahora. Intenta de nuevo" },
   has_active_code: { en: "You already have a code", es: "Ya tienes un código" },
-  partner_deactivated: { en: "This account is no longer in the Partners program", es: "Esta cuenta ya no está en el programa de Partners" },
+  code_taken: { en: "That code is taken. Try another", es: "Ese código ya existe. Prueba otro" },
+  bad_code: { en: "Use 3 to 6 letters, no numbers or spaces", es: "Usa de 3 a 6 letras, sin números ni espacios" },
+  partner_deactivated: { en: "This account is no longer an influencer", es: "Esta cuenta ya no es influencer" },
 };
 
 function createRefusal(word: CreateRefusal, status: number, extra: Record<string, unknown> = {}): Response {
@@ -401,7 +423,14 @@ function createRefusal(word: CreateRefusal, status: number, extra: Record<string
 }
 
 /** consumer-partner-code-create's whole reply, after its door.
- *  Body: {}   (anything sent is ignored: the code is drawn, never chosen)
+ *  Body: { code?: string, check?: true }
+ *    code   the influencer's choice, 3 to 6 letters (MESITA-6740); missing
+ *           or blank, a code is drawn (apps from before MESITA-6740)
+ *    check  only answer whether `code` is free; writes nothing
+ *
+ *  200 { ok: true, code, available: boolean }                  a check
+ *  400 { ok: false, code: "bad_code", error, message }         not 3 to 6 letters
+ *  409 { ok: false, code: "code_taken", error, message }       someone holds or ever held it
  *
  *  200 { ok: true, partner_code: { code, status: "active", created_at, expires_at, ended_at: null } }
  *  404 { ok: false, code: "not_available", error }            genesis_partners off
@@ -414,13 +443,20 @@ function createRefusal(word: CreateRefusal, status: number, extra: Record<string
 export async function createPartnerCode(
   admin: SupabaseClient,
   user: AuthedUser,
-  _body: Record<string, unknown>,
+  body: Record<string, unknown>,
   now: number = Date.now(),
   generate: () => string = generatePartnerCode,
 ): Promise<Response> {
   if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
 
+  const typed = typeof body.code === "string" && body.code.trim() !== "" ? body.code : null;
+  const chosen = typed === null ? null : chosenPartnerCode(typed);
+  if (typed !== null && chosen === null) return createRefusal("bad_code", 400);
+  if (body.check === true && chosen === null) return createRefusal("bad_code", 400);
+
   try {
+    if (body.check === true && chosen !== null) return json({ ok: true, code: chosen, available: !(await partnerCodeExists(admin, chosen)) });
+
     const partner = await ensurePartner(admin, user.id);
     if (partner === "no_profile") return partnerNoProfile();
     if (partner.deactivated_at) return createRefusal("partner_deactivated", 409);
@@ -429,6 +465,18 @@ export async function createPartnerCode(
     // it and cannot make a second one that would cost the renewal (MESITA-5934).
     const current = await readPartnerCodeView(admin, partner.id, now);
     if (current?.status === "active") return createRefusal("has_active_code", 409, { partner_code: current });
+
+    if (chosen !== null) {
+      const made = await insertPartnerCode(admin, { partnerId: partner.id, code: chosen, expiresAt: partnerCodeExpiry(now) });
+      if (made.status === "taken") return createRefusal("code_taken", 409);
+      if (made.status === "has_active_code") {
+        const live = await readPartnerCodeView(admin, partner.id, now);
+        if (live?.status === "active") return createRefusal("has_active_code", 409, { partner_code: live });
+        return createRefusal("try_again", 409);
+      }
+      console.log("partner_code_created", JSON.stringify({ partner_id: partner.id, code: made.row.code, chosen: true }));
+      return json({ ok: true, partner_code: partnerCodeView([made.row], now) });
+    }
 
     for (let i = 0; i < CREATE_TRIES; i++) {
       const made = await insertPartnerCode(admin, { partnerId: partner.id, code: generate(), expiresAt: partnerCodeExpiry(now) });
@@ -449,4 +497,12 @@ export async function createPartnerCode(
     console.error(`[consumer-partner-code-create] ${user.id}: ${errorMessage(err)}`);
     return json({ ok: false, error: "The code could not be created" }, 500);
   }
+}
+
+/** Whether any partner holds or ever held this stored code: a code is
+ *  Mesita's only once, for ever (partner_codes.code is unique). */
+async function partnerCodeExists(admin: SupabaseClient, code: string): Promise<boolean> {
+  const { data, error } = await admin.from("partner_codes").select("code").eq("code", code).maybeSingle();
+  if (error) throw new Error(`partner_codes: ${error.message}`);
+  return data !== null;
 }

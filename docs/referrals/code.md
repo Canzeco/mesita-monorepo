@@ -1,17 +1,19 @@
 # The code
 
-Each referrer has one live code at a time. Mesita draws it; the referrer chooses nothing. A code lasts 12 months, renews itself if it earned, and can be ended by an admin. This page covers its shape, how typed input is read, its life and renewal, and the share link.
+Each referrer has one live code at a time, and chooses it: 3 to 6 letters (MESITA-6740). A code lasts 12 months, renews itself if it earned, and can be ended by an admin. This page covers its shape, how typed input is read, its life and renewal, and the share link.
 
 ## Shape
 
-- **Drawn, never chosen.** A code is 8 symbols from a 28-symbol alphabet, `BCDFGHJKMNPQRSTVWXYZ23456789`: no vowels, so it cannot spell a word, and none of 0 O 1 I L, so it reads back without doubt. `generatePartnerCode` in `_shared/partners/code.ts` draws it from crypto random bytes by rejection sampling.
-- **Shown grouped, shared plain.** Screens show it as XXXX-XXXX. Copy and Share send it without the hyphen.
+- **Chosen, 3 to 6 letters.** Since MESITA-6740 (Pato, 2026-12-11) the referrer types their own code in Me › Referrals: 3 to 6 ASCII letters, no digits, spaces or dashes. It is stored and shown in capitals, so `pato` and `PATO` are one code (`chosenPartnerCode` in `_shared/partners/code.ts`; anything else answers `400 bad_code`).
+- **Checked while typing.** `consumer-partner-code-create` with `{ code, check: true }` answers `{ available }` and writes nothing. The field shows "PATO is free" or "That code is taken". Create sends `{ code }`; a code someone holds or ever held answers `409 code_taken`.
+- **Drawn only for old apps.** An app that sends no code gets one drawn: 6 consonants from `BCDFGHJKMNPQRSTVWXYZ` (no vowels, no L), by `generatePartnerCode` from crypto random bytes.
+- **Shown plain.** Screens show a code as stored. Copy and Share send it as is.
 - **Unique for ever.** A code string is never reused, by another referrer or by the same one.
-- **Older codes.** Codes people typed themselves before codes were drawn (4 to 15 letters and digits) keep working and renewing, and show as stored.
+- **Older codes.** Codes drawn before MESITA-6740 (8 letters and digits, shown XXXX-XXXX) and codes typed before that (4 to 15 letters and digits) keep working and renewing. The stored shape is 3 to 15 capitals and digits.
 
 ## How typed input is read
 
-A code can be typed in any case. The server strips spaces of every kind (NBSP included), ASCII and Unicode dashes and zero-width characters. It then checks that what is left is only ASCII letters and digits, and upper-cases it (`normalizePartnerCode`). So `bcdf-gh23`, `BCDF–GH23` and `BCDFGH23` are the same stored code. A character that upper-cases into two letters ("ß") is refused before it could match.
+A code can be typed in any case. The server strips spaces of every kind (NBSP included), ASCII and Unicode dashes and zero-width characters. It then checks that what is left is only ASCII letters and digits, and upper-cases it (`normalizePartnerCode`). So `pa-to`, `Pato` and `PATO` are the same stored code. A character that upper-cases into two letters ("ß") is refused before it could match.
 
 ## Life
 
@@ -21,7 +23,7 @@ A code can be typed in any case. The server strips spaces of every kind (NBSP in
 
 ## Renewal
 
-A code that earned in its 12 months renews itself for 12 more on the same row. One that did not stays expired, and its referrer generates another.
+A code that earned in its 12 months renews itself for 12 more on the same row. One that did not stays expired, and its referrer chooses another.
 
 - **The rule** is one SQL function, `partner_code_renews(code)`. A code renews when all of these hold: it is not deactivated; it is less than 30 days past its date; its referrer has not left and has made no newer code; and `partner_commissions` holds a paid row for it (`pending` or `transferred`, never `void`, `reversed` or `owed_back`) created in the 12 months before its `expires_at`.
 - **The roll.** The pg_cron job `partner-codes-roll` runs `partner_codes_roll()` every day at 00:15 UTC. Each live code past its date that passes the rule gets `expires_at` plus 12 calendar months and `renewed_at = now()`, code by code. A code whose update fails (a 23P01 when its referrer's new code was inserted at the same moment) is skipped and logged with its code and SQLSTATE; every other code still renews. The job returns and logs `{ renewed, let_expire, skipped }`, and a second run changes nothing. Both functions run only as `service_role`.

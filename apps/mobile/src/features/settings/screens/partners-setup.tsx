@@ -1,9 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/button";
+import { Field } from "@/components/field";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -11,7 +12,12 @@ import { useT } from "@/lib/i18n/useT";
 import { webReturnUrl } from "@/lib/web-return";
 
 import {
+  checkCodeFree,
+  CODE_MAX,
+  codeShapeOk,
   createPartnerCode,
+  typedCode,
+  type CodeFree,
   PARTNER_STANDING_KEY,
   startPartnerOnboarding,
   waitingTotals,
@@ -77,8 +83,8 @@ export function SetupTab({
   }
   return (
     <>
-      <CodeCard code={standing.code} onChanged={onReload} onOff={onOff} />
-      <StripeCard status={standing.stripeStatus} purchases={purchases} onReturn={onReload} onOff={onOff} onPayouts={onPayouts} />
+      <CodeCard code={standing.code} onChanged={onReload} onOff={onOff} step={1} />
+      <StripeCard status={standing.stripeStatus} purchases={purchases} onReturn={onReload} onOff={onOff} onPayouts={onPayouts} step={2} />
     </>
   );
 }
@@ -89,25 +95,50 @@ const CODE_STATUS: Record<PartnerCode["status"], { key: string; tone: StatusTone
   deactivated: { key: "mePartners.codeOff", tone: "red" },
 };
 
-/** ① Your code: one Generate button, then the code with Copy, Share and how
- *  long it works. An ended code says so and offers Generate again. */
-function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChanged: () => void; onOff: () => void }) {
+/** Your code: the code with Copy, Share and how long it works. With no live
+ *  code the guest types their own (MESITA-6740, Pato 2026-12-11: "3-6
+ *  letters, unique, no spaces, only letters"): the field keeps letters only,
+ *  in capitals, and says whether the code is free while they type; Create
+ *  makes it. An ended code says so above the field. */
+export function CodeCard({ code, onChanged, onOff, step }: { code: PartnerCode | null; onChanged: () => void; onOff: () => void; step?: number }) {
   const t = useT();
   const client = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [free, setFree] = useState<{ code: string; answer: CodeFree } | null>(null);
   const live = code?.status === "active" ? code : null;
+  const shapeOk = codeShapeOk(typed);
+  const offRef = useRef(onOff);
+  useEffect(() => {
+    offRef.current = onOff;
+  }, [onOff]);
 
-  const generate = async () => {
-    if (pending) return;
+  // The free check, 350 ms after the last letter; an older answer is dropped.
+  useEffect(() => {
+    if (live || !shapeOk) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      void checkCodeFree(typed, ctl.signal).then((answer) => {
+        if (ctl.signal.aborted) return;
+        if (answer === "off") return offRef.current();
+        setFree({ code: typed, answer });
+      });
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [typed, shapeOk, live]);
+
+  const create = async () => {
+    if (pending || !shapeOk) return;
     setPending(true);
     setError(null);
-    const end = await createPartnerCode();
+    const end = await createPartnerCode(typed);
     setPending(false);
     if (end.kind === "off") return onOff();
     if (end.kind === "refused") return setError(t(end.key));
-    // Every tab follows at once: the answer goes into the standing's cache
-    // before the re-read.
     client.setQueryData<PartnerAnswer>(PARTNER_STANDING_KEY, (old) =>
       old?.on
         ? {
@@ -123,11 +154,22 @@ function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChan
   };
 
   const status = code ? CODE_STATUS[code.status] : { key: "mePartners.codeToDo", tone: "grey" as const };
+  const answer = free?.code === typed ? free.answer : null;
+  const hint =
+    typed.length === 0
+      ? null
+      : !shapeOk
+        ? { text: t("mePartners.codeBad"), tone: "muted" as const }
+        : answer === "free"
+          ? { text: t("mePartners.codeFree", { code: typed }), tone: "ink" as const }
+          : answer === "taken"
+            ? { text: t("mePartners.codeTaken"), tone: "danger" as const }
+            : null;
 
   return (
     <Panel
       title={t("mePartners.yourCode")}
-      step={1}
+      step={step}
       action={<StatusBox status={{ label: t(status.key), tone: status.tone }} />}
       testID="partners-your-code"
     >
@@ -135,7 +177,6 @@ function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChan
         <LiveCode code={live} />
       ) : (
         <>
-          <Text role="small" tone="muted">{t("mePartners.codeBody")}</Text>
           {code ? (
             <Text role="small">
               {t(code.status === "deactivated" ? "mePartners.turnedOff" : "mePartners.expired", {
@@ -144,11 +185,29 @@ function CodeCard({ code, onChanged, onOff }: { code: PartnerCode | null; onChan
               })}
             </Text>
           ) : null}
+          <Field
+            testID="partners-code-field"
+            label={t("mePartners.chooseCode")}
+            value={typed}
+            onChangeText={(v) => {
+              setTyped(typedCode(v));
+              setError(null);
+            }}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            maxLength={CODE_MAX}
+            placeholder="PATO"
+            returnKeyType="done"
+            onSubmitEditing={() => void create()}
+          />
+          {hint ? <Text role="small" tone={hint.tone}>{hint.text}</Text> : null}
           <Button
             testID="partners-generate"
-            label={code ? t("mePartners.generateAgain") : t("mePartners.generate")}
+            label={t("mePartners.createCode")}
             busy={pending}
-            onPress={() => void generate()}
+            disabled={!shapeOk || answer === "taken"}
+            onPress={() => void create()}
           />
           {error ? <Text role="small" tone="danger" accessibilityRole="alert">{error}</Text> : null}
         </>
@@ -178,22 +237,24 @@ function StripeAsks() {
   );
 }
 
-/** ② Stripe account: where it stands and one button into Stripe's hosted
+/** Get paid: where Stripe stands and one button into Stripe's hosted
  *  setup. It is an https page, so it opens in the browser sheet and comes back
  *  through the bounce page (@/lib/web-return); the standing is read again
  *  when the sheet closes, however it closed, and the guest stays here. */
-function StripeCard({
+export function StripeCard({
   status,
   purchases,
   onReturn,
   onOff,
   onPayouts,
+  step,
 }: {
   status: PartnerStripeStatus;
   purchases: PartnerPurchase[] | null;
   onReturn: () => void;
   onOff: () => void;
-  onPayouts: () => void;
+  onPayouts?: () => void;
+  step?: number;
 }) {
   const t = useT();
   const [pending, setPending] = useState(false);
@@ -218,14 +279,14 @@ function StripeCard({
   return (
     <Panel
       title={t("mePartners.stripeTitle")}
-      step={2}
+      step={step}
       action={<StatusBox status={{ label: t(state.key), tone: state.tone }} />}
       testID="partners-stripe"
     >
       {status === "ready" ? (
         <>
           <Text role="small" tone="muted">{t("mePartners.stripeReadyBody")}</Text>
-          <Button kind="secondary" pill testID="partners-see-payouts" label={t("mePartners.seePayouts")} onPress={onPayouts} />
+          {onPayouts ? <Button kind="secondary" pill testID="partners-see-payouts" label={t("mePartners.seePayouts")} onPress={onPayouts} /> : null}
         </>
       ) : (
         <>

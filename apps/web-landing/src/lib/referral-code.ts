@@ -2,11 +2,11 @@
 // phone's Me › Referrals shares. The code as the server stores it, or null:
 // the rules of supabase/functions/_shared/partners/code.ts
 // normalizePartnerCode (spaces, dashes and zero-width characters dropped,
-// ASCII letters and digits only, 4 to 15, upper-cased). The page only shows
+// ASCII letters and digits only, 3 to 15, upper-cased). The page only shows
 // it; the checkout in the app checks it with the server.
 
 const SEPARATORS = /[\s ‐-―​-‍﻿-]/g;
-const TYPED = /^[A-Za-z0-9]{4,15}$/;
+const TYPED = /^[A-Za-z0-9]{3,15}$/;
 
 export function referralCodeOf(raw: string): string | null {
   const typed = raw.replace(SEPARATORS, "");
