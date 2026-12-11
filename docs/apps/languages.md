@@ -4,9 +4,9 @@ Every app starts in English, the base and the fallback for any missing key. The 
 
 ## The switches
 
-Two feature flags in `app_config.feature_flags` gate translation, each off unless its key holds `true`, and each turned on by a migration:
+Two feature flags in `app_config.feature_flags` gate translation, each off unless its key holds `true`, and each turned on or off by a migration:
 
-- `guest_language`: the phone app and every push. Off, every guest and every push reads English.
+- `guest_language`: the phone app and every push. **On** since migration `20270130124700_guest_language_on.sql` (MESITA-5915): the app and every push read in the guest's language. Turning it off is one more migration; off, every guest and every push reads English.
 - `business_language`: the Business Console. Off, the console is English for every owner.
 
 The waiter page and the guest web have no flag: they follow the browser.

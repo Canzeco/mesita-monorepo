@@ -32,7 +32,7 @@ The account itself, how a guest signs in and onboards, is [Sign-in and onboardin
 `consumers.locale` is nullable text with a CHECK allowing only `en`, `es-MX` or `pt-BR`, the catalogs' own codes (any `es-*` device maps to `es-MX`). **Null means "follow the device":** the app uses the device's language, and server-written text (a push, a notification row) falls back to the device's language, then English. A value is the guest's own choice and follows them across devices.
 
 - `consumer-profile-get` answers `locale` (null or one of the three). `consumer-profile-update` takes `locale`: one of the three, or null to go back to the device; anything else is a 400 `bad_locale` before the row is read. The list is `GUEST_LOCALES` (`_shared/consumers/consumer-doc.ts`).
-- **The phone app follows it behind the feature flag `guest_language`** (`features/settings/language.ts`): on, the app reads the saved `locale`, else the phone's first language with a catalog, else English, and Settings' Language row writes it (Device language saves null). Off, signed out, or before the profile is read, the app reads English. The push sender reads the same flag.
+- **The phone app follows it behind the feature flag `guest_language`**, on since migration `20270130124700_guest_language_on.sql` (`features/settings/language.ts`): on, the app reads the saved `locale`, else the phone's first language with a catalog, else English, and Settings' Language row writes it (Device language saves null). Off, signed out, or before the profile is read, the app reads English. The push sender reads the same flag.
 
 ## Name, sex and year of birth
 

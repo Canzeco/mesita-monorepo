@@ -43,7 +43,7 @@ The package's components read their sentences from place-profile's catalog (`src
 
 **The sentences.** Every push sentence lives in `_shared/notifications/push-text.ts` in `en`, `es-MX` and `pt-BR`: the reservation sentences, the Premier renewal sentences (`{tier}` Pro or Max, `{date}` the day in the device's language), and the credit and bill-paid sentences with `{amount}` and `{bonus}` filled from `moneyLabel`, so an amount always reads MX$ or US$, never a bare \$. The place's name is the title and is never translated. The bonus sentence says "in 3 hours" and must move with the credit flow's bonus delay.
 
-**The language.** The sender (`_shared/notifications/push.ts`) follows the `guest_language` flag: off, every push is English. On, each device's copy is in the guest's saved `consumers.locale`, read with `readGuestLocale` only after a send is claimed; else in the device's own language, `consumer_push_tokens.locale`; else English. One Expo request carries every device's copy in its own language, so two phones of one guest can read two languages.
+**The language.** The sender (`_shared/notifications/push.ts`) follows the `guest_language` flag, which is on ([A3](languages.md)): off, every push is English. On, each device's copy is in the guest's saved `consumers.locale`, read with `readGuestLocale` only after a send is claimed; else in the device's own language, `consumer_push_tokens.locale`; else English. One Expo request carries every device's copy in its own language, so two phones of one guest can read two languages.
 
 **When the phone registers** (`registerPush` in `apps/mobile/src/lib/push.ts`, called from `features/notifications/push.ts`), it sends the device's language with the same pick the app's catalogs make.
 
