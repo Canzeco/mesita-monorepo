@@ -59,8 +59,13 @@
   "freeNote": "Todo lugar tem",
   "feat": {
     "free": {
-      "1": "Aparece na Home, Search e no Mapa",
-      "2": "Ordenado igual a todos os lugares"
+      "1": "Seu perfil: fotos, cardápio, horários e avaliações",
+      "2": "Aparece na Home, Search e no Mapa",
+      "3": "Ordenado igual a todos os lugares",
+      "4": "Reservas",
+      "5": "Pagamentos dos clientes: contas, vouchers e bids",
+      "6": "Analytics: clientes, visualizações, visitas e repasses",
+      "7": "Sua equipe"
     },
     "pro": {
       "1": "Tudo do Grátis",
@@ -70,10 +75,6 @@
       "1": "Tudo do Premier",
       "2": "Visibilidade máxima na Home e na Search"
     }
-  },
-  "featNo": {
-    "1": "Sem promoção",
-    "2": "Sem etiqueta de Promovido"
   },
   "sub": {
     "title": "Sua assinatura {{plan}}",
