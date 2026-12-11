@@ -1,10 +1,17 @@
 # Bids
 
-Bid Credits: a guest offers to buy a place's credit at a discount and the place accepts or declines. The money side, the guest's screens, the place's screens and the ticket.
+Bid Credits lets a guest name the money and let places compete for it. The guest offers MX$200, MX$500 or MX$1,000 in cash for a place's credit and sends the offer to two to ten places they pick. The offer carries a bonus that starts at 50% and falls one point a minute to a 20% floor, where it holds until the bid ends 60 minutes after it was sent. Any of the picked places can accept by hand. The first place to accept, whose charge on the guest's saved card succeeds, wins: the guest's card is charged on that place's own Stripe account, the price is spendable credit at once and the bonus lands 3 hours later. Every other place reads "Taken by another place". Nothing is charged when the bid is sent, and a bid that nobody accepts simply expires.
+
+The words to know: a **bid** is one offer (`wallet_bids`), sent to its **places** (`wallet_bid_places`); it is **live** until a place's Accept puts it in **accepting** (the charge is running), then **accepted** (paid), or it ends **expired**, **cancelled** (the guest took it back) or **failed** (the card was declined). A won bid's money is a `wallet_purchases` row with `voucher = 'bid'`, so the voucher machinery (credit, bonus wait, refunds, disputes, closure refunds) applies to it. Mesita keeps nothing at the charge: the place owes Mesita 10% of the price, collected by a monthly charge on a card the place keeps with Mesita.
+
+Bids sit behind the `bids` feature flag, which is on in production; Admin › Flags turns it off. With it off every bid door answers 404 `not_available` except `consumer-bid-cancel`, so a guest can always take a live bid back.
 
 ## Topics
 
-- [Bids (Monitor › Bids)](business-app.md)
+- [How a bid works](overview.md)
+- [Accepting a bid and the charge](accepting.md)
+- [The team's bid pushes](team-pushes.md)
+- [Mesita's 10% fee on bids](mesitas-fee.md)
 - [Bid Credits on the phone](mobile-app.md)
-- [Bids](overview.md)
-- [Bid (a guest bids for credits)](ticket.md)
+- [Bids on the Business side](business-app.md)
+- [The bid ticket](ticket.md)

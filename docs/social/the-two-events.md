@@ -1,13 +1,36 @@
 # The two events
 
-Edge Functions alone read and write both tables. `place_activity` keeps one row per member, place and kind; `place_events` gets a new row for every open and never overwrites one (trigger `place_activity_to_events`), and the feed (`place_activity_feed`) and the person card (`place_activity_history_by`) read views from it:
+Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**. A like is one row per member and place that the member can take back; a view is written every time a member opens a place's profile. Both happen only on Mesita places, both are written by `consumer-activity-track`, and nothing else is recorded: there is no "I went".
 
-- **saved** (shown as "liked"): the heart (the Like tile). It lives on the server.
-- **viewed** (shown as "viewed"): the member opened the place profile. Opening it again moves the `place_activity` row's time forward and adds a new `place_events` row, so a reopen is a new event in the feed; the old one stays.
-- **No visited.** There is no third event for now. The place profile has no "I went" button, `consumer-activity-track` refuses `went`, and readers drop it. The table's CHECK allows `went`, so it can come back without a migration.
+## Liked
 
-Only Mesita places count: `consumer-activity-track` refuses a Google-only card (`g:` id) until it becomes a Mesita place.
+- **What makes it:** the heart, the Like tile on the place profile ([On the place profile](on-the-place-profile.md)). The app shows the change at once, puts it back if the write fails, then reads the guest's likes again.
+- **Taking it back:** tapping Liked asks for confirmation, then deletes the row (`on: false`) and says so in a toast.
+- **One per member and place.** Liking a place already liked moves nothing: the like keeps its first time, so re-liking never pushes it back to the top of the feed.
+- **Signed out:** a like is refused (401 `sign_in_required`). The app asks the visitor to sign in first and finishes the like after.
+- **The guest's own list:** `consumer-saved-places-list` returns the guest's likes, newest first, capped at the newest 100 (`truncated` is true when there are more). It feeds Me › Liked (`app/(tabs)/me/saved.tsx`) and the heart's state everywhere.
+- **Quiet likes:** a like backfilled from before Social existed is stored with `quiet` true. It fills the member's own Liked list but never appears in the feed, on a place, in a count or in the likes preview. A real tap on a quiet like makes it loud, with the time of the tap.
 
-**Liked is the server's list.** The phone app reads the guest's likes with `consumer-saved-places-list` (Me › Liked and every heart). A tap shows at once, is put back if the write fails, then the list is read again. Signed out, a Like asks the visitor to sign in first and finishes after.
+## Viewed
 
-`quiet` rows are saves backfilled from before Social: they fill the member's own Liked list but never appear in the feed, on a place or in the likes counts.
+- **What makes it:** opening a place's profile. Each open adds a new row to the view log, so opening the same place twice is two events in the feed, and the older one stays.
+- **Signed out:** a visitor's open is still a view, but with no person. It is written with no member, optionally tagged with the device's own session id (`anonymous_id`), and a reopen by the same session within 30 minutes is the same view. Signed-out views are capped per address and place an hour (the `anonymous_views_per_address_place_hour` limit, set in Admin › Limits); past the cap nothing is written and the answer looks the same. These views count for the place's owner in Mesita Business but never appear in the feed or on a person card.
+- **Views also drive the Enricher.** Each signed-in member's view counts once per place toward the threshold that starts an automatic Enrich, and later toward the periodic Update and Update Reviews runs. A failure there never fails the view. How those thresholds work is in [Enrichment](../enrichment/README.md) and [Updation](../updation/README.md).
+
+## Refusals and edge cases
+
+- **No visited event.** `consumer-activity-track` refuses `went`, and every reader drops it. The table's CHECK still allows the value, so it could return without a migration.
+- **Only Mesita places.** A Google-only card (an id starting `g:`) is refused with 400 until it becomes a Mesita place. A place that does not exist answers 404 "That place isn't available".
+- **No location is stored.** Older apps may send `lat` and `lng` with an event; they are ignored. The distance a feed row shows is the guest's distance to the place, measured at read time.
+- **The test guest:** their views are not recorded and their likes are always quiet, so only their own Liked list sees them.
+- **Recording never checks privacy.** A Private member's events are stored like anyone's; the readers decide who is shown ([Privacy levels](privacy-levels.md)).
+
+## Counts a place shows
+
+The Stats card on a place's Overview tab shows **Mesita Views** (every open, signed out included) and **Mesita Likes** (every like that is not quiet), read by `_shared/social/place-activity-stats.ts`. These are counts for the place, not Social: they include Private members. The likes preview on Home uses a different total that counts only shown members ([Where the data lives](where-the-data-lives.md)).
+
+## Code
+
+- Write: `consumer-activity-track/index.ts`, `_shared/social/activity-record.ts`.
+- Kinds and place-id check: `_shared/social/place-activity.ts` (`ACTIVITY_KINDS`, `isMesitaPlaceId`).
+- Tables: `place_activity` (likes and each member's latest view) and `place_events` (every view) — see [Where the data lives](where-the-data-lives.md).

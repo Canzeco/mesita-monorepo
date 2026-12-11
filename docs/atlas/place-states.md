@@ -1,24 +1,48 @@
-# A4. The state of a place
+# The state of a place
 
-The words are one list (`apps/web-admin/src/lib/state-vocabulary.ts`; the place facts in `packages/place-profile/src/lib/place-states.ts`), so both consoles say the same thing.
+A place has no single status. It carries a set of independent facts, shown on the place's Admin tab and in the admin lists, in two groups: **Profile States** (what Google or Mesita says about the profile) and **Place States** (what the business has decided). Underneath sit three columns on `places`: `status` (active, paused, archived), `business_status` (Google's word) and `content_status`, the pipeline's flag, which code and JSON call `content_state`. The words are one list so both consoles say the same thing: `apps/web-admin/src/lib/state-vocabulary.ts` and `apps/web-business/src/lib/state-vocabulary.ts` for Profile States, `packages/place-profile/src/lib/place-states.ts` for Place States.
 
-**Profile States** — what comes from Google or Mesita, independent facts in any combination: **Created · Pulsing · Enriching · Enriched · Premier · Disabled** on the place's Admin tab; Multiple Places adds **Deleted**.
+## Profile States
 
-- **Created** is the identity state: the row exists with its `google_place_id` (the wire key stays `seeded`).
-- **Pulsing** is Google saying the business is operating (`business_status` OPERATIONAL), refreshed by every Enrich and every Fast Update. **Pulsing off disables the place:** when Google says CLOSED_TEMPORARILY or CLOSED_PERMANENTLY, the trigger `pulsing_off_disables_the_place` sets `places.status` from `active` to `paused`, whichever writer set it, and a row inserted after a closed profile starts paused. It is one way: Google saying OPERATIONAL again never re-enables; Enable is the operator's.
-- **Enriching** is a live run; **Enriched** means an Enrich run completed (`place_enrichment.enriched_at` set). They are independent. **Created is not Enriched:** Create builds a basic profile with `content_state = 'ready'` (it can be shown) and never enriches. `enriched_at` is written only by Render's one Enrich write (`internal-enricher-place-write`).
-- **Premier** is the one mark, and it is paid: `places.premier_tier` 0 · 1 · 2 (read Off · Pro · Max), written by trigger and the recompute cron (`place_premier_recompute`) as the higher of `place_manual_premier` and the place's live `premier_subscriptions` row with its operator `tier_override` , never by hand. It never verifies the place ([Discovery › Premier](../premier/overview.md)).
-- **Disabled** is the operator's off switch: `places.status` is not `active`, so no guest surface resolves the place. Guest reads apply `places_select_public_visible` (status `active`); service-role reads of guest data apply the same filter by hand (`guestVisible`). The buttons are Disable / Enable, on Multiple Places (`admin-place-listed-set`) and on the place's Admin tab (`business-place-listed-set`): Disable writes `paused`; Enable on a deleted place answers 409.
-- **Deleted** is `places.status = archived`, written by `admin-place-delete` from Multiple Places › Mesita Delete. One SQL function, `place_archive` (service role only), takes the place lock that `place_invite_accept` takes (`hashtext('place_verification:'||id)`), then archives the place and revokes its team and its open invites in one transaction, so an invite accepted at the same moment cannot leave a live editor (MESITA-6617); the EF then turns the voucher and pay switches off (`closeArchivedPlace`). Deleting an archived place writes no status and logs no second event but runs the close again, so a retry finishes it. No console button undoes it.
+Six facts, in any combination: **Created, Pulsing, Enriching, Enriched, Premier, Disabled**. Multiple Places adds a seventh, **Deleted**.
 
-**Place States** — what the business decides, read-only beside Profile States: **Owned · Stripe Account · Reservations · Credit Account · Pay Bill · Vouchers** (`PLACE_STATE_ROWS`). The Reservations switch itself lives on Business › Reservations and writes only `reservations_enabled`. A failed read shows "?", never a false no.
+- **Created.** The row exists with its `google_place_id`. The wire key is still `seeded`.
+- **Pulsing.** Google says the business is operating (`business_status` = `OPERATIONAL`). Every Enrich and every Fast Update refreshes it. **Pulsing off disables the place:** when Google says `CLOSED_TEMPORARILY` or `CLOSED_PERMANENTLY`, the trigger `pulsing_off_disables_the_place` turns `status` from `active` to `paused`, whoever wrote the closure, and a place inserted already closed starts paused. It is one way: Google saying `OPERATIONAL` again never re-enables the place. Enable is a person's decision.
+- **Enriching.** An Enrich run is live: `content_state = 'generating'`.
+- **Enriched.** An Enrich run has completed: `place_enrichment.enriched_at` is set. Only Render's one Enrich write (`internal-enricher-place-write`) sets it. Enriching and Enriched are independent; a place can be both.
+- **Premier.** The one paid mark: `places.premier_tier`, 0, 1 or 2 (read Off, Pro, Max). Only the SQL function `place_premier_recompute` writes it, from the place's one-time Premier purchases and its live subscription (with any operator override); a trigger and a cron call it, never a person. Premier never verifies a place ([Premier](../premier/README.md)).
+- **Disabled.** `status` is not `active`, so no guest surface shows the place. Guest reads go through the policy `places_select_public_visible` (status `active`); service-role readers of guest data apply the same filter by hand (`guestVisible` in `_shared/places/place-read.ts`). **Disable** writes `paused` and **Enable** writes `active`, from Multiple Places (`admin-place-listed-set`) or from the place's Admin tab (`business-place-listed-set`). Enable on a deleted place answers 409 `deleted`.
+- **Deleted.** `status = 'archived'`, written only by `admin-place-delete` from Multiple Places › Mesita Delete. The SQL function `place_archive` (service role only) takes the same place lock that `place_invite_accept` takes, then archives the place and revokes its team and open invites in one transaction, so an invite accepted at the same moment cannot leave a live editor. The function then turns the place's voucher and pay switches off (`closeArchivedPlace`, `_shared/places/place-archive.ts`). Deleting an archived place again writes no status and logs no second event, but runs the close again, so a retry finishes a half-done delete. No button undoes it. A place is never hard-deleted ([the data model](data-model.md)).
 
-**Links Found** — yes or no per source: Google · Instagram · Facebook (the resolved flags `google_found`, `instagram_found`, `facebook_found`) · Foursquare (linked by Foursquare's own search) · Uber Eats · OpenTable · Website · WhatsApp (a link is stored). Stars, review snippets and follower counts are display, never a state, and nothing gates on the flags.
+## content_state
 
-**Views feed auto-enrich.** Unique viewed events (one per signed-in member per place) flow through `consumer-activity-track` → `place_request_apply` and drive the view schedule ([when it runs](../enrichment/when-it-runs.md)). The counter is not a state. `business-place-get` answers `profile_stats` (unique members who viewed and saved); the counts show on Business › Views.
+`content_state` is the pipeline's own flag, with three values:
 
-**Discovery has no ready gate.** A created place shows by name, on the Map and in Places, ranked like any other place, and enriches by itself once enough different guests have viewed it. No Enrich run makes it Premier.
+- `generating`: an Enrich run is under way. Starting a run writes it.
+- `ready`: the profile can be shown. Create saves `ready` without enriching, and a finished Enrich writes `ready`.
+- `failed`: a run died on a place that was never enriched.
 
-**Who writes the words.** The name is Google's: `places.name` copies `place_google.google_name` by trigger and nobody else writes it ([the profile spec](profile-spec.md)). The Description step owns the Mesita words: tags, families, Presentation, zone and the Semantic Summary (`embedding_source_text`). Embedding is embed-only: one vector of the Semantic Summary, re-embedded on every run ([the ladder](../enrichment/ladder.md)).
+**Created is not Enriched.** A created place is `ready` but has no `enriched_at`. When a run fails, Render reports the stop: a place that was enriched before goes back to `ready`; one that never finished goes to `failed` (`_shared/enrich/stop.ts`). The SQL function `place_enrichment_unstick` does the same for a place left `generating` for hours, timed from its newest run in `place_enrichment_runs`.
 
-**The nine functions** (0 Seed … 8 Vectors) are a completeness meter, not states: Create runs 0, 1, 7, 8 and Enrich runs 1–8 in one Render task.
+## Place States
+
+What the business decides, shown read-only beside Profile States, in this order (`PLACE_STATE_ROWS`):
+
+- **Owned**: Owned (a live owner), Claim pending (a verification request waits) or Unclaimed.
+- **Stripe Account**: None, Onboarding, In review, Connected, Action needed, Payouts paused or Restricted, from what Stripe last reported ([Stripe Connect](../stripe-connect/README.md)).
+- **Reservations**: the place's switch, `place_settings.reservations_enabled`. The switch itself is on Business › Reservations.
+- **Credit Account**: Signed or Not signed ([Credit lines](../credit-lines/README.md)).
+- **Pay Bill**: the owner's switch for paying the bill at the table ([Pay bill](../pay-bill/README.md)).
+- **Vouchers**: on when the place sells vouchers ([Vouchers](../vouchers/README.md)).
+
+A value that failed to load shows "?", never a false "no".
+
+## Links Found
+
+Yes or no per source: Google, Instagram, Facebook (the flags `google_found`, `instagram_found`, `facebook_found`), Foursquare (linked by Foursquare's own search), and Uber Eats, OpenTable, Website and WhatsApp (a link is stored). Stars, review snippets and follower counts are display, not states, and nothing gates on these flags.
+
+## Views and auto-enrich
+
+A signed-in guest viewing a place sends one unique view per member per place through `consumer-activity-track`, which calls `place_request_apply`. Enough different viewers start an Enrich by themselves ([Enrichment](../enrichment/README.md)). The counter is not a state. `business-place-get` answers `profile_stats` (unique members who viewed and saved), shown on Business › Views.
+
+**Discovery has no ready gate.** A created place shows by name, on the Map and in lists, ranked like any other place ([Discovery](../discovery/README.md)). No Enrich run makes a place Premier.

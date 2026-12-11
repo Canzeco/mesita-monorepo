@@ -1,17 +1,44 @@
-# 7. Mesita's fee
+# Mesita's fee
 
-- **The model.** The restaurant is the merchant of record. Every charge runs on the place's own Stripe account, and the place pays Stripe's fee (3.6% + MX$3 per card payment, plus IVA, at Stripe's Mexican list price). Mesita's fee is **0% on vouchers and on bills**, and **10% of what the guest paid on an accepted bid**, the only sale where Mesita brought the guest. Premier is a separate monthly plan for visibility and changes no fee. On MX$1,000: a voucher leaves the place MX$954.76 (Stripe MX$45.24, Mesita MX$0); a bid leaves it MX$854.76 (Stripe MX$45.24, Mesita MX$100). Pato decided it on 2026-12-10 (MESITA-6645); it replaced the rule that a place nets 95% of every purchase.
-- **The rates.** Two constants in `_shared/wallet/money.ts`, never knobs: `MESITA_FEE_BPS_VOUCHER` (0) and `MESITA_FEE_BPS_BID` (1000). `placeFeeBps` answers the voucher constant whatever a credit line recorded, and `payments-page.ts` passes that number to the screen, so a line signed at 5% shows no fee. `cashback_defaults` holds 0 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`); a save that names a fee number answers 400 `fee_locked`. Admin › Pricing shows the fee locked. The landing's twins are `VOUCHER_FEE_BPS` and `BID_FEE_BPS` in `apps/web-landing/src/lib/platform-prices.ts`; its test fails when they disagree with the server.
-- **What a row stores.** Every purchase stores `application_fee_cents = floor(price × rate / 10000)`, on the price only, never the bonus, when it opens: 0 on a voucher (`voucherFeeCents` in `fee.ts`), 10% on a bid (`wallet_bid_accept_open`, the SQL twin of `MESITA_FEE_BPS_BID`). A rate that changes later never moves a row already opened.
-- **How the 10% is collected** (MESITA-6648, behind the `bid_fee_charge` flag, off until Pato turns it on). Not at the charge: the bid's charge carries no application fee, so its row keeps `fee_collected = invoice` and the fee is owed. Once a month Mesita charges the place's card, on Mesita's own Stripe account (Pato, 2026-12-10, "Monthly charge").
-  - **The card.** A place keeps one card with Mesita, the owner adds it on Business › Payments (the Mesita fee row; `business-fee-card-setup` opens Stripe Checkout in setup mode, no money moves). Coming back, `business-fee-card-sync` stores the newest card on the place's customer (web lands on Payments with `?fee_card=saved`; the phone's browser closes). Stored in `place_fee_cards`: one Stripe customer on Mesita's account per place and mode.
-  - **The statement.** `cron-bid-fee-charge` runs daily at 09:00 Mexico City (job `charge-bid-fees`). For each place, `place_bid_fee_statement_open` cuts a charge (`place_bid_fee_charges`) from every bid row paid before the 1st of the current month that no charge has stated yet; `place_bid_fee_lines` ties each row to at most one charge. A row owes `floor(application_fee_cents × (price − refunded) / price)`, nothing for a lost dispute or a full refund; a refund after the cut does not reopen the charge. Under MX$10 (Stripe's minimum) nothing is cut and the rows wait for next month. A place has at most one unpaid charge per mode.
-  - **The charge.** One off-session PaymentIntent on the card, created **unconfirmed** under the key `bid-fee:<charge id>:<attempt>`, named on the row (`stripe_payment_intent_id`), then confirmed under `bid-fee-confirm:<charge id>:<attempt>`: the `bills/bill-card.ts` pattern. A PaymentIntent the row does not name is never confirmed. Succeeded is `paid`. A decline is `failed`; no card is `no_card`. Stripe down, a lost answer or a killed run leaves it `pending`, tried again next day, never charged twice (MESITA-6666):
-    - a row that names a PaymentIntent is read back (and confirmed under the same key if it never was); processing stays `pending`;
-    - a `pending` row with `attempts > 0` and no PaymentIntent first searches Stripe by `metadata['bid_fee_charge_id']` (a succeeded one is `paid`; one never confirmed is named and confirmed); with nothing found it runs attempt N again under key N, never a new key;
-    - a new attempt (a new charge, after a decline or no card) is taken by a guarded write on `status`, `attempts` and `stripe_payment_intent_id`: of two runs reading the same row, one moves it to N+1 and the other charges nothing. No lock table, no migration.
-  - **The row.** Business › Payments shows it under Stripe (`MesitaFeeRow.tsx`; phone `payments/mesita-fee-row.tsx`): "Mesita fee", a grey line (what is owed, or in red why bids are paused), the card ("Visa •••• 4242") and the last payment, a pill (Bids paused · Card on file · No card), and Add card / Change card for the owner.
-  - **The pause.** While a place has a `failed` or `no_card` charge, `wallet_bid_open` refuses it (`place_unavailable`) and the place screen hides Bid Credits (`placeTakesBids`). Bills and vouchers never pause. Coming back from the card page (`business-fee-card-sync`, saved or cancelled) tries a `failed` or `no_card` charge again at once; a `pending` one is the cron's and is never touched there. The cron retries daily. Once it is paid, bids resume.
-- **The module.** `_shared/wallet/fee.ts` holds the rule: `saleSplit`, `voucherFeeCents`, `placeFeeBps`, `FEE_PAYER` (`account`: the place pays Stripe). Connect accounts are created with `controllerFees(false)` (`fees.payer = account`), which cannot change on an existing account.
-- **The switch.** `money_config.collect_fee` would make a charge carry its stored fee as Stripe's application fee. It is off and stays off: a US platform cannot take an application fee from a Mexican account (Stripe, live, 2026-11-08: "Stripe doesn't currently support application fees for platforms in US with connected accounts in MX"), and the monthly charge replaces it. Its machinery stays: the mark is written before the charge, and every settle (`correctFeeMark` in `_shared/wallet/purchase-pi.ts`) sets a mark back to `invoice` over a charge that took no fee.
-- **Refunds and disputes.** A refund comes wholly off the place's Stripe balance, and Stripe's fee is not returned. No charge carries an application fee, so none is returned. The fee readers stay wired for the case that one did: `fee_refunded_cents` is what Stripe says it returned (`wallet_fee_returned`), read after `charge.refunded`, a lost dispute, Mesita's refund and `application_fee.refunded` on `webhook-stripe-platform-event`; a failed read becomes a Money issues finding (`wallet_note_finding()`).
+Mesita takes **0% on vouchers and on bills**, and **10% of what the guest paid on an accepted bid**, the one sale where Mesita brought the guest. The restaurant is the merchant of record: every charge runs on the place's own Stripe account and the place pays Stripe's card fee. Premier is a separate plan for visibility and changes no fee. The rates are constants in code, not console settings, and no charge ever carries Mesita's fee: the bid fee is owed and collected once a month.
+
+## The model
+
+| Sale | Mesita's fee | Collected |
+| --- | --- | --- |
+| Voucher (Buy Credits) | 0% | — |
+| Bill paid through Mesita | 0% | — |
+| Accepted bid | 10% of the price | Monthly, from the place's card ([The monthly bid fee charge](bid-fee-charge.md)) |
+
+On a MX$1,000 accepted bid the place keeps the MX$1,000 at the charge, less Stripe's fee, and owes Mesita MX$100. On a MX$1,000 voucher it owes Mesita nothing. The fee is always on the price, never on the bonus.
+
+## The rates
+
+Two constants in `_shared/wallet/money.ts`: `MESITA_FEE_BPS_VOUCHER` (0) and `MESITA_FEE_BPS_BID` (1000, in basis points). They are never knobs.
+
+- `placeFeeBps` (`_shared/wallet/fee.ts`) answers the voucher constant whatever a credit line recorded, and `payments-page.ts` passes that number to Business › Payments, so a line signed when another fee was recorded still shows no fee.
+- `cashback_defaults` holds 0 in its three voucher fee columns under a CHECK (`cashback_defaults_fee_locked_check`); a save that names a fee number answers 400 `fee_locked`.
+- Admin › Pricing shows the fee locked ("Nobody can change it").
+- The public site's twins are `VOUCHER_FEE_BPS` and `BID_FEE_BPS` in `apps/web-landing/src/lib/platform-prices.ts`; its test fails when they disagree with the server ([Plans and prices](plans-and-prices-page.md)).
+
+## What a row stores
+
+Every purchase stores `application_fee_cents = floor(price × rate / 10000)` when it opens, on the price only: 0 on a voucher (`voucherFeeCents` in `fee.ts`), 10% on a bid (`wallet_bid_accept_open`, the SQL twin of `MESITA_FEE_BPS_BID`). A rate that changes later never moves a row already opened. A bid row keeps `fee_collected = invoice`: the fee is owed, not taken.
+
+## Why no charge carries the fee
+
+Mesita's platform is a US Stripe account and the places' accounts are Mexican. Stripe refuses an application fee from a US platform on a Mexican connected account ("Stripe doesn't currently support application fees for platforms in US with connected accounts in MX"). So:
+
+- `money_config.collect_fee`, the switch that would make a charge carry its stored fee as Stripe's application fee, is off and stays off.
+- Its machinery stays wired: the fee mark is written before the charge, and every settle (`correctFeeMark` in `_shared/wallet/purchase-pi.ts`) sets the mark back to `invoice` over a charge that took no fee.
+- The monthly charge collects the bid fee instead.
+
+## The module
+
+`_shared/wallet/fee.ts` holds the rule: `saleSplit` (what each side gets), `voucherFeeCents`, `placeFeeBps`, and `FEE_PAYER` (`account`: the place pays Stripe). Connect accounts are created with `controllerFees(false)` (`fees.payer = account`), which can never change on an existing account ([Connect Stripe](../stripe-connect/connect-stripe.md)).
+
+## Refunds and disputes
+
+A refund comes wholly off the place's Stripe balance, and Stripe's fee is not returned. No charge carries an application fee, so none is returned. The fee readers stay wired for the case that one did: `fee_refunded_cents` is what Stripe says it returned (`wallet_fee_returned`), read after `charge.refunded`, a lost dispute, Mesita's own refund, and `application_fee.refunded` on `webhook-stripe-platform-event`. A failed read becomes a Money issues finding through `wallet_note_finding()` ([Money issues](../disputes-and-refunds/money-issues.md)).
+
+A bid's monthly fee follows refunds: a fully refunded bid or a lost dispute owes nothing ([The monthly bid fee charge](bid-fee-charge.md)).

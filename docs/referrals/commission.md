@@ -1,14 +1,56 @@
 # The commission
 
-`partner_commissions` is the program's accounting record: one row per purchase that used a code (unique on `purchase_kind` `place_create` or `premier` and `purchase_id`), with the partner and code, `amount_paid_cents` (after the discount), `commission_cents` (never more than paid), currency, mode, the Stripe charge, the Stripe transfer (one per commission) and a status: `pending` (recorded, not sent), `transferred`, `reversed` (a refund or dispute took the transfer back), `owed_back` (it could not be reversed and comes off the partner's next commissions) or `void` (nothing is due).
+Every purchase paid with a code owes its referrer 50% of what Stripe actually charged. Mesita records that commission as a row, then pays it by one Stripe transfer from Mesita's own account to the referrer's connected account. The payment design is "separate charges and transfers": the place pays Mesita in full, Mesita transfers the commission linked to that charge, and Stripe pays it out to the referrer's bank on its normal schedule. A refund or dispute takes it back ([Taking a commission back](taking-a-commission-back.md)).
 
-The commission is 50% of `amount_paid_cents` (`PARTNER_COMMISSION_PERCENT` in `_shared/partners/code.ts`), and the payment design is separate charges and transfers: the place pays Mesita in full on Mesita's own account, then Mesita makes one transfer per commission to the partner's account, linked to the charge, and Stripe pays it out to the partner's bank on its normal schedule. A refund or a dispute takes the commission back ([Taking a commission back](taking-a-commission-back.md)).
+## The row
 
-**The writer.** `_shared/partners/commission.ts` is the one writer of `partner_commissions`.
+`partner_commissions` is the program's accounting record: one row per coded purchase, unique on `purchase_kind` (`place_create` or `premier`) and `purchase_id`. It holds the referrer and the code, `amount_paid_cents` (after the discount), `commission_cents` (never more than paid), the currency, the Stripe mode, the Stripe charge, the Stripe transfer (one per commission) and a status:
 
-- **Recording.** A purchase with a code gets its row once. The amount comes from Stripe and never from a client. It is read from the charge's balance transaction: `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in. A transfer drawn on a charge (`source_transaction`) must be in that currency, and Mesita's MX account may settle a USD charge in MXN. `commission_cents` is 50% of that amount, rounded half up. A subscription add (Pro or Max with `premier_subscriptions` on) is read through its first invoice's PaymentIntent, stored on the row when it is paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one (MESITA-6577).
-- **When the transfer is made.** A Premier purchase is paid once its days are granted. A place-creation payment is paid once the place is created and the plan bought with it is final: granted, refunded, or no plan. Before each transfer the charge is read again, so a part refunded first (a plan that could not start) is not paid. Example: place 900 plus plan 89910, with the plan refunded, transfers 450. A purchase refunded before any transfer goes to `void`. A restatement writes the new amounts and the take-back split clamped under the new commission in one write (`clampTakeBack`), so a take-back recorded meanwhile never blocks it; a restated row that carries a take-back reads `void` and is never sent.
-- **The transfer.** There is one transfer per row, made on Mesita's account to the partner's account. It sets `source_transaction` to the charge, `transfer_group` to `partner-commission-<row id>`, the idempotency key to `partner-commission-<row id>-<destination account>-<cents>`, and metadata naming the commission. Before a transfer is made, that group is searched for one already made, so a retry never pays twice. Because the key names the destination and the amount, a partner whose Stripe account changed, or a commission restated before its transfer, is paid on the next run instead of Stripe answering `idempotency_error` for a day.
-- **A partner who cannot receive.** When the partner has no account in this Stripe mode, payouts are not ready, or the partner left, the row stays `pending`. A pending commission of a partner who left stays theirs and is never voided by the system; the nightly money check lists it in Admin › Money issues (`partner_commission_held`) for Pato to decide.
-- **Who calls it.** The settle paths call it (Premier's grant; the place create's paid, created and refund steps). So does `cron-partner-transfers-sync`, run by pg_cron job `sync-partner-transfers` every 5 minutes. A second place-creation start that finds its open row paid meanwhile steps the commission too. Each cron pass first finishes any take-back left half done, then records any coded purchase from the last 30 days that a settle path missed, newest first, and steps every pending row (transfer, void or wait). A pass starts no new row after 40 seconds (`SWEEP_BUDGET_MS`, under pg_net's 50-second request timeout), answers `stopped: time_budget`, and the next pass continues with what is left. The two backlogs are filtered in SQL before their limit (`partner_commissions_missing`, an anti-join on the commission row; `partner_commission_take_backs_open`, served by a partial index), and the pending rows are read page by page (up to ten pages a pass), so rows that need nothing never crowd out one that does. The pending read runs twice: first only the rows of partners whose `payouts_ready` is true, then every row (so a refund still voids a waiting partner's row). Any guest can make a code before Stripe, so waiting rows can outnumber ten pages; the first pass keeps them from starving a partner who can be paid. Kill switch: `select cron.unschedule('sync-partner-transfers');`, or switch `genesis_partners` off. With the flag off, the cron records and sends nothing (it answers `skipped: flag_off`) but still finishes take-backs, as the webhook and settle paths still take commissions back: a transfer made is money either way.
+| Status | Meaning |
+| --- | --- |
+| `pending` | recorded, not sent yet |
+| `transferred` | the transfer was made |
+| `reversed` | a refund or dispute took the transfer back |
+| `owed_back` | it could not be reversed, so it comes off the referrer's next commissions |
+| `void` | nothing is due |
+
+`_shared/partners/commission.ts` is the one writer of the table.
+
+## Recording
+
+A coded purchase gets its row once, and the amount always comes from Stripe, never from a client.
+
+- **Read from the balance transaction.** `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in. A transfer drawn on a charge (`source_transaction`) must be in that currency, and Mesita's MX account may settle a USD charge in MXN.
+- **Fifty percent.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up.
+- **Subscription adds.** A Pro or Max add sold as a subscription is read through its first invoice's PaymentIntent, stored on the row once paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one.
+
+## When the transfer is made
+
+- **A Premier pack** is paid once its days are granted.
+- **A place-creation payment** is paid once the place is created and the plan bought with it is final: granted, refunded, or no plan.
+- **The charge is read again** before each transfer, so a part refunded first (a plan that could not start) is not paid. Example: a place of 900 plus a plan of 89910, with the plan refunded, transfers 450.
+- **Refunded before sending.** A purchase refunded before any transfer goes to `void`.
+- **Restatement.** When the amounts change before sending, the new amounts and the take-back split (clamped under the new commission, `clampTakeBack`) are written in one write, so a take-back recorded meanwhile never blocks it. A restated row that carries a take-back reads `void` and is never sent.
+
+## The transfer
+
+One transfer per row, made on Mesita's account to the referrer's account. It sets `source_transaction` to the charge, `transfer_group` to `partner-commission-<row id>`, the idempotency key to `partner-commission-<row id>-<destination account>-<cents>`, and metadata naming the commission.
+
+- Before making a transfer, the group is searched for one already made, so a retry never pays twice.
+- Because the key names the destination and the amount, a referrer whose Stripe account changed, or a commission restated before its transfer, is paid on the next run instead of Stripe answering `idempotency_error` for a day.
 - **One move at a time.** Every transfer or reversal on a row first takes a short lease (`working_until`), so the webhook, a settle path and the cron never post twice for one row.
+
+## A referrer who cannot receive
+
+When the referrer has no account in this Stripe mode, payouts are not ready yet, or the referrer left, the row stays `pending`. A referrer can earn before connecting Stripe; the money moves once the account is ready. A pending commission of a referrer who left stays theirs and is never voided by the system. The nightly money check lists it in Admin › Money issues (`partner_commission_held`) for Pato to decide.
+
+## Who moves a commission
+
+- **The settle paths**: Premier's grant, and the place create's paid, created and refund steps. A second place-creation start that finds its open row paid meanwhile steps the commission too.
+- **The cron.** `cron-partner-transfers-sync`, run by the pg_cron job `sync-partner-transfers` every 5 minutes. Each pass does three things, in order:
+  1. finishes any take-back left half done;
+  2. records any coded purchase from the last 30 days that a settle path missed, newest first (`partner_commissions_missing`, an anti-join in SQL);
+  3. steps every pending row: transfer, void or wait.
+- **Its budget.** A pass starts no new row after 40 seconds (`SWEEP_BUDGET_MS`, under pg_net's 50-second request timeout), answers `stopped: time_budget`, and the next pass continues. The backlogs are filtered in SQL before their limit (`partner_commission_take_backs_open` uses a partial index), and pending rows are read page by page, up to ten pages a pass, so rows that need nothing never crowd out one that does.
+- **Paying the ready first.** The pending read runs twice: first only the rows of referrers whose `payouts_ready` is true, then every row (so a refund still voids a waiting referrer's row). Any guest can make a code before connecting Stripe, so waiting rows can outnumber ten pages; this order keeps them from starving a referrer who can be paid.
+- **Kill switches.** `select cron.unschedule('sync-partner-transfers');`, or switch `genesis_partners` off. With the flag off, the cron records and sends nothing (it answers `skipped: flag_off`) but still finishes take-backs, because the webhook and settle paths still take commissions back: a transfer already made is money either way.

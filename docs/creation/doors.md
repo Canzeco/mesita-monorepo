@@ -1,0 +1,51 @@
+# The doors
+
+Five Edge Functions call Create, one per kind of caller. They share one flow, `handleCreatePlace` (`supabase/supabase/functions/_shared/places/create-place-handler.ts`): look the Google Place ID up, run the caller's gates, call `createMinimalPlace`, then answer. They differ in who may call, which switches gate them, and what they record. The paid add's two extra doors are [the paid add](paid-add.md).
+
+## Admin: `admin-place-create`
+
+A super-admin creates a place from Multiple Places › Mesita Create ([edit boxes](../updation/edit.md)) or from Single Place › Find, where the button for a place Mesita lacks reads **Create**. Body `{ placeId, onOpen? }`. It does no lookup: a held ID is Create's own 409. `onOpen: true` marks a create caused by opening a Google-only row's name on Single Place › Find; it is gated by **Create the profile on open · admin app** (off: 403 `create_on_open_off`). The explicit Create button sends no flag and is never gated. Every outcome writes a `create` row to `admin_operator_events`. Success is 201. The place it makes has no owner.
+
+## Guest app: `consumer-place-create`
+
+The phone's **Add to Mesita**. It is get-or-create:
+
+1. An anonymous session is refused 401 `sign_in` before anything. Anonymous visitors never add a place in the app.
+2. A Google Place ID Mesita holds answers 200 `created: false` with the place, before any gate and any Google spend. A held place that is paused or archived answers 409 `place_not_listed`.
+3. **Create the profile on open · consumer app** must be on, else 403 `create_on_open_off`.
+4. While **Charge to add a place** is on, a new place answers 402 `payment_required` with the price and is never created here; the paid path is the only way in ([the paid add](paid-add.md)).
+5. Create runs with Creation's minimum Google reviews. A create that loses the unique-index race to a concurrent open answers like step 2.
+
+Success is 201 `created: true`. A created place writes `place_added` on the guest's add flow ([the add funnel](add-funnel.md)).
+
+**Where a guest starts Add.** Three doors on the phone lead to one page, `/place/add`: Home's promo card, Search's empty card (`search-card.tsx`) and the results panel's `AddPlaceRow` (`features/discovery/components/results-panel.tsx`). Each pushes the page with the active point or the map centre as `lat`/`lng` (and Search's typed name as `q`) through `memberPush`, so a visitor signs in first. The categories window has no Add row. Before Generate, the Add sheet shows a preview from one verdict (`_shared/places/consumer-create-verdict.ts`) that also guards the create, so the preview never offers Generate when Create would refuse.
+
+## Business: `business-place-create`
+
+Business › Claim your place › **Add and claim** (web-business `/add`; the phone's Business › Add a place), for an owner whose place Mesita lacks. Google sign-in (`requireBusinessRequest`), then:
+
+1. A held place answers 200 `created: false` (paused or archived: 409 `place_not_listed`).
+2. The caller's `consumers` row is ensured before any Google spend.
+3. Create runs. The create-on-open switches do not gate this door: putting its own place on Mesita is what Business is for.
+4. The adder counts as the place's first view (`applyPlaceRequest`), so when Deep Enrich's first-after is 1 the same Render run starts and the answer carries `enriching: true`. A failed count never fails the add.
+
+It writes no `place_members` row: the owner goes on to the claim. With the `premier_subscriptions` flag on, the same EF also serves a tier step (`action: pricing | start | status`) that sells the add with Premier ([Premier at add](../premier/at-add.md)).
+
+## Guest web, with no sign-in
+
+mesita.ai's Add a place pays without an account through `consumer-place-create-anonymous-start` and `consumer-place-create-anonymous-get`. It never creates a place directly: a paid row does ([the paid add](paid-add.md)).
+
+## The paid row
+
+The paid add's create is not an EF of its own: `_shared/places/place-create-payment.ts` calls `createMinimalPlace` from a paid `place_creation_payments` row, with that row's id.
+
+## Opens from Google
+
+Every explicit open of a Google-only result through `consumer-place-create` or `business-place-create` writes one `place_open_events` row with its outcome, after the outcome and never blocking it:
+
+- **existing** — Mesita already had the Google Place ID (a lost race included, code `raced`);
+- **created**;
+- **refused** — the create-on-open switch is off, the place is paused or archived (`place_not_listed`), the payment is required, or a gate refused;
+- **failed** — Create answered an error (code `status_<n>`).
+
+The table is EF-only and the reset wipes it. No page counts these rows: the only reader is Activity › Logs' Recent activity (`_shared/admin/activity-feed.ts`, the newest 50 through `admin-activity-summary-get`). Places are never pre-created: opening a Google-only result's full profile is the one thing that mints a place implicitly, and the two create-on-open switches gate only that.

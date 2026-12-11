@@ -1,4 +1,4 @@
-# A2. The machine that runs it
+# The machine that runs it
 
 **Render runs every Enrich.** The numbering is [the ladder](ladder.md)'s; the Render task is a deployment fact, not a second sequence.
 
@@ -29,6 +29,6 @@ Render waits 420 seconds for the write, longer than the Edge Function's ~400-sec
 
 **No snapshots.** No pre-read cache, no saved research JSON, no profile backups. Every run fetches fresh; the only persisted output is clean fields on `places` and its 1:1 tables and bucket photos. Profile States on the place's staff-only Admin tab reads `content_state` and `enriched_at` only (`admin-place-enrichment-get`).
 
-**On-Update.** A save stores a changed Instagram or Facebook link as a URL and verifies nothing. The one save is `business-place-update` (a super-admin writes through it as admin), so any changed link, owner's or admin's, then runs Update Reviews in the background, after the save answers, at most once per place in ten minutes. The found flags and the numbers change only through Update Reviews or the next Enrich. The save's own side effect, gated by the `on_update` row's `embedding` cell, is that a save touching a summary input (name, category, zone, city, address, price level, About) re-synthesizes the Semantic Summary from the facts and re-embeds it in the background, after the save responds. No run, no `content_state` flip, no profile rewrite. Saves to hours, phone or website also pin those fields ([pins](triggers-and-pins.md)).
+**On a save.** A person's save (`business-place-update`; a super-admin writes through it as admin) starts no run. A changed Instagram or Facebook link is stored as a URL and verified by a background Deep Update ([Deep Update](../updation/deep-update.md)). The save's own Enricher side effect, gated by the `on_update` row's `embedding` cell, is that a save touching a summary input (name, category, zone, city, address, price level, About) re-synthesizes the Semantic Summary from the facts and re-embeds it in the background, after the save responds. No run, no `content_state` flip, no profile rewrite. A save to a correctable field (hours, phone, address, the links, the reservation endpoint) also pins it ([pins](triggers-and-pins.md)).
 
 **Identity anchors.** The Google Place ID (fetched at Create, re-fetched at the start of every run) and the Mesita record (place id + slug), which every run reads from and writes back to.

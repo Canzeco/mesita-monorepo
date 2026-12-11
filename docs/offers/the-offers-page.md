@@ -1,0 +1,58 @@
+# The Offers page
+
+What a guest sees of a place's offers, from the one server answer every surface reads to the phone's Offers page, where the guest picks a voucher and pays. The purchase itself is [Vouchers › Buy Credits](../vouchers/buy-credits.md); the phone's screen code is described in [Mobile app › The money screens](../mobile-app/buy-and-pay-screens.md).
+
+## One offer per place
+
+The server builds one answer per place and guest, `voucherOffer` in `_shared/wallet/vouchers.ts`, and two Edge Functions carry it: `consumer-vouchers-list` (the place's offer alone) and `consumer-place-get` (the place screen, as its `money`). A signed-out caller gets the offer without a balance. It carries:
+
+- `sell`: the vouchers this guest can buy here now; `unavailable`: every other voucher and its reason. Off-sale vouchers (Welcome, Medium) are in neither.
+- `catalog`: per voucher, `price_cents`, `bonus_cents`, `credit_cents` (their sum, so no client adds) and when each part turns spendable (`available_after_sec` 0, `bonus_after_sec` 3 hours).
+- `balance`: the guest's Available, Pending, held and spendable credit here, and `next_ready_at`.
+- `vouchers_on_sale` and `vouchers_paused`: the one Prepay flag and its reason.
+- `preview_voucher` and `preview_order`: which single voucher a card previews.
+- `stock`: per voucher, `plenty` or `sold_out` and how many fit in a basket (`max_qty`).
+- `place_credit`: `{ available_cents, limit_cents }`, what the place can still issue.
+- `checkout_copy`: the no-refund and invoice lines, in English and Spanish.
+
+The gate underneath is `moneyState` (`_shared/wallet/money-state.ts`, byte-identical in `packages/place-profile/src/money-state.ts`): it knows the switches and the Stripe account. `vouchersOnSale` then folds in Mesita's buying pause and the place's credit room.
+
+## Why a place does not sell
+
+`vouchers_paused` gives one reason, checked in this order:
+
+| Reason | Meaning |
+| --- | --- |
+| `off` | No voucher is switched on here: the owner's switches are off, Accept Stripe Payments is off, or Mesita's override is on. |
+| `stripe` | A voucher is on, but the place's Stripe account cannot charge in the server's payments mode. |
+| `paused` | Mesita's buying pause (`money_config.buying_paused`) is on for every place. |
+| `no_line` | The place has no approved, live credit line: it cannot issue credit yet. |
+| `limit` | The cheapest voucher on sale no longer fits the place's available credit. |
+
+The room step is `roomPause` in `_shared/wallet/credit-room.ts`, which decides only `no_line` and `limit`. A room the server could not read is unknown and still sells: the page offers, and the buy door re-checks (409 `place_cap`).
+
+## The words a guest reads
+
+A voucher the guest cannot buy is still drawn, greyed, with one label (`offerLockWord` in `packages/place-profile/src/lib/offers.ts`):
+
+- **Sold out**: its face value is over the place's available credit (or the whole place is at its limit). This is the only meaning of Sold out.
+- **Not available**: the owner or Mesita switched it off.
+- **Paused for now**: Mesita's buying pause, or Stripe not charging.
+- **Not at this place yet**: the place cannot sell at all (`no_line`, or nothing read).
+
+A place that cannot sell (no credit line, no Stripe account, or no read) reads **No offers** in lists, with no Buy Credits button. A place that sells shows a green Buy Credits button, and its card previews one voucher's bonus as a "Prepay +N%" pill: the first voucher on sale in Admin › Offers' preview order, Big before Small by default.
+
+## The phone's Offers page
+
+`app/place/[id]/offers.tsx`, drawn by `features/place/screens/offers-screen.tsx`, members only:
+
+- **A black header**: Back, the place's photo, its name over the guest's credit here ("Your credit MX$260", with any pending part and when it lands), and an "Offers" pill at the right.
+- **The available line**, one thin line naming the place so it is never read as the guest's own credit: "Taquería Orinoco has MX$12,000 left to sell".
+- **One green card per voucher**, Small then Big: the size in capitals, then three lines, "Pay MX$2,000", "Get MX$2,000 right now", "Get MX$400 in 3 hours", and at the right a black square with the bonus percent over the word "Bonus". The two Get lines always add up to the server's `credit_cents`; a bonus that lands at once is one Get line.
+- **Picking.** A tap picks a card, one at a time; the picked card has a 3pt ink ring. Big is picked on open, else Small when Big cannot be bought, or the voucher a link asked for. The pick clears after a purchase is seen paid.
+- **Unavailable cards.** A sold-out card fades its green and its square (never its words), says "Sold out" in the square and sorts last. A card shut at this place is grey, with its reason and a lock.
+- **The pay bar**, pinned to the bottom: the green button reads "Pay MX$2,000" and opens the native checkout with the saved card; a solid grey "Select an offer" shows only when nothing can be bought. Under it, the fine print: credit is spent in person, never expires, is not refundable, and the invoice comes from the restaurant.
+- **"How it works"** sits under the list.
+- **A failed read** keeps the cards, unread and not pickable, with one line and Retry above them, never a whole-screen error.
+
+The web's place screen (`packages/place-profile`) draws the same offer for the guest web, which is browse-only and sends buyers to the app ([Guest web](../guest-web/README.md)).

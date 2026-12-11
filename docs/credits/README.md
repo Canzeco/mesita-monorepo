@@ -1,14 +1,16 @@
 # Credits
 
-Credits is the money: how a place comes to sell prepaid credit, how a guest buys and spends it, what Mesita takes, and how a place stops. The sections follow the order a place lives it. Tickets and their statuses are on Docs › Tickets; the screens are on Docs › Apps. Every amount names its currency (MX$, US$); the ledger stores whole hundredths (centavos) and every screen formats them with `moneyLabel`. Every money table (wallet, bills, commissions, credit lines, the Credit Account, the limit defaults) stores the currency code in lower case, as Stripe sends it (`mxn`), under one CHECK `^[a-z]{3}$`; only `places.currency` is ISO upper case (`MXN`), the place's own attribute, and money functions read it through `lower()`. `wallet_place_outstanding` takes the stored case and refuses any other with 22023 rather than answer 0. Edge Functions show screens upper case.
+Credits are Mesita's money: prepaid credit a guest holds at one restaurant and spends there, at the table. A guest gets credit by buying a voucher ([Vouchers](../vouchers/README.md)), by winning a bid ([Bids](../bids/README.md)) or by taking a friend's gift ([Gifts](../gifts/README.md)), and spends it on a bill the waiter opens ([Pay bill](../pay-bill/README.md)). The guest's money goes straight to the place's own Stripe account; Mesita never holds it. What Mesita keeps is the record: an append-only ledger of every credit and debit, per guest, per place.
 
-**The words.** A guest's credit at a place is the place's debt to that guest. **Face value** is what a voucher puts on the guest's balance: price plus bonus. **Outstanding** is what counts against the limit (`wallet_place_outstanding`): the credit the place owes its guests, plus purchases still being paid while their hold lasts. A purchase still being paid counts for capacity but is not owed; the amount owed (§9) leaves it out. **Limit** is the sum of the place's approved, not-ended credit lines (`place_credit_limit`). **Available** is limit minus outstanding, never below zero and never above the limit. On the guest's side, a balance has **Available** (spendable now), **Pending** (a bonus not landed yet), **held** (credit an accepted bill or an open dispute holds) and **spendable** (Available less what is held). "Credit line" is always the place's word; "credits" is the guest's.
+The one idea to hold: **a guest's credit at a place is that place's debt to the guest.** So a place may sell credit only after it has promised to honour it and Mesita has agreed how much it may owe. That gives the order every place follows before it sells: connect [Stripe](../stripe-connect/README.md), sign the Credit Account, get an approved credit line ([Credit lines](../credit-lines/README.md)). The sum of its live lines is its limit; what guests hold there counts against it; when the limit is used up, sales pause. Credit never expires, is never cash and is not refundable at checkout.
 
-**The order.** A place sells credits only after three steps, in this order: Stripe Connect, a signed Credit Account, an approved credit line. The server enforces it on every door.
+The key words: **face value** (price plus bonus), **outstanding** (what counts against the limit), **limit**, **available** on the place's side; **Available**, **Pending**, **held** and **spendable** on the guest's. Mesita's fee is 0% on bills and vouchers and 10% on an accepted bid; the place pays Stripe's fee on every charge. What a place switches on is [Offers](../offers/README.md); the prices are [Pricing](../pricing/README.md); statuses are [Tickets](../tickets/README.md); disputes, refunds and closing a place are [Disputes and refunds](../disputes-and-refunds/README.md) and [Closure](../closure/README.md).
 
 ## Topics
 
-- [Underneath](underneath.md)
+- [Words and balances](words-and-balances.md)
+- [The order and the fee](the-order-and-the-fee.md)
+- [The ledger](the-ledger.md)
+- [The fee breakdown](fee-breakdown.md)
 - [For the lawyer](for-the-lawyer.md)
 - [Not built, and gone](not-built-and-gone.md)
-- [Payments](business-app-payments.md)

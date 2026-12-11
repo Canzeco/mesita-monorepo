@@ -1,22 +1,22 @@
 # Retired
 
-Dead subsystems, one line each, so nobody rebuilds them.
+Dead parts of Discovery, one dated line each, so nobody rebuilds them. None of them exists in the code; the date is when it went.
 
-- **Google Nearby Search as a Discovery source** (its type batteries, retries, budget and cell cache): gone 2026-10-27. Only Mesita places are ranked.
-- **Mesita Name** (name embeddings, a Name signal, a `mesita` search mode): gone 2026-10-27. Google's name is canonical.
-- **Territory** (a rectangle gate, saved areas, bounds fan-out): gone 2026-10-21.
-- **Radius stops and fan-out circles** (20/40/60 km, Google fill): gone 2026-10-22.
-- **Reviews minimums** on any pipeline: gone 2026-10-22.
-- **The weighted blend, the weights tables and the Swipe deck**: gone 2026-10-18. The Catalog rails engine: gone 2026-10-25.
-- **The Search bar's family switches**: gone 2026-10-28.
-- **Area as one pipeline** (source switches, Home's radius, the log Proximity curve, the Premier reach): gone 2026-10-28.
-- **Selected** as a signal or factor, and **Boost, Spotlight, Official** as names: gone 2026-10-28. The one word is Premier.
-- **Premier by backers' subscriptions** (`place_backings`, tiers summed per place, "Backed by N guests"): gone 2026-10-28.
-- **A third Premier tier (10X)** and the Catalog's two coloured lanes: gone 2026-10-29. Two tiers, Pro and Max.
-- **Admin grants of Premier days**: gone 2026-11-14. Mesita gives no Premier.
-- **The single Catalog score** (one Proximity curve for all, a stars weight, a rank-only shuffle, Home's chips sharing one pool): replaced by lanes 2026-11-19.
-- **Forty families**: folded to twenty-five by 2026-11-23 (Beer, Cocktails and Wine into Bar; Music into Club; Chinese and Indian into Asian; Bakery into Dessert; Wings into American; Mexican removed).
-- **Home Family** (a family lane and the `family` rank mode): gone 2026-11-29. A family chip narrows Nearby or Popular.
-- **The Peak factor** in the score: gone 2026-11-30, after two hours.
-- **Place plans sold as Business-app subscriptions** (Free · Pro · Max, one subscription line, Billing): deleted 2026-12-02.
-- **The Foursquare factor** as a stored per-lane number: gone 2026-12-06. The boost is 1 + raw^Foursquare exponent.
+- **Google Nearby Search as a source** (its type batteries, retries, budget and cell cache): 2026-10-27. Only Mesita places are ranked.
+- **Mesita Name** (name embeddings, a Name signal, a `mesita` search mode): 2026-10-27. Google's name is canonical; a client that still sends `mesita` gets `deep`.
+- **Territory** (a rectangle gate, saved areas, bounds fan-out): 2026-10-21.
+- **Radius stops and fan-out circles** (20, 40 and 60 km, Google fill): 2026-10-22.
+- **Reviews minimums** on any pipeline: 2026-10-22.
+- **The weighted blend, the weights tables and the Swipe deck**: 2026-10-18. **The Catalog rails engine**: 2026-10-25.
+- **The Search bar's family switches**: 2026-10-28.
+- **Area as one pipeline** (source switches, Home's radius, the log Proximity curve): 2026-10-28. It split into Map and Catalog.
+- **Selected** as a signal or factor, and **Boost, Spotlight, Official** as names: 2026-10-28. The one word is Premier.
+- **Premier by backers' subscriptions** (`place_backings`, "Backed by N guests"): 2026-10-28.
+- **A third Premier tier**: 2026-10-29. Two tiers, Pro and Max.
+- **Admin grants of Premier days**: 2026-11-14. Mesita gives no Premier.
+- **The single Catalog score** (one Proximity curve for all, a stars weight, a rank-only shuffle): 2026-11-19. Replaced by lanes.
+- **Forty families**: 2026-11-23. Folded to twenty-five.
+- **Home Family** (a family lane and the `family` rank mode): 2026-11-29. A family chip narrows Nearby or Popular; `rankMode: "family"` is a 400.
+- **The Peak factor** in the score: 2026-11-30.
+- **Place plans sold as Business-app subscriptions** (Free · Pro · Max billing in the Business app): 2026-12-02.
+- **The Foursquare factor** as a stored per-lane number: 2026-12-06. The boost is 1 + raw^Foursquare exponent.

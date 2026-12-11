@@ -1,0 +1,55 @@
+# Paying by card through Mesita
+
+Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record and pays only Stripe's fee; Mesita's fee is MX$0. It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
+
+## When a place takes cards
+
+`billCardGate` in `_shared/bills/bill-card.ts` and the SQL `pay_bill_accept_card` test the same switches:
+
+- `place_settings.pay_cards` (Mesita Payments) is on;
+- the owner's Pay Bill switch (`cash_payments`) is on and Mesita has not held Pay Bill off (`admin_pay_off`);
+- Accept Stripe Payments (`stripe_payments`) is on;
+- the place's Stripe account is charging in this mode.
+
+Otherwise the guest's card Pay answers 409 `card_off` ("This place takes the bill at the table. Pay there.") or `no_account` ("This place can't take cards yet. Pay at the table."), and the phone hides the card on that bill. Turning Pay Bill off still lets a bill already open be paid with credit and at the table, never by card.
+
+## The flow
+
+The guest's Pay is `consumer-bill-answer` with `action: "accept"`, `tender: "card"` and a `card_pm_id` saved on their own customer.
+
+1. **Hold.** `pay_bill_accept_card` holds the credit and the card part on ONE `wallet_payments` row (`part` card) and sets `charging_at`. The ticket reads confirming, so nothing ends it while Stripe works: `pay_bill_end` answers `confirming` and the sweep skips it. A card bill can outlive its ten minutes this way.
+2. **Clone** the card to the place's account.
+3. **Create** the PaymentIntent there unconfirmed, with no `application_fee_amount`, and **name** it on the row. Only a row that names a PaymentIntent can ever be paid by it.
+4. **Confirm** it (`use_stripe_sdk`).
+
+Where it lands:
+
+- `succeeded`: `wallet_settle_payment` hands the row to `pay_bill_card_paid` (the row paid, the credit spent, then `pay_bill_pay`). The bill is paid.
+- `requires_action`: the phone gets the client secret and opens the bank's check on the place's account (Stripe's SDK `handleNextAction`, `apps/mobile/src/features/pay/bank-check.ts`). Every answer then reads the bill poll, which settles a charging card bill on Stripe.
+- `processing`: the bill stays charging.
+- a decline: the PaymentIntent is cancelled, then `pay_bill_card_failed` frees the credit and puts the bill back to `sent` at version + 1, for another card or Pay at the table. Past its clock it ends as the timer's. The phone reads "Card declined, try another card or pay at the table".
+
+A card error from the confirm is read on Stripe again and stepped on the PaymentIntent's real status: only `requires_payment_method` is a decline; `processing` and `requires_action` keep the bill charging.
+
+**Never two charges.** Every Stripe call is keyed on the bill's version or its row: `billcard-clone:<payment>`, `billcard-pi:<bill>:<version>`, `billcard-confirm:<payment>`. A double tap reaches one PaymentIntent. A replay that finds the PaymentIntent never confirmed (the first request died between naming and confirming) confirms it under the same key, so the phone is never handed a bank check it cannot finish. A failed card bumps the version, so a new try is a new key and a new row. A twin request still talking to Stripe answers `in_progress`.
+
+## Settling later
+
+Stripe's answer can come by the Connect webhook receiver, the settle cron (`cron-wallet-settle`, every 5 minutes) or the guest's poll; all three go through `wallet_settle_payment` and `wallet_release_payment`. `pay_bill_card_paid` and `pay_bill_card_failed` are replay-safe and take `pay_bill_accept`'s locks. Money for a row already let go reads `needs_review` (`late_completion`), never lost.
+
+- A bank check the guest leaves is cancelled by the settle cron ten minutes after the row opened, and the row is released only once Stripe says canceled.
+- A row the cron gives up on stamps the bill `needs_review_at`; both phones read it as checking. A cancel that arrives later leaves that row and its bill alone (Mesita settles it), and a row Mesita retries that Stripe then cancels reopens the bill with `needs_review_at` cleared.
+
+## Refusals
+
+409 `card_minimum` for a card part under Stripe's MX$10 (`BILL_CARD_MIN_CENTS`; "Cards start at MX$10 here. Pay the rest at the table."), `received` when the waiter already took the bill, `nothing_to_charge` when credit covers it, plus `card_declined`, `card_needs_auth`, `quote_changed`, `too_many_open`, `in_progress`; 404 `card_not_found`; 502 `card_failed`.
+
+## The screens
+
+- **The guest.** The poll answers `card_pay` on the Payment step: the place takes cards now. The phone's Pay then reads "Pay MX$X with Visa ·· 4242" (the default card; `apps/mobile/src/features/pay/bill-card.ts`) for the rest plus the tip, offered only from Stripe's minimum up, with "I paid MX$X at the table" under it for the old way.
+- **The waiter.** `service-bill-get` answers `tender` (`credits` · `card` · `cash`) and, on a card bill, `card_cents` with nothing to collect. The page says "Paid by card · MX$X. Nothing to collect.", shows no Receive, and the receipt lists the card line instead of "Collected at the table". The waiter's Receive on a card bill answers `confirming` and pays nothing: Stripe paid is paid.
+- **The place.** Business › Payments' Bill row counts the card part plus the tip. Stripe's fee is stored on the bill's `wallet_payments` row by `recordStripeFee` when the receiver settles it, or on the ledger's next read.
+
+Refunds go through `admin-payment-refund` on the place's account; disputes are the place's, as merchant of record ([Disputes and refunds](../disputes-and-refunds/README.md)).
+
+Code: `_shared/bills/bill-card.ts`, `_shared/bills/settle-payment.ts`, `_shared/bills/pay.ts`; migrations `20270130160000_pay_bill_by_card.sql` and `20270130160100_pay_bill_card_failed_leaves_review.sql`; pgTAP `pay_bill_by_card.test.sql`.

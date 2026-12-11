@@ -1,6 +1,6 @@
 // Cashback (MESITA-4698). ONE LINE SINCE MESITA-5124; ONE PACKAGE FOR EVERY
 // PLACE SINCE MESITA-5134 (Pato, 2026-11-28: "only one package fits all").
-// Docs › Credits.
+// docs/vouchers/catalog-and-prices.md.
 //
 // A paid bill earns credit at the place at ONE rate, the first bill here
 // like every later one. The rate and the four voucher bonuses live once, in

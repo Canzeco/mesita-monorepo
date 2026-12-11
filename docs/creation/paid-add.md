@@ -1,0 +1,55 @@
+# The paid add
+
+While **Charge to add a place** is on, a guest who adds a place that is **not yet on Mesita** pays a small price through a Stripe Checkout first, and the place is created only after Stripe says paid. The charge exists to stop abuse: every create spends Google and OpenAI money. Opening a place already on Mesita stays free, and admin creates are never charged. This page covers the price, the limits, the payment ledger, the anonymous guest-web add, the create after payment and the refunds. All the money moves live in `supabase/supabase/functions/_shared/places/place-create-payment.ts`; the Checkout is built by `_shared/places/place-create-checkout.ts`.
+
+## The price and the switches
+
+- **Charge to add a place** (`enrichConsumerCreatePaid`) and **Starts per hour per IP** (`enrichConsumerCreateStartsPerIpHour`) live on Admin › Configurations › Creation ([the Creation page](creation-page.md)).
+- The price is Admin › Pricing's `platform_prices.place_create_cents`, one US$ price for every country ([Pricing](../pricing/README.md)). Nothing looks up a country to price the add: the pricing read takes no place and ignores a sent `google_place_id`.
+- The checkout start reads the prices strictly: a failed read or a missing row answers 503 `prices_unavailable` and opens nothing, never a seed price. Every start logs `place_create_priced` with the amounts charged.
+- The money settings load strictly too (`loadEnrichmentConfigStrict`): a failed read fails closed.
+
+## Limits
+
+There is **no limit on how many places an account adds**, by day or by month, charging on or off. The paid add is guarded by the payment itself, at most **3 open checkouts per guest** (`MAX_OPEN_PER_GUEST`), Creation's starts per hour per IP (hashed, `place_create_ip_hits`), the place-already-on-Mesita check and the verdict. The free and Business adds are guarded by the place-already-on-Mesita check and the verdict.
+
+**Guest previews per day** (`enrichConsumerCreatesPerDay`) is not an add limit: it counts only the Add sheet's previews over `place_creation_attempts` (`consumePreviewQuota`), because each preview costs one Google Details call. Its refusal is 429 `create_quota_exceeded`.
+
+The per-account add limits (the daily `places_added_per_account_day` and the monthly `enrichConsumerCreatesPerMonth`) were removed on 2026-12-07; nothing counts adds.
+
+## Pricing read and start
+
+- **`consumer-place-create-get`** with body `{}` answers the pricing: `paid`, `price_cents`, `currency: "usd"`, the no-refund copy and, when Premier is sold at add, the options ([Premier at add](../premier/at-add.md)). With a `flow_id` or `start_flow: true` it also writes the add flow's step ([the add funnel](add-funnel.md)). With `{ row_id }` it reads and advances the caller's own payment row (the Checkout return poll); with `{ row_id, cancel: true }` it handles Checkout's cancel. Another guest's row is 404 `not_found`.
+- **`consumer-place-create-start`** (signed in, no anonymous session) with `{ google_place_id, return_url, plan?, partner_code?, flow_id? }`. In order: the input; the create-on-open switch (`create_off`); a place Mesita holds opens free with no row (`exists: true`); charging off answers `free_mode` (the app then calls the free create); the per-IP meter (`slow_down`); the verdict on Google's preview, which counts against Guest previews per day; then the ledger row and a Stripe Checkout. Refusals: `sign_in`, `invalid`, `create_off`, `too_many_open`, `slow_down`, `plans_off`, the partner-code codes (`not_found`, `expired`, `own_code`, `partner_codes_off`), 429 `create_quota_exceeded`, 503 `stripe_unavailable` or `not_configured`. The verdict runs before payment and again at create.
+
+## The ledger
+
+`place_creation_payments` is EF-only (RLS on, no grants) and carries `livemode`. Every move is one conditional `UPDATE … RETURNING`, so two runners racing on a row move it once:
+
+`open` → `paid` → `creating` → `created`; `creating` back to `paid` on a temporary error while attempts are under 3; `refund_pending` → `refunded` (or `disputed`); `open` → `expired` (Stripe expired it, the guest cancelled, or no session after 10 minutes).
+
+The Checkout is mode `payment` on Mesita's own platform account, card only, USD. One open row per guest and place: a second start returns the open row with its own tier and amounts.
+
+**What a row stores.** `plan_tier` (0 place only, 1 Pro, 2 Max), `place_amount_cents`, `plan_amount_cents` and `amount_cents`, the total charged. CHECKs: with a split, `amount_cents = place_amount_cents + plan_amount_cents`; tier 0 has no plan amount; a tier above 0 has one. `amount_cents` is 50–200,000 cents, `place_amount_cents` 50–10,000. The one SQL writer is `place_create_open(...)`, no overload; called without the split it stores the total as the place amount. A partner code takes 10% off ([Referrals](../referrals/README.md)); the row keeps `list_amount_cents` and `discount_cents`. How Premier rides on a row (the plan track, the subscription mode) is [Premier at add](../premier/at-add.md).
+
+## Create after paid
+
+The place is created only from a paid row, in the background, by `createMinimalPlace` with the row's id stamped on `places.creation_payment_id`, so a retried create that finds its own place moves to `created` instead of refunding. Three runners move rows, each reading the Checkout session from Stripe and trusting it only when its id, row, guest, amount, currency and mode match:
+
+- the return poll, `consumer-place-create-get`;
+- the platform webhook, `webhook-stripe-platform-event` (`checkout.session.completed` and `.expired`, `charge.refunded`, `charge.dispute.created` and `.closed`);
+- the cron, `cron-place-creates-sync` (pg_cron job `sync-place-creates`, every 5 minutes): marks paid, creates for a guest who never came back, re-claims creates stuck over 5 minutes, expires, retries refunds, and logs one hourly line.
+
+There is no receipt line.
+
+## Refunds
+
+A refund is automatic, with one idempotency key per row, when the create fails 3 times, the verdict refuses at create, or another create made the place meanwhile (the guest then gets that place). Stripe keeps its fee. A refund or dispute made in Stripe stamps the row.
+
+## The guest web's add, with no sign-in
+
+mesita.ai's Add a place (`apps/web-landing`) pays without an account. `consumer-place-create-anonymous-start` is the signed start with no payer, sharing its price read and Checkout lines (`chargeSetup`, `setupDeps`), so both charge the same. Its row has `consumer_id` null and `anonymous` true (only this door sets the mark; a CHECK keeps a marked row free of any guest). The row sells the place only: a plan or partner code is refused `sign_in`, no Stripe Customer is named, no add flow is written.
+
+Limits: the caller's address must be known (else 400 `address_unknown`); a place Mesita holds opens with no Google read and no row; one of Creation's starts per address per hour is taken **before** the paid Google read, whatever the verdict (`addressSlotFirst`); the Google read also takes a slot of `google_suggests_per_caller_hour` by a keyed hash of the address (429 `slow_down`). No open-row cap applies. Charging off answers `free_mode` and the web sends the guest to the app.
+
+`consumer-place-create-anonymous-get` is the pricing read and the return poll for anonymous rows only; the row id is the capability. Only a row marked `anonymous` is served: a guest's row, or a deleted guest's (`consumer_id` is `ON DELETE SET NULL`, so null alone proves nothing), answers 404. Once paid, the return, the webhook and the cron create the place exactly as for a signed row, with no owner; it is claimed later like any place.

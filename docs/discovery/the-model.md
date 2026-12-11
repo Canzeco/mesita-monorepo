@@ -1,45 +1,64 @@
-# A. The model
+# The model
 
-- **Source**: a callable retrieval unit with declared output fields. **Pipeline**: orchestrates sources, gates and signals for one kind of question. **Signal**: a continuous score. **Gate**: a binary eligibility check, 0 or 1. **Factor**: a multiplier on the score; it orders, never excludes. Gates and signals stay separate, so a diagnosis can say WHY a place is out (a gate) apart from why it is low (a signal).
-- **Not pipelines.** Saved is a saved collection. The **Chat Agent** sits above the pipelines: it reads the guest's intent and calls Name, the Catalog score and Deep, and never calls a source. There is no Provider abstraction.
-- **Which source can feed which signal or gate is DERIVED** from the fields each source declares (`sourcesFeedingSignal`), never kept as a second map. Autocomplete gives no coordinates, so it can never feed Proximity. A source whose rows a pipeline keeps in their own order feeds no signal (`keepsOrder`): Name keeps Google's order and has no signal.
-- **Only Mesita places are ranked.** No pipeline calls Google Nearby; the Map and the Catalog read Mesita's ready places alone. Google is reached only by name (the Search bar, admin Find, Chat's Name).
+Discovery is built from five kinds of part: four **sources**, four **pipelines**, three **signals**, two **gates** and one **factor**. This page defines each part and says which pipeline uses which. The parts are declared in code (`_shared/discovery/discovery-surface.ts`), and the admin console draws its explanations from that same file, so the page cannot describe an engine that does not exist.
 
-The model is code: `_shared/discovery/discovery-surface.ts`, with an admin twin (`apps/web-admin/src/app/(app)/filters-config/discovery-surface.ts`) that `discovery-surface.contract.test.ts` pins equal and `discovery-surface.test.ts` checks against the call sites. The signals and the one factor are [Signals and the Premier factor](signals.md).
+## The five words
 
-## Sources (4)
+- **Source**: something Discovery can call to get candidate places, with the fields it returns (Place ID, name, coordinates, rating and so on).
+- **Pipeline**: the recipe for one kind of question. It calls sources, applies gates, and orders with signals.
+- **Signal**: a continuous score for a place (how close, how popular, how well its description fits).
+- **Gate**: a yes-or-no eligibility check, 1 or 0. A gate decides who is a candidate; it never orders.
+- **Factor**: a multiplier on the score. It orders and never excludes. There is one: Premier.
 
-- **Google Autocomplete**: Google places, and Locations (cities, regions), while a name is typed. Gives Place ID, name, address.
-- **Google Text Search**: Google places matching a typed query, with the listing facts (Place ID, name, address, coordinates, rating, review count, family, open now).
-- **Mesita Places Search**: Mesita's own places, queried by area or by meaning, never by name (Google's name is canonical). Gives Place ID, name, address, coordinates, rating, review count, family, the description (summary) embedding, the About, and the Premier tier (`places.premier_tier`).
-- **Mesita Social Search**: events that places host. **Not wired**: no engine retrieves events yet.
+Gates and signals stay separate on purpose: when a place is missing, a gate explains why it is out; when it is low, a signal explains why.
 
-The Google listing mask and parser the bar uses live in `_shared/places/google-listing.ts`.
+Which source can feed which signal is **derived** from the fields each source declares (`sourcesFeedingSignal`), never kept in a second table. Autocomplete returns no coordinates, so it can never feed Proximity. A source whose rows a pipeline keeps in their own order (`keepsOrder`) feeds no signal: Name keeps Google's order, so Name has no signal.
 
-## Pipelines (4)
+## Sources
 
-- **Name**: resolve a place by its name. Sources: Autocomplete · Text Search. No signal, no gates. Callers: the guest's Search bar, admin Single Place › Find, Business › Places, the Chat Agent. [B. The Name pipeline](../search/name-pipeline.md).
-- **Map** (the Search tab, `consumer-places-list`): places on the guest's screen. Source: Mesita Places. Ranked by its own Map Organic and Map Inorganic lanes, with no Proximity. Gates: Family · Radius (the screen radius). [The Map](../map/the-map.md).
-- **Catalog** (Home's Places, `consumer-catalog-list`): every Mesita place, ranked in one of two modes, **Nearby** · **Popular**, each an organic lane plus an Inorganic lane (the ad slots); a chosen family narrows the mode. Source: Mesita Places. Gate: Family (no radius). [The Home feed](home-feed.md).
-- **Deep**: open-ended, qualitative discovery in the guest's own words. Sources: Mesita Places · Mesita Social (not wired). Signal: Description. No gates. Caller: the Chat Agent. Marked `live: false`: no guest reaches Chat yet. [D. The Deep pipeline and the Chat Agent](../chat-agent/deep-pipeline-and-chat-agent.md).
+- **Google Autocomplete**: Google places, and Locations (cities, regions), while a name is typed. Returns Place ID, name and address.
+- **Google Text Search**: Google places matching a typed query, with the listing facts: Place ID, name, address, coordinates, rating, review count, type and open now. The listing mask and parser live in `_shared/places/google-listing.ts`.
+- **Mesita Places Search**: Mesita's own places, read by area or by meaning, never by name (Google's name is canonical). Returns the listing facts plus the description embedding, the About and the Premier tier.
+- **Mesita Social Search**: events that places host. Not live: no engine retrieves events.
 
-Lanes, feeds and the one score they share: [Lanes and feeds](lanes-and-feeds.md) and [The score](the-score.md).
+## Pipelines
 
-## Gates (2)
+| Pipeline | Question | Sources | Signals | Gates | Callers |
+|---|---|---|---|---|---|
+| **Name** | Find this place by its name | Autocomplete, Text Search | none (Google's order) | none | the guest Search bar, Admin Single Place › Find, Business › Places, the Chat Agent |
+| **Map** | Which places are on my screen | Mesita Places | Google | Family, Radius | the Search tab (`consumer-places-list`) |
+| **Catalog** | Rank every Mesita place for me | Mesita Places | Proximity, Google | Family | Home (`consumer-catalog-list`), the Chat Agent |
+| **Deep** | A request in my own words | Mesita Places, Mesita Social | Description | none | the Chat Agent only |
 
-In `_shared/discovery/area-score.ts`:
+- **Name** is [Search](../search/README.md).
+- **Map** ranks every ready place inside the ring on screen; distance only screens, it never scores. See [Map](../map/README.md).
+- **Catalog** ranks the whole Mesita catalog in one of two modes, Nearby or Popular, with no radius. See [The Home feed](home-feed.md).
+- **Deep** is marked not live (`live: false`): its only caller is the Chat Agent, and no guest screen reaches the Chat Agent. See [Chat agent](../chat-agent/README.md).
 
-- **Radius** (the Map, and Chat's read): 1 when the place lies inside the radius around the point, else 0. It decides who is a candidate and never scores. Pushed down into Mesita Places (the radius box), then re-checked. The Catalog has no radius. There is no area location: `AreaLocation` is a point or nothing, and `insideBounds` only tells whether the cross is on screen when measuring the screen radius. A saved location is a pin, never an area; `consumer-catalog-list` ignores a sent `bounds`. The guest never reads the word.
-- **Family**: 1 when the place belongs to a requested family; 1 for every place when none is requested. A place with no known family (none, or only `undefined`) is always 0, with or without a family requested: a mechanic, a church or a hotel is not a Mesita place. A place's families are its stored `family_keys` (model-inferred at Enrich, editable on Single Place › Basics; [Atlas](../atlas/README.md) holds the dictionary). Pushed down into Mesita Places (`family_keys` overlap), then re-checked.
+**Not pipelines.** Saved places are a saved collection, not a ranking. The **Chat Agent** sits above the pipelines: it reads the guest's intent and calls Name, the Catalog score and Deep; it never calls a source directly.
 
-**The twenty-five families**, in this order: Restaurants, Coffee, Bar, Breakfast, Brunch, Dinner, Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert, Club, Fun, Casino (`CATALOG_FAMILY_FACTS`). Slugs stay where labels moved (Dessert `sweet`, Quick `quick_bite`, Bar `drinks`, Club `night_out`). Restaurants is a fact from the main Google category, added by code, never by the model. What sits in no family is the not-social rest (`NO_FAMILY_TYPES` in `_shared/places/catalog-families.ts`: gyms, fitness centres, courts, studios, salons, barbers, tattoo) and every hotel, shop, office, service and transit type. A Google place's families come from its `primaryType` and `types[]` (`placeFamilies`, `_shared/discovery/sourcing.ts`) when Create files it.
+**Only Mesita places are ranked.** No pipeline calls Google Nearby Search. The Map and the Catalog read Mesita's ready places alone. Google is reached only by name: the Search bars and the Chat Agent's Name call.
 
-## Always-on rules, not gates
+## Gates
 
-Each pipeline's `rules`, shown as **Always-on rules** in its admin box.
+Both gates live in `_shared/discovery/area-score.ts` and are pushed down into the Mesita Places read, then checked again on the rows that come back.
 
-- **Everywhere**: closed places never show (`general.requireActive`, live on): `business_status = OPERATIONAL` on Mesita, Google's `businessStatus` on a Google row; unknown does not clear it (`_shared/discovery/discovery-general-gate.ts`).
-- **The Google floor** (`name.popularityFloor`, Admin "Minimum Google" in the Guest Search bar group, 0–20, one decimal, in Google's units at the root `params.popularity.root`; default 2.7, 0 = off; 2.7 ≈ reviews × stars of 19, 4★ × 5, at the cube root) orders the guest search bar only. The Map, the Catalog and Chat hide nothing for its Google score: a place with no Google numbers scores 0 and ranks last. No reviews minimum on any pipeline; the guest has no reviews filter.
-- **Name**: a Google row must have a Google type of one of the twenty-five families (hotels, shops and schools never show as places) and clear the hidden stored Google floors (`map.minRating`, `minReviews`, `minPopularity`: live 0, off; no box edits them).
-- **Map and Catalog**: Mesita rows must be ready and active.
-- **Deep**: only ready profiles with a summary vector can be judged.
+- **Radius**: 1 when the place lies inside the radius around the point, else 0. The Map's radius is the ring on screen ([The Map](../map/the-map.md)); the Chat Agent's area read uses a fixed 15 km (`NO_SCREEN_RADIUS_KM`). The Catalog has no radius at all. A location is always a point, never an area: `AreaLocation` is a point or nothing. The guest never reads the word "radius".
+- **Family** (`familyGate`): 1 when the place belongs to a requested family; 1 for every place when none is requested. A place with no known family is always 0, with or without a request, because a mechanic, a church or a hotel is not a Mesita place. A place's families are its stored `family_keys`.
+
+## The twenty-five families
+
+Families are the guest's words for kinds of place, and Discovery reads them in two ways: the Family gate (a chip narrows a feed) and the Chat Agent's intent (the model picks families from the same list). The list and its order are `CATALOG_FAMILY_FACTS`: Restaurants, Coffee, Bar, Breakfast, Brunch, Dinner, Quick, Tacos, Seafood, Asian, European, Fancy, Steak, Japanese, American, Healthy, Italian, Sushi, Pizza, Burgers, Arabic, Dessert, Club, Fun, Casino. Some stored slugs differ from their labels (Bar is `drinks`, Quick `quick_bite`, Dessert `sweet`, Club `night_out`).
+
+What sits in no family is not a Mesita place: gyms, courts, studios, salons, barbers and tattoo shops (`NO_FAMILY_TYPES` in `_shared/places/catalog-families.ts`), and every hotel, shop, office, service and transit type. How a place gets its families, and the family dictionary, is [Families](../families/README.md).
+
+## Always-on rules
+
+Each pipeline also carries rules that hold for every request and that no guest asks for. The admin shows them as **Always-on rules** in each pipeline's box.
+
+- **Closed places never show**, anywhere (`general.requireActive`, on, with no admin control). A Mesita row must have the Google business state `OPERATIONAL`; a Google row must have Google's `businessStatus` `OPERATIONAL`. Unknown does not pass. Code: `_shared/discovery/discovery-general-gate.ts`. It is a filter: it excludes, it never demotes.
+- **Map and Catalog**: a Mesita row must be ready (enriched) and active. No Google floor and no reviews minimum: a place with no Google numbers scores 0 and ranks last, but still shows.
+- **Name**: a Google row must have a Google type from one of the twenty-five families (the type map, `primaryTypeClearsMapTypes` in `_shared/discovery/map-engine.ts`), and must clear the hidden stored floors on rating, reviews and Google score (`map.minRating`, `map.minReviews`, `map.minPopularity`; off, and no admin box edits them). On the guest bar alone, Google places under the **Minimum Google** sort after the rest; nothing is removed. See [Search](../search/README.md).
+- **Deep**: only ready places with a summary embedding can be judged; the rest are left out, not ranked as a mismatch.
+
+No pipeline has a reviews minimum, and the guest has no reviews filter.

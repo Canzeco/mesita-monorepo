@@ -1,10 +1,28 @@
-# G. Known limits
+# Known limits
 
-- While no place is Premier, every list equals its Organic lane. There is no Admin preview of a recipe: one place's numbers are on its Scores card in the Business app.
-- `order` stops at `CATALOG_ORDER_CAP` = 1,000 ids and says so (`summary.capped`).
-- The half distances, the exponents and the bar's floor are operator numbers, and the readout to measure them continuously is unbuilt (the temporary score tags are the stand-in). If Home reads like a pure distance sort, check the lane's Half distance first (a very small one makes it one), then the Google exponent, then the Distance exponent.
-- Premier has no distance limit and no share cap on Home: a far Max place can rank near the top of its ad slots, marked "Promoted" (`PremierBadge`).
-- Deep's kNN runs in Postgres over every gated place (`deep_knn`), an exact distance sort, no pool cap. Chat's Area read (`areaMesitaPlaces`) walks the whole 15 km box by id, up to 10 pages of 1,000 rows (`CATALOG_SCAN_PAGES_MAX`, `CATALOG_SCAN_PAGE`), then ranks. The Map and the Catalog rank in SQL with no row cap.
-- A place's families are stored per place, not read from Google's live `types[]`.
-- Chat's intent has no time of day or open-now; Chat names Mesita places only. Social has no events engine. Web retrieval is unbuilt.
-- After a `_shared` change, check that every calling Edge Function was redeployed (`supabase-deploy.yml`'s `deploy proof` job lists them).
+What Discovery does not do today, and the traps an operator or a developer meets first. Each line is a fact about the shipped code; when one is fixed, the line goes.
+
+## Ranking
+
+- **No Premier, no difference.** While no place holds Pro or Max, every feed equals its Organic lane plus plain places in the ad slots.
+- **No preview of a lane.** The admin cannot preview a recipe before saving it. One place's numbers are on its Scores card in the Business app; the score overlay on Home's photos is the only live readout ([The score › Reading a score](the-score.md#reading-a-score)).
+- **If Home reads like a pure distance sort**, check the lane's Half distance first (a very small one turns the list into one), then the Google exponent, then the Distance exponent.
+- **Premier has no distance limit and no share cap** on Home: a far Max place can rank near the top of the ad slots, marked Promoted.
+- **The order stops at 1,000 ids** (`CATALOG_ORDER_CAP`) and says so (`summary.capped`).
+- **Families are stored per place** (`family_keys`), not read from Google's live types, so a place's families change only when its profile is re-enriched or edited.
+- **Timing ignores holidays** and special closures: the Rush table is a normal week.
+- **Offers ranks nothing**: every lane that could read it is locked or unscored ([The score › Offers](the-score.md#offers)).
+
+## Pipelines
+
+- **Deep and the Chat Agent are unreachable** by guests: Ask AI on the phone's Search bar shows a "coming soon" window ([Chat agent](../chat-agent/README.md)).
+- **Deep's kNN** runs in Postgres over every gated place (`deep_knn`), an exact distance sort with no pool cap.
+- **The Chat Agent's area read** (`areaMesitaPlaces`) walks the whole 15 km box by id, up to 10 pages of 1,000 rows (`CATALOG_SCAN_PAGES_MAX`, `CATALOG_SCAN_PAGE`), then ranks in TypeScript. The Map and Home rank in SQL with no row cap.
+- **The Chat Agent's intent has no time of day** and no "open now"; it names Mesita places only.
+- **No events.** Mesita Social Search has no engine.
+- **No web retrieval.** No source searches the open web.
+
+## Shipping
+
+- **A `_shared/discovery` change reaches only the functions that were redeployed.** After merging one, check that every calling Edge Function redeployed: the `deploy proof` job of `supabase-deploy.yml` lists them. See [Functions](../functions/README.md).
+- **The Google mapping fails silently.** If the translation from `place_google` columns to the score's stars and reviews breaks, every place scores 0 and the logs still look healthy.

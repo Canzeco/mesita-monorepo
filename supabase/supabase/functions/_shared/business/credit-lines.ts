@@ -54,7 +54,7 @@ export type CreditLineErrorCode =
   | "bad_request"
   | "not_found";
 
-/** The error table (Docs › Credits): code → HTTP status and whether a retry may help. */
+/** The error table (docs/credit-lines/request-a-credit-line.md): code → HTTP status and whether a retry may help. */
 export const CREDIT_LINE_ERRORS: Record<CreditLineErrorCode, { status: number; retryable: boolean }> = {
   stripe_not_charging: { status: 409, retryable: false },
   // MESITA-5577: the Credit Account is not signed at the current terms version.
@@ -335,9 +335,9 @@ export async function markDecisionsSeen(
 
 export type FeeTerms = { min_bps: number; max_bps: number; fee_bps: number };
 
-/** Mesita's fee as a new line records it: 5 %, a range of 5 % to 5 %
- *  (MESITA-6354: the fee is locked; the editable range left Admin). Kept
- *  async so its callers do not move. */
+/** Mesita's fee as a new line records it: 0 %, a range of 0 % to 0 %
+ *  (MESITA_FEE_BPS_VOUCHER; the fee is locked, docs/pricing/mesitas-fee.md).
+ *  Kept async so its callers do not move. */
 export function readFeeTerms(_admin?: SupabaseClient): Promise<FeeTerms> {
   return Promise.resolve({ min_bps: MESITA_FEE_BPS_VOUCHER, max_bps: MESITA_FEE_BPS_VOUCHER, fee_bps: MESITA_FEE_BPS_VOUCHER });
 }
@@ -487,7 +487,7 @@ export function inCatalog(usdCents: number): boolean {
 }
 
 // ── The order of sizes (MESITA-5686, Genesis A2) ────────────────────────
-// A place requests US$1,000 first, then US$10,000, then US$100,000. A size
+// A place requests US$1,000 first, then US$10,000. A size
 // opens once the place holds an approved catalog line of the size below it:
 // a line it signed at a catalog amount (fx_source ecb or identity) that
 // Mesita approved, live or ended since (the place had it). A carried-over or

@@ -1,13 +1,27 @@
 # Instagram, for Social
 
-A guest's Instagram handle exists for Social. How it is saved, marked and (one day) verified is Identity › [Instagram on the account](../consumers/instagram.md).
+A guest's Instagram handle exists for Social: it is how a Public adult shows other members who they are. Mesita never reads Instagram to save it; the handle is just what the guest typed. How it is saved, marked and (one day) proved is [Instagram on the account](../consumers/instagram.md); this file is only where it shows.
 
-- **Sign-up asks for it:** onboarding's fourth step, optional, with Skip. Saved Not verified and shared by default; under 18 it never shows. Nothing is looked up.
-- **Two levels:** Private · Public. A Public adult with a saved handle shows it, verified or not ([Privacy levels](privacy-levels.md)).
-- **Where others see it**:
-  - **Feed rows** show "@handle" first in the muted line, before the time ("@ana · 🕒 2h · 1.2 km"), and **no mark** ([The feed](the-feed.md)).
-  - **The person card** shows the handle with its mark, Verified ✓ or Not verified ?, as a link to the account on Instagram ([The person card](person-card.md)).
-- **Every member who sees Social sees the full handle:** there is no give-to-get masking. The server can mask a handle (`handleLocked`, "per\*\*\*") when it cannot read the viewer; the app never draws a masked one.
-- **The guest's own handle** shows on Me's ink card with its mark, and opens Me › Instagram (Identity › [Me](../consumers/me.md)).
-- **The photo is a permission**, off by default: see Identity › [Instagram on the account](../consumers/instagram.md).
-- **Never on screen:** follower counts, on a face, a row or a card. A count already on a profile is read only by the backend likes ranking ([The likes preview on Home](likes-preview-on-home.md)).
+## How a member gets one
+
+- **Sign-up asks for it** on onboarding's fourth and last step, optional, with Skip. It is saved **Not verified** and shared by default. A minor's handle never shows, because a minor is always Private ([Privacy levels](privacy-levels.md)).
+- **Me › Instagram** changes or removes it later.
+
+## Where other members see it
+
+Only a Public adult with a saved, shared handle shows one. Every member who can see Social sees the full handle; there is no "give to get" rule that hides handles from members without one.
+
+- **Feed rows** put "@handle" first in the muted line under the sentence, before the time and distance ("@ana · 2h · 1.2 km"). No mark on a feed row ([The feed](the-feed.md)).
+- **The person card** shows the handle with its mark, **Verified ✓** or **Not verified ?**, as a link that opens the account on Instagram ([The person card](person-card.md)).
+- **The guest's own handle** shows on Me's card with its mark and opens Me › Instagram ([Me](../consumers/me.md)).
+- **Signed-out visitors** never see a handle.
+
+## The mark
+
+Verified means Mesita's Instagram DM proved the account (`consumer_instagram.instagram_proved_at`). That DM is built but switched off (the `instagram_verification` flag), so in practice handles show Not verified. The server reads the proof per row with `withInstagramProof` (`_shared/social/place-activity-read.ts`); a failed read marks every handle Not verified and the feed still loads.
+
+## What never shows
+
+- **Follower counts**, on a face, a row or a card. The only reader of a follower count is the backend ranking of the likes preview ([The likes preview on Home](likes-preview-on-home.md)), and Mesita never reads a count from Instagram, so only counts already on a profile exist.
+- **A masked handle.** The server can still mask a handle to "per\*\*\*" (`handleLocked`) for a viewer it cannot read; the phone app drops a masked handle instead of drawing it.
+- **The Instagram photo, unless the guest said yes.** Copying the profile photo is a separate permission, off by default ([Instagram on the account](../consumers/instagram.md)).

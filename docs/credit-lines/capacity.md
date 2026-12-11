@@ -1,10 +1,41 @@
-# 4. Capacity
+# Capacity
 
-- **One function.** `wallet_place_outstanding(place, livemode)` is the place's outstanding (what it owes plus purchases still being paid on hold), and `place_credit_limit(place, livemode)` its limit; available = limit − outstanding. The buy door, the offer read (`readCreditRoom`), the Business Credit page and the closure statement all read them.
-- **Revolving, at face value.** A sale draws its face value (price plus bonus) on the place's lines; a spend, a refund or a reversal frees what it takes off. A line is never consumed for good.
-- **The hold.** A purchase still being paid counts in outstanding for its own pay window plus 20 minutes. The pay window is `money_config.guest_pay_window_minutes`, read when the purchase opens and stored on it, so no hold ends while its payment can still succeed. Two guests on the last slot give exactly one success: `wallet_open_purchase` reads the limit itself inside the place's advisory lock (`wallet_purchase_cap`).
-- **Oldest line first, both ways.** Lines order by `signed_at`. Credit sold draws on the oldest live line with room; credit removed repays the oldest line that is owed, an ended line included. The credit terms (clause 4) say the same.
-- **The ledger link.** Each ledger entry names the line or lines it moved in `wallet_entry_lines` (positive drew on the line, negative repaid it), written by a trigger on `wallet_entries` under the place's lock. What no line can hold is a link with no line, so an entry's links always sum to the entry. A gift moves credit between guests and names no line. `place_credit_line_chain` answers each line's use; the Business Credit page and Admin read it.
-- **Example.** Lines of MX$10,000 and MX$18,000; guests hold MX$15,000 → line 1 full, line 2 used MX$5,000. A guest spends MX$3,000 → line 1 used MX$7,000; the next credit sold draws on line 1's MX$3,000 first.
-- **No line, no offers.** A place with no live line has a limit of 0 and sells nothing: the guest reads "No offers" (§5). A place whose lines all ended while guests still hold credit is the same.
-- **Currency.** A place's currency is locked once any approved line exists.
+Capacity is how much more credit a place may sell right now: its limit minus its outstanding. The limit is the sum of its live lines; the outstanding is the credit its guests hold there plus purchases still being paid. Lines are revolving and work oldest first, both when credit is sold and when it is repaid. Every screen and door that needs the number reads the same two database functions.
+
+## The two numbers
+
+- `place_credit_limit(place, livemode)` is the limit: the sum of `local_cents` of the place's approved, not-ended lines in that Stripe mode and the place's currency (`place_credit_limit_info` answers the detail).
+- `wallet_place_outstanding(place, livemode)` is the outstanding: what the place owes its guests on the ledger plus purchases still being paid that are on hold.
+- Available = limit − outstanding.
+
+The buy door, the offer read (`readCreditRoom`), the Business Credit page and the closure statement all read these, so they never disagree.
+
+## Revolving, at face value
+
+A sale draws its face value (price plus bonus) on the place's lines. A spend, a refund or a reversal frees what it takes off. A line is never consumed for good: once guests spend their credit, the room comes back.
+
+## The hold on a purchase being paid
+
+A purchase still being paid counts in the outstanding for its own pay window plus 20 minutes. The pay window is `money_config.guest_pay_window_minutes`, read when the purchase opens and stored on it, so no hold ends while its payment can still succeed.
+
+Two guests racing for the last room get exactly one success: `wallet_open_purchase` reads the limit itself inside the place's advisory lock (`wallet_purchase_cap`).
+
+## Oldest line first, both ways
+
+Lines are ordered by `signed_at`, then id. Credit sold draws on the oldest live line with room. Credit removed repays the oldest line that is owed, an ended line included. The credit line terms (clause 4 of `credit-2026-12-2`) say the same.
+
+Example: lines of MX$10,000 and MX$18,000, and guests hold MX$15,000. Line 1 is full and line 2 has used MX$5,000. A guest spends MX$3,000: line 1 now holds MX$7,000, and the next credit sold draws on line 1's free MX$3,000 first.
+
+## The ledger link
+
+Each ledger entry names the line or lines it moved in `wallet_entry_lines`: a positive amount drew on the line, a negative one repaid it. A trigger on `wallet_entries` writes the links under the place's lock. What no line can hold is a link with no line, so an entry's links always sum to the entry. A gift moves credit between guests and names no line.
+
+`place_credit_line_chain` answers what each line holds now (read in code through `readLineUse`); the Business Credit page and Admin › Credit lines both read it. The rule lives in SQL only.
+
+## No line, no sales
+
+A place with no live line has a limit of 0 and sells nothing: the guest reads "No offers". A place whose lines have all ended while guests still hold credit is the same: their credit stays valid, but nothing new is sold.
+
+## Modes and currency
+
+Test lines, purchases and balances never count in live, and the reverse. Only lines in the place's own currency count toward its limit. A place's currency is locked once money exists there (a Stripe account, a ledger entry, a payment or a bill), so a guest's balance at a place is always in one currency.

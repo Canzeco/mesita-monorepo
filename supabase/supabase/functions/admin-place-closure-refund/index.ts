@@ -1,6 +1,6 @@
 // Supabase Edge Function — admin-place-closure-refund
 //
-// MESITA-6355: step 5 of the closure checklist (Docs › Credits › Closure).
+// MESITA-6355: step 5 of the closure checklist (docs/closure/closure.md).
 // At a place that closed for good, staff refund one guest the unspent money
 // they paid, to their card, and cancel the bonus. Works on an untouched and a
 // partly spent purchase alike (_shared/wallet/closure-refund.ts has the
