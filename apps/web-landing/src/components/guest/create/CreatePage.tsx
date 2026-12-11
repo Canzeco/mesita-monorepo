@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 
 import { useT } from "@/i18n/useT";
 import { openAddPlace } from "../add/open-add-place";
@@ -16,6 +16,13 @@ export function CreatePage() {
   return (
     <main className="guest-web flex min-h-dvh w-full flex-col items-center justify-center bg-white px-5 py-16 text-[#141414]">
       <div className="flex w-full max-w-[720px] flex-col items-center text-center">
+        {/* THE AI (MESITA-6711, Pato: "mention ai here, an ai will build the
+            profile by searching all the web"): a pill over the title, the
+            lede says it, and what it gathers sits under the field. */}
+        <span className="mb-6 inline-flex h-9 items-center gap-2 rounded-full bg-[#f3f0ff] px-4 text-sm font-bold text-[#5b3fd6]">
+          <Sparkles className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+          {t("guest.create.aiPill")}
+        </span>
         <h1 className="text-[40px] leading-none font-extrabold tracking-[-0.04em] md:text-[56px]">
           {t("guest.create.title")}
         </h1>
@@ -42,11 +49,19 @@ export function CreatePage() {
           />
           <button
             type="submit"
-            className="h-14 shrink-0 rounded-full bg-[#141414] px-7 text-lg font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
+            className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-7 text-lg font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
           >
+            <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
             {t("guest.create.go")}
           </button>
         </form>
+        <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label={t("guest.create.gathersLabel")}>
+          {(["photos", "menu", "hours", "reviews", "prices", "contact"] as const).map((k) => (
+            <li key={k} className="inline-flex h-9 items-center rounded-full bg-[#f5f5f5] px-4 text-sm font-semibold text-[#141414]">
+              {t(`guest.create.gathers.${k}`)}
+            </li>
+          ))}
+        </ul>
       </div>
     </main>
   );

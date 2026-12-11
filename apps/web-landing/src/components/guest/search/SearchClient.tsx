@@ -699,7 +699,7 @@ export function SearchClient({
         >
           <SearchHeader
             city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
-            chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
+            chips={<CityChips activeId={cityChipId} label={cityLabel} onPick={jumpToCity} />}
             bar={
               <SearchBar
                 query={query}

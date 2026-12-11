@@ -48,9 +48,12 @@ export function searchRowOffers(place: Place): {
   };
 }
 
-function Blocked({ children }: { children: React.ReactNode }) {
+/** The places column's size (MESITA-6711). */
+const BIG = "h-11 rounded-[12px] text-sm";
+
+function Blocked({ children, big }: { children: React.ReactNode; big?: boolean }) {
   return (
-    <button type="button" disabled className={cn(CELL, OFF)}>
+    <button type="button" disabled className={cn(CELL, OFF, big && BIG)}>
       <OffLock className="mr-0 h-3 w-3" />
       <span className="truncate">{children}</span>
     </button>
@@ -61,9 +64,12 @@ function Blocked({ children }: { children: React.ReactNode }) {
 export function SearchRowButtons({
   place,
   className,
+  big = false,
 }: {
   place: Place;
   className?: string;
+  /** The places column's 44px buttons, Discounts naming its bonus (MESITA-6711). */
+  big?: boolean;
 }) {
   const t = useT();
   const { reservable, creditsPct } = searchRowOffers(place);
@@ -75,13 +81,13 @@ export function SearchRowButtons({
           type="button"
           onClick={() => openAppDialog("reserve", place.name)}
           aria-label={t("home.card.reserveInApp", { place: place.name })}
-          className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground")}
+          className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground", big && BIG)}
           data-tile-reserve
         >
           Reserve
         </button>
       ) : (
-        <Blocked>Reserve</Blocked>
+        <Blocked big={big}>Reserve</Blocked>
       )}
       {creditsPct !== null ? (
         <button
@@ -91,13 +97,13 @@ export function SearchRowButtons({
             words: `${discounts} +${creditsPct}%`,
             place: place.name,
           })}
-          className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000)}
+          className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000, big && BIG)}
           data-tile-bonus
         >
-          <span className="truncate">{discounts}</span>
+          <span className="truncate">{big ? `${discounts} +${creditsPct}%` : discounts}</span>
         </button>
       ) : (
-        <Blocked>{discounts}</Blocked>
+        <Blocked big={big}>{discounts}</Blocked>
       )}
     </div>
   );
