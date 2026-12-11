@@ -62,7 +62,7 @@
   "afterMinutes_other": "depois de {{count}} minutos",
   "rightAway": "na hora",
   "later": "mais tarde",
-  "stripeNone": "Sua própria conta, onde caem as vendas de vouchers. Offers precisa dela.",
+  "stripeNone": "Sua própria conta Stripe. Os pagamentos dos clientes chegam lá.",
   "stripeOnboarding": "Configuração não terminada.",
   "stripeNeeds_one": "O Stripe precisa de mais {{count}} coisa sua.",
   "stripeNeeds_other": "O Stripe precisa de mais {{count}} coisas suas.",

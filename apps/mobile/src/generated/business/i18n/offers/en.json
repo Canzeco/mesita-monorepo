@@ -62,7 +62,7 @@
   "afterMinutes_other": "after {{count}} minutes",
   "rightAway": "right away",
   "later": "later",
-  "stripeNone": "Your own account, where voucher sales land. Offers need it.",
+  "stripeNone": "Your own Stripe account. Guest payments land there.",
   "stripeOnboarding": "Setup not finished.",
   "stripeNeeds_one": "Stripe needs {{count}} more thing from you.",
   "stripeNeeds_other": "Stripe needs {{count}} more things from you.",

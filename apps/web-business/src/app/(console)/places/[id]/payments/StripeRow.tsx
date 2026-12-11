@@ -42,7 +42,7 @@ function countryName(code: string, language: string): string {
 }
 
 /** The row's line as a catalog key (`offers.*`, MESITA-5795) and its button. */
-function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string | null; open: boolean } {
+export function accountCopy(a: PaymentAccount): { line: string; count?: number; button: string | null; open: boolean } {
   switch (a.state) {
     case "none":
       // A test account once payments run live (MESITA-6246): say why it
