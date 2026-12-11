@@ -166,90 +166,199 @@
       },
       "hero": {
         "title": "Liquidity that comes with future customers.",
-        "lede": "Your guests pay you today for meals they'll have later. You get the money now; they get a bonus and a reason to come back.",
+        "lede": "Your guests pay you today for meals they'll have later. You get the money now. They get a bonus, and a reason to come back.",
         "noDebt": "No bank, no loan, no equity.",
         "claim": "Claim your place, free",
+        "availableIn": "Available in",
         "segments": {
           "restaurants": "Restaurants",
           "cafes": "Cafés",
           "bars": "Bars"
         }
       },
-      "value": {
-        "title": "Value Propositions",
+      "countries": {
+        "MX": "Mexico",
+        "US": "United States",
+        "CA": "Canada"
+      },
+      "solutions": {
+        "title": "Business Solutions",
+        "lede": "More guests through the door, and cash before they sit down.",
         "discovery": {
           "name": "Place Discovery",
-          "line": "Guests find you on Mesita's Home, Search and map.",
+          "line": "Be found when guests are choosing where to go.",
+          "items": {
+            "catalog": "Your place is in the catalog from day one.",
+            "profile": "AI builds your profile from the web. Claim it free, then make it yours.",
+            "premier": "Premier gives you promoted spots. They are always marked Promoted."
+          },
+          "chips": {
+            "profile": "Profile",
+            "premier": "Premier"
+          }
+        },
+        "prepaid": {
+          "name": "Prepaid Sales",
+          "line": "Get paid before the meal.",
+          "items": {
+            "regulars": "Regulars buy credit for their next visits.",
+            "keep": "{{keep}} lands in your own Stripe account when they buy.",
+            "repay": "You repay it in meals, at your menu prices.",
+            "cap": "Mesita caps what you can owe, so you never sell more than you can serve."
+          }
+        }
+      },
+      "mechanisms": {
+        "title": "Credit Mechanisms",
+        "lede": "Two ways credit reaches your guests. It spends only at your place, and it never expires.",
+        "ledeBids": "Three ways credit reaches your guests. It spends only at your place, and it never expires.",
+        "toYou": "to you",
+        "vouchers": {
+          "name": "Vouchers",
+          "tag": "You switch on",
+          "line": "Guests pay, and hold more. Mesita sets the bonus; you turn each size on or off.",
+          "small": "Small",
+          "medium": "Medium",
+          "big": "Big",
+          "pays": "Pays {{price}} · holds {{credit}}"
+        },
+        "bids": {
+          "name": "Bids",
+          "tag": "You accept",
+          "line": "A guest offers to prepay at the places they pick. The first to accept gets the money.",
+          "offer": {
+            "label": "The offer",
+            "note": "Named by the guest",
+            "value": "{{min}} to {{max}}",
+            "sub": "{{keep}} to you"
+          },
+          "bonus": {
+            "label": "The bonus",
+            "note": "Falls {{points}} points a minute",
+            "value": "{{start}} → {{floor}}",
+            "sub": "wait and give less"
+          },
+          "none": {
+            "label": "No taker",
+            "note": "After {{minutes}} minutes",
+            "value": "Nothing charged",
+            "sub": "no cost to you"
+          }
+        },
+        "gifts": {
+          "name": "Gifts",
+          "tag": "Guests share",
+          "line": "A guest sends credit at your place to a friend, who comes in to spend it.",
+          "travels": {
+            "label": "How it travels",
+            "note": "Opened once, by one guest",
+            "value": "One-time link",
+            "sub": "no setup for you"
+          },
+          "owe": {
+            "label": "What you owe",
+            "note": "Only the holder changes",
+            "value": "The same",
+            "sub": "never more"
+          },
+          "gain": {
+            "label": "What you gain",
+            "note": "On money you already have",
+            "value": "A new guest",
+            "sub": "at your table"
+          }
+        }
+      },
+      "modules": {
+        "title": "Business Modules",
+        "lede": "One console for your place. Watch what guests do, and set what you offer.",
+        "monitor": {
+          "name": "Monitor",
+          "tag": "Fills by itself from what guests do",
+          "views": {
+            "name": "Views",
+            "line": "Who looked at your place."
+          },
+          "visits": {
+            "name": "Visits",
+            "line": "Every bill a waiter typed."
+          },
+          "vouchers": {
+            "name": "Vouchers",
+            "line": "Sold, and still owed in meals."
+          },
+          "bids": {
+            "name": "Bids",
+            "line": "Waiting and settled."
+          },
+          "gifts": {
+            "name": "Gifts",
+            "line": "Credit that changed hands."
+          },
+          "payouts": {
+            "name": "Payouts",
+            "line": "What reached your bank."
+          }
+        },
+        "manage": {
+          "name": "Manage",
+          "tag": "Where you set things up",
           "profile": {
             "name": "Profile",
-            "line": "AI builds it from the web. You claim it free."
+            "line": "Photos, hours and menu."
           },
           "premier": {
             "name": "Premier",
-            "line": "Optional. Show up higher for {{price}} a year."
-          }
-        },
-        "vouchers": {
-          "name": "Credit Vouchers",
-          "line": "Turn on vouchers when you need liquidity. You get {{keep}} when a guest buys.",
-          "small": {
-            "name": "Small voucher",
-            "line": "Turn it on for a little cash now."
+            "line": "Your plan and its end date."
           },
-          "medium": {
-            "name": "Medium voucher",
-            "line": "Turn it on for more cash now."
+          "payments": {
+            "name": "Payments",
+            "line": "Stripe and voucher switches."
           },
-          "big": {
-            "name": "Big voucher",
-            "line": "Turn it on for the most cash now."
-          }
-        },
-        "bids": {
-          "name": "Credit Bids",
-          "line": "Guests offer to prepay. Accept or let it pass.",
-          "drops": {
-            "name": "Bonus drops every minute",
-            "line": "Wait longer, give less."
-          },
-          "first": {
-            "name": "First to accept wins",
-            "line": "You get {{keep}} when you accept."
+          "general": {
+            "name": "General",
+            "line": "Phone and settings."
           }
         }
       },
       "pricing": {
-        "title": "Pricing",
+        "title": "Business Pricing",
+        "lede": "Free to claim. You pay Mesita only when you sell credit.",
         "free": {
           "name": "Business Free",
+          "tag": "Start here",
           "price": "US$0",
-          "note": "{{fee}} per voucher sold",
+          "note": "{{fee}} of each voucher you sell",
+          "noteBids": "{{fee}} of each voucher or bid you sell",
           "items": {
             "profile": "Profile, built by AI and claimed by you",
-            "vouchers": "Credit Vouchers",
-            "bids": "Credit Bids",
-            "gifts": "Credit Gifts",
-            "console": "Console: Customers · Views · Visits · Vouchers · Gifts · Payouts",
+            "credit": "Credit Vouchers and Gifts",
+            "creditBids": "Credit Vouchers, Bids and Gifts",
+            "console": "The full console: Monitor and Manage",
             "payouts": "Payouts to your own Stripe account"
-          }
+          },
+          "cta": "Claim your place"
         },
         "premier": {
           "name": "Business Premier",
+          "tag": "Optional",
           "per": "/ year",
-          "note": "Optional · more visibility",
+          "note": "More visibility, marked Promoted",
           "items": {
             "everything": "Everything in Business Free",
-            "higher": "Show up higher on Home, Search and map"
-          }
+            "higher": "Promoted spots on Home and the map"
+          },
+          "cta": "Get Premier"
         }
       },
       "app": {
-        "title": "Get Mesita on your phone",
-        "line": "Scan the code, or pick your store.",
-        "lineScan": "Scan the code with your phone."
+        "title": "Download the App",
+        "line": "Mesita is where your guests find you, book and prepay. Scan the code, or pick your store.",
+        "lineScan": "Mesita is where your guests find you, book and prepay. Scan the code with your phone."
       },
       "close": {
         "title": "Get cash before the meal.",
+        "line": "Claim your place in minutes. It is free.",
         "claim": "Claim your place"
       }
     }

@@ -166,90 +166,199 @@
       },
       "hero": {
         "title": "Liquidez que llega con clientes futuros.",
-        "lede": "Tus invitados te pagan hoy por comidas que tendrán después. Tú recibes el dinero ahora; ellos reciben un bono y una razón para volver.",
+        "lede": "Tus invitados te pagan hoy por comidas que tendrán después. Tú recibes el dinero ahora. Ellos reciben un bono y una razón para volver.",
         "noDebt": "Sin banco, sin préstamo, sin ceder acciones.",
         "claim": "Haz Claim de tu lugar, gratis",
+        "availableIn": "Disponible en",
         "segments": {
           "restaurants": "Restaurantes",
           "cafes": "Cafés",
           "bars": "Bares"
         }
       },
-      "value": {
-        "title": "Propuestas de valor",
+      "countries": {
+        "MX": "México",
+        "US": "Estados Unidos",
+        "CA": "Canadá"
+      },
+      "solutions": {
+        "title": "Business Solutions",
+        "lede": "Más invitados en la puerta, y efectivo antes de que se sienten.",
         "discovery": {
           "name": "Place Discovery",
-          "line": "Los invitados te encuentran en Home, Search y el mapa de Mesita.",
+          "line": "Que te encuentren cuando los invitados eligen a dónde ir.",
+          "items": {
+            "catalog": "Tu lugar está en el catálogo desde el primer día.",
+            "profile": "La IA arma tu perfil desde la web. Haz Claim gratis y hazlo tuyo.",
+            "premier": "Premier te da espacios promocionados. Siempre llevan la marca Promocionado."
+          },
+          "chips": {
+            "profile": "Perfil",
+            "premier": "Premier"
+          }
+        },
+        "prepaid": {
+          "name": "Prepaid Sales",
+          "line": "Cobra antes de la comida.",
+          "items": {
+            "regulars": "Tus clientes frecuentes compran crédito para sus próximas visitas.",
+            "keep": "El {{keep}} llega a tu propia cuenta de Stripe cuando compran.",
+            "repay": "Lo pagas en comidas, a los precios de tu menú.",
+            "cap": "Mesita limita lo que puedes deber, así nunca vendes más de lo que puedes servir."
+          }
+        }
+      },
+      "mechanisms": {
+        "title": "Credit Mechanisms",
+        "lede": "Dos formas en que el crédito llega a tus invitados. Solo se gasta en tu lugar y nunca vence.",
+        "ledeBids": "Tres formas en que el crédito llega a tus invitados. Solo se gasta en tu lugar y nunca vence.",
+        "toYou": "para ti",
+        "vouchers": {
+          "name": "Vouchers",
+          "tag": "Tú los prendes",
+          "line": "Los invitados pagan y tienen más. Mesita fija el bono; tú prendes o apagas cada tamaño.",
+          "small": "Small",
+          "medium": "Medium",
+          "big": "Big",
+          "pays": "Paga {{price}} · tiene {{credit}}"
+        },
+        "bids": {
+          "name": "Bids",
+          "tag": "Tú aceptas",
+          "line": "Un invitado ofrece pagar por adelantado en los lugares que elige. El primero en aceptar recibe el dinero.",
+          "offer": {
+            "label": "La oferta",
+            "note": "La fija el invitado",
+            "value": "{{min}} a {{max}}",
+            "sub": "{{keep}} para ti"
+          },
+          "bonus": {
+            "label": "El bono",
+            "note": "Baja {{points}} puntos por minuto",
+            "value": "{{start}} → {{floor}}",
+            "sub": "si esperas, das menos"
+          },
+          "none": {
+            "label": "Si nadie acepta",
+            "note": "Después de {{minutes}} minutos",
+            "value": "No se cobra nada",
+            "sub": "sin costo para ti"
+          }
+        },
+        "gifts": {
+          "name": "Gifts",
+          "tag": "Los invitados comparten",
+          "line": "Un invitado le manda crédito de tu lugar a un amigo, que llega a gastarlo.",
+          "travels": {
+            "label": "Cómo viaja",
+            "note": "Se abre una vez, por un invitado",
+            "value": "Liga de un solo uso",
+            "sub": "tú no configuras nada"
+          },
+          "owe": {
+            "label": "Lo que debes",
+            "note": "Solo cambia quién lo tiene",
+            "value": "Lo mismo",
+            "sub": "nunca más"
+          },
+          "gain": {
+            "label": "Lo que ganas",
+            "note": "Con dinero que ya tienes",
+            "value": "Un invitado nuevo",
+            "sub": "en tu mesa"
+          }
+        }
+      },
+      "modules": {
+        "title": "Business Modules",
+        "lede": "Una consola para tu lugar. Mira lo que hacen los invitados y define lo que ofreces.",
+        "monitor": {
+          "name": "Monitor",
+          "tag": "Se llena solo con lo que hacen los invitados",
+          "views": {
+            "name": "Views",
+            "line": "Quién vio tu lugar."
+          },
+          "visits": {
+            "name": "Visits",
+            "line": "Cada cuenta que capturó un mesero."
+          },
+          "vouchers": {
+            "name": "Vouchers",
+            "line": "Vendidos, y lo que aún debes en comidas."
+          },
+          "bids": {
+            "name": "Bids",
+            "line": "En espera y cerrados."
+          },
+          "gifts": {
+            "name": "Gifts",
+            "line": "Crédito que cambió de manos."
+          },
+          "payouts": {
+            "name": "Payouts",
+            "line": "Lo que llegó a tu banco."
+          }
+        },
+        "manage": {
+          "name": "Manage",
+          "tag": "Donde configuras todo",
           "profile": {
-            "name": "Perfil",
-            "line": "La IA lo arma desde la web. Tú haces Claim gratis."
+            "name": "Profile",
+            "line": "Fotos, horarios y menú."
           },
           "premier": {
             "name": "Premier",
-            "line": "Opcional. Aparece más arriba por {{price}} al año."
-          }
-        },
-        "vouchers": {
-          "name": "Credit Vouchers",
-          "line": "Prende los vouchers cuando necesites liquidez. Recibes el {{keep}} cuando un invitado compra.",
-          "small": {
-            "name": "Voucher Small",
-            "line": "Préndelo para un poco de efectivo ahora."
+            "line": "Tu plan y su fecha de fin."
           },
-          "medium": {
-            "name": "Voucher Medium",
-            "line": "Préndelo para más efectivo ahora."
+          "payments": {
+            "name": "Payments",
+            "line": "Stripe y los switches de vouchers."
           },
-          "big": {
-            "name": "Voucher Big",
-            "line": "Préndelo para el mayor efectivo ahora."
-          }
-        },
-        "bids": {
-          "name": "Credit Bids",
-          "line": "Los invitados ofrecen pagar por adelantado. Acepta o déjalo pasar.",
-          "drops": {
-            "name": "El bono baja cada minuto",
-            "line": "Si esperas más, das menos."
-          },
-          "first": {
-            "name": "Gana el primero en aceptar",
-            "line": "Recibes el {{keep}} cuando aceptas."
+          "general": {
+            "name": "General",
+            "line": "Teléfono y ajustes."
           }
         }
       },
       "pricing": {
-        "title": "Precios",
+        "title": "Business Pricing",
+        "lede": "El Claim es gratis. Le pagas a Mesita solo cuando vendes crédito.",
         "free": {
           "name": "Business Free",
+          "tag": "Empieza aquí",
           "price": "US$0",
-          "note": "{{fee}} por voucher vendido",
+          "note": "{{fee}} de cada voucher que vendes",
+          "noteBids": "{{fee}} de cada voucher o bid que vendes",
           "items": {
             "profile": "Perfil, armado por IA y con tu Claim",
-            "vouchers": "Credit Vouchers",
-            "bids": "Credit Bids",
-            "gifts": "Credit Gifts",
-            "console": "Consola: Customers · Views · Visits · Vouchers · Gifts · Payouts",
+            "credit": "Credit Vouchers y Gifts",
+            "creditBids": "Credit Vouchers, Bids y Gifts",
+            "console": "La consola completa: Monitor y Manage",
             "payouts": "Pagos a tu propia cuenta de Stripe"
-          }
+          },
+          "cta": "Haz Claim de tu lugar"
         },
         "premier": {
           "name": "Business Premier",
+          "tag": "Opcional",
           "per": "/ año",
-          "note": "Opcional · más visibilidad",
+          "note": "Más visibilidad, con la marca Promocionado",
           "items": {
             "everything": "Todo lo de Business Free",
-            "higher": "Aparece más arriba en Home, Search y el mapa"
-          }
+            "higher": "Espacios promocionados en Home y el mapa"
+          },
+          "cta": "Obtén Premier"
         }
       },
       "app": {
-        "title": "Ten Mesita en tu celular",
-        "line": "Escanea el código o elige tu tienda.",
-        "lineScan": "Escanea el código con tu celular."
+        "title": "Descarga la app",
+        "line": "Mesita es donde tus invitados te encuentran, reservan y pagan por adelantado. Escanea el código o elige tu tienda.",
+        "lineScan": "Mesita es donde tus invitados te encuentran, reservan y pagan por adelantado. Escanea el código con tu celular."
       },
       "close": {
         "title": "Obtén efectivo antes de la comida.",
+        "line": "Haz Claim de tu lugar en minutos. Es gratis.",
         "claim": "Haz Claim de tu lugar"
       }
     }
