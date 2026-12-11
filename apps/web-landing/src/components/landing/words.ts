@@ -161,7 +161,7 @@ const EN = {
   pricing: {
     eyebrow: "Pricing",
     title: "Free to claim. Free to use.",
-    line: "A restaurant pays only to rank higher, and a 5% fee on vouchers guests buy through Mesita.",
+    line: "A restaurant pays only to rank higher, and a 10% fee on bids Mesita brings it. Vouchers and bills carry no Mesita fee.",
     plan: "Plan",
     price: "Price",
     what: "What you get",
@@ -175,8 +175,8 @@ const EN = {
           { name: "Max", price: `${usd("premier_max_cents")} a year`, what: "Shows up highest on Home and the Map, marked Promoted." },
           {
             name: "Payments fee",
-            price: "5%",
-            what: "Of every voucher bought in the app. Bills and spending credit carry no fee.",
+            price: "10%",
+            what: "Of every bid the place accepts. Vouchers, bills and spending credit carry no Mesita fee.",
           },
         ],
       },
@@ -269,14 +269,14 @@ const ES: LandingWords = {
       },
       {
         title: "El lugar cobra cuando se vende el voucher.",
-        body: "Menos la comisión de 5% de Mesita. Mantiene el control con el límite de crédito del módulo Credits.",
+        body: "Mesita no cobra comisión; solo se descuenta la comisión de tarjeta de Stripe. Mantiene el control con el límite de crédito del módulo Credits.",
       },
     ],
   },
   pricing: {
     eyebrow: "Precios",
     title: "Gratis para reclamar. Gratis para usar.",
-    line: "Un restaurante solo paga por aparecer más arriba, y una comisión de 5% en los vouchers que los invitados compran con Mesita.",
+    line: "Un restaurante solo paga por aparecer más arriba, y una comisión de 10% en las pujas que Mesita le trae. Los vouchers y las cuentas no pagan comisión de Mesita.",
     plan: "Plan",
     price: "Precio",
     what: "Qué recibes",
@@ -290,8 +290,8 @@ const ES: LandingWords = {
           { name: "Max", price: `${usd("premier_max_cents", "es-MX")} al año`, what: "Aparece hasta arriba en Home y en el mapa, marcado Promocionado." },
           {
             name: "Comisión de Payments",
-            price: "5%",
-            what: "De cada voucher comprado en la app. Las cuentas y el uso del crédito no pagan comisión.",
+            price: "10%",
+            what: "De cada puja que el lugar acepta. Los vouchers, las cuentas y el uso del crédito no pagan comisión de Mesita.",
           },
         ],
       },

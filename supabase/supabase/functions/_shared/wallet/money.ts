@@ -1,9 +1,11 @@
 // Money constants and arithmetic (MESITA-3302). Server only: clients never
 // compute a price, a bonus or a fee; they show what an EF answered.
 //
-// Mesita's fee is 5% of each direct charge on the place's connected account,
+// Mesita's fee is 0% on vouchers and bills and 10% of the price on an
+// accepted bid (MESITA_FEE_BPS_VOUCHER / MESITA_FEE_BPS_BID, MESITA-6647),
 // recorded on the row (application_fee_cents) and computed in fee.ts alone
-// (voucherFeeCents, MESITA-5610). It is collected at the charge
+// (voucherFeeCents, MESITA-5610); a bid's 10% is owed, collected monthly
+// (MESITA-6648). It is collected at the charge
 // only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
 // is off, so no charge carries an application fee yet. The fee invoice
 // (MESITA-3461) is gone (MESITA-5423): a place is never billed.
