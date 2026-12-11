@@ -37,7 +37,7 @@ export default async function PostSigninPage({
   if (next) redirect(next);
   if (!identity.ok) redirect(PLACES);
   const owned = identity.data.places.filter((p) => p.state === "owner");
-  if (owned.length === 1) redirect(placeTabHref(owned[0].place_id, "profile"));
+  if (owned.length === 1) redirect(placeTabHref(owned[0].place_id, "inbox"));
   // Everyone else lands on Places: its search is where you claim (MESITA-3141).
   redirect(PLACES);
 }

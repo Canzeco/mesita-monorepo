@@ -17,3 +17,8 @@ export const PlaceTabFlagsProvider = Flags.Provider;
 export function usePlaceTab(): PlaceTab | null {
   return placeTabFromPathname(usePathname() ?? "", useContext(Flags));
 }
+
+/** The flags the server answered, for a component that lists tabs. */
+export function usePlaceTabFlags(): PlaceTabFlags {
+  return useContext(Flags);
+}

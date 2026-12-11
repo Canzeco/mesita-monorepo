@@ -8,13 +8,13 @@
 //   │         <role>         a 52px photo, the name on up to two lines, the
 //   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
 //   └                        places and a search that finds or creates one
-//   MONITOR (MESITA-4528; was Operations)
-//     Customers · Views · Visits · Vouchers · Bids · Gifts · Payouts
-//     (Bids only with the `bids` flag, MESITA-6544, with a green "N live" box)
-//   MANAGE (MESITA-4528; Capabilities folded in)
-//     Profile · Premier · Payments · General   General: Reservations, Money,
-//     Payments shows the onboarding steps      Settings, Admin (staff), All
-//     until the place is onboarded (MESITA-6353)
+//   Inbox · Analytics · Profile · Premier · Payments · General · Admin
+//     one flat list (MESITA-6731, Pato 2026-12-11; Monitor and Manage gone).
+//     Inbox: what needs the owner now (live bids wear a green "N live" box).
+//     Analytics: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
+//     one row lit on any of them; a tab strip on the page moves between them.
+//     Payments shows the onboarding steps until the place is onboarded
+//     (MESITA-6353). Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720): /account
 //            holds the email, Sign out and Switch to Mesita Guest
@@ -53,6 +53,7 @@ import { usePathname } from "next/navigation";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowsLeftRightIcon,
+  ChartBarIcon,
   ListIcon,
   PlusIcon,
   StorefrontIcon,
@@ -69,6 +70,7 @@ import {
   placeIdFromPathname,
   placeTabFromPathname,
   placeTabHref,
+  MONITOR_TABS,
   type PlaceTab,
 } from "@/lib/routes";
 import { creditDecisionDot, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
@@ -96,7 +98,7 @@ type Row = { key: string; label: string; icon: Icon; href: string | null; active
 /** The Places row: the current place, or plain Places without one. */
 type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-type PlaceMenu = { monitor: Row[]; manage: Row[] };
+type PlaceMenu = { rows: Row[] };
 
 /** The pages General gathers (MESITA-4528): its row lights on any of them. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "reservations", "settings", "all"];
@@ -135,32 +137,22 @@ function menu(
     switcher,
     add,
     place: {
-      // Pato, MESITA-4528: "Not operations anymore. it must be called Monitor".
-      // Plain linked lists (MESITA-4538); Pato, MESITA-4555: "Views, Visits,
-      // Vouchers, Gifts, Payments, Customers … you don't need credits".
-      // Payments is the /money page. Customers first, Payouts its own page
-      // (MESITA-4679).
-      // MESITA-4698 (Pato: "Don't build payments since we don't have payments
-      // anymore ... payments only exist in vouchers"): no Payments row; Visits
-      // holds each bill and its cashback.
-      // MESITA-4732 (Pato, 2026-11-23): every row always shows; a page whose
-      // capability is off says so and links to its box on Offers. No Stories
-      // since MESITA-4766.
-      // MESITA-5411 (Pato, reversing MESITA-5402: "customers at the top, over
-      // views"; "Profile, Premier, Offers, General, Admin in that order";
-      // Credit after Offers since MESITA-5460).
-      // Bids after Vouchers (MESITA-6544), only with its flag on; a green
-      // "N live" box while guests' bids wait for an Accept.
-      monitor: [
-        tab("customers"),
-        tab("views"),
-        tab("visits"),
-        tab("vouchers"),
-        ...(bids.on ? [{ ...tab("bids"), ...(bids.live > 0 ? { badge: `${bids.live} live` } : {}) }] : []),
-        tab("gifts"),
-        tab("payouts"),
-      ],
-      manage: [
+      // Pato 2026-12-11 (MESITA-6731): "Inbox, Analytics, Profile, Premier,
+      // Payments, General and Admin". No group labels. Analytics folds the
+      // Monitor rows (Customers first, MESITA-5411; Bids with its flag,
+      // MESITA-6544); every page shows even when its capability is off
+      // (MESITA-4732).
+      rows: [
+        // Inbox first, where a place opens (MESITA-6731); live bids wear their box here.
+        { ...tab("inbox"), ...(bids.live > 0 && bids.on ? { badge: `${bids.live} live` } : {}) },
+        // Analytics: the old Monitor pages as one row (MESITA-6731).
+        {
+          key: "analytics",
+          label: "Analytics",
+          icon: ChartBarIcon,
+          href: placeId ? placeTabHref(placeId, "customers") : null,
+          active: !!placeId && MONITOR_TABS.some((k) => under(placeTabHref(placeId, k))),
+        },
         // Reviews lives inside Profile (MESITA-3393).
         tab("profile"),
         tab("premier"),
@@ -222,23 +214,6 @@ function PlaceCard({ s }: { s: Switcher }) {
         <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
         <span className="truncate">Switch place</span>
       </Link>
-    </div>
-  );
-}
-
-/** A group's title, Monitor and Manage: small caps in soft white (the
- *  phone's groupWord), drawn as the eyebrow role (docs/design/console-kits.md,
- *  docs/brand/type-and-voice.md). */
-function GroupLabel({ label }: { label: string }) {
-  return <p className="type-eyebrow text-muted-foreground flex h-7 items-center px-3">{label}</p>;
-}
-
-/** A labelled group of rows. */
-function Group({ label, rows }: { label: string; rows: Row[] }) {
-  return (
-    <div role="group" aria-label={label} className="mt-5 flex flex-col gap-0.5">
-      <GroupLabel label={label} />
-      {rows.map((r) => <RailRow key={r.key} row={r} />)}
     </div>
   );
 }
@@ -438,7 +413,7 @@ export function BusinessShell({
           : placeId && pathname.startsWith(`${PLACES}/`)
             ? switcher.name
             : "Mesita";
-  const dot = [...place.manage, ...place.monitor].find((r) => r.dot)?.dot ?? null;
+  const dot = place.rows.find((r) => r.dot)?.dot ?? null;
 
   return (
     <div className="min-h-dvh">
@@ -488,8 +463,9 @@ export function BusinessShell({
             <div role="group" aria-label="Place">
               <PlaceCard s={switcher} />
             </div>
-            <Group label="Monitor" rows={place.monitor} />
-            <Group label="Manage" rows={place.manage} />
+            <div role="group" aria-label="Pages" className="mt-5 flex flex-col gap-0.5">
+              {place.rows.map((r) => <RailRow key={r.key} row={r} />)}
+            </div>
           </div>
           {/* The foot (MESITA-6720, Pato: "remove the ugly two buttons below
               and just call it Account"): one menu row, Account, above a

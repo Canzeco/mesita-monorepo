@@ -8,17 +8,19 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; place pages have no tab row. Top to bottom:
+The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; the Analytics pages alone add a tab strip. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: the current place's photo, its name on up to two lines and your role (Owner, Editor or Mesita staff). The card opens `/places`. Under it one pill, **Switch place** (`/places`, MESITA-6720).
-- **MONITOR**: Customers · Views · Visits · Vouchers · Gifts · Payouts. With the `bids` flag on, **Bids** sits after Vouchers and wears a green "N live" box while guests' bids wait for an answer.
-- **MANAGE**: Profile · Premier · Payments · General, and **Admin** for Mesita staff only. Payments carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins.
+- **One flat list, no group labels** (MESITA-6731, Pato 2026-12-11): **Inbox · Analytics · Profile · Premier · Payments · General**, and **Admin** for Mesita super-admins only.
+  - **Inbox** (`/places/<id>/inbox`) is where a place opens (after sign-in, from Account and from the Places search). It holds only what needs the owner now, most urgent first: each **live bid** as a big wine-bordered card (the guest, time left, You receive, Credit you owe, **Accept or pass**, which opens the bid on Bids), the **payments setup** step while the place is not onboarded (one button to Payments), and the last three **payouts** (See all opens Payouts). Nothing else; nothing pending reads "Nothing needs you right now." With the `bids` flag on, the row wears a green "N live" box while bids wait.
+  - **Analytics** is the old Monitor group in one row, lit on any of its pages; a strip of pills under the header (`components/shell/AnalyticsTabs.tsx`) moves between Customers · Views · Visits · Vouchers · Bids (with its flag) · Gifts · Payouts, and the header reads "Analytics" with the page's own line ([Analytics](monitor.md)).
+  - **Payments** carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins.
 - **At the foot**, under a hairline, one row: **Account** (`/account`). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
 
 The menu is dark grey (`#18181b`, MESITA-6691, Pato: "that wine is repulsive … not black but dark") for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 40 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
-**Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. The menu is never empty: with no place at all, the card reads "Choose a place" and both groups still show, every row greyed and not a link.
+**Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. The menu is never empty: with no place at all, the card reads "Choose a place" and every row still shows, every row greyed and not a link.
 
 **On a phone** (below the `lg` breakpoint) a top bar holds the menu button, the open page's name and the current place's photo (which opens `/places`). The button slides the same side menu in from the left over the page, behind a dim scrim; a row, the scrim, Esc or any navigation closes it. The button wears a row's dot so its news still shows.
 

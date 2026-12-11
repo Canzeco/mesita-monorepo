@@ -1,13 +1,14 @@
 "use client";
 
 // Payments, the onboarded view (MESITA-6713, Pato 2026-12-11 on the design
-// canvas, board V5: "one table for switches, one table for analytics", the
-// rest in one Accounts box). One column, top to bottom:
+// canvas, board V5: "one table for switches", the rest in one Accounts box).
+// One column, top to bottom:
 //   Switches   ./SwitchesTable: Bill (`pay_cards`), Voucher - Small
 //              (`voucher_200`), Voucher - Big (`voucher_5000`), Bid (`bids`,
 //              only with the bids flag). Why a switch is locked or vouchers
 //              are not selling sits above the table.
-//   Analytics  ./Analytics, the server's ledger (Day · Week · Month)
+// No Analytics here since MESITA-6731 (Pato: "avoid redundancies, no
+// Analytics on the Payments page"): the numbers live under the Analytics row.
 //   Accounts   ./AccountsCard: Stripe account, Credit Account, Credit line,
 //              then the bid fee card with its flag
 // No "cash payments to mark Received" (Pato: "that doesn't happen"): a cash
@@ -32,9 +33,7 @@ import { ACTION, QUIET, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { MesitaFeeRow } from "./MesitaFeeRow";
 import { AccountsCard } from "./AccountsCard";
-import { Analytics } from "./Analytics";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
-import type { Ledger } from "@/lib/payments-ledger";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { OFFER_KEYS, type OfferKey, PACKAGE_SEED, payBillSwitch, stripeTakesCards } from "@/lib/offers-state";
@@ -121,7 +120,6 @@ export function PaymentsPanel({
   const { account, can_edit: canEdit } = initial;
   const testMode = offersTestBand(initial);
   const [creditLimit, setCreditLimit] = useState<CreditLimit | null>(initial.credit_limit ?? null);
-  const [ledger, setLedger] = useState<Ledger | null>(initial.ledger);
   const pending = !canEdit || busy !== null;
   // The Turn off box keeps Tab inside it and gives focus back on close (MESITA-6029).
   const offBox = useRef<HTMLDivElement | null>(null);
@@ -150,7 +148,6 @@ export function PaymentsPanel({
     setCreditLimit(r.data.credit_limit ?? null);
     setSale({ on: r.data.vouchers_on_sale, why: r.data.vouchers_paused });
     if (r.data.contract) setContract(r.data.contract);
-    if (r.data.ledger) setLedger(r.data.ledger);
     return r.data;
   }
 
@@ -327,8 +324,6 @@ export function PaymentsPanel({
         </Card>
       </div>
 
-      {/* ANALYTICS: a failed ledger read hides only it. */}
-      {ledger ? <Analytics ledger={ledger} bids={bids} /> : null}
 
       {/* ACCOUNTS */}
       <AccountsCard

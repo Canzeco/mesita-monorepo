@@ -316,12 +316,8 @@ export function PremierPanel({
 /** What each plan gives, as checklist rows: [key, included]. Pro and Max
  *  name exactly two perks each (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
-  free: [
-    ["premier.feat.free.1", true],
-    ["premier.feat.free.2", true],
-    ["premier.featNo.1", false],
-    ["premier.featNo.2", false],
-  ],
+  // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
+  free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
   pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
   max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };

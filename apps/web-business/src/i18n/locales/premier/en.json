@@ -59,8 +59,13 @@
   "freeNote": "Every place gets this",
   "feat": {
     "free": {
-      "1": "Shown on Home, Search and the Map",
-      "2": "Ranked like every other place"
+      "1": "Your profile: photos, menu, hours and reviews",
+      "2": "Shown on Home, Search and the Map",
+      "3": "Ranked like every other place",
+      "4": "Reservations",
+      "5": "Guest payments: bills, vouchers and bids",
+      "6": "Analytics: customers, views, visits and payouts",
+      "7": "Your team"
     },
     "pro": {
       "1": "Everything in Free",
@@ -70,10 +75,6 @@
       "1": "Everything in Premier",
       "2": "Top visibility on Home and Search"
     }
-  },
-  "featNo": {
-    "1": "Not promoted",
-    "2": "No Promoted label"
   },
   "sub": {
     "title": "Your {{plan}} subscription",

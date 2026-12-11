@@ -21,6 +21,7 @@ import {
   StorefrontIcon,
   TagIcon,
   TicketIcon,
+  TrayIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { PlaceTab } from "@/lib/routes";
@@ -30,6 +31,8 @@ import type { PlaceTab } from "@/lib/routes";
 // linked lists with no charts (MESITA-4538, MESITA-4732). General wears the gear (Pato,
 // MESITA-4534: "general icon must be a gear").
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
+  // Inbox (MESITA-6731, Pato 2026-12-11): what needs the owner now.
+  inbox: { label: "Inbox", icon: TrayIcon },
   views: { label: "Views", icon: EyeIcon },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.

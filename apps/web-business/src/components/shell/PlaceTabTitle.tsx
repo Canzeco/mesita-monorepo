@@ -8,6 +8,9 @@ import { PageHeader } from "./Page";
 import { HEADER_ACTIONS_ID } from "./HeaderActions";
 import { PLACE_TAB_META } from "./place-tab-meta";
 import { useT } from "@/i18n/useT";
+import { usePathname } from "next/navigation";
+import { MONITOR_TABS, placeIdFromPathname } from "@/lib/routes";
+import { AnalyticsTabs } from "./AnalyticsTabs";
 
 export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
   // Onboard is a tab only while its flag is on (MESITA-5597; the guard is in
@@ -15,12 +18,17 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
   // unknown one, with no header.
   const t = useT();
   const tab = usePlaceTab();
+  const placeId = placeIdFromPathname(usePathname() ?? "");
   if (!tab) return null;
-  const { label } = PLACE_TAB_META[tab];
+  // The Analytics pages (MESITA-6731) share one name, "Analytics", and a tab
+  // strip; each keeps its own line.
+  const analytics = MONITOR_TABS.includes(tab);
+  const label = analytics ? "Analytics" : PLACE_TAB_META[tab].label;
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   const sub = t(`tabs.${tab}`);
   // The slot a page portals its actions into (HeaderActions, MESITA-4555).
   return (
+    <>
     <PageHeader
       title={label}
       sub={sub}
@@ -33,5 +41,7 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
         </div>
       }
     />
+    {analytics && placeId ? <AnalyticsTabs placeId={placeId} /> : null}
+    </>
   );
 }

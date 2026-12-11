@@ -73,7 +73,7 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
         <ul className="divide-border -my-1 divide-y">
           {mine.map((p) => (
             <li key={p.place_id}>
-              <Link href={placeTabHref(p.place_id, "profile")} className="flex items-center gap-3 py-2.5">
+              <Link href={placeTabHref(p.place_id, "inbox")} className="flex items-center gap-3 py-2.5">
                 {p.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photo} alt="" className="size-10 shrink-0 rounded-lg object-cover" />

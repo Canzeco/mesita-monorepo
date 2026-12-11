@@ -46,10 +46,12 @@ export const ADD_PLACE = "/add";
 // (MESITA-5683, `onboardGateHref`).
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag the
 // same way as Onboard: off, no menu row and its page answers 404.
-export const PLACE_TABS = ["views", "visits", "vouchers", "bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+export const PLACE_TABS = ["inbox", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** The Monitor pages: records, not configuration. Full width (MESITA-4926). */
+/** The Analytics pages (Monitor until MESITA-6731): records, not
+ *  configuration. Full width (MESITA-4926). One menu row, Analytics; a tab
+ *  strip under the header moves between them. */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
