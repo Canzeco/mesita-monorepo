@@ -127,7 +127,7 @@ export function AddPlaceScreen({
         onChangeText={look}
         placeholder={t("search.add.placeholder")}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="Search a place to add"
+        accessibilityLabel="Search a place to create"
         autoCapitalize="none"
         autoCorrect={false}
         autoFocus
@@ -144,7 +144,7 @@ export function AddPlaceScreen({
             <Pressable
               key={row.placeId}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${row.mainText} to Mesita`}
+              accessibilityLabel={`Create ${row.mainText} on Mesita`}
               disabled={adding}
               accessibilityState={{ disabled: adding }}
               onPress={() => void add(row.placeId)}

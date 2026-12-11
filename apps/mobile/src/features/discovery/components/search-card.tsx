@@ -115,14 +115,14 @@ export function AddCard({
         ? t("search.add.nothing")
         : t("search.add.notYet");
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
+    <Pressable accessibilityRole="button" accessibilityLabel="Create a place" onPress={onAdd} style={[styles.add, styles.addFill, { width }]} testID="search-add">
       {({ pressed }) => (
         <>
           <Text style={styles.addHead}>{t("search.add.headline")}</Text>
           <Text style={styles.addLine}>{line}</Text>
           <View style={[styles.addCta, pressed && styles.ctaPressed]}>
             <Icon strokeWidth={2} name="zap" size={16} color={colors.ink} fill />
-            <Text role="label">Add a place</Text>
+            <Text role="label">Create a place</Text>
           </View>
         </>
       )}

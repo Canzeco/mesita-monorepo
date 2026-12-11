@@ -12,7 +12,7 @@ export function AddPlaceRow({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Add a place to Mesita"
+      accessibilityLabel="Create a place on Mesita"
       onPress={onPress}
       style={styles.add}
       testID="add-place-row"
