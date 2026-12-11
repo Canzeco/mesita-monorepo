@@ -345,7 +345,7 @@ export function CitiesColumn({
             <section
               key={country.id}
               aria-label={t(country.labelKey)}
-              className="bg-card overflow-hidden rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+              className="bg-card shrink-0 overflow-hidden rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
             >
               <h3 className="flex items-center gap-3 px-4 pt-4 pb-2">
                 <CityIcon country={country} size={32} />
