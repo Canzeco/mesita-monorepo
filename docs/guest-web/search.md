@@ -1,6 +1,6 @@
 # C1.2 Search on the web
 
-**Discover** (MESITA-6683, Pato 2026-12-11: "fuck home view. lets just use merge of home and search. call it Discover"): this screen is the guest web's one browsing page, at `/`. `proxy.ts` rewrites `/` to this page, so it draws inside the guest layout and a place still opens as the panel over the map; `/search` and the old Home addresses (`/home`, `/home/*`) answer 308 to `/`, keeping `?q=`. The menus name it Discover, with a compass.
+**Discover** (MESITA-6683, Pato 2026-12-11: "fuck home view. lets just use merge of home and search. call it Discover"): this screen is the guest web's one browsing page, at `/`. `proxy.ts` rewrites `/` to this page, so it draws inside the guest layout and a place still opens as the panel over the map; `/search` and the old Home addresses (`/home`, `/home/*`) answer 308 to `/`, keeping `?q=`. The menus name it Discover, with a compass, and so does the browser tab ("Discover · Mesita", `guest.title.discover`, MESITA-6685).
 
 The map and its results, in `apps/web-landing`, behind `GUEST_WEB`. It is cut to what a visitor with no account can do. The phone (`apps/mobile`) wins on the look.
 

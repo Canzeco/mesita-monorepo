@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 // The title in the request's language (MESITA-6456).
-export const generateMetadata = titledMetadata("search", {
+// The tab reads Discover (MESITA-6685): this page is Discover at `/`.
+export const generateMetadata = titledMetadata("discover", {
   alternates: { canonical: "/" },
 });
 
