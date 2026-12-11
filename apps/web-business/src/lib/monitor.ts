@@ -2,6 +2,7 @@
 // have ids and those ids redirect to other tickets across the Monitor
 // subpages"). The words, formats and links every list shares. A plain module:
 // the server sends raw values, this says them.
+import type { MonitorPeriod } from "@/lib/monitor-period";
 
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import {
@@ -161,7 +162,8 @@ export function invoiceLine(page: Pick<MonitorPage, "invoice_note">, language: s
   return noteIn(page.invoice_note, language) ?? noteIn(VOUCHER_INVOICE_LINE, language) ?? VOUCHER_INVOICE_LINE.en;
 }
 
-export type MonitorFilter = { id?: string | null; customer?: string | null };
+/** `period` (MESITA-6728): the server cuts rows and numbers to it. */
+export type MonitorFilter = { id?: string | null; customer?: string | null; period?: MonitorPeriod | null };
 
 export type CustomerRow = {
   customer: string;

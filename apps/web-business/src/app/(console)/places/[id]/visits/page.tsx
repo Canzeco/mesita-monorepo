@@ -1,3 +1,5 @@
+import { pagePeriod } from "@/lib/monitor-period-server";
+import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/business-api";
 import { customerParam, monitorPageHref, uuidParam } from "@/lib/monitor";
 import { ExportButton, MonitorToolbar } from "@/components/place-manage/ExportButton";
@@ -18,7 +20,9 @@ export const metadata = { title: "Visits" };
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   const sp = await searchParams;
-  const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer) };
+  // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
+  const period = await pagePeriod(sp);
+  const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer), period };
   const r = await listMonitor(id, "visits", filter);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "visits", filter)} />;
   // Analytics on top (MESITA-4677): first, unfiltered page only.
@@ -30,10 +34,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <MonitorToolbar>
         <ExportButton placeId={id} kind="visits" filter={filter} name="visits" />
       </MonitorToolbar>
+      {/* MESITA-6728: the period over the numbers and the list. */}
+      <PeriodPicker value={period} />
       {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <VisitRows
-          key={`${filter.id ?? ""}|${filter.customer ?? ""}`}
+          key={`${filter.id ?? ""}|${filter.customer ?? ""}|${period}`}
           placeId={id}
           initial={r.data}
           filter={filter}

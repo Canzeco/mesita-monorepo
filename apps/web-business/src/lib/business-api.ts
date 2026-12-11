@@ -935,6 +935,8 @@ export async function listMonitor(
     kind,
     ...(filter.customer ? { customer: filter.customer } : {}),
     ...(filter.id ? { id: filter.id } : {}),
+    // MESITA-6728: the page's period; the server cuts rows and numbers.
+    ...(filter.period ? { period: filter.period } : {}),
     ...(before ? { before } : {}),
     ...(noAnalytics ? { no_analytics: true } : {}),
   });

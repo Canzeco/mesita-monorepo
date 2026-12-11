@@ -29,6 +29,14 @@ One row of four (`AnalyticsCard`): label over number, four across from `lg`, a 2
 
 Card payments has no numbers.
 
+## The period
+
+A segmented control sits over the numbers (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
+
+- **The server cuts, never the page.** The page sends `period` (`week`, `month`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`). Rows come newest first, so once one is older than the period the list ends there.
+- **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, the page opens on This month. A caller that sends no period (the phone today) gets all time.
+- **Where it is so far:** Visits, Vouchers, Gifts and Card payments. Customers, Views, Bids, Payouts and the phone follow in MESITA-6754.
+
 ## The table
 
 `MonitorTable` draws one white card: the title and count at the top; the guest column on the left (face, name, the guest's #code; a bank on Payouts), fixed while the table scrolls sideways; amounts right-aligned; one status box at the right in the ticket colours (Views' Action: Viewed grey, Liked red, Shared blue; card payments say their status as a word). At the bottom, "Showing N of M" and **Older**, which loads the next page (lists 50 rows at a time; Payouts ten payouts per Stripe read). M is the server's count when it has one; the Views log has none, so it reads "Showing N" until the end.
