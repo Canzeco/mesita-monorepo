@@ -8,13 +8,9 @@ import { PlaceLayer } from "./PlaceLayer";
 import { PlaceView } from "./PlaceView";
 
 // A PLACE'S OWN ADDRESS, OPENED DIRECTLY (MESITA-6437; the old guest web's
-// PlaceDetailPageBody). Since MESITA-6563, from md the place is the centred
-// modal over Home's grid at every width; the notes below are history. Below lg the place is the whole screen with Back.
-// From lg the shell shows three columns: `desktop` (Home's feed) in the
-// centre here, and the place itself in the right column (the @place slot's
-// own page), so the place is drawn there and not twice. On a tablet
-// (MESITA-6442) the centre is the same feed and the place slides over it,
-// as it does when opened from a card.
+// PlaceDetailPageBody). From md the place is the centred modal over
+// `desktop`, Discover's map (MESITA-6741); below md it is the whole screen
+// with Back.
 export function PlacePage({
   place,
   placeRef,
@@ -22,7 +18,7 @@ export function PlacePage({
 }: {
   place: PlaceDetail;
   placeRef: string;
-  /** What the centre shows from md: Home's feed. */
+  /** What the modal sits over from md: Discover's map. */
   desktop?: ReactNode;
 }) {
   return (

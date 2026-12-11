@@ -87,4 +87,4 @@ Discover has no family chips, no Menu, no locate button and no Ask AI. A family 
 
 ## Home and the Social feed
 
-Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. The components under `components/guest/home/` remain because the card grid still draws behind a pasted place address ([A place on the web](place.md#behind-a-pasted-address)) and the Social rows draw a place's Social tab.
+Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. The old Home card grid is deleted (MESITA-6741); what remains under `components/guest/home/` is shared parts: the Social rows of a place's Social tab, `LocalDialog`, the card pieces.

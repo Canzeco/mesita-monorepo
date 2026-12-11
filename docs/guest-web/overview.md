@@ -15,7 +15,7 @@
 
 | Address | What it is |
 | --- | --- |
-| `/` | Discover: the map, the search field, the places ([Discover](discover.md)) |
+| `/` | Discover: the map, the search field, the places ([Discover](discover.md)); the proxy rewrites `/` to `app/(guest)/search`, and `/search` and `/home/*` 308 to `/` |
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
 | `/create` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)) |
 | `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
@@ -33,7 +33,7 @@ Every guest page lives in the route group `src/app/(guest)/`. `/pricing`, `/term
 
 - **One caller.** `src/lib/supabase/` builds a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` that never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` `invokeEF` sends every call to the `us-west-2` region.
 - **The anonymous gate.** Before each call `invokeEF` asks `@mesita/place-profile/lib/anonymous-gate`, the table the phone reads too, as an anonymous viewer. An **open** call goes out. A **quiet** one is answered on the spot with the gate's stand-in answer (an empty list, for example) or refused, and never leaves the browser. An **action** opens `/app` (`openApp` in `src/lib/anonymous.ts`), never a sign-in card.
-- **What the web calls.** Reads: `consumer-places-list` (Discover's map), `consumer-place-get` (a place), `consumer-catalog-list` (the card grid behind a pasted place, and the sitemap), `consumer-activity-list` (a place's Social tab), `consumer-gift-preview-get` (a gift link). Writes: `consumer-activity-track` with `kind: "viewed"` and `consumer-share-open-track` (the two anonymous counters), and `consumer-premier-ad-record` (a Premier card's view and tap). Add a place's three calls skip the gate ([Add a place](add-a-place.md)).
+- **What the web calls.** Reads: `consumer-places-list` (Discover's map), `consumer-place-get` (a place), `consumer-catalog-list` (the sitemap), `consumer-activity-list` (a place's Social tab), `consumer-gift-preview-get` (a gift link). Writes: `consumer-activity-track` with `kind: "viewed"` and `consumer-share-open-track` (the two anonymous counters), and `consumer-premier-ad-record` (a Premier card's view and tap). Add a place's three calls skip the gate ([Add a place](add-a-place.md)).
 - **Who may be called.** The web may name only the `consumer-*` functions the gate marks open or quiet, plus the three in `WEB_ANONYMOUS_ADD`. The `GUEST-WEB-ANONYMOUS` test in `ef-caller-acl.test.ts` fails on anything else ([Functions](../functions/README.md)).
 - **Counters only.** A visitor makes no row of their own. The view counter carries a random per-tab id (`sessionStorage` `mesita.anonymousId`); the share counter a random per-browser id (`localStorage` `mesita.visitor`). Neither names a person, and no cookie is set.
 

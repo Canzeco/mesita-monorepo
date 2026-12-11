@@ -23,8 +23,7 @@ Enter picks the first row, or pays for the chosen one. "Searching…" shows whil
 `openAddPlace()` (`add/open-add-place.ts`) fires a window event the one dialog in the shell listens to. It is opened from:
 
 - `/business`: the hero's **Add your place** button;
-- Discover on a phone: the carousel's Add card in an area with no places;
-- the card grid behind a pasted place: the **Your place** tile.
+- Discover on a phone: the carousel's Add card in an area with no places.
 
 ## The modal's steps
 
