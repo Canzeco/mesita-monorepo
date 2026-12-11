@@ -162,14 +162,14 @@
     },
     "business": {
       "nav": {
-        "business": "Business",
-        "claim": "Claim your place"
+        "business": "Business"
       },
       "hero": {
         "title": "Liquidity that comes with future customers.",
         "lede": "Your guests pay you today for meals they'll have later. You get the money now. They get a bonus, and a reason to come back.",
         "noDebt": "No bank, no loan, no equity.",
-        "claim": "Claim your place, free",
+        "add": "Add your place",
+        "claim": "Claim your place",
         "availableIn": "Available in",
         "segments": {
           "restaurants": "Restaurants",

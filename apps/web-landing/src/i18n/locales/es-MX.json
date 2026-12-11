@@ -162,14 +162,14 @@
     },
     "business": {
       "nav": {
-        "business": "Business",
-        "claim": "Haz Claim de tu lugar"
+        "business": "Business"
       },
       "hero": {
         "title": "Liquidez que llega con clientes futuros.",
         "lede": "Tus invitados te pagan hoy por comidas que tendrán después. Tú recibes el dinero ahora. Ellos reciben un bono y una razón para volver.",
         "noDebt": "Sin banco, sin préstamo, sin ceder acciones.",
-        "claim": "Haz Claim de tu lugar, gratis",
+        "add": "Agrega tu lugar",
+        "claim": "Haz Claim de tu lugar",
         "availableIn": "Disponible en",
         "segments": {
           "restaurants": "Restaurantes",

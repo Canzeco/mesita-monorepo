@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { AppQr } from "@/components/guest/AppQr";
+import { openAddPlace } from "@/components/guest/add/open-add-place";
 import { routeHref } from "@/components/guest/routes";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
@@ -29,7 +30,7 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // redirects here, 308). It sells liquidity, never "instant": a guest pays
 // today for meals later. Six sections, the names 🦚 Core gives them:
 //
-//   top bar      pink: the mark · Mesita · Home Search Business App · Claim
+//   top bar      pink: the mark · Mesita · Home Search Business App
 //   hero         white: Restaurants · Cafés · Bars, headline, lede, Claim
 //                beside "No bank, no loan, no equity.", the countries, image
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
@@ -471,7 +472,8 @@ export function BusinessPage() {
       {/* The top bar (MESITA-6638, Pato 2026-12-10: "make the header red, it
           must be a menu header: Mesita Home Search Business App", then "the
           header mesita pink color"): THE Mesita pink, the mark and Mesita linking Home, the
-          menu with Business lit, and the one door, black. It is the page's
+          menu with Business lit (no Claim: the hero holds the doors,
+          MESITA-6639). It is the page's
           only header: the shell's ink TopBar and the phone's bottom bar stand
           aside on /business. Below 700px the menu takes a second row. */}
       <header
@@ -510,14 +512,6 @@ export function BusinessPage() {
             </Link>
           ))}
         </nav>
-        <span className="flex-1" />
-        <a
-          href={BUSINESS_URL}
-          className="inline-flex h-[38px] items-center rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-white transition hover:opacity-90 min-[700px]:h-11 min-[700px]:px-5 min-[700px]:text-[15px]"
-          style={{ background: INK }}
-        >
-          {k("nav.claim")}
-        </a>
       </header>
 
       <main>
@@ -545,17 +539,25 @@ export function BusinessPage() {
               {k("hero.lede")}
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+              {/* Two doors (MESITA-6639): Add your place opens the guest
+                  web's one Add a place dialog; Claim goes to Mesita Business. */}
+              <button
+                type="button"
+                onClick={() => openAddPlace()}
+                className="inline-flex h-[60px] items-center rounded-full px-8 text-lg font-bold whitespace-nowrap text-white transition hover:opacity-90"
+                style={{ background: INK }}
+              >
+                {k("hero.add")}
+              </button>
               <a
                 href={BUSINESS_URL}
-                className="inline-flex h-[60px] items-center rounded-full px-8 text-lg font-bold text-white transition hover:opacity-90"
-                style={{ background: INK }}
+                className="inline-flex h-[60px] items-center rounded-full border-2 px-8 text-lg font-bold whitespace-nowrap transition hover:bg-[#f5f5f5]"
+                style={{ borderColor: INK, color: INK }}
               >
                 {k("hero.claim")}
               </a>
-              <span className="text-[17px] font-semibold">
-                {k("hero.noDebt")}
-              </span>
             </div>
+            <p className="mt-5 text-[17px] font-semibold">{k("hero.noDebt")}</p>
             <p className="mt-7 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[15px] text-[#5d5d5d]">
               <span>{k("hero.availableIn")}</span>
               {CONNECT_COUNTRIES.map((code) => (
