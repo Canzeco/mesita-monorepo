@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, ChevronDown, MapPin, Menu, X } from "lucide-react";
+import { Building2, Check, ChevronDown, MapPin, Menu } from "lucide-react";
 
 import { CONTINENTS, flagEmoji, type City, type Country } from "@/lib/cities";
 import { cn } from "@/lib/utils";
@@ -231,17 +231,6 @@ export function CitiesPanel({
       </div>
     </section>
   );
-}
-
-/** The city with that id and its country. */
-function findCity(cityId: string | null): { city: City; country: Country } | null {
-  if (!cityId) return null;
-  for (const ct of CONTINENTS)
-    for (const country of ct.countries) {
-      const city = country.cities.find((c) => c.id === cityId);
-      if (city) return { city, country };
-    }
-  return null;
 }
 
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
