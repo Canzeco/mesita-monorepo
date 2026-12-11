@@ -63,7 +63,7 @@ Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words 
 
 Under 1000px the hero, the mechanisms, the modules and the app band stack; under 860px the two-card rows do; under 700px the type and padding shrink and module tiles go two a row.
 
-`BIDS_ON` is a constant, false today: off, the Bids card, chip, module tile and the pricing words that name bids are not drawn, and Credit Mechanisms is two cards. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant.
+`BIDS_ON` is a constant, true since bids went on in production (MESITA-6574, MESITA-6633): off, the Bids card, chip, module tile and the pricing words that name bids are not drawn, and Credit Mechanisms is two cards. No anonymous read answers the `bids` flag, so a PR that turns bids off flips the constant back.
 
 No number is typed into the catalog. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)). The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`; `credit-terms.test.ts` fails when a twin and the server disagree. Amounts are shown in pesos ("MX\$1,000").
 

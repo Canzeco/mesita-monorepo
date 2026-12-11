@@ -1,6 +1,8 @@
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 import { usd } from "@/lib/platform-prices";
 import {
+  BID,
+  bidAmounts,
   GUEST_SOLUTIONS,
   MODULES,
   PLACE_SOLUTIONS,
@@ -41,7 +43,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Créditos con Descuento",
-    body: `Paga por adelantado y come por menos. Hay dos formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
+    body: `Paga por adelantado y come por menos. Hay tres formas. Buy Credits: compra crédito en un lugar que elijas y recibe crédito extra como bono; entre más compras de una vez, más grande el bono: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) y Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), igual en todos los lugares. El crédito paga la cuenta en ese lugar, poco a poco o todo de una vez, y nunca caduca. Lo que pagaste se puede usar de inmediato, y el bono llega 3 horas después, así que siempre paga una visita futura. Bid Credits: ofrece pagar por adelantado ${bidAmounts("o")} en los lugares que elijas. El primer lugar que acepta recibe el pago, y tú recibes ese crédito más un bono que empieza en ${BID.start} y baja ${BID.points} puntos por minuto hasta ${BID.floor}. Si ningún lugar acepta en ${BID.minutes} minutos, no se cobra nada. Gift Credits: envía a un amigo parte de tu crédito en un lugar como un link. El primer invitado con sesión que lo abre toma el crédito y lo usa en la cuenta como cualquier otro; mientras nadie lo tome, puedes recuperarlo. Cada recompensa es crédito en ese lugar; no hay descuentos en la cuenta.`,
   },
 ];
 
@@ -52,7 +54,7 @@ const PLACE_SOLUTIONS_ES: Solution[] = [
   },
   {
     name: "Prepaid Sales",
-    body: "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. El lugar elige qué vouchers vender, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
+    body: "Cobra antes de la comida. Los invitados, y sobre todo los clientes frecuentes, compran crédito para visitas futuras, y el dinero llega directo a la cuenta del lugar cuando compran. El lugar lo paga en comidas, a sus precios de menú, cuando esos invitados regresan. El bono crece con el tamaño de la compra, así que un cliente frecuente tiene una razón para pagar muchas visitas de una vez. Un invitado también puede hacer un bid: ofrece pagar por adelantado en los lugares que elige, y el primero en aceptar recibe el dinero. El lugar elige qué vouchers vender y si acepta bids, y Mesita limita cuánto crédito puede deber a la vez, así que nunca vende más de lo que puede servir. Sin banco, sin préstamo y sin ceder acciones.",
   },
 ];
 

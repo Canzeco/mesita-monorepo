@@ -1,3 +1,10 @@
+import {
+  BID_AMOUNTS_CENTS,
+  BID_BONUS,
+  bidMinutes,
+  mxn,
+  pct,
+} from "@/lib/credit-terms";
 import { OFFER_NUMBERS as N } from "@/lib/offer-numbers";
 import { usd } from "@/lib/platform-prices";
 
@@ -17,7 +24,21 @@ const pesos = (mult: number) =>
 // Three guest solutions since MESITA-6561 (Pato 2026-12-09): Global
 // Discovery · Reservations Agent · Discount Credits. Pay Ahead and Gift
 // Credits folded into Discount Credits, as its two ways (Buy Credits, Gift
-// Credits). Bids are not public yet: no Bid Credits here until MESITA-6574.
+// Credits). Bids went on in production with MESITA-6574, so Bid Credits is
+// its third way and Prepaid Sales names bids (MESITA-6633); the bid numbers
+// come from lib/credit-terms.ts, twins of the server's.
+
+/** The bid amounts as words: "MX$200, MX$500 or MX$1,000". */
+export const bidAmounts = (or: string) => {
+  const all = BID_AMOUNTS_CENTS.map((cents) => mxn(cents));
+  return `${all.slice(0, -1).join(", ")} ${or} ${all[all.length - 1]}`;
+};
+export const BID = {
+  start: pct(BID_BONUS.start_bps),
+  floor: pct(BID_BONUS.floor_bps),
+  points: BID_BONUS.decay_bps_per_min / 100,
+  minutes: bidMinutes(),
+};
 
 export type Solution = {
   name: string;
@@ -35,7 +56,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Discount Credits",
-    body: `Pay ahead and eat for less. There are two ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits: offer to prepay ${bidAmounts("or")} at the places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start} and falls ${BID.points} points a minute to ${BID.floor}. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
 ];
 
@@ -49,7 +70,7 @@ export const PLACE_SOLUTIONS: Solution[] = [
   },
   {
     name: "Prepaid Sales",
-    body: "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. The place chooses which vouchers to sell, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up.",
+    body: "Get paid before the meal. Guests, and above all regulars, buy credit for future visits, and the money goes straight to the place’s own account when they buy. The place repays it in meals, at its menu prices, as those guests come back. The bonus grows with the size of the purchase, so a regular has a reason to pay for many visits at once. A guest can also bid: they offer to prepay at the places they pick, and the first place to accept gets the money. The place chooses which vouchers to sell and whether to take bids, and Mesita limits how much credit it can owe at one time, so it never sells more than it can serve. There is no bank, no loan and no equity given up.",
   },
 ];
 
