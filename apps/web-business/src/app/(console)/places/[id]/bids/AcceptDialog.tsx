@@ -35,8 +35,8 @@ export type AcceptState =
   | { kind: "refused"; message: string }
   | { kind: "unknown" };
 
-/** The bonus lands this many hours after Accept (BONUS_WAIT_SEC). */
-const BONUS_HOURS = 3;
+/** The bonus lands this many hours after Accept (BID_BONUS_WAIT_SEC). */
+const BONUS_HOURS = 1;
 
 export const ACCEPT_BUTTON =
   "bg-status-green-foreground hover:bg-status-green-foreground/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50";

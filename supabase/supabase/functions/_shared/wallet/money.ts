@@ -100,6 +100,12 @@ export function bps(cents: number, rateBps: number): number {
  *  bonus at once. */
 export const BONUS_WAIT_SEC = 3 * 60 * 60;
 
+/** The bonus wait of a won bid: 1 hour after the charge (Pato, 2026-12-11,
+ *  MESITA-6760). Shorter than a voucher's, so a guest who bids before sitting
+ *  down uses the bonus on that meal; still a wait, so a guest with the bill
+ *  already in hand does not bid to cut it. */
+export const BID_BONUS_WAIT_SEC = 60 * 60;
+
 export type VoucherEntry = {
   /** What the guest pays, in centavos. */
   price_cents: number;

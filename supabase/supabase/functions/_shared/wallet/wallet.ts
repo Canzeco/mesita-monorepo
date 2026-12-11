@@ -14,7 +14,7 @@ import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { sendCreditArrivedPush } from "./credit-push.ts";
 import { readCheckoutSession } from "./checkout-session.ts";
-import { BONUS_WAIT_SEC, VOUCHER_CATALOG } from "./money.ts";
+import { BID_BONUS_WAIT_SEC, VOUCHER_CATALOG } from "./money.ts";
 import { purchaseStore, recheckLimitAfterCredit, settlePurchaseByPaymentIntent } from "./purchase-pi.ts";
 import { expireOpenPurchase } from "./purchases.ts";
 import type { MoneyVoucherKey } from "./money-state.ts";
@@ -57,9 +57,9 @@ export type CreditPart = "paid" | "bonus";
  *  back to the paid time. */
 export function availableAtFor(voucher: string | null | undefined, nowMs: number, part: CreditPart): string | null {
   if (part !== "paid" && part !== "bonus") throw new Error(`availableAtFor: unknown part ${String(part)}`);
-  // MESITA-6542: a won bid's purchase (voucher `bid`) is a voucher in time:
-  // what the guest paid at once, the bonus BONUS_WAIT_SEC after the charge.
-  if (voucher === "bid") return new Date(nowMs + (part === "paid" ? 0 : BONUS_WAIT_SEC) * 1000).toISOString();
+  // MESITA-6542: a won bid's purchase (voucher `bid`): what the guest paid at
+  // once, the bonus BID_BONUS_WAIT_SEC (1 hour, MESITA-6760) after the charge.
+  if (voucher === "bid") return new Date(nowMs + (part === "paid" ? 0 : BID_BONUS_WAIT_SEC) * 1000).toISOString();
   const line = voucher ? VOUCHER_CATALOG[voucher as MoneyVoucherKey] : undefined;
   if (!line) return null;
   const after = part === "paid" ? line.available_after_sec : line.bonus_after_sec;

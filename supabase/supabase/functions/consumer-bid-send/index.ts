@@ -7,9 +7,10 @@
 // (2) to max_places (10) places, each active, in pesos, with its bids switch
 // on and its Stripe account charging; one live bid per guest. The bonus
 // starts at 50%, falls 1 point a minute down to 20% and stays there 30
-// minutes: the bid lives 60 minutes (MESITA-6646). Nothing is charged now: the card is checked (a card saved on the
-// guest's own customer) and charged off-session only when a place accepts
-// (business-bid-accept, Bids 0 MESITA-6541). The bonus lands 3 hours after a
+// minutes: the bid lives 60 minutes (MESITA-6646). Nothing is charged now: the card must be saved on the guest's own
+// customer and its bank checks it for MX$0 (MESITA-6760, card-check.ts); it is
+// charged off-session only when a place accepts (business-bid-accept, Bids 0
+// MESITA-6541). The bonus lands 1 hour after a
 // place accepts; the answer carries the line every bid screen shows.
 //
 // Body: { request_id: uuid (one per bid; a retry carries the same),
@@ -23,7 +24,9 @@
 //   bonus_wait_line }
 // Refusals: 400 bad_body (+field) | too_few_places (+min_places) · 401 sign_in · 404 not_available |
 //   card_not_found · 409 paused | live_bid (+bid_id) | place_unavailable
-//   (+place_ids) · 503 payments not configured
+//   (+place_ids) | card_declined (the bank refused the card: use another) |
+//   card_action_required (+client_secret, publishable_key: run the bank's
+//   check, then send the same request_id again) · 503 payments not configured
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";

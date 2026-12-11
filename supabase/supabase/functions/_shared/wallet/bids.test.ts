@@ -3,15 +3,16 @@
 // starts at 100% and falls 2 points a minute down to 20%; it is paid in whole
 // pesos, rounded down; the place keeps 90% of the price after Mesita's 10%
 // (MESITA-6645). Pato's worked example: MX$1,000 accepted at 70.42% → credit
-// MX$1,704, the place keeps MX$900, the MX$704 bonus lands 3 hours later.
+// MX$1,704, the place keeps MX$900, the MX$704 bonus lands 1 hour later.
 
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow } from "./bids.ts";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { BONUS_WAIT_SEC } from "./money.ts";
+import { BID_BONUS_WAIT_SEC } from "./money.ts";
+import { checkCard } from "./card-check.ts";
 
 const T0 = Date.parse("2026-12-09T20:00:00Z");
 const NUMBERS = { created_at: new Date(T0).toISOString(), start_bps: 10000, floor_bps: 2000, decay_bps_per_min: 200 };
@@ -38,9 +39,10 @@ Deno.test("bids: Pato's worked example, MX$1,000 at 70.42%", () => {
   assertEquals(bidBonusCents(50000, 9999), 49900);
 });
 
-Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 3 hours later", () => {
+Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 1 hour later, a voucher's still 3 (MESITA-6760)", () => {
   assertEquals(availableAtFor("bid", T0, "paid"), new Date(T0).toISOString());
-  assertEquals(availableAtFor("bid", T0, "bonus"), new Date(T0 + BONUS_WAIT_SEC * 1000).toISOString());
+  assertEquals(availableAtFor("bid", T0, "bonus"), new Date(T0 + 3600_000).toISOString());
+  assertEquals(availableAtFor("voucher_200", T0, "bonus"), new Date(T0 + 3 * 3600_000).toISOString());
 });
 
 Deno.test("bids: only MX$200, MX$500 and MX$1,000", () => {
@@ -86,7 +88,7 @@ Deno.test("bids: a live bid shows the falling numbers now; a won bid the numbers
   assertEquals([guest.status, guest.bonus_bps, guest.credit_cents, guest.seconds_left], ["paid_bonus_pending", 7042, 170400, 0]);
   assertEquals(bidView(won, now, "p1").status, "paid_bonus_pending");
   assertEquals(bidView(won, now, "p2").status, "taken");
-  assertEquals(bidView(won, Date.parse(acceptedAt) + BONUS_WAIT_SEC * 1000 + 1).status, "completed");
+  assertEquals(bidView(won, Date.parse(acceptedAt) + BID_BONUS_WAIT_SEC * 1000 + 1).status, "completed");
   // Past its time and not yet swept: Expired, nothing left.
   const late = bidView(bid(), T0 + 41 * 60_000);
   assertEquals([late.status, late.seconds_left], ["expired", 0]);
@@ -396,4 +398,91 @@ Deno.test("bids: a stale press after the cron put the bid back to live reads the
   assertEquals((await res.json()).code, "try_again");
   assertEquals(w.closes, []);
   assertEquals(w.bid.status, "live");
+});
+
+// MESITA-6760 (money): Send checks the card with its bank for MX$0, and no
+// bid opens on a card that bank refuses or still wants the guest to confirm.
+const REQUEST = "66666666-6666-4666-8666-666666666666";
+
+function sendWorld(si: (method: string) => Record<string, unknown>) {
+  const opened: string[] = [];
+  const calls: Array<{ call: string; params?: Record<string, unknown>; key?: string }> = [];
+  const tables: Record<string, unknown> = {
+    app_config: { feature_flags: { bids: true }, money_config: { buying_paused: false } },
+    consumer_stripe_customers: { stripe_customer: "cus_guest" },
+    place_payment_accounts: [{ place_id: PLACE, livemode: false, charges_enabled: true }],
+    wallet_bids: { ...bid({ id: BID_ID, created_at: new Date(T0).toISOString() }) },
+  };
+  const admin = {
+    from(table: string) {
+      const result = { data: tables[table] ?? null, error: null };
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "in", "limit"]) q[m] = () => q;
+      q.maybeSingle = () => Promise.resolve(result);
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
+      return q;
+    },
+    rpc(name: string) {
+      opened.push(name);
+      return Promise.resolve({ data: { ok: true, bid_id: BID_ID }, error: null });
+    },
+  } as unknown as SupabaseClient;
+  const stripe: StripeCall = (method, path, params, opts) => {
+    calls.push({ call: `${method} ${path}`, params, key: opts?.idempotencyKey });
+    if (path.startsWith("payment_methods/")) return Promise.resolve({ id: "pm_abcdefgh123", customer: "cus_guest", type: "card" });
+    try {
+      return Promise.resolve(si(method));
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  };
+  const send = () =>
+    sendBid(admin, "c", { requestId: REQUEST, amountCents: 100000, placeIds: [PLACE], cardPmId: "pm_abcdefgh123", showProfile: false }, {
+      stripe,
+      livemode: false,
+      nowMs: T0,
+      publishableKey: "pk_test_x",
+    });
+  return { opened, calls, send };
+}
+
+Deno.test("bids: Send checks the card for MX$0 and then opens the bid", async () => {
+  const w = sendWorld(() => ({ id: "seti_1", status: "succeeded" }));
+  assertEquals((await w.send()).status, 200);
+  assertEquals(w.opened, ["wallet_bid_open"]);
+  assertEquals(w.calls.map((c) => c.call), ["GET payment_methods/pm_abcdefgh123", "POST setup_intents"]);
+  // A SetupIntent has no amount: nothing is charged or held.
+  assertEquals([w.calls[1].params?.confirm, w.calls[1].params?.usage, "amount" in (w.calls[1].params ?? {})], [true, "off_session", false]);
+  assertEquals(w.calls[1].key, `bid-card-check:${REQUEST}:pm_abcdefgh123`);
+});
+
+Deno.test("bids: a card its bank refuses sends no bid", async () => {
+  const w = sendWorld(() => {
+    throw new StripeError("setup_intents", "card_error", "card_declined", 402, "declined");
+  });
+  const res = await w.send();
+  assertEquals([res.status, (await res.json()).code], [409, "card_declined"]);
+  assertEquals(w.opened, []);
+});
+
+Deno.test("bids: a bank that asks the guest sends no bid until they confirm; the same request then goes out", async () => {
+  // Stripe replays the create's first answer; only the read moves on.
+  let now = "requires_action";
+  const w = sendWorld((method) => ({ id: "seti_1", client_secret: "seti_1_secret", status: method === "GET" ? now : "requires_action" }));
+  const first = await w.send();
+  assertEquals(first.status, 409);
+  const body = await first.json();
+  assertEquals([body.code, body.client_secret, body.publishable_key], ["card_action_required", "seti_1_secret", "pk_test_x"]);
+  assertEquals(w.opened, []);
+  now = "succeeded";
+  assertEquals((await w.send()).status, 200);
+  assertEquals(w.opened, ["wallet_bid_open"]);
+});
+
+Deno.test("bids: a failed confirmation is a decline; Stripe failing is never shown as one", async () => {
+  const w = sendWorld((method) => ({ id: "seti_1", status: method === "GET" ? "requires_payment_method" : "requires_action" }));
+  assertEquals((await (await w.send()).json()).code, "card_declined");
+  assertEquals(w.opened, []);
+  const down: StripeCall = () => Promise.reject(new StripeError("setup_intents", "api_error", "", 500, "down"));
+  await assertRejects(() => checkCard(down, { customer: "cus", paymentMethod: "pm", consumerId: "c", requestId: REQUEST }), StripeError);
 });

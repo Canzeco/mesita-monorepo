@@ -10,7 +10,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type BidChargeArgs, chargeBidPurchase, PLACE_SIDE } from "./bid-charge.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { BONUS_WAIT_SEC } from "./money.ts";
+import { BID_BONUS_WAIT_SEC } from "./money.ts";
 
 type Call = { method: string; path: string; params?: Record<string, unknown>; opts?: Record<string, unknown> };
 
@@ -115,7 +115,7 @@ Deno.test("bid charge: clone, create unconfirmed, store, confirm off-session, ke
   // The PaymentIntent is on the row before it is confirmed.
   assertEquals(s.log[0], "openPi:pi_1");
   const paidAt = new Date(NOW).toISOString();
-  const bonusAt = new Date(NOW + BONUS_WAIT_SEC * 1000).toISOString();
+  const bonusAt = new Date(NOW + BID_BONUS_WAIT_SEC * 1000).toISOString();
   assertEquals(s.log[1], `credit:pi_1:${paidAt}:${bonusAt}`);
   assertEquals(s.now().status, "paid");
 });

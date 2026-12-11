@@ -1,4 +1,4 @@
-import { handleNextAction } from "@stripe/stripe-react-native";
+import { handleNextAction, handleNextActionForSetup } from "@stripe/stripe-react-native";
 
 import { startStripe } from "@/lib/stripe";
 
@@ -11,5 +11,14 @@ export async function runBankCheck(step: PrepayCardStep): Promise<void> {
   if (!step.client_secret || !step.publishable_key) throw new Error("no_bank_check");
   await startStripe({ publishableKey: step.publishable_key, stripeAccountId: step.stripe_account });
   const { error } = await handleNextAction(step.client_secret);
+  if (error) throw new Error(error.code);
+}
+
+/** The bank's check of a saved card at Send bid (MESITA-6760): a SetupIntent on
+ *  Mesita's own account, MX$0. Throws when the guest leaves it or the bank
+ *  says no; the server reads the result from Stripe, never from here. */
+export async function runCardCheck(step: { clientSecret: string; publishableKey: string }): Promise<void> {
+  await startStripe({ publishableKey: step.publishableKey });
+  const { error } = await handleNextActionForSetup(step.clientSecret);
   if (error) throw new Error(error.code);
 }

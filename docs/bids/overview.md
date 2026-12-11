@@ -12,7 +12,7 @@ A guest sends one bid with `consumer-bid-send`:
 
 - **The amount.** MX$200, MX$500 or MX$1,000, nothing else (`BID_AMOUNTS_CENTS` in `_shared/wallet/bids.ts`, and a CHECK on `wallet_bids.amount_cents`). Bids are pesos only.
 - **The places.** From `bid_config.min_places` (2) to `max_places` (10), all different. Fewer answers 400 `too_few_places` with `min_places`; more answers 400 `bad_body` with `max_places`.
-- **The card.** A card saved on the guest's own Stripe customer (`card_pm_id`). It is only checked here, never held or charged; a card that is not theirs answers 404 `card_not_found`.
+- **The card.** A card saved on the guest's own Stripe customer (`card_pm_id`). It is only checked here, never held or charged; a card that is not theirs answers 404 `card_not_found`. Then its bank checks it for MX$0 (`checkCard` in `_shared/wallet/card-check.ts`, a SetupIntent confirmed at once), before any place sees the bid: a refused card answers 409 `card_declined` ("Your card was declined. Use another card."); a bank that wants the guest answers 409 `card_action_required` with the `client_secret`, the phone runs the bank's check and sends the same `request_id` again, and the server reads the result from Stripe. The check proves the card works now, not that the money will be there when a place accepts.
 - **Show profile.** `show_profile`, shown as "Makes places more likely to accept". On, the places see the guest's first name, last initial and photo; off, they see "Private guest".
 - **The request id.** One `request_id` per bid. A retry with the same id answers the same bid, so a lost answer never sends two.
 
@@ -35,7 +35,7 @@ The bonus starts at 50%, falls one point a minute, continuously, to a 20% floor 
 
 The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 
-One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole pesos, rounded down. Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 3 hours later (`BONUS_WAIT_SEC`).
+One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole pesos, rounded down. Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`). A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
 
 ## Taking it back
 

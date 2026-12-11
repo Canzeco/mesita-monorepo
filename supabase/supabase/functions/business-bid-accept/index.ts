@@ -16,7 +16,7 @@
 //      (_shared/wallet/bid-charge.ts, idempotency key
 //      bid-accept-pi:<purchase>);
 //   4. only after the charge succeeded the bid reads accepted and the
-//      credit is written: what was paid at once, the bonus 3 hours later.
+//      credit is written: what was paid at once, the bonus 1 hour later.
 //      A declined charge sets the bid to failed and the place reads "The
 //      guest's card was declined. This bid is closed." A refusal by the
 //      place's own Stripe account (not a card error) puts the bid back to

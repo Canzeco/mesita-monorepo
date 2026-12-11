@@ -2,7 +2,7 @@
 // guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
 // (at least two); the bonus starts at 50%, falls 1 point a minute to 20% and
 // stays there 30 minutes, so a bid lives 60 minutes (MESITA-6646); the first
-// place to accept gets it; the bonus lands 3 hours after.
+// place to accept gets it; the bonus lands 1 hour after (MESITA-6760).
 // Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
 // and the phone shows no Bid Credits tile and no Bids tab. Every number is
 // the server's; the falling bonus between two reads is the server's own
@@ -27,7 +27,7 @@ const rulesSchema = z.object({
   /** A bid goes to at least this many places (MESITA-6646). */
   min_places: z.number().catch(2),
   max_places: z.number().catch(10),
-  bonus_after_sec: z.number().catch(3 * 3600),
+  bonus_after_sec: z.number().catch(3600),
 });
 export type BidRules = z.infer<typeof rulesSchema>;
 
@@ -125,6 +125,14 @@ export function sendBid(input: { requestId: string; amountCents: number; placeId
   ).then((answer) => answer.bid);
 }
 
+/** The bank wants the guest to confirm the card before the bid goes out
+ *  (MESITA-6760): what the bank's check needs, or null for any other error. */
+export function cardActionOf(err: unknown): { clientSecret: string; publishableKey: string } | null {
+  if (!(err instanceof EdgeError) || err.code !== "card_action_required") return null;
+  const { client_secret: secret, publishable_key: key } = err.body;
+  return typeof secret === "string" && typeof key === "string" ? { clientSecret: secret, publishableKey: key } : null;
+}
+
 /** Take back a live bid. Never behind the flag. */
 export function cancelBid(bidId: string): Promise<void> {
   return callEdge("consumer-bid-cancel", { bid_id: bidId }, z.object({ ok: z.literal(true) }), { mutation: true }).then(() => undefined);
@@ -136,6 +144,8 @@ export const BID_REFUSAL: Record<string, string> = {
   place_unavailable: "bids.refusal.placeUnavailable",
   too_few_places: "bids.refusal.tooFew",
   card_not_found: "bids.refusal.card",
+  card_declined: "bids.refusal.cardDeclined",
+  card_action_required: "bids.refusal.cardCheck",
   paused: "bids.refusal.paused",
   not_available: "bids.refusal.notAvailable",
   not_live: "bids.refusal.notLive",
