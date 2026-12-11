@@ -30,12 +30,12 @@ import { Skeleton } from "../home/Skeleton";
 
 /** One cell: 36px, a word, centred, never wrapped. */
 const CELL =
-  "flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold whitespace-nowrap outline-none";
+  "flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
   "transition hover:opacity-90 active:scale-[0.99] focus-visible:ring-primary focus-visible:ring-2";
 const GREY = "bg-soft text-foreground hover:bg-muted";
 const OFF = "bg-muted text-muted-foreground cursor-not-allowed";
-const ICON = "h-3.5 w-3.5 shrink-0";
+const ICON = "h-3 w-3 shrink-0";
 
 /** What a card may offer, on Home's rules. */
 export function searchRowOffers(place: Place): {
@@ -59,7 +59,7 @@ export function searchRowOffers(place: Place): {
 function Blocked({ children }: { children: React.ReactNode }) {
   return (
     <button type="button" disabled className={cn(CELL, OFF)}>
-      <OffLock />
+      <OffLock className="mr-0 h-3 w-3" />
       <span className="truncate">{children}</span>
     </button>
   );
