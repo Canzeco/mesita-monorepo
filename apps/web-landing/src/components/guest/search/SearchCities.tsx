@@ -233,23 +233,28 @@ export function CitiesPanel({
   );
 }
 
-/** Every city in one row, Mexico's first, Monterrey leading. */
-const CHIP_CITIES: { city: City; countryId: string }[] = (() => {
-  const all = CONTINENTS.flatMap((ct) =>
-    ct.countries.flatMap((country) =>
-      country.cities.map((city) => ({ city, countryId: country.id, mx: country.id === "mx" })),
-    ),
-  );
-  const rank = (x: { city: City; mx: boolean }) =>
-    x.city.id === "monterrey" ? 0 : x.mx ? 1 : 2;
-  return [...all].sort((a, b) => rank(a) - rank(b)).map(({ city, countryId }) => ({ city, countryId }));
+/** Every country with cities, in the panel's order, Mexico first. */
+const CHIP_COUNTRIES = (() => {
+  const all = CONTINENTS.flatMap((ct) => ct.countries).filter((c) => c.cities.length > 0);
+  return [...all].sort((a, b) => (a.id === "mx" ? -1 : b.id === "mx" ? 1 : 0));
 })();
+
+/** The country a city belongs to. */
+function countryOfCity(cityId: string | null): string | null {
+  if (!cityId) return null;
+  return CHIP_COUNTRIES.find((c) => c.cities.some((city) => city.id === cityId))?.id ?? null;
+}
 
 /** THE CITY CHIPS, FROM md (MESITA-6690, Pato 2026-12-11: "put the cities
  *  below as if those were categories"): under the search bar, a row of white
  *  pills that scrolls sideways, each its country's flag (MESITA-6705)
  *  and its name; the city the map is in is ink. A tap flies the map there
  *  (as the city modal's pick). The last pill, All cities, opens the modal.
+ *  THE COUNTRY MENU (MESITA-6706, Pato: "a la izquierda en paises add como un
+ *  menu … para seleccionar el pais en vez de tener que scrollear toda la
+ *  barra"): at the row's left, a pill with the country's flag, its name and
+ *  a chevron, over a native select; the row shows only that country's
+ *  cities. It starts on the map's city's country, else Mexico.
  *  Below md the dark city button stays. */
 export function CityChips({
   activeId,
@@ -261,51 +266,80 @@ export function CityChips({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const countryId = picked ?? countryOfCity(activeId) ?? "mx";
+  const country = CHIP_COUNTRIES.find((c) => c.id === countryId) ?? CHIP_COUNTRIES[0];
   const pill =
     "shadow-float focus-visible:ring-primary inline-flex h-10 shrink-0 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 active:scale-[0.98]";
   return (
-    <nav
-      aria-label={t("guest.search.cities.title")}
-      className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain py-1"
-      data-search-city-chips
-    >
-      {CHIP_CITIES.map(({ city, countryId }) => {
-        const on = city.id === activeId;
-        return (
-          <button
-            key={city.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onPick(city)}
-            className={cn(
-              pill,
-              on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft",
-            )}
-          >
-            <CityFlag countryId={countryId} size={28} />
-            {city.name}
-          </button>
-        );
-      })}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className={cn(pill, "bg-card text-foreground hover:bg-soft pl-3.5")}
+    <div className="flex min-w-0 items-center gap-2 py-1" data-search-city-chips>
+      <label
+        className={cn(
+          pill,
+          "bg-card text-foreground hover:bg-soft relative cursor-pointer focus-within:ring-2 focus-within:ring-[#141414]",
+        )}
       >
-        {t("guest.search.cities.all")}
-        <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
-      </button>
+        <CityFlag countryId={country.id} size={28} />
+        {t(country.labelKey)}
+        <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+        <select
+          aria-label={t("guest.search.cities.country")}
+          value={country.id}
+          onChange={(e) => setPicked(e.target.value)}
+          className="absolute inset-0 cursor-pointer opacity-0"
+          data-search-country-select
+        >
+          {CHIP_COUNTRIES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {`${flagEmoji(c.id)} ${t(c.labelKey)}`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span aria-hidden className="h-6 w-px shrink-0 bg-black/10" />
+      <nav
+        aria-label={t("guest.search.cities.title")}
+        className="scrollbar-hide flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain py-1"
+      >
+        {country.cities.map((city) => {
+          const on = city.id === activeId;
+          return (
+            <button
+              key={city.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPick(city)}
+              className={cn(
+                pill,
+                "pl-3.5",
+                on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft",
+              )}
+            >
+              {city.name}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          className={cn(pill, "bg-card text-foreground hover:bg-soft pl-3.5")}
+        >
+          {t("guest.search.cities.all")}
+          <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+        </button>
+      </nav>
       {open && (
         <CitiesModal
           cityId={activeId}
           onClose={() => setOpen(false)}
           onPick={(c) => {
+            setPicked(countryOfCity(c.id));
             onPick(c);
             setOpen(false);
           }}
         />
       )}
-    </nav>
+    </div>
   );
 }

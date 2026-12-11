@@ -10,7 +10,10 @@
       "addAPlace": "Add a place",
       "business": "Business",
       "referrals": "Referrals",
-      "getApp": "Get the app"
+      "getApp": "Get App",
+      "create": "Create",
+      "consumers": "Consumers",
+      "businesses": "Businesses"
     },
     "getApp": {
       "title": "Get the Mesita app",
@@ -110,7 +113,8 @@
         "pe": "Peru",
         "co": "Colombia",
         "cl": "Chile",
-        "uy": "Uruguay"
+        "uy": "Uruguay",
+        "country": "Country"
       },
       "listLabel": "Places on the map"
     },
@@ -128,7 +132,8 @@
       "popular": "Popular",
       "social": "Social",
       "gift": "Gift",
-      "referral": "Referrals code"
+      "referral": "Referrals code",
+      "create": "Create a place"
     },
     "referralsDialog": {
       "deal": "Bring restaurants to Mesita with your code. They pay 10% less and you get 50% of what they pay.",
@@ -388,6 +393,12 @@
       "reserveLine": "Tables at {{place}} are booked in the Mesita app.",
       "discountsTitle": "Discounts at {{place}} are in the app",
       "discountsLine": "Buy credits for {{place}} in the Mesita app and pay less there."
+    },
+    "create": {
+      "title": "Create a place",
+      "lede": "Type its name. Mesita finds it on the map and builds its profile from the web.",
+      "placeholder": "Restaurant, café or bar name",
+      "go": "Create"
     }
   },
   "home": {

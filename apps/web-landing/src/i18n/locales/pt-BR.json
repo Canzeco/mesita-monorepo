@@ -10,7 +10,10 @@
       "addAPlace": "Adicionar um lugar",
       "business": "Business",
       "referrals": "Referrals",
-      "getApp": "Baixe o app"
+      "getApp": "Baixar app",
+      "create": "Criar",
+      "consumers": "Usuários",
+      "businesses": "Negócios"
     },
     "getApp": {
       "title": "Baixe o app da Mesita",
@@ -110,7 +113,8 @@
         "pe": "Peru",
         "co": "Colômbia",
         "cl": "Chile",
-        "uy": "Uruguai"
+        "uy": "Uruguai",
+        "country": "País"
       },
       "listLabel": "Lugares no mapa"
     },
@@ -128,7 +132,8 @@
       "popular": "Popular",
       "social": "Social",
       "gift": "Presente",
-      "referral": "Código de Referrals"
+      "referral": "Código de Referrals",
+      "create": "Crie um lugar"
     },
     "referralsDialog": {
       "deal": "Traga restaurantes para a Mesita com seu código. Eles pagam 10% menos e você recebe 50% do que pagam.",
@@ -388,6 +393,12 @@
       "reserveLine": "As mesas de {{place}} são reservadas no app da Mesita.",
       "discountsTitle": "Os descontos de {{place}} estão no app",
       "discountsLine": "Compre créditos para {{place}} no app da Mesita e pague menos lá."
+    },
+    "create": {
+      "title": "Crie um lugar",
+      "lede": "Digite o nome. A Mesita encontra no mapa e monta o perfil com a web.",
+      "placeholder": "Nome do restaurante, café ou bar",
+      "go": "Criar"
     }
   },
   "home": {

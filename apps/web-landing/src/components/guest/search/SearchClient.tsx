@@ -767,7 +767,10 @@ export function SearchClient({
           onMapFailed={onMapFailed}
           onUserViewport={onUserViewport}
           onCameraMoveStart={clearPendingReload}
-          pinLook={wide ? "rating" : "disk"}
+          // DOTS ON EVERY WIDTH (MESITA-6706, Pato: "pon con puntos Ubicacion
+          // actual y con puntos de otro color los lugares"): the places are
+          // coloured dots, the guest a blue one (#007aff).
+          pinLook="disk"
         />
         {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
