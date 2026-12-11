@@ -116,7 +116,6 @@ import { isPlaceListed } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
-  discountedLines,
   partnerAnswerFields,
   startCodeRefusal,
   partnerCodeSent,
@@ -1727,7 +1726,8 @@ export type StartDeps = {
     /** The seed's price to add a place, when `prices` is absent. */
     priceCents: number;
     startsPerIpHour: number;
-    /** The `genesis_premier_plans` flag: off, only the place is sold. */
+    /** The `genesis_premier_plans` flag. Since MESITA-6697 the add sells the
+     *  place with or without Premier whatever it says. */
     plansOn: boolean;
     /** MESITA-6466, the `premier_subscriptions` flag: on, Pro and Max are a
      *  yearly subscription (one Checkout in mode subscription), the tiers are
@@ -1839,12 +1839,13 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     return refuse("sign_in", "Sign in to the Mesita app to add a plan or use a partner code.");
   }
   const subscriptionsOn = config.subscriptionsOn === true;
-  if (plan > 0 && !config.plansOn && !subscriptionsOn) {
-    return refuse("plans_off", "A Premier plan can't be added with a place right now.");
+  // MESITA-6697 (Pato, 2026-12-11): the add always offers "Add place" and
+  // "Add place with Premier", whatever `genesis_premier_plans` says. A code
+  // goes with Premier only: it takes 10% off the Premier part, never the
+  // place's US$1, so a code on a place-only add is refused.
+  if (plan === 0 && partnerCodeSent(raw.partnerCode)) {
+    return refuse("code_needs_premier", "A referral code works with Premier only.");
   }
-  // MESITA-6577: a partner code works on every add, Pro and Max sold as a
-  // subscription included; only an upgrade of a place already added refuses
-  // it (premier/subscription-checkout.ts).
   const planMode: PlanMode = subscriptionsOn && plan > 0 ? "subscription" : "pack";
 
   const stripe = deps.stripe;
@@ -1892,8 +1893,8 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     country = addable?.country ?? null;
   }
   // The server prices both parts; the client only names the plan. A code
-  // takes its share off the whole payment, spread over the two lines (on a
-  // subscription add, off the first invoice by a coupon: MESITA-6577).
+  // takes its share off the Premier part only (MESITA-6697); on a
+  // subscription add, off the first invoice by a coupon (MESITA-6577).
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
@@ -1928,7 +1929,13 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     }
     input.planLine = subscriptionLine(read, plan, planCents);
   }
-  const price = partnerPrice(parts.totalCents, input.code);
+  const planPrice = partnerPrice(parts.planCents, input.code);
+  const price = {
+    partner_code: planPrice.partner_code,
+    list_cents: parts.totalCents,
+    discount_cents: planPrice.discount_cents,
+    charge_cents: parts.totalCents - planPrice.discount_cents,
+  };
   // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
     consumer_id: input.consumerId,
@@ -1939,7 +1946,8 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     plan_cents: parts.planCents,
     charge_cents: price.charge_cents,
   });
-  const [placeCharge, planCharge] = discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
+  const placeCharge = parts.placeCents;
+  const planCharge = parts.planCents - price.discount_cents;
   if (input.code && planMode === "subscription") input.listParts = { placeCents: parts.placeCents, planCents: parts.planCents };
   if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
     return refuse("below_minimum", "This amount is below Stripe's minimum charge.");

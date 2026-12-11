@@ -1163,11 +1163,11 @@
       "tryAgain": "Intentar de nuevo",
       "plan": {
         "0": {
-          "title": "El lugar",
+          "title": "Agregar lugar",
           "line": "Una IA crea su perfil y todos en Mesita lo ven"
         },
         "1": {
-          "title": "El lugar + Premier",
+          "title": "Agregar lugar con Premier",
           "line": "Su perfil, y por un año aparece más arriba"
         },
         "2": {
@@ -1187,7 +1187,8 @@
         "network": "No pudimos conectar con Mesita. Revisa tu conexión e inténtalo de nuevo.",
         "plans_off": "Los planes no están a la venta con un lugar nuevo ahora. Cierra esto y vuelve a intentarlo.",
         "partner_code_unavailable": "No pudimos revisar el código. Inténtalo de nuevo.",
-        "partner_codes_off": "Los códigos de socio no aplican al agregar un lugar."
+        "partner_codes_off": "Los códigos de socio no aplican al agregar un lugar.",
+        "code_needs_premier": "El código de referido solo funciona con Premier."
       }
     }
   },

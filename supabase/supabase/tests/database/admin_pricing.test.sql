@@ -9,13 +9,15 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(16);
+select plan(17);
 
 select is((select count(*)::int from public.platform_prices), 1, 'one row of platform prices');
 select ok((select (premier_pro_cents ? 'default') and (premier_max_cents ? 'default') and (place_create_cents ? 'default') from public.platform_prices),
   'each product has its price');
 select is((select array[(premier_pro_cents ->> 'default')::int, (premier_max_cents ->> 'default')::int] from public.platform_prices),
   array[12000, 100000], 'Premier is US$120 a year (MESITA-6696); the retired Max stays stored at US$1,000');
+select is((select (place_create_cents ->> 'default')::int from public.platform_prices), 100,
+  'adding a place is US$1, one time (MESITA-6697)');
 
 select lives_ok($$update public.platform_prices set premier_pro_cents = '{"default": 12000}', updated_by = 'pato@probe'$$,
   'one price saves');

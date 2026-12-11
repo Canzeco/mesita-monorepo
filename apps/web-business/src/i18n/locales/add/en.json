@@ -7,8 +7,7 @@
     "pickOne": "Pick one. Adding it is one payment.",
     "plan": {
       "0": "Its profile on Mesita, built by AI from its Google Maps listing",
-      "1": "Its profile, and it shows up higher on Mesita",
-      "2": "Its profile, and it shows up highest on Mesita"
+      "1": "Its profile, and for a year it shows up higher on Mesita"
     },
     "renews": "Renews {{date}} at {{price}} a year, until you turn renewal off",
     "recommended": "Recommended",
@@ -18,6 +17,10 @@
     "notFinished": "The payment wasn't finished. Nothing was charged.",
     "refunded": "We couldn't add this place, so the payment was refunded.",
     "review": "This payment is under review. We'll be in touch.",
-    "slow": "Your payment went through; the place is still being added. Look for it again in a minute."
+    "slow": "Your payment went through; the place is still being added. Look for it again in a minute.",
+    "name": {
+      "0": "Add place",
+      "1": "Add place with Premier"
+    }
   }
 }

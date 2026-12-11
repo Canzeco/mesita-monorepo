@@ -301,8 +301,15 @@ Deno.test("Pro at add is ONE Checkout in mode subscription: the one-time Standar
   assertEquals([meta.mesita_kind, meta.place_id, meta.row_id, meta.plan_tier, meta.plan_mode], ["place_create", row.id, row.id, "1", "subscription"]);
 });
 
-Deno.test("MESITA-6577 (money): with subscriptions on, a partner code is taken on every add tier: Standard one-time, Pro and Max subscriptions", async () => {
-  for (const [plan, list, discount, mode] of [[0, 1000, 100, "pack"], [1, 11000, 1100, "subscription"], [2, 101000, 10100, "subscription"]] as const) {
+Deno.test("MESITA-6577, MESITA-6697 (money): with subscriptions on, a partner code takes 10% off the plan part only; on the place alone it is refused", async () => {
+  {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const p = fakePlaces();
+    const alone = await startPlaceCreate(deps(m, s, p, true), { ...START, plan: 0, partnerCode: "MESA2026" });
+    assertEquals([alone.body.ok, alone.body.code, m.rows.size], [false, "code_needs_premier", 0]);
+  }
+  for (const [plan, list, discount, mode] of [[1, 11000, 1000, "subscription"], [2, 101000, 10000, "subscription"]] as const) {
     const m = memoryDb();
     const s = fakeStripe();
     const p = fakePlaces();
@@ -332,7 +339,7 @@ Deno.test("MESITA-6577 (money): a code on Max at add comes off the first invoice
   assertEquals(lines[1].price_data.recurring, { interval: "year", interval_count: 1 });
   assertEquals(params.discounts, [{ coupon: "co_1" }]);
   const coupon = s.coupons.get("co_1")!;
-  assertEquals([coupon.amount_off, coupon.currency, coupon.duration, coupon.max_redemptions], [10100, "usd", "once", 1]);
+  assertEquals([coupon.amount_off, coupon.currency, coupon.duration, coupon.max_redemptions], [10000, "usd", "once", 1]);
   assertEquals((coupon.metadata as Record<string, string>).row_id, row.id);
   // One coupon per row, under the row's own key.
   assert(s.calls.includes(`POST coupons [place-create-coupon-${row.id}]`));
@@ -350,7 +357,7 @@ Deno.test("MESITA-6577 (money): a paid Pro add with a code: the partner's commis
   assert(m.commissions.length > 0);
   assert(m.commissions.every((c) => c.partner_code === "MESA2026" && c.payment_intent_id === after.payment_intent_id));
   const facts = await chargeFacts(s.stripe, fromPlaceCreate(after));
-  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [9900, 4950]);
+  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [10000, 5000]);
 });
 
 Deno.test("flag off: Pro at add is the one-time year in one payment, exactly as before", async () => {

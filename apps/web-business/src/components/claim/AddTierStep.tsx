@@ -1,8 +1,7 @@
 "use client";
 
-// Add and claim's tier step (MESITA-6478, pricing plan step 3; behind the
-// premier_subscriptions flag): Standard / Premier Pro / Premier Max before
-// payment, Standard picked first, as the phone's Add a place card shows it
+// Add and claim's tier step (MESITA-6478; MESITA-6697): "Add place" (US$1)
+// and "Add place with Premier" before payment, the server's pick first, as the phone's Add a place card shows it
 // (apps/mobile paid-add-card.tsx). Each row is the server's total; Pro and
 // Max say when and at what they renew. Choosing a tier grants no control of
 // the place: the claim follows as always. Product names stay English.
@@ -12,7 +11,9 @@ import type { AddTierOption, AddTiers } from "@/lib/business-api";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 
-export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Standard", 1: "Premier", 2: "Premier Max" };
+export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" };
+// The names on screen come from `add.tiers.name.*` (MESITA-6697); TIER_NAME is
+// the English fallback for other readers.
 
 /** "US$10": dollars, never a bare "$" (it reads as pesos). */
 export const addPrice = (cents: number): string => moneyLabel(cents, "USD");
@@ -43,7 +44,7 @@ export function AddTierStep({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">{t("add.tiers.pickOne")}</p>
-      <div role="radiogroup" aria-label="Standard or Premier" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Add place, with or without Premier" className="flex flex-col gap-2">
         {tiers.options.map((o) => {
           const on = o.plan === plan;
           return (
@@ -58,8 +59,8 @@ export function AddTierStep({
             >
               <span className={`size-4 shrink-0 rounded-full border-2 ${on ? "border-foreground bg-foreground" : "border-border"}`} aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{TIER_NAME[o.plan]}</span>
-                <span className="text-muted-foreground block text-xs">{t(`add.tiers.plan.${o.plan}`)}</span>
+                <span className="block text-sm font-semibold">{o.plan === 2 ? TIER_NAME[2] : t(`add.tiers.name.${o.plan}`)}</span>
+                <span className="text-muted-foreground block text-xs">{o.plan === 2 ? "" : t(`add.tiers.plan.${o.plan}`)}</span>
                 {o.renewal ? (
                   <span className="text-muted-foreground block text-xs">
                     {t("add.tiers.renews", { date: day(o.renewal.on), price: addPrice(o.renewal.cents) })}
