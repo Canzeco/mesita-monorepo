@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, SquarePlus, Smartphone, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/useT";
 import { BUSINESS_URL, SERVICE_URL } from "@/components/landing/urls";
@@ -12,174 +12,168 @@ import { routeHref } from "./routes";
 
 // /app, EVERY MESITA APP (MESITA-6485, Pato 2026-12-09: "in the app page you
 // mention all the links for the app both consumer and for businesses"): the
-// menu's App tab and the one address the QR points at.
+// menu's App tab and the one address the QR points at. Redrawn in
+// MESITA-6659 (Pato on the grey list of rows: "this looks like shit"):
 //
-//   The Mesita apps
-//   FOR GUESTS    Mesita for iPhone · Mesita for Android        (Soon)
-//   FOR PLACES    Mesita Business · Mesita Service · Add your place
-//   MESITA        About Mesita · Terms · Privacy
+//   PLUM BAND     The Mesita apps · Mesita for iPhone · Mesita for Android
+//   FOR PLACES    Mesita Business (ink tile) · Add your place (pink tile)
+//                 Mesita Service (one grey row)
+//   LINKS         For business · Terms · Privacy
 //
 // Until a store address is set (lib/app-stores.ts, MESITA-6620; Pato sets
-// it on launch day, MESITA-6443) a guest row says Soon and links nothing. Set,
-// that row links its store and its line names it in plain text ("Download on
-// the App Store", "Get it on Google Play"); the official badge files come on
-// launch day. From md the QR sits beside the list, for a phone to scan.
+// it on launch day, MESITA-6443) a store box wears a white Soon pill and
+// links nothing. Set, the box links its store and its line names it in plain
+// text ("Download on the App Store", "Get it on Google Play"); the official
+// badge files come on launch day. From md the QR sits beside the places, for
+// a phone to scan.
 
-type Row = {
-  title: string;
-  line?: string;
-  href?: string;
-  external?: boolean;
-  soon?: string;
-};
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
-function RowLink({ row, first }: { row: Row; first: boolean }) {
+/** One store on the plum band: a white hairline box, a white Soon pill
+ *  until the store is live. */
+function StoreBox({ name, line, href, soon }: { name: string; line: string; href?: string; soon: string }) {
+  const className =
+    "flex min-h-16 items-center gap-3 rounded-[18px] border border-white/30 bg-white/10 px-3.5 py-2.5 text-white";
   const inner: ReactNode = (
     <>
+      <Smartphone className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-semibold">{row.title}</span>
-        {row.line ? (
-          <span className="text-muted-foreground text-sm">{row.line}</span>
-        ) : null}
+        <span className="text-[15px] font-bold">{name}</span>
+        <span className="text-[13px] text-white/85">{line}</span>
       </span>
-      {row.soon ? (
-        <span className="text-muted-foreground text-sm whitespace-nowrap">
-          {row.soon}
-        </span>
+      {href ? (
+        <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden />
       ) : (
-        <ChevronRight
-          className="text-muted-foreground h-4 w-4 shrink-0"
-          aria-hidden
-        />
+        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap text-[var(--brand-pink-950)]">
+          {soon}
+        </span>
       )}
     </>
   );
-  const className = `flex min-h-15 items-center gap-3 px-4 py-2.5 ${first ? "" : "border-border border-t"}`;
-  if (!row.href) {
+  if (!href)
     return (
-      <span
-        role="link"
-        aria-disabled="true"
-        className={className}
-        data-store-button
-      >
+      <span role="link" aria-disabled="true" className={className} data-store-button>
         {inner}
       </span>
     );
-  }
-  if (row.external) {
-    return (
-      <a href={row.href} className={`${className} hover:bg-fill transition`}>
-        {inner}
-      </a>
-    );
-  }
   return (
-    <Link href={row.href} className={`${className} hover:bg-fill transition`}>
+    <a
+      href={href}
+      className={`${className} ${FOCUS} transition hover:border-white focus-visible:ring-white focus-visible:ring-offset-[var(--brand-pink-950)]`}
+      data-store-button
+    >
       {inner}
-    </Link>
+    </a>
   );
 }
 
-function Group({ title, rows }: { title: string; rows: Row[] }) {
+/** A door for a place, Home's banner tile (HomeBanner): 22px corners, the
+ *  white round icon at the foot. */
+function Tile(props: { className: string; eyebrow: string; title: string; line: string; icon: ReactNode; href: string }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-muted-foreground text-[13px] font-semibold tracking-wide uppercase">
-        {title}
-      </h2>
-      <div className="border-border bg-card overflow-hidden rounded-2xl border">
-        {rows.map((r, i) => (
-          <RowLink key={r.title} row={r} first={i === 0} />
-        ))}
-      </div>
-    </section>
+    <a
+      href={props.href}
+      className={`${FOCUS} focus-visible:ring-primary flex min-h-42 min-w-0 flex-col justify-between gap-3 rounded-[22px] p-4 text-white transition active:scale-[0.97] ${props.className}`}
+    >
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-[13px] font-semibold text-white/85">{props.eyebrow}</span>
+        <span className="text-[22px] leading-[1.15] font-extrabold tracking-[-0.02em]">{props.title}</span>
+        <span className="text-sm leading-[1.35] text-white/90">{props.line}</span>
+      </span>
+      <span
+        aria-hidden
+        className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full bg-white text-[#141414]"
+      >
+        {props.icon}
+      </span>
+    </a>
   );
 }
 
 export function AppDownload() {
   const t = useT();
   const soon = t("guest.apps.soon");
+  const link =
+    "text-foreground focus-visible:ring-primary flex min-h-11 items-center rounded text-[15px] font-semibold underline underline-offset-[3px] outline-none focus-visible:ring-2";
   return (
-    <div
-      className="guest-web bg-background flex flex-1 flex-col"
-      data-guest-app
-    >
+    <div className="guest-web bg-card flex flex-1 flex-col" data-guest-app>
       <BrandHeader className="md:hidden" />
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-5 md:flex-row md:items-start md:gap-10 md:px-6 md:py-12">
+      <section className="bg-[var(--brand-pink-950)] text-white" data-guest-app-band>
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-7 pb-6 md:px-6 md:pt-12 md:pb-10">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-[32px] leading-[1.15] font-extrabold tracking-[-0.02em]">{t("guest.apps.title")}</h1>
+            <p className="text-base leading-[1.4] text-white/85">{t("guest.apps.iphoneLine")}</p>
+          </div>
+          <div className="grid gap-2 md:grid-cols-2 md:gap-3">
+            <StoreBox
+              name={t("guest.apps.iphone")}
+              line={t(APP_STORE_URL ? "guest.apps.appStore" : "guest.apps.appStoreLine")}
+              href={APP_STORE_URL || undefined}
+              soon={soon}
+            />
+            <StoreBox
+              name={t("guest.apps.android")}
+              line={t(PLAY_STORE_URL ? "guest.apps.playStore" : "guest.apps.playStoreLine")}
+              href={PLAY_STORE_URL || undefined}
+              soon={soon}
+            />
+          </div>
+        </div>
+      </section>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-6 pb-7 md:flex-row md:items-start md:gap-10 md:px-6 md:py-10">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.02em]">
-            {t("guest.apps.title")}
-          </h1>
-          <Group
-            title={t("guest.apps.guests")}
-            rows={[
-              APP_STORE_URL
-                ? {
-                    title: t("guest.apps.iphone"),
-                    line: t("guest.apps.appStore"),
-                    href: APP_STORE_URL,
-                    external: true,
-                  }
-                : {
-                    title: t("guest.apps.iphone"),
-                    line: t("guest.apps.iphoneLine"),
-                    soon,
-                  },
-              PLAY_STORE_URL
-                ? {
-                    title: t("guest.apps.android"),
-                    line: t("guest.apps.playStore"),
-                    href: PLAY_STORE_URL,
-                    external: true,
-                  }
-                : {
-                    title: t("guest.apps.android"),
-                    line: t("guest.apps.androidLine"),
-                    soon,
-                  },
-            ]}
-          />
-          <Group
-            title={t("guest.apps.places")}
-            rows={[
-              {
-                title: t("guest.apps.business"),
-                line: t("guest.apps.businessLine"),
-                href: BUSINESS_URL,
-                external: true,
-              },
-              {
-                title: t("guest.apps.service"),
-                line: t("guest.apps.serviceLine"),
-                href: SERVICE_URL,
-                external: true,
-              },
-              {
-                title: t("guest.apps.addPlace"),
-                line: t("guest.apps.addPlaceLine"),
-                href: BUSINESS_URL,
-                external: true,
-              },
-            ]}
-          />
-          <Group
-            title={t("guest.apps.mesita")}
-            rows={[
-              {
-                title: t("guest.apps.about"),
-                line: t("guest.apps.aboutLine"),
-                href: routeHref("business"),
-              },
-              { title: t("guest.apps.terms"), href: "/terms" },
-              { title: t("guest.apps.privacy"), href: "/privacy" },
-            ]}
-          />
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-extrabold tracking-[-0.02em]">{t("guest.apps.places")}</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <Tile
+                className="bg-[#141414]"
+                eyebrow={t("guest.apps.owners")}
+                title={t("guest.apps.business")}
+                line={t("guest.apps.businessLine")}
+                icon={<Store className="h-[18px] w-[18px]" strokeWidth={2} />}
+                href={BUSINESS_URL}
+              />
+              <Tile
+                className="bg-[var(--brand-pink-600)]"
+                eyebrow={t("guest.apps.newHere")}
+                title={t("guest.apps.addPlace")}
+                line={t("guest.apps.addPlaceLine")}
+                icon={<SquarePlus className="h-[18px] w-[18px]" strokeWidth={2} />}
+                href={BUSINESS_URL}
+              />
+            </div>
+            <a
+              href={SERVICE_URL}
+              className={`${FOCUS} focus-visible:ring-primary bg-fill flex min-h-19 items-center gap-3 rounded-[18px] p-3.5 transition hover:brightness-95`}
+            >
+              <span
+                aria-hidden
+                className="bg-card flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+              >
+                <Bell className="h-5 w-5" strokeWidth={2} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-base font-bold">{t("guest.apps.service")}</span>
+                <span className="text-muted-foreground text-sm leading-[1.35]">{t("guest.apps.serviceLine")}</span>
+              </span>
+              <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            </a>
+          </section>
+          <nav aria-label={t("guest.apps.mesita")} className="border-border flex flex-wrap gap-x-6 border-t pt-1">
+            <Link href={routeHref("business")} className={link}>
+              {t("guest.apps.about")}
+            </Link>
+            <Link href="/terms" className={link}>
+              {t("guest.apps.terms")}
+            </Link>
+            <Link href="/privacy" className={link}>
+              {t("guest.apps.privacy")}
+            </Link>
+          </nav>
         </div>
         <aside className="border-border bg-card hidden w-64 shrink-0 flex-col items-center gap-3 rounded-2xl border p-5 text-center md:flex">
           <AppQr />
-          <p className="text-muted-foreground text-sm">
-            {t("guest.apps.scan")}
-          </p>
+          <p className="text-muted-foreground text-sm">{t("guest.apps.scan")}</p>
         </aside>
       </div>
     </div>
