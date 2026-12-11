@@ -16,8 +16,8 @@ The list column, top to bottom:
 - **The rows** (`SearchListPanel`, `SearchListRow`), the phone app's place items:
   - a photo, the name, a grey line `kind · $ · ★ 4.7 (8.9K)` (each part only when the place has it; no distance, the map says where: `searchFactLine`);
   - a third line, Open in green "· until 03:30" or Closed in red "· opens 13:00", left out when the hours are unknown (`placeFactLine` / `PlaceOpenLine` in `home/place-facts.tsx`). Open and Closed stay English.
-  - **Four buttons** (`SearchRowButtons`), two rows of two: Like · Share, then Reserve (red) · the green credits button, whose word is Home's `home.card.discounts`. Like, Reserve and the credits button open `/app` and wear the phone mark. Share sends `https://mesita.ai/place/<slug>`.
-  - The buttons follow Home's rules (`listCardReservable`, `cardOfferBoxes`), but where Home's card leaves a button out, a Search row draws it grey and not clickable, never hidden.
+  - **Four buttons** (`SearchRowButtons`), two rows of two: Like · Share, then Reserve (red) · the green credits button, whose word is Home's `home.card.discounts`. Like, Reserve and the credits button open `/app`; Reserve and the credits button wear the phone mark (Like lost it, MESITA-6665). Share sends `https://mesita.ai/place/<slug>`.
+  - The buttons follow Home's rules (`listCardReservable`, `cardOfferBoxes`), but where Home's card leaves a button out, a Search row draws it grey and not clickable, never hidden. A greyed button wears a small lock before its word, on Home's cards too (MESITA-6665).
   - The photo, name and facts are the row's one link. The buttons never select or open the place.
 - An area with no places says so in one muted line.
 

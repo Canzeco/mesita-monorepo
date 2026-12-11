@@ -28,15 +28,17 @@ export const HOME_LOCATION_CLASS =
  *  ink band from md, a 44px round pill with a #3a3a3a hairline, no fill,
  *  white 15px semibold words, pin and chevron. Merged over the box's own
  *  classes, so only these differ. */
-const BAR_LOCATION_CLASS =
-  "h-11 max-w-[220px] gap-2 rounded-full border-transparent bg-transparent px-3 text-[15px] font-semibold text-white hover:bg-white/15 focus-visible:ring-white lg:rounded-full lg:border-transparent lg:bg-transparent lg:text-[15px] lg:hover:bg-white/15";
+const BAND_LOCATION_CLASS =
+  "h-15 max-w-[240px] gap-2 rounded-full border-white/45 bg-transparent px-5 text-[17px] font-bold text-white hover:border-white hover:bg-transparent focus-visible:ring-white lg:rounded-full lg:border-white/45 lg:bg-transparent lg:text-[17px] lg:hover:border-white";
 
 /** The city a visitor with no pick is in. */
 const DEFAULT_CITY = "Monterrey";
 
 /** `bar`: the wide top bar's pill (shell/TopBar, MESITA-6611); the list
  *  opens under it from its right edge. Home's phone header keeps the box. */
-export function LocationPicker({ bar = false }: { bar?: boolean }) {
+/** `band`: Home's wide plum header (MESITA-6665), a white-hairline pill as
+ *  tall as the search field and the lenses beside it. */
+export function LocationPicker({ band = false }: { band?: boolean }) {
   const t = useT();
   const active = useActiveLocation();
   const coords = useUserLocation();
@@ -78,7 +80,7 @@ export function LocationPicker({ bar = false }: { bar?: boolean }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("home.location.change", { place: label })}
-        className={cn(HOME_LOCATION_CLASS, "ml-0 max-w-full", bar && BAR_LOCATION_CLASS)}
+        className={cn(HOME_LOCATION_CLASS, "ml-0 max-w-full", band && BAND_LOCATION_CLASS)}
       >
         <MapPin className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
         <span className="min-w-0 truncate">{label}</span>
@@ -97,7 +99,7 @@ export function LocationPicker({ bar = false }: { bar?: boolean }) {
           }}
           className={cn(
             "absolute top-12 right-0 z-50 md:right-auto md:left-0 lg:right-0 lg:left-auto",
-            bar && "top-[52px] md:right-0 md:left-auto",
+            band && "top-[68px]",
           )}
         />
       )}

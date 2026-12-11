@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, Share2, Smartphone } from "lucide-react";
+import { Heart, Lock, Share2, Smartphone } from "lucide-react";
 import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import type { Place } from "@/lib/api/places";
@@ -127,7 +127,6 @@ export function CardActions({
       >
         <Heart className={mark} strokeWidth={2} aria-hidden />
         {t("home.card.like")}
-        {grid ? null : <AppMark />}
       </Link>
       <button
         type="button"
@@ -143,8 +142,16 @@ export function CardActions({
   );
 }
 
-/** THE SMALL PHONE MARK (MESITA-6431): a button the web cannot do, Like,
- *  Reserve and Buy Credits, stays visible with this mark and opens /app. */
+/** THE LOCK (MESITA-6665, Pato: "if reserve and discount not enabled, use a
+ *  lock or something"): a greyed Reserve or Discounts button the place does
+ *  not offer wears it before its word. */
+export function OffLock() {
+  return <Lock className="mr-1.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />;
+}
+
+/** THE SMALL PHONE MARK (MESITA-6431): Reserve and Buy Credits, which the web
+ *  cannot do, stay visible with this mark and open /app. Like lost it
+ *  (MESITA-6665, Pato: "in like remove the phone icon"). */
 export function AppMark({ className }: { className?: string }) {
   return <Smartphone className={cn("h-3 w-3 shrink-0 opacity-70", className)} strokeWidth={2.25} aria-hidden />;
 }

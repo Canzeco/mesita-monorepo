@@ -10,7 +10,7 @@ import { isGoogleOnlyPlace } from "@/lib/place-placeholder";
 import { placeShareUrl } from "@/lib/place-route";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { AppMark, CardActions } from "../home/place-card";
+import { AppMark, CardActions, OffLock } from "../home/place-card";
 import { cardOfferBoxes, listCardReservable } from "../home/offer-button";
 import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX } from "../home/place-grid-classes";
 import { Skeleton } from "../home/Skeleton";
@@ -84,6 +84,7 @@ export function SearchOfferPair({ place }: { place: Place }) {
           className={cn(OFFER_CELL, OFF)}
           data-tile-reserve="off"
         >
+          <OffLock />
           Reserve
         </button>
       )}
@@ -107,6 +108,7 @@ export function SearchOfferPair({ place }: { place: Place }) {
           className={cn(OFFER_CELL, OFF)}
           data-tile-bonus="off"
         >
+          <OffLock />
           <span className="truncate">{word}</span>
         </button>
       )}

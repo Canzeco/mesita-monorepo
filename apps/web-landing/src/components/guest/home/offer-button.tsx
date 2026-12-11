@@ -7,7 +7,7 @@ import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-
 import { APP_PAGE } from "@/lib/anonymous";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { AppMark } from "./place-card";
+import { AppMark, OffLock } from "./place-card";
 import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 
 // THE CARD'S OFFER AND RESERVE ROW, imported from the old guest web's
@@ -114,6 +114,7 @@ export function PlaceBannerRow({
         </Link>
       ) : (
         <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
+          <OffLock />
           Reserve
         </button>
       )}
@@ -130,6 +131,7 @@ export function PlaceBannerRow({
         </Link>
       ) : (
         <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
+          <OffLock />
           <span className="truncate">{word}</span>
         </button>
       )}
@@ -167,6 +169,7 @@ function GridOfferPair({
         </Link>
       ) : (
         <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
+          <OffLock />
           Reserve
         </button>
       )}
@@ -182,6 +185,7 @@ function GridOfferPair({
         </Link>
       ) : (
         <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
+          <OffLock />
           <span className="truncate">{word}</span>
         </button>
       )}
