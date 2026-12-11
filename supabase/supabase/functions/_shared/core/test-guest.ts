@@ -30,8 +30,10 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   "consumer-reservation-cancel": "open",
   "consumer-voucher-cancel": "open",
   // MESITA-6542: a bid is a purchase the place charges at Accept; the test
-  // guest sends none. Cancelling and listing its (absent) bids is harmless.
+  // guest sends none. Changing the card on, cancelling and listing its
+  // (absent) bids is harmless.
   "consumer-bid-send": "buy",
+  "consumer-bid-card": "open",
   "consumer-bid-cancel": "open",
   "consumer-bids-list": "open",
   "consumer-gift-claim": "credit",

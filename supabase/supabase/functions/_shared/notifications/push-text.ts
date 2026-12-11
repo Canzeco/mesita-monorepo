@@ -95,7 +95,7 @@ const EN = {
   // left, {credit} what the guest would get (amount + bonus).
   "bid.team_new": "New bid · {amount} at {percent} · {minutes} minutes",
   "bid.team_sixty": "Bid now at {percent} · {credit} credit",
-  "bid.team_last": "Last 10 minutes: {amount} at {percent}",
+  "bid.team_last": "Last 5 minutes: {amount} at {percent}",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -131,7 +131,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.renews": "Tu Premier {tier} se renueva el {date} por {amount}.",
     "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
     "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
-    "bid.team_last": "Últimos 10 minutos: {amount} al {percent}",
+    "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -162,7 +162,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "premier.renews": "Seu Premier {tier} renova em {date} por {amount}.",
     "bid.team_new": "Nova oferta · {amount} a {percent} · {minutes} minutos",
     "bid.team_sixty": "A oferta está em {percent} · {credit} de crédito",
-    "bid.team_last": "Últimos 10 minutos: {amount} a {percent}",
+    "bid.team_last": "Últimos 5 minutos: {amount} a {percent}",
   },
 };
 

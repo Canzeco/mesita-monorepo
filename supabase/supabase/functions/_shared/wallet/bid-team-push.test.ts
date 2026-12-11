@@ -27,12 +27,12 @@ function bid(over: Partial<TeamBid> = {}): TeamBid {
   };
 }
 
-Deno.test("stage rule: 1 until minute 20, 2 from minute 20, 3 in the last 10 minutes", () => {
+Deno.test("stage rule: 1 until minute 20, 2 from minute 20, 3 in the last 5 minutes", () => {
   assertEquals(bidTeamStageDue(bid(), T0), 1);
   assertEquals(bidTeamStageDue(bid(), T0 + 19 * MIN), 1);
   assertEquals(bidTeamStageDue(bid(), T0 + 20 * MIN), 2);
-  assertEquals(bidTeamStageDue(bid(), T0 + 30 * MIN - 1000), 2);
-  assertEquals(bidTeamStageDue(bid(), T0 + 30 * MIN), 3);
+  assertEquals(bidTeamStageDue(bid(), T0 + 35 * MIN - 1000), 2);
+  assertEquals(bidTeamStageDue(bid(), T0 + 35 * MIN), 3);
 });
 
 Deno.test("stage rule: an odd start - floor halves by truncation, as the SQL", () => {
@@ -48,7 +48,7 @@ Deno.test("message: the bid's own numbers, the place's name, no amount in data",
   assertEquals(first.body, "New bid · MX$1,000 at 100% · 40 minutes");
   assertEquals(first.data, { kind: "bid_team", place_id: "p1", bid_id: b.id });
   assertEquals(bidTeamMessage(2, b, "Casa Probe", "p1", T0 + 20 * MIN, "en").body, "Bid now at 60% · MX$1,600 credit");
-  assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 30 * MIN, "en").body, "Last 10 minutes: MX$1,000 at 40%");
+  assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 35 * MIN, "en").body, "Last 5 minutes: MX$1,000 at 30%");
   assertEquals(bidTeamMessage(3, b, null, "p1", T0 + 30 * MIN, "en").title, "Mesita");
   assertEquals(bidTeamMessage(1, bid({ amount_cents: 20000 }), "X", "p1", T0, "es-MX").body, "Nueva oferta · MX$200 al 100% · 40 minutos");
 });

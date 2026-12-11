@@ -70,10 +70,10 @@ export const PUSH_EVENTS = {
     default: true,
   },
   // MESITA-6545: a place's team hears about a bid sent to it, three times
-  // (new, at 60%, last 10 minutes); each member's own New bid switch is
+  // (new, halfway down, last 5 minutes); each member's own New bid switch is
   // _shared/business/team-push.ts.
   bid_team: {
-    label: "Bids: a place's team hears about a bid (new, at 60%, last 10 minutes)",
+    label: "Bids: a place's team hears about a bid (new, halfway down, last 5 minutes)",
     default: true,
   },
   other: {

@@ -22,7 +22,7 @@
 //   bids: [{ id, status, amount_cents, currency,
 //   bonus_bps, bonus_cents, credit_cents, expires_at, seconds_left,
 //   accepted_at, bonus_available_at, place_ids, accepted_place_id,
-//   show_profile, … }] }
+//   show_profile, card_pm_id, … }] }
 // Refusals: 401 sign_in · 400 bad_location (+field) · 404 not_available
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

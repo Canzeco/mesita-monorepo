@@ -1,6 +1,6 @@
 -- MESITA-6545 — a place's team gets three pushes per bid: at the start,
--- halfway down the fall (60% with the defaults, minute 20) and in the last 10
--- minutes (minute 30). The money rule (MVP tests): a push is never sent
+-- halfway down the fall (60% with the defaults, minute 20) and in the last 5
+-- minutes (minute 35). The money rule (MVP tests): a push is never sent
 -- twice, and a bid that is accepting, accepted, cancelled, failed or expired
 -- gets no further push. The claim (wallet_bid_team_push_claim) is the gate;
 -- the due list (wallet_bid_team_pushes_due) is what the cron offers it.
@@ -49,7 +49,7 @@ $$;
 create temp table b (name text primary key, id uuid) on commit drop;
 insert into b values
   ('start', pg_temp.bid(0)), ('cap', pg_temp.bid(0.5)), ('m19', pg_temp.bid(19)), ('m20', pg_temp.bid(20)),
-  ('m29', pg_temp.bid(29)), ('m30', pg_temp.bid(30)), ('late', pg_temp.bid(31)),
+  ('m34', pg_temp.bid(34)), ('m35', pg_temp.bid(35)), ('late', pg_temp.bid(36)),
   ('accepting', pg_temp.bid(5, 'accepting')), ('accepted', pg_temp.bid(5, 'accepted')),
   ('cancelled', pg_temp.bid(5, 'cancelled')), ('failed', pg_temp.bid(5, 'failed')),
   ('expired', pg_temp.bid(5, 'expired')), ('past', pg_temp.bid(41));
@@ -84,10 +84,10 @@ select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + inte
   1::smallint, 'minute 19 (62%): stage 1');
 select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '20 minutes'),
   2::smallint, 'minute 20 (60%): stage 2');
-select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '29 minutes 59 seconds'),
-  2::smallint, 'minute 29:59: still stage 2');
-select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '30 minutes'),
-  3::smallint, 'minute 30 (10 minutes left): stage 3');
+select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '34 minutes 59 seconds'),
+  2::smallint, 'minute 34:59: still stage 2');
+select is(public.wallet_bid_team_stage_due(now(), 10000, 2000, 200, now() + interval '40 minutes', now() + interval '35 minutes'),
+  3::smallint, 'minute 35 (5 minutes left): stage 3');
 -- An odd start - floor: the half is integer division (bidTeamStageDue's
 -- Math.trunc). At 1199.7 s the bonus is 6001: under the 6001 line of floor
 -- 2001, over the 6000 line of floor 1999.
@@ -138,9 +138,9 @@ select is(
     where bid_id = (select id from b where name = 'm20') and stage = 1 and outcome = 'skipped_lower_stage' and attempts = 0),
   2, 'the passed-over stage 1 is written skipped_lower_stage for both places');
 select ok(not pg_temp.claim((select id from b where name = 'm20'), '00000000-0000-4000-8000-000000026545', 1), 'a skipped stage 1 cannot be claimed');
-select ok(not pg_temp.claim((select id from b where name = 'm29'), '00000000-0000-4000-8000-000000016545', 3), 'minute 29: stage 3 is not due');
-select ok(pg_temp.claim((select id from b where name = 'm30'), '00000000-0000-4000-8000-000000016545', 3), 'minute 30: stage 3 is taken');
-select is(pg_temp.due((select id from b where name = 'late')), '16545:3,26545:3', 'minute 31: stage 3 is owed');
+select ok(not pg_temp.claim((select id from b where name = 'm34'), '00000000-0000-4000-8000-000000016545', 3), 'minute 34: stage 3 is not due');
+select ok(pg_temp.claim((select id from b where name = 'm35'), '00000000-0000-4000-8000-000000016545', 3), 'minute 35: stage 3 is taken');
+select is(pg_temp.due((select id from b where name = 'late')), '16545:3,26545:3', 'minute 36: stage 3 is owed');
 
 -- ━━━ A bid that is no longer live gets nothing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
