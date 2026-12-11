@@ -4,7 +4,7 @@
 -- guest; the first place that accepts gets it, and only if its credit lines
 -- have room for the full credit (paid amount + bonus); every other place is
 -- refused `taken`. Accept charges nothing in SQL: it opens the purchase row
--- (voucher bid, 5% fee) the off-session charge rides on; the win is written
+-- (voucher bid, 10% fee, MESITA-6459) the off-session charge rides on; the win is written
 -- only by wallet_bid_accept_close after the charge. The minute cron expires
 -- live bids past their time and settles an accepting bid from its purchase.
 
@@ -144,8 +144,8 @@ select is((select r - 'purchase_id' - 'consumer_id' from won),
 select is(
   (select array[voucher, status, amount_cents::text, bonus_cents::text, application_fee_cents::text, request_id::text, stripe_account_id]
      from public.wallet_purchases where id = ((select r from won) ->> 'purchase_id')::uuid),
-  array['bid', 'opening', '100000', '70400', '5000', (select id from bid_a)::text, 'acct_test_6542'],
-  'its purchase row: the price, the bonus, Mesita''s 5%, the bid as request, nothing charged yet');
+  array['bid', 'opening', '100000', '70400', '10000', (select id from bid_a)::text, 'acct_test_6542'],
+  'its purchase row: the price, the bonus, Mesita''s 10% (MESITA-6459), the bid as request, nothing charged yet');
 select is((select array[status, accepted_place_id::text] from public.wallet_bids where id = (select id from bid_a)),
   array['accepting', '00000000-0000-4000-8000-000000026542'], 'the bid reads accepting, naming the place');
 select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000036542') ->> 'code', 'taken',
