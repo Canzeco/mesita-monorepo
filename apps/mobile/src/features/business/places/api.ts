@@ -85,7 +85,7 @@ export async function getAddTiers(): Promise<AddTiers | null> {
       flow_id: z.string().nullish().catch(null),
     }),
   );
-  if (!r.tiers || !r.options || r.options.length !== 3) return null;
+  if (!r.tiers || !r.options || r.options.length !== 2) return null;
   const options = [...r.options]
     .sort((a, b) => a.plan - b.plan)
     .map((o) => ({

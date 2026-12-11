@@ -65,9 +65,9 @@ const EN: Words = {
   plans: [
     {
       key: "place_create_cents",
-      name: "Standard",
+      name: "Add a place",
       per: "one time",
-      what: "Adds a place Mesita does not list yet. It shows up as usual.",
+      what: "Adds a place Mesita does not list yet. It shows up as usual. Separate from Premier.",
     },
     {
       key: "premier_pro_cents",
@@ -108,9 +108,9 @@ const ES: Words = {
   plans: [
     {
       key: "place_create_cents",
-      name: "Standard",
+      name: "Agregar un lugar",
       per: "un solo pago",
-      what: "Agrega un lugar que Mesita todavía no tiene. Aparece como siempre.",
+      what: "Agrega un lugar que Mesita todavía no tiene. Aparece como siempre. Aparte de Premier.",
     },
     {
       key: "premier_pro_cents",
@@ -150,9 +150,9 @@ const PT: Words = {
   plans: [
     {
       key: "place_create_cents",
-      name: "Standard",
+      name: "Adicionar um lugar",
       per: "pagamento único",
-      what: "Adiciona um lugar que o Mesita ainda não tem. Aparece como sempre.",
+      what: "Adiciona um lugar que o Mesita ainda não tem. Aparece como sempre. Separado do Premier.",
     },
     {
       key: "premier_pro_cents",

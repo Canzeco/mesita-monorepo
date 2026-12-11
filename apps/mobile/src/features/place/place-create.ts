@@ -49,11 +49,12 @@ const optionSchema = z.object({
   renews_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
 });
 
-/** The read's options, or null: the three plans once each, every total
- *  its parts. Anything else is not trusted. Pure. */
+/** The read's options, or null: "Add place" and "Add place with Premier"
+ *  once each (MESITA-6697), every total its parts. Anything else is not
+ *  trusted. Pure. */
 export function readOptions(raw: unknown): PlaceCreateOption[] | null {
   const parsed = z.array(optionSchema).safeParse(raw);
-  if (!parsed.success || parsed.data.length !== 3) return null;
+  if (!parsed.success || parsed.data.length !== 2) return null;
   const sorted = [...parsed.data].sort((a, b) => a.plan - b.plan);
   if (sorted.some((o, i) => o.plan !== i || o.total_cents !== o.place_cents + o.plan_cents)) return null;
   return sorted.map((o) => ({
