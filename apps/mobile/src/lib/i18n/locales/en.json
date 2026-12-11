@@ -229,7 +229,8 @@
     "tile": {
       "pay": "Cash, Card, or Credits",
       "prepay": "Prepay to Get Bonus",
-      "seeBill": "See your bill"
+      "seeBill": "See your bill",
+      "atTable": "At the table"
     },
     "wallet": {
       "title": "Credits",
@@ -240,7 +241,8 @@
       "noCards": "No Loyalty Cards yet",
       "removeFailed": "Couldn't remove it. Try again.",
       "sendingClosed": "Sending credit isn't open yet",
-      "walletFailed": "Couldn't load your Wallet"
+      "walletFailed": "Couldn't load your Wallet",
+      "box": "Wallet"
     },
     "gift": {
       "emptyHere": "No credit here to send yet",
@@ -315,7 +317,8 @@
       "minimum": "This amount is too small for a card. You can pay at the table.",
       "inProgress": "Your payment is still going through. Wait a moment.",
       "failed": "The card did not go through. Try again or pay at the table."
-    }
+    },
+    "title": "Pay"
   },
   "settings": {
     "language": "Language",
