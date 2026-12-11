@@ -10,6 +10,7 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
 import { guestCheckoutCopy } from "../wallet/checkout-copy.ts";
 import { maskMonitorRow, placeCurrency, type VoucherMoneyRow, withRowCurrency, withVoucherBreakdown } from "./monitor.ts";
+import { periodSince, withinPeriod, type MonitorPeriod } from "./monitor-period.ts";
 import { synthesizeGifts, synthesizeVisits, synthesizeVouchers, type GiftRow, type VisitRow, type VoucherRow } from "./monitor-analytics.ts";
 
 const DEFAULT_TIMEZONE = "America/Mexico_City";
@@ -34,6 +35,8 @@ export type MonitorListInput = {
   id?: unknown;
   /** The CSV export (MESITA-6026): never compute the analytics. */
   no_analytics?: boolean;
+  /** MESITA-6728: the page's period; rows and analytics both follow it. */
+  period?: MonitorPeriod;
 };
 
 /** One page of `b.kind` at the place; `before` already checked by the door. */
@@ -47,8 +50,10 @@ export async function listMonitor(
 
   const livemode = paymentsLivemode();
   const currency = placeCurrency(placeRes.place);
+  // MESITA-6728: the period's first instant on the place's calendar.
+  const since = periodSince(b.period ?? "all", usableTimezone(placeRes.place?.timezone), new Date());
   const wantsAnalytics = !b.no_analytics && !before && b.customer == null && b.id == null && (b.kind === "visits" || b.kind === "vouchers" || b.kind === "gifts");
-  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts") : null;
+  const analyticsP = wantsAnalytics ? readAnalytics(admin, b.place_id, livemode, b.kind as "visits" | "vouchers" | "gifts", since) : null;
   const { data, error } = await admin.rpc("place_monitor_list", {
     p_place_id: b.place_id,
     p_livemode: livemode,
@@ -69,7 +74,9 @@ export async function listMonitor(
   }
 
   const s = (data ?? {}) as { rows?: Array<Record<string, unknown>>; next?: unknown };
-  let rows = s.rows ?? [];
+  // Newest first: once a row is older than the period, no later page holds one.
+  const period = withinPeriod(s.rows ?? [], since);
+  let rows = period.rows;
   // MESITA-5585: a voucher row also answers its money breakdown. It is a
   // side read (MESITA-5652): when it fails the rows go out as the list read
   // them, without the breakdown keys.
@@ -86,7 +93,7 @@ export async function listMonitor(
     // MESITA-5850: the place's currency, for the totals, and each row's own.
     currency,
     rows: withRowCurrency(rows.map(maskMonitorRow), currency),
-    next: s.next ?? null,
+    next: period.cut ? null : (s.next ?? null),
     ...(analytics ? { analytics: analytics.value } : {}),
     // MESITA-5649: a voucher row has no refund; this line says who makes one.
     // MESITA-5876: and the ticket's invoice line, the guest's own (Admin ›
@@ -162,8 +169,11 @@ async function readAnalytics(
   placeId: string,
   livemode: boolean,
   kind: "visits" | "vouchers" | "gifts",
+  since: Date | null = null,
 ): Promise<{ value: unknown } | { error: string }> {
   const now = Date.now();
+  // MESITA-6728: only the period's rows count.
+  const inPeriod = <T extends { at: string }>(xs: T[]): T[] => (since ? xs.filter((x) => Date.parse(x.at) >= since.getTime()) : xs);
   if (kind === "gifts") {
     const r = await readAll<GiftRow & { id: string; created_at: string }>(
       (from, to) =>
@@ -177,7 +187,7 @@ async function readAnalytics(
           .range(from, to),
     );
     if ("error" in r) return r;
-    return { value: synthesizeGifts(r.rows.map((g) => ({ ...g, at: g.created_at })), now) };
+    return { value: synthesizeGifts(inPeriod(r.rows.map((g) => ({ ...g, at: g.created_at }))), now) };
   }
   if (kind === "visits") {
     // place_visit_rows is the one rule for which bills are Visits (MESITA-4682).
@@ -192,7 +202,7 @@ async function readAnalytics(
     if ("error" in r) return r;
     const rows: VisitRow[] = r.rows
       .map((t) => ({ consumer_id: t.consumer_id, at: t.at, status: t.status, bill_cents: t.bill_cents, tip_cents: t.tip_cents, credit_cents: t.credit_cents }));
-    return { value: synthesizeVisits(rows, now) };
+    return { value: synthesizeVisits(inPeriod(rows), now) };
   }
   const r = await readAll<VoucherRow & { paid_at: string }>(
     (from, to) =>
@@ -207,5 +217,5 @@ async function readAnalytics(
         .range(from, to),
   );
   if ("error" in r) return r;
-  return { value: synthesizeVouchers(r.rows.map((v) => ({ ...v, at: v.paid_at })), now) };
+  return { value: synthesizeVouchers(inPeriod(r.rows.map((v) => ({ ...v, at: v.paid_at }))), now) };
 }

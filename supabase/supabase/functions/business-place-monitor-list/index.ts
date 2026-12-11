@@ -9,7 +9,11 @@
 //
 // Body: { place_id, kind: visits|vouchers|gifts|payments|credits,
 //         customer?: key, id?: uuid, before?: { rank, at, id },
-//         no_analytics?: true (the CSV export: no analytics, MESITA-6026) }
+//         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
+//         period?: week|month|90d|all (MESITA-6728; default all) }
+//
+// MESITA-6728: `period` cuts the rows and the analytics to This week, This
+// month (both on the place's calendar), the last 90 days or all time.
 // Response: { ok, test_mode, kind, timezone, rows, next, analytics?, refund_note?, invoice_note? }
 //
 // MESITA-5649: a Vouchers page carries `refund_note` = { en, es }, the line
@@ -44,6 +48,7 @@ import { canManage, requirePlaceAccess } from "../_shared/business/place-access.
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey, MONITOR_KINDS } from "../_shared/business/monitor.ts";
 import { listMonitor } from "../_shared/business/monitor-list.ts";
+import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-monitor-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -58,6 +63,7 @@ serveJson("business-place-monitor-list", async (req) => {
     return json({ ok: false, error: "kind must be visits, vouchers, gifts, payments or credits" }, 400);
   }
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
+  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
   if (b.id != null && !isUuid(b.id)) return json({ ok: false, error: "id must be a uuid" }, 400);
   const before = (b.before ?? null) as { rank?: unknown; at?: unknown; id?: unknown } | null;
   if (
@@ -73,5 +79,5 @@ serveJson("business-place-monitor-list", async (req) => {
     return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
   }
 
-  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true }, before);
+  return await listMonitor(admin, { place_id: b.place_id, kind: b.kind, customer: b.customer, id: b.id, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
 });

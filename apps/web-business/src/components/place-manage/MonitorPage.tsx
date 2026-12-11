@@ -2,6 +2,8 @@
 // server with the URL's filters (?id= one row, ?customer= one guest), in one
 // card. The server is the door: an editor gets the owner-only card. Live
 // since MESITA-5806: an event on the place's channel re-reads it in place.
+import { pagePeriod } from "@/lib/monitor-period-server";
+import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/business-api";
 import { customerParam, monitorPageHref, uuidParam, type MonitorKind } from "@/lib/monitor";
 import { getPlacePayments } from "@/lib/business-api";
@@ -29,7 +31,9 @@ export async function MonitorPage({
   searchParams: SearchParams;
 }) {
   const sp = await searchParams;
-  const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer) };
+  // MESITA-6728: the period rides with the filter, so later pages and the export follow it.
+  const period = await pagePeriod(sp);
+  const filter = { id: uuidParam(sp.id), customer: customerParam(sp.customer), period };
   // Vouchers says when its capability is off (MESITA-4732).
   const capKind = kind === "vouchers" ? kind : null;
   const [r, payments] = await Promise.all([listMonitor(placeId, kind, filter), capKind ? getPlacePayments(placeId) : null]);
@@ -59,10 +63,12 @@ export async function MonitorPage({
         <ExportButton placeId={placeId} kind={kind} filter={filter} name={page === "money" ? "payments" : page} />
       </MonitorToolbar>
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
+      {/* MESITA-6728: the period over the numbers and the list. */}
+      <PeriodPicker value={period} />
       {analytics ? <MonitorAnalytics analytics={analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
         <MonitorList
-          key={`${filter.id ?? ""}|${filter.customer ?? ""}`}
+          key={`${filter.id ?? ""}|${filter.customer ?? ""}|${period}`}
           placeId={placeId}
           kind={kind}
           initial={r.data}
