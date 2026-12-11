@@ -16,6 +16,7 @@ import { forgetPlace, useLastPlace, writeSide } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { AnalyticsStrip } from "../components/analytics-strip";
 import { SetUpPayments } from "../components/set-up-payments";
+import { PeriodPicker } from "../components/period-picker";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -140,6 +141,8 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
       {placeId && isAnalytics(tabOf(pathname)) ? (
         <AnalyticsStrip tab={tabOf(pathname)} bidsOn={bidsOn} locked={locked} onPick={(k) => router.replace(placeHref(placeId, k) as Href)} />
       ) : null}
+      {/* MESITA-6754: one period over every Analytics page (none on a locked one). */}
+      {placeId && isAnalytics(tabOf(pathname)) && !(locked && lockedTab) ? <PeriodPicker /> : null}
       <View style={styles.page}>
         {placeId && locked && lockedTab ? (
           <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />

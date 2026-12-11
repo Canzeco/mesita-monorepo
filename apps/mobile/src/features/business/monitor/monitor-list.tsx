@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { usePeriod } from "./period";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 
@@ -28,9 +29,11 @@ export function useMonitorList(placeId: string, kind: MonitorKind, params: { id?
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
+  // MESITA-6754: the rows follow the Analytics period.
+  const period = usePeriod();
   const list = useInfiniteQuery({
-    queryKey: ["business", "monitor", kind, guestId, placeId, filter.id, filter.customer],
-    queryFn: ({ pageParam }) => listMonitor(placeId, kind, filter, pageParam),
+    queryKey: ["business", "monitor", kind, guestId, placeId, filter.id, filter.customer, period],
+    queryFn: ({ pageParam }) => listMonitor(placeId, kind, { ...filter, period }, pageParam),
     initialPageParam: null as MonitorCursor,
     getNextPageParam: (last) => last.next ?? undefined,
   });

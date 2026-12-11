@@ -15,7 +15,8 @@
 // place_customers row, paged to the end with its own cursor. Nothing stored.
 //
 // Body: { place_id, customer?: key, before?: { owed, last_seen, key },
-//         no_analytics?: true (the CSV export: no analytics, MESITA-6026) }
+//         no_analytics?: true (the CSV export: no analytics, MESITA-6026),
+//         period?: week|month|90d|all (MESITA-6754: guests seen in it; default all) }
 // Response: { ok, test_mode, timezone, count, owed_cents, rows, next, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -25,6 +26,7 @@ import { canManage, requirePlaceAccess } from "../_shared/business/place-access.
 import { isUuid } from "../_shared/places/place-id.ts";
 import { isCustomerKey } from "../_shared/business/monitor.ts";
 import { listCustomers } from "../_shared/business/customer-list.ts";
+import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-customers-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -35,6 +37,7 @@ serveJson("business-place-customers-list", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const b = bodyRes.body;
   if (!isUuid(b.place_id)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  if (b.period != null && !isMonitorPeriod(b.period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
   if (b.customer != null && !isCustomerKey(b.customer)) return json({ ok: false, error: "customer must be a customer key" }, 400);
   const before = (b.before ?? null) as { owed?: unknown; last_seen?: unknown; key?: unknown } | null;
   if (
@@ -50,5 +53,5 @@ serveJson("business-place-customers-list", async (req) => {
     return json({ ok: false, code: "owner_only", error: "Only the place's owner sees these" }, 403);
   }
 
-  return await listCustomers(admin, { place_id: b.place_id, customer: b.customer, no_analytics: b.no_analytics === true }, before);
+  return await listCustomers(admin, { place_id: b.place_id, customer: b.customer, no_analytics: b.no_analytics === true, period: isMonitorPeriod(b.period) ? b.period : "all" }, before);
 });

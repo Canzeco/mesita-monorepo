@@ -11,7 +11,8 @@
 // MESITA-5868: each analytics amount is a list of { currency, cents }, one
 // line per currency the Stripe account holds or pays out in, never the place's.
 //
-// Body: { place_id, before?: payout id }
+// Body: { place_id, before?: payout id, period?: week|month|90d|all
+//         (MESITA-6754: payouts created in it; the balance stays now; default all) }
 // Response: { ok, state: ok|no_account|stripe_error, payouts?, next?, analytics? }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -22,6 +23,8 @@ import { isUuid } from "../_shared/places/place-id.ts";
 import { readAccount } from "../_shared/business/payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { readPayouts, readPayoutsAnalytics } from "../_shared/business/monitor.ts";
+import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
 
 serveJson("business-place-payouts-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -30,7 +33,8 @@ serveJson("business-place-payouts-get", async (req) => {
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, before } = bodyRes.body;
+  const { place_id: placeId, before, period } = bodyRes.body;
+  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (before != null && (typeof before !== "string" || !/^po_[A-Za-z0-9]+$/.test(before))) {
     return json({ ok: false, error: "before must be a payout id" }, 400);
@@ -47,9 +51,15 @@ serveJson("business-place-payouts-get", async (req) => {
   const usable = account && account.livemode === paymentsLivemode() ? account.stripe_account_id : null;
   const stripe = stripeClient(key);
   const first = typeof before !== "string";
+  let since: Date | null = null;
+  if (isMonitorPeriod(period) && period !== "all") {
+    const place = await readBoostPlace(admin, placeId);
+    if (!place.ok) return json({ ok: false, error: place.error }, 500);
+    since = periodSince(period, place.place?.timezone, new Date());
+  }
   const [answer, analytics] = await Promise.all([
-    readPayouts(stripe, usable, first ? null : before),
-    first && usable ? readPayoutsAnalytics(stripe, usable) : null,
+    readPayouts(stripe, usable, first ? null : before, since),
+    first && usable ? readPayoutsAnalytics(stripe, usable, since) : null,
   ]);
   return json({ ok: true, ...answer, ...(analytics && answer.state === "ok" ? { analytics } : {}) });
 });

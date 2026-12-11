@@ -11,6 +11,7 @@ import { CURRENCY_MISSING, namesCurrency } from "@/lib/monitor";
 import { EN_T } from "@/i18n/english";
 import { getConsoleLanguage } from "@/i18n/server";
 import type { ConsoleLanguage } from "@/i18n/languages";
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, MonitorKind, MonitorPage, PayoutsAnswer } from "@/lib/monitor";
 
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
@@ -953,10 +954,13 @@ export async function listCustomers(
   before?: CustomerCursor,
   /** The CSV export (MESITA-6026): no analytics, so no read of every customer. */
   noAnalytics = false,
+  /** MESITA-6754: the guests seen in the period; what each is owed stays now. */
+  period?: MonitorPeriod | null,
 ): Promise<Result<CustomersPage>> {
   const r = await efInvoke<CustomersPage>("business-place-customers-list", {
     place_id: placeId,
     ...(customer ? { customer } : {}),
+    ...(period ? { period } : {}),
     ...(before ? { before } : {}),
     ...(noAnalytics ? { no_analytics: true } : {}),
   });
@@ -966,9 +970,11 @@ export async function listCustomers(
 }
 
 /** Payouts to the place's bank, read live from Stripe. */
-export async function getPayouts(placeId: string, before?: string | null): Promise<Result<PayoutsAnswer>> {
+export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<Result<PayoutsAnswer>> {
   const r = await efInvoke<PayoutsAnswer>("business-place-payouts-get", {
     place_id: placeId,
+    // MESITA-6754: payouts created in the period; the balance stays now.
+    ...(period ? { period } : {}),
     ...(before ? { before } : {}),
   });
   if (!r.ok) return fail(r);
@@ -1075,8 +1081,8 @@ export type PlaceViews = {
 
 const NO_ANALYTICS: PlaceViewsAnalytics = { views: 0, anonymous: 0, viewers: 0, returning: 0, views7d: 0, views30d: 0, viewers30d: 0 };
 
-export async function getPlaceViews(placeId: string): Promise<Result<PlaceViews>> {
-  const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId });
+export async function getPlaceViews(placeId: string, period?: MonitorPeriod | null): Promise<Result<PlaceViews>> {
+  const r = await efInvoke<PlaceViews>("business-place-views-get", { place_id: placeId, ...(period ? { period } : {}) });
   if (!r.ok) return fail(r);
   const { views, likes, shares, timezone, days, analytics } = r.data;
   return {
@@ -1104,9 +1110,15 @@ export type PlaceViewEvent = {
 
 export type PlaceViewsLog = { events: PlaceViewEvent[]; next: string | null };
 
-export async function listPlaceViewsLog(placeId: string, before?: string, customer?: string | null): Promise<Result<PlaceViewsLog>> {
+export async function listPlaceViewsLog(
+  placeId: string,
+  before?: string,
+  customer?: string | null,
+  period?: MonitorPeriod | null,
+): Promise<Result<PlaceViewsLog>> {
   const r = await efInvoke<PlaceViewsLog>("business-place-views-log-list", {
     place_id: placeId,
+    ...(period ? { period } : {}),
     ...(before ? { before } : {}),
     ...(customer ? { customer } : {}),
   });
@@ -1166,8 +1178,14 @@ export async function getLiveBids(placeId: string): Promise<Result<PlaceBidsLive
   return { ok: true, data: { place_credit: r.data.place_credit ?? null, live: r.data.live ?? [] } };
 }
 
-export async function getBids(placeId: string, before: BidCursor = null): Promise<Result<PlaceBids>> {
-  const r = await efInvoke<PlaceBids>("business-bid-list", { place_id: placeId, scope: "full", ...(before ? { before } : {}) });
+export async function getBids(placeId: string, before: BidCursor = null, period?: MonitorPeriod | null): Promise<Result<PlaceBids>> {
+  const r = await efInvoke<PlaceBids>("business-bid-list", {
+    place_id: placeId,
+    scope: "full",
+    ...(before ? { before } : {}),
+    // MESITA-6754: History and the four numbers follow the period.
+    ...(period ? { period } : {}),
+  });
   if (!r.ok) return fail(r);
   const d = r.data;
   return {

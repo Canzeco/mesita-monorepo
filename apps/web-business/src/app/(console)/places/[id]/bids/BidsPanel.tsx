@@ -24,6 +24,7 @@
 // credit does not fit the room. A row's ticket opens at ?open=<bidId>, the
 // one bid deep link (MESITA-6545's push opens the same).
 
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { GearSixIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
@@ -112,7 +113,18 @@ function exportRow(b: PlaceBid): string[] {
   ];
 }
 
-export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; initial: PlaceBids; canAccept: boolean }) {
+export function BidsPanel({
+  placeId,
+  initial,
+  canAccept,
+  period = null,
+}: {
+  placeId: string;
+  initial: PlaceBids;
+  canAccept: boolean;
+  /** MESITA-6754: History and the four numbers follow the page's period. */
+  period?: MonitorPeriod | null;
+}) {
   const t = useT();
   const now = useNow();
   const [full, setFull] = useState(initial);
@@ -138,11 +150,11 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const reload = useCallback(async () => {
     // A failed read (network, transport) keeps the page as it is; it never
     // throws, so whatever waits on it still runs.
-    const r = await getBids(placeId).catch(() => null);
+    const r = await getBids(placeId, null, period).catch(() => null);
     if (!r?.ok) return;
     setFull(r.data);
     setOlder((o) => ({ rows: o.rows.filter((x) => !r.data.history.some((h) => h.id === x.id)), next: o.rows.length ? o.next : r.data.next }));
-  }, [placeId]);
+  }, [placeId, period]);
 
   // A bid that leaves the live list (accepted, taken, expired, cancelled)
   // moves to History: read the page again. While a window is open on it,
@@ -197,7 +209,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   async function loadOlder() {
     if (!older.next) return;
     setLoadingOlder(true);
-    const r = await getBids(placeId, older.next);
+    const r = await getBids(placeId, older.next, period);
     setLoadingOlder(false);
     if (!r.ok) return;
     setOlder((o) => ({ rows: [...o.rows, ...r.data.history.filter((h) => !o.rows.some((x) => x.id === h.id))], next: r.data.next }));
@@ -207,12 +219,12 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
     setExporting(true);
     setExportError(null);
     try {
-      const first = await getBids(placeId);
+      const first = await getBids(placeId, null, period);
       if (!first.ok) throw new Error(first.error);
       const rows: string[][] = [EXPORT_HEAD, ...first.data.live.map(exportRow), ...first.data.history.map(exportRow)];
       let next = first.data.next;
       while (next && rows.length <= EXPORT_MAX) {
-        const r = await getBids(placeId, next);
+        const r = await getBids(placeId, next, period);
         if (!r.ok) throw new Error(r.error);
         rows.push(...r.data.history.map(exportRow));
         next = r.data.next;

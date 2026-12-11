@@ -1,4 +1,6 @@
 import { listCustomers } from "@/lib/business-api";
+import { pagePeriod } from "@/lib/monitor-period-server";
+import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { customerParam, monitorPageHref } from "@/lib/monitor";
 import { CustomersList } from "@/components/place-manage/CustomersList";
 import { MonitorCard, MonitorError } from "@/components/place-manage/MonitorList";
@@ -15,19 +17,24 @@ export const metadata = { title: "Customers" };
 // their own lists. ?id=<customer key> shows one guest.
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  const customer = customerParam((await searchParams).id);
-  const r = await listCustomers(id, customer);
+  const sp = await searchParams;
+  const customer = customerParam(sp.id);
+  // MESITA-6754 (decision, reversible): the guests seen in the period; what
+  // the place owes each stays as of now.
+  const period = await pagePeriod(sp);
+  const r = await listCustomers(id, customer, undefined, false, period);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "customers", { id: customer })} />;
   return (
     <div className="flex flex-col gap-4 pb-8">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>
-        <ExportButton placeId={id} kind="customers" filter={{ id: customer }} name="customers" />
+        <ExportButton placeId={id} kind="customers" filter={{ id: customer, period }} name="customers" />
       </MonitorToolbar>
+      <PeriodPicker value={period} />
       {r.data.analytics ? <CustomersAnalyticsCard a={r.data.analytics} currency={r.data.currency} /> : null}
       <MonitorCard>
-        <CustomersList key={customer ?? ""} placeId={id} initial={r.data} customer={customer} />
+        <CustomersList key={`${customer ?? ""}|${period}`} placeId={id} initial={r.data} customer={customer} period={period} />
       </MonitorCard>
     </div>
   );

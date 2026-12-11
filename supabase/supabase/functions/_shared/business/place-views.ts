@@ -5,6 +5,7 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { readBoostPlace } from "../premier/boost.ts";
 import { type ViewsSummaryRow, viewsAnalytics } from "./views-analytics.ts";
+import { periodSince, type MonitorPeriod } from "./monitor-period.ts";
 
 const CHART_DAYS = 30;
 const DEFAULT_TIMEZONE = "America/Mexico_City";
@@ -21,18 +22,24 @@ function usableTimezone(timezone: string | null | undefined): string {
 }
 
 /** Business › Views for one place the caller may read. */
-export async function readPlaceViews(admin: SupabaseClient, placeId: string): Promise<Response> {
+export async function readPlaceViews(admin: SupabaseClient, placeId: string, period: MonitorPeriod = "all"): Promise<Response> {
   const placeRes = await readBoostPlace(admin, placeId);
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
   const timezone = usableTimezone(placeRes.place?.timezone);
+  // MESITA-6754: the totals and the analytics follow the period; the chart
+  // keeps its 30 days.
+  const since = periodSince(period, timezone, new Date())?.toISOString() ?? null;
+  const viewsQ = admin.rpc("place_views_events", { p_place_id: placeId }, { count: "exact", head: true }).eq("kind", "viewed");
+  const likesQ = admin.from("place_activity").select("*", { count: "exact", head: true }).eq("place_id", placeId).eq("kind", "saved");
+  const sharesQ = admin.from("place_shares").select("*", { count: "exact", head: true }).eq("place_id", placeId);
 
   const [views, likes, shares, days, summary] = await Promise.all([
     // place_views_events drops closed accounts, as the chart does.
-    admin.rpc("place_views_events", { p_place_id: placeId }, { count: "exact", head: true }).eq("kind", "viewed"),
-    admin.from("place_activity").select("*", { count: "exact", head: true }).eq("place_id", placeId).eq("kind", "saved"),
-    admin.from("place_shares").select("*", { count: "exact", head: true }).eq("place_id", placeId),
+    since ? viewsQ.gte("created_at", since) : viewsQ,
+    since ? likesQ.gte("created_at", since) : likesQ,
+    since ? sharesQ.gte("shared_at", since) : sharesQ,
     admin.rpc("place_views_days", { p_place_id: placeId, p_timezone: timezone, p_days: CHART_DAYS }),
-    admin.rpc("place_views_summary", { p_place_id: placeId }).maybeSingle(),
+    admin.rpc("place_views_summary", { p_place_id: placeId, ...(since ? { p_since: since } : {}) }).maybeSingle(),
   ]);
   const failed = views.error ?? likes.error ?? shares.error ?? days.error ?? summary.error;
   if (failed) return json({ ok: false, error: failed.message }, 500);

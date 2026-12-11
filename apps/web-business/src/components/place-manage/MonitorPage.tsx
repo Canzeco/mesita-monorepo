@@ -3,6 +3,7 @@
 // card. The server is the door: an editor gets the owner-only card. Live
 // since MESITA-5806: an event on the place's channel re-reads it in place.
 import { pagePeriod } from "@/lib/monitor-period-server";
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { listMonitor } from "@/lib/business-api";
 import { customerParam, monitorPageHref, uuidParam, type MonitorKind } from "@/lib/monitor";
@@ -84,7 +85,7 @@ export async function MonitorPage({
  *  Payments since MESITA-4564). The payments read is the door (an editor gets
  *  the owner-only card) and gives the place's timezone, which a payout's
  *  start reads in (MESITA-6026). */
-export async function PayoutsPage({ placeId }: { placeId: string }) {
+export async function PayoutsPage({ placeId, period }: { placeId: string; period: MonitorPeriod }) {
   const [r, payments] = await Promise.all([listMonitor(placeId, "payments"), getPlacePayments(placeId)]);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(placeId, "payouts")} />;
   // Open Stripe only with a connected account (the dashboard needs one).
@@ -104,12 +105,13 @@ export async function PayoutsPage({ placeId }: { placeId: string }) {
       {/* MESITA-6549: Export on every Monitor page; Payouts adds Open Stripe. */}
       {stripe ? (
         <MonitorToolbar>
-          <ExportButton placeId={placeId} kind="payouts" name="payouts" timezone={r.data.timezone} />
+          <ExportButton placeId={placeId} kind="payouts" filter={{ period }} name="payouts" timezone={r.data.timezone} />
           <OpenStripeButton placeId={placeId} />
         </MonitorToolbar>
       ) : null}
       {off ? <CapabilityNote placeId={placeId} off={off} /> : null}
-      <Payouts placeId={placeId} timezone={r.data.timezone} />
+      <PeriodPicker value={period} />
+      <Payouts key={period} placeId={placeId} timezone={r.data.timezone} period={period} />
     </div>
   );
 }

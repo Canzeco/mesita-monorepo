@@ -1,3 +1,4 @@
+import type { MonitorPeriod } from "../monitor/period";
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
@@ -82,9 +83,15 @@ export async function readLiveBids(placeId: string, signal?: AbortSignal): Promi
 }
 
 /** The page's read: the four numbers and History, 50 at a time. */
-export async function readPlaceBids(placeId: string, before: BidCursor = null, signal?: AbortSignal): Promise<PlaceBids | null> {
+export async function readPlaceBids(placeId: string, before: BidCursor = null, signal?: AbortSignal, period?: MonitorPeriod | null): Promise<PlaceBids | null> {
   try {
-    const r = await callBusiness("business-bid-list", { place_id: placeId, scope: "full", ...(before ? { before } : {}) }, fullRead, { signal });
+    const r = await callBusiness(
+      "business-bid-list",
+      // MESITA-6754: History and the four numbers follow the period.
+      { place_id: placeId, scope: "full", ...(before ? { before } : {}), ...(period ? { period } : {}) },
+      fullRead,
+      { signal },
+    );
     return { ...r, readAt: Date.now() };
   } catch (err) {
     if (err instanceof EdgeError && err.code === "not_available") return null;

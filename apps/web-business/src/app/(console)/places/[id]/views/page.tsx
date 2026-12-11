@@ -1,4 +1,6 @@
 import { getPlaceViews, listPlaceViewsLog } from "@/lib/business-api";
+import { pagePeriod } from "@/lib/monitor-period-server";
+import { PeriodPicker } from "@/components/place-manage/PeriodPicker";
 import { customerParam, monitorPageHref } from "@/lib/monitor";
 import { MonitorError } from "@/components/place-manage/MonitorList";
 import type { SearchParams } from "@/components/place-manage/MonitorPage";
@@ -17,22 +19,27 @@ export const metadata = { title: "Views" };
 // fails to load while the list loads says so in one quiet line (MESITA-5779).
 export default async function ViewsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  const customer = customerParam((await searchParams).customer);
-  const [views, log] = await Promise.all([getPlaceViews(id), listPlaceViewsLog(id, undefined, customer)]);
+  const sp = await searchParams;
+  const customer = customerParam(sp.customer);
+  // MESITA-6754: the totals, analytics and log follow the period; the chart keeps 30 days.
+  const period = await pagePeriod(sp);
+  const [views, log] = await Promise.all([getPlaceViews(id, period), listPlaceViewsLog(id, undefined, customer, period)]);
   if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
   const timezone = views.ok ? views.data.timezone : "America/Mexico_City";
   return (
     <div className="flex flex-col gap-4 pb-8">
       <MonitorToolbar>
-        <ExportButton placeId={id} kind="views" filter={{ customer }} name="views" timezone={timezone} />
+        <ExportButton placeId={id} kind="views" filter={{ customer, period }} name="views" timezone={timezone} />
       </MonitorToolbar>
+      <PeriodPicker value={period} />
       {customer ? null : views.ok ? <ViewsAnalytics data={views.data} /> : <ViewsSummaryMissing />}
       <ViewsLog
-        key={customer ?? ""}
+        key={`${customer ?? ""}|${period}`}
         placeId={id}
         timezone={timezone}
         initial={log.data}
         customer={customer}
+        period={period}
       />
     </div>
   );

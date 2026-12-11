@@ -15,7 +15,8 @@
 // every load): `analytics` is synthesized here from every raw view event of
 // the place (place_views_events, read in pages). Nothing is stored.
 //
-// Body: { place_id: uuid }
+// Body: { place_id: uuid, period?: week|month|90d|all (MESITA-6754: the
+//         totals and analytics; the chart keeps 30 days; default all) }
 // Response: { ok: true, views: number, likes: number, shares: number, timezone: string,
 //             days: [{ day: "YYYY-MM-DD", views: number, likes: number, shares: number }],
 //             analytics: ViewsAnalytics (_shared/business/views-analytics.ts) }
@@ -26,6 +27,7 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { readPlaceViews } from "../_shared/business/place-views.ts";
+import { isMonitorPeriod } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-place-views-get", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -36,9 +38,11 @@ serveJson("business-place-views-get", async (req) => {
   if (!bodyRes.ok) return bodyRes.response;
   const placeId = bodyRes.body.place_id;
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
+  const period = bodyRes.body.period;
+  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
 
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  return await readPlaceViews(admin, placeId);
+  return await readPlaceViews(admin, placeId, isMonitorPeriod(period) ? period : "all");
 });

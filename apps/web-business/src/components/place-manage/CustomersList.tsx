@@ -13,6 +13,7 @@
 // row of the card, as on every Monitor page: name, #code and last seen on the
 // left, the credit they hold on the right, the rest as lines under it.
 
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
 import { ReceiptIcon, TicketIcon, EyeIcon, GiftIcon, CreditCardIcon } from "@phosphor-icons/react/dist/ssr";
 import { listCustomers } from "@/lib/business-api";
@@ -59,7 +60,18 @@ function customerKey(c: CustomerRow): string {
   return c.customer;
 }
 
-export function CustomersList({ placeId, initial, customer }: { placeId: string; initial: CustomersPage; customer: string | null }) {
+export function CustomersList({
+  placeId,
+  initial,
+  customer,
+  period = null,
+}: {
+  placeId: string;
+  initial: CustomersPage;
+  customer: string | null;
+  /** MESITA-6754: later pages follow the page's period. */
+  period?: MonitorPeriod | null;
+}) {
   const t = useT();
   // MESITA-5806: the server's re-read on a place event lands here in place.
   const { page, setPage, fresh } = useLivePage(initial, customerKey);
@@ -73,7 +85,7 @@ export function CustomersList({ placeId, initial, customer }: { placeId: string;
     if (!page.next || busy) return;
     setBusy(true);
     setError(null);
-    const r = await attempt(listCustomers(placeId, customer, page.next));
+    const r = await attempt(listCustomers(placeId, customer, page.next, false, period));
     setBusy(false);
     if (!r.ok) return setError(monitorErrorText(t, r));
     setPage({ ...r.data, rows: [...page.rows, ...r.data.rows] });

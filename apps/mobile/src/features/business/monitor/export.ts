@@ -9,6 +9,7 @@
 //
 // Framework-free: export-button.tsx hands the text to the share sheet.
 
+import { currentPeriod } from "./period";
 import { getPayouts, listCustomers, listMonitor, listViewsLog, type CustomerCursor, type CustomerRow, type MonitorCursor, type MonitorFilter } from "./api";
 import { collectedCents, customerLabel, isoLocal, isSplit, linkLabel, money, paymentCents, payoutStatus, rowStatus, shortId, type MonitorKind, type MonitorRow } from "./model";
 import { voucherName } from "./voucher";
@@ -104,7 +105,7 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
   const out: string[][] = [[...WHO, ...cols.map((c) => (c.group ? `${c.group} ${c.label}` : c.label))]];
   let before: MonitorCursor = null;
   do {
-    const page = await listMonitor(placeId, kind, filter, before, true);
+    const page = await listMonitor(placeId, kind, { ...filter, period: currentPeriod() }, before, true);
     for (const row of page.rows) {
       out.push([row.guest ?? "Deleted guest", row.customer ? customerLabel(row.customer) : "", ...cols.map((c) => c.cell(row, page.timezone))]);
     }
@@ -117,7 +118,7 @@ async function customerRows(placeId: string, customer: string | null): Promise<s
   const out: string[][] = [[...WHO, ...CUSTOMER_CSV.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
-    const page = await listCustomers(placeId, customer, before, true);
+    const page = await listCustomers(placeId, customer, before, true, currentPeriod());
     for (const c of page.rows) out.push([c.guest, customerLabel(c.customer), ...CUSTOMER_CSV.map((col) => col.cell(c, page.timezone))]);
     before = page.next;
   } while (before && out.length <= EXPORT_MAX);
@@ -129,7 +130,7 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
   const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
   let before: string | null = null;
   do {
-    const page = await listViewsLog(placeId, customer, before);
+    const page = await listViewsLog(placeId, customer, before, currentPeriod());
     for (const e of page.events) {
       out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
     }
@@ -146,7 +147,7 @@ async function payoutRows(placeId: string, timezone: string): Promise<string[][]
   const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
   let before: string | null = null;
   do {
-    const r = await getPayouts(placeId, before);
+    const r = await getPayouts(placeId, before, currentPeriod());
     if (r.state !== "ok") throw new Error(r.state === "no_account" ? "No Stripe account" : "Stripe did not answer");
     for (const p of r.payouts) {
       out.push([

@@ -46,9 +46,10 @@ export function decodeCursor(before: unknown): { at: string; kind: string | null
 export async function listPlaceViewsLog(
   admin: SupabaseClient,
   viewerId: string,
-  input: { placeId: string; before: unknown; customer: unknown },
+  input: { placeId: string; before: unknown; customer: unknown; since?: Date | null },
 ): Promise<Response> {
   const { placeId, before, customer } = input;
+  const since = input.since ?? null;
   const cursor = decodeCursor(before);
   const { data, error } = await admin.rpc("place_views_log", {
     p_place_id: placeId,
@@ -63,7 +64,10 @@ export async function listPlaceViewsLog(
   const rows = (data ?? []) as Array<
     Omit<ActivityRow, "consumer_id"> & { consumer_id: string | null; customer?: string | null; anonymous_id: string | null; event_id: number }
   >;
-  const page = rows.slice(0, PAGE);
+  // MESITA-6754: newest first, so the first row older than the period ends the log.
+  const all = rows.slice(0, PAGE);
+  const page = since ? all.filter((r) => Date.parse(r.created_at) >= since.getTime()) : all;
+  const cut = page.length < all.length;
 
   const events = page.map((row) => {
     if (row.consumer_id == null) {
@@ -77,5 +81,5 @@ export async function listPlaceViewsLog(
       person: { name, avatarUrl, handle, followers, instagram },
     };
   });
-  return json({ ok: true, events, next: rows.length > PAGE ? encodeCursor(page[page.length - 1]) : null });
+  return json({ ok: true, events, next: !cut && rows.length > PAGE ? encodeCursor(page[page.length - 1]) : null });
 }

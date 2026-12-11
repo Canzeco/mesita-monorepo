@@ -17,6 +17,7 @@
 // the charge in bid-charge.ts. This file is the doors' bodies and the pure
 // reads the screens show.
 
+import { isMonitorPeriod, type MonitorPeriod } from "../business/monitor-period.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { flagOn } from "../core/flags.ts";
@@ -478,18 +479,21 @@ const ISO_TS = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(
  *  light read (the menu badge, the 5 s poll): the live bids and the credit
  *  room only. Pure. */
 export function parseBidListBody(body: Record<string, unknown>):
-  | { ok: true; scope: "live" | "full"; before: BidCursor | null }
+  | { ok: true; scope: "live" | "full"; before: BidCursor | null; period: MonitorPeriod }
   | { ok: false; field: string; error: string } {
   const scope = body.scope ?? "full";
   if (scope !== "live" && scope !== "full") return { ok: false, field: "scope", error: "scope must be live or full" };
+  // MESITA-6754: History and the four numbers follow the page's period.
+  if (body.period != null && !isMonitorPeriod(body.period)) return { ok: false, field: "period", error: "period must be week, month, 90d or all" };
+  const period: MonitorPeriod = isMonitorPeriod(body.period) ? body.period : "all";
   const b = body.before;
-  if (b === undefined || b === null) return { ok: true, scope, before: null };
+  if (b === undefined || b === null) return { ok: true, scope, before: null, period };
   if (typeof b !== "object" || Array.isArray(b)) return { ok: false, field: "before", error: "before must be { created_at, id }" };
   const { created_at, id } = b as Record<string, unknown>;
   if (typeof created_at !== "string" || !ISO_TS.test(created_at) || !Number.isFinite(Date.parse(created_at)) || !isUuid(id)) {
     return { ok: false, field: "before", error: "before must be { created_at, id } from the last page" };
   }
-  return { ok: true, scope, before: { created_at, id: id as string } };
+  return { ok: true, scope, before: { created_at, id: id as string }, period };
 }
 
 /** One bid sent to the place, as the four numbers read it. */
@@ -502,6 +506,8 @@ export type PlaceBidStatRow = {
   /** The won purchase's status; a refunded (or partly refunded) purchase
    *  leaves the numbers. */
   purchase_status: string | null;
+  /** When the guest sent it (MESITA-6754: the period cuts on this). */
+  created_at?: string;
 };
 
 /** Monitor › Bids' four numbers, from every bid ever sent to the place.
@@ -534,7 +540,7 @@ async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, live
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await admin.from("wallet_bid_places")
-      .select("bid_id, wallet_bids!inner(status, expires_at, accepted_place_id, amount_cents, bonus_cents, livemode, wallet_purchases(status))")
+      .select("bid_id, wallet_bids!inner(status, expires_at, accepted_place_id, amount_cents, bonus_cents, created_at, livemode, wallet_purchases(status))")
       .eq("place_id", placeId).eq("wallet_bids.livemode", livemode)
       .order("bid_id").range(from, from + PAGE - 1);
     if (error) throw new Error(`wallet_bid_places: ${error.message}`);
@@ -548,6 +554,7 @@ async function readPlaceBidStatRows(admin: SupabaseClient, placeId: string, live
         amount_cents: b.amount_cents,
         bonus_cents: b.bonus_cents,
         purchase_status: b.wallet_purchases?.status ?? null,
+        created_at: b.created_at,
       });
     }
     if (rows.length < PAGE) return out;
@@ -579,7 +586,7 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
 export async function listPlaceBids(
   admin: SupabaseClient,
   placeId: string,
-  opts: { scope: "live" | "full"; before: BidCursor | null } = { scope: "full", before: null },
+  opts: { scope: "live" | "full"; before: BidCursor | null; since?: Date | null } = { scope: "full", before: null },
   nowMs = Date.now(),
 ): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
@@ -591,6 +598,9 @@ export async function listPlaceBids(
   const liveQ = sentHere().in("status", ["live", "accepting"]).order("created_at", { ascending: false }).limit(100);
   const full = opts.scope === "full";
   let historyQ = full ? sentHere().not("status", "in", "(live,accepting)") : null;
+  // MESITA-6754: the page's period cuts History and the four numbers.
+  const since = opts.since ?? null;
+  if (historyQ && since) historyQ = historyQ.gte("created_at", since.toISOString());
   if (historyQ && opts.before) {
     const ts = `"${opts.before.created_at}"`;
     historyQ = historyQ.or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${opts.before.id})`);
@@ -636,7 +646,11 @@ export async function listPlaceBids(
     live,
     history: histRows.map(shape),
     next: last ? { created_at: last.created_at, id: last.id } : null,
-    stats: placeBidStats(statRows ?? [], placeId, nowMs),
+    stats: placeBidStats(
+      since ? (statRows ?? []).filter((r) => !r.created_at || Date.parse(r.created_at) >= since.getTime()) : (statRows ?? []),
+      placeId,
+      nowMs,
+    ),
   });
 }
 

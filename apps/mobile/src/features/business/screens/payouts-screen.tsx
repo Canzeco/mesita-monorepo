@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { usePeriod } from "../monitor/period";
 import * as WebBrowser from "expo-web-browser";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
@@ -54,12 +55,14 @@ export function PayoutsScreen({ placeId }: { placeId: string }) {
   const lng = languageOn ? locale : "en";
   const door = useQuery({ queryKey: ["business", "monitor", "payments", guestId, placeId, null, null, "door"], queryFn: () => listMonitor(placeId, "payments", { id: null, customer: null }) });
   const stripe = useQuery({ queryKey: ["business", "payments-state", guestId, placeId], queryFn: () => paymentsState(placeId) });
+  // MESITA-6754: payouts created in the period; the balance stays now.
+  const period = usePeriod();
   const list = useInfiniteQuery({
-    queryKey: ["business", "payouts", guestId, placeId],
+    queryKey: ["business", "payouts", guestId, placeId, period],
     // A later page that is not "ok" is an error, as the web's older() makes it:
     // the foot shows it, Older stays to retry, and the count stays "N of more".
     queryFn: async ({ pageParam }) => {
-      const r = await getPayouts(placeId, pageParam);
+      const r = await getPayouts(placeId, pageParam, period);
       if (pageParam && r.state !== "ok") throw new Error(t("payouts.stripeError"));
       return r;
     },

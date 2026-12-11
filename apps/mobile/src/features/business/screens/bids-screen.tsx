@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { usePeriod } from "../monitor/period";
 import { Redirect, useRouter, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -85,7 +86,9 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
   const canAccept = role === "owner" || role === "superadmin";
   const now = useNow();
 
-  const full = useQuery({ queryKey: bidsKeys.full(guestId, placeId), queryFn: ({ signal }) => readPlaceBids(placeId, null, signal) });
+  // MESITA-6754: History and the four numbers follow the period.
+  const period = usePeriod();
+  const full = useQuery({ queryKey: [...bidsKeys.full(guestId, placeId), period], queryFn: ({ signal }) => readPlaceBids(placeId, null, signal, period) });
   const [older, setOlder] = useState<{ rows: PlaceBid[]; next: BidCursor; loading: boolean }>({ rows: [], next: null, loading: false });
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
   const [openId, setOpenId] = useState<string | null>(openParam ?? null);
@@ -149,7 +152,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
     if (!next) return;
     setOlder((o) => ({ ...o, loading: true }));
     try {
-      const r = await readPlaceBids(placeId, next);
+      const r = await readPlaceBids(placeId, next, undefined, period);
       setOlder((o) => ({
         rows: r ? [...o.rows, ...r.history.filter((h) => !o.rows.some((x) => x.id === h.id))] : o.rows,
         next: r?.next ?? null,

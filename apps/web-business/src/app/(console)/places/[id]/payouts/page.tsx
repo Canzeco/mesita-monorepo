@@ -1,10 +1,12 @@
-import { PayoutsPage } from "@/components/place-manage/MonitorPage";
+import { PayoutsPage, type SearchParams } from "@/components/place-manage/MonitorPage";
+import { pagePeriod } from "@/lib/monitor-period-server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Payouts" };
 
 // Payouts (MESITA-4679): money Stripe sent to the place's bank.
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
-  return <PayoutsPage placeId={id} />;
+  // MESITA-6754: payouts created in the period; the balance stays now.
+  return <PayoutsPage placeId={id} period={await pagePeriod(await searchParams)} />;
 }

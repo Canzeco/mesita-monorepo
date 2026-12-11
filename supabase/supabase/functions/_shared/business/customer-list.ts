@@ -8,11 +8,12 @@ import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { maskGuest } from "../wallet/money-admin.ts";
 import { synthesizeCustomers } from "./customers-analytics.ts";
 import { placeCurrency } from "./monitor.ts";
+import { periodSince, type MonitorPeriod } from "./monitor-period.ts";
 
 /** One page of customers; `before` already checked by the door. */
 export async function listCustomers(
   admin: SupabaseClient,
-  b: { place_id: string; customer?: unknown; no_analytics?: boolean },
+  b: { place_id: string; customer?: unknown; no_analytics?: boolean; period?: MonitorPeriod },
   before: { owed?: unknown; last_seen?: unknown; key?: unknown } | null,
 ): Promise<Response> {
   const placeRes = await readBoostPlace(admin, b.place_id);
@@ -38,6 +39,37 @@ export async function listCustomers(
 
   const s = (data ?? {}) as CustomersAnswer;
   const rows = (s.rows ?? []).map(customerRow);
+
+  // MESITA-6754 (decision, reversible): a period lists the guests seen in it
+  // (last_seen inside the period); what the place owes each stays as of now.
+  // The list is ordered by what is owed, not by time, so a period reads every
+  // customer once (as the analytics already do) and answers one full page.
+  const since = periodSince(b.period ?? "all", placeRes.place?.timezone, new Date());
+  if (since && !before) {
+    const all = [...rows];
+    for (let next = s.next ?? null; next; ) {
+      const more = await page(next);
+      if (more.error) {
+        console.error(`[customers] period place=${b.place_id} error=${more.error.message}`);
+        return json({ ok: false, error: `place_customers: ${more.error.message}` }, 500);
+      }
+      const m = (more.data ?? {}) as CustomersAnswer;
+      all.push(...(m.rows ?? []).map(customerRow));
+      next = m.next ?? null;
+    }
+    const seen = all.filter((r) => typeof r.last_seen === "string" && Date.parse(r.last_seen) >= since.getTime());
+    return json({
+      ok: true,
+      test_mode: !livemode,
+      timezone: placeRes.place?.timezone ?? "America/Mexico_City",
+      currency,
+      count: seen.length,
+      owed_cents: seen.reduce((sum, r) => sum + r.owed_cents, 0),
+      rows: seen,
+      next: null,
+      ...(!b.no_analytics && b.customer == null ? { analytics: synthesizeCustomers(seen) } : {}),
+    });
+  }
 
   // Every customer, for the analytics: this page, then the rest by cursor.
   let analytics = null;

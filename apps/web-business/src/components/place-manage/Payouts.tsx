@@ -9,6 +9,7 @@
 // · Amount · Status, title and count on top, "Showing N of M" and Older at
 // the bottom; the count is every payout Stripe lists (`listed`, any status), from the first answer.
 
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BankIcon } from "@phosphor-icons/react/dist/ssr";
@@ -169,7 +170,7 @@ function PayoutModal({ p, timezone, onClose }: { p: Payout; timezone: string; on
 }
 
 /** `timezone`: the place's, for when a payout started (MESITA-6026). */
-export function Payouts({ placeId, timezone }: { placeId: string; timezone: string }) {
+export function Payouts({ placeId, timezone, period = null }: { placeId: string; timezone: string; period?: MonitorPeriod | null }) {
   const t = useT();
   const [answer, setAnswer] = useState<PayoutsAnswer | null>(null);
   const [rows, setRows] = useState<Payout[]>([]);
@@ -180,7 +181,7 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
 
   useEffect(() => {
     let live = true;
-    void attempt(getPayouts(placeId)).then((r) => {
+    void attempt(getPayouts(placeId, null, period)).then((r) => {
       if (!live) return;
       if (!r.ok) return setError(r.error);
       setAnswer(r.data);
@@ -189,13 +190,13 @@ export function Payouts({ placeId, timezone }: { placeId: string; timezone: stri
     return () => {
       live = false;
     };
-  }, [placeId]);
+  }, [placeId, period]);
 
   async function older() {
     if (answer?.state !== "ok" || !answer.next || busy) return;
     setBusy(true);
     setError(null);
-    const r = await attempt(getPayouts(placeId, answer.next));
+    const r = await attempt(getPayouts(placeId, answer.next, period));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     if (r.data.state !== "ok") return setError(r.data.state);
