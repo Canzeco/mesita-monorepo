@@ -35,8 +35,8 @@
 // The place keeps its code (MESITA-6554, Pato 2026-12-09: "not being required
 // to input code every time"): the first code that checks valid here is saved
 // for the place (business-partner-code-check with save), and from then on the
-// field gives way to a strip above the plans: the code, a green "10% off"
-// box, Change and Remove. Pro and Max say "10% off with your saved code" and
+// field gives way to a strip above the plans: the code, a green "20% off"
+// box, Change and Remove. Pro and Max say "20% off with your saved code" and
 // show the code's price; every Buy, Upgrade and Renew sends it, and the start
 // checks it again (the server also applies it by itself when the owner sends
 // none). A saved code that stopped working says why in the strip and keeps
@@ -810,7 +810,7 @@ function Tier({
   period: string;
   note: string;
   features: [string, boolean][];
-  /** "10% off with your saved code" (MESITA-6554), while the saved code applies. */
+  /** "20% off with your saved code" (MESITA-6554), while the saved code applies. */
   codeLine?: string | null;
   dark?: boolean;
   cta: React.ReactNode;
@@ -866,7 +866,7 @@ function Tier({
   );
 }
 
-/** The place's saved code (MESITA-6554): the code, a green "10% off" box
+/** The place's saved code (MESITA-6554): the code, a green "20% off" box
  *  (or why it no longer works), Change and Remove. */
 function SavedCodeStrip({
   saved,

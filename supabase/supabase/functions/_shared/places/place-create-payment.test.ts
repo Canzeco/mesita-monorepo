@@ -1088,23 +1088,23 @@ function fakeCodes(flag = true) {
 
 const withCodes = (deps: StartDeps, codes = fakeCodes()): StartDeps => ({ ...deps, checkPartnerCode: codes.check });
 
-Deno.test("partner code (money): the place with Premier, listed 13000, charges 11800: the code takes 10% off the Premier part only, the place line stays at list (MESITA-6697); the row stores code, list, discount", async () => {
+Deno.test("partner code (money): the place with Premier, listed 13000, charges 10400: the code takes 20% off both lines (MESITA-6759); the row stores code, list, discount", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
   const ans = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, plan: 1, partnerCode: "mesa2026" });
   assertEquals(ans.body.ok, true);
-  assertEquals([ans.body.amount_cents, ans.body.partner_code, ans.body.list_cents, ans.body.discount_cents], [11800, "MESA2026", 13000, 1200]);
+  assertEquals([ans.body.amount_cents, ans.body.partner_code, ans.body.list_cents, ans.body.discount_cents], [10400, "MESA2026", 13000, 2600]);
   const row = m.rows.get(String(ans.body.row_id))!;
   assertEquals(
     [row.amount_cents, row.partner_code, row.list_amount_cents, row.discount_cents, row.place_amount_cents, row.plan_amount_cents],
-    [11800, "MESA2026", 13000, 1200, 1000, 10800],
+    [10400, "MESA2026", 13000, 2600, 800, 9600],
   );
   const session = s.sessions.get(row.checkout_session_id!)!;
   const params = session.params as Record<string, unknown>;
   const lines = params.line_items as Array<{ price_data: { unit_amount: number } }>;
-  assertEquals(lines.map((l) => l.price_data.unit_amount), [1000, 10800], "the place line at list, the Premier line discounted");
-  assertEquals(session.amount_total, 11800);
+  assertEquals(lines.map((l) => l.price_data.unit_amount), [800, 9600], "both lines discounted");
+  assertEquals(session.amount_total, 10400);
   assertEquals((params.metadata as Record<string, string>).partner_code, "MESA2026");
   assert(!("discounts" in params), "no Stripe coupon");
   // Paid at the discounted amount, it settles.
@@ -1112,16 +1112,17 @@ Deno.test("partner code (money): the place with Premier, listed 13000, charges 1
   assertEquals((await settleOpen(m.db, s.stripe, { ...row }, T0)).status, "paid");
 });
 
-Deno.test("partner code (money, MESITA-6697): a code on the place alone is refused code_needs_premier: no row, no Checkout, nothing off the US$1", async () => {
+Deno.test("partner code (money, MESITA-6759): a code on the place alone charges 800 of 1000", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
-  const codes = fakeCodes();
-  const ans = await startPlaceCreate(withCodes(startDeps(m, s, p.places, { priceCents: 100 }), codes), { ...START, partnerCode: "MESA2026" });
-  assertEquals([ans.body.ok, ans.body.code], [false, "code_needs_premier"]);
-  assertEquals(m.rows.size, 0);
-  assertEquals(checkoutsOpened(s), 0);
-  assertEquals(codes.asked, [], "refused before the code is checked");
+  const ans = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, partnerCode: "MESA2026" });
+  assertEquals([ans.body.ok, ans.body.amount_cents, ans.body.list_cents, ans.body.discount_cents], [true, 800, 1000, 200]);
+  const row = m.rows.get(String(ans.body.row_id))!;
+  assertEquals([row.plan_tier, row.amount_cents, row.place_amount_cents, row.plan_amount_cents], [0, 800, 800, 0]);
+  assertEquals(s.sessions.get(row.checkout_session_id!)!.amount_total, 800);
+  s.pay(row.checkout_session_id!);
+  assertEquals((await settleOpen(m.db, s.stripe, { ...row }, T0)).status, "paid");
 });
 
 Deno.test("partner code (money): an unknown, expired or own code refuses the start: no row, no Checkout, never the full price", async () => {
@@ -1186,7 +1187,7 @@ Deno.test("partner code (money): a session paid at the list price for a row that
   assertEquals((await settleOpen(m.db, s.stripe, { ...row }, T0)).status, "open");
   assertEquals(classifyPlaceCreateSession(session, row), { kind: "mismatch", why: "amount" });
   // A row whose list less discount is not its charge is never trusted.
-  session.amount_total = 11800;
+  session.amount_total = 10400;
   assertEquals(classifyPlaceCreateSession(session, { ...row, discount_cents: 1000 }), { kind: "mismatch", why: "discount" });
   // A session that names another code (or none) is not this row's.
   const meta = session.metadata as Record<string, string>;
@@ -1206,7 +1207,7 @@ Deno.test("partner code (money): two concurrent starts with the code for one pla
   const [a, b] = await Promise.all([run(), run()]);
   assertEquals(a.body.row_id, b.body.row_id);
   assertEquals(m.rows.size, 1);
-  assertEquals([a.body.amount_cents, b.body.amount_cents], [11800, 11800]);
+  assertEquals([a.body.amount_cents, b.body.amount_cents], [10400, 10400]);
   const row = m.rows.get(String(a.body.row_id))!;
   assertEquals(row.status, "open");
   assertEquals(new Set([...s.sessions.values()].filter((x) => x.status === "open").map((x) => x.id)).size, 1, "one live Checkout");
@@ -1222,7 +1223,7 @@ Deno.test("partner code (money): a second start with a code over an open row wit
   assert(coded.body.row_id !== full.body.row_id);
   assertEquals(statusOf(m, fullRow.id), "expired");
   assertEquals(s.sessions.get(fullRow.checkout_session_id!)!.status, "expired");
-  assertEquals(coded.body.amount_cents, 11800);
+  assertEquals(coded.body.amount_cents, 10400);
   // The same code again reuses the discounted row.
   const again = await startPlaceCreate(withCodes(startDeps(m, s, p.places, PLANS_ON)), { ...START, plan: 1, partnerCode: "MESA2026" });
   assertEquals([again.body.row_id, again.body.partner_code], [coded.body.row_id, "MESA2026"]);
@@ -1257,7 +1258,7 @@ Deno.test("partner code (money): a refused plan refunds the plan's discounted pa
   await advanceForPoll(m.db, s.stripe, p.places, { ...row }, { livemode: false, nowMs: T0, background: (x) => bg.push(x) });
   await runAll(bg);
   assertEquals(m.rows.get(row.id)!.plan_status, "refunded");
-  assertEquals(s.refundParams.map((r) => r.amount), [10800]);
+  assertEquals(s.refundParams.map((r) => r.amount), [9600]);
 });
 
 Deno.test("start: a paused place refuses before Checkout, no row (MESITA-6182)", async () => {
@@ -1556,13 +1557,27 @@ Deno.test("anonymous mark (unwanted writes): only the anonymous door marks its r
   assert(!openedAnonymously({ consumer_id: null }), "an unmarked null row is not");
 });
 
-Deno.test("anonymous add (unwanted writes): a partner code is refused sign_in, with no row and no Stripe call", async () => {
+Deno.test("anonymous add (money, MESITA-6759): a referral code takes 20% off with no sign-in; past the address's starts no code is looked up", async () => {
+  for (const [plan, charge] of [[0, 800], [1, 10400]] as const) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const p = fakePlaces();
+    const deps = { ...anonDeps(m, s, p.places, PLANS_ON), checkPartnerCode: fakeCodes().check };
+    const ans = await startPlaceCreate(deps, { ...ANON, plan, partnerCode: "MESA2026" });
+    assertEquals([ans.body.ok, ans.body.amount_cents], [true, charge]);
+    const row = [...m.rows.values()][0];
+    assertEquals([row.consumer_id, row.partner_code], [null, "MESA2026"]);
+  }
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
-  const deps = { ...anonDeps(m, s, p.places, PLANS_ON), checkPartnerCode: fakeCodes().check };
-  assertEquals((await startPlaceCreate(deps, { ...ANON, partnerCode: "MESA10" })).body.code, "sign_in");
-  assertEquals((await startPlaceCreate(deps, { ...ANON, plan: 1, partnerCode: "MESA10" })).body.code, "sign_in");
+  const codes = fakeCodes();
+  const base = anonDeps(m, s, p.places, PLANS_ON);
+  const deps = { ...base, addressSlotFirst: true, config: { ...base.config, startsPerIpHour: 2 }, checkPartnerCode: codes.check };
+  const words = [];
+  for (let i = 0; i < 4; i++) words.push((await startPlaceCreate(deps, { ...ANON, partnerCode: "NOPE2026" })).body.code);
+  assertEquals(words, ["not_found", "not_found", "slow_down", "slow_down"]);
+  assertEquals(codes.asked.length, 2);
   assertEquals(m.rows.size, 0);
   assertEquals(s.calls.length, 0);
 });

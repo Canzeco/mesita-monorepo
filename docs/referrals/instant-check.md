@@ -6,7 +6,8 @@ Before any payment, a checkout asks the server whether a typed code works and wh
 
 Two Edge Functions give the same answer, one per caller, each behind its own sign-in. Both run `answerPartnerCodeCheck` in `_shared/partners/code.ts`.
 
-- `consumer-partner-code-check`: the phone app's Add a place card and Upgrade page.
+- `consumer-partner-code-check`: the phone app's Add a place card, its Business side's Add and claim, and the Upgrade page.
+- `consumer-place-create-anonymous-get` with `partner_code` and `list_cents`: mesita.ai's Create page, with no sign-in (MESITA-6759). The daily limit counts the sender's hashed address instead of an account.
 - `business-partner-code-check`: the Business Console's Premier page. It can also save or remove the place's code ([The saved code](saved-code.md)).
 
 The body is `{ code, place_id?, list_cents? }`: the place being paid for when one exists, and up to eight list amounts the screen shows. A body `{ probe: true }` answers only whether codes are on: one flag read, no limit slot, no lookup. A paid card uses it to decide whether to show the field at all.

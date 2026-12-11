@@ -50,7 +50,7 @@ describe("the landing's prices", () => {
     expect(usd("premier_max_cents")).toBe("US$1,000");
     expect(usd("premier_max_cents", "es-MX")).toBe("US$1,000");
     expect(usd("premier_max_cents", "pt-BR")).toBe("US$1.000");
-    expect(usd("place_create_cents")).toBe("US$1");
+    expect(usd("place_create_cents")).toBe("US$10");
   });
 
   // The Business page says the fee a place pays and the share it keeps

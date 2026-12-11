@@ -36,6 +36,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search } from "lucide-react";
 import { createPlace, findPlaces, getAddTiers, getPaidAdd, startPaidAdd, type AddTiers, type ClaimablePlace, type FoundPlace } from "@/lib/business-api";
+import { useAddCode } from "./AddCodeField";
 import { addPrice, firstPlan } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
@@ -107,6 +108,8 @@ export function ClaimSearch() {
   // null: no tiers, the free add), the picked plan, and Checkout's return.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
   const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
+  // The referral code (MESITA-6759), off either option; kept between places.
+  const code = useAddCode(tiers ? tiers.options.map((o) => o.total_cents) : null);
   const [returnNote, setReturnNote] = useState<{ text: string; tone: "info" | "error" } | null>(null);
   const params = useSearchParams();
   const returnRow = params.get("place_create");
@@ -205,6 +208,7 @@ export function ClaimSearch() {
           plan: plan ?? firstPlan(tiers.options),
           returnUrl: returnUrl("/add"),
           flowId: tiers.flowId,
+          partnerCode: code.applied?.code ?? null,
         }),
       );
       if (!started.ok) {
@@ -383,8 +387,8 @@ export function ClaimSearch() {
       ) : null}
       <AddPlaceDialog
         place={picked}
-        label={tiers && pickedTotal !== null ? `Pay ${addPrice(pickedTotal)} · Add and claim` : "Add and claim"}
-        tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers.options), onPlan: setPlan } : null}
+        label={tiers && pickedTotal !== null ? `Pay ${addPrice(code.charge(pickedTotal))} · Add and claim` : "Add and claim"}
+        tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers.options), onPlan: setPlan, code } : null}
         adding={!!picked && adding === picked.google_place_id}
         error={addError}
         onConfirm={() => picked && void add(picked)}

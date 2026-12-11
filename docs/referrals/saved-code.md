@@ -20,7 +20,7 @@ Only an owner, or a super-admin in the Business Console, may save; an editor get
 When the payer of `consumer-premier-refill-start` or `business-premier-start` is the place's live owner and sends no code, the start uses the saved one and checks it exactly like a typed code ([The discount at payment](discount-at-payment.md)).
 
 - A saved code that expired, was turned off, or became the owner's own is skipped, and the start charges the list price. That is what a screen that sent no code showed.
-- A screen that shows the saved code's discount sends the code itself. If that sent code is refused, the start stops; it never charges the full price behind a "10% off".
+- A screen that shows the saved code's discount sends the code itself. If that sent code is refused, the start stops; it never charges the full price behind a "20% off".
 - So an owner is never stuck on a screen with no Remove button.
 - A guest paying Premier for a place they do not own never gets the saved code and never saves one.
 
@@ -34,6 +34,6 @@ When the payer of `consumer-premier-refill-start` or `business-premier-start` is
 
 ## On the screens
 
-- **Business Console › Premier** shows the saved code as a strip above the plans: the code, a green "10% off" box, **Change** and **Remove** ([Business Premier](../business-app/premier.md)). Pro and Max say "10% off with your saved code" and show the discounted price. A saved code that stopped working says why in the strip and keeps the buttons off until it is changed or removed.
+- **Business Console › Premier** shows the saved code as a strip above the plans: the code, a green "20% off" box, **Change** and **Remove** ([Business Premier](../business-app/premier.md)). Pro and Max say "20% off with your saved code" and show the discounted price. A saved code that stopped working says why in the strip and keeps the buttons off until it is changed or removed.
 - **The phone's Upgrade page** starts its code field with the saved code while it checks ok (a dead one is not shown, and the start skips it). The field checks it as typed, and its line adds "Saved for this place". A cleared field keeps Pay off, since the server would apply the saved code anyway ([The Upgrade page](../premier/upgrade-page.md)).
 - **The phone's Business side** draws no code, saved or typed: it never sells Premier.

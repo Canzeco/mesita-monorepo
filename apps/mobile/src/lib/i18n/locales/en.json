@@ -327,7 +327,7 @@
   },
   "mePartners": {
     "earn": "Earn",
-    "lead": "of its first Premier purchase. The place pays 10% less with your code.",
+    "lead": "of its first Premier purchase. With your code the place pays 20% less, to create it and for Premier.",
     "exampleList": "Premier, one year",
     "examplePays": "The place pays, with your code",
     "exampleEarn": "You earn",
@@ -356,7 +356,7 @@
     "deactivated": "This account is no longer in the Referrals program.",
     "leftTitle": "You've left Referrals",
     "leftBody": "This account left the Referrals program, so your code no longer works at checkout. Your purchases and payouts stay here.",
-    "codeBody": "Places that enter your code on their first Premier purchase pay 10% less, and you earn 50% of what they pay.",
+    "codeBody": "Places that enter your code pay 20% less when they create their place or buy their first Premier, and you earn 50% of the Premier part.",
     "testMode": "Test mode: these are Stripe test payments, not real money.",
     "earned": "Earned",
     "paid": "Place paid {{amount}}",
@@ -378,7 +378,7 @@
     "generateAgain": "Generate a new code",
     "validUntil": "Valid until {{date}}",
     "share": "Share",
-    "shareText": "Use my Mesita code {{code}} to get 10% off on Mesita: {{link}}",
+    "shareText": "Use my Mesita code {{code}} to get 20% off on Mesita: {{link}}",
     "expired": "Your code {{code}} expired on {{date}}.",
     "turnedOff": "Your code {{code}} was turned off on {{date}}.",
     "busy": "Couldn't make your code right now. Try again.",
@@ -421,7 +421,7 @@
     "statusPendingLeft": "Unpaid",
     "transfersEmpty": "No payouts yet.",
     "heroEyebrow": "Bring a restaurant to Mesita",
-    "intro": "How it works: share your code. A place that uses it on its first Premier purchase pays 10% less, and you earn 50% of the Premier part. Works best for influencers.",
+    "intro": "How it works: share your code. A place that uses it pays 20% less to create its page and on its first Premier purchase, and you earn 50% of the Premier part. Works best for influencers.",
     "chooseCode": "Choose your code",
     "createCode": "Create my code",
     "codeFree": "{{code}} is free",
@@ -1170,8 +1170,7 @@
         "network": "Couldn't reach Mesita. Check your connection and try again.",
         "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
         "partner_code_unavailable": "The code could not be checked. Try again.",
-        "partner_codes_off": "Partner codes don't apply to creating a place.",
-        "code_needs_premier": "A referral code works with Premier only."
+        "partner_codes_off": "Partner codes don't apply to creating a place."
       }
     }
   },

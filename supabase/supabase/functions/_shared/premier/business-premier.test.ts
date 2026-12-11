@@ -259,13 +259,13 @@ Deno.test("read, flag on: the owner sees Premier, the one plan, with kind, amoun
   assertEquals(editor.packs!.map((p) => [p.available, p.code]), [[false, "owner_only"]]);
 });
 
-Deno.test("money: with partner codes on, the read says so and each plan's price with a code is 10% off, rounded half up (Pro 9900 to 8910)", async () => {
+Deno.test("money: with partner codes on, the read says so and each plan's price with a code is 20% off, rounded half up (9900 to 7920)", async () => {
   const off = await read(world({ kind: "upgrade", level: 1 }, { flag: true }), OWNER, "owner");
   assertEquals(off.partner_codes, false);
   assertEquals(off.packs!.map((p) => p.with_code_cents), [undefined]);
   const on = await read(world({ kind: "upgrade", level: 1 }, { flag: true, partners: true }), OWNER, "owner");
   assertEquals(on.partner_codes, true);
-  assertEquals(on.packs!.map((p) => [p.price_cents, p.with_code_cents]), [[9900, 8910]]);
+  assertEquals(on.packs!.map((p) => [p.price_cents, p.with_code_cents]), [[9900, 7920]]);
 });
 
 Deno.test("money: a paid owner Checkout settles through the one settle and grants once, even when two reads race", async () => {

@@ -1,7 +1,8 @@
 "use client";
 
-// Add and claim's tier step (MESITA-6478; MESITA-6697): "Add place" (US$1)
-// and "Add place with Premier" before payment, the server's pick first, as the phone's Add a place card shows it
+// Add and claim's tier step (MESITA-6478; MESITA-6697): "Add place" (US$10)
+// and "Add place with Premier" (US$130) before payment, a referral code off
+// either one (MESITA-6759), the server's pick first, as the phone's Add a place card shows it
 // (apps/mobile paid-add-card.tsx). Each row is the server's total; Pro and
 // Max say when and at what they renew. Choosing a tier grants no control of
 // the place: the claim follows as always. Product names stay English.
@@ -10,6 +11,7 @@ import { moneyLabel } from "@mesita/place-profile/lib/money";
 import type { AddTierOption, AddTiers } from "@/lib/business-api";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
+import { AddCodeField, type AddCode } from "./AddCodeField";
 
 export const TIER_NAME: Record<0 | 1 | 2, string> = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max" };
 // The names on screen come from `add.tiers.name.*` (MESITA-6697); TIER_NAME is
@@ -28,11 +30,13 @@ export function AddTierStep({
   plan,
   disabled,
   onPlan,
+  code,
 }: {
   tiers: AddTiers;
   plan: 0 | 1 | 2;
   disabled: boolean;
   onPlan: (plan: 0 | 1 | 2) => void;
+  code: AddCode;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -68,11 +72,15 @@ export function AddTierStep({
                 ) : null}
                 {o.recommended ? <span className="block text-xs font-medium">{t("add.tiers.recommended")}</span> : null}
               </span>
-              <span className="shrink-0 text-sm font-semibold">{addPrice(o.total_cents)}</span>
+              <span className="flex shrink-0 flex-col items-end text-sm font-semibold">
+                {code.applied ? <s className="text-muted-foreground text-xs font-normal">{addPrice(o.total_cents)}</s> : null}
+                {addPrice(code.charge(o.total_cents))}
+              </span>
             </button>
           );
         })}
       </div>
+      <AddCodeField code={code} disabled={disabled} />
       <p className="text-muted-foreground text-xs">{t("add.tiers.noControl")}</p>
       {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
     </div>

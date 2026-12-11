@@ -1,5 +1,5 @@
 // business-place-create's tier step (MESITA-6478): Business › Add and
-// claim's "Add place" (US$1) / "Add place with Premier" before payment,
+// claim's "Add place" (US$10) / "Add place with Premier" before payment,
 // through the consumer door's paid-add code with door "business". Since
 // MESITA-6697 (Pato, 2026-12-11) it no longer waits on premier_subscriptions:
 // adding is paid wherever Configurations › Creation charges. The
@@ -60,5 +60,5 @@ export async function businessAddTierStep(ctx: UserRequest, headers: Headers, bo
   if (!isAllowedReturnUrl(returnUrl)) return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   const plan = parsePlan(body.plan);
   if (plan === null) return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
-  return await startPlaceCreateCheckout({ ...ctx, headers }, { googlePlaceId, name, returnUrl, plan, flowId: body.flow_id, door: "business" });
+  return await startPlaceCreateCheckout({ ...ctx, headers }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code, flowId: body.flow_id, door: "business" });
 }

@@ -35,14 +35,14 @@
 // -start), through the same shared code (_shared/places/place-create-checkout.ts
 // and place-create-payment.ts) with door "business":
 //   { action: "pricing"[, flow_id] } → placeCreatePricing's answer
-//       (price_cents, options: "Add place" US$1 and "Add place with Premier",
+//       (price_cents, options: "Add place" US$10 and "Add place with Premier",
 //       no_refund, flow_id) and `tiers: paid`, where `paid` is
 //       Configurations › Creation's charging switch (off: the free create
 //       still serves).
 //   { action: "start", google_place_id, plan: 0 | 1, return_url[, name,
-//       flow_id] } → startPlaceCreateCheckout's answers (url + row_id;
+//       flow_id, partner_code] } → startPlaceCreateCheckout's answers (url + row_id;
 //       exists; free_mode; refusals). One payment: the place, or the place
-//       plus a year of Premier. No partner code is ever sent from here.
+//       plus a year of Premier. A partner_code takes 20% off either (MESITA-6759).
 //       Choosing Premier grants no control: the place is created with no
 //       owner and the claim follows as always.
 //   { action: "status", row_id[, cancel] } → the caller's own payment row,

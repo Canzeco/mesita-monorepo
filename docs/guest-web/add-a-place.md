@@ -15,7 +15,9 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
 
 - a place Mesita has wears a green **On Mesita** and opens its page;
-- a new place wears a black **Create** and opens a preview modal: the listing's photo (no credit line, MESITA-6745), name, kind, rating and address (read by `previewToAdd` in `src/lib/api/add-place.ts`), then two choices (MESITA-6756): **Create** (the place, US$X) and **Create + Premier** (the place + a year of Pro; when the server offers Max too, the row reads "from" and opens a **Pro · Max** pair, MESITA-6757); Create is picked first. The choices and prices are the pricing read's `options` from `consumer-place-create-anonymous-get`; with no options the choice is hidden. Then the Stripe line and **Continue · US$total**. Continue calls `consumer-place-create-anonymous-start` with `plan` 0, 1 or 2 and opens Checkout in the same tab, returning to `/create`. No sign-in either way.
+- a new place wears a black **Create** and opens the pre-checkout, `components/guest/create/CreateDialog.tsx` (MESITA-6759).
+
+**The pre-checkout** shows the listing's photo (no credit line), name, kind, rating and address (`previewToAdd`), then two cards side by side, stacked on a phone: **Create** (the place, US$10) and **Create + Premier** (the place and a year of Premier, US$130), picked first. The options and prices are the pricing read's, from `consumer-place-create-anonymous-get`; with no options the cards are hidden. Under them, while the read says `partner_codes: true`, a **Referral code** field with Apply: the same function checks the code and answers each total with 20% off, both cards strike their list price, and a refused code says why. A code typed but not applied is checked when Continue is pressed. `/create?code=<CODE>`, the **Create a place with this code** button on `/r/<CODE>`, opens with the code typed. Last, the Stripe line and **Continue · US$total**, which calls `consumer-place-create-anonymous-start` with `plan` 0 or 1 and the code, and opens Checkout in the same tab, returning to `/create`. No sign-in.
 
 Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or add the city." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
 
@@ -41,7 +43,7 @@ Escape or Close leaves at any step.
 - **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so the dialog opens the `/app` page instead.
 - **Already added meanwhile.** If the start answers that the place exists, the dialog opens it.
 - **Refused.** Any other refusal shows the server's message, else "Couldn't add this place. Try again."
-- **Only the place.** The web cannot buy a Premier plan or use a referral code here: the anonymous doors refuse both. How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).
+- **The modal sells the place only.** Premier and the referral code are on `/create`. How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).
 
 ## Why these calls skip the gate
 

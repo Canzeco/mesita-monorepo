@@ -64,8 +64,8 @@ function db(codes: Row[], owners: Array<{ place_id: string; consumer_id: string;
 
 const user = (id = PAYER) => ({ id, email: null, emailLower: null, phone: null, raw: {} }) as unknown as AuthedUser;
 
-Deno.test("the deal's numbers: 10% off, 50% commission", () => {
-  assertEquals(PARTNER_DISCOUNT_PERCENT, 10);
+Deno.test("the deal's numbers (MESITA-6759): 20% off, 50% commission", () => {
+  assertEquals(PARTNER_DISCOUNT_PERCENT, 20);
   assertEquals(PARTNER_COMMISSION_PERCENT, 50);
 });
 
@@ -87,11 +87,11 @@ Deno.test("input in any case loses its spaces and dashes and is converted; a mal
   assertEquals(normalizePartnerCode("MÉXICO26"), null);
 });
 
-Deno.test("mesa2026 and MESA2026 both check as the stored MESA2026 with 10 off", async () => {
+Deno.test("mesa2026 and MESA2026 both check as the stored MESA2026 with 20 off", async () => {
   for (const typed of ["mesa2026", "MESA2026", " Mesa2026 "]) {
     const { client, ops } = fakeAdmin({ table: db([codeRow()]) });
     const r = await checkPartnerCode(client, { code: typed, payerId: PAYER }, NOW);
-    assertEquals(r, { status: "ok", code: "MESA2026", discountPercent: 10 });
+    assertEquals(r, { status: "ok", code: "MESA2026", discountPercent: 20 });
     assertEquals(ops[0].filters.code, "MESA2026");
     assert(ops.every((o) => o.kind === "select"), "a check writes nothing");
   }
@@ -123,7 +123,7 @@ Deno.test("MESITA-5784, MESITA-5934: a code less than the 25h grace past its dat
     return { fake, run: () => checkPartnerCode(fake.client, { code: "MESA2026", payerId: PAYER }, NOW) };
   };
   const renews = past("2026-12-05T01:00:00Z", true);
-  assertEquals(await renews.run(), { status: "ok", code: "MESA2026", discountPercent: 10 });
+  assertEquals(await renews.run(), { status: "ok", code: "MESA2026", discountPercent: 20 });
   assertEquals(renews.fake.rpcs, [{ name: "partner_code_renews", args: { p_code: "MESA2026" } }]);
 
   for (const answer of [false, null, { ok: true }]) {
@@ -131,7 +131,7 @@ Deno.test("MESITA-5784, MESITA-5934: a code less than the 25h grace past its dat
   }
 
   // A full day past (a late run) still asks: the grace is 25 hours.
-  assertEquals(await past("2026-12-04T12:00:00Z", true).run(), { status: "ok", code: "MESA2026", discountPercent: 10 });
+  assertEquals(await past("2026-12-04T12:00:00Z", true).run(), { status: "ok", code: "MESA2026", discountPercent: 20 });
 
   // 25 hours or more past: expired without asking.
   const old = past("2026-12-04T11:00:00Z", true);
@@ -181,7 +181,7 @@ Deno.test("the reply: ok carries the code and the percent, never the partner", a
   const res = await answerPartnerCodeCheck(client, user(), { code: "mesa2026" }, "consumer-partner-code-check");
   assertEquals(res.status, 200);
   const body = await res.json();
-  assertEquals(body, { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 10, prices: [] });
+  assertEquals(body, { ok: true, code: "ok", partner_code: "MESA2026", discount_percent: 20, prices: [] });
   assert(!JSON.stringify(body).includes(PARTNER_ACCOUNT));
   assertEquals(rpcs, [{ name: "limit_take", args: { p_key: "partner_code_checks_per_session", p_subject: PAYER } }]);
 });
@@ -261,15 +261,13 @@ Deno.test("each check asks the limit for its own slot; a refused slot answers 42
 
 // ── The discount at a start (MESITA-5752) ──────────────────────────────────
 
-Deno.test("money: 10% off rounded half up in minor units: 99900 → 89910, 1000 → 900, 49315 → 44383", () => {
-  assertEquals(partnerPrice(99900, "MESA2026"), { partner_code: "MESA2026", list_cents: 99900, discount_cents: 9990, charge_cents: 89910 });
-  assertEquals(partnerPrice(1000, "MESA2026").charge_cents, 900);
-  assertEquals(partnerPrice(1_000_000, "MESA2026").charge_cents, 900_000, "MX$10,000 costs MX$9,000");
-  // The upgrade quote: 4931.5 rounds half up to 4932.
-  assertEquals(partnerDiscountCents(49315), 4932);
-  assertEquals(partnerPrice(49315, "MESA2026").charge_cents, 44383);
-  assertEquals(partnerDiscountCents(5), 1, "0.5 rounds up");
-  assertEquals(partnerDiscountCents(4), 0, "0.4 rounds down");
+Deno.test("money: 20% off rounded half up in minor units: Create 1000 → 800, Create + Premier 13000 → 10400, Premier 12000 → 9600", () => {
+  assertEquals(partnerPrice(13000, "MESA2026"), { partner_code: "MESA2026", list_cents: 13000, discount_cents: 2600, charge_cents: 10400 });
+  assertEquals(partnerPrice(1000, "MESA2026").charge_cents, 800);
+  assertEquals(partnerPrice(12000, "MESA2026").charge_cents, 9600);
+  assertEquals(partnerDiscountCents(49313), 9863, "9862.6 rounds up");
+  assertEquals(partnerDiscountCents(3), 1, "0.6 rounds up");
+  assertEquals(partnerDiscountCents(2), 0, "0.4 rounds down");
 });
 
 Deno.test("money: no code is no discount, the list is the charge", () => {
@@ -284,7 +282,7 @@ Deno.test("money: the discount spread over a payment's lines adds up to the disc
     assertEquals(lines[0] + lines[1], price.charge_cents, `${place}+${plan}`);
     assert(lines[0] <= place && lines[1] <= plan && lines.every((l) => l >= 0), `${place}+${plan}`);
   }
-  assertEquals(discountedLines([1000, 9900], 1090), [900, 8910]);
+  assertEquals(discountedLines([1000, 12000], 2600), [800, 9600]);
 });
 
 function startDb(codes: Row[], opts: { flag: boolean }, owners: Array<{ place_id: string; consumer_id: string }> = []) {
@@ -320,7 +318,7 @@ Deno.test("money: the check answers each list amount's charge with the start's o
   const amounts = [10900, 99900, 49315, 100];
   const body = await (await answerPartnerCodeCheck(client, user(), { code: "mesa2026", list_cents: amounts }, "f")).json();
   assertEquals(body.prices, amounts.map((list) => ({ list_cents: list, charge_cents: partnerPrice(list, "MESA2026").charge_cents })));
-  assertEquals(body.prices.map((p: { charge_cents: number }) => p.charge_cents), [9810, 89910, 44383, 90]);
+  assertEquals(body.prices.map((p: { charge_cents: number }) => p.charge_cents), [8720, 79920, 39452, 80]);
   for (const bad of [[0], [-5], [1.5], ["100"], Array(9).fill(100), "100"]) {
     const res = await answerPartnerCodeCheck(client, user(), { code: "MESA2026", list_cents: bad }, "f");
     assertEquals(res.status, 400, JSON.stringify(bad));

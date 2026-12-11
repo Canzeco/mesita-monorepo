@@ -9,6 +9,7 @@ import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
+import { PartnerCodeField, partnerRefusalOf, usePartnerCode, type PartnerCode } from "@/features/place";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
@@ -78,6 +79,8 @@ export function AddScreen() {
   // free add), the picked plan, and what the paid add's status says.
   const [tiers, setTiers] = useState<AddTiers | null | undefined>(undefined);
   const [plan, setPlan] = useState<0 | 1 | 2 | null>(null);
+  // The referral code (MESITA-6759), off either option; the server's totals.
+  const partner = usePartnerCode({ enabled: !!tiers, listCents: (tiers?.options ?? []).map((o) => o.total_cents) });
   const [payNote, setPayNote] = useState<string | null>(null);
   const session = useRef<string | null>(null);
   const seq = useRef(0);
@@ -143,7 +146,7 @@ export function AddScreen() {
 
   /** The paid add: Checkout in the system sheet, then its status until the place exists. */
   async function payAndAdd(p: FoundPlace & { google_place_id: string }, t2: AddTiers): Promise<"done" | "free"> {
-    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, plan: plan ?? firstPlan(t2), returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId });
+    const started = await startPaidAdd({ googlePlaceId: p.google_place_id, name: p.name ?? null, plan: plan ?? firstPlan(t2), returnUrl: webReturnUrl(BUSINESS_ADD_PATH), flowId: t2.flowId, partnerCode: partner.applied?.code ?? null });
     if (started.kind === "free") return "free";
     if (started.kind === "exists") {
       await openClaimOf(started.placeId, false);
@@ -192,6 +195,8 @@ export function AddScreen() {
       if (hit?.id) setClaiming({ place: hit as ClaimablePlace, added: made.created, enriching: made.enriching });
       else router.push(claimHref(made.placeId) as Href);
     } catch (e) {
+      const refused = partnerRefusalOf(e);
+      if (refused) return partner.refuse(refused.status, refused.message);
       const code = e instanceof EdgeError ? e.code : null;
       setAddError(code && CREATE_ERROR_KEY[code] ? t(CREATE_ERROR_KEY[code]) : e instanceof Error ? e.message : String(e));
     } finally {
@@ -320,7 +325,7 @@ export function AddScreen() {
             t={t}
             adding={adding === picked.google_place_id}
             error={addError}
-            tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers), onPlan: setPlan } : null}
+            tierStep={tiers ? { tiers, plan: plan ?? firstPlan(tiers), onPlan: setPlan, partner } : null}
             payNote={payNote}
             onConfirm={() => void add(picked)}
             onClose={() => setPicked(null)}
@@ -380,10 +385,11 @@ function AddBody({
   onConfirm: () => void;
   onClose: () => void;
   /** MESITA-6478: Standard / Pro / Max, while the add is paid. */
-  tierStep: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void } | null;
+  tierStep: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; partner: PartnerCode } | null;
   payNote: string | null;
 }) {
   const locale = useLocale();
+  const blocked = tierStep?.partner.blocking === true;
   const picked = tierStep ? tierStep.tiers.options.find((o) => o.plan === tierStep.plan) : undefined;
   // undefined while the read runs, null when it failed.
   const [preview, setPreview] = useState<GooglePreview | null | undefined>(undefined);
@@ -475,10 +481,16 @@ function AddBody({
           </View>
         ) : (
           <View style={styles.addButtons}>
-            <Pressable accessibilityRole="button" onPress={onConfirm} style={({ pressed }) => [styles.addPrimary, pressed && pressedStyle]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: blocked }}
+              disabled={blocked}
+              onPress={onConfirm}
+              style={({ pressed }) => [styles.addPrimary, blocked && { opacity: disabledOpacity }, pressed && pressedStyle]}
+            >
               <Icon name="plus" size={16} color={colors.onInk} />
               <Text role="label" tone="onInk">
-                {picked ? `Pay ${addPrice(picked.total_cents)} · Add and claim` : "Add and claim"}
+                {picked ? `Pay ${addPrice(tierStep!.partner.charge(picked.total_cents))} · Add and claim` : "Add and claim"}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.addCancel, pressed && pressedStyle]}>
@@ -498,7 +510,7 @@ function TierStep({
   locale,
   disabled,
 }: {
-  step: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void };
+  step: { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; partner: PartnerCode };
   t: BusinessT;
   locale: string;
   disabled: boolean;
@@ -536,11 +548,19 @@ function TierStep({
                 ) : null}
                 {o.recommended ? <Text role="caption">{t("add.tiers.recommended")}</Text> : null}
               </View>
-              <Text role="label">{addPrice(o.total_cents)}</Text>
+              <View style={styles.total}>
+                {step.partner.applied ? (
+                  <Text role="caption" tone="muted" style={styles.struck}>
+                    {addPrice(o.total_cents)}
+                  </Text>
+                ) : null}
+                <Text role="label">{addPrice(step.partner.charge(o.total_cents))}</Text>
+              </View>
             </Pressable>
           );
         })}
       </View>
+      <PartnerCodeField state={step.partner} disabled={disabled} />
       <Text role="caption" tone="muted">
         {t("add.tiers.noControl")}
       </Text>
@@ -622,6 +642,8 @@ const styles = StyleSheet.create({
   tier: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
   tierOn: { borderColor: colors.ink, borderWidth: 2 },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.border },
+  total: { alignItems: "flex-end" },
+  struck: { textDecorationLine: "line-through" },
   radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   addPrimary: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.full, backgroundColor: colors.ink },
   addCancel: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },

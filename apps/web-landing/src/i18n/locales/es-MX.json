@@ -44,10 +44,11 @@
     },
     "referral": {
       "title": "Un código de Referrals de Mesita",
-      "body": "Escríbelo al pagar en la app de Mesita cuando crees tu lugar o lo mejores, y tendrás un descuento.",
+      "body": "Escríbelo al crear tu lugar o al comprarle Premier, aquí o en la app de Mesita, y pagas 20% menos.",
       "copy": "Copiar código",
       "copied": "Copiado",
-      "open": "¿Ya tienes la app? Ábrelo ahí"
+      "open": "¿Ya tienes la app? Ábrelo ahí",
+      "create": "Crea un lugar con este código"
     },
     "search": {
       "placeholder": "Buscar lugares…",
@@ -135,7 +136,7 @@
       "referrals": "Referrals"
     },
     "referralsDialog": {
-      "deal": "Trae restaurantes a Mesita con tu código. Pagan 10% menos y tú recibes 50% de lo que pagan.",
+      "deal": "Trae restaurantes a Mesita con tu código. Pagan 20% menos y tú recibes 50% de su primer año de Premier.",
       "where": "Tu código está en la app de Mesita, en Referrals."
     },
     "apps": {
@@ -414,19 +415,31 @@
           "line": "El lugar puede reclamar su perfil gratis y vender visitas por adelantado a nuevos clientes."
         }
       },
-      "preview": {
-        "ai": "Una IA arma su perfil completo con la web en segundos."
-      },
       "choice": {
         "label": "Qué crear",
         "create": "Crear",
-        "createLine": "El perfil del lugar, hecho por IA",
         "premier": "Crear + Premier",
-        "premierLine": "Más un año de Premier: primero en el mapa",
-        "from": "desde {{price}}",
-        "pro": "Pro",
-        "max": "Max",
-        "renews": "Premier se renueva cada año; puedes apagar la renovación cuando quieras."
+        "once": "una sola vez",
+        "premierSum": "{{place}} + {{plan}} por un año",
+        "createGets": {
+          "built": "Perfil hecho por IA desde la web",
+          "facts": "Fotos, horario, reseñas y precios",
+          "map": "En el mapa para todos"
+        },
+        "premierGets": {
+          "all": "Todo lo de Crear",
+          "first": "Primero en el mapa por un año",
+          "once": "Se paga una vez, no se renueva",
+          "renews": "Se renueva cada año; apágalo cuando quieras"
+        }
+      },
+      "code": {
+        "label": "Código de referido",
+        "optional": "(opcional)",
+        "placeholder": "Tu código",
+        "apply": "Aplicar",
+        "applied": "Código aplicado: {{percent}}% menos, ahorras {{off}}",
+        "failed": "No pudimos revisar el código. Intenta de nuevo."
       }
     }
   },

@@ -152,7 +152,7 @@ export type CommissionPurchase = {
   /** A place-creation payment's plan_status (none for Premier). */
   plan_status: string | null;
   /** MESITA-6698: the part of the charge that is not Premier (an add's
-   *  US$1 place line), in the charge's own Stripe units. It never earns a
+   *  place line, US$10), in the charge's own Stripe units. It never earns a
    *  commission. 0 or absent for a Premier purchase. */
   excluded_amount?: number;
 };

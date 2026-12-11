@@ -44,10 +44,11 @@
     },
     "referral": {
       "title": "A Mesita Referrals code",
-      "body": "Type it at checkout in the Mesita app when you create your place or upgrade it, and you get a discount.",
+      "body": "Type it when you create your place or buy Premier for it, here or in the Mesita app, and you pay 20% less.",
       "copy": "Copy code",
       "copied": "Copied",
-      "open": "Have the app? Open it there"
+      "open": "Have the app? Open it there",
+      "create": "Create a place with this code"
     },
     "search": {
       "placeholder": "Search places…",
@@ -135,7 +136,7 @@
       "referrals": "Referrals"
     },
     "referralsDialog": {
-      "deal": "Bring restaurants to Mesita with your code. They pay 10% less and you get 50% of what they pay.",
+      "deal": "Bring restaurants to Mesita with your code. They pay 20% less and you get 50% of their first year of Premier.",
       "where": "Your code lives in the Mesita app, under Referrals."
     },
     "apps": {
@@ -414,19 +415,31 @@
           "line": "The place can claim its profile for free and sell prepaid visits to new guests."
         }
       },
-      "preview": {
-        "ai": "An AI builds its full profile from the web in seconds."
-      },
       "choice": {
         "label": "What to create",
         "create": "Create",
-        "createLine": "The place's profile, built by AI",
         "premier": "Create + Premier",
-        "premierLine": "Plus a year of Premier: first on the map",
-        "from": "from {{price}}",
-        "pro": "Pro",
-        "max": "Max",
-        "renews": "Premier renews yearly; turn renewal off any time."
+        "once": "one time",
+        "premierSum": "{{place}} + {{plan}} for one year",
+        "createGets": {
+          "built": "Profile built by AI from the web",
+          "facts": "Photos, hours, reviews and prices",
+          "map": "On the map for every guest"
+        },
+        "premierGets": {
+          "all": "Everything in Create",
+          "first": "First on the map for a year",
+          "once": "Paid once, never renews",
+          "renews": "Renews yearly; turn it off any time"
+        }
+      },
+      "code": {
+        "label": "Referral code",
+        "optional": "(optional)",
+        "placeholder": "Your code",
+        "apply": "Apply",
+        "applied": "Code applied: {{percent}}% off, you save {{off}}",
+        "failed": "The code could not be checked. Try again."
       }
     }
   },

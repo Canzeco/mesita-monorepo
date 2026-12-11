@@ -100,7 +100,7 @@ export async function getAddTiers(): Promise<AddTiers | null> {
 export type PaidAddStart = { kind: "checkout"; url: string; rowId: string } | { kind: "exists"; placeId: string } | { kind: "free" };
 
 /** Opens the add's Stripe Checkout; `free_mode` answers `free` (the free create serves). */
-export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; plan: 0 | 1 | 2; returnUrl: string; flowId: string | null }): Promise<PaidAddStart> {
+export async function startPaidAdd(input: { googlePlaceId: string; name: string | null; plan: 0 | 1 | 2; returnUrl: string; flowId: string | null; partnerCode: string | null }): Promise<PaidAddStart> {
   try {
     const r = await callBusiness(
       "business-place-create",
@@ -109,6 +109,7 @@ export async function startPaidAdd(input: { googlePlaceId: string; name: string 
         google_place_id: input.googlePlaceId,
         plan: input.plan,
         return_url: input.returnUrl,
+        ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
         ...(input.name ? { name: input.name } : {}),
         ...(input.flowId ? { flow_id: input.flowId } : {}),
       },

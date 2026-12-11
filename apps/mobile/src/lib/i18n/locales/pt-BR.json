@@ -327,7 +327,7 @@
   },
   "mePartners": {
     "earn": "Ganhe",
-    "lead": "da primeira compra do Premier. O lugar paga 10% menos com seu código.",
+    "lead": "da primeira compra do Premier. Com seu código o lugar paga 20% menos, ao ser criado e pelo Premier.",
     "exampleList": "Premier, um ano",
     "examplePays": "O lugar paga, com seu código",
     "exampleEarn": "Você ganha",
@@ -356,7 +356,7 @@
     "deactivated": "Esta conta não está mais no programa Referrals.",
     "leftTitle": "Você saiu do Referrals",
     "leftBody": "Esta conta saiu do programa Referrals, então seu código não funciona mais no pagamento. Suas compras e repasses continuam aqui.",
-    "codeBody": "Lugares que digitam seu código na primeira compra do Premier pagam 10% menos, e você ganha 50% do que eles pagam.",
+    "codeBody": "Lugares que digitam seu código pagam 20% menos ao criar o lugar ou na primeira compra do Premier, e você ganha 50% da parte do Premier.",
     "testMode": "Modo de teste: são pagamentos de teste do Stripe, não dinheiro real.",
     "earned": "Ganho",
     "paid": "O lugar pagou {{amount}}",
@@ -378,7 +378,7 @@
     "generateAgain": "Gerar um código novo",
     "validUntil": "Válido até {{date}}",
     "share": "Compartilhar",
-    "shareText": "Use meu código Mesita {{code}} para ter 10% de desconto na Mesita: {{link}}",
+    "shareText": "Use meu código Mesita {{code}} para ter 20% de desconto na Mesita: {{link}}",
     "expired": "Seu código {{code}} venceu em {{date}}.",
     "turnedOff": "Seu código {{code}} foi desativado em {{date}}.",
     "busy": "Não deu para criar seu código agora. Tente de novo.",
@@ -421,7 +421,7 @@
     "statusPendingLeft": "Não paga",
     "transfersEmpty": "Ainda não há pagamentos.",
     "heroEyebrow": "Traga um restaurante para o Mesita",
-    "intro": "Como funciona: compartilhe seu código. Um lugar que o usa na primeira compra do Premier paga 10% menos, e você ganha 50% da parte do Premier. Funciona melhor para influenciadores.",
+    "intro": "Como funciona: compartilhe seu código. Um lugar que o usa paga 20% menos ao criar sua página e na primeira compra do Premier, e você ganha 50% da parte do Premier. Funciona melhor para influenciadores.",
     "chooseCode": "Escolha seu código",
     "createCode": "Criar meu código",
     "codeFree": "{{code}} está disponível",
@@ -1179,8 +1179,7 @@
         "network": "Não foi possível falar com o Mesita. Verifique sua conexão e tente de novo.",
         "plans_off": "Os planos não estão à venda com um lugar novo agora. Feche isto e tente de novo.",
         "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo.",
-        "partner_codes_off": "Códigos de parceiro não valem para criar um lugar.",
-        "code_needs_premier": "O código de indicação só vale com o Premier."
+        "partner_codes_off": "Códigos de parceiro não valem para criar um lugar."
       }
     }
   },

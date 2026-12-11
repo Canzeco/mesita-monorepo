@@ -33,7 +33,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
 | `app` | Get App in the menu | "Get the Mesita app" | The QR to `mesita.ai/app` and "scan" line, from `md` only |
-| `referrals` | Nothing on the web since MESITA-6741 deleted the card grid; `/referrals` is the page | "Earn 50%": restaurants brought with your code pay 10% less and you get 50% of what they pay | "Your code lives in the Mesita app, under Referrals." |
+| `referrals` | Nothing on the web since MESITA-6741 deleted the card grid; `/referrals` is the page | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of their Premier | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |
 

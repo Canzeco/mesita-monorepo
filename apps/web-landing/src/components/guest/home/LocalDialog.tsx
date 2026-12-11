@@ -23,6 +23,7 @@ export function LocalDialog({
   ariaLabel,
   scroll = false,
   fit = false,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -34,6 +35,8 @@ export function LocalDialog({
   /** Sized by its content up to the overlay's height, then its child
    *  scrolls (Location, Categories). */
   fit?: boolean;
+  /** 760px across on a desktop (the Create page's two cards). */
+  wide?: boolean;
 }) {
   const panel = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
@@ -100,6 +103,7 @@ export function LocalDialog({
         tabIndex={-1}
         className={cn(
           "border-border bg-card relative w-full max-w-sm overflow-hidden rounded-[12px] border shadow-xl outline-none",
+          wide && "max-w-[760px] rounded-[20px]",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",
         )}

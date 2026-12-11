@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AppDownload } from "@/components/guest/AppDownload";
 import { useT } from "@/i18n/useT";
 import { displayReferralCode } from "@/lib/referral-code";
@@ -43,6 +44,14 @@ export function ReferralCodeView({ code, appLink }: { code: string | null; appLi
           >
             {copied ? t("guest.referral.copied") : t("guest.referral.copy")}
           </button>
+          {/* The code works on mesita.ai too (MESITA-6759): Create with it typed. */}
+          <Link
+            href={`/create?code=${encodeURIComponent(code)}`}
+            className="border-border text-foreground flex h-12 w-full items-center justify-center rounded-xl border px-5 text-base font-semibold"
+            data-referral-create
+          >
+            {t("guest.referral.create")}
+          </Link>
           {appLink ? (
             <a href={appLink} className="text-foreground text-sm font-medium underline underline-offset-4">
               {t("guest.referral.open")}

@@ -8,6 +8,12 @@
 //                                partner_codes as consumer-place-create-get):
 //                                the same read, Admin › Pricing's price; no
 //                                add flow is written.
+//   { partner_code, list_cents? } → a referral code checked while the
+//                              visitor types it (MESITA-6759): the answer of
+//                              consumer-partner-code-check (prices with the
+//                              code, or the refusal's sentence). One slot of
+//                              partner_code_checks_per_session by a keyed
+//                              hash of the address; no address is refused.
 //   { row_id }               → that anonymous row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer
@@ -32,6 +38,8 @@ import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
+import { callerLimitSubject } from "../_shared/core/limits.ts";
+import { answerPartnerCodeCheck } from "../_shared/partners/code.ts";
 import {
   advanceForPoll,
   logEvent,
@@ -49,6 +57,11 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
+  if (body.partner_code !== undefined && body.partner_code !== null) {
+    const address = await callerLimitSubject(req, ctx.env, null);
+    if (!address) return json({ ok: false, code: "address_unknown", error: "The code could not be checked" }, 400);
+    return await answerPartnerCodeCheck(admin, { address }, { code: body.partner_code, list_cents: body.list_cents }, "consumer-place-create-anonymous-get");
+  }
   if (body.row_id === undefined || body.row_id === null) return json(await placeCreatePricing(admin));
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 

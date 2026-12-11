@@ -12,3 +12,6 @@ export { openPlaceUpgrade } from "./upgrade-door";
 export { refusedKey } from "./premier";
 export { usePlaceMoney } from "./queries";
 export { mergeMoney } from "./money-merge";
+export { PartnerCodeField } from "./components/partner-code-field";
+export { partnerRefusalOf, usePartnerCode } from "./partner-code";
+export type { PartnerCode } from "./partner-code";
