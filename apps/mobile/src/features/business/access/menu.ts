@@ -100,7 +100,7 @@ export function menuOf(input: {
   const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isStaff ? "Mesita staff" : null;
   const switcher: Switcher = {
     href: PLACES,
-    active: pathname === PLACES || pathname.startsWith("/business/claim/"),
+    active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/business/claim/"),
     name: placeId ? place?.name || "Place" : "Choose a place",
     photo: placeId ? (place?.photo ?? null) : null,
     role: placeId ? role : null,

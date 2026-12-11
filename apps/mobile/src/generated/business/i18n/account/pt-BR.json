@@ -1,4 +1,7 @@
 {
   "about": "A conta do Google com que você entra.",
-  "signedIn": "Conectado"
+  "signedIn": "Conectado",
+  "guestAbout": "Use o Mesita como cliente com esta mesma conta.",
+  "placesTitle": "Seus lugares",
+  "placesNone": "Nenhum lugar é seu ainda. Use Switch place para encontrar o seu."
 }

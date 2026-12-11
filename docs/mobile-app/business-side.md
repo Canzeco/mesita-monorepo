@@ -55,7 +55,7 @@ The web's phone layout, drawn natively, never the system drawer. `features/busin
 
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
-- **Side menu,** 288pt from the left over a 40% scrim, near-black for everyone: the wordmark; the place as a card (photo, name, role) with **Change** and **Add a place** pills; **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); a pinned foot with **Account** (outlined) and the pink **Mesita app**.
+- **Side menu,** 288pt from the left over a 40% scrim, near-black for everyone: the wordmark; the place as a card (photo, name, role) with one **Switch place** pill (the Add screen, which now lists your places under its search); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); a pinned **Account** row under a hairline; Account holds your places and **Switch to Mesita Guest** (MESITA-6720).
 - **Page header** under the bar: the page's English label and its one line, then its actions (Export, Open Stripe, All products, Enriching) in a wrapping row, each 44pt (`features/business/components/page-head.tsx`).
 - **Shared states:** page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, which forgets the remembered place. Lists pull to refresh.
 

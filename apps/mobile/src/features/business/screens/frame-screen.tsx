@@ -55,8 +55,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
 
   const data = identity.data;
   const t = useBusinessT(data?.flags.business_language === true);
-  // A Profile draft asks before it is dropped (MESITA-6369).
-  const switchToMesita = () => guardLeave(t, leaveSide);
   const isStaff = data?.isSuperAdmin ?? false;
   const owned = (data?.places ?? []).filter((p) => p.state === "owner");
   const last = useLastPlace();
@@ -136,13 +134,11 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
-        add={item(menu.add)}
         groups={[
           { label: "Monitor", rows: menu.monitor.map(item) },
           { label: "Manage", rows: menu.manage.map(item) },
         ]}
         account={item(menu.account)}
-        onSwitch={switchToMesita}
       />
     </View>
   );

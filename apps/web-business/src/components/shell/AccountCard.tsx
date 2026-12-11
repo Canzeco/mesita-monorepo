@@ -2,7 +2,12 @@
 
 import { authSignOut } from "@/app/auth/actions";
 import { Card, QUIET_PILL_CLASS } from "@/components/shell/Page";
+import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
 import { useT } from "@/i18n/useT";
+import type { MyPlace } from "@/lib/business-api";
+import { placeTabHref } from "@/lib/routes";
+import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 
 // The signed-in Google account, in the place's Settings (MESITA-3120). An
 // account is one person; places and accounts are the only layers. Its
@@ -25,6 +30,63 @@ export function AccountCard({ email }: { email: string | null }) {
           Sign out
         </button>
       </form>
+    </Card>
+  );
+}
+
+/** The guest app (MESITA-6330), the one web-landing calls CONSUMER_URL. */
+const CONSUMER_URL = "https://mesita.ai";
+
+/** Switch to Mesita Guest (MESITA-6720, Pato: "in that account include the
+ *  button to switch to a consumer account"): the same Google account as a
+ *  guest, in the same tab since it is a switch. It was a tile at the menu's
+ *  foot. Product names stay English. */
+export function SwitchToGuestCard() {
+  const t = useT();
+  return (
+    <Card className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="font-semibold">Mesita Guest</p>
+        <p className="text-muted-foreground text-sm">{t("account.guestAbout")}</p>
+      </div>
+      <a href={CONSUMER_URL} className={PILL_BUTTON_CLASS}>
+        <ArrowsLeftRightIcon size={16} aria-hidden />
+        Switch to Mesita Guest
+      </a>
+    </Card>
+  );
+}
+
+/** The places this account runs (MESITA-6720, Pato: "account page must
+ *  mention which places of yours are actually yours"): one row each, Owner
+ *  (yours) or Editor (on someone's team). A claim still waiting is not
+ *  yours yet and shows only on Switch place. */
+export function AccountPlaces({ places }: { places: MyPlace[] }) {
+  const t = useT();
+  const mine = places.filter((p) => p.state === "owner").sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="font-semibold">{t("account.placesTitle")}</p>
+      {mine.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{t("account.placesNone")}</p>
+      ) : (
+        <ul className="divide-border -my-1 divide-y">
+          {mine.map((p) => (
+            <li key={p.place_id}>
+              <Link href={placeTabHref(p.place_id, "profile")} className="flex items-center gap-3 py-2.5">
+                {p.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.photo} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <span className="bg-muted size-10 shrink-0 rounded-lg" aria-hidden />
+                )}
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name ?? t("places.unnamed")}</span>
+                <span className="text-muted-foreground shrink-0 text-sm">{p.role === "owner" ? "Owner" : "Editor"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 import { getIdentityCached } from "@/lib/identity";
 import { PageHeader } from "@/components/shell/Page";
-import { AccountCard } from "@/components/shell/AccountCard";
+import { AccountCard, AccountPlaces, SwitchToGuestCard } from "@/components/shell/AccountCard";
 import { LanguageRow } from "@/components/shell/LanguageRow";
 import { ACCOUNT_COLUMN } from "./column";
 
@@ -22,6 +22,9 @@ export default async function AccountPage() {
       <PageHeader title="Account" />
       <div className={ACCOUNT_COLUMN}>
         <AccountCard email={identity.ok ? identity.data.email : null} />
+        {identity.ok ? <AccountPlaces places={identity.data.places} /> : null}
+        {/* MESITA-6720: the switch that was a tile at the menu's foot. */}
+        <SwitchToGuestCard />
         {/* MESITA-5825: hidden while `business_language` is off. */}
         <LanguageRow />
       </div>

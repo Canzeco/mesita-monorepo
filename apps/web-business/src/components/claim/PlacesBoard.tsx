@@ -13,8 +13,8 @@
 // MESITA-5769: every row has a next action. A claim Mesita is checking says
 // what Mesita does and when, and View opens it (/claim/<id> shows the
 // waiting panel); one that ended or was refused says why, with Claim again.
-// The card shows only when there is a place to work on. The search is Add a
-// place's own page (MESITA-6273), its pink button in the page header.
+// The card shows only when there is a place to work on. The search sits
+// above the board on the same page, Switch place (MESITA-6720).
 // Sentences come from the catalogs (places.*); buttons stay English.
 
 import Link from "next/link";
@@ -22,7 +22,7 @@ import { CheckCircle2, Clock, Store } from "lucide-react";
 import type { MyPlace, MyPlaceState } from "@/lib/business-api";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
-import { ADD_PLACE, claimHref, placeTabHref } from "@/lib/routes";
+import { claimHref, placeTabHref } from "@/lib/routes";
 
 const STATE_KEY: Record<MyPlaceState, string> = {
   owner: "places.stateOwner",
@@ -48,21 +48,6 @@ function Thumb({ photo, size = "size-14", radius = "rounded-2xl" }: { photo: str
 }
 
 /** The page header's one button: Add a place, in the brand's pink. */
-export function AddPlaceButton() {
-  return (
-    <Link
-      href={ADD_PLACE}
-      className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-[var(--brand-pink)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 lg:self-auto"
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
-        <path d="M12 5v14" />
-        <path d="M5 12h14" />
-      </svg>
-      Add a place
-    </Link>
-  );
-}
-
 export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSuperAdmin: boolean }) {
   const t = useT();
   const run = places.filter((p) => p.state === "owner");
@@ -160,9 +145,9 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
           // place): the board still says where a place shows up.
           <div className="flex flex-col items-start gap-3 py-8">
             <p className="text-muted-foreground max-w-md text-sm">{t("places.subNew")}</p>
-            <Link href={ADD_PLACE} className={PRIMARY}>
-              Add a place
-            </Link>
+            <a href="#find" className={PRIMARY}>
+              Find your place
+            </a>
           </div>
         )}
       </section>
