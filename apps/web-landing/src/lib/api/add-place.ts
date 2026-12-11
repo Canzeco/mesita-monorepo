@@ -1,6 +1,7 @@
 // ADD A PLACE ON THE WEB, NO SIGN-IN (MESITA-6612, Pato 2026-12-10: "No
 // ocupas reclamar el negocio para agregarlo… simplemente ponle aquí el
-// checkout"): find the place through the open suggest read, then the two
+// checkout"): find the place through consumer-places-suggest, sent past the
+// anonymous gate (MESITA-6635: the gate answers it empty for Search), then the two
 // anonymous doors, consumer-place-create-anonymous-get (the price, and the
 // payment back from Stripe) and consumer-place-create-anonymous-start (Stripe
 // Checkout for the place only). Sent with the publishable key; no session is
@@ -8,7 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { invokeAddEF, invokeEF } from "./_invoke";
+import { invokeAddEF } from "./_invoke";
 
 export type AddSuggestion = {
   placeId: string;
@@ -37,7 +38,7 @@ export async function suggestToAdd(
   sessionToken: string,
   near: { lat: number; lng: number } | null,
 ): Promise<AddSuggestion[]> {
-  const res = await invokeEF<{ predictions?: RawRow[] }>(
+  const res = await invokeAddEF<{ predictions?: RawRow[] }>(
     client,
     "consumer-places-suggest",
     {
