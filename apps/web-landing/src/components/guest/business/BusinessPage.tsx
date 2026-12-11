@@ -12,6 +12,7 @@ import { LIVE_STORES } from "@/lib/app-stores";
 import {
   BID_AMOUNTS_CENTS,
   BID_BONUS,
+  bidFallMinutes,
   bidMinutes,
   CONNECT_COUNTRIES,
   type ConnectCountry,
@@ -436,7 +437,8 @@ export function BusinessPage() {
     max: money(BID_AMOUNTS_CENTS[BID_AMOUNTS_CENTS.length - 1]),
     start: pct(BID_BONUS.start_bps),
     floor: pct(BID_BONUS.floor_bps),
-    points: String(BID_BONUS.decay_bps_per_min / 100),
+    fall: String(bidFallMinutes()),
+    hold: String(BID_BONUS.hold_min),
     minutes: String(bidMinutes()),
   });
 

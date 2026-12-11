@@ -1,7 +1,8 @@
 // BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
 // guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
-// the bonus falls 2 points a minute from 100% to 20%, so a bid lives 40
-// minutes; the first place to accept gets it; the bonus lands 3 hours after.
+// (at least two); the bonus starts at 50%, falls 1 point a minute to 20% and
+// stays there 30 minutes, so a bid lives 60 minutes (MESITA-6646); the first
+// place to accept gets it; the bonus lands 3 hours after.
 // Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
 // and the phone shows no Bid Credits tile and no Bids tab. Every number is
 // the server's; the falling bonus between two reads is the server's own
@@ -18,9 +19,13 @@ export const BID_AMOUNTS = [20000, 50000, 100000] as const;
 const rulesSchema = z.object({
   amounts_cents: z.array(z.number()).catch([...BID_AMOUNTS]),
   currency: z.string().catch("mxn"),
-  start_bps: z.number().catch(10000),
+  start_bps: z.number().catch(5000),
   floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(200),
+  decay_bps_per_min: z.number().catch(100),
+  /** Minutes a bid stays at its floor before it ends (MESITA-6646). */
+  hold_min: z.number().catch(30),
+  /** A bid goes to at least this many places (MESITA-6646). */
+  min_places: z.number().catch(2),
   max_places: z.number().catch(10),
   bonus_after_sec: z.number().catch(3 * 3600),
 });
@@ -38,7 +43,7 @@ const bidSchema = z.object({
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(200),
+  decay_bps_per_min: z.number().catch(100),
   created_at: z.string(),
   expires_at: z.string(),
   seconds_left: z.number().catch(0),
@@ -129,6 +134,7 @@ export function cancelBid(bidId: string): Promise<void> {
 export const BID_REFUSAL: Record<string, string> = {
   live_bid: "bids.refusal.liveBid",
   place_unavailable: "bids.refusal.placeUnavailable",
+  too_few_places: "bids.refusal.tooFew",
   card_not_found: "bids.refusal.card",
   paused: "bids.refusal.paused",
   not_available: "bids.refusal.notAvailable",
@@ -150,14 +156,15 @@ export function secondsLeftAt(b: Pick<Bid, "status" | "seconds_left">, readAt: n
 
 /** The falling bonus at `nowMs`, in basis points, so the screen ticks every
  *  second between two reads. The server's rule (bidBonusBps,
- *  _shared/wallet/bids.ts) falls `decay` a minute to `floor` at the bid's
- *  end, so the bonus is the floor plus what is left of the fall. A bid a
- *  place won keeps its won number. Display only: Accept fixes the bonus on
- *  the server. Pure. */
-export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "seconds_left" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
+ *  _shared/wallet/bids.ts) falls `decay` a minute and never under `floor`,
+ *  so the bonus is the server's read less what fell since, stopped at the
+ *  floor. Counted from the read, never from the bid's end: a bid stays at
+ *  its floor for its last minutes (MESITA-6646). A bid a place won keeps its
+ *  won number. Display only: Accept fixes the bonus on the server. Pure. */
+export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
   if (b.status !== "live") return b.bonus_bps;
-  const left = secondsLeftAt(b, readAt, nowMs);
-  return Math.min(b.bonus_bps, b.floor_bps + Math.floor((b.decay_bps_per_min * left) / 60));
+  const fallen = Math.floor((b.decay_bps_per_min * Math.max(0, nowMs - readAt)) / 60_000);
+  return Math.min(b.bonus_bps, Math.max(b.floor_bps, b.bonus_bps - fallen));
 }
 
 /** The bonus at `bps` in whole pesos, rounded down: the server's
@@ -171,7 +178,7 @@ export function pctLabel(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
 }
 
-/** "100%" or "20%": a whole percent without decimals. */
+/** "50%" or "20%": a whole percent without decimals. */
 export function wholePct(bps: number): string {
   return `${Math.round(bps / 100)}%`;
 }
@@ -183,9 +190,11 @@ export function clockLabel(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-/** How many minutes a bid lives: (start − floor) / decay. 40 by default. */
-export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min">): number {
-  return rules.decay_bps_per_min > 0 ? Math.round((rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min) : 0;
+/** How many minutes a bid lives: the fall, (start − floor) / decay, then
+ *  the hold at the floor. 30 + 30 = 60 by default. */
+export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
+  const fall = rules.decay_bps_per_min > 0 ? (rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min : 0;
+  return Math.round(fall + Math.max(0, rules.hold_min));
 }
 
 /** Pick places' search: the places whose name or address holds the words. Pure. */

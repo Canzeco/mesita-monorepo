@@ -26,18 +26,25 @@ export const VOUCHERS: Record<
 /** The amounts a guest can bid. */
 export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
 
-/** A bid's bonus: where it starts, its floor, and its fall each minute. */
+/** A bid's bonus: where it starts, its floor, its fall each minute, and the
+ *  minutes it then stays at the floor (MESITA-6646). */
 export const BID_BONUS = {
-  start_bps: 10000,
+  start_bps: 5000,
   floor_bps: 2000,
-  decay_bps_per_min: 200,
+  decay_bps_per_min: 100,
+  hold_min: 30,
 } as const;
 
-/** The minutes a bid lives: the bonus's fall from its start to its floor. */
-export function bidMinutes(): number {
+/** The minutes the bonus falls: from its start to its floor. */
+export function bidFallMinutes(): number {
   return (
     (BID_BONUS.start_bps - BID_BONUS.floor_bps) / BID_BONUS.decay_bps_per_min
   );
+}
+
+/** The minutes a bid lives: the fall, then the hold at the floor. */
+export function bidMinutes(): number {
+  return bidFallMinutes() + BID_BONUS.hold_min;
 }
 
 /** Where a place's Stripe account can live. */

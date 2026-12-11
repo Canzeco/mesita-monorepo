@@ -235,7 +235,7 @@
           },
           "bonus": {
             "label": "O bônus",
-            "note": "Cai {{points}} pontos por minuto",
+            "note": "Cai por {{fall}} minutos, depois fica {{hold}}",
             "value": "{{start}} → {{floor}}",
             "sub": "espere e dê menos"
           },
