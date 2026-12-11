@@ -577,13 +577,12 @@ Deno.test("place credit: the offer carries it from the same room as the stock an
   }
 });
 
-Deno.test("MESITA-6354: the fee is 5% whatever the place's line recorded, on the price only, rounded down", async () => {
+Deno.test("MESITA-6645: a voucher's fee is 0% whatever the place's line recorded", async () => {
   const fake = fakeAdmin({ feeBps: 1000 });
   const r = await openPurchaseRow(fake.admin, BUY);
   assertEquals(r.ok, true);
   const lead = fake.opens[0].p_lead as Record<string, unknown>;
-  assertEquals(lead.application_fee_cents, voucherFeeCents("voucher_200", "mxn", 500));
-  assertEquals(lead.application_fee_cents, Math.floor((lead.amount_cents as number) * 500 / 10000));
+  assertEquals(lead.application_fee_cents, 0);
 });
 
 Deno.test("MESITA-5409: a place with no credit line (limit 0) cannot sell", async () => {
@@ -628,9 +627,9 @@ Deno.test("MESITA-5551: a buy opens its rows at the stored price, with the bonus
   const r = await openPurchaseRow(fake.admin, { ...BUY, followers: ["voucher_5000"] });
   assertEquals(r.ok, true);
   const lead = fake.opens[0].p_lead as Record<string, unknown>;
-  assertEquals([lead.amount_cents, lead.bonus_cents, lead.application_fee_cents], [150_00, 15_00, 7_50]);
+  assertEquals([lead.amount_cents, lead.bonus_cents, lead.application_fee_cents], [150_00, 15_00, 0]);
   const big = (fake.opens[0].p_followers as Record<string, unknown>[])[0];
-  assertEquals([big.amount_cents, big.bonus_cents, big.application_fee_cents], [7_500_00, 3_750_00, 375_00]);
+  assertEquals([big.amount_cents, big.bonus_cents, big.application_fee_cents], [7_500_00, 3_750_00, 0]);
   // No stored row: today's prices.
   const plain = fakeAdmin({});
   await openPurchaseRow(plain.admin, BUY);

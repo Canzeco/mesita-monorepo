@@ -51,7 +51,7 @@ export function PricingClient({ initial }: { initial: Pricing }) {
 
       <SectionCard
         icon={<LockSimpleIcon aria-hidden />}
-        title="Mesita's fee on Buy Credits and Pay Bill"
+        title="Mesita's fee on Buy Credits and Pay Bill (bids: 10%)"
         subtitle="Charged on the price only, never on the bonus. The same at every place, whatever its credit line recorded. Nobody can change it."
         right={<Chip>Locked</Chip>}
       >

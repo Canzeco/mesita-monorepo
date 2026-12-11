@@ -203,7 +203,7 @@
           "line": "Get paid before the meal.",
           "items": {
             "regulars": "Regulars buy credit for their next visits.",
-            "keep": "{{keep}} lands in your own Stripe account when they buy.",
+            "keep": "{{keep}} lands in your own Stripe account when they buy, less Stripe's card fee.",
             "repay": "You repay it in meals, at your menu prices.",
             "cap": "Mesita caps what you can owe, so you never sell more than you can serve."
           }
@@ -329,8 +329,8 @@
           "name": "Business Free",
           "tag": "Start here",
           "price": "US$0",
-          "note": "{{fee}} of each voucher you sell",
-          "noteBids": "{{fee}} of each voucher or bid you sell",
+          "note": "{{fee}} Mesita fee on the vouchers you sell",
+          "noteBids": "{{fee}} on vouchers · {{bidFee}} on bids Mesita brings",
           "items": {
             "profile": "Profile, built by AI and claimed by you",
             "credit": "Credit Vouchers and Gifts",

@@ -5,9 +5,10 @@
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 3 hours after the charge
-// (BONUS_WAIT_SEC), as for vouchers. The place nets 95% of what the guest
-// pays (fee.ts saleSplit; today the charge carries no application fee, as
-// for vouchers: Docs › Credits › Mesita's fee).
+// (BONUS_WAIT_SEC), as for vouchers. Mesita's fee is 10% of what the guest
+// pays (MESITA-6645): the charge carries no application fee, so the place
+// receives the price less Stripe's fee and owes Mesita the 10%, charged
+// monthly (MESITA-6648; Docs › Credits › Mesita's fee).
 //
 // The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
 // business-bid-list, business-bid-accept. Behind the `bids` flag (off).
@@ -23,7 +24,7 @@ import { isPaymentMethodId, ownCard } from "../bills/tab-card.ts";
 import { readCustomer } from "../premier/boost.ts";
 import { readAccount, stripeStateOf } from "../business/payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
-import { BONUS_WAIT_SEC, MESITA_FEE_BPS_VOUCHER } from "./money.ts";
+import { BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
 import { saleSplit } from "./fee.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore, type PurchaseStore } from "./purchase-pi.ts";
@@ -81,10 +82,11 @@ export function bidBonusCents(amountCents: number, bps: number): number {
   return Math.floor((amountCents * bps) / 10000 / 100) * 100;
 }
 
-/** What the place nets of the price: 95% (Mesita's 5%, Stripe's fee out of
- *  Mesita's part). MX$1,000 → MX$950. Pure. */
+/** What the place keeps of the price after Mesita's 10% (MESITA-6645),
+ *  before Stripe's fee, which the place pays on its own account.
+ *  MX$1,000 → MX$900. Pure. */
 export function bidPlaceCents(amountCents: number): number {
-  return saleSplit(amountCents, MESITA_FEE_BPS_VOUCHER).place_cents;
+  return saleSplit(amountCents, MESITA_FEE_BPS_BID).place_cents;
 }
 
 export type BidRow = {

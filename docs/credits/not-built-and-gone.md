@@ -9,7 +9,8 @@
 - A push to the guest when a bid's charge fails (§13).
 - A list of Google-disabled places in Admin: a filter is the list (§9b).
 - Auto-approve of a credit line: staff decide each request by hand (§3).
-- A per-place fee: the fee is 5% at every place (§7).
+- A per-place fee: the fee is the same at every place, 0% on vouchers and 10% on bids (§7).
+- The 95% split (MESITA-6458, 2026-12-09): replaced on 2026-12-10 by the model in §7.
 
 ## Gone
 

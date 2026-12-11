@@ -69,10 +69,10 @@ import type { MoneyVoucherKey } from "./money-state.ts";
 /** Who pays Stripe's processing fee. */
 export type FeePayer = "application" | "account";
 
-/** decision (MESITA-5548, Genesis open question 1): Mesita pays Stripe's
- *  fee out of its 5%, so the place keeps 95%. Flip this one word to
- *  "account" for "the place pays Stripe's fee" (configuration B). */
-export const FEE_PAYER: FeePayer = "application";
+/** MESITA-6645 (Pato, 2026-12-10): the restaurant is the merchant of
+ *  record and pays Stripe's fee on every charge. Every connected account is
+ *  created with the place paying (controllerFees), whatever this says. */
+export const FEE_PAYER: FeePayer = "account";
 
 /** `controller.fees` for a NEW Connect account. `collecting` false is
  *  today's accounts (the place pays Stripe: no fee reaches Mesita to pay it
@@ -101,8 +101,8 @@ export function voucherFeeCents(key: MoneyVoucherKey, currency: string = MONEY_C
   return saleSplit(voucherPriceCents(key, currency, prices) ?? 0, feeBps).fee_cents;
 }
 
-/** The place's fee in basis points: 5 %, every place, always (MESITA-6354,
- *  Pato, 2026-12-08: "The fee is 5% everywhere and never changes"). Whatever
+/** The place's voucher fee in basis points: 0, every place, always
+ *  (MESITA-6645, Pato, 2026-12-10: bills and vouchers are free). Whatever
  *  a credit line recorded on the day it was signed (its fee range stays on
  *  the line, as signed) is no longer read. The argument is kept so callers
  *  that pass place_credit_limit_info.fee_bps need not change. */

@@ -73,7 +73,7 @@ const MODULES_ES: Solution[] = [
   },
   {
     name: "Payments",
-    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. La comisión de Mesita es el 5% del precio de cada voucher; las cuentas y el uso del crédito no pagan comisión. El dinero va directo al lugar; Mesita nunca lo retiene.",
+    body: "La cuenta de Stripe propia del lugar y los pagos hechos con ella con tarjeta, Apple Pay y Google Pay. Mesita no cobra comisión en vouchers ni cuentas, solo 10% en una puja que trae; el lugar paga la comisión de Stripe por tarjeta. El dinero va directo al lugar; Mesita nunca lo retiene.",
   },
   {
     name: "Credits",
@@ -154,7 +154,7 @@ const EN = {
       },
       {
         title: "The place is paid when the voucher sells.",
-        body: "Minus Mesita’s 5% fee. It stays in control through the credit limit in the Credits module.",
+        body: "Mesita takes no fee; only Stripe’s card fee comes off. It stays in control through the credit limit in the Credits module.",
       },
     ],
   },

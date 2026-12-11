@@ -8,7 +8,7 @@ import { getPricingFunnel } from "./funnel";
 
 // ADMIN › PRICING (MESITA-6354, Pato, 2026-12-08: "one page where Pato sets
 // every price on the platform by hand"). Eight boxes: the three vouchers
-// (price per currency, bonus percent), Mesita's fee (5 %, locked), the price
+// (price per currency, bonus percent), Mesita's voucher fee (0 %, locked; 10 % on bids, MESITA-6645), the price
 // to add a place, Premier Pro and Premier Max (per country), and the credit
 // line sizes. Every number comes from admin-pricing-get; a save goes through
 // admin-pricing-save and is the price at the next read everywhere: the

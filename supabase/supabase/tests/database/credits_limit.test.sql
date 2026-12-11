@@ -98,11 +98,11 @@ select is(
 
 select is(
   (select array[voucher_fee_min_bps, voucher_fee_bps, voucher_fee_max_bps] from public.cashback_defaults),
-  array[500, 500, 500], 'Mesita''s fee: 5 %, locked (MESITA-6354)');
+  array[0, 0, 0], 'Mesita''s voucher fee: 0 %, locked (MESITA-6645)');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_bps = 1100$$,
-  '23514', null, 'the fee cannot move off 5 %');
+  '23514', null, 'the fee cannot move off 0 %');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_max_bps = 2100$$,
@@ -113,7 +113,7 @@ select throws_ok(
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000015409', false),
   jsonb_build_object('limit_cents', 0, 'currency', 'mxn', 'tier', 'credit_lines', 'next', null,
-                     'fee_bps', 500, 'fee_line_id', null),
+                     'fee_bps', 0, 'fee_line_id', null),
   'a place with no line: limit 0, fee = the Admin fee');
 
 select ok(
@@ -251,7 +251,7 @@ select pg_temp.decide((select id from f1), 'approve');
 select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
   'with a signed line the fee is 5 % (MESITA-6354)');
 select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100$$, '23514', null,
-  'the fee cannot be lowered either');
+  'nor can it be set to any other rate');
 
 select is(
   (public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 5000000, 'Trusted', '00000000-0000-4000-8000-0000000a5409', null) ->> 'ok'),

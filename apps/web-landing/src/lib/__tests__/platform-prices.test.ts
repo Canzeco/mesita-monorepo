@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  BID_FEE_BPS,
+  bidFeePct,
   PLATFORM_PRICE_CENTS,
   usd,
   VOUCHER_FEE_BPS,
@@ -59,7 +61,11 @@ describe("the landing's prices", () => {
     const m = money.match(/MESITA_FEE_BPS_VOUCHER\s*=\s*([0-9_]+)/);
     expect(m).not.toBeNull();
     expect(VOUCHER_FEE_BPS).toBe(Number(m![1].replace(/_/g, "")));
-    expect(voucherFeePct()).toBe("5%");
-    expect(voucherKeepPct()).toBe("95%");
+    const bid = money.match(/MESITA_FEE_BPS_BID\s*=\s*([0-9_]+)/);
+    expect(bid).not.toBeNull();
+    expect(BID_FEE_BPS).toBe(Number(bid![1].replace(/_/g, "")));
+    expect(voucherFeePct()).toBe("0%");
+    expect(voucherKeepPct()).toBe("100%");
+    expect(bidFeePct()).toBe("10%");
   });
 });
