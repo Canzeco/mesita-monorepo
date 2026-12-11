@@ -103,7 +103,14 @@
         "in": "India",
         "kr": "Corea del Sur",
         "ae": "Emiratos Árabes Unidos",
-        "all": "Todas las ciudades"
+        "all": "Todas las ciudades",
+        "sa": "Sudamérica",
+        "br": "Brasil",
+        "ar": "Argentina",
+        "pe": "Perú",
+        "co": "Colombia",
+        "cl": "Chile",
+        "uy": "Uruguay"
       },
       "listLabel": "Lugares en el mapa"
     },

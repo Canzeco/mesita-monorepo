@@ -7,7 +7,7 @@ import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import type { HomeLens, Lens } from "./CatalogRails";
 import { WIDE_HEADER_BAND, WIDE_HEADER_COLUMN } from "./place-grid-classes";
-import { CITY_ICONS } from "../search/SearchCities";
+import { CityFlag } from "../search/SearchCities";
 
 // HOME'S WIDE HEADER (MESITA-6681, Pato 2026-12-11: "here in home don't put
 // location like that … also remove social. simply do this: cities (list the
@@ -16,7 +16,7 @@ import { CITY_ICONS } from "../search/SearchCities";
 // (WIDE_HEADER_BAND) in the cards' column, scrolling with them:
 //
 //   (⛰)(🏛)(⛪)(🌊) …   every city, one scrolling row of circles in its
-//   Monterrey CDMX …     country's colour; the chosen one ringed white
+//   Monterrey CDMX …     country's flag (MESITA-6705); the chosen one ringed white
 //   (📋)(🏪)(🍽️)(☕) …  Menu, All and the families (the caller's)
 //
 // No search field (Search is in the side menu) and no Nearby · Popular ·
@@ -35,7 +35,7 @@ function CityRow() {
         ? "monterrey"
         : null;
   const cities = CONTINENTS.flatMap((k) =>
-    k.countries.flatMap((n) => n.cities.map((c) => ({ city: c, color: n.color }))),
+    k.countries.flatMap((n) => n.cities.map((c) => ({ city: c, countryId: n.id }))),
   );
   return (
     <nav
@@ -43,9 +43,8 @@ function CityRow() {
       className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       data-home-cities
     >
-      {cities.map(({ city, color }) => {
+      {cities.map(({ city, countryId }) => {
         const on = city.id === cityId;
-        const Icon = CITY_ICONS[city.icon];
         return (
           <button
             key={city.id}
@@ -54,16 +53,12 @@ function CityRow() {
             onClick={() => setActiveLocation({ kind: "city", id: city.id })}
             className={CITY}
           >
-            <span
-              aria-hidden
-              className={cn(
-                "flex h-15 w-15 items-center justify-center rounded-full transition",
-                on ? "ring-[3px] ring-white" : "opacity-90 hover:opacity-100",
-              )}
-              style={{ background: color }}
-            >
-              <Icon className="h-7 w-7 text-white" strokeWidth={1.7} />
-            </span>
+            <CityFlag
+              countryId={countryId}
+              size={60}
+              className={cn("transition",
+                on ? "ring-[3px] ring-white" : "opacity-90 hover:opacity-100",)}
+            />
             <span
               className={cn(
                 "w-full truncate text-center text-[13px]",
