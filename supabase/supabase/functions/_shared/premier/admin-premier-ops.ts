@@ -21,7 +21,7 @@
 //                        that is not live: the mark still comes only from a
 //                        paid plan.
 //
-// Docs › Discovery › Premier subscriptions › Operator actions.
+// Docs: docs/premier/operator-actions.md.
 
 import { json, readJson } from "../core/http.ts";
 import { requireAdminRequest } from "../core/request.ts";

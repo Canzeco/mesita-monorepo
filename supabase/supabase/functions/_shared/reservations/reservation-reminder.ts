@@ -1,5 +1,5 @@
-// WHEN Mesita may ring the guest with a REMINDER (Docs › Reservations §B
-// leg 7) — a2, ~3 h before a CONFIRMED slot.
+// WHEN Mesita may ring the guest with a REMINDER (docs/voice-agent/reservation-calls.md,
+// step 7) — a2, ~3 h before a CONFIRMED slot.
 //
 // Designed constraints (load-bearing):
 //   · cap 1, never retried — the app is the fallback

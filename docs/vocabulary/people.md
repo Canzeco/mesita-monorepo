@@ -1,13 +1,15 @@
 # People
 
-- **consumer** — the guest side, in code and data (`consumers` table, `consumer-*` EFs, `apps/mobile`)
-- **guest** — the same person, in copy they read. A warmth word, not an account type
-- **visitor** — a person who has not signed in. The guest app shows a visitor three tabs, **Home · Search · Sign**; Pay, Bookings and Me wait for an account. Code says `anonymous`: the guest app gates on `useGate().member`, and the `Viewer` type is in `anonymous-gate.ts`
-- **owner** — the person who claimed a place and runs it in the Business Console. One per place; the claim is on Docs › Identity
-- **editor** — a person the owner added to the place. Reads and edits the place but cannot manage it: an editor cannot decide money (`owner_only`). Owner and editor are the two `place_members` roles
-- **manager** — an owner or an editor, the umbrella word Admin uses (Admin › People › **Managers**; `manager` on the place reads)
-- **team** — a place's owner, its editors and the open invites, on the Business Console's Settings (`business-team-get`, `business-member-remove`). Teams are per place; there is no organization above places
-- **waiter** — the person at the place who leads Pay Bill on the waiter page. No account and no sign-in: scanning the guest's QR is the key. A waiter has no code and no name in Mesita
-- **partner** — a person who brings places to Mesita with one code (Docs › [Referrals](../referrals/README.md); the program is called Referrals on screen). Built behind the flag `genesis_partners`, off in production
-- **Mesita staff** — the people on Mesita's side who use the Admin console. Their access is an allowlist (`super_admins`), not a person record; a screen that shows what staff did says "by Mesita", never a staff email
-- **administrator** — the same, as the code calls it (`admin-*` EFs, `apps/web-admin`)
+Who is who. Mesita has guests, the people who run a place, the waiter at the table, and Mesita's own staff. Each has one word in copy and sometimes another in code.
+
+- **consumer** — the guest side, in code and data: the `consumers` table, the `consumer-*` Edge Functions, `apps/mobile`. Never in copy. [Consumers](../consumers/README.md).
+- **guest** — the same person, in the copy they read. A warmth word, not an account type.
+- **visitor** — a person who has not signed in. The phone app shows a visitor three tabs, **Home · Search · Sign**; Pay, Bookings and Me wait for an account. The guest web is visitor-only. Code says `anonymous`: the phone gates on `useGate().member`, and the shared rules for what a visitor may call are in `packages/place-profile/src/lib/anonymous-gate.ts`.
+- **member** — a signed-in guest, in code (`member`); a "member" read or view counts only signed-in guests.
+- **owner** — the person who claimed a place and runs it in Mesita Business. One per place. How a claim is proved is in [Verifications](../verifications/README.md).
+- **editor** — a person the owner added to the place. An editor reads and edits the place but does not decide money: money calls answer `owner_only`. Owner and editor are the two `place_members` roles.
+- **Managers** — owners and editors together, the name of the admin console's page for them (`/managers`). The singular "manager" is not a copy word (the vocabulary ratchet refuses it); say owner or editor. [Managers](../managers/README.md).
+- **team** — a place's owner, its editors and its open invites, on Mesita Business (`business-team-get`, `business-member-remove`, `business-editor-invite`). Teams are per place; there is no organization above places.
+- **waiter** — the person at the place who leads Pay Bill on the waiter page. No account, no sign-in, no code and no name in Mesita: scanning the guest's QR is the key. [Pay bill](../pay-bill/README.md).
+- **partner** — a person who brings places to Mesita with one code; whoever pays Mesita with that code pays 10% less (`PARTNER_DISCOUNT_PERCENT`). The program is called **Referrals** on screen; code keeps `partners`. Behind the `genesis_partners` flag. [Referrals](../referrals/README.md).
+- **Mesita staff** — the people on Mesita's side who use the admin console. Their access is an allowlist (`super_admins`), not a person record. A screen that shows what staff did says "by Mesita", never a staff email. Code calls them **administrator** / super-admin (`admin-*` functions, `apps/web-admin`). [Admins](../admins/README.md).

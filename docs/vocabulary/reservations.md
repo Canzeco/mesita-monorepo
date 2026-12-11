@@ -1,6 +1,11 @@
 # Reservations
 
-- **reservation** — a guest holding a table (`reservations`). Requested by the guest in the app and placed by the **Reservationist** on the phone. No bonus and no credit, deliberately. An event RSVP would be a reservation too. The guest's reservations live on the **Bookings** tab. In production the calls go to a test number
-- **monthly cap** — reservation requests per calendar month by Plan: **Free 3**, **Mesita One 10** (`RESERVATION_CAP_BY_PLAN`, `_shared/reservations/reservation-cap.ts`), or an operator's per-guest override (`monthlyReservationCap`)
-- **Plan** — the guest's: **Free · Mesita One**, on Me › Plan (`/me/plan`)
-- **Mesita One** — the guest's paid Plan, US\$1 a month through Stripe Subscriptions; it lifts the monthly cap. The stored value is `premium`, and code keeps Pro (`ProOffer`, `already_pro`, `?pro=1`). **Pro** means only a place's Premier plan, never the guest's
+The words for booking a table. A guest asks in the app; Mesita's voice agent phones the place; the answer comes back to the guest. The flow end to end is in [Reservations](../reservations/README.md), the agents in [Voice agent](../voice-agent/README.md).
+
+- **reservation** — a guest holding a table (`reservations`). Requested by the guest on the place screen's **Reserve**, placed by the **Reservationist** on the phone. No bonus and no credit, deliberately. The guest's reservations live on the **Bookings** tab.
+- **Reserve** — the place screen's button and the page it opens. Shown only where the place takes reservations; once the guest holds one, the button reads **Booking** or **Booked** with the time.
+- **monthly cap** — how many reservation requests a guest may make in a calendar month, by Plan: **Free 3**, **Mesita One 10** (`RESERVATION_CAP_BY_PLAN`, `_shared/reservations/reservation-cap.ts`), unless an operator set a per-guest override.
+- **Plan** — the guest's plan: **Free · Mesita One**, on Me › Plan (`consumer-plan-get`, `consumer-plan-start`, `consumer-plan-cancel`). [Consumers](../consumers/README.md).
+- **Mesita One** — the guest's paid Plan, US\$1 a month through Stripe Subscriptions on Mesita's account; it raises the monthly cap. The stored value is `consumers.plan = 'premium'`, and code keeps Pro (`PRO_PRICE_CENTS`, `already_pro`). In copy, Pro means only a place's Premier plan.
+- **Accepts reservations** — the place's switch (`reservations_enabled`), on Mesita Business under General.
+- **Test call** — an operator setting that sends the agent's calls to a test number or to the guest's own phone instead of the place.

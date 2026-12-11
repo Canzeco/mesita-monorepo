@@ -1,24 +1,47 @@
 # Money
 
-The mechanics are on [Credits](../credits/README.md); these are the words.
+The money words. In one sentence: a guest prepays a place and holds **credits** there; the place owes those credits as meals, within a **limit** set by its **credit lines**; the guest spends them on a **bill** at the table. The ledger and its rules are in [Credits](../credits/README.md); each way to get or spend credit has its own folder, linked below.
 
-- **Credits** — what a guest holds at one place: the place's debt to that guest. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "credit line" is the place's
-- **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and a bonus 3 hours later. Two, the same at every place, each with a price and a bonus Mesita sets in configuration (Admin › Pricing): **Small · Big** (Big is one per purchase). Keys `voucher_200`, `voucher_5000`; **Medium** (`voucher_1000`) is off sale since 2026-12-11: the keys keep older amounts, the prices live in `cashback_defaults`. **Welcome** (`voucher_welcome`) is off sale everywhere and shown by no app (2026-12-06)
-- **bonus** — the credit a voucher adds on top of its price, in percent. It lands 3 hours after the purchase and reads **Pending** until then
-- **Buy Credits** — buying a voucher. One of the two tiles on the Pay tab ("Prepay to Get Bonus"), the button on a place's Offers page, and the green button on a Home card (**Buy Credits +N%**). The card's code key stays `prepay`
-- **Pay Bill** — paying a bill at the table with credit, led by the waiter. The other tile on the Pay tab ("Cash, Card, or Credits"), the module, and the owner's switch on Business › Payments (`place_settings.cash_payments`). The guest's credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** (`pay_cards`) on and its Pay Bill switch is on (none has, 2026-12-11; a direct charge on the place's Stripe account, no Mesita fee, Docs › Credits §10)
-- **Pay Bill offer** — one optional box on the guest's Payment view, once the bill is known and before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder, never Big (`_shared/bills/bill-offer.ts`; on the phone `useBillOffer` and its box in `features/pay/screens/bill-box.tsx`). The box's heading reads "Buy credits for {{price}} here and pay this bill with it" and its button **Buy Credits {{price}}**; a bought box reads "✓ Credits bought · {{amount}} applied to this bill". The Admin console shows its last 30 days on the **Pay Bill offer** card ("The Buy Credits box on a guest's bill"). Its code keys keep `prepay`
-- **Offers** — a place's page where the guest buys its vouchers. The owner switches each voucher and Pay Bill on the Business Console's **Payments** page. "No offers" is what a place that cannot sell reads
-- **Wallet** — the guest's credits, one row per place, under the two tiles on the Pay tab (`/wallet/place/<id>`). The Pay page header reads **Mesita**, with **Tickets** at its right
-- **Gift** — part of a guest's credit at one place sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back while nobody has. A gift changes who holds the credit, never what the place owes. "Sending credit" is the same act. Gifts bought with real money wait on the lawyer's text
-- **Credit Account** — the credits agreement a place's owner signs once, inside the Business Console, after connecting Stripe and before any credit line. Code keeps an older name: `loyalty_cards_contracts`, `business-loyalty-cards-contract-sign`; the Place States row key is `loyaltyCardsContract`
-- **credit line** — the most credit (face value) a place may owe its guests through that line: US\$1,000, then US\$10,000 (US\$100,000 closed to new requests), each fixed in pesos the day it is signed. Mesita approves each by hand (Admin › Places › Credit Lines). States **Pending · Live · Rejected · Withdrawn · Ended**. The place's **limit** is the sum of its live lines; credit sold draws on the oldest line first, and credit spent repays the oldest line first. **Grant credit line** is Mesita's manual path
-- **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; available is limit minus outstanding. A guest's balance reads **Available** and **Pending**
-- **Payments** — the module: the place's own Stripe Connect account and the voucher payments made through it. The place is the merchant of record. The Stripe account's states are **None · Onboarding · In review · Connected · Action needed · Payouts paused · Restricted**
-- **Mesita's fee** — 0% on a voucher or a bill; 10% of an accepted bid's price, never of the bonus, charged to the place monthly (Docs › Credits, §7). Bills carry no fee, and there is no fee invoice
-- **Onboard** — the first view of Business › Payments, shown until the place is onboarded: how Buy Credits works, then Stripe, the Credit Account and its first credit line. It has no page of its own
-- **Mesita's override · Closed** — **Vouchers Off** and **Pay Bill Off**, set per place by Mesita with a note, sit above the owner's switches and never write them. A **closed** place has both off until Mesita reopens it, and a statement lists what it owes, guest by guest
-- **refund · dispute** — credits are not refundable: only Mesita refunds a voucher, in full, while none of its credit was spent. A purchase with an open dispute reads **Disputed** and holds the guest's credit there. Configurations › Offers › **Money issues** is where a failed transaction is fixed
-- **Monitor** — the Business Console's record of the place: Customers, Views, Visits, Vouchers, Gifts, **Card payments** (Stripe card charges, at `/money`) and Payouts. **Customers** is the place's list of who came, how often and what they spent; it fills from Pay Bill
-- **discount** — names two things: (1) the referral 10%, whoever pays Mesita with a partner code pays 10% less; (2) credit bought below its face value, **Discount Credits**, the guest solution (a voucher's bonus). The bill itself is never discounted: "there are no discounts off the bill" stays true on the landing and in Terms
-- **Cashback** — gone (2026-12-06): Mesita only processes prepayments, no bill earns credit back and no screen offers it. Leftover fields keep the word (`cashback_cents`, `cashback_bps`, `cashback_defaults`); a "Cashback earned" line shows only for a non-zero `cashback_cents`, which no bill earns
+## What the guest holds
+
+- **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "credit line" is the place's.
+- **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
+- **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab the section reads **Credits**.
+- **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after the payment and reads Pending until then, so it always pays a later visit.
+
+## Getting credits
+
+- **Voucher** — one product a guest buys ahead: pay a price, get that much credit now and the bonus 3 hours later. Two are on sale, the same at every place: **Small** (MX\$200, +10%) and **Big** (MX\$2,000, +20%, one per purchase). Stored keys keep older amounts: `voucher_200` is Small, `voucher_5000` is Big. **Medium** (`voucher_1000`) and **Welcome** (`voucher_welcome`) are off sale (`OFF_SALE_VOUCHERS`); their keys and columns stay. Prices live in `cashback_defaults`, set on Admin › Pricing. [Vouchers](../vouchers/README.md).
+- **Buy Credits** — buying a voucher: a tile on the Pay tab ("Prepay to Get Bonus"), a button on the place screen, and the button on a place's Offers page. Code keys stay `prepay`.
+- **Offers** — a place's page where the guest buys its vouchers. A place that cannot sell reads "No offers". The owner switches each voucher on Mesita Business's **Payments** page.
+- **Bid Credits** — a guest offers to prepay MX\$200, MX\$500 or MX\$1,000 at two or more places; the first place to **Accept** is paid, and the guest gets that credit plus a bonus that falls over time. Behind the `bids` flag. [Bids](../bids/README.md).
+- **Gift** — part of a guest's credit at one place, sent as a one-time link (**Send Gift**; `consumer-gift-send`, `consumer-gift-claim`, `consumer-gift-take-back`). The first signed-in guest who opens it takes it; the sender can take it back until then. A gift changes who holds the credit, never what the place owes. [Gifts](../gifts/README.md).
+
+## Spending credits
+
+- **Pay Bill** — paying a bill at the table, led by the waiter. A tile on the Pay tab ("Cash, Card, or Credits"), and the owner's switch on Payments (`place_settings.cash_payments`). Credit pays first, never the tip; the rest is paid at the place in cash or on its own terminal, or by card through Mesita where the place turned **Mesita Payments** on (`pay_cards`). [Pay bill](../pay-bill/README.md).
+- **Pay Bill offer** — one optional box on the guest's bill, before Pay: it offers the smallest voucher on sale whose price covers what is left to pay (the bill before tip, minus spendable credit), only when that price is at most twice the remainder (`_shared/bills/bill-offer.ts`). It reads "Buy credits for {{price}} here and pay this bill with it". The admin console's **Pay Bill offer** card shows how it does.
+- **checkout** — one Pay Bill run, in limits and copy. A place where Pay Bill does not work reads "No checkout here". How many checkouts a guest or a place may open an hour is a live setting.
+
+## The place's side
+
+- **Payments** — the module and its page in Mesita Business: the place's own Stripe Connect account, the Credit Account and its credit lines, and the offers. The place is the merchant of record. [Stripe Connect](../stripe-connect/README.md).
+- **Onboard** — the steps Payments shows until the place can sell: Stripe, the Credit Account, its first credit line. It has no page of its own (`/onboard` leads to Payments).
+- **Credit Account** — the credits agreement an owner signs once, after connecting Stripe and before any credit line. Code keeps `loyalty_cards_contracts` and `business-loyalty-cards-contract-sign`. [Credit lines](../credit-lines/README.md).
+- **credit line** — the most credit (face value) a place may owe its guests through that line. An owner requests US\$1,000 or US\$10,000, fixed in pesos the day it is signed; Mesita approves each by hand. States **Pending · Live · Rejected · Withdrawn · Ended**. **Grant credit line** is Mesita's manual path.
+- **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; the **limit** is the sum of its live lines; available is limit minus outstanding. Credit sold draws on the oldest line first; credit spent repays the oldest line first.
+- **Monitor** — Mesita Business's record of the place ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
+- **Mesita's fee** — 0% on a voucher or a bill; 10% of what the guest pays on an accepted bid, charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
+- **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's switches and never write them.
+- **closed** — a place with both overrides on until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
+
+## Trouble
+
+- **refund** — credits are not refundable; only Mesita refunds a voucher, in full, while none of its credit was spent. [Disputes and refunds](../disputes-and-refunds/README.md).
+- **dispute** — a purchase with an open card dispute reads **Disputed** and holds the guest's credit there.
+- **Money issues** — the admin page where a failed transaction is fixed.
+
+## Words with two meanings
+
+- **discount** — (1) the referral discount: whoever pays Mesita with a partner code pays 10% less; (2) **Discount Credits**, the guest solution: credit bought below its face value. The bill itself is never discounted: "there are no discounts off the bill".
+- **Cashback** — gone: no bill earns credit back and no screen offers it. Leftover names keep the word (`cashback_cents`, `cashback_bps`, `cashback_defaults`).

@@ -1,45 +1,68 @@
 # Banned
 
-Retired words: left is the word never to write, right is what to say now. "Nothing" means the thing is gone, so do not reuse the word for something new. Code identifiers, stored keys and applied migrations that carry an old word keep it.
+Retired words: on the left the word never to write, on the right what to say now. "Nothing" means the thing is gone, so do not reuse the word for something new. Code identifiers, stored keys and applied migrations that carry an old word keep it; the rule is for copy, docs and new names. The tokens marked *ratchet* fail `scripts/vocabulary-ratchet.ts` (`deno task test:rules`) when they appear in an app's or a function's strings.
 
-- **unit · venue · organization · business** (as an entity) → place. Business is only the console's name
-- **user · guest account** → consumer (code) / guest (copy). Exempt: LLM `role:"user"`, lucide icon names
-- **Inbox** → the Me cells
-- **About** (as a heading) → Presentation
-- **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, DB columns
-- **Crenup** → Create · Update · Enrich · Edit; the process is the Enricher
-- **Intake · Intaker** → Create · Enrich · Edit / Enricher
-- **module** (for a Discovery part) → source. Module means a Restaurant Module only
-- **Lineup** → the pipeline's scoring
-- **Agent X · Agent Y** → Scout · Resolver
-- **Ojo · MCP agent** → nothing
-- **Official · Boosted · Sponsored · Spotlight · Boost** → Premier. "official" stays ordinary English for a place's own channels
-- **Premium · Pro** (as the guest's Plan) → Mesita One. Pro is a place's Premier plan only
-- **Class · VIP** → nothing. Every guest is the same
-- **Story · Stories · Story Reward · Post** → nothing
-- **reward** → bonus (a voucher's extra credit)
-- **Cashback** → nothing. No bill earns credit back
-- **Welcome** (a voucher) → nothing
-- **Add** (as a tab) → Buy Credits, on the Pay tab
-- **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay to Get Bonus" stays
-- **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita
-- **Cash Payments** → Pay Bill
-- **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits
-- **House Credits · Loyalty Cards** → Credits
-- **Credits Agreement** → Credit Account
-- **Credits Limit** → credit line / limit
-- **Mesita Visit · Mesita Validate · visit.mesita.ai · check.mesita.ai · validate.mesita.ai** → the waiter page at `service.mesita.ai`
-- **waiter code · place code · six-digit code** → nothing. The waiter scans the guest's QR
-- **Sign · Signed · Verify · Verified** (as a pay step or a bill state) → Receive (the waiter's tap) and Completed (the visit's status)
-- **split bill · Split with friends · waiter tab** → nothing. Friends at one table each show their own QR
-- **Selected · Mesita Selected** (a place mark) → nothing
-- **Weak Enrich · Strong Enrich · Requested** → Enrich
-- **Active · Listed** (as place states) → Pulsing · Disabled
-- **Mesi · Don Memo** → Mesita
-- **Activity** (as a guest tab or label) → Me › Notifications
-- **Save · Saved** (for the heart) → Like · Liked. "Saved" stays for a stored edit or a saved card
-- **member code** → nothing
-- **Partners** (the program, on a screen) → Referrals
-- **partners.mesita.ai · Partners site** → Me › Referrals
-- **membership · partnership · Passport · Diamond · coupon · promo** → nothing
-- **ambiance** → ambience
+## Entities and people
+
+- **unit · venue** *(ratchet)* **· organization** *(ratchet)* **· business** (as an entity) → place. "Business" is only the name of Mesita Business.
+- **business console** *(ratchet)* → Mesita Business.
+- **user · guest account** *(ratchet)* → consumer (code) / guest (copy). Exempt: an LLM's `role: "user"`, icon names.
+- **manager** *(ratchet)*, in copy → owner or editor. The admin page for both is **Managers**.
+- **member code** *(ratchet)* → nothing.
+- **membership** *(ratchet)* **· partnership · Passport · Diamond · coupon · promo** → nothing. A family's members are the one allowed membership.
+- **Class · VIP** → nothing. Every guest is the same.
+
+## Screens and labels
+
+- **Inbox · Activity** (as a guest tab or label) → Me › Notifications.
+- **About** (as a heading) → Presentation.
+- **Save · Saved** (for the heart) → Like · Liked. "Saved" stays for a stored edit or a saved card.
+- **Add** (as a tab) → Buy Credits, on the Pay tab.
+- **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay to Get Bonus" stays.
+- **Selected · Mesita Selected** (a place mark) → nothing.
+- **Active · Listed** (as place states) → Pulsing · Disabled.
+- **status** (for a value Mesita owns) → state. Exempt: a payload Mesita did not author, a ticket's status, database columns.
+- **carousel** → row card, row.
+- **ambiance** *(ratchet)* → ambience.
+
+## Enrichment and agents
+
+- **Crenup** *(ratchet)* → Create · Enrich; the process is the Enricher. Exempt: the `CrenupPage` and `CRENUP_` identifiers.
+- **Intake · Intaker** *(ratchet)* → Create · Enrich / Enricher.
+- **Weak Enrich · Strong Enrich · Requested** → Enrich.
+- **Agent X · Agent Y** *(ratchet)* → Scout · Resolver.
+- **Ojo** *(ratchet)* **· MCP agent** → nothing.
+- **Mesi · Don Memo** → Mesita.
+- **module** (for a Discovery part) → source. Module means a Restaurant Module only.
+- **Lineup** → the pipeline's scoring.
+
+## Premier and plans
+
+- **Official · Boosted · Sponsored · Spotlight · Boost** → Premier; its mark is Promoted. "official" stays ordinary English for a place's own channels.
+- **Business plans** *(ratchet)* → Premier (a place's plan: Free · Pro · Max).
+- **Premium · Pro** (as the guest's Plan) → Mesita One. Pro is a place's Premier plan only.
+
+## Money
+
+- **reward** → bonus (a voucher's or a bid's extra credit).
+- **Cashback** → nothing. No bill earns credit back.
+- **Welcome** (a voucher) → nothing.
+- **Story · Stories · Story Reward · Post** → nothing.
+- **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita.
+- **Cash Payments** → Pay Bill.
+- **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits.
+- **House Credits · Loyalty Cards** → Credits.
+- **Credits Agreement** → Credit Account.
+- **Credits Limit** → credit line / limit.
+
+## The waiter and the bill
+
+- **Mesita Visit · Mesita Validate · visit.mesita.ai · check.mesita.ai** *(ratchet)* **· validate.mesita.ai** *(ratchet)* → the waiter page at `service.mesita.ai`.
+- **waiter code · place code · six-digit code** → nothing. The waiter scans the guest's QR.
+- **Sign · Signed · Verify · Verified** (as a pay step or a bill state) → Receive (the waiter's tap) and Completed (the visit's status).
+- **split bill · Split with friends · waiter tab** → nothing. Friends at one table each show their own QR.
+
+## Referrals
+
+- **Partners** (the program, on a screen) → Referrals.
+- **partners.mesita.ai · Partners site** → Me › Referrals.

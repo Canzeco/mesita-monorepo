@@ -1,10 +1,10 @@
-# Premier renewal reminder
+# The renewal reminder
 
-Seven days before a [Premier subscription](subscriptions.md)'s year renews, whoever controls its renewal is told once, with the date and the price. Behind the `premier_subscriptions` flag, off in production: with it off the cron reads nothing, and no subscription row exists to remind anyway. The work is `_shared/premier/renewal-reminder.ts`; the door is the internal Edge Function `cron-premier-renewal-reminders`.
+Seven days before a [Premier subscription](subscriptions.md)'s year renews, whoever controls its renewal is told once, with the date and the price, so nobody is charged a year by surprise. The reminder is a Me › Notifications row and a push, written once per period end. **Behind the `premier_subscriptions` flag, off in production**: with it off the cron reads nothing, and no subscription row exists anyway. The work is `_shared/premier/renewal-reminder.ts`; the door is the internal Edge Function `cron-premier-renewal-reminders`.
 
 ## Who is told
 
-The same rule as [Premier renewal control](renewal-control.md): control is read at the moment of the run, never stored.
+The same rule as [Renewal control](renewal-control.md): control is read at the moment of the run, never stored.
 
 | The place | Who gets the reminder |
 |---|---|
@@ -20,12 +20,12 @@ Owners are guests too (`place_members.consumer_id`), so both get the same Me ›
 
 pg_cron job `remind-premier-renewals`, daily at 16:00 UTC (10:00 in Mexico City), calls the Edge Function with the vault's scheduler key (`requireInternalRequest`). Kill switch: `select cron.unschedule('remind-premier-renewals');`.
 
-Before the reminders, the same run sweeps take-overs ([Cancel a take-over](renewal-control.md#cancel-a-take-over)): a `scheduled` row whose payer no longer holds the place's live owner seat is cancelled at Stripe. The answer adds `take_overs: {checked, canceled, failed}`; a failed one makes the run answer 500 too.
+Before the reminders, the same run sweeps take-overs ([Cancel a take-over](take-over.md#cancel-a-take-over)): a `scheduled` row whose payer no longer holds the place's live owner seat is cancelled at Stripe. The answer adds `take_overs: {checked, canceled, failed}`; a failed one makes the run answer 500 too.
 
 1. **Off or unkeyed.** Flag off: `{skipped: "flag_off"}`. No Premier Stripe key: `{skipped: "no_stripe_key"}`.
 2. **The rows due.** `premier_subscriptions` in status `active` or `scheduled`, renewal on (`cancel_at_period_end` false), this Stripe mode (`livemode`), `current_period_end` after now and at most seven days out, oldest first, up to `limit` (default 200, max 500). A `scheduled` row is an owner's take-over: its `current_period_end` is its first charge, and it is reminded so its payer can still cancel it. `past_due` and renewal-off rows are never reminded. The window is the whole seven days, so a run that failed or a row that turned on late is still reminded once on a later day.
 3. **Already reminded** for this period end: skipped before any Stripe call.
-4. **Stripe agrees.** The subscription is read back (`GET subscriptions/{id}`). Only while Stripe also says the row's status (`active`, or `trialing` for `scheduled`), renewing, with the same period end does a reminder go out; anything else is the sync net's to fix ([Premier subscription events](subscription-events.md)), and a later run sees it.
+4. **Stripe agrees.** The subscription is read back (`GET subscriptions/{id}`). Only while Stripe also says the row's status (`active`, or `trialing` for `scheduled`), renewing, with the same period end does a reminder go out; anything else is [the sync net](sync-net.md)'s to fix, and a later run sees it.
 5. **The price** is what Stripe will charge: the first item's `unit_amount` × `quantity`, in its currency. A line Stripe does not price reads Admin › Pricing's yearly price for the tier, in US$.
 6. **The write, then the push.** `premier_renewal_remind` (SQL, service role only; `active` or `scheduled` rows) writes, in one transaction, the `premier_renewal_reminders` row first (unique on `subscription_id`, `current_period_end`) and then the recipient's `consumer_notifications` row of kind `premier_renewal`, and answers the notification's id. A second run, or two runs at once, hit the unique key: the function answers null and nothing is pushed. Only then the push, through the one sender (`_shared/notifications/push.ts`), which claims each row once.
 
