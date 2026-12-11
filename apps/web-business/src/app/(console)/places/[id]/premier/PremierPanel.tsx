@@ -1,8 +1,8 @@
 "use client";
 
-// Premier, a plan page (MESITA-6297, MESITA-6553): one row of four numbers
-// on top (Your plan · Days left · Shown as an ad · Taps on the ad, Monitor's
-// AnalyticsCard); then Free · Pro · Max side by side, full width from `lg`
+// Premier, a plan page (MESITA-6297, MESITA-6553): Free · Pro · Max side by
+// side (no numbers on top since MESITA-6662, Pato: "don't show analytics on
+// premier"), full width from `lg`
 // (stacked below), each with its price, two perks and its button. Free is
 // white; Pro and Max are the same dark card (#141414) with a gold button
 // (Pato 2026-12-09: "both pro boxes same color, dark and golden"); the
@@ -80,7 +80,6 @@ import {
   startPremier,
   upgradePremierToMax,
 } from "@/lib/business-api";
-import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
 import { INPUT_BASE } from "@/components/ui/manage";
 import { Card, LoadFailed } from "@/components/shell/Page";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -163,18 +162,6 @@ function packLabel(t: T, p: PremierPack, lng?: string): { action: string; period
   }
 }
 
-const DAY_MS = 86_400_000;
-
-/** Days of Premier left (MESITA-6553): to the latest end the read names (the
- *  subscription's period end, the owner's plan, every Upgrade running or
- *  queued); null on Free. Whole days, rounded up, so the last day reads 1. */
-function daysLeft(level: 0 | 1 | 2, ends: (string | null | undefined)[], now: number): number | null {
-  if (level === 0) return null;
-  const times = ends.map((d) => (d ? Date.parse(d) : NaN)).filter((n) => Number.isFinite(n));
-  if (times.length === 0) return null;
-  return Math.max(0, Math.ceil((Math.max(...times) - now) / DAY_MS));
-}
-
 export function PremierPanel({
   placeId,
   sessionId,
@@ -197,7 +184,6 @@ export function PremierPanel({
   const [data, setData] = useState(initial);
   const [polling, setPolling] = useState(Boolean(sessionId && firstStatus && SETTLING.has(firstStatus)));
   const [gaveUp, setGaveUp] = useState(false);
-  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     if (!sessionId) return;
@@ -241,35 +227,17 @@ export function PremierPanel({
   }
 
   const level = levelOf(data.level);
-  const shown = data.ads.impressions;
-  const opened = data.ads.taps;
   // With subscriptions on the packs are not sold: the subscription card and
   // the Subscribe buttons stand in for the shop (MESITA-6473).
   const shop = data.subscriptions ? null : data.shop;
   const sells = shop != null || data.subscriptions;
-  const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
-
-  const left = daysLeft(level, [data.subscription?.period_end, shop?.plan?.ends_at, ...data.upgrades.map((u) => u.ends_at)], now);
 
   // A plan page (MESITA-6297, Pato 2026-12-07: "this doesn't look like some
-  // subscription tier you can get"): four numbers on top (MESITA-6553), then
-  // Free · Pro · Max side by side, full width, the current one marked, then
+  // subscription tier you can get"): Free · Pro · Max side by side, full
+  // width, the current one marked, then
   // the Upgrades.
   return (
     <div className="flex flex-col gap-4">
-      <AnalyticsCard
-        rows={[
-          [
-            t("premier.yourPlan"),
-            planName,
-            shop?.plan ? t("premier.until", { date: day(shop.plan.ends_at, undefined, language) }) : null,
-          ],
-          [t("premier.daysLeft"), left === null ? "—" : count(left)],
-          [t("premier.shown"), count(shown)],
-          [t("premier.opened"), count(opened)],
-        ]}
-      />
-
       {data.subscription ? (
         <SubscriptionCard placeId={placeId} sub={data.subscription} onChanged={(next) => setData({ ...data, subscription: next })} />
       ) : null}
