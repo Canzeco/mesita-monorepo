@@ -29,8 +29,7 @@ export const WIDE_HEADER_COLUMN = `${WIDE_COLUMN} pt-8 pb-7`;
 export const ROW_LIST =
   "grid grid-cols-1 content-start gap-2 p-2 md:mx-auto md:w-full md:max-w-[1360px] md:grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] md:gap-x-6 md:gap-y-8 md:px-6 md:pt-7 md:pb-16 lg:px-10";
 
-/** The list's scroller is a size container, so the one-place card can step
- *  to photo beside facts on a wide centre (`@[640px]:`). */
+/** The list's scroller is a size container. */
 export const ROW_SCROLLER = "@container";
 
 /** A card's photo (MESITA-6611's canvas): 4:3, 18px corners, on top of its

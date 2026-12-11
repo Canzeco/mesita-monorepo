@@ -33,7 +33,9 @@ export function BottomBar() {
       // bar shows.
       hidden={!barShowsOn(pathname)}
       className={cn(
-        "guest-web border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
+        // Wine like the header (MESITA-6657, `.guest-dark`): white words, the
+        // lit item a white circle with a wine icon.
+        "guest-web guest-dark border-border bg-card/95 fixed inset-x-0 bottom-0 border-t px-0.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden",
         Z_BOTTOM_NAV,
       )}
       data-guest-bar
@@ -43,8 +45,8 @@ export function BottomBar() {
           const { Icon } = item;
           const label = t(item.labelKey);
           const active = litTab === item.tab;
-          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid ink circle
-          // with a paper icon, a semibold ink label and a 4px bar on top.
+          // THE LIT TAB IS UNMISTAKABLE (MESITA-3921): a solid white circle
+          // with a wine icon, a semibold white label and a 4px bar on top.
           const className = cn(
             "type-meta relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-0.5 py-1 font-semibold transition",
             active ? "text-foreground" : "text-muted-foreground hover:text-foreground",

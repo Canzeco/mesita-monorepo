@@ -14,7 +14,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
   - Row 1, 32px under the bar: a 60px search field (white at 12%, white words, round, a 22px glass, "Search places in <city>", the picked city else Monterrey; the first letter typed, or Enter, opens `/search?q=<words>`, where the field has the keyboard and the typing carries on) beside three 60px round lens pills sharing the rest of the row: 📍 Nearby · ⭐ Popular · 😊 Social, the chosen one white with plum words, the others a white hairline on the band.
   - Row 2, 24px under it: Menu (opens every family), All and every family as the phone's circles, larger, in a full-width grid (`repeat(auto-fill, minmax(76px, 1fr))`): a 60px circle with its emoji picture and the 13px name under it, the circles white at 10% with a white hairline, the chosen one white with a bold name, the names white; the band ends 28px under the grid.
   - Social (`SocialHome`) draws row 1 only, its pills linking each lens.
-- **Below `md`:** it copies the phone app. The header is the wordmark with the city box at the right (`HomeTopBar`), then the app's lens bar (three equal boxes with their pictures, the chosen one ink, 18px under the dark header, the same gap as from the bar to the circles' tops), the round family pictures with their names, and one column of `PhoneRowCard` rows (the photo square left, the facts and buttons right).
+- **Below `md`:** it copies the phone app. The header is the wordmark with the city box at the right (`HomeTopBar`), then, on the same plum band as the wide header, the app's lens bar (three equal boxes with their pictures, the chosen one white with plum words, the others a white hairline, 18px under the header, the same gap as from the bar to the circles' tops) and the round family pictures with their white names (the chosen circle white), and one column of `PhoneRowCard` rows (the photo square left, the facts and buttons right).
 - Touch pull-to-reload works. There is no wheel reload on a computer.
 
 ## The grid
@@ -32,7 +32,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 - The photo and the facts open `/place/<slug>`.
 - Search's rows and the phone row keep the gold Premier pill and smaller buttons (`PremierPill` and `PlaceBannerRow` defaults). The phone row follows the same rule: Reserve and Discounts always sit in the same spot, and one the place does not offer is grey, disabled and `aria-disabled`, never hidden; a Google-only row shows both grey (MESITA-6629).
 
-**One place in the answer** (one card and no more to load): the card spans the grid, the photo beside the facts once the column is 640px wide, with a larger name and the same buttons.
+**One place in the answer** is one normal card in the grid's first column.
 
 ## The Your place · Referrals pair
 
