@@ -1,7 +1,9 @@
 -- MESITA-6466 — the add-a-place checkout selling Pro or Max as a yearly
 -- subscription (pricing plan step 3). A row is `pack` unless the start says
--- `subscription`; a subscription always carries a plan and never a partner
--- code; one row per Stripe subscription; place_create_open is still one
+-- `subscription`; a subscription always carries a plan, and takes a partner
+-- code like any add (MESITA-6577, Pato 2026-12-11: the code works on the
+-- purchase that adds the place) with the discount rule binding it; one row
+-- per Stripe subscription; place_create_open is still one
 -- function and its old calls are unchanged. Once the place exists, the add's
 -- subscription is adopted into premier_subscriptions under the payment row's
 -- id (premier_subscription_sync, adopt): an active row, premier_active true,
@@ -11,7 +13,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(13);
+select plan(14);
 
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000006466');
 insert into public.consumers (id) values ('00000000-0000-4000-8000-000000006466');
@@ -54,12 +56,19 @@ select throws_ok(
   '23514', null,
   'a subscription without a plan is refused'
 );
-select throws_ok(
+-- MESITA-6577: Pro at add with a code: US$110 list, US$11 off the first invoice.
+select lives_ok(
   $$insert into public.place_creation_payments (consumer_id, google_place_id, amount_cents, livemode, plan_tier, place_amount_cents, plan_amount_cents, plan_mode,
                                                 partner_code, list_amount_cents, discount_cents)
     values ('00000000-0000-4000-8000-000000006466', 'g_6466_code', 9900, false, 1, 900, 9000, 'subscription', 'MESA2026', 11000, 1100)$$,
+  'a subscription at add takes a partner code (MESITA-6577)'
+);
+select throws_ok(
+  $$insert into public.place_creation_payments (consumer_id, google_place_id, amount_cents, livemode, plan_tier, place_amount_cents, plan_amount_cents, plan_mode,
+                                                partner_code, list_amount_cents, discount_cents)
+    values ('00000000-0000-4000-8000-000000006466', 'g_6466_code_bad', 11000, false, 1, 1000, 10000, 'subscription', 'MESA2026', 11000, 1100)$$,
   '23514', null,
-  'a subscription with a partner code is refused (referral discounts do not apply)'
+  'a subscription with a code still charges the list less the discount'
 );
 select throws_ok(
   $$insert into public.place_creation_payments (consumer_id, google_place_id, amount_cents, livemode, plan_mode)

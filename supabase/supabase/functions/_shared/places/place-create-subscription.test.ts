@@ -1,5 +1,7 @@
 // MESITA-6466 (pricing plan step 3) — the add-a-place checkout selling Pro or
-// Max as a yearly subscription, the money paths (MVP rule: money). The ledger
+// Max as a yearly subscription, the money paths (MVP rule: money). MESITA-6577:
+// a partner code works on every add tier, its 10% off the first invoice only,
+// and the partner's 50% reads that first invoice. The ledger
 // is an in-memory store with the table's conditional-UPDATE semantics,
 // Stripe a scripted fake, premier_subscription_sync a recorder.
 
@@ -21,6 +23,7 @@ import {
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import { addDoorConfig } from "./place-create-checkout.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { chargeFacts, commissionCents, fromPlaceCreate } from "../partners/commission.ts";
 import { platformPricesFrom } from "../pricing/platform-prices.ts";
 import type { StripeState, SyncResult } from "../premier/premier-subscriptions.ts";
 
@@ -36,6 +39,8 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 function memoryDb() {
   const rows = new Map<string, PlaceCreateRow>();
+  /** The rows each commission step was asked for (MESITA-6577). */
+  const commissions: PlaceCreateRow[] = [];
   let n = 0;
   const matches = (r: PlaceCreateRow, w: Where) =>
     r.status === w.status &&
@@ -95,6 +100,8 @@ function memoryDb() {
         plan_refund_id: null,
         plan_refunded_at: null,
         partner_code: args.partnerCode ?? null,
+        list_amount_cents: args.listCents ?? null,
+        discount_cents: args.discountCents ?? 0,
         plan_mode: args.planMode ?? "pack",
         stripe_subscription_id: null,
       };
@@ -103,8 +110,12 @@ function memoryDb() {
     },
     ipTake: () => Promise.resolve(true),
     hourStatuses: () => Promise.resolve([]),
+    async partnerCommission(_stripe, row) {
+      await tick();
+      commissions.push({ ...row });
+    },
   };
-  return { db, rows };
+  return { db, rows, commissions };
 }
 
 function fakeStripe() {
@@ -112,15 +123,33 @@ function fakeStripe() {
   const subscriptions = new Map<string, Record<string, unknown>>();
   const calls: string[] = [];
   const refunds: Record<string, unknown>[] = [];
+  const coupons = new Map<string, Record<string, unknown>>();
   let made = 0;
   const stripe: StripeCall = async (method, path, params, opts) => {
     await tick();
     calls.push(opts?.idempotencyKey ? `${method} ${path} [${opts.idempotencyKey}]` : `${method} ${path}`);
     const p = (params ?? {}) as Record<string, unknown>;
     if (method === "POST" && path === "customers") return { id: "cus_1" };
+    if (method === "POST" && path === "coupons") {
+      const id = `co_${coupons.size + 1}`;
+      coupons.set(id, { id, ...p });
+      return { id };
+    }
+    const pi = path.match(/^payment_intents\/pi_in_(.+)$/);
+    if (method === "GET" && pi) {
+      // The first invoice's PaymentIntent: it charged what the session totalled.
+      const paid = sessions.get(decodeURIComponent(pi[1]))!;
+      const amount = paid.amount_total as number;
+      return {
+        status: "succeeded",
+        latest_charge: { id: `ch_${pi[1]}`, paid: true, status: "succeeded", amount, amount_refunded: 0, balance_transaction: { amount, currency: "usd" } },
+      };
+    }
     if (method === "POST" && path === "checkout/sessions") {
       const id = `cs_${++made}`;
       const lines = p.line_items as Array<{ price_data?: { unit_amount: number } }>;
+      // A coupon comes off the first invoice (Stripe's amount_total).
+      const off = ((p.discounts ?? []) as Array<{ coupon: string }>).reduce((sum, d) => sum + Number(coupons.get(d.coupon)?.amount_off ?? 0), 0);
       const s = {
         id,
         url: `https://checkout.stripe.com/${id}`,
@@ -128,7 +157,7 @@ function fakeStripe() {
         payment_status: "unpaid",
         mode: p.mode,
         metadata: p.metadata,
-        amount_total: lines.reduce((sum, l) => sum + (l.price_data?.unit_amount ?? 0), 0),
+        amount_total: lines.reduce((sum, l) => sum + (l.price_data?.unit_amount ?? 0), 0) - off,
         currency: "usd",
         livemode: false,
         params: p,
@@ -172,7 +201,7 @@ function fakeStripe() {
     });
     Object.assign(s, { status: "complete", payment_status: "paid", subscription: subId, invoice: `in_${sessionId}` });
   };
-  return { stripe, sessions, subscriptions, calls, refunds, pay };
+  return { stripe, sessions, subscriptions, calls, refunds, coupons, pay };
 }
 
 function fakePlaces() {
@@ -273,19 +302,56 @@ Deno.test("Pro at add is ONE Checkout in mode subscription: the one-time Standar
   assertEquals([meta.mesita_kind, meta.place_id, meta.row_id, meta.plan_tier, meta.plan_mode], ["place_create", row.id, row.id, "1", "subscription"]);
 });
 
-Deno.test("with subscriptions on, a partner code opens nothing (referral discounts do not apply); Standard alone stays a one-time payment", async () => {
+Deno.test("MESITA-6577 (money): with subscriptions on, a partner code is taken on every add tier: Standard one-time, Pro and Max subscriptions", async () => {
+  for (const [plan, list, discount, mode] of [[0, 1000, 100, "pack"], [1, 11000, 1100, "subscription"], [2, 101000, 10100, "subscription"]] as const) {
+    const m = memoryDb();
+    const s = fakeStripe();
+    const p = fakePlaces();
+    const answer = await startPlaceCreate(deps(m, s, p, true), { ...START, plan, partnerCode: "MESA2026" });
+    assertEquals([answer.status, answer.body.ok, answer.body.partner_code, answer.body.list_cents, answer.body.discount_cents], [200, true, "MESA2026", list, discount]);
+    const row = [...m.rows.values()][0];
+    assertEquals([row.plan_mode, row.partner_code, row.list_amount_cents, row.discount_cents, row.amount_cents], [mode, "MESA2026", list, discount, list - discount]);
+    // The stored parts add up to what is charged now.
+    assertEquals((row.place_amount_cents ?? 0) + row.plan_amount_cents, row.amount_cents);
+    const session = s.sessions.get(row.checkout_session_id!)!;
+    assertEquals(session.amount_total, list - discount);
+    assertEquals((session.metadata as Record<string, string>).partner_code, "MESA2026");
+  }
+});
+
+Deno.test("MESITA-6577 (money): a code on Max at add comes off the first invoice only: lines at list, a once coupon, the yearly price renews in full", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
-  const coded = await startPlaceCreate(deps(m, s, p, true), { ...START, plan: 2, partnerCode: "MESA2026" });
-  assertEquals(coded.body.code, "partner_codes_off");
-  assertEquals(m.rows.size, 0);
-
-  const standard = await startPlaceCreate(deps(m, s, p, true), { ...START, plan: 0 });
-  assertEquals(standard.status, 200);
+  await startPlaceCreate(deps(m, s, p, true), { ...START, plan: 2, partnerCode: "MESA2026" });
   const row = [...m.rows.values()][0];
-  assertEquals([row.plan_mode, row.amount_cents], ["pack", 1000]);
-  assertEquals((s.sessions.get(row.checkout_session_id!)!.params as Record<string, unknown>).mode, "payment");
+  const params = s.sessions.get(row.checkout_session_id!)!.params as Record<string, unknown>;
+  assertEquals(params.mode, "subscription");
+  const lines = params.line_items as Array<{ price_data: Record<string, unknown> }>;
+  // Never a lowered recurring price: the yearly line is Max's list price.
+  assertEquals([lines[0].price_data.unit_amount, lines[1].price_data.unit_amount], [1000, 100000]);
+  assertEquals(lines[1].price_data.recurring, { interval: "year", interval_count: 1 });
+  assertEquals(params.discounts, [{ coupon: "co_1" }]);
+  const coupon = s.coupons.get("co_1")!;
+  assertEquals([coupon.amount_off, coupon.currency, coupon.duration, coupon.max_redemptions], [10100, "usd", "once", 1]);
+  assertEquals((coupon.metadata as Record<string, string>).row_id, row.id);
+  // One coupon per row, under the row's own key.
+  assert(s.calls.includes(`POST coupons [place-create-coupon-${row.id}]`));
+});
+
+Deno.test("MESITA-6577 (money): a paid Pro add with a code: the partner's commission reads the first invoice's PaymentIntent, 50% of what it charged", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  await startPlaceCreate(deps(m, s, p, true), { ...START, plan: 1, partnerCode: "MESA2026" });
+  const row = [...m.rows.values()][0];
+  s.pay(row.checkout_session_id!);
+  const after = await poll(m, s, p, row.id);
+  assertEquals([after.status, after.plan_status, after.payment_intent_id], ["created", "granted", `pi_in_${row.checkout_session_id}`]);
+  assert(m.commissions.length > 0);
+  assert(m.commissions.every((c) => c.partner_code === "MESA2026" && c.payment_intent_id === after.payment_intent_id));
+  const facts = await chargeFacts(s.stripe, fromPlaceCreate(after));
+  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [9900, 4950]);
 });
 
 Deno.test("flag off: Pro at add is the one-time year in one payment, exactly as before", async () => {
