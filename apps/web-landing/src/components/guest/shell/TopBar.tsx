@@ -102,8 +102,8 @@ export function TopBar() {
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
         {/* Create wears the AI sparkles (MESITA-6711, Pato: "use the icon for
             magic … like ai icon"). */}
-        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
+        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         <span aria-hidden className="h-5" />
         <Row icon={UserRound} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
         <Row icon={Store} label={t("guest.nav.businesses")} href={routeHref("business")} on={business} />

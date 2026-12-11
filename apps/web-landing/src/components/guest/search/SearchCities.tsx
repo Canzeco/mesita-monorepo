@@ -261,60 +261,53 @@ export function CityIcon({ country, size = 40 }: { country: Country; size?: numb
 }
 
 /** THE CITY MENU, FROM md (MESITA-6711, Pato 2026-12-11: "Menu, you select
- *  the CITY, not country … then the lateral menu of all cities in the
- *  world"): under the search bar, one white pill, the city's coloured icon,
- *  its name and a chevron. A tap opens the side panel (CitiesSidePanel).
- *  It replaces MESITA-6690's city chips and MESITA-6706's country select.
+ *  the CITY, not country"): under the search bar, one white pill, the city's
+ *  coloured icon, its name and a chevron. A tap swaps the places column for
+ *  the cities column (CitiesColumn, MESITA-6717); SearchClient holds `open`.
  *  Below md the dark city button stays. */
 export function CityChips({
   activeId,
   label,
-  onPick,
+  open,
+  onToggle,
 }: {
   /** The city the map is in, or null when the guest has moved away. */
   activeId: string | null;
   /** The city the bar names (SearchClient's `cityLabel`). */
   label: string;
-  onPick: (city: City) => void;
+  /** Whether the cities column is showing. */
+  open: boolean;
+  onToggle: () => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const found = findCity(activeId);
   return (
     <div className="flex min-w-0 items-center py-1" data-search-city-chips>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
+        onClick={onToggle}
         aria-expanded={open}
+        aria-controls="search-cities-column"
         aria-label={t("guest.search.cities.title")}
         className="shadow-float bg-card text-foreground hover:bg-soft focus-visible:ring-primary inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full pr-4 pl-1.5 text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 active:scale-[0.98]"
       >
         {found ? <CityIcon country={found.country} size={32} /> : <MapPin className="ml-2 h-4 w-4" aria-hidden />}
         {label}
-        <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} strokeWidth={2.4} aria-hidden />
       </button>
-      {open && (
-        <CitiesSidePanel
-          cityId={activeId}
-          onClose={() => setOpen(false)}
-          onPick={(c) => {
-            onPick(c);
-            setOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }
 
-/** THE CITIES SIDE PANEL (MESITA-6711): a white column the window's height,
- *  sliding in beside the side menu (from its 244px edge), the rest of the
- *  window dimmed. A title and a close button, the continent tabs, then every
- *  city of the continent as a row: its coloured icon, the city, the country
- *  under it; the city the map is in is bold with a check. Escape or a click
- *  on the dimmed side closes it; a pick flies the map there. */
-export function CitiesSidePanel({
+/** THE CITIES COLUMN (MESITA-6717, Pato 2026-12-11: "the menu left shows the
+ *  menu, then the lateral bar just shows the items and countries, its kinda
+ *  like the bar to list places but for countries … always show all the
+ *  countries"): it takes the places column's place, in its look — no
+ *  overlay, no tabs. A title and a close, then every country of every
+ *  continent: a heading with its coloured flag icon and name, its cities as
+ *  rows under it; the city the map is in is bold with a check. A pick flies
+ *  the map there and brings the places back; Escape closes. */
+export function CitiesColumn({
   cityId,
   onPick,
   onClose,
@@ -324,101 +317,66 @@ export function CitiesSidePanel({
   onClose: () => void;
 }) {
   const t = useT();
-  const [continentId, setContinentId] = useState(
-    () => CONTINENTS.find((k) => k.countries.some((n) => n.cities.some((c) => c.id === cityId)))?.id ?? CONTINENTS[0].id,
-  );
-  const [shown, setShown] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setShown(true));
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", key);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("keydown", key);
-    };
+    listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
+    return () => window.removeEventListener("keydown", key);
   }, [onClose]);
-  const continent = CONTINENTS.find((c) => c.id === continentId) ?? CONTINENTS[0];
   return (
-    <div
-      className={cn("fixed inset-0 z-[60] transition-colors duration-200", shown ? "bg-black/35" : "bg-black/0")}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      data-cities-side-panel
-    >
-      <section
-        role="dialog"
-        aria-label={t("guest.search.cities.title")}
-        className={cn(
-          "bg-card absolute inset-y-0 left-0 flex w-[400px] max-w-[calc(100vw-2rem)] flex-col shadow-[12px_0_40px_rgba(0,0,0,0.18)] transition-transform duration-200 ease-out md:left-[244px]",
-          shown ? "translate-x-0" : "-translate-x-full",
-        )}
-      >
-        <header className="flex shrink-0 items-center justify-between px-6 pt-6 pb-3">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.02em]">{t("guest.search.cities.title")}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("guest.search.cities.close")}
-            className="hover:bg-muted focus-visible:ring-primary flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2"
-          >
-            <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-          </button>
-        </header>
-        <div role="tablist" className="border-border flex shrink-0 gap-5 overflow-x-auto border-b px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {CONTINENTS.map((c) => {
-            const on = c.id === continent.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => setContinentId(c.id)}
-                className={cn(
-                  "focus-visible:ring-primary -mb-px h-11 shrink-0 border-b-2 text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2",
-                  on ? "border-foreground text-foreground" : "text-muted-foreground hover:text-foreground border-transparent",
-                )}
-              >
-                {t(c.labelKey)}
-              </button>
-            );
-          })}
-        </div>
-        <ul
-          role="list"
-          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-scroll px-3 py-3 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#c8c8c8] [&::-webkit-scrollbar-track]:bg-transparent"
-          data-cities-list
+    <div id="search-cities-column" className="flex min-h-0 flex-1 flex-col" data-cities-column>
+      <header className="flex shrink-0 items-center justify-between px-4 pt-4 pb-2">
+        <h2 className="text-[15px] font-bold">{t("guest.search.cities.title")}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("guest.search.cities.close")}
+          className="hover:bg-muted focus-visible:ring-primary flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2"
         >
-          {continent.countries.flatMap((country) =>
-            country.cities.map((c) => {
-              const on = cityId === c.id;
-              return (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    aria-current={on || undefined}
-                    onClick={() => onPick(c)}
-                    className={cn(
-                      "hover:bg-muted focus-visible:ring-primary text-foreground flex h-[60px] w-full items-center gap-3.5 rounded-[12px] px-3 text-left transition outline-none focus-visible:ring-2",
-                      on && "bg-soft",
-                    )}
-                  >
-                    <CityIcon country={country} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className={cn("truncate text-[16px]", on ? "font-bold" : "font-semibold")}>{c.name}</span>
-                      <span className="text-muted-foreground truncate text-[13px]">{t(country.labelKey)}</span>
-                    </span>
-                    {on ? <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
-                  </button>
-                </li>
-              );
-            }),
-          )}
-        </ul>
-      </section>
+          <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+        </button>
+      </header>
+      <div ref={listRef} className="scrollbar-thin-dark flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+        {CONTINENTS.flatMap((continent) =>
+          continent.countries.map((country) => (
+            <section
+              key={country.id}
+              aria-label={t(country.labelKey)}
+              className="bg-card overflow-hidden rounded-[16px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+            >
+              <h3 className="flex items-center gap-3 px-4 pt-4 pb-2">
+                <CityIcon country={country} size={32} />
+                <span className="text-[17px] font-bold">{t(country.labelKey)}</span>
+                <span className="text-muted-foreground ml-auto text-[13px]">{t(continent.labelKey)}</span>
+              </h3>
+              <ul role="list" className="flex flex-col pb-2">
+                {country.cities.map((c) => {
+                  const on = cityId === c.id;
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        aria-current={on || undefined}
+                        onClick={() => onPick(c)}
+                        className={cn(
+                          "hover:bg-muted focus-visible:ring-primary text-foreground flex h-11 w-full items-center gap-3 px-4 pl-[60px] text-left text-[15px] transition outline-none focus-visible:ring-2",
+                          on ? "bg-soft font-bold" : "font-medium",
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        {on ? <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )),
+        )}
+      </div>
     </div>
   );
 }
