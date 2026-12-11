@@ -16,7 +16,7 @@ export default async function AddPlacePage() {
   return (
     <>
       <PageHeader title={t("places.addTitle")} sub={t("places.addSub")} />
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
         <OnboardingSteps current={2} />
         <ClaimSearch />
       </div>

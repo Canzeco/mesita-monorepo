@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getIdentityCached } from "@/lib/identity";
 import { getServerT } from "@/i18n/server";
 import { LoadFailed, PageHeader } from "@/components/shell/Page";
-import { PlacesBoard } from "@/components/claim/PlacesBoard";
+import { AddPlaceButton, PlacesBoard } from "@/components/claim/PlacesBoard";
 import { ADD_PLACE, PLACES } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -27,12 +27,13 @@ export default async function PlacesPage() {
   // their Selected can be a place they opened without a row (MESITA-3590).
   if (places.length === 0 && !isSuperAdmin) redirect(ADD_PLACE);
 
-  // Places is the places you run, Selected over Yours (MESITA-3151/3152).
+  // Places is the places you run: the Working on card over Your places
+  // (MESITA-3151/3152, redesigned MESITA-6642), Add a place in the header.
   // The search that sat beside them as All (MESITA-3126) is Add a place's
   // own page since MESITA-6273 (Pato: "add a page for new").
   return (
     <>
-      <PageHeader title="Places" sub={t("places.sub")} />
+      <PageHeader title="Places" sub={t("places.sub")} right={<AddPlaceButton />} />
       <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} />
     </>
   );

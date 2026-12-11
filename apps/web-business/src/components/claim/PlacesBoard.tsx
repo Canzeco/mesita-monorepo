@@ -1,23 +1,25 @@
 "use client";
 
-// Places' left column (Pato, MESITA-3152: "add other box for selected
-// place… you change what is the currently selected place"): Selected, the
-// place the side menu works on, over Yours, the places you run. Select on a
-// row makes it the menu's place without opening it; Open goes to its profile.
-// The pick lives in lib/shell-place.ts, remembered on this browser.
+// Places (MESITA-3152, redesigned MESITA-6642 to the "Mesita Business —
+// Places" canvas; Pato 2026-12-10: "make better design"): one ink Working on
+// card, the place the side menu works on (its photo, name and role, Edit
+// profile), over Your places, the places you run or asked to run as plain
+// hairline rows. The old page drew the working place twice (Selected, then
+// again in Yours); now the card names it once and its row says Working on it.
+// Select on a row makes it the menu's place without opening it; Open goes to
+// its profile. The pick lives in lib/shell-place.ts, remembered on this
+// browser.
 //
-// MESITA-5769: every row of Yours has a next action. A claim Mesita is
-// checking says what Mesita does and when, and View opens it (/claim/<id>
-// shows the waiting panel); one that ended or was refused says why, with
-// Claim again. Selected shows only when there is a place to select: an owner
-// whose only rows are requests sees Yours, not an empty box. The search is
-// Add a place's own page (MESITA-6273).
+// MESITA-5769: every row has a next action. A claim Mesita is checking says
+// what Mesita does and when, and View opens it (/claim/<id> shows the
+// waiting panel); one that ended or was refused says why, with Claim again.
+// The card shows only when there is a place to work on. The search is Add a
+// place's own page (MESITA-6273), its pink button in the page header.
 // Sentences come from the catalogs (places.*); buttons stay English.
 
 import Link from "next/link";
 import { CheckCircle2, Clock, Store } from "lucide-react";
 import type { MyPlace, MyPlaceState } from "@/lib/business-api";
-import { Card } from "@/components/shell/Page";
 import { useT } from "@/i18n/useT";
 import { selectShellPlace, useTrustedShellPlace } from "@/lib/shell-place";
 import { ADD_PLACE, claimHref, placeTabHref } from "@/lib/routes";
@@ -29,26 +31,35 @@ const STATE_KEY: Record<MyPlaceState, string> = {
   rejected: "places.stateRejected",
 };
 
-const PRIMARY = "bg-foreground text-background shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold";
-const SECONDARY = "border-border hover:bg-muted/60 shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors";
+const PRIMARY =
+  "bg-foreground text-background inline-flex h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90";
+const SECONDARY =
+  "border-border hover:bg-muted/60 inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold transition-colors";
 
-function Thumb({ photo, size = "size-12" }: { photo: string | null; size?: string }) {
+function Thumb({ photo, size = "size-14", radius = "rounded-2xl" }: { photo: string | null; size?: string; radius?: string }) {
   return photo ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={photo} alt="" className={`${size} shrink-0 rounded-xl object-cover`} />
+    <img src={photo} alt="" className={`${size} ${radius} shrink-0 object-cover`} />
   ) : (
-    <span className={`bg-muted text-muted-foreground flex ${size} shrink-0 items-center justify-center rounded-xl`}>
+    <span className={`bg-muted text-muted-foreground flex ${size} ${radius} shrink-0 items-center justify-center`}>
       <Store className="size-5" aria-hidden />
     </span>
   );
 }
 
-function BoxTitle({ title, sub }: { title: string; sub: string }) {
+/** The page header's one button: Add a place, in the brand's pink. */
+export function AddPlaceButton() {
   return (
-    <div className="flex flex-col gap-1">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      <p className="text-muted-foreground text-sm">{sub}</p>
-    </div>
+    <Link
+      href={ADD_PLACE}
+      className="inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-[var(--brand-pink)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 lg:self-auto"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </svg>
+      Add a place
+    </Link>
   );
 }
 
@@ -68,34 +79,42 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
   const roleLine = selected?.role === "owner" ? "Owner" : selected?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
       {selected ? (
-        <Card className="flex flex-col gap-4">
-          <BoxTitle title="Selected" sub={t("places.selectedSub")} />
-          <div className="bg-muted/50 flex items-center gap-4 rounded-2xl p-4">
-            <Thumb photo={selected.photo} size="size-14 sm:size-16" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold">{selected.name ?? t("places.unnamed")}</p>
-              {roleLine ? <p className="text-muted-foreground text-sm">{roleLine}</p> : null}
-            </div>
-            <Link href={placeTabHref(selected.id, "profile")} className={PRIMARY}>
-              Open
-            </Link>
+        <section
+          aria-label={t("places.workingOn")}
+          className="bg-foreground text-background flex flex-wrap items-center gap-5 rounded-3xl p-5 sm:gap-6 sm:p-6"
+        >
+          <Thumb photo={selected.photo} size="size-20 sm:size-24" radius="rounded-2xl" />
+          <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
+            <span className="type-eyebrow text-background/60">{t("places.workingOn")}</span>
+            <p className="truncate font-sans text-2xl font-extrabold tracking-tight">{selected.name ?? t("places.unnamed")}</p>
+            {roleLine ? <p className="text-background/75 text-sm">{roleLine}</p> : null}
           </div>
-        </Card>
+          <Link
+            href={placeTabHref(selected.id, "profile")}
+            className="bg-background text-foreground inline-flex h-12 shrink-0 items-center rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90"
+          >
+            Edit profile
+          </Link>
+        </section>
       ) : null}
 
-      {places.length > 0 ? (
-        <Card className="flex flex-col gap-4">
-          <BoxTitle title="Yours" sub={t("places.yoursSub")} />
+      <section aria-label="Your places" className="flex flex-col">
+        <div className="border-border flex items-baseline justify-between border-b pb-3">
+          <h2 className="font-sans text-sm font-bold tracking-normal">Your places</h2>
+          {places.length > 0 ? <span className="text-muted-foreground text-sm tabular-nums">{places.length}</span> : null}
+        </div>
+
+        {places.length > 0 ? (
           <ul className="divide-border divide-y">
             {places.map((p) => {
               const isSelected = selected?.id === p.place_id;
               return (
-                <li key={p.place_id} className="flex items-start gap-4 px-1 py-3">
+                <li key={p.place_id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
                   <Thumb photo={p.photo} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{p.name ?? t("places.unnamed")}</p>
+                  <div className="min-w-0 flex-[1_1_200px]">
+                    <p className="truncate text-base font-semibold">{p.name ?? t("places.unnamed")}</p>
                     <p className="text-muted-foreground text-sm">
                       {p.state === "pending" ? <Clock className="mr-1 inline size-3.5 align-[-2px]" aria-hidden /> : null}
                       {t(STATE_KEY[p.state])}
@@ -105,10 +124,10 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
                     ) : null}
                   </div>
                   {p.state === "owner" ? (
-                    <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                    <div className="flex shrink-0 items-center gap-2">
                       {isSelected ? (
-                        <span className="text-muted-foreground inline-flex items-center gap-1 px-2 text-sm font-medium">
-                          <CheckCircle2 className="size-4" aria-hidden /> Selected
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-status-green text-status-green-foreground px-3 text-sm font-semibold">
+                          <CheckCircle2 className="size-4" aria-hidden /> {t("places.current")}
                         </span>
                       ) : (
                         <button
@@ -136,22 +155,17 @@ export function PlacesBoard({ places, isSuperAdmin }: { places: MyPlace[]; isSup
               );
             })}
           </ul>
-        </Card>
-      ) : (
-        // Staff with no place of their own (the page shows owners the search
-        // alone): the board still says where a place shows up.
-        <Card className="flex flex-col gap-4">
-          <BoxTitle title="Yours" sub={t("places.yoursSub")} />
-          <div className="bg-muted/50 flex flex-col items-center gap-2 rounded-2xl px-5 py-8 text-center">
-            <Store className="text-muted-foreground size-6" aria-hidden />
-            <p className="text-muted-foreground max-w-xs text-sm">{t("places.subNew")}</p>
-            {/* The search is its own page since MESITA-6273. */}
-            <Link href={ADD_PLACE} className={`${PRIMARY} mt-2`}>
+        ) : (
+          // Staff with no place of their own (owners with none go to Add a
+          // place): the board still says where a place shows up.
+          <div className="flex flex-col items-start gap-3 py-8">
+            <p className="text-muted-foreground max-w-md text-sm">{t("places.subNew")}</p>
+            <Link href={ADD_PLACE} className={PRIMARY}>
               Add a place
             </Link>
           </div>
-        </Card>
-      )}
+        )}
+      </section>
     </div>
   );
 }
