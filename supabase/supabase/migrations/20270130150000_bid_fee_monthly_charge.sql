@@ -284,7 +284,8 @@ select cron.schedule(
   'charge-bid-fees',
   '0 15 * * *',
   $$
-  select net.http_post(
+  select internal.cron_http_post(
+    job := 'charge-bid-fees',
     url := 'https://yjalywfzdelacdzccpgb.supabase.co/functions/v1/cron-bid-fee-charge',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
