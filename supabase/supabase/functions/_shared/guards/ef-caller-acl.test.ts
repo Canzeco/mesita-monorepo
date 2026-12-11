@@ -225,7 +225,7 @@ Deno.test("CALLERS: every function's first word is a caller from Rules §2", asy
 // THE GUEST WEB IS ANONYMOUS ONLY (MESITA-6431, MESITA-6434): a visitor on
 // mesita.ai never signs in (MESITA-6612), so apps/web-landing may name only
 // the consumer functions the shared anonymous gate marks open or quiet, and
-// Add a place's two anonymous doors (WEB_ANONYMOUS_ADD). Anything else (an
+// Add a place's ungated calls (WEB_ANONYMOUS_ADD). Anything else (an
 // action, a member read, a sign-in call missing from both lists) is a write
 // or a session path the web must not have. The two lists are read from the
 // gate's own source, the table the phone and the web both obey.
@@ -245,8 +245,11 @@ const GATE_VIEW_ONLY = "consumer-activity-track";
 // agregas el negocio y luego lo reclamas"; it replaced MESITA-6500's phone
 // code): mesita.ai's Add a place calls these two anonymous doors directly,
 // with the publishable key and no session. They read no session, so nothing
-// on the web holds one.
+// on the web holds one. Its place search, consumer-places-suggest, goes
+// past the gate too (MESITA-6635): the gate answers it empty for Search, and
+// the server serves anonymous callers with a per-caller limit.
 const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
+  "consumer-places-suggest",
   "consumer-place-create-anonymous-get",
   "consumer-place-create-anonymous-start",
 ]);
