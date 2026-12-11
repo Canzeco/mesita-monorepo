@@ -1,16 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
-import { Icon, type IconName } from "@/components/icon";
-import { Sheet } from "@/components/sheet";
+import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { SplitBar, type SplitPart } from "@/components/split-bar";
 import { StatusBox, type StatusTone } from "@/components/status-box";
-import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyState, type MoneySettings } from "@/generated/shared/money-state";
@@ -21,7 +17,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META, placeHref } from "../access/menu";
+import { TAB_META } from "../access/menu";
 import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -29,10 +25,11 @@ import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
 import { MesitaFeeRow } from "../payments/mesita-fee-row";
+import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
 import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
 import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
-import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage, type VoucherLine } from "../payments/api";
-import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
+import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "../payments/api";
+import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
 // MANAGE › PAYMENTS, PART I (web-business payments/PaymentsPanel, StripeRow,
 // VoucherSplit): one column, the web's order: the test band, Stripe, Buy
@@ -53,9 +50,9 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KE
 // under the Analytics row.
 
 const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
-const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
-  { key: "voucher_200", name: "Small", note: "offers.noteMany", field: "small_bonus_bps", times: 1 },
-  { key: "voucher_5000", name: "Big", note: "offers.noteOne", field: "big_bonus_bps", times: 10 },
+const OFFER_ROWS: { key: OfferKey; name: string; field: keyof OffersPackage; times: number }[] = [
+  { key: "voucher_200", name: PAYMENT_NAMES.small, field: "small_bonus_bps", times: 1 },
+  { key: "voucher_5000", name: PAYMENT_NAMES.big, field: "big_bonus_bps", times: 10 },
 ];
 const STAGE: Record<StripeStage, { label: string; tone: StatusTone }> = {
   none: { label: "Not connected", tone: "grey" },
@@ -90,12 +87,6 @@ function countryName(code: string, lng: string): string {
   }
 }
 
-/** "after 3 hours" from the bonus wait in seconds. */
-function after(sec: number | null, t: BusinessT): string {
-  if (sec === null || sec <= 0) return sec === 0 ? t("offers.rightAway") : t("offers.later");
-  const hours = sec / 3600;
-  return Number.isInteger(hours) ? t("offers.afterHours", { count: hours }) : t("offers.afterMinutes", { count: Math.round(sec / 60) });
-}
 
 export function PaymentsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
@@ -163,13 +154,11 @@ function Panel({
   scrollTo: (y: number) => void;
 }) {
   const client = useQueryClient();
-  const router = useRouter();
   const [bidsBusy, setBidsBusy] = useState(false);
   const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const [split, setSplit] = useState<{ name: string; line: VoucherLine } | null>(null);
   // Credit opens itself while the setup is unfinished at load, as on web.
   const [creditOpen, setCreditOpen] = useState(() => !creditSetupDone(data.contract, data.lines));
   const { settings, account, canEdit, currency } = data;
@@ -184,11 +173,9 @@ function Panel({
   const live = data.lineStates.includes("live");
   const pendingLine = data.lineStates.includes("pending");
   const limit = data.creditLimit;
-  const room = limit?.limit_cents != null && live;
   const payBill = payBillSwitch(settings);
   // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
   const cardsOn = settings[CARDS_KEY] === true;
-  const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
   const pkg = data.package ?? PACKAGE_SEED;
   // Where the Stripe card and the Credit box sit in the page, for the step links.
   const spots = useRef<{ stripe: number | null; credit: number | null }>({ stripe: null, credit: null });
@@ -241,8 +228,8 @@ function Panel({
   }
 
   function askOff(k: SwitchKey) {
-    const name = k === PAY_BILL_KEY ? "Pay Bill" : k === CARDS_KEY ? "Mesita Payments" : (OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer");
-    const body = k === PAY_BILL_KEY ? t("offers.turnOffPayBill") : k === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher");
+    const name = k === CARDS_KEY ? PAYMENT_NAMES.bill : (OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer");
+    const body = k === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher");
     Alert.alert(t("offers.turnOffTitle", { name }), body, [
       { text: "Cancel", style: "cancel" },
       { text: "Turn off", style: "destructive", onPress: () => void setOffer(k, false) },
@@ -313,7 +300,6 @@ function Panel({
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
   const stripeLine = t(copy.line, { count: copy.count });
-  const blocked = modulesOn ? null : !takesCards ? t("offers.needStripe") : t("offers.needAgreement");
 
   const testBand = data.testMode ? (
         <View style={styles.testBand} accessibilityRole="alert">
@@ -375,6 +361,91 @@ function Panel({
   );
   const creditInput = { placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
+  // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
+  // Voucher - Small, Voucher - Big, Bid; each its explanation, Mesita's fee
+  // and its switch.
+  const rates = data.feeRates;
+  const bidsOnNow = settings.bids !== false;
+  const voucherRows: SwitchRow[] = OFFER_ROWS.flatMap((r) => {
+    const cat = data.catalog[r.key];
+    const fallback = BASE[currency] ? BASE[currency] * 100 * r.times : null;
+    const price = cat?.price_cents ?? fallback;
+    if (price === null) return [];
+    const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
+    const credit = cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
+    const isOn = settings[r.key] === true;
+    return [
+      {
+        key: r.key,
+        kind: "voucher" as const,
+        name: r.name,
+        bonus: `+${pct(bps)}`,
+        explanation: t("offers.explainVoucher", { pays: moneyLabel(price, currency), gets: moneyLabel(credit, currency) }),
+        feeBps: rates?.voucher_bps ?? data.feeBps ?? null,
+        on: isOn,
+        // Off is always allowed; On needs both modules.
+        locked: pending || (!isOn && !modulesOn),
+        saving: busy === r.key,
+        onToggle: () => (isOn ? askOff(r.key) : void setOffer(r.key, true)),
+      },
+    ];
+  });
+  const rows: SwitchRow[] = [
+    {
+      key: CARDS_KEY,
+      kind: "bill",
+      name: PAYMENT_NAMES.bill,
+      explanation: t("offers.explainBill"),
+      feeBps: rates?.bill_bps ?? null,
+      on: cardsOn,
+      locked: pending || (!cardsOn && (!takesCards || payBill.byMesita)),
+      saving: busy === CARDS_KEY,
+      onToggle: () => (cardsOn ? askOff(CARDS_KEY) : void setOffer(CARDS_KEY, true)),
+    },
+    ...voucherRows,
+    ...(bidsOn
+      ? [
+          {
+            key: "bids",
+            kind: "bid" as const,
+            name: PAYMENT_NAMES.bid,
+            explanation: t("offers.explainBid"),
+            feeBps: rates?.bid_bps ?? null,
+            on: bidsOnNow,
+            locked: !canEdit || bidsBusy,
+            saving: bidsBusy,
+            // Off needs no confirm: it stops new bids only (MESITA-6544).
+            onToggle: () => void setBids(!bidsOnNow),
+          },
+        ]
+      : []),
+  ];
+
+  // Why a switch can't turn on, in step order; then why vouchers that are On don't sell.
+  const notes: React.ReactNode[] = [];
+  if (!takesCards) notes.push(step(t("offers.needStripe"), "stripe"));
+  else if (!data.signed) notes.push(step(t("offers.needAgreement"), "credit"));
+  if (payBill.byMesita) notes.push(t("offers.payBillByMesita"));
+  if (why) {
+    notes.push(
+      why === "no_line" ? (
+        <>
+          {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), "credit")}.</>}
+        </>
+      ) : why === "limit" && limit ? (
+        <>
+          {t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })} {step(t("offers.pausedLimitLink"), "credit")}.
+        </>
+      ) : why === "paused" ? (
+        t("offers.pausedMesita")
+      ) : (
+        <>
+          {t("offers.pausedStripe")} {step(t("offers.pausedStripeLink"), "stripe")}
+        </>
+      ),
+    );
+  }
+
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
     const current = currentStep(steps);
@@ -411,6 +482,16 @@ function Panel({
             </View>
           ) : null}
         </StepCard>
+        {/* The switches, every one locked, end the steps (the web's
+            OnboardingView, MESITA-6713): what turns on once step 3 is approved. */}
+        <View style={[styles.card, styles.flush]}>
+          <Text role="heading" accessibilityRole="header" style={styles.boxTitle}>
+            {t("offers.switchesTitle")}
+          </Text>
+          <View style={styles.ruleTop}>
+            <SwitchesList rows={rows} t={t} preview />
+          </View>
+        </View>
         {notices}
       </>
     );
@@ -420,150 +501,26 @@ function Panel({
     <>
       {testBand}
 
-      <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
-        {stripeRow}
-      </View>
-
-      {/* MESITA FEE (MESITA-6648), as on web: under Stripe, only with the
-          bid_fee_charge flag on. */}
-      {data.bidFee ? (
-        <View style={styles.card}>
-          <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} />
-        </View>
-      ) : null}
-
-      <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-        <CreditBox
-          input={creditInput}
-          open={creditOpen}
-          onToggle={() => setCreditOpen((o) => !o)}
-          refetch={async () => (await refetch()) !== null}
-          onError={setError}
-          onStripe={() => void stripe()}
-          t={t}
-          lng={lng}
-        />
-      </View>
-
-      <View style={styles.card}>
-        <Head icon="coins" title="Buy Credits" line={t("offers.buyCreditsAbout")} note={blocked} right={<StatusBox status={{ label: t("offers.countOn", { on: vouchersOn, total: OFFER_KEYS.length }), tone: "grey" }} />} />
-        {why ? (
-          <View style={styles.paused}>
-            <Text role="small" tone="statusAmberInk">
-              {why === "no_line" ? (
-                // Once a request waits, it says so instead of inviting another.
-                <>
-                  {t("offers.pausedNoLine")} {pendingLine ? `${t("offers.creditWaiting")}.` : <>{step(t("offers.pausedNoLineLink"), "credit")}.</>}
-                </>
-              ) : why === "limit" && limit ? (
-                <>
-                  {t("offers.pausedLimit", { amount: moneyLabel(limit.outstanding_cents, limit.currency) })} {step(t("offers.pausedLimitLink"), "credit")}.
-                </>
-              ) : why === "paused" ? (
-                t("offers.pausedMesita")
-              ) : (
-                <>
-                  {t("offers.pausedStripe")} {step(t("offers.pausedStripeLink"), "stripe")}
-                </>
-              )}
-            </Text>
+      {/* SWITCHES */}
+      <View style={[styles.card, styles.flush]}>
+        <Text role="heading" accessibilityRole="header" style={styles.boxTitle}>
+          {t("offers.switchesTitle")}
+        </Text>
+        {notes.length > 0 ? (
+          <View style={styles.notes}>
+            {notes.map((n, i) => (
+              <Text key={i} role="small" tone="statusAmberInk">
+                {n}
+              </Text>
+            ))}
           </View>
         ) : null}
-        {OFFER_ROWS.map((r) => {
-          const isOn = settings[r.key] === true;
-          const cat = data.catalog[r.key];
-          const fallback = BASE[currency] ? BASE[currency] * 100 * r.times : null;
-          const price = cat?.price_cents ?? fallback;
-          if (price === null) return null;
-          const bps = cat && cat.price_cents > 0 ? Math.round((cat.bonus_cents * 10000) / cat.price_cents) : pkg[r.field];
-          const credit = cat?.credit_cents ?? price + Math.floor((price * bps) / 10000);
-          const locked = pending || (!isOn && !modulesOn);
-          const left = room ? data.stock?.left[r.key] : undefined;
-          return (
-            <View key={r.key} style={styles.tile}>
-              <View style={styles.head}>
-                <View style={[styles.mark, isOn ? styles.markOn : styles.markOff]}>
-                  <Icon name="ticket" size={22} color={isOn ? colors.onBusiness : colors.muted} />
-                </View>
-                <View style={styles.flex}>
-                  <View style={styles.titleRow}>
-                    <Text role="strong" tone={isOn ? "ink" : "muted"}>
-                      {r.name}
-                    </Text>
-                    <StatusBox status={{ label: busy === r.key ? t("offers.saving") : isOn ? t("offers.on") : t("offers.off"), tone: "grey" }} />
-                  </View>
-                  <Text role="caption" tone="muted">
-                    {t(r.note)}
-                    {left !== undefined ? ` · ${left === 0 ? t("offers.soldOut") : t("offers.roomFor", { count: left })}` : ""}
-                  </Text>
-                </View>
-                {cat ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${r.name}: how one sale is divided`} hitSlop={8} onPress={() => setSplit({ name: r.name, line: cat })} style={styles.help}>
-                    <Icon name="help-circle" size={20} color={colors.muted} />
-                  </Pressable>
-                ) : null}
-                <Switch on={isOn} pending={locked} onPress={() => (isOn ? askOff(r.key) : void setOffer(r.key, true))} label={`${r.name}: ${isOn ? "on" : "off"}`} />
-              </View>
-              <View style={styles.sum}>
-                <View style={[styles.bonus, isOn ? styles.markOn : styles.bonusOff]}>
-                  <Text role="small" tone={isOn ? "onBusiness" : "muted"}>
-                    {t("offers.bonusLabel")}
-                  </Text>
-                  <Text role="heading" tone={isOn ? "onBusiness" : "muted"} style={styles.num}>
-                    +{pct(bps)}
-                  </Text>
-                </View>
-                <View style={styles.pair}>
-                  <Figure label={t("offers.guestPays")} value={moneyLabel(price, currency)} on={isOn} />
-                  <View style={styles.vrule} />
-                  <Figure label={t("offers.guestGets")} value={moneyLabel(credit, currency)} on={isOn} />
-                </View>
-              </View>
-            </View>
-          );
-        })}
-        <Text role="caption" tone="muted" style={styles.foot}>
-          {["offers.footBonus", "offers.footLine", "offers.footTiming", "offers.footSplit"].map((k) => t(k)).join(" · ")}
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <Head
-          icon="receipt"
-          title="Pay Bill"
-          line={payBill.on ? t("offers.payBillOn") : t("offers.payBillOff")}
-          note={payBill.byMesita ? t("offers.payBillByMesita") : null}
-        />
-        <View style={styles.between}>
-          <StatusBox status={{ label: busy === PAY_BILL_KEY ? t("offers.saving") : payBill.on ? t("offers.on") : t("offers.off"), tone: "grey" }} />
-          <Switch on={payBill.on} pending={pending || payBill.byMesita} onPress={() => (payBill.on ? askOff(PAY_BILL_KEY) : void setOffer(PAY_BILL_KEY, true))} label={`Pay Bill: ${payBill.on ? "on" : "off"}`} />
+        <View style={styles.ruleTop}>
+          <SwitchesList rows={rows} t={t} />
         </View>
-        {/* MESITA PAYMENTS (MESITA-6656): the bill by card through Mesita;
-            the place pays only Stripe's fee. The web's row, the same rule. */}
-        <View style={[styles.between, styles.cash]}>
-          <View style={styles.flex}>
-            <Text role="label">Mesita Payments</Text>
-            <Text role="caption" tone="muted">
-              {t("offers.payCardsLine")}
-            </Text>
-            {!cardsOn && !takesCards ? (
-              <Text role="small" tone="statusAmberInk">
-                {t("offers.needStripe")}
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.titleRow}>
-            <StatusBox status={{ label: busy === CARDS_KEY ? t("offers.saving") : cardsOn ? t("offers.on") : t("offers.off"), tone: "grey" }} />
-            <Switch
-              on={cardsOn}
-              pending={pending || (!cardsOn && (!takesCards || payBill.byMesita))}
-              onPress={() => (cardsOn ? askOff(CARDS_KEY) : void setOffer(CARDS_KEY, true))}
-              label={`Mesita Payments: ${cardsOn ? "on" : "off"}`}
-            />
-          </View>
-        </View>
+        {/* A cash payment still waiting for Received: only if one exists. */}
         {data.cashDue.map((row) => (
-          <View key={row.attempt_id} style={[styles.between, styles.cash]}>
+          <View key={row.attempt_id} style={[styles.between, styles.cashRow]}>
             <View style={styles.flex}>
               <Text role="label" style={styles.num}>
                 {row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("offers.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) })}
@@ -584,39 +541,31 @@ function Panel({
             </Pressable>
           </View>
         ))}
-        <Text role="caption" tone="muted" style={styles.foot}>
-          {t("offers.payBillFoot")}
-        </Text>
       </View>
 
-      {bidsOn ? (
+      {/* ACCOUNTS (the web's AccountsCard): Stripe account, Credit Account,
+          Credit line, in that order; then the bid fee card with its flag. */}
+      <Text role="heading" accessibilityRole="header">
+        {t("offers.accountsTitle")}
+      </Text>
+      <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
+        {stripeRow}
+      </View>
+      <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
+        <CreditBox
+          input={creditInput}
+          open={creditOpen}
+          onToggle={() => setCreditOpen((o) => !o)}
+          refetch={async () => (await refetch()) !== null}
+          onError={setError}
+          onStripe={() => void stripe()}
+          t={t}
+          lng={lng}
+        />
+      </View>
+      {data.bidFee ? (
         <View style={styles.card}>
-          <Head icon="hand-coins" title="Bids" line={settings.bids !== false ? t("bids.takeBidsOn") : t("bids.takeBidsOff")} />
-          <View style={styles.between}>
-            <Text role="label">Take bids</Text>
-            <View style={styles.titleRow}>
-              <StatusBox status={{ label: bidsBusy ? t("offers.saving") : settings.bids !== false ? t("offers.on") : t("offers.off"), tone: "grey" }} />
-              <Switch
-                on={settings.bids !== false}
-                pending={!canEdit || bidsBusy}
-                onPress={() => void setBids(settings.bids === false)}
-                label={`Take bids: ${settings.bids !== false ? "on" : "off"}`}
-              />
-            </View>
-          </View>
-          <View style={[styles.between, styles.cash]}>
-            <Text role="small" style={styles.flex}>
-              {t("bids.notifications")}
-            </Text>
-            <Pressable accessibilityRole="link" onPress={() => router.push(placeHref(placeId, "general") as Href)} hitSlop={8}>
-              <Text role="label" style={styles.underline}>
-                Edit
-              </Text>
-            </Pressable>
-          </View>
-          <Text role="small" tone="muted" style={styles.foot}>
-            {t("bids.byHand")}
-          </Text>
+          <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} />
         </View>
       ) : null}
 
@@ -626,121 +575,7 @@ function Panel({
           {t("offers.readOnly")}
         </Text>
       ) : null}
-
-      <Sheet open={split !== null} onClose={() => setSplit(null)}>
-        {split ? <Split name={split.name} line={split.line} feeBps={data.feeBps} currency={currency} t={t} onClose={() => setSplit(null)} /> : null}
-      </Sheet>
     </>
-  );
-}
-
-function Head({ icon, title, line, note, right }: { icon: IconName; title: string; line: string; note?: string | null; right?: React.ReactNode }) {
-  return (
-    <View style={styles.head}>
-      <View style={[styles.mark, styles.markOff]}>
-        <Icon name={icon} size={22} />
-      </View>
-      <View style={styles.flex}>
-        <Text role="strong" accessibilityRole="header">
-          {title}
-        </Text>
-        <Text role="small" tone="muted">
-          {line}
-        </Text>
-        {note ? (
-          <Text role="small" tone="statusAmberInk">
-            {note}
-          </Text>
-        ) : null}
-      </View>
-      {right}
-    </View>
-  );
-}
-
-function Figure({ label, value, on }: { label: string; value: string; on: boolean }) {
-  return (
-    <View style={styles.figure}>
-      <Text role="caption" tone="muted">
-        {label}
-      </Text>
-      <Text role="label" tone={on ? "ink" : "muted"} style={styles.num}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-/** The "?" panel (web VoucherSplit): two bars, then five lines. Every
- *  amount is the server's; the percentages are the place's own fee. */
-function Split({ name, line, feeBps, currency, t, onClose }: { name: string; line: VoucherLine; feeBps: number | null; currency: string; t: BusinessT; onClose: () => void }) {
-  const money = (cents: number) => moneyLabel(cents, currency);
-  const split = feeBps !== null && line.place_cents !== null && line.fee_cents !== null && line.price_cents > 0 ? { place: line.place_cents, fee: line.fee_cents, bps: feeBps } : null;
-  const nowNote =
-    line.bonus_cents > 0
-      ? t("offers.splitNowLater", { now: money(line.price_cents), bonus: money(line.bonus_cents), when: after(line.bonus_after_sec, t) })
-      : t("offers.splitNowOnly", { now: money(line.price_cents) });
-  const issued: SplitPart[] = [
-    { label: t("offers.splitNow"), cents: line.price_cents, amount: money(line.price_cents), tone: "now" },
-    ...(line.bonus_cents > 0 ? [{ label: t("offers.splitBonus"), cents: line.bonus_cents, amount: money(line.bonus_cents), tone: "bonus" as const, note: after(line.bonus_after_sec, t) }] : []),
-  ];
-  const rows: { label: string; value: string; note?: string; strong?: boolean }[] = [
-    { label: t("offers.guestPays"), value: money(line.price_cents), strong: true },
-    ...(split
-      ? [
-          { label: t("offers.splitReceive", { pct: pct(10000 - split.bps) }), value: money(split.place) },
-          { label: t("offers.splitFee", { pct: pct(split.bps) }), value: money(split.fee) },
-        ]
-      : []),
-    { label: t("offers.splitIssued"), value: money(line.credit_cents), note: nowNote },
-    { label: t("offers.splitLineUsed"), value: money(line.credit_cents) },
-  ];
-  return (
-    <ScrollView contentContainerStyle={styles.sheet}>
-      <Text role="heading" accessibilityRole="header">
-        {t("offers.splitTitle", { name })}
-      </Text>
-      <Text role="small" tone="muted">
-        {t("offers.splitAbout", { amount: money(line.price_cents) })}
-      </Text>
-      {split ? (
-        <SplitBar
-          title={t("offers.splitPaid")}
-          total={money(line.price_cents)}
-          parts={[
-            { label: `${t("offers.splitYou")} · ${pct(10000 - split.bps)}`, cents: split.place, amount: money(split.place), tone: "place" },
-            { label: `${t("offers.splitMesita")} · ${pct(split.bps)}`, cents: split.fee, amount: money(split.fee), tone: "mesita" },
-          ]}
-        />
-      ) : (
-        <Text role="small" tone="statusAmberInk">
-          {t("offers.splitUnknown")}
-        </Text>
-      )}
-      {line.credit_cents > 0 ? <SplitBar title={t("offers.splitIssued")} total={money(line.credit_cents)} parts={issued} /> : null}
-      <View>
-        {rows.map((r, i) => (
-          <View key={r.label} style={[styles.between, styles.splitRow, i > 0 && styles.divider]}>
-            <View style={styles.flex}>
-              <Text role={r.strong ? "label" : "small"} tone={r.strong ? "ink" : "muted"}>
-                {r.label}
-              </Text>
-              {r.note ? (
-                <Text role="caption" tone="muted">
-                  {r.note}
-                </Text>
-              ) : null}
-            </View>
-            <Text role="label" style={styles.num}>
-              {r.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.dim]}>
-        <Text role="button">Close</Text>
-      </Pressable>
-    </ScrollView>
   );
 }
 
@@ -753,6 +588,12 @@ const styles = StyleSheet.create({
   bone: { height: 420, borderRadius: radius["2xl"] },
   testBand: { gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.testBanner },
   card: { gap: space.lg, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  // The Switches box (MESITA-6726): edge to edge, its rows ruled.
+  flush: { gap: 0, padding: 0, overflow: "hidden" },
+  boxTitle: { paddingHorizontal: space.lg, paddingVertical: 14 },
+  notes: { gap: 4, paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.statusAmber },
+  ruleTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  cashRow: { paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },
   mark: { width: 40, height: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
   markOn: { backgroundColor: colors.business },
