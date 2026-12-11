@@ -22,7 +22,20 @@ export const generateMetadata = titledMetadata("search", {
   alternates: { canonical: "/search" },
 });
 
-export default function SearchPage() {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** `?q=` as Home's wide bar sends it (MESITA-6611); the first one if repeated. */
+function firstQ(raw: string | string[] | undefined): string {
+  const q = Array.isArray(raw) ? raw[0] : raw;
+  return (q ?? "").slice(0, 200);
+}
+
+export default async function SearchPage({ searchParams }: Props) {
+  // The words Home's bar sent open in the field, filtered as if typed
+  // (MESITA-6628).
+  const initialQuery = firstQ((await searchParams).q);
   const mapKey = process.env.NEXT_PUBLIC_GMP_KEY ?? "";
   return (
     // The phone: the screen less the bar (4.5rem plus the safe area); the map
@@ -35,7 +48,7 @@ export default function SearchPage() {
       )}
       data-guest-search
     >
-      <SearchClient apiKey={mapKey} />
+      <SearchClient apiKey={mapKey} initialQuery={initialQuery} />
     </div>
   );
 }
