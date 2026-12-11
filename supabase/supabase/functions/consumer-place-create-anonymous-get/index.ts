@@ -22,9 +22,8 @@
 // deleted guest's, one with no session, an unreadable session, or none is 404
 // `not_found`. The row id (a random uuid, only in the Checkout's return
 // address) is the capability. A row of the other Stripe mode cannot be
-// checked with this mode's key, so it is 404 too.
-// A row column marking the anonymous door (a migration) is the follow-up
-// that drops this Stripe read.
+// checked with this mode's key, so it is 404 too. A row column marking the
+// anonymous door (a migration) is the follow-up that drops this Stripe read.
 //
 // verify_jwt = true (the publishable key's JWT); no session is read.
 
@@ -33,11 +32,7 @@ import { json, readJsonOr, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { runInBackground } from "../_shared/core/background.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import {
-  boostLivemode,
-  boostStripeKey,
-  stripeClient,
-} from "../_shared/integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../_shared/integrations/stripe/stripe.ts";
 import { placeCreatePricing } from "../_shared/places/place-create-checkout.ts";
 import {
   advanceForPoll,
@@ -48,11 +43,7 @@ import {
   viewOf,
 } from "../_shared/places/place-create-payment.ts";
 
-const NOT_FOUND = {
-  ok: false,
-  code: "not_found",
-  error: "We couldn't find that payment.",
-};
+const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that payment." };
 
 serveJson("consumer-place-create-anonymous-get", async (req) => {
   const ctx = openRequest(req);
@@ -60,9 +51,7 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
   const { admin } = ctx;
 
   const body = await readJsonOr<Record<string, unknown>>(req, {});
-  if (body.row_id === undefined || body.row_id === null) {
-    return json(await placeCreatePricing(admin));
-  }
+  if (body.row_id === undefined || body.row_id === null) return json(await placeCreatePricing(admin));
   if (!isUuid(body.row_id)) return json(NOT_FOUND, 404);
 
   const db = supabasePlaceCreateDb(admin);

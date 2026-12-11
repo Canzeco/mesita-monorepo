@@ -11,48 +11,25 @@ import { json } from "../core/http.ts";
 import type { OpenRequest, UserRequest } from "../core/request.ts";
 import { callerLimitRefusal, callerLimitSubject } from "../core/limits.ts";
 import { flagOn } from "../core/flags.ts";
-import {
-  boostLivemode,
-  boostStripeKey,
-  stripeClient,
-} from "../integrations/stripe/stripe.ts";
+import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readPlaceNoRefund } from "../wallet/money-config.ts";
 import { consumePreviewQuota } from "./create-quota.ts";
-import {
-  fetchPlacePreview,
-  readGooglePlacesKey,
-  stripPlacesPrefix,
-} from "../integrations/google/google-places.ts";
-import {
-  premierPackCentsFor,
-  PRICES_UNREADABLE,
-  readPlatformPrices,
-  readPlatformPricesForCharge,
-} from "../pricing/platform-prices.ts";
+import { fetchPlacePreview, readGooglePlacesKey, stripPlacesPrefix } from "../integrations/google/google-places.ts";
+import { premierPackCentsFor, PRICES_UNREADABLE, readPlatformPrices, readPlatformPricesForCharge } from "../pricing/platform-prices.ts";
 import { previewAddVerdict } from "./consumer-create-verdict.ts";
-import {
-  missingStripeKeyVar,
-  readCatalogPrice,
-} from "../pricing/stripe-catalog.ts";
+import { missingStripeKeyVar, readCatalogPrice } from "../pricing/stripe-catalog.ts";
 import { partnerCodeForStart } from "../partners/code.ts";
 import { runInBackground } from "../core/background.ts";
-import {
-  type AddDoor,
-  type AddStep,
-  type FunnelWrite,
-  parseFlowId,
-  stepsOnFlow,
-  supabaseFunnel,
-} from "./add-funnel.ts";
+import { type AddDoor, type AddStep, type FunnelWrite, parseFlowId, stepsOnFlow, supabaseFunnel } from "./add-funnel.ts";
 import { TIER_PRICE_KEY } from "../premier/subscription-checkout.ts";
 import {
   clientIp,
   ipKeyOf,
   PLACE_CREATE_CURRENCY,
-  type PlaceCreateDb,
   placeCreateOptions,
+  type PlaceCreateDb,
   type PlanTier,
   type StartAnswer,
   type StartDeps,
@@ -66,25 +43,14 @@ import {
  *  did (putting its own place on Mesita is what the Business app is for, Pato
  *  2026-11-02), so it is always on there. Everything that prices or charges
  *  is the same at both doors. Pure. */
-export function addDoorConfig(
-  door: AddDoor,
-  config: StartDeps["config"],
-): StartDeps["config"] {
+export function addDoorConfig(door: AddDoor, config: StartDeps["config"]): StartDeps["config"] {
   return door === "business" ? { ...config, createOnOpen: true } : config;
 }
 
 /** The paid add's answer; `headers` are the request's (the caller's address). */
 export async function startPlaceCreateCheckout(
   ctx: UserRequest & { headers: Headers },
-  input: {
-    googlePlaceId: string;
-    name: string | null;
-    returnUrl: string;
-    plan: PlanTier;
-    partnerCode?: unknown;
-    flowId?: unknown;
-    door?: AddDoor;
-  },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown; flowId?: unknown; door?: AddDoor },
 ): Promise<Response> {
   const { admin, user, env, headers } = ctx;
   const { googlePlaceId, name, returnUrl, plan, partnerCode } = input;
@@ -92,11 +58,7 @@ export async function startPlaceCreateCheckout(
 
   const address = clientIp(headers);
   if (address === "unknown") {
-    return json({
-      ok: false,
-      code: "address_unknown",
-      error: "Couldn't start this payment. Try again.",
-    }, 400);
+    return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
   }
   const setup = await chargeSetup(admin, { consumer_id: user.id });
   if (setup instanceof Response) return setup;
@@ -105,65 +67,27 @@ export async function startPlaceCreateCheckout(
     ...setupDeps(admin, setup, door),
     ensureCustomer: () => {
       if (!stripe) throw new Error("stripe_unavailable");
-      return ensureCustomer(
-        admin,
-        stripe,
-        user.id,
-        user.email ?? null,
-        setup.livemode,
-      );
+      return ensureCustomer(admin, stripe, user.id, user.email ?? null, setup.livemode);
     },
     // The place does not exist yet: only the payer can be the code's partner.
-    checkPartnerCode: (raw) =>
-      partnerCodeForStart(admin, { raw, payerId: user.id }),
+    checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
     ipKey: await ipKeyOf(env.serviceKey, address),
-    // The address's start slot is spent before the paid Google read, so a
-    // refused verdict still costs one: one address reads at most
-    // startsPerIpHour Details an hour on this door (reviewer, MESITA-6612).
-    addressSlotFirst: true,
     checkAddable: (placeId) =>
       addableOnGoogle(admin, placeId, config, {
         // The same meter the preview takes before its paid Google read.
         meter: async (gid) => {
-          const quota = await consumePreviewQuota(
-            admin,
-            user.id,
-            gid,
-            config.enrichConsumerCreatesPerDay,
-          );
-          return quota.ok ? null : {
-            status: quota.response.status,
-            body: await quota.response.json(),
-          };
+          const quota = await consumePreviewQuota(admin, user.id, gid, config.enrichConsumerCreatesPerDay);
+          return quota.ok ? null : { status: quota.response.status, body: await quota.response.json() };
         },
         consumerId: user.id,
       }),
-  }, {
-    consumerId: user.id,
-    googlePlaceId,
-    name,
-    returnUrl,
-    plan,
-    partnerCode,
-  });
-  const rowId = answer.status === 200
-    ? (answer.body as { url?: unknown; row_id?: unknown }).row_id
-    : undefined;
-  if (
-    typeof rowId === "string" &&
-    typeof (answer.body as { url?: unknown }).url === "string"
-  ) {
+  }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
+  const rowId = answer.status === 200 ? (answer.body as { url?: unknown; row_id?: unknown }).row_id : undefined;
+  if (typeof rowId === "string" && typeof (answer.body as { url?: unknown }).url === "string") {
     // MESITA-6390: a Checkout opened. Past the answer: the step lands on the
     // guest's own flow (or a fresh one), and the row keeps that flow so its
     // moves to paid, created and expired write their steps.
-    runInBackground(
-      checkoutStarted(supabaseFunnel(admin), supabasePlaceCreateDb(admin), {
-        rowId,
-        userId: user.id,
-        sentFlowId: input.flowId,
-        door,
-      }),
-    );
+    runInBackground(checkoutStarted(supabaseFunnel(admin), supabasePlaceCreateDb(admin), { rowId, userId: user.id, sentFlowId: input.flowId, door }));
   }
   return json(answer.body, answer.status);
 }
@@ -183,21 +107,12 @@ type ChargeSetup = {
  *  seed's price), Creation's config, the two plan flags and this mode's
  *  Stripe key. The signed and the anonymous start read it the same way, so
  *  both charge the same amount (MESITA-6612). */
-async function chargeSetup(
-  admin: SupabaseClient,
-  logFields: Record<string, unknown>,
-): Promise<ChargeSetup | Response> {
+async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unknown>): Promise<ChargeSetup | Response> {
   let prices: ChargeSetup["prices"];
   try {
     ({ prices } = await readPlatformPricesForCharge(admin));
   } catch (err) {
-    console.error(
-      "[place-create-checkout] prices_unavailable",
-      JSON.stringify({
-        ...logFields,
-        error: err instanceof Error ? err.message : String(err),
-      }),
-    );
+    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ ...logFields, error: err instanceof Error ? err.message : String(err) }));
     return json(PRICES_UNREADABLE, 503);
   }
   const [config, plansOn, subscriptionsOn] = await Promise.all([
@@ -207,15 +122,7 @@ async function chargeSetup(
     flagOn(admin, "premier_subscriptions"),
   ]);
   const key = boostStripeKey() ?? null;
-  return {
-    prices,
-    config,
-    plansOn,
-    subscriptionsOn,
-    key,
-    stripe: key ? stripeClient(key) : null,
-    livemode: boostLivemode(),
-  };
+  return { prices, config, plansOn, subscriptionsOn, key, stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }
 
 /** The start's deps that price and charge: one builder for both doors. */
@@ -238,10 +145,8 @@ function setupDeps(admin: SupabaseClient, setup: ChargeSetup, door: AddDoor) {
     // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
     // Price; a missing key is 503 not_configured, naming the fix; a missing
     // Price still opens at the saved amount, with a catalog_price_missing line.
-    catalog: (placeCents: number) =>
-      readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
-    planCatalog: (tier: 1 | 2, cents: number) =>
-      readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
+    catalog: (placeCents: number) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
+    planCatalog: (tier: 1 | 2, cents: number) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
     stripeKeyVar: key ? undefined : missingStripeKeyVar(),
     nowMs: Date.now(),
   } satisfies Partial<StartDeps>;
@@ -253,62 +158,23 @@ async function addableOnGoogle(
   admin: SupabaseClient,
   placeId: string,
   config: ChargeSetup["config"],
-  opts: {
-    meter: (gid: string) => Promise<StartAnswer | null>;
-    consumerId: string | null;
-  },
+  opts: { meter: (gid: string) => Promise<StartAnswer | null>; consumerId: string | null },
 ): Promise<StartAnswer | { country: string | null }> {
   const keyRes = readGooglePlacesKey();
-  if (!keyRes.ok) {
-    return {
-      status: 503,
-      body: {
-        ok: false,
-        code: "google_unreachable",
-        error: "Couldn't load that place right now.",
-      },
-    };
-  }
+  if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
   const gid = stripPlacesPrefix(placeId.trim());
   const metered = await opts.meter(gid);
   if (metered) return metered;
   const res = await fetchPlacePreview(gid, keyRes.key);
   if (!res.ok) {
     return res.reason === "not_found"
-      ? {
-        status: 404,
-        body: {
-          ok: false,
-          code: "preview_not_found",
-          error: "Couldn't find that place on Google.",
-        },
-      }
-      : {
-        status: 502,
-        body: {
-          ok: false,
-          code: "google_unreachable",
-          error: "Couldn't load that place right now.",
-        },
-      };
+      ? { status: 404, body: { ok: false, code: "preview_not_found", error: "Couldn't find that place on Google." } }
+      : { status: 502, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
   }
-  const verdict = await previewAddVerdict(
-    admin,
-    opts.consumerId,
-    res.preview,
-    config,
-    { payingVisitor: opts.consumerId === null },
-  );
-  return verdict.canAdd ? { country: res.preview.country ?? null } : {
-    status: 200,
-    body: {
-      ok: false,
-      code: verdict.code ?? "not_addable",
-      error: verdict.message,
-      reason: verdict.reason,
-      values: verdict.values,
-    },
-  };
+  const verdict = await previewAddVerdict(admin, opts.consumerId, res.preview, config, { payingVisitor: opts.consumerId === null });
+  return verdict.canAdd
+    ? { country: res.preview.country ?? null }
+    : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
 }
 
 /** MESITA-6612 (Pato 2026-12-10: "Primero agregas el negocio y luego lo
@@ -327,11 +193,7 @@ export async function startAnonymousPlaceCreateCheckout(
   const { admin, env, req } = ctx;
   const address = clientIp(req.headers);
   if (address === "unknown") {
-    return json({
-      ok: false,
-      code: "address_unknown",
-      error: "Couldn't start this payment. Try again.",
-    }, 400);
+    return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
   }
   const setup = await chargeSetup(admin, { consumer_id: null });
   if (setup instanceof Response) return setup;
@@ -340,32 +202,22 @@ export async function startAnonymousPlaceCreateCheckout(
     ...setupDeps(admin, setup, "consumer"),
     ensureCustomer: () => Promise.resolve(null),
     ipKey: await ipKeyOf(env.serviceKey, address),
+    // The address's start slot is spent before the paid Google read, so a
+    // refused verdict still costs one: one address reads at most
+    // startsPerIpHour Details an hour on this door.
+    addressSlotFirst: true,
     checkAddable: (placeId) =>
       addableOnGoogle(admin, placeId, setup.config, {
         meter: async () => {
-          const refused = await callerLimitRefusal(
-            admin,
-            ANONYMOUS_START,
-            "google_suggests_per_caller_hour",
-            subject,
-            {
-              code: "slow_down",
-              error: "Too many tries. Try again in an hour.",
-            },
-          );
-          return refused
-            ? { status: refused.status, body: await refused.json() }
-            : null;
+          const refused = await callerLimitRefusal(admin, ANONYMOUS_START, "google_suggests_per_caller_hour", subject, {
+            code: "slow_down",
+            error: "Too many tries. Try again in an hour.",
+          });
+          return refused ? { status: refused.status, body: await refused.json() } : null;
         },
         consumerId: null,
       }),
-  }, {
-    consumerId: null,
-    googlePlaceId: input.googlePlaceId,
-    name: input.name,
-    returnUrl: input.returnUrl,
-    plan: 0,
-  });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: 0 });
   return json(answer.body, answer.status);
 }
 
@@ -377,20 +229,12 @@ export async function checkoutStarted(
   db: Pick<PlaceCreateDb, "setFlow">,
   input: { rowId: string; userId: string; sentFlowId: unknown; door?: AddDoor },
 ): Promise<void> {
-  const flowId = await stepsOnFlow(write, {
-    sentFlowId: input.sentFlowId,
-    userId: input.userId,
-    door: input.door ?? "consumer",
-    steps: ["checkout_started"],
-  });
+  const flowId = await stepsOnFlow(write, { sentFlowId: input.sentFlowId, userId: input.userId, door: input.door ?? "consumer", steps: ["checkout_started"] });
   if (!flowId || !db.setFlow) return;
   try {
     await db.setFlow(input.rowId, flowId);
   } catch (err) {
-    console.error(
-      "[add-funnel] set_flow failed",
-      JSON.stringify({ row_id: input.rowId, error: String(err) }),
-    );
+    console.error("[add-funnel] set_flow failed", JSON.stringify({ row_id: input.rowId, error: String(err) }));
   }
 }
 
@@ -405,21 +249,15 @@ export async function checkoutStarted(
  *  `google_place_id` changes nothing. */
 export async function placeCreatePricing(
   admin: SupabaseClient,
-  funnel?: {
-    userId: string;
-    sentFlowId: unknown;
-    startFlow: boolean;
-    door?: AddDoor;
-  },
+  funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean; door?: AddDoor },
 ): Promise<Record<string, unknown>> {
-  const [config, noRefund, plansOn, subscriptionsOn, { prices }] = await Promise
-    .all([
-      loadEnrichmentConfigStrict(admin),
-      readPlaceNoRefund(admin),
-      flagOn(admin, "genesis_premier_plans"),
-      flagOn(admin, "premier_subscriptions"),
-      readPlatformPrices(admin),
-    ]);
+  const [config, noRefund, plansOn, subscriptionsOn, { prices }] = await Promise.all([
+    loadEnrichmentConfigStrict(admin),
+    readPlaceNoRefund(admin),
+    flagOn(admin, "genesis_premier_plans"),
+    flagOn(admin, "premier_subscriptions"),
+    readPlatformPrices(admin),
+  ]);
   const placeCents = prices.place_create_cents.default;
   const body: Record<string, unknown> = {
     ok: true,
@@ -429,30 +267,17 @@ export async function placeCreatePricing(
     no_refund: noRefund,
   };
   if (subscriptionsOn) {
-    body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), {
-      nowMs: Date.now(),
-    });
+    body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), { nowMs: Date.now() });
     body.mode = "subscription";
     body.partner_codes = false;
-  } else if (plansOn) {
-    body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
-  }
+  } else if (plansOn) body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices));
   // MESITA-6390: a client that carries an add flow names it (`flow_id`) or
   // asks for one (`start_flow: true`); a paid add's answer showed the tiers.
   // A read that does neither writes nothing.
   const sent = parseFlowId(funnel?.sentFlowId);
-  const steps: AddStep[] = body.paid === true
-    ? ["tier_shown"]
-    : !sent && funnel?.startFlow
-    ? ["add_started"]
-    : [];
+  const steps: AddStep[] = body.paid === true ? ["tier_shown"] : !sent && funnel?.startFlow ? ["add_started"] : [];
   if (funnel && (sent || funnel.startFlow) && steps.length > 0) {
-    const flowId = await stepsOnFlow(supabaseFunnel(admin), {
-      sentFlowId: sent,
-      userId: funnel.userId,
-      door: funnel.door ?? "consumer",
-      steps,
-    });
+    const flowId = await stepsOnFlow(supabaseFunnel(admin), { sentFlowId: sent, userId: funnel.userId, door: funnel.door ?? "consumer", steps });
     if (flowId) body.flow_id = flowId;
   }
   return body;

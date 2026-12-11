@@ -83,17 +83,8 @@
 // create and the refunds) is the signed row's. The place is made with no
 // owner and is claimed later like any other place.
 
-import {
-  type PlatformPrices,
-  platformPricesFrom,
-  premierPackCentsFor,
-} from "../pricing/platform-prices.ts";
-import {
-  type CatalogPrice,
-  type CatalogRead,
-  keyNotConfigured,
-  planCheckoutMetadata,
-} from "../pricing/stripe-catalog.ts";
+import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
+import { type CatalogPrice, type CatalogRead, keyNotConfigured, planCheckoutMetadata } from "../pricing/stripe-catalog.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CHECKOUT_TTL_SEC } from "../premier/boost.ts";
 import { toStripeAmount } from "../wallet/money.ts";
@@ -107,39 +98,22 @@ import {
 import { loadEnrichmentConfigStrict } from "../enrich/enrichment-config.ts";
 import { readOutcome } from "../core/rpc-outcome.ts";
 import { isPlaceListed } from "./place-state.ts";
-import {
-  REFILL_PACK_CENTS,
-  REFILL_PACK_DAYS,
-  refillLabel,
-  refillPerk,
-} from "../premier/premier-purchase.ts";
+import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
   discountedLines,
   partnerAnswerFields,
+  startCodeRefusal,
   partnerCodeSent,
   partnerPrice,
-  startCodeRefusal,
   type StartPartnerCode,
 } from "../partners/code.ts";
 import { commissionStep, fromPlaceCreate } from "../partners/commission.ts";
-import {
-  type AddStep,
-  flowDoor,
-  recordStep,
-  supabaseFunnel,
-} from "./add-funnel.ts";
-import {
-  PREMIER_SUBSCRIPTION_KIND,
-  subscriptionLine,
-} from "../premier/subscription-checkout.ts";
+import { type AddStep, flowDoor, recordStep, supabaseFunnel } from "./add-funnel.ts";
+import { PREMIER_SUBSCRIPTION_KIND, subscriptionLine } from "../premier/subscription-checkout.ts";
 import { idOfField, stateOf } from "../premier/subscription-events.ts";
 import { resumeOtherCollection } from "../premier/keep-collection.ts";
-import {
-  type StripeState,
-  subscriptionEventStore,
-  type SyncResult,
-} from "../premier/premier-subscriptions.ts";
+import { type StripeState, subscriptionEventStore, type SyncResult } from "../premier/premier-subscriptions.ts";
 
 export const PLACE_CREATE_CURRENCY = "usd";
 /** At most this many open Checkouts per guest (spec review 2). */
@@ -188,11 +162,7 @@ export type PlaceCreateOption = {
  *  yearly price, both Admin › Pricing's, one in every country (MESITA-6354,
  *  MESITA-6388);
  *  `pack` absent reads the seed. */
-export function placeCreateParts(
-  placeCents: number,
-  plan: PlanTier,
-  pack: Record<1 | 2, number> = REFILL_PACK_CENTS,
-): { placeCents: number; planCents: number; totalCents: number } {
+export function placeCreateParts(placeCents: number, plan: PlanTier, pack: Record<1 | 2, number> = REFILL_PACK_CENTS): { placeCents: number; planCents: number; totalCents: number } {
   const planCents = plan === 0 ? 0 : pack[plan];
   return { placeCents, planCents, totalCents: placeCents + planCents };
 }
@@ -241,14 +211,7 @@ export function parsePlan(raw: unknown): PlanTier | null {
   return raw === 0 || raw === 1 || raw === 2 ? raw : null;
 }
 
-export const PLAN_STATUSES = [
-  "none",
-  "pending",
-  "granted",
-  "refund_pending",
-  "refunded",
-  "disputed",
-] as const;
+export const PLAN_STATUSES = ["none", "pending", "granted", "refund_pending", "refunded", "disputed"] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 export const PLACE_CREATE_STATUSES = [
@@ -263,11 +226,7 @@ export const PLACE_CREATE_STATUSES = [
 ] as const;
 export type PlaceCreateStatus = (typeof PLACE_CREATE_STATUSES)[number];
 
-export type RefundReason =
-  | "create_failed"
-  | "already_exists"
-  | "verdict_failed"
-  | "not_listed";
+export type RefundReason = "create_failed" | "already_exists" | "verdict_failed" | "not_listed";
 /** A refund nobody here started: made in Stripe's dashboard (MESITA-5672). */
 export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
@@ -322,19 +281,13 @@ export type PlaceCreateRow = {
 };
 
 /** A row whose plan is a yearly Stripe subscription (MESITA-6466). */
-export const isSubscriptionRow = (
-  row: Pick<PlaceCreateRow, "plan_mode">,
-): boolean => row.plan_mode === "subscription";
+export const isSubscriptionRow = (row: Pick<PlaceCreateRow, "plan_mode">): boolean => row.plan_mode === "subscription";
 
 export const ROW_COLUMNS =
   "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, plan_mode, stripe_subscription_id";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
-export function logEvent(
-  event: string,
-  fields: Record<string, unknown>,
-  level: "log" | "warn" | "error" = "log",
-): void {
+export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
   console[level](`[place-create] ${event}`, JSON.stringify(fields));
 }
 
@@ -359,11 +312,7 @@ export type OpenResult =
 export interface PlaceCreateDb {
   get(id: string): Promise<PlaceCreateRow | null>;
   /** One conditional UPDATE ... RETURNING; null when the row did not match. */
-  move(
-    id: string,
-    where: Where,
-    patch: Partial<PlaceCreateRow>,
-  ): Promise<PlaceCreateRow | null>;
+  move(id: string, where: Where, patch: Partial<PlaceCreateRow>): Promise<PlaceCreateRow | null>;
   /** Rows due for the sweep, oldest first. */
   due(
     status: PlaceCreateStatus,
@@ -378,10 +327,7 @@ export interface PlaceCreateDb {
   /** place_create_ip_take: one start from this address; false past the limit. */
   ipTake(ipKey: string, limit: number): Promise<boolean>;
   /** Rows started in the last hour, by status (the cron's decline-rate line). */
-  hourStatuses(
-    sinceIso: string,
-    livemode: boolean,
-  ): Promise<PlaceCreateStatus[]>;
+  hourStatuses(sinceIso: string, livemode: boolean): Promise<PlaceCreateStatus[]>;
   /** MESITA-5768: the partner commission's step for a row that carries a
    *  code, as the row now stands (commissionStep: record, transfer or void).
    *  Never throws. Absent (the tests' stores): no commission. */
@@ -425,10 +371,7 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
   const funnel = supabaseFunnel(admin);
   return {
     async get(id) {
-      const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq(
-        "id",
-        id,
-      ).maybeSingle();
+      const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq("id", id).maybeSingle();
       if (error) throw new Error(`place_create_read: ${error.message}`);
       return (data as PlaceCreateRow | null) ?? null;
     },
@@ -438,36 +381,18 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         .update({ ...patch, updated_at: new Date().toISOString() })
         .eq("id", id)
         .eq("status", where.status);
-      if (where.create_attempts !== undefined) {
-        q = q.eq("create_attempts", where.create_attempts);
-      }
-      if (where.refund_attempts !== undefined) {
-        q = q.eq("refund_attempts", where.refund_attempts);
-      }
-      if (where.checkout_session_id === null) {
-        q = q.is("checkout_session_id", null);
-      }
+      if (where.create_attempts !== undefined) q = q.eq("create_attempts", where.create_attempts);
+      if (where.refund_attempts !== undefined) q = q.eq("refund_attempts", where.refund_attempts);
+      if (where.checkout_session_id === null) q = q.is("checkout_session_id", null);
       if (where.claimed_before) q = q.lt("claimed_at", where.claimed_before);
-      if (where.plan_status !== undefined) {
-        q = q.eq("plan_status", where.plan_status);
-      }
-      if (where.plan_grant_attempts !== undefined) {
-        q = q.eq("plan_grant_attempts", where.plan_grant_attempts);
-      }
+      if (where.plan_status !== undefined) q = q.eq("plan_status", where.plan_status);
+      if (where.plan_grant_attempts !== undefined) q = q.eq("plan_grant_attempts", where.plan_grant_attempts);
       const { data, error } = await q.select(ROW_COLUMNS);
-      if (error) {
-        throw new Error(
-          `place_create_move(${where.status}→${
-            patch.status ?? where.status
-          }): ${error.message}`,
-        );
-      }
+      if (error) throw new Error(`place_create_move(${where.status}→${patch.status ?? where.status}): ${error.message}`);
       const moved = ((data ?? []) as PlaceCreateRow[])[0] ?? null;
       // MESITA-6390: a move that matched writes its funnel step, once per
       // flow (a replay writes nothing); never fails the move.
-      const step = patch.status && patch.status !== where.status
-        ? FUNNEL_STEP_ON[patch.status]
-        : undefined;
+      const step = patch.status && patch.status !== where.status ? FUNNEL_STEP_ON[patch.status] : undefined;
       if (moved?.funnel_flow_id && moved.consumer_id && step) {
         await recordStep(funnel, {
           flowId: moved.funnel_flow_id,
@@ -480,16 +405,10 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
       return moved;
     },
     async due(status, livemode, limit, claimedBefore) {
-      let q = admin.from(TABLE).select(ROW_COLUMNS).eq("status", status).eq(
-        "livemode",
-        livemode,
-      );
+      let q = admin.from(TABLE).select(ROW_COLUMNS).eq("status", status).eq("livemode", livemode);
       if (claimedBefore) q = q.lt("claimed_at", claimedBefore);
-      const { data, error } = await q.order("created_at", { ascending: true })
-        .limit(limit);
-      if (error) {
-        throw new Error(`place_create_due(${status}): ${error.message}`);
-      }
+      const { data, error } = await q.order("created_at", { ascending: true }).limit(limit);
+      if (error) throw new Error(`place_create_due(${status}): ${error.message}`);
       return (data ?? []) as PlaceCreateRow[];
     },
     async duePlans(livemode, limit) {
@@ -518,16 +437,10 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         // Sent only with a code, so a start without one calls the function
         // exactly as before (MESITA-5752).
         ...(args.partnerCode
-          ? {
-            p_partner_code: args.partnerCode,
-            p_list_amount_cents: args.listCents,
-            p_discount_cents: args.discountCents ?? 0,
-          }
+          ? { p_partner_code: args.partnerCode, p_list_amount_cents: args.listCents, p_discount_cents: args.discountCents ?? 0 }
           : {}),
         // MESITA-6466: sent only for a subscription, so the flag off calls it as before.
-        ...(args.planMode === "subscription"
-          ? { p_plan_mode: "subscription" }
-          : {}),
+        ...(args.planMode === "subscription" ? { p_plan_mode: "subscription" } : {}),
       });
       if (error) throw new Error(`place_create_open: ${error.message}`);
       const res = (data ?? {}) as { outcome?: string; row?: PlaceCreateRow };
@@ -537,10 +450,7 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
       return { outcome: "too_many" };
     },
     async ipTake(ipKey, limit) {
-      const { data, error } = await admin.rpc("place_create_ip_take", {
-        p_ip: ipKey,
-        p_limit: limit,
-      });
+      const { data, error } = await admin.rpc("place_create_ip_take", { p_ip: ipKey, p_limit: limit });
       if (error) throw new Error(`place_create_ip_take: ${error.message}`);
       return readOutcome(data).ok;
     },
@@ -552,17 +462,13 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
         .gte("created_at", sinceIso)
         .limit(5000);
       if (error) throw new Error(`place_create_hour: ${error.message}`);
-      return ((data ?? []) as Array<{ status: PlaceCreateStatus }>).map((r) =>
-        r.status
-      );
+      return ((data ?? []) as Array<{ status: PlaceCreateStatus }>).map((r) => r.status);
     },
     async partnerCommission(stripe, row) {
       await commissionStep(admin, stripe, fromPlaceCreate(row));
     },
     async setFlow(id, flowId) {
-      const { error } = await admin.from(TABLE).update({
-        funnel_flow_id: flowId,
-      }).eq("id", id).is("funnel_flow_id", null);
+      const { error } = await admin.from(TABLE).update({ funnel_flow_id: flowId }).eq("id", id).is("funnel_flow_id", null);
       if (error) throw new Error(`place_create_set_flow: ${error.message}`);
     },
   };
@@ -570,20 +476,12 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
 
 /** The row's partner commission step, when it carries a code (MESITA-5768).
  *  Never throws: the cron records or retries what fails here. */
-async function stepCommission(
-  db: PlaceCreateDb,
-  stripe: StripeCall,
-  row: PlaceCreateRow | null,
-): Promise<void> {
+async function stepCommission(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow | null): Promise<void> {
   if (!row?.partner_code || !db.partnerCommission) return;
   try {
     await db.partnerCommission(stripe, row);
   } catch (err) {
-    logEvent(
-      "commission_step_failed",
-      { row_id: row.id, error: String(err) },
-      "error",
-    );
+    logEvent("commission_step_failed", { row_id: row.id, error: String(err) }, "error");
   }
 }
 
@@ -602,23 +500,12 @@ export type PlaceDeps = {
   /** The place that owns this google_place_id, with the payment that made it. */
   findPlace(googlePlaceId: string): Promise<FoundPlace | null>;
   /** The shared create core, stamping `creation_payment_id`. */
-  createPlace(
-    googlePlaceId: string,
-    rowId: string,
-  ): Promise<CreatePlaceOutcome>;
+  createPlace(googlePlaceId: string, rowId: string): Promise<CreatePlaceOutcome>;
   /** id → slug, for the return screen. */
   placeSlug(placeId: string): Promise<string | null>;
   /** premier_add_days(place, tier, days, 'purchase', by, requestId): a
    *  replayed request id answers ok without writing again. */
-  addPlanDays(
-    args: {
-      placeId: string;
-      tier: 1 | 2;
-      days: number;
-      by: string;
-      requestId: string;
-    },
-  ): Promise<PlanGrantResult>;
+  addPlanDays(args: { placeId: string; tier: 1 | 2; days: number; by: string; requestId: string }): Promise<PlanGrantResult>;
   /** Do the days of this request id stand at the place (a
    *  place_manual_premier row with it)? Asked before a plan's refund, so a
    *  grant that landed after a refusal is never refunded too (MESITA-5893).
@@ -631,10 +518,7 @@ export type PlaceDeps = {
   syncSubscription?(rowId: string, state: StripeState): Promise<SyncResult>;
 };
 
-export type PlanGrantResult = { result: "ok"; replayed: boolean } | {
-  result: "refused";
-  code: string;
-};
+export type PlanGrantResult = { result: "ok"; replayed: boolean } | { result: "refused"; code: string };
 
 export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
   return {
@@ -647,14 +531,8 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
         .eq("id", found.id)
         .maybeSingle();
       if (entErr) throw new Error(`places lookup failed: ${entErr.message}`);
-      const paid = (entity as { creation_payment_id?: string | null } | null)
-        ?.creation_payment_id ?? null;
-      return {
-        id: found.id,
-        slug: found.slug,
-        creation_payment_id: paid,
-        state: found.state,
-      };
+      const paid = (entity as { creation_payment_id?: string | null } | null)?.creation_payment_id ?? null;
+      return { id: found.id, slug: found.slug, creation_payment_id: paid, state: found.state };
     },
     async createPlace(googlePlaceId, rowId) {
       // The verdict runs again here (F8): the create core applies Creation's
@@ -669,10 +547,7 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
       });
     },
     async placeSlug(placeId) {
-      const { data, error } = await admin.from("places").select("slug").eq(
-        "id",
-        placeId,
-      ).maybeSingle();
+      const { data, error } = await admin.from("places").select("slug").eq("id", placeId).maybeSingle();
       if (error) throw new Error(`places slug: ${error.message}`);
       return (data as { slug?: string } | null)?.slug ?? null;
     },
@@ -686,20 +561,10 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
         p_request_id: args.requestId,
       });
       if (error) throw new Error(`premier_add_days: ${error.message}`);
-      const res = (data ?? {}) as {
-        result?: string;
-        code?: string;
-        replayed?: boolean;
-      };
-      if (res.result === "ok") {
-        return { result: "ok", replayed: res.replayed === true };
-      }
-      if (res.result === "refused") {
-        return { result: "refused", code: String(res.code ?? "refused") };
-      }
-      throw new Error(
-        `premier_add_days: unexpected answer ${JSON.stringify(data)}`,
-      );
+      const res = (data ?? {}) as { result?: string; code?: string; replayed?: boolean };
+      if (res.result === "ok") return { result: "ok", replayed: res.replayed === true };
+      if (res.result === "refused") return { result: "refused", code: String(res.code ?? "refused") };
+      throw new Error(`premier_add_days: unexpected answer ${JSON.stringify(data)}`);
     },
     async planDaysStand(placeId, requestId) {
       const { data, error } = await admin
@@ -720,10 +585,7 @@ export function supabasePlaceDeps(admin: SupabaseClient): PlaceDeps {
 // ── Checkout ─────────────────────────────────────────────────────────────
 
 /** Where Stripe sends the guest back: `?place_create=<row>` (and `&cancel=1`). */
-export function returnUrls(
-  returnUrl: string,
-  rowId: string,
-): { success: string; cancel: string } {
+export function returnUrls(returnUrl: string, rowId: string): { success: string; cancel: string } {
   const sep = returnUrl.includes("?") ? "&" : "?";
   const success = `${returnUrl}${sep}place_create=${encodeURIComponent(rowId)}`;
   return { success, cancel: `${success}&cancel=1` };
@@ -737,17 +599,14 @@ export function checkoutLineName(name: string | null): string {
 
 /** The session's own expiry, fixed by the row so a retried create with the
  *  same idempotency key sends the same parameters. */
-export function sessionExpiresSec(
-  row: Pick<PlaceCreateRow, "created_at">,
-): number {
+export function sessionExpiresSec(row: Pick<PlaceCreateRow, "created_at">): number {
   return Math.floor(Date.parse(row.created_at) / 1000) + CHECKOUT_TTL_SEC;
 }
 
 export const checkoutKey = (rowId: string) => `place-create-checkout-${rowId}`;
 export const refundKey = (rowId: string) => `place-create-refund-${rowId}`;
 /** The plan's part only, after premier_add_days refused (MESITA-5712). */
-export const planRefundKey = (rowId: string) =>
-  `place-create-plan-refund-${rowId}`;
+export const planRefundKey = (rowId: string) => `place-create-plan-refund-${rowId}`;
 /** premier_add_days's request id: the plan lands once per row. */
 export const planRequestId = (rowId: string) => `place_create:${rowId}`;
 
@@ -784,12 +643,7 @@ export function placeCreateCheckoutParams(args: {
   const plan = row.plan_tier ?? 0;
   const metadata: Record<string, string> = {
     // The plan's shared keys (MESITA-6460): place_id is the row until the place exists.
-    ...planCheckoutMetadata({
-      kind: "place_create",
-      placeId: row.id,
-      payerId: row.consumer_id ?? "",
-      flowId: row.funnel_flow_id ?? null,
-    }),
+    ...planCheckoutMetadata({ kind: "place_create", placeId: row.id, payerId: row.consumer_id ?? "", flowId: row.funnel_flow_id ?? null }),
     row_id: row.id,
     google_place_id: row.google_place_id,
   };
@@ -805,23 +659,13 @@ export function placeCreateCheckoutParams(args: {
     standard && standard.unitAmountCents === placeCents
       ? { quantity: 1, price: standard.priceId }
       : standard
-      ? {
-        quantity: 1,
-        price_data: {
-          currency: PLACE_CREATE_CURRENCY,
-          unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY),
-          product: standard.productId,
-        },
-      }
+      ? { quantity: 1, price_data: { currency: PLACE_CREATE_CURRENCY, unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY), product: standard.productId } }
       : {
         quantity: 1,
         price_data: {
           currency: PLACE_CREATE_CURRENCY,
           unit_amount: toStripeAmount(placeCents, PLACE_CREATE_CURRENCY),
-          product_data: {
-            name: checkoutLineName(row.name),
-            images: [PLACE_CREATE_CHECKOUT_IMAGE],
-          },
+          product_data: { name: checkoutLineName(row.name), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
         },
       },
   ];
@@ -833,12 +677,7 @@ export function placeCreateCheckoutParams(args: {
     const subscriptionMeta: Record<string, string> = {
       // C5: the subscription names the payment row as its place until the
       // place exists; the plan's start points it at the place.
-      ...planCheckoutMetadata({
-        kind: PREMIER_SUBSCRIPTION_KIND,
-        placeId: row.id,
-        payerId: row.consumer_id ?? "",
-        flowId: row.funnel_flow_id ?? null,
-      }),
+      ...planCheckoutMetadata({ kind: PREMIER_SUBSCRIPTION_KIND, placeId: row.id, payerId: row.consumer_id ?? "", flowId: row.funnel_flow_id ?? null }),
       tier: String(plan),
       place_create_row_id: row.id,
     };
@@ -847,14 +686,9 @@ export function placeCreateCheckoutParams(args: {
       ...(args.planLine ?? {
         price_data: {
           currency: PLACE_CREATE_CURRENCY,
-          unit_amount: toStripeAmount(
-            row.plan_amount_cents,
-            PLACE_CREATE_CURRENCY,
-          ),
+          unit_amount: toStripeAmount(row.plan_amount_cents, PLACE_CREATE_CURRENCY),
           recurring: { interval: "year", interval_count: 1 },
-          product_data: {
-            name: `${checkoutPlanLineName(plan)}, renews yearly`,
-          },
+          product_data: { name: `${checkoutPlanLineName(plan)}, renews yearly` },
         },
       }),
     });
@@ -870,9 +704,7 @@ export function placeCreateCheckoutParams(args: {
       line_items: lineItems,
       subscription_data: {
         metadata: subscriptionMeta,
-        description: `${refillLabel(plan)} · ${refillPerk(plan)} · ${
-          (row.name ?? "").trim() || "a new place"
-        }`.slice(0, 500),
+        description: `${refillLabel(plan)} · ${refillPerk(plan)} · ${(row.name ?? "").trim() || "a new place"}`.slice(0, 500),
       },
     };
   }
@@ -883,14 +715,8 @@ export function placeCreateCheckoutParams(args: {
       quantity: 1,
       price_data: {
         currency: PLACE_CREATE_CURRENCY,
-        unit_amount: toStripeAmount(
-          row.plan_amount_cents,
-          PLACE_CREATE_CURRENCY,
-        ),
-        product_data: {
-          name: checkoutPlanLineName(plan as 1 | 2),
-          images: [PLACE_CREATE_CHECKOUT_IMAGE],
-        },
+        unit_amount: toStripeAmount(row.plan_amount_cents, PLACE_CREATE_CURRENCY),
+        product_data: { name: checkoutPlanLineName(plan as 1 | 2), images: [PLACE_CREATE_CHECKOUT_IMAGE] },
       },
     });
   }
@@ -920,79 +746,43 @@ export type SessionRead =
   /** Stripe still takes payment (`open`) or completed without payment (M1). */
   | { kind: "pending"; open: boolean; url: string | null }
   | { kind: "expired" }
-  | {
-    kind: "mismatch";
-    why:
-      string; /** The session completed or paid: money may be involved, so the row stays open (M1). */
-    settled?: boolean;
-  };
+  | { kind: "mismatch"; why: string; /** The session completed or paid: money may be involved, so the row stays open (M1). */ settled?: boolean };
 
 /** What a session says about THIS row. Security: nothing is trusted unless
  *  the session is the row's own (id, metadata.row_id, guest) and charges the
  *  row's amount, currency and mode. Paid only on `payment_status = paid`. */
-export function classifyPlaceCreateSession(
-  session: Record<string, unknown>,
-  row: PlaceCreateRow,
-): SessionRead {
+export function classifyPlaceCreateSession(session: Record<string, unknown>, row: PlaceCreateRow): SessionRead {
   const meta = (session.metadata ?? {}) as Record<string, string>;
-  if (row.checkout_session_id && session.id !== row.checkout_session_id) {
-    return { kind: "mismatch", why: "session_id" };
-  }
+  if (row.checkout_session_id && session.id !== row.checkout_session_id) return { kind: "mismatch", why: "session_id" };
   if (meta.row_id !== row.id) return { kind: "mismatch", why: "row_id" };
   // An anonymous row (MESITA-6612) matches only a session that names no guest.
-  if ((meta.consumer_id ?? null) !== row.consumer_id) {
-    return { kind: "mismatch", why: "consumer" };
-  }
+  if ((meta.consumer_id ?? null) !== row.consumer_id) return { kind: "mismatch", why: "consumer" };
   // The total is the row's stored total, and the row's parts add up to it.
-  if (session.amount_total !== toStripeAmount(row.amount_cents, row.currency)) {
-    return { kind: "mismatch", why: "amount" };
-  }
-  if (
-    row.place_amount_cents != null &&
-    row.place_amount_cents + (row.plan_amount_cents ?? 0) !== row.amount_cents
-  ) {
+  if (session.amount_total !== toStripeAmount(row.amount_cents, row.currency)) return { kind: "mismatch", why: "amount" };
+  if (row.place_amount_cents != null && row.place_amount_cents + (row.plan_amount_cents ?? 0) !== row.amount_cents) {
     return { kind: "mismatch", why: "parts" };
   }
-  if ((meta.plan_tier ?? "0") !== String(row.plan_tier ?? 0)) {
-    return { kind: "mismatch", why: "plan" };
-  }
+  if ((meta.plan_tier ?? "0") !== String(row.plan_tier ?? 0)) return { kind: "mismatch", why: "plan" };
   // A discounted row: its total is the list less the discount, and the
   // session names the same code (MESITA-5752). A session for the list price
   // already failed the amount above.
   if (row.partner_code) {
-    if (
-      row.list_amount_cents == null ||
-      row.list_amount_cents - (row.discount_cents ?? 0) !== row.amount_cents
-    ) {
+    if (row.list_amount_cents == null || row.list_amount_cents - (row.discount_cents ?? 0) !== row.amount_cents) {
       return { kind: "mismatch", why: "discount" };
     }
   }
-  if ((meta.partner_code ?? "") !== (row.partner_code ?? "")) {
-    return { kind: "mismatch", why: "partner_code" };
-  }
-  if (String(session.currency ?? "").toLowerCase() !== row.currency) {
-    return { kind: "mismatch", why: "currency" };
-  }
-  if (session.livemode !== row.livemode) {
-    return { kind: "mismatch", why: "livemode" };
-  }
+  if ((meta.partner_code ?? "") !== (row.partner_code ?? "")) return { kind: "mismatch", why: "partner_code" };
+  if (String(session.currency ?? "").toLowerCase() !== row.currency) return { kind: "mismatch", why: "currency" };
+  if (session.livemode !== row.livemode) return { kind: "mismatch", why: "livemode" };
   // MESITA-6466: a subscription row is paid only by a subscription session,
   // and a one-time row never by one (a session that names no mode is the
   // one-time kind, as every session before).
   const subscription = isSubscriptionRow(row);
-  if ((session.mode === "subscription") !== subscription) {
-    return { kind: "mismatch", why: "mode" };
-  }
+  if ((session.mode === "subscription") !== subscription) return { kind: "mismatch", why: "mode" };
   if (subscription && session.payment_status === "paid") {
     const sub = idOfField(session.subscription);
     if (!sub) return { kind: "mismatch", why: "no_subscription" };
-    return {
-      kind: "paid",
-      paymentIntent: null,
-      charge: null,
-      subscription: sub,
-      invoice: idOfField(session.invoice),
-    };
+    return { kind: "paid", paymentIntent: null, charge: null, subscription: sub, invoice: idOfField(session.invoice) };
   }
   if (session.payment_status === "paid") {
     const pi = session.payment_intent;
@@ -1003,11 +793,7 @@ export function classifyPlaceCreateSession(
       const o = pi as { id?: unknown; latest_charge?: unknown };
       paymentIntent = typeof o.id === "string" ? o.id : null;
       const lc = o.latest_charge;
-      charge = typeof lc === "string"
-        ? lc
-        : lc && typeof lc === "object"
-        ? String((lc as { id?: unknown }).id ?? "") || null
-        : null;
+      charge = typeof lc === "string" ? lc : lc && typeof lc === "object" ? String((lc as { id?: unknown }).id ?? "") || null : null;
     }
     return { kind: "paid", paymentIntent, charge };
   }
@@ -1019,31 +805,18 @@ export function classifyPlaceCreateSession(
   };
 }
 
-export async function readPlaceCreateSession(
-  stripe: StripeCall,
-  row: PlaceCreateRow,
-): Promise<SessionRead> {
+export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreateRow): Promise<SessionRead> {
   const id = row.checkout_session_id;
   if (!id) return { kind: "mismatch", why: "no_session" };
-  const session = await stripe(
-    "GET",
-    `checkout/sessions/${encodeURIComponent(id)}`,
-    { expand: ["payment_intent"] },
-  );
+  const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(id)}`, { expand: ["payment_intent"] });
   const read = classifyPlaceCreateSession(session, row);
   if (read.kind === "paid" && read.subscription && read.invoice) {
     // The first invoice's PaymentIntent, so a refund of the add can be made
     // (the session of a subscription names none).
-    return {
-      ...read,
-      paymentIntent: await paymentIntentOfInvoice(stripe, read.invoice),
-    };
+    return { ...read, paymentIntent: await paymentIntentOfInvoice(stripe, read.invoice) };
   }
   if (read.kind !== "mismatch") return read;
-  return {
-    ...read,
-    settled: session.status === "complete" || session.payment_status === "paid",
-  };
+  return { ...read, settled: session.status === "complete" || session.payment_status === "paid" };
 }
 
 /** MESITA-6612: was this row opened by the anonymous door? consumer_id null
@@ -1051,49 +824,27 @@ export async function readPlaceCreateSession(
  *  Checkout session does: the anonymous door's metadata names this row and no
  *  payer (no consumer_id, no payer_id), a guest's always names one. No
  *  session, another row's, or a failed read: false (fail closed). */
-export async function openedAnonymously(
-  stripe: StripeCall,
-  row: PlaceCreateRow,
-): Promise<boolean> {
+export async function openedAnonymously(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
   if (row.consumer_id !== null || !row.checkout_session_id) return false;
   try {
-    const session = await stripe(
-      "GET",
-      `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}`,
-    );
+    const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}`);
     const meta = (session.metadata ?? {}) as Record<string, string>;
-    return session.id === row.checkout_session_id && meta.row_id === row.id &&
-      !meta.consumer_id && !meta.payer_id;
+    return session.id === row.checkout_session_id && meta.row_id === row.id && !meta.consumer_id && !meta.payer_id;
   } catch (err) {
-    logEvent(
-      "anonymous_check_failed",
-      { row_id: row.id, error: String(err) },
-      "warn",
-    );
+    logEvent("anonymous_check_failed", { row_id: row.id, error: String(err) }, "warn");
     return false;
   }
 }
 
 /** The PaymentIntent that paid an invoice (invoice_payments on this API
  *  version; the invoice's own field before it), or null. */
-export async function paymentIntentOfInvoice(
-  stripe: StripeCall,
-  invoiceId: string,
-): Promise<string | null> {
-  const list = await stripe("GET", "invoice_payments", {
-    invoice: invoiceId,
-    limit: 10,
-  });
+export async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: string): Promise<string | null> {
+  const list = await stripe("GET", "invoice_payments", { invoice: invoiceId, limit: 10 });
   for (const p of (list.data ?? []) as Record<string, unknown>[]) {
-    const pi = idOfField(
-      ((p.payment ?? {}) as Record<string, unknown>).payment_intent,
-    );
+    const pi = idOfField(((p.payment ?? {}) as Record<string, unknown>).payment_intent);
     if (pi && (p.status === undefined || p.status === "paid")) return pi;
   }
-  const invoice = await stripe(
-    "GET",
-    `invoices/${encodeURIComponent(invoiceId)}`,
-  );
+  const invoice = await stripe("GET", `invoices/${encodeURIComponent(invoiceId)}`);
   return idOfField(invoice.payment_intent);
 }
 
@@ -1104,11 +855,7 @@ const nowIso = () => new Date().toISOString();
 export function markPaid(
   db: PlaceCreateDb,
   row: PlaceCreateRow,
-  paid: {
-    paymentIntent: string | null;
-    charge: string | null;
-    subscription?: string | null;
-  },
+  paid: { paymentIntent: string | null; charge: string | null; subscription?: string | null },
 ) {
   return db.move(row.id, { status: "open" }, {
     status: "paid",
@@ -1125,19 +872,12 @@ export function expireOpen(db: PlaceCreateDb, row: PlaceCreateRow) {
 
 /** paid → creating: the ONE create claim shared by the return EF and the cron. */
 export function claimCreate(db: PlaceCreateDb, row: PlaceCreateRow) {
-  return db.move(row.id, { status: "paid" }, {
-    status: "creating",
-    claimed_at: nowIso(),
-  });
+  return db.move(row.id, { status: "paid" }, { status: "creating", claimed_at: nowIso() });
 }
 
 /** A `creating` row whose runner died: re-claimed once per stale window, the
  *  dead run counted as an attempt (F9). */
-export function reclaimStuck(
-  db: PlaceCreateDb,
-  row: PlaceCreateRow,
-  nowMs: number,
-) {
+export function reclaimStuck(db: PlaceCreateDb, row: PlaceCreateRow, nowMs: number) {
   return db.move(
     row.id,
     {
@@ -1145,19 +885,12 @@ export function reclaimStuck(
       create_attempts: row.create_attempts,
       claimed_before: new Date(nowMs - STUCK_CREATE_MS).toISOString(),
     },
-    {
-      claimed_at: new Date(nowMs).toISOString(),
-      create_attempts: row.create_attempts + 1,
-    },
+    { claimed_at: new Date(nowMs).toISOString(), create_attempts: row.create_attempts + 1 },
   );
 }
 
 /** creating → created; a row with a plan starts owing it (plan_status pending). */
-function finishCreated(
-  db: PlaceCreateDb,
-  row: PlaceCreateRow,
-  placeId: string,
-) {
+function finishCreated(db: PlaceCreateDb, row: PlaceCreateRow, placeId: string) {
   return db.move(row.id, { status: "creating" }, {
     status: "created",
     place_id: placeId,
@@ -1171,10 +904,7 @@ function toRefundPending(
   reason: RefundReason,
   extra: Partial<PlaceCreateRow> = {},
 ) {
-  return db.move(row.id, {
-    status: "creating",
-    create_attempts: row.create_attempts,
-  }, {
+  return db.move(row.id, { status: "creating", create_attempts: row.create_attempts }, {
     status: "refund_pending",
     refund_reason: reason,
     ...extra,
@@ -1202,32 +932,21 @@ export async function settleOpen(
   }
   const read = await readPlaceCreateSession(stripe, row);
   if (read.kind === "mismatch") {
-    logEvent("session_mismatch", {
-      row_id: row.id,
-      session_id: row.checkout_session_id,
-      why: read.why,
-    }, "error");
+    logEvent("session_mismatch", { row_id: row.id, session_id: row.checkout_session_id, why: read.why }, "error");
     // A mismatched session that never completed cannot be paid once Stripe has
     // expired it: close the row after its expires_at plus a grace. A completed
     // or paid one keeps the row open for a person to look at (M1).
     const endsMs = row.expires_at ? Date.parse(row.expires_at) : NaN;
-    if (
-      !read.settled && Number.isFinite(endsMs) &&
-      nowMs > endsMs + MISMATCH_GRACE_MS
-    ) {
+    if (!read.settled && Number.isFinite(endsMs) && nowMs > endsMs + MISMATCH_GRACE_MS) {
       const moved = await expireOpen(db, row);
-      if (moved) {
-        logEvent("expired", { row_id: row.id, why: "session_mismatch" });
-      }
+      if (moved) logEvent("expired", { row_id: row.id, why: "session_mismatch" });
       return moved ?? (await db.get(row.id)) ?? row;
     }
     return row;
   }
   if (read.kind === "paid") {
     const moved = await markPaid(db, row, read);
-    if (moved) {
-      logEvent("paid", { row_id: row.id, payment_intent: read.paymentIntent });
-    }
+    if (moved) logEvent("paid", { row_id: row.id, payment_intent: read.paymentIntent });
     await stepCommission(db, stripe, moved);
     return moved ?? (await db.get(row.id)) ?? row;
   }
@@ -1254,10 +973,7 @@ export async function cancelOpen(
     return (await expireOpen(db, row)) ?? (await db.get(row.id)) ?? row;
   }
   try {
-    await stripe(
-      "POST",
-      `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}/expire`,
-    );
+    await stripe("POST", `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}/expire`);
   } catch (err) {
     // Already complete or already expired: Stripe's own word decides.
     logEvent("cancel_expire_refused", { row_id: row.id, error: String(err) });
@@ -1291,35 +1007,17 @@ export async function runCreate(
   const started = Date.now();
 
   // A place already there: ours (a retried create, F1) or someone else's.
-  const already = async (
-    found: FoundPlace | null,
-  ): Promise<PlaceCreateRow | null> => {
+  const already = async (found: FoundPlace | null): Promise<PlaceCreateRow | null> => {
     if (!found) return null;
     if (found.creation_payment_id === row.id) {
       const done = await finishCreated(db, row, found.id);
-      if (done) {
-        logEvent("created", {
-          row_id: row.id,
-          place_id: found.id,
-          via: "found_own",
-        });
-      }
-      return await createdThenCommission(
-        db,
-        stripe,
-        places,
-        done ?? (await db.get(row.id)) ?? row,
-      );
+      if (done) logEvent("created", { row_id: row.id, place_id: found.id, via: "found_own" });
+      return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
     }
     // A held place Mesita does not list (paused, archived) is not "already
     // there" for the payer: the refund says why (MESITA-6182).
-    const reason: RefundReason =
-      found.state === undefined || isPlaceListed(found.state)
-        ? "already_exists"
-        : "not_listed";
-    const pending = await toRefundPending(db, row, reason, {
-      place_id: found.id,
-    });
+    const reason: RefundReason = found.state === undefined || isPlaceListed(found.state) ? "already_exists" : "not_listed";
+    const pending = await toRefundPending(db, row, reason, { place_id: found.id });
     if (!pending) return (await db.get(row.id)) ?? row;
     logEvent("refund_pending", { row_id: row.id, reason, place_id: found.id });
     return await refundRow(db, stripe, pending);
@@ -1331,26 +1029,13 @@ export async function runCreate(
     if (found) return found;
     outcome = await places.createPlace(row.google_place_id, row.id);
   } catch (err) {
-    outcome = {
-      ok: false,
-      status: 503,
-      body: { ok: false, error: String(err) },
-    };
+    outcome = { ok: false, status: 503, body: { ok: false, error: String(err) } };
   }
 
   if (outcome.ok) {
     const done = await finishCreated(db, row, outcome.place.id);
-    logEvent("created", {
-      row_id: row.id,
-      place_id: outcome.place.id,
-      ms: Date.now() - started,
-    });
-    return await createdThenCommission(
-      db,
-      stripe,
-      places,
-      done ?? (await db.get(row.id)) ?? row,
-    );
+    logEvent("created", { row_id: row.id, place_id: outcome.place.id, ms: Date.now() - started });
+    return await createdThenCommission(db, stripe, places, done ?? (await db.get(row.id)) ?? row);
   }
 
   // Lost the unique-index race (H3): whose place is it?
@@ -1359,57 +1044,31 @@ export async function runCreate(
       const found = await already(await places.findPlace(row.google_place_id));
       if (found) return found;
     } catch (err) {
-      outcome = {
-        ok: false,
-        status: 503,
-        body: { ok: false, error: String(err) },
-      };
+      outcome = { ok: false, status: 503, body: { ok: false, error: String(err) } };
     }
   }
 
   if (isTemporaryCreateFailure(outcome) || existingFromDuplicate(outcome)) {
     const attempts = row.create_attempts + 1;
     if (attempts < CREATE_ATTEMPTS_MAX) {
-      const back = await db.move(row.id, {
-        status: "creating",
-        create_attempts: row.create_attempts,
-      }, {
+      const back = await db.move(row.id, { status: "creating", create_attempts: row.create_attempts }, {
         status: "paid",
         create_attempts: attempts,
       });
-      logEvent("create_retry", {
-        row_id: row.id,
-        attempts,
-        status: outcome.status,
-        code: outcome.body.code ?? null,
-      });
+      logEvent("create_retry", { row_id: row.id, attempts, status: outcome.status, code: outcome.body.code ?? null });
       return back ?? (await db.get(row.id)) ?? row;
     }
-    const pending = await toRefundPending(db, row, "create_failed", {
-      create_attempts: attempts,
-    });
+    const pending = await toRefundPending(db, row, "create_failed", { create_attempts: attempts });
     if (!pending) return (await db.get(row.id)) ?? row;
-    logEvent("refund_pending", {
-      row_id: row.id,
-      reason: "create_failed",
-      attempts,
-      status: outcome.status,
-    });
+    logEvent("refund_pending", { row_id: row.id, reason: "create_failed", attempts, status: outcome.status });
     return await refundRow(db, stripe, pending);
   }
 
   // Final: the verdict (422) or any other refusal refunds at once.
-  const reason: RefundReason = outcome.status === 422
-    ? "verdict_failed"
-    : "create_failed";
+  const reason: RefundReason = outcome.status === 422 ? "verdict_failed" : "create_failed";
   const pending = await toRefundPending(db, row, reason);
   if (!pending) return (await db.get(row.id)) ?? row;
-  logEvent("refund_pending", {
-    row_id: row.id,
-    reason,
-    status: outcome.status,
-    code: outcome.body.code ?? null,
-  });
+  logEvent("refund_pending", { row_id: row.id, reason, status: outcome.status, code: outcome.body.code ?? null });
   return await refundRow(db, stripe, pending);
 }
 
@@ -1450,18 +1109,11 @@ async function startPlanAfterCreate(
   places: PlaceDeps,
   row: PlaceCreateRow,
 ): Promise<PlaceCreateRow> {
-  if (
-    row.status !== "created" ||
-    (row.plan_status !== "pending" && row.plan_status !== "refund_pending")
-  ) return row;
+  if (row.status !== "created" || (row.plan_status !== "pending" && row.plan_status !== "refund_pending")) return row;
   try {
     return await advancePlan(db, stripe, places, row);
   } catch (err) {
-    logEvent(
-      "plan_step_failed",
-      { row_id: row.id, error: String(err) },
-      "error",
-    );
+    logEvent("plan_step_failed", { row_id: row.id, error: String(err) }, "error");
     return row;
   }
 }
@@ -1476,12 +1128,8 @@ export function advancePlan(
   nowMs: number = Date.now(),
 ): Promise<PlaceCreateRow> {
   if (row.status !== "created") return Promise.resolve(row);
-  if (row.plan_status === "pending") {
-    return grantPlan(db, stripe, places, row, nowMs);
-  }
-  if (row.plan_status === "refund_pending") {
-    return refundPlan(db, stripe, row, places);
-  }
+  if (row.plan_status === "pending") return grantPlan(db, stripe, places, row, nowMs);
+  if (row.plan_status === "refund_pending") return refundPlan(db, stripe, row, places);
   return Promise.resolve(row);
 }
 
@@ -1500,14 +1148,10 @@ export async function grantPlan(
   row: PlaceCreateRow,
   nowMs: number = Date.now(),
 ): Promise<PlaceCreateRow> {
-  if (
-    row.status !== "created" || row.plan_status !== "pending" || !row.place_id
-  ) return row;
+  if (row.status !== "created" || row.plan_status !== "pending" || !row.place_id) return row;
   const tier = row.plan_tier;
   if (tier !== 1 && tier !== 2) return row;
-  if (isSubscriptionRow(row)) {
-    return await startSubscriptionPlan(db, stripe, places, row, tier);
-  }
+  if (isSubscriptionRow(row)) return await startSubscriptionPlan(db, stripe, places, row, tier);
   const where: Where = { status: "created", plan_status: "pending" };
   let res: PlanGrantResult;
   try {
@@ -1520,34 +1164,15 @@ export async function grantPlan(
     });
   } catch (err) {
     const count = row.plan_grant_attempts + 1;
-    const moved = await db.move(row.id, {
-      ...where,
-      plan_grant_attempts: row.plan_grant_attempts,
-    }, { plan_grant_attempts: count });
-    const fields = {
-      row_id: row.id,
-      place_id: row.place_id,
-      plan_grant_attempts: count,
-      error: String(err),
-    };
-    if (count >= PLAN_GRANT_ALERT_AT) {
-      logEvent("plan_grant_failed", fields, "error");
-    } else logEvent("plan_grant_retry", fields);
+    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
+    const fields = { row_id: row.id, place_id: row.place_id, plan_grant_attempts: count, error: String(err) };
+    if (count >= PLAN_GRANT_ALERT_AT) logEvent("plan_grant_failed", fields, "error");
+    else logEvent("plan_grant_retry", fields);
     return moved ?? (await db.get(row.id)) ?? row;
   }
   if (res.result === "ok") {
-    const done = await db.move(row.id, where, {
-      plan_status: "granted",
-      plan_granted_at: nowIso(),
-    });
-    if (done) {
-      logEvent("plan_granted", {
-        row_id: row.id,
-        place_id: row.place_id,
-        tier,
-        replayed: res.replayed,
-      });
-    }
+    const done = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
+    if (done) logEvent("plan_granted", { row_id: row.id, place_id: row.place_id, tier, replayed: res.replayed });
     const now = done ?? (await db.get(row.id)) ?? row;
     if (!done && now.plan_status !== "granted") {
       // Another runner was refused while this one wrote: the days stand.
@@ -1555,61 +1180,34 @@ export async function grantPlan(
       // next pass would make becomes granted instead; one already made (or
       // disputed) is a guest holding both, and this alert is the line Pato
       // acts on.
-      const alert = now.plan_status === "refunded" ||
-        now.plan_status === "disputed";
-      logEvent(
-        alert
-          ? "plan_granted_after_refund_alert"
-          : "plan_granted_after_refusal",
-        {
-          row_id: row.id,
-          place_id: row.place_id,
-          plan_status: now.plan_status,
-          plan_amount_cents: row.plan_amount_cents,
-        },
-        "error",
-      );
+      const alert = now.plan_status === "refunded" || now.plan_status === "disputed";
+      logEvent(alert ? "plan_granted_after_refund_alert" : "plan_granted_after_refusal", {
+        row_id: row.id,
+        place_id: row.place_id,
+        plan_status: now.plan_status,
+        plan_amount_cents: row.plan_amount_cents,
+      }, "error");
     }
     return now;
   }
   const paidMs = Date.parse(row.paid_at ?? row.created_at);
-  if (
-    res.code === "unlisted" && Number.isFinite(paidMs) &&
-    nowMs - paidMs < PLAN_UNLISTED_WAIT_MS
-  ) {
+  if (res.code === "unlisted" && Number.isFinite(paidMs) && nowMs - paidMs < PLAN_UNLISTED_WAIT_MS) {
     // A paused place may be listed again: the plan waits, it is not refunded yet.
     const count = row.plan_grant_attempts + 1;
-    const moved = await db.move(row.id, {
-      ...where,
-      plan_grant_attempts: row.plan_grant_attempts,
-    }, { plan_grant_attempts: count });
-    logEvent("plan_grant_waiting", {
-      row_id: row.id,
-      place_id: row.place_id,
-      code: res.code,
-      plan_grant_attempts: count,
-    }, count === PLAN_GRANT_ALERT_AT ? "error" : "log");
+    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
+    logEvent("plan_grant_waiting", { row_id: row.id, place_id: row.place_id, code: res.code, plan_grant_attempts: count },
+      count === PLAN_GRANT_ALERT_AT ? "error" : "log");
     return moved ?? (await db.get(row.id)) ?? row;
   }
-  const pending = await db.move(row.id, where, {
-    plan_status: "refund_pending",
-    plan_refund_code: res.code,
-  });
+  const pending = await db.move(row.id, where, { plan_status: "refund_pending", plan_refund_code: res.code });
   if (!pending) return (await db.get(row.id)) ?? row;
-  logEvent("plan_refund_pending", {
-    row_id: row.id,
-    place_id: row.place_id,
-    tier,
-    code: res.code,
-  }, "error");
+  logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: res.code }, "error");
   return await refundPlan(db, stripe, pending, places);
 }
 
 /** Stripe's idempotency keys of a subscription row's steps (MESITA-6466). */
-export const subscriptionPlaceKey = (rowId: string) =>
-  `place-create-sub-place-${rowId}`;
-export const subscriptionCancelKey = (rowId: string) =>
-  `place-create-sub-cancel-${rowId}`;
+export const subscriptionPlaceKey = (rowId: string) => `place-create-sub-place-${rowId}`;
+export const subscriptionCancelKey = (rowId: string) => `place-create-sub-cancel-${rowId}`;
 
 /** A subscription row's plan, once its place exists (MESITA-6466): the
  *  subscription's metadata.place_id moves from the payment row to the place
@@ -1630,24 +1228,9 @@ async function startSubscriptionPlan(
   const where: Where = { status: "created", plan_status: "pending" };
   const retry = async (why: string): Promise<PlaceCreateRow> => {
     const count = row.plan_grant_attempts + 1;
-    const moved = await db.move(row.id, {
-      ...where,
-      plan_grant_attempts: row.plan_grant_attempts,
-    }, { plan_grant_attempts: count });
-    const fields = {
-      row_id: row.id,
-      place_id: row.place_id,
-      subscription_id: row.stripe_subscription_id ?? null,
-      plan_grant_attempts: count,
-      error: why,
-    };
-    logEvent(
-      count >= PLAN_GRANT_ALERT_AT
-        ? "subscription_start_failed"
-        : "subscription_start_retry",
-      fields,
-      count >= PLAN_GRANT_ALERT_AT ? "error" : "log",
-    );
+    const moved = await db.move(row.id, { ...where, plan_grant_attempts: row.plan_grant_attempts }, { plan_grant_attempts: count });
+    const fields = { row_id: row.id, place_id: row.place_id, subscription_id: row.stripe_subscription_id ?? null, plan_grant_attempts: count, error: why };
+    logEvent(count >= PLAN_GRANT_ALERT_AT ? "subscription_start_failed" : "subscription_start_retry", fields, count >= PLAN_GRANT_ALERT_AT ? "error" : "log");
     return moved ?? (await db.get(row.id)) ?? row;
   };
   const subId = row.stripe_subscription_id;
@@ -1661,11 +1244,7 @@ async function startSubscriptionPlan(
       { metadata: { place_id: row.place_id } },
       { idempotencyKey: subscriptionPlaceKey(row.id) },
     );
-    const state = stateOf(sub, {
-      sessionId: row.checkout_session_id,
-      adopt: true,
-      livemode: row.livemode,
-    });
+    const state = stateOf(sub, { sessionId: row.checkout_session_id, adopt: true, livemode: row.livemode });
     res = await places.syncSubscription(row.id, {
       ...state,
       subscription_id: state.subscription_id ?? subId,
@@ -1679,33 +1258,14 @@ async function startSubscriptionPlan(
   if (res.outcome === "synced" || res.outcome === "terminal") {
     // terminal: the row was written and has ended since (a refund, a
     // dispute); the plan did start.
-    const done = await db.move(row.id, where, {
-      plan_status: "granted",
-      plan_granted_at: nowIso(),
-    });
-    if (done) {
-      logEvent("subscription_started", {
-        row_id: row.id,
-        place_id: row.place_id,
-        tier,
-        subscription_id: subId,
-        status: res.to ?? res.status ?? null,
-      });
-    }
+    const done = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
+    if (done) logEvent("subscription_started", { row_id: row.id, place_id: row.place_id, tier, subscription_id: subId, status: res.to ?? res.status ?? null });
     return done ?? (await db.get(row.id)) ?? row;
   }
   if (res.outcome === "duplicate") {
-    const pending = await db.move(row.id, where, {
-      plan_status: "refund_pending",
-      plan_refund_code: "premier_already_active",
-    });
+    const pending = await db.move(row.id, where, { plan_status: "refund_pending", plan_refund_code: "premier_already_active" });
     if (!pending) return (await db.get(row.id)) ?? row;
-    logEvent("plan_refund_pending", {
-      row_id: row.id,
-      place_id: row.place_id,
-      tier,
-      code: "premier_already_active",
-    }, "error");
+    logEvent("plan_refund_pending", { row_id: row.id, place_id: row.place_id, tier, code: "premier_already_active" }, "error");
     return await refundPlan(db, stripe, pending, places);
   }
   // unknown_row (Stripe's subscription is not live: incomplete, or ended
@@ -1718,53 +1278,27 @@ async function startSubscriptionPlan(
  *  already cancelled, gone) counts as done and is logged; any other failure
  *  answers false and the refund waits for the next pass. A row with no
  *  subscription answers true. */
-export async function cancelRowSubscription(
-  stripe: StripeCall,
-  row: PlaceCreateRow,
-): Promise<boolean> {
+export async function cancelRowSubscription(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
   const subId = row.stripe_subscription_id;
   if (!subId) return true;
   try {
-    const sub = await stripe(
-      "DELETE",
-      `subscriptions/${encodeURIComponent(subId)}`,
-      undefined,
-      { idempotencyKey: subscriptionCancelKey(row.id) },
-    );
-    logEvent("subscription_cancelled", {
-      row_id: row.id,
-      subscription_id: subId,
-    });
+    const sub = await stripe("DELETE", `subscriptions/${encodeURIComponent(subId)}`, undefined, { idempotencyKey: subscriptionCancelKey(row.id) });
+    logEvent("subscription_cancelled", { row_id: row.id, subscription_id: subId });
     // Stripe's cancel stops every invoice of the customer (MESITA-6495): the
     // same user's other Premier renewals get their collection back. The
     // cancel stands either way, so a failure here is logged only.
     try {
       await resumeOtherCollection(stripe, sub.customer, subId);
     } catch (err) {
-      logEvent("collection_resume_failed", {
-        row_id: row.id,
-        subscription_id: subId,
-        error: String(err),
-      }, "error");
+      logEvent("collection_resume_failed", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
     }
     return true;
   } catch (err) {
-    if (
-      err instanceof StripeError && err.httpStatus >= 400 &&
-      err.httpStatus < 500 && err.httpStatus !== 429
-    ) {
-      logEvent("subscription_cancel_refused", {
-        row_id: row.id,
-        subscription_id: subId,
-        code: err.code ?? null,
-      }, "warn");
+    if (err instanceof StripeError && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 429) {
+      logEvent("subscription_cancel_refused", { row_id: row.id, subscription_id: subId, code: err.code ?? null }, "warn");
       return true;
     }
-    logEvent("subscription_cancel_retry", {
-      row_id: row.id,
-      subscription_id: subId,
-      error: String(err),
-    }, "error");
+    logEvent("subscription_cancel_retry", { row_id: row.id, subscription_id: subId, error: String(err) }, "error");
     return false;
   }
 }
@@ -1782,9 +1316,7 @@ export async function refundPlan(
   row: PlaceCreateRow,
   places?: PlaceDeps,
 ): Promise<PlaceCreateRow> {
-  if (row.status !== "created" || row.plan_status !== "refund_pending") {
-    return row;
-  }
+  if (row.status !== "created" || row.plan_status !== "refund_pending") return row;
   const where: Where = { status: "created", plan_status: "refund_pending" };
   if (isSubscriptionRow(row)) {
     // MESITA-6466: the plan's part goes back only once the subscription is
@@ -1795,60 +1327,31 @@ export async function refundPlan(
     try {
       stand = await places.planDaysStand(row.place_id, planRequestId(row.id));
     } catch (err) {
-      logEvent("plan_refund_retry", {
-        row_id: row.id,
-        step: "days_stand",
-        error: String(err),
-      }, "error");
+      logEvent("plan_refund_retry", { row_id: row.id, step: "days_stand", error: String(err) }, "error");
       return row;
     }
     if (stand) {
-      const kept = await db.move(row.id, where, {
-        plan_status: "granted",
-        plan_granted_at: nowIso(),
-      });
-      if (kept) {
-        logEvent("plan_refund_cancelled", {
-          row_id: row.id,
-          place_id: row.place_id,
-          why: "days_stand",
-        }, "error");
-      }
+      const kept = await db.move(row.id, where, { plan_status: "granted", plan_granted_at: nowIso() });
+      if (kept) logEvent("plan_refund_cancelled", { row_id: row.id, place_id: row.place_id, why: "days_stand" }, "error");
       return kept ?? (await db.get(row.id)) ?? row;
     }
   }
-  const finish = async (
-    patch: Partial<PlaceCreateRow>,
-    event: string,
-    fields: Record<string, unknown> = {},
-  ) => {
+  const finish = async (patch: Partial<PlaceCreateRow>, event: string, fields: Record<string, unknown> = {}) => {
     const done = await db.move(row.id, where, patch);
     if (done) {
-      logEvent(
-        event,
-        { row_id: row.id, ...fields },
-        patch.plan_status === "disputed" ? "error" : "log",
-      );
+      logEvent(event, { row_id: row.id, ...fields }, patch.plan_status === "disputed" ? "error" : "log");
       return done;
     }
     const now = (await db.get(row.id)) ?? row;
     // Another runner kept the plan while Stripe answered (MESITA-5893: it
     // found the days standing): the guest holds the days and this refund.
     if (now.plan_status === "granted") {
-      logEvent("plan_refund_unrecorded_alert", {
-        row_id: row.id,
-        event,
-        plan_amount_cents: row.plan_amount_cents,
-        ...fields,
-      }, "error");
+      logEvent("plan_refund_unrecorded_alert", { row_id: row.id, event, plan_amount_cents: row.plan_amount_cents, ...fields }, "error");
     }
     return now;
   };
   if (!row.payment_intent_id && !row.stripe_charge_id) {
-    logEvent("plan_refund_failed", {
-      row_id: row.id,
-      error: "no_payment_intent",
-    }, "error");
+    logEvent("plan_refund_failed", { row_id: row.id, error: "no_payment_intent" }, "error");
     return row;
   }
   try {
@@ -1856,48 +1359,25 @@ export async function refundPlan(
       "POST",
       "refunds",
       {
-        ...(row.payment_intent_id
-          ? { payment_intent: row.payment_intent_id }
-          : { charge: row.stripe_charge_id }),
+        ...(row.payment_intent_id ? { payment_intent: row.payment_intent_id } : { charge: row.stripe_charge_id }),
         amount: toStripeAmount(row.plan_amount_cents, row.currency),
-        metadata: {
-          mesita_kind: "place_create",
-          row_id: row.id,
-          part: "plan",
-          reason: row.plan_refund_code ?? "",
-        },
+        metadata: { mesita_kind: "place_create", row_id: row.id, part: "plan", reason: row.plan_refund_code ?? "" },
       },
       { idempotencyKey: planRefundKey(row.id) },
     );
     const refundId = typeof refund.id === "string" ? refund.id : null;
-    return await finish(
-      {
-        plan_status: "refunded",
-        plan_refund_id: refundId,
-        plan_refunded_at: nowIso(),
-      },
-      "plan_refunded",
-      {
-        refund_id: refundId,
-        amount_cents: row.plan_amount_cents,
-      },
-    );
+    return await finish({ plan_status: "refunded", plan_refund_id: refundId, plan_refunded_at: nowIso() }, "plan_refunded", {
+      refund_id: refundId,
+      amount_cents: row.plan_amount_cents,
+    });
   } catch (err) {
     if (err instanceof StripeError && err.code === "charge_already_refunded") {
-      return await finish(
-        { plan_status: "refunded", plan_refunded_at: nowIso() },
-        "plan_refunded",
-        { via: "already_refunded" },
-      );
+      return await finish({ plan_status: "refunded", plan_refunded_at: nowIso() }, "plan_refunded", { via: "already_refunded" });
     }
     if (err instanceof StripeError && err.code === "charge_disputed") {
       return await finish({ plan_status: "disputed" }, "plan_disputed");
     }
-    logEvent("plan_refund_retry", {
-      row_id: row.id,
-      temporary: isTemporaryStripeError(err),
-      error: String(err),
-    }, "error");
+    logEvent("plan_refund_retry", { row_id: row.id, temporary: isTemporaryStripeError(err), error: String(err) }, "error");
     return row;
   }
 }
@@ -1907,74 +1387,43 @@ export async function refundPlan(
 /** A Stripe failure worth retrying: rate limits, 5xx, the network. */
 export function isTemporaryStripeError(err: unknown): boolean {
   if (!(err instanceof StripeError)) return true;
-  return err.httpStatus >= 500 || err.httpStatus === 429 ||
-    err.type === "api_error" ||
+  return err.httpStatus >= 500 || err.httpStatus === 429 || err.type === "api_error" ||
     err.code === "lock_timeout" || err.code === "rate_limit";
 }
 
 /** Refunds a refund_pending row in full, once (Stripe idempotency key per
  *  row). `charge_already_refunded` → refunded; a disputed charge → disputed;
  *  any other failure stays refund_pending with the count, retried every pass. */
-export async function refundRow(
-  db: PlaceCreateDb,
-  stripe: StripeCall,
-  row: PlaceCreateRow,
-): Promise<PlaceCreateRow> {
+export async function refundRow(db: PlaceCreateDb, stripe: StripeCall, row: PlaceCreateRow): Promise<PlaceCreateRow> {
   if (row.status !== "refund_pending") return row;
   // The payment goes back: its partner commission is void before any
   // transfer (MESITA-5768), or taken back in full if it was already
   // transferred (MESITA-5786: commissionStep's void stage reverses it, or
   // leaves it owed off the partner's next commissions).
   await stepCommission(db, stripe, row);
-  const failed = async (
-    error: string,
-    temporary: boolean,
-  ): Promise<PlaceCreateRow> => {
+  const failed = async (error: string, temporary: boolean): Promise<PlaceCreateRow> => {
     const count = row.refund_attempts + 1;
-    const moved = await db.move(row.id, {
-      status: "refund_pending",
-      refund_attempts: row.refund_attempts,
-    }, {
+    const moved = await db.move(row.id, { status: "refund_pending", refund_attempts: row.refund_attempts }, {
       refund_attempts: count,
     });
     if (count >= REFUND_ALERT_AT) {
-      logEvent("refund_failed", {
-        row_id: row.id,
-        refund_attempts: count,
-        temporary,
-        error,
-      }, "error");
+      logEvent("refund_failed", { row_id: row.id, refund_attempts: count, temporary, error }, "error");
     } else {
-      logEvent("refund_retry", {
-        row_id: row.id,
-        refund_attempts: count,
-        temporary,
-        error,
-      });
+      logEvent("refund_retry", { row_id: row.id, refund_attempts: count, temporary, error });
     }
     return moved ?? (await db.get(row.id)) ?? row;
   };
-  if (!row.payment_intent_id && !row.stripe_charge_id) {
-    return await failed("no_payment_intent", false);
-  }
+  if (!row.payment_intent_id && !row.stripe_charge_id) return await failed("no_payment_intent", false);
   // MESITA-6466: a subscription add refunded in full (the place was already
   // there, or could not be made) never renews: cancelled first.
-  if (!(await cancelRowSubscription(stripe, row))) {
-    return await failed("subscription_cancel_failed", true);
-  }
+  if (!(await cancelRowSubscription(stripe, row))) return await failed("subscription_cancel_failed", true);
   try {
     const refund = await stripe(
       "POST",
       "refunds",
       {
-        ...(row.payment_intent_id
-          ? { payment_intent: row.payment_intent_id }
-          : { charge: row.stripe_charge_id }),
-        metadata: {
-          mesita_kind: "place_create",
-          row_id: row.id,
-          reason: row.refund_reason ?? "",
-        },
+        ...(row.payment_intent_id ? { payment_intent: row.payment_intent_id } : { charge: row.stripe_charge_id }),
+        metadata: { mesita_kind: "place_create", row_id: row.id, reason: row.refund_reason ?? "" },
       },
       { idempotencyKey: refundKey(row.id) },
     );
@@ -1983,29 +1432,16 @@ export async function refundRow(
       stripe_refund_id: typeof refund.id === "string" ? refund.id : null,
       refunded_at: nowIso(),
     });
-    if (done) {
-      logEvent("refunded", {
-        row_id: row.id,
-        refund_id: refund.id ?? null,
-        reason: row.refund_reason,
-      });
-    }
+    if (done) logEvent("refunded", { row_id: row.id, refund_id: refund.id ?? null, reason: row.refund_reason });
     return done ?? (await db.get(row.id)) ?? row;
   } catch (err) {
     if (err instanceof StripeError && err.code === "charge_already_refunded") {
-      const done = await db.move(row.id, { status: "refund_pending" }, {
-        status: "refunded",
-        refunded_at: nowIso(),
-      });
-      if (done) {
-        logEvent("refunded", { row_id: row.id, via: "already_refunded" });
-      }
+      const done = await db.move(row.id, { status: "refund_pending" }, { status: "refunded", refunded_at: nowIso() });
+      if (done) logEvent("refunded", { row_id: row.id, via: "already_refunded" });
       return done ?? (await db.get(row.id)) ?? row;
     }
     if (err instanceof StripeError && err.code === "charge_disputed") {
-      const done = await db.move(row.id, { status: "refund_pending" }, {
-        status: "disputed",
-      });
+      const done = await db.move(row.id, { status: "refund_pending" }, { status: "disputed" });
       if (done) logEvent("disputed", { row_id: row.id }, "error");
       return done ?? (await db.get(row.id)) ?? row;
     }
@@ -2016,14 +1452,8 @@ export async function refundRow(
 // ── What Stripe says after the sale (MESITA-5672) ────────────────────────
 
 /** The row a PaymentIntent paid. */
-export async function placeCreateByPaymentIntent(
-  admin: SupabaseClient,
-  paymentIntent: string,
-): Promise<PlaceCreateRow | null> {
-  const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq(
-    "payment_intent_id",
-    paymentIntent,
-  ).limit(1);
+export async function placeCreateByPaymentIntent(admin: SupabaseClient, paymentIntent: string): Promise<PlaceCreateRow | null> {
+  const { data, error } = await admin.from(TABLE).select(ROW_COLUMNS).eq("payment_intent_id", paymentIntent).limit(1);
   if (error) throw new Error(`place_create_by_pi: ${error.message}`);
   return ((data ?? []) as PlaceCreateRow[])[0] ?? null;
 }
@@ -2032,10 +1462,7 @@ export async function placeCreateByPaymentIntent(
  *  and creating are a runner's (the caller retries once it let go);
  *  refund_pending is refundRow's own refund on its way, though a dispute
  *  ends it; a dispute also lands on a refunded row. */
-export const PLACE_CREATE_STAMP_FROM: Record<
-  "refunded" | "disputed",
-  readonly PlaceCreateStatus[]
-> = {
+export const PLACE_CREATE_STAMP_FROM: Record<"refunded" | "disputed", readonly PlaceCreateStatus[]> = {
   refunded: ["paid", "created"],
   disputed: ["paid", "created", "refund_pending", "refunded"],
 };
@@ -2043,17 +1470,9 @@ export const PLACE_CREATE_STAMP_FROM: Record<
 /** `row.status` → refunded | disputed, one conditional UPDATE; null when the
  *  row had moved. A paid row stamped here is never created; a created
  *  place stays. */
-export function stampFromStripe(
-  db: PlaceCreateDb,
-  row: PlaceCreateRow,
-  to: "refunded" | "disputed",
-) {
+export function stampFromStripe(db: PlaceCreateDb, row: PlaceCreateRow, to: "refunded" | "disputed") {
   const patch: Partial<PlaceCreateRow> = to === "refunded"
-    ? {
-      status: "refunded",
-      refund_reason: row.refund_reason ?? REFUNDED_IN_STRIPE,
-      refunded_at: nowIso(),
-    }
+    ? { status: "refunded", refund_reason: row.refund_reason ?? REFUNDED_IN_STRIPE, refunded_at: nowIso() }
     : { status: "disputed" };
   return db.move(row.id, { status: row.status }, patch);
 }
@@ -2070,19 +1489,12 @@ export async function advanceForPoll(
   stripe: StripeCall,
   places: PlaceDeps,
   row: PlaceCreateRow,
-  opts: {
-    livemode: boolean;
-    nowMs: number;
-    cancel?: boolean;
-    background: (p: Promise<unknown>) => void;
-  },
+  opts: { livemode: boolean; nowMs: number; cancel?: boolean; background: (p: Promise<unknown>) => void },
 ): Promise<PlaceCreateRow> {
   if (row.livemode !== opts.livemode) return row;
   let cur = row;
   if (cur.status === "open") {
-    cur = opts.cancel
-      ? await cancelOpen(db, stripe, cur, opts.nowMs)
-      : await settleOpen(db, stripe, cur, opts.nowMs);
+    cur = opts.cancel ? await cancelOpen(db, stripe, cur, opts.nowMs) : await settleOpen(db, stripe, cur, opts.nowMs);
   }
   if (cur.status === "paid") {
     const claimed = await claimCreate(db, cur);
@@ -2092,13 +1504,8 @@ export async function advanceForPoll(
     }
     return (await db.get(cur.id)) ?? cur;
   }
-  if (cur.status === "refund_pending") {
-    opts.background(refundRow(db, stripe, cur));
-  }
-  if (
-    cur.status === "created" &&
-    (cur.plan_status === "pending" || cur.plan_status === "refund_pending")
-  ) {
+  if (cur.status === "refund_pending") opts.background(refundRow(db, stripe, cur));
+  if (cur.status === "created" && (cur.plan_status === "pending" || cur.plan_status === "refund_pending")) {
     opts.background(startPlanAfterCreate(db, stripe, places, cur));
   }
   return cur;
@@ -2121,22 +1528,9 @@ export async function sweepPlaceCreates(
   db: PlaceCreateDb,
   stripe: StripeCall,
   places: PlaceDeps,
-  opts: {
-    livemode: boolean;
-    nowMs: number;
-    limit: number;
-    createLimit: number;
-  },
+  opts: { livemode: boolean; nowMs: number; limit: number; createLimit: number },
 ): Promise<SweepCounts> {
-  const counts: SweepCounts = {
-    open: 0,
-    paid: 0,
-    created: 0,
-    reclaimed: 0,
-    refunded: 0,
-    plans: 0,
-    failed: 0,
-  };
+  const counts: SweepCounts = { open: 0, paid: 0, created: 0, reclaimed: 0, refunded: 0, plans: 0, failed: 0 };
   const { livemode, nowMs, limit } = opts;
   let creates = 0;
   // One create is one run; a row past the budget is not run, not counted and
@@ -2159,11 +1553,7 @@ export async function sweepPlaceCreates(
       if (after.status !== "open") counts.open++;
     } catch (err) {
       counts.failed++;
-      logEvent("sweep_failed", {
-        row_id: row.id,
-        step: "open",
-        error: String(err),
-      }, "error");
+      logEvent("sweep_failed", { row_id: row.id, step: "open", error: String(err) }, "error");
     }
   }
   // 2. Paid rows: claim and create.
@@ -2172,11 +1562,7 @@ export async function sweepPlaceCreates(
       await create(() => claimAndCreate(db, stripe, places, row), true);
     } catch (err) {
       counts.failed++;
-      logEvent("sweep_failed", {
-        row_id: row.id,
-        step: "paid",
-        error: String(err),
-      }, "error");
+      logEvent("sweep_failed", { row_id: row.id, step: "paid", error: String(err) }, "error");
     }
   }
   // 3. Creating rows whose runner died.
@@ -2189,33 +1575,20 @@ export async function sweepPlaceCreates(
       const claimed = await reclaimStuck(db, row, nowMs);
       if (!claimed) continue;
       counts.reclaimed++;
-      logEvent("reclaimed", {
-        row_id: row.id,
-        create_attempts: claimed.create_attempts,
-      });
+      logEvent("reclaimed", { row_id: row.id, create_attempts: claimed.create_attempts });
       await create(() => runCreate(db, stripe, places, claimed));
     } catch (err) {
       counts.failed++;
-      logEvent("sweep_failed", {
-        row_id: row.id,
-        step: "creating",
-        error: String(err),
-      }, "error");
+      logEvent("sweep_failed", { row_id: row.id, step: "creating", error: String(err) }, "error");
     }
   }
   // 4. Refunds owed.
   for (const row of await db.due("refund_pending", livemode, limit)) {
     try {
-      if ((await refundRow(db, stripe, row)).status === "refunded") {
-        counts.refunded++;
-      }
+      if ((await refundRow(db, stripe, row)).status === "refunded") counts.refunded++;
     } catch (err) {
       counts.failed++;
-      logEvent("sweep_failed", {
-        row_id: row.id,
-        step: "refund",
-        error: String(err),
-      }, "error");
+      logEvent("sweep_failed", { row_id: row.id, step: "refund", error: String(err) }, "error");
     }
   }
   // 5. Plans owed on created rows: the grant again (an error never refunds
@@ -2226,19 +1599,12 @@ export async function sweepPlaceCreates(
       if (after.plan_status !== row.plan_status) counts.plans++;
     } catch (err) {
       counts.failed++;
-      logEvent("sweep_failed", {
-        row_id: row.id,
-        step: "plan",
-        error: String(err),
-      }, "error");
+      logEvent("sweep_failed", { row_id: row.id, step: "plan", error: String(err) }, "error");
     }
   }
   // 6. The hour's line: how many Checkouts started, paid and ran out.
   try {
-    const statuses = await db.hourStatuses(
-      new Date(nowMs - 3_600_000).toISOString(),
-      livemode,
-    );
+    const statuses = await db.hourStatuses(new Date(nowMs - 3_600_000).toISOString(), livemode);
     const started = statuses.length;
     const expired = statuses.filter((s) => s === "expired").length;
     const paid = statuses.filter((s) => s !== "open" && s !== "expired").length;
@@ -2247,9 +1613,7 @@ export async function sweepPlaceCreates(
       started,
       paid,
       expired,
-      unpaid_rate: started > 0
-        ? Math.round((expired / started) * 1000) / 1000
-        : 0,
+      unpaid_rate: started > 0 ? Math.round((expired / started) * 1000) / 1000 : 0,
     });
   } catch (err) {
     logEvent("hour_failed", { error: String(err) }, "error");
@@ -2267,23 +1631,14 @@ export type PlaceCreateView = {
   name: string | null;
   place: { id: string; slug: string } | null;
   /** Only on a row that bought a plan (MESITA-5712). */
-  plan?: {
-    tier: 1 | 2;
-    status: PlanStatus;
-    place_cents: number;
-    plan_cents: number;
-    renews?: true;
-  };
+  plan?: { tier: 1 | 2; status: PlanStatus; place_cents: number; plan_cents: number; renews?: true };
   /** Only on a row paid with a partner code (MESITA-5752). */
   partner_code?: string;
   list_cents?: number;
   discount_cents?: number;
 };
 
-export async function viewOf(
-  places: PlaceDeps,
-  row: PlaceCreateRow,
-): Promise<PlaceCreateView> {
+export async function viewOf(places: PlaceDeps, row: PlaceCreateRow): Promise<PlaceCreateView> {
   let place: { id: string; slug: string } | null = null;
   if (row.place_id) {
     const slug = await places.placeSlug(row.place_id);
@@ -2301,8 +1656,7 @@ export async function viewOf(
     view.plan = {
       tier: row.plan_tier,
       status: row.plan_status,
-      place_cents: row.place_amount_cents ??
-        row.amount_cents - row.plan_amount_cents,
+      place_cents: row.place_amount_cents ?? row.amount_cents - row.plan_amount_cents,
       plan_cents: row.plan_amount_cents,
       ...(isSubscriptionRow(row) ? { renews: true as const } : {}),
     };
@@ -2317,7 +1671,8 @@ export async function viewOf(
 
 // ── Starting a paid add ──────────────────────────────────────────────────
 
-export type StartAnswer = { status: number; body: Record<string, unknown> };
+export type StartAnswer =
+  | { status: number; body: Record<string, unknown> };
 
 export type StartDeps = {
   db: PlaceCreateDb;
@@ -2349,9 +1704,7 @@ export type StartDeps = {
   /** May this guest add this place? The consumer-create verdict the preview
    *  uses (MESITA-6184), read before any row or Checkout: a refusal answer to
    *  send back, or null when the add may go on. Absent: not asked. */
-  checkAddable?: (
-    googlePlaceId: string,
-  ) => Promise<StartAnswer | { country: string | null } | null>;
+  checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | { country: string | null } | null>;
   /** MESITA-6612: the anonymous door takes the address's start slot
    *  (startsPerIpHour) before `checkAddable`'s paid Google read, whatever the
    *  verdict, so a refused start still spends one and an address over the
@@ -2392,21 +1745,11 @@ export type StartInput = {
 
 /** The start once its code was checked: the stored code, or null; and the
  *  stored "Mesita Standard" Price the place line charges (MESITA-6460). */
-type CheckedInput = StartInput & {
-  code: string | null;
-  standard?: CatalogPrice;
-  planLine?: Record<string, unknown>;
-};
+type CheckedInput = StartInput & { code: string | null; standard?: CatalogPrice; planLine?: Record<string, unknown> };
 
 /** The start's success answer for a row: its total, and its plan when it has one. */
 function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
-  const body: Record<string, unknown> = {
-    ok: true,
-    url,
-    row_id: row.id,
-    amount_cents: row.amount_cents,
-    currency: "usd",
-  };
+  const body: Record<string, unknown> = { ok: true, url, row_id: row.id, amount_cents: row.amount_cents, currency: "usd" };
   if ((row.plan_tier ?? 0) > 0) {
     body.plan = row.plan_tier;
     body.place_cents = row.place_amount_cents;
@@ -2418,91 +1761,49 @@ function startBody(row: PlaceCreateRow, url: string): Record<string, unknown> {
     }
   }
   if (row.partner_code && row.list_amount_cents != null) {
-    Object.assign(
-      body,
-      partnerAnswerFields({ status: "ok", code: row.partner_code }, {
-        list_cents: row.list_amount_cents,
-        discount_cents: row.discount_cents ?? 0,
-      }),
-    );
+    Object.assign(body, partnerAnswerFields({ status: "ok", code: row.partner_code }, {
+      list_cents: row.list_amount_cents,
+      discount_cents: row.discount_cents ?? 0,
+    }));
   }
   return body;
 }
 
-const refuse = (code: string, error: string, status = 200): StartAnswer => ({
-  status,
-  body: { ok: false, code, error },
-});
+const refuse = (code: string, error: string, status = 200): StartAnswer => ({ status, body: { ok: false, code, error } });
 const STRIPE_DOWN = "Payments are not available right now.";
 
 /** consumer-place-create-start, past auth and parsing. */
-export async function startPlaceCreate(
-  deps: StartDeps,
-  raw: StartInput,
-): Promise<StartAnswer> {
+export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promise<StartAnswer> {
   const { config } = deps;
   const input: CheckedInput = { ...raw, code: null };
-  if (!config.createOnOpen) {
-    return refuse("create_off", "Adding places to Mesita is off right now.");
-  }
+  if (!config.createOnOpen) return refuse("create_off", "Adding places to Mesita is off right now.");
 
   // F4: a place Mesita holds opens, no Checkout and no row.
   const found = await deps.places.findPlace(input.googlePlaceId);
   // A held place Mesita does not list (paused, archived) is not opened
   // (MESITA-6182): no Checkout, and the guest is told why.
   if (found && found.state !== undefined && !isPlaceListed(found.state)) {
-    return refuse(
-      "place_not_listed",
-      "This place isn't available on Mesita right now.",
-    );
+    return refuse("place_not_listed", "This place isn't available on Mesita right now.");
   }
-  if (found) {
-    return {
-      status: 200,
-      body: {
-        ok: true,
-        exists: true,
-        place: { id: found.id, slug: found.slug },
-      },
-    };
-  }
-  if (!config.paid) {
-    return refuse("free_mode", "Adding this place is free right now.");
-  }
+  if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
+  if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
   // MESITA-6612: an anonymous add (the guest web, no sign-in) buys the place
   // only, at the place's own price: a plan or a code needs the guest's account.
-  if (
-    input.consumerId === null && (plan > 0 || partnerCodeSent(raw.partnerCode))
-  ) {
-    return refuse(
-      "sign_in",
-      "Sign in to the Mesita app to add a plan or use a partner code.",
-    );
+  if (input.consumerId === null && (plan > 0 || partnerCodeSent(raw.partnerCode))) {
+    return refuse("sign_in", "Sign in to the Mesita app to add a plan or use a partner code.");
   }
   const subscriptionsOn = config.subscriptionsOn === true;
   if (plan > 0 && !config.plansOn && !subscriptionsOn) {
-    return refuse(
-      "plans_off",
-      "A Premier plan can't be added with a place right now.",
-    );
+    return refuse("plans_off", "A Premier plan can't be added with a place right now.");
   }
   // MESITA-6466: referral discounts do not apply to Standard, Pro or Max
   // sold as the pricing plan sells them; a sent code opens nothing.
   if (subscriptionsOn && partnerCodeSent(raw.partnerCode)) {
-    logEvent("partner_code_refused", {
-      consumer_id: input.consumerId,
-      code: "partner_codes_off",
-      why: "subscriptions",
-    });
-    return refuse(
-      "partner_codes_off",
-      "Partner codes don't apply to adding a place.",
-    );
+    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: "partner_codes_off", why: "subscriptions" });
+    return refuse("partner_codes_off", "Partner codes don't apply to adding a place.");
   }
-  const planMode: PlanMode = subscriptionsOn && plan > 0
-    ? "subscription"
-    : "pack";
+  const planMode: PlanMode = subscriptionsOn && plan > 0 ? "subscription" : "pack";
 
   const stripe = deps.stripe;
   if (!stripe) {
@@ -2518,19 +1819,10 @@ export async function startPlaceCreate(
   let code: StartPartnerCode = { status: "none" };
   if (partnerCodeSent(raw.partnerCode)) {
     try {
-      code = deps.checkPartnerCode
-        ? await deps.checkPartnerCode(raw.partnerCode)
-        : { status: "not_available" };
+      code = deps.checkPartnerCode ? await deps.checkPartnerCode(raw.partnerCode) : { status: "not_available" };
     } catch (err) {
-      logEvent("partner_code_failed", {
-        consumer_id: input.consumerId,
-        error: String(err),
-      }, "error");
-      return refuse(
-        "partner_code_unavailable",
-        "The code could not be checked. Try again.",
-        503,
-      );
+      logEvent("partner_code_failed", { consumer_id: input.consumerId, error: String(err) }, "error");
+      return refuse("partner_code_unavailable", "The code could not be checked. Try again.", 503);
     }
   }
   // A refused code, or one sent while partner codes are off
@@ -2538,10 +1830,7 @@ export async function startPlaceCreate(
   // behind the discounted button.
   const codeRefused = startCodeRefusal(code);
   if (codeRefused) {
-    logEvent("partner_code_refused", {
-      consumer_id: input.consumerId,
-      code: String(codeRefused.code),
-    });
+    logEvent("partner_code_refused", { consumer_id: input.consumerId, code: String(codeRefused.code) });
     return { status: 200, body: codeRefused };
   }
   if (code.status === "ok") input.code = code.code;
@@ -2551,14 +1840,8 @@ export async function startPlaceCreate(
   // country, logged with the charge; the price is the same in every country
   // (MESITA-6388).
   let country: string | null = null;
-  if (
-    deps.addressSlotFirst &&
-    !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))
-  ) {
-    logEvent("slow_down", {
-      consumer_id: input.consumerId,
-      before: "google_read",
-    });
+  if (deps.addressSlotFirst && !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))) {
+    logEvent("slow_down", { consumer_id: input.consumerId, before: "google_read" });
     return refuse("slow_down", "Too many tries. Try again in an hour.");
   }
   if (deps.checkAddable) {
@@ -2568,13 +1851,8 @@ export async function startPlaceCreate(
   }
   // The server prices both parts; the client only names the plan. A code
   // takes its share off the whole payment, spread over the two lines.
-  const prices = deps.prices ??
-    platformPricesFrom({ place_create_cents: { default: config.priceCents } });
-  const parts = placeCreateParts(
-    prices.place_create_cents.default,
-    plan,
-    premierPackCentsFor(prices),
-  );
+  const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
+  const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
   // save stored for this price. None yet, or one for another amount, must not
   // stop a paid add that worked before the catalog: the line charges the
@@ -2585,17 +1863,10 @@ export async function startPlaceCreate(
     try {
       read = await deps.catalog(prices.place_create_cents.default);
     } catch (err) {
-      logEvent("catalog_price_missing", {
-        price_key: "place_create_cents",
-        why: "read_failed",
-        error: String(err),
-      }, "warn");
+      logEvent("catalog_price_missing", { price_key: "place_create_cents", why: "read_failed", error: String(err) }, "warn");
     }
     if (read && !read.ok) {
-      logEvent("catalog_price_missing", {
-        price_key: read.body.price_key,
-        why: read.stale ? "stale" : "none",
-      }, "warn");
+      logEvent("catalog_price_missing", { price_key: read.body.price_key, why: read.stale ? "stale" : "none" }, "warn");
     }
     input.standard = read ? (read.ok ? read.price : read.stale) : undefined;
   }
@@ -2608,18 +1879,9 @@ export async function startPlaceCreate(
       try {
         read = await deps.planCatalog(plan, planCents);
       } catch (err) {
-        logEvent("catalog_price_missing", {
-          price_key: plan === 1 ? "premier_pro_cents" : "premier_max_cents",
-          why: "read_failed",
-          error: String(err),
-        }, "warn");
+        logEvent("catalog_price_missing", { price_key: plan === 1 ? "premier_pro_cents" : "premier_max_cents", why: "read_failed", error: String(err) }, "warn");
       }
-      if (read && !read.ok) {
-        logEvent("catalog_price_missing", {
-          price_key: read.body.price_key,
-          why: read.stale ? "stale" : "none",
-        }, "warn");
-      }
+      if (read && !read.ok) logEvent("catalog_price_missing", { price_key: read.body.price_key, why: read.stale ? "stale" : "none" }, "warn");
     }
     input.planLine = subscriptionLine(read, plan, planCents);
   }
@@ -2634,17 +1896,9 @@ export async function startPlaceCreate(
     plan_cents: parts.planCents,
     charge_cents: price.charge_cents,
   });
-  const [placeCharge, planCharge] = discountedLines([
-    parts.placeCents,
-    parts.planCents,
-  ], price.discount_cents);
-  if (
-    input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]
-  ) {
-    return refuse(
-      "below_minimum",
-      "This amount is below Stripe's minimum charge.",
-    );
+  const [placeCharge, planCharge] = discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
+  if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
+    return refuse("below_minimum", "This amount is below Stripe's minimum charge.");
   }
   const openArgs: OpenArgs = {
     consumerId: input.consumerId,
@@ -2655,24 +1909,13 @@ export async function startPlaceCreate(
     planTier: plan,
     placeCents: placeCharge,
     planCents: planCharge,
-    ...(input.code
-      ? {
-        partnerCode: input.code,
-        listCents: price.list_cents,
-        discountCents: price.discount_cents,
-      }
-      : {}),
+    ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
     ...(planMode === "subscription" ? { planMode } : {}),
   };
   return await openAndCheckout(deps, stripe, openArgs, input);
 }
 
-async function openAndCheckout(
-  deps: StartDeps,
-  stripe: StripeCall,
-  openArgs: OpenArgs,
-  input: CheckedInput,
-): Promise<StartAnswer> {
+async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: OpenArgs, input: CheckedInput): Promise<StartAnswer> {
   const { db } = deps;
   let opened = await db.open(openArgs);
   // A reused row is kept only while its own Checkout still takes payment.
@@ -2683,27 +1926,16 @@ async function openAndCheckout(
     opened = await db.open(openArgs);
   }
   if (opened.outcome === "too_many") {
-    return refuse(
-      "too_many_open",
-      "You have 3 adds waiting for payment. Finish or cancel one first.",
-    );
+    return refuse("too_many_open", "You have 3 adds waiting for payment. Finish or cancel one first.");
   }
-  if (opened.outcome === "reused") {
-    return refuse("stripe_unavailable", STRIPE_DOWN, 503);
-  }
+  if (opened.outcome === "reused") return refuse("stripe_unavailable", STRIPE_DOWN, 503);
 
   // A fresh row that cannot go on closes: no row stays open, no Checkout exists.
   const closeFresh = async () => {
     try {
-      await db.move(opened.row.id, {
-        status: "open",
-        checkout_session_id: null,
-      }, { status: "expired" });
+      await db.move(opened.row.id, { status: "open", checkout_session_id: null }, { status: "expired" });
     } catch (err) {
-      logEvent("expire_row_failed", {
-        row_id: opened.row.id,
-        error: String(err),
-      }, "error");
+      logEvent("expire_row_failed", { row_id: opened.row.id, error: String(err) }, "error");
     }
   };
 
@@ -2711,10 +1943,7 @@ async function openAndCheckout(
   // here, once per fresh row, just before a Checkout session is created: a
   // reused row or a refused start takes none (MESITA-6184).
   // The anonymous door (addressSlotFirst) took its slot before the Google read.
-  if (
-    !deps.addressSlotFirst &&
-    !(await db.ipTake(deps.ipKey, deps.config.startsPerIpHour))
-  ) {
+  if (!deps.addressSlotFirst && !(await db.ipTake(deps.ipKey, deps.config.startsPerIpHour))) {
     await closeFresh();
     logEvent("slow_down", { consumer_id: input.consumerId });
     return refuse("slow_down", "Too many tries. Try again in an hour.");
@@ -2734,15 +1963,11 @@ async function reuseOpen(
   input: CheckedInput,
 ): Promise<StartAnswer | null> {
   const back = returnUrls(input.returnUrl, row.id).success;
-  const ok = (url: string): StartAnswer => ({
-    status: 200,
-    body: startBody(row, url),
-  });
+  const ok = (url: string): StartAnswer => ({ status: 200, body: startBody(row, url) });
   // Another plan, or another code (or a code now and none then): the open
   // row's price is not this start's, so it closes first.
   if (
-    (row.plan_tier ?? 0) !== (input.plan ?? 0) ||
-    (row.partner_code ?? null) !== input.code ||
+    (row.plan_tier ?? 0) !== (input.plan ?? 0) || (row.partner_code ?? null) !== input.code ||
     // MESITA-6466: the flag turned while a Checkout was open: another sale.
     isSubscriptionRow(row) !== (input.planLine !== undefined)
   ) {
@@ -2751,9 +1976,7 @@ async function reuseOpen(
   if (!row.checkout_session_id) {
     // Another start is opening this row's Checkout right now: the same
     // idempotency key and parameters give back the same session.
-    if (deps.nowMs - Date.parse(row.created_at) < 60_000) {
-      return await openCheckout(deps, stripe, row, input);
-    }
+    if (deps.nowMs - Date.parse(row.created_at) < 60_000) return await openCheckout(deps, stripe, row, input);
     await expireOpen(deps.db, row);
     return null;
   }
@@ -2792,19 +2015,14 @@ async function closeForPlanChange(
 ): Promise<StartAnswer | null> {
   let cur = row;
   if (!cur.checkout_session_id) {
-    const moved = await deps.db.move(cur.id, {
-      status: "open",
-      checkout_session_id: null,
-    }, { status: "expired" });
+    const moved = await deps.db.move(cur.id, { status: "open", checkout_session_id: null }, { status: "expired" });
     if (moved) {
       logEvent("expired", { row_id: cur.id, why: "plan_changed" });
       return null;
     }
     const now = await deps.db.get(cur.id);
     if (!now || now.status === "expired") return null;
-    if (now.status !== "open" || !now.checkout_session_id) {
-      return { status: 200, body: startBody(now, back) };
-    }
+    if (now.status !== "open" || !now.checkout_session_id) return { status: 200, body: startBody(now, back) };
     cur = now;
   }
   const after = await cancelOpen(deps.db, stripe, cur, deps.nowMs);
@@ -2814,11 +2032,7 @@ async function closeForPlanChange(
   }
   // Still open and unpaid: Stripe would not close it this time.
   if (after.status === "open") {
-    logEvent(
-      "plan_change_blocked",
-      { row_id: cur.id, why: "expire_failed" },
-      "error",
-    );
+    logEvent("plan_change_blocked", { row_id: cur.id, why: "expire_failed" }, "error");
     return refuse("stripe_unavailable", STRIPE_DOWN, 503);
   }
   // Paid meanwhile: the guest sees that row.
@@ -2837,41 +2051,23 @@ async function openCheckout(
     const session = await stripe(
       "POST",
       "checkout/sessions",
-      placeCreateCheckoutParams({
-        customer,
-        row,
-        returnUrl: input.returnUrl,
-        standard: input.standard,
-        planLine: input.planLine,
-      }),
+      placeCreateCheckoutParams({ customer, row, returnUrl: input.returnUrl, standard: input.standard, planLine: input.planLine }),
       { idempotencyKey: checkoutKey(row.id) },
     );
     sessionId = String(session.id ?? "");
     const url = typeof session.url === "string" ? session.url : "";
     if (!sessionId || !url) throw new Error("checkout: no id or url");
-    if (row.checkout_session_id === sessionId) {
-      return { status: 200, body: startBody(row, url) };
-    }
+    if (row.checkout_session_id === sessionId) return { status: 200, body: startBody(row, url) };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const set = await deps.db.move(row.id, {
-          status: "open",
-          checkout_session_id: null,
-        }, {
+        const set = await deps.db.move(row.id, { status: "open", checkout_session_id: null }, {
           checkout_session_id: sessionId,
           expires_at: new Date(sessionExpiresSec(row) * 1000).toISOString(),
         });
         const now = set ?? (await deps.db.get(row.id));
-        if (
-          now && now.status === "open" && now.checkout_session_id === sessionId
-        ) {
+        if (now && now.status === "open" && now.checkout_session_id === sessionId) {
           if (set) {
-            logEvent("started", {
-              row_id: row.id,
-              amount_cents: row.amount_cents,
-              plan_tier: row.plan_tier ?? 0,
-              livemode: row.livemode,
-            });
+            logEvent("started", { row_id: row.id, amount_cents: row.amount_cents, plan_tier: row.plan_tier ?? 0, livemode: row.livemode });
           }
           return { status: 200, body: startBody(row, url) };
         }
@@ -2880,79 +2076,44 @@ async function openCheckout(
           // row's; ours is closed below and the guest gets the row's.
           const theirs = await readPlaceCreateSession(stripe, now);
           try {
-            await stripe(
-              "POST",
-              `checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
-            );
+            await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
           } catch (err) {
-            logEvent("expire_failed", {
-              row_id: row.id,
-              session_id: sessionId,
-              error: String(err),
-            }, "error");
+            logEvent("expire_failed", { row_id: row.id, session_id: sessionId, error: String(err) }, "error");
           }
-          const theirUrl =
-            theirs.kind === "pending" && theirs.open && theirs.url
-              ? theirs.url
-              : returnUrls(input.returnUrl, row.id).success;
+          const theirUrl = theirs.kind === "pending" && theirs.open && theirs.url
+            ? theirs.url
+            : returnUrls(input.returnUrl, row.id).success;
           return { status: 200, body: startBody(now, theirUrl) };
         }
         break;
       } catch (err) {
-        logEvent("session_write_failed", {
-          row_id: row.id,
-          attempt: attempt + 1,
-          error: String(err),
-        }, "error");
+        logEvent("session_write_failed", { row_id: row.id, attempt: attempt + 1, error: String(err) }, "error");
       }
     }
     // Nobody can settle a session the row doesn't name: close it.
     try {
-      await stripe(
-        "POST",
-        `checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
-      );
+      await stripe("POST", `checkout/sessions/${encodeURIComponent(sessionId)}/expire`);
     } catch (err) {
-      logEvent("expire_failed", {
-        row_id: row.id,
-        session_id: sessionId,
-        error: String(err),
-      }, "error");
+      logEvent("expire_failed", { row_id: row.id, session_id: sessionId, error: String(err) }, "error");
     }
   } catch (err) {
-    logEvent(
-      "checkout_failed",
-      { row_id: row.id, error: String(err) },
-      "error",
-    );
+    logEvent("checkout_failed", { row_id: row.id, error: String(err) }, "error");
   }
   try {
     // Only a row no session was stored on: a concurrent start's live
     // Checkout on the same row is left alone.
-    await deps.db.move(row.id, { status: "open", checkout_session_id: null }, {
-      status: "expired",
-    });
+    await deps.db.move(row.id, { status: "open", checkout_session_id: null }, { status: "expired" });
   } catch (err) {
-    logEvent(
-      "expire_row_failed",
-      { row_id: row.id, error: String(err) },
-      "error",
-    );
+    logEvent("expire_row_failed", { row_id: row.id, error: String(err) }, "error");
   }
-  return refuse(
-    "stripe_unavailable",
-    "Couldn't open checkout. Try again.",
-    503,
-  );
+  return refuse("stripe_unavailable", "Couldn't open checkout. Try again.", 503);
 }
 
 // ── The free create's door (C1) ──────────────────────────────────────────
 
 /** consumer-place-create's answer for a NEW google_place_id while
  *  Creation charges: 402 with the price, nothing spent; null when free. */
-export function paymentRequired(
-  config: { paid: boolean; priceCents: number },
-): StartAnswer | null {
+export function paymentRequired(config: { paid: boolean; priceCents: number }): StartAnswer | null {
   if (!config.paid) return null;
   return {
     status: 402,
@@ -2974,27 +2135,15 @@ export function paymentRequired(
 export function clientIp(headers: Headers): string {
   // "unknown" means the edge named no address: callers refuse it instead of
   // sharing one bucket among everyone without one (MESITA-6184).
-  return headers.get("cf-connecting-ip")?.trim() ||
-    headers.get("x-real-ip")?.trim() || "unknown";
+  return headers.get("cf-connecting-ip")?.trim() || headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 /** A keyed hash of the address, so place_create_ip_hits never holds it in clear. */
 export async function ipKeyOf(serviceKey: string, ip: string): Promise<string> {
   const keyBytes = new Uint8Array(
-    await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(`place-create-ip:${serviceKey}`),
-    ),
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`place-create-ip:${serviceKey}`)),
   );
-  const key = await crypto.subtle.importKey(
-    "raw",
-    keyBytes,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sig = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip)),
-  );
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip)));
   return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("");
 }
