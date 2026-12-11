@@ -33,8 +33,8 @@ import { isAtRoute, routeHref } from "../routes";
 // xl the items drop their words for their icons (the word stays for a
 // screen reader), and Get the app below lg, so the band never wraps. Below
 // md the phone header and the bottom bar stay. Not sticky: Home and Search
-// fill the window under it (WIDE_PAGE_H), and a long page (/business, with
-// its own sticky bar) scrolls it away.
+// fill the window under it (WIDE_PAGE_H). /business hides it: that page
+// draws its own red menu header (MESITA-6638).
 const ITEM =
   "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414] xl:px-[18px]";
 const ITEM_ON = "bg-white font-semibold text-[#141414]";
@@ -71,6 +71,8 @@ export function TopBar() {
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
   const business = isAtRoute(pathname, routeHref("business"));
+  // /business draws its own red menu header (MESITA-6638): one bar, not two.
+  if (business) return null;
   return (
     <header
       className="guest-web guest-dark hidden h-18 shrink-0 items-center gap-6 bg-[#141414] px-6 text-white md:flex lg:gap-8 lg:px-10"
@@ -85,7 +87,7 @@ export function TopBar() {
           href={routeHref("home")}
           Icon={House}
           label={t("guest.nav.home")}
-          on={lit === "home" && !business}
+          on={lit === "home"}
         />
         <NavLink
           href={routeHref("search")}
@@ -106,7 +108,7 @@ export function TopBar() {
           href={routeHref("business")}
           Icon={Store}
           label={t("guest.nav.business")}
-          on={business}
+          on={false}
         />
       </nav>
       <div className="ml-auto flex min-w-0 items-center gap-3">
