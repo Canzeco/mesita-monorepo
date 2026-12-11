@@ -202,7 +202,7 @@
       "payNoPrice": "Continue",
       "backTitle": "Paid. Creating {{name}}",
       "backLine": "An AI is building its profile from the web. Its page opens here when it is ready.",
-      "backFailedTitle": "This place wasn't added",
+      "backFailedTitle": "This place wasn't created",
       "backFailedLine": "Your payment was refunded or never went through.",
       "failed": "Couldn't create this place. Try again."
     },
