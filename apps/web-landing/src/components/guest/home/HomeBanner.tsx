@@ -1,130 +1,73 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Store } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAddPlace } from "../add/open-add-place";
 import { openAppDialog } from "../app/open-app-dialogs";
 
 /**
  * THE ONE BANNER THAT CLOSES EACH HOME BATCH (MESITA-6556, the web's copy of
- * the phone's `HomeBanner`, MESITA-6533; Pato: "only one banner for both to
- * add place and for referrals"). Two tiles side by side, 8px apart, 22px
- * corners, 16px inside, together exactly a place card's height:
- * - ink **Your place** opens Add a place (`AddPlaceDialog`, MESITA-6500:
- *   sign in, find the place to open or upgrade it, or add it);
- * - pink **Earn 50%** opens the Referrals modal (AppDialogs, MESITA-6664):
- *   the deal and where the code lives. Referrals live in the app's Me.
- * No add price here; the dialog shows it.
+ * the phone's `HomeBanner`), one black box since MESITA-6714 (Pato: "both
+ * advices inside the same black box", no pink). Two rows split by a hairline:
+ * - **Add your place** opens Add a place (`AddPlaceDialog`, MESITA-6500);
+ * - **Earn 50%** opens the Referrals modal (AppDialogs, MESITA-6664).
  *
- * THE HEIGHT. Below `md` the list is the phone's rows (`PhoneRowCard`: a
- * photo square beside the facts), so an invisible square in the left half
- * sets the height, as the phone's `PlaceCardHeight` does. From `md`
- * (MESITA-6611's canvas) the pair spans the whole grid, the cards' left and
- * right edges: two tiles of 320px or more side by side (stacked when the
- * column is narrower), 24px apart, at least 180px tall, 28px inside, the
- * title 32px, a 48px round icon.
+ * THE HEIGHT. Below `md` an invisible square in the left half sets a place
+ * card's height (`PhoneRowCard`), as the phone's `PlaceCardHeight` does. From
+ * `md` the box spans the grid and the rows sit side by side, at least 180px.
  *
- * Nearby and Popular only: Social has no pair (MESITA-6643).
+ * Nearby and Popular only: Social has no banner (MESITA-6643).
  */
 export function HomeBanner() {
   const t = useT();
-  const tiles = (
-    <>
-      <Tile
-        big
-        className="bg-[#141414]"
-        eyebrow={t("home.banner.placeEyebrow")}
-        title={t("home.banner.placeTitle")}
-        line={t("home.banner.placeLine")}
-        icon={<Store className="h-[18px] w-[18px]" strokeWidth={2} />}
-        onClick={() => openAddPlace()}
-        data="place"
-      />
-      <Tile
-        big
-        className="bg-[var(--brand-pink-600)]"
-        eyebrow={t("home.banner.refEyebrow")}
-        title={t("home.banner.refTitle")}
-        line={t("home.banner.refLine")}
-        icon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />}
-        onClick={() => openAppDialog("referrals")}
-        data="referrals"
-      />
-    </>
-  );
   return (
     <li className="relative col-span-full list-none" data-home-banner>
       <div aria-hidden className="pointer-events-none grid grid-cols-2 opacity-0 md:hidden">
         <span className="block aspect-square w-full" />
       </div>
-      <div className="absolute inset-0 grid grid-cols-2 gap-2 md:relative md:inset-auto md:grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] md:gap-6">
-        {tiles}
+      <div className="absolute inset-0 flex flex-col overflow-hidden rounded-[12px] bg-[#141414] text-white md:relative md:inset-auto md:min-h-[180px] md:flex-row">
+        <Row
+          eyebrow={t("home.banner.placeEyebrow")}
+          title={t("home.banner.placeTitle")}
+          icon={<Store className="h-[18px] w-[18px]" strokeWidth={2} />}
+          onClick={() => openAddPlace()}
+          data="place"
+        />
+        <span aria-hidden className="mx-4 h-px bg-white/20 md:mx-0 md:my-7 md:h-auto md:w-px" />
+        <Row
+          eyebrow={t("home.banner.refLine")}
+          title={t("home.banner.refTitle")}
+          icon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />}
+          onClick={() => openAppDialog("referrals")}
+          data="referrals"
+        />
       </div>
     </li>
   );
 }
 
-function Tile(props: {
-  /** Home's wide grid (MESITA-6611): from md the canvas's larger tile. */
-  big?: boolean;
-  className: string;
-  eyebrow: string;
-  title: string;
-  line: string;
-  icon: ReactNode;
-  data: string;
-  onClick?: () => void;
-  href?: string;
-}) {
-  const box = cn(
-    "focus-visible:ring-primary flex min-w-0 flex-col justify-between overflow-hidden rounded-[12px] p-4 text-left text-white transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.97]",
-    props.big &&
-      "md:min-h-[180px] md:flex-row md:items-end md:justify-between md:gap-4 md:p-7 md:active:scale-[0.99]",
-    props.className,
-  );
-  const big = props.big;
-  const body = (
-    <>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className={cn("line-clamp-2 text-sm font-semibold text-white/75", big && "md:text-[15px]")}>
-          {props.eyebrow}
-        </span>
-        <span
-          className={cn(
-            "truncate text-2xl leading-tight font-bold",
-            big && "md:mt-1.5 md:text-[32px] md:font-extrabold md:tracking-[-0.02em]",
-          )}
-        >
+function Row(props: { eyebrow: string; title: string; icon: ReactNode; data: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      aria-label={`${props.title}. ${props.eyebrow}`}
+      className="focus-visible:ring-primary flex min-w-0 flex-1 items-center gap-3 px-4 text-left transition outline-none hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-inset active:bg-white/10 md:items-end md:gap-4 md:p-7"
+      data-home-banner-tile={props.data}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-sm font-semibold text-white/70 md:text-[15px]">{props.eyebrow}</span>
+        <span className="truncate text-2xl leading-tight font-bold md:mt-1.5 md:text-[32px] md:font-extrabold md:tracking-[-0.02em]">
           {props.title}
-        </span>
-        <span className={cn("mt-0.5 line-clamp-3 text-sm text-white/80", big && "md:mt-1.5 md:text-base")}>
-          {props.line}
         </span>
       </span>
       <span
         aria-hidden
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full bg-white text-[#141414]",
-          big && "md:h-12 md:w-12",
-        )}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#141414] md:h-12 md:w-12"
       >
         {props.icon}
       </span>
-    </>
-  );
-  const label = `${props.title}. ${props.line}`;
-  if (props.href)
-    return (
-      <Link href={props.href} aria-label={label} className={box} data-home-banner-tile={props.data}>
-        {body}
-      </Link>
-    );
-  return (
-    <button type="button" onClick={props.onClick} aria-label={label} className={box} data-home-banner-tile={props.data}>
-      {body}
     </button>
   );
 }

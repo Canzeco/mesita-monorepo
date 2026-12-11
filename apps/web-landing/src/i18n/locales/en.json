@@ -530,8 +530,7 @@
     },
     "banner": {
       "placeEyebrow": "Run a restaurant or bar?",
-      "placeTitle": "Your place",
-      "placeLine": "Add it or upgrade it",
+      "placeTitle": "Add your place",
       "refEyebrow": "Referrals",
       "refTitle": "Earn 50%",
       "refLine": "Know local restaurants that aren't on Mesita?"
