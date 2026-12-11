@@ -1,0 +1,45 @@
+# System and Activity
+
+The System group holds the pages that act on the backend itself: Database, Notifications and Limits. The Activity group is where operators watch what happened: Logs, Ping and Cost. Settings are changed on Configurations and System; outcomes are watched on Activity. Notifications is in [Money and Notifications](money-and-notifications.md) and Limits in [Limits](limits.md); this page covers the rest.
+
+## Database
+
+**Database** (`/manage-database`) resets the whole environment. It is destructive and has no undo.
+
+**What a reset does.** `admin-database-reset` empties every operational table in `public`, deletes every auth user who is not a super admin, and deletes every stored file. What survives is data: the rows of `public.admin_reset_preserve`, read at run time by the SQL function `admin_reset_database`. They include the super admins and their accounts, the `app_config` settings row, the place vocabularies, the price and credit-term tables (`platform_prices`, `platform_stripe_prices`, `cashback_defaults` and their kin), `app_limits`, the stored exchange rates and the reset history. To keep a new table through a reset, add a row there; never edit the function. The page shows what is deleted and what is kept side by side.
+
+**Guards.** A reset runs only when:
+
+1. the caller passes the super-admin check;
+2. the request carries the typed phrase `RESET` (the button is armed only once you type it, then a dialog asks once more);
+3. `super_admins` is not empty (an empty list would delete every account, including the operator's);
+4. no live money is open and no live Stripe object exists. Test-mode money does not block. A signed credit line (only the reset may delete one) and a checkout that never took money and has no Stripe id do not count, nor does any preserved table. A blocked reset answers 409 with what blocks it.
+
+**Files in slices.** The database wipe is one statement; deleting files goes through the Storage API in slices, to a time budget. When a slice ends with files left, the card offers **Finish clearing files** instead of another reset (`{ confirm: "RESET", storageOnly: true }`). A files-only purge runs only after a finished wipe: it is refused while live money, a live Stripe row, or any row in a table that owns files or money remains. On load the page asks `admin-database-reset` with `{ status: true }` (read-only, no phrase) whether files are left, so a reload after a stalled purge still offers Finish clearing files. Every wipe and purge is logged with its actor in `admin_reset_history`. A wipe also lists the test-mode Stripe ids it left behind.
+
+Delete consumer and Delete place appear under "Coming later", disabled.
+
+## Logs
+
+**Logs** (`/logs`) is the activity view. It refreshes every minute while visible, and has a Refresh button.
+
+- **Reservations that need attention** comes first: tickets that failed in a way that will not fix itself (a cancel notice, a guest call or a reminder never placed, a booking run that died), read from the reservations section of `admin-config-get`. Each row wears the ticket catalog's status chip. A failed read is shown, not hidden.
+- **Recent activity** is a merged feed of recent events from `admin-activity-summary-get` (it answers `{ windowDays, recentFeed }`). It includes operator actions recorded in `admin_operator_events`, such as limit changes. Per-place view counts are on the place's Views page in Mesita Business, built from `place_open_events`.
+- **Enrichment workflow**, collapsed, lists raw Render lines from the last day through `admin-logs-list`, with a search, for deep debugging.
+
+## Ping
+
+**Ping** (`/billing-test`) checks every paid vendor: Firecrawl, Apify, Twilio, ElevenLabs (and its post-call webhook), OpenAI, Perplexity, Google Places and Render. Each card says whether the key is set, whether the vendor still accepts it, and how much balance is left. One button runs every check through `admin-api-health-check`, since the keys live only in Edge Function secrets. Use it when a pipeline run degrades and you need to know which vendor went dark.
+
+Below the cards, the **Apify** box loads on open through `admin-apify-usage-get`. It reads Apify's own run list, so it counts runs from Supabase and Render alike: this billing cycle's spend against the monthly limit, spend per day, then one card per scraper Mesita runs (Google Maps for Google reviews, Instagram profile, Instagram posts for Instagram images, Facebook pages) with runs, success rate, succeeded, failed, timed out and aborted counts, spend, cost and time per run, last run and last problem, over 24 hours, 7, 30 or 90 days. Google images come from Google Places, not Apify, so they have no card.
+
+## Cost
+
+**Cost** (`/cost`) shows what one place costs Mesita in published vendor prices, in US dollars, after Google's free allowance. It calls no vendor, so opening it costs nothing.
+
+- **Fixed** is Create, once per new place. It does not start the Enricher.
+- **Variable** grows with unique viewers: Fast Update, Deep Update and Enrich (Deep Enrich is that same Enrich run, not a second charge), each with its vendor calls.
+
+When each variable job runs is Updation's live schedule, read through `admin-config-get`. A closing note counts each job's runs, and its cost, over a place's first 300 unique viewers on that schedule (`first300Viewers` in `cost/prices.ts`). If the schedule cannot be read, the page says so and uses the defaults.
+
+There is one rate card: `cost/prices.ts` exports the per-call rates. The Cost page and Updation's per-place estimate (`enricher-config/cost-model.ts`) are both built from it, so the two pages agree.

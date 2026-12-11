@@ -1,56 +1,66 @@
-# B.3 Configurations
+# Configurations
 
-The Configurations group of the admin console. The list of pages is code (`CONFIGURATIONS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`), and each page documents its own settings; this page does not copy their values. A Configurations page shows settings only, never a log, feed or event list: those live on Logs. The Money card of Offers and the Notifications page are [B.5](money-and-notifications.md); the rest of the console is [B. The admin console](overview.md).
+The Configurations group holds the live settings the server reads, one page per system. Changing a value here changes how the product behaves from the next request or run, with no deploy. This page says what each page controls and how saving works; the systems themselves are explained in their own folders, and live numbers are read on the pages, never copied into Docs.
+
+## How every configuration page works
+
+- The list of pages is code: `CONFIGURATIONS_NAV` in `apps/web-admin/src/components/Sidebar.tsx`. Never copy it into another list.
+- A page reads its settings on the server (most through `admin-config-get`, which answers one section of `app_config`), edits them in a client form, and saves through its section's function (most through `admin-config-update`). Save stays off while the settings failed to load.
+- A save sends only what changed, with the time the page loaded the settings (`expectedUpdatedAt`). If anyone saved since, or the stamp is missing, the server answers 409 `config_conflict`, writes nothing, and the page says to reload.
+- A control the server obeys is marked **Enforced**; one that saves but no code reads yet is marked **Not wired**.
+- A configuration page shows settings only, never a log, feed or event list. Those live on Activity › Logs.
+- Every page ends in an **FAQs** card (kit `FaqCard`, questions in each route's `faqs.tsx`), every question closed. Answers explain how a setting works and never restate its value.
 
 ## The pages
 
-The live settings, one page each:
-
-- **Models** (`/models-config`): which model each subsystem thinks with.
-- **Atlas** (`/families`): the Mesita families, Google's categories and every tag.
-- **Creation** (`/enricher-config/creation`). Its Create chip reads "Low cost · three Google calls and one prompt"; its copy and FAQ name the guest surfaces Home, Search and a place link; every control is locked while saving or when the settings failed to load.
-- **Updation** (`/enricher-config/uprich`): Fast Update, Deep Update and Deep Enrich on one page, when each runs and what it touches. It shows only the prompts the backend ships (no category or family prompt), and the console neither loads nor saves `gatherReviews` (the Edge Function still accepts the field).
-- **Discovery** (`/filters-config`): see below.
-- **Reservations** (`/reservations-config`): the reservation voice agents and their calls, through the reservations section of `admin-config-get` and `admin-config-update`. A save that turns Production on or resumes stopped calls first opens a confirm naming each change. The call cost card rounds the average call length before splitting it into minutes and seconds and reads "Invoice price" when the plan is unknown. The FAQ names the three call modes: Test number, Guest's phone and Production.
-- **Offers** (`/payments-config`): the editable money and offers settings: the Money card ([B.5](money-and-notifications.md)), the package card, Checkout copy, Money issues, and a notice linking to Pricing. `/payments-config/credits-limit` redirects to Credit Lines' All places tab.
-- **Pricing** (`/pricing`): see below.
+- **Models** (`/models-config`): one AI jobs card with one row per AI job that runs, each named by the job and its model. Two choices are editable: the model the Discovery chat answers with (saved on `models_config`) and the web-search preset the Enricher uses (saved on `enrichment_config`); the other models are fixed in code and shown read-only. One Save writes both halves. A change applies from the next run and changes what a run costs.
+- **Atlas** (`/families`): the Mesita Families, the Google categories Mesita allows and does not allow, and the Mesita Tags, with the Limits card (how many families, Presentation characters and tags the Description step keeps on Create and on Enrich, under a hard maximum; saved through the `enricher` section). The family list is what the Description step picks from; each family's meaning is what the model reads. Read through `admin-families-get`. See [Families](../families/README.md) and [Atlas](../atlas/README.md).
+- **Creation** (`/enricher-config/creation`): how a new place is created: the steps of Create, their models and cost tier ("Low cost · three Google calls and one prompt"), and "Create the profile on open · admin app". See [Creation](../creation/README.md).
+- **Updation** (`/enricher-config/uprich`): Fast Update, Deep Update and Deep Enrich on one page, each with when it runs, what it touches, and a cost estimate per place built from the same rates as the Cost page (`enricher-config/cost-model.ts`). It shows only the prompts the backend ships. See [Updation](../updation/README.md) and [Enrichment](../enrichment/README.md).
+- **Discovery** (`/filters-config`): how guests find places. See below.
+- **Reservations** (`/reservations-config`): the reservation voice agents. **Testing** chooses who the agent phones when a guest books (Test number, Guest's phone, or Production, calling places), shown as a chip. **Calls** is the stop switch that parks every outbound call (the inbound line still answers) and shows the per-caller daily cap on Mesita's line, which is set on [Limits](limits.md). **Retries** sets how the agent calls again when a place does not answer. **Call cost** shows what calls cost on ElevenLabs over the last 30 days (`admin-call-cost-get`). A save that turns Production on or resumes stopped calls confirms first, naming each change. Saved through the reservations section of `admin-config-update`. See [Reservations](../reservations/README.md).
+- **Offers** (`/payments-config`): what every place sells and the money rules. See below.
+- **Pricing** (`/pricing`): every price on the platform. See below.
 
 ## Discovery
 
-One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then seven cards in this order, then the FAQs. The full card list is Docs › Discovery › [Admin Discovery](../discovery/admin-discovery.md).
+One page, no subpages: a pinned jump row, the page's one "Config last saved" line, then these cards, then the FAQs.
 
-- **Score overlay**: Home's score numbers on each photo (`general.showScores`).
-- **Lanes**: one row per lane, eight rows: Nearby, Nearby Premier, Popular, Popular Premier, Map, Map Premier, Pay, Credits. Each has its batch size, Half distance, and the Distance, Timing, Google, Stars, Foursquare, Premier and Offers exponents (`params.recipes`). An organic lane locks its Premier exponent at 0, and Pay and Credits read only their batch size.
-- **Timing periods**: read only, no Save.
-- **Feeds**: how a feed weaves its two lanes, the ads gap and Home's Temperature (`params.mix`), plus its Map section's most pins and most marks shown.
-- **Map**: when the Search map reloads: seconds at rest and the least move, as a share of the screen.
-- **Search bars**: the Guest Search bar (wait before searching, Autocomplete and Text Search rows, Show Locations, Minimum Google and the Popularity root) and the Admin & Business search, one Save for both.
-- **Social**: Home › Social's length and how a place's likes are ranked for the Home preview (`social`).
+- **Score overlay**: show each place's score numbers over its photo on Home.
+- **Lanes**: one row per lane (the organic and Premier version of Nearby, Popular and Map, plus Pay and Credits), each with its batch size, half distance and score exponents. An organic lane's Premier exponent is locked at 0; Pay and Credits only have a batch size.
+- **Timing periods**: read-only.
+- **Feeds**: how each feed weaves its two lanes, the gap between ads, Home's Temperature, and the Map's most pins and marks.
+- **Map**: when the Search map reloads.
+- **Search bars**: the guest Search bar (Autocomplete and Text Search, locations, minimum Google and the popularity root) and the Admin & Business search, one Save for both.
+- **Social**: Home › Social's length and how a place's likes are ranked for the Home preview.
 
-Each card saves only its own slices (`BOX_SLICES` in `PipelineBoxes.tsx`), so two cards cannot overwrite each other. A card's Save must carry the time the page loaded the settings, `expectedUpdatedAt`: with none, or after anyone saved any setting since, the server answers 409 `config_conflict`, the card shows "Config changed, reload" and nothing is written. When the stamp moved but the card's own settings still read as it loaded them, as after a save of another card, the card saves on the fresh stamp instead; a card's save also hands what was stored to the other cards, so Feeds shows the batch sizes Lanes just saved. A stamp that is not an ISO timestamp answers 400.
+Each card saves only its own slices of the Discovery settings (`BOX_SLICES` in `PipelineBoxes.tsx`, pinned by `actions.test.ts`), so two cards never overwrite each other. When the stamp moved only because another card saved, and this card's own settings still read as it loaded them, the card saves on the fresh stamp; a save also hands the stored values to the other cards. A stamp that is not an ISO timestamp answers 400. What each number means is in [Discovery](../discovery/README.md).
+
+## Offers
+
+**Offers** (`/payments-config`) is the money page for every place. An open voucher dispute shows first as an alert. Then three groups:
+
+- **What every place sells**: a notice that voucher prices live on Pricing and that Mesita's fee is locked; the **Vouchers** catalog; **Cost to the place** (the bonus is paid in food, at menu prices); and the **Prepay preview** order, which decides which one voucher Home's card, Search, the Wallet and the place screen show (the first in this order the place sells), saved through `admin-cashback-defaults-save`.
+- **Money rules**: the **Money** card (pause buying, express wallets, the pay window, the Pay Bill disconnect tolerance; see [Money and Notifications](money-and-notifications.md)), the **Checkout copy** card, and the currencies.
+- **How it is going**: **Voucher sales** by week (`admin-voucher-sales-get`), the **Pay Bill** offer stats (`admin-bill-offer-stats-get`), and **Money issues**.
+
+**Checkout copy** (`CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`) edits the `checkout_copy` section: the legal lines about refunds and invoices shown at checkout, each in English and Spanish. Each box shows its length against the server's bound. Save sends only the changed boxes. A 400 shows the server's sentence under the box it names; the card holds no copy of the rules. A 409 writes nothing: the card keeps what you typed, shows the fresh stored line beside any box whose stored line also moved, and never re-sends on its own. What a line may say is in [Credits](../credits/README.md).
+
+**Money issues** (`MoneyIssuesCard.tsx`, `/payments-config#money-issues`; `/money-issues` redirects here) lists, in order: the nightly money check (checks that failed to run, open findings, findings cleared in the last 7 days), then credit purchases, then bill payments that need a hand. Each row offers **Retry settle**, **Refund** (only when paid) and **Mark resolved**, through `admin-money-issues-list`, `admin-settle-retry`, `admin-payment-refund` and `admin-money-issue-resolve`. A "Test mode" chip shows when Stripe runs in test mode. See [Disputes and refunds](../disputes-and-refunds/README.md).
 
 ## Pricing
 
-Every price on the platform, set by hand, in eight boxes:
+**Pricing** (`/pricing`) sets every price by hand, in boxes read through `admin-pricing-get` and each saved alone through `admin-pricing-save` after a confirm that lists every changed number as was → now.
 
-- **Small**, **Medium** and **Big voucher** (Medium is off sale since MESITA-6667 and sells nowhere; its box stays because the row's ladder Small ≤ Medium ≤ Big still holds): a table of the selling currencies (MXN, USD, CAD) with the price, the bonus it buys and what the guest gets, and one bonus percent field. The bonus amount is worked out from the percent, and every place sells the same vouchers, switching each on or off.
-- **Mesita's fee**: 0% on Buy Credits and Pay Bill, 10% on an accepted bid, on the price only, never the bonus, shown locked; nobody can change it (Docs › Credits, §7).
-- **Price to add a place**, **Premier Pro** and **Premier Max**: one US$ price each, the same in every country: one box, one number. A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's CHECK `platform_prices_one_price_check` refuses it too. Premier Pro must cost less than Premier Max, judged against the other box's saved price and again on the server. Each save first makes the price a Stripe Price in `STRIPE_MODE`'s universe and stores its id; each box shows the Price it charges, and a box with none for its amount enables Save for the same number (Docs › Discovery › [The Stripe catalog](../pricing/stripe-catalog.md)).
+- **Small**, **Medium** and **Big voucher**: a price per selling currency (MXN, USD, CAD) and one bonus percent; the box shows the bonus and what the guest gets. Every place sells the same vouchers and only switches each on or off. Medium is off sale and sells nowhere; its box stays because the stored ladder Small ≤ Medium ≤ Big still holds. The three voucher boxes share one stamp.
+- **Mesita's fee**: on Buy Credits and Pay Bill, and on bids, shown locked; nobody can change it. It is charged on the price, never on the bonus. See [Mesita's fee](../pricing/README.md).
+- **Price to create a place**, **Premier Pro** and **Premier Max**: one US$ price each, the same in every country. A save that gives a country its own price is refused 400 `price_key_not_default`, and the table's check `platform_prices_one_price_check` refuses it too. Pro must cost less than Max, checked on the page and on the server. Each save first makes the price a Stripe Price in the server's Stripe mode and stores its id; each box shows the Price it charges, and a box with no Price for its amount lets you save the same number to create one. See [Pricing](../pricing/README.md).
 - **Credit line sizes**: read-only, set in code.
 
-Each box saves only itself through `admin-pricing-save` after a confirm that lists every changed number as was → now; `admin-pricing-get` seeds the page. A box's save carries its section's stamp, and a stale or missing one answers 409 `config_conflict`, "changed since this page loaded, reload". The bonus lands 3 hours after purchase, a code constant not on the page (Docs › Credits › Buy credits and Mesita's fee).
+A stale or missing stamp answers 409 `config_conflict`. When a bought voucher's bonus lands is a code constant, not on the page.
 
 Under the boxes:
 
-- **Places added per week**: the add funnel's last eight weeks counted from `funnel_events` on each load, the baseline paid adds are judged against (Docs › Create · Enrich · Edit › The add funnel).
-- **Add and upgrade funnels** (`admin-pricing-funnel`, read-only): of the add and upgrade flows started in the last 30 days, how many reached each step; the upgrades waiting at the claim; and the error-coded Stripe webhook events, each with a Resync row button (Docs › Discovery › [Upgrade through the claim](../premier/upgrade-via-claim.md#in-admin)).
-- **Premier subscriptions**: a place id (or none, the newest rows) lists its Premier subscription rows; each row offers Resync, Release (a stuck reservation) and Override (a live row's tier until a date), the last two behind a confirm with a note, all through `admin-premier-ops` and each in the admin audit log (Docs › Discovery › [Premier operator actions](../premier/operator-actions.md)).
-
-## On Offers
-
-- **Checkout copy** is a card on Offers (`/payments-config`, `CheckoutCopyCard.tsx`, actions in `checkout-copy.ts`) that edits the `checkout_copy` section: the no-refund statement, the invoice line, the owner's refund line and the no-refund line for places, each in English and Spanish (eight boxes). It reads through `admin-config-get` on the page's server render (the stored lines, or the defaults when nothing is stored) and saves through `admin-config-update`. Each box shows its length against the server's bound (`n / 300`). Save sends only the boxes that changed, with the `updatedAt` the card loaded. A 400 shows the server's sentence under the box it names and saves nothing; the card holds no copy of the line rules. A 409 `config_conflict` writes nothing: the card says to reload, keeps what the admin typed, shows the fresh stored line in every untouched box and, beside a touched box whose stored line also moved, shows that line; it never re-sends by itself. Each line wears the status the card gives it, "Enforced" or "Not wired" (no screen prints it yet). What a line may hold is Docs › Credits, Checkout copy.
-- **Money issues** is a card on Offers (`/payments-config#money-issues`, `MoneyIssuesCard.tsx`, actions in `money-issues-actions.ts`); there is no Money issues rail row, and `/money-issues` redirects to the card. The nightly money check first (any check that failed to run, then open findings, then the ones cleared in the last 7 days), then credit purchases, then bill payments, each row with Retry settle, Refund (only when paid) and Mark resolved, the three fixes Mesita keeps for errors. Every amount reads MX\$ or US\$. A "Test mode" chip shows when Stripe runs in test mode. The four functions behind it (`admin-money-issues-list`, `admin-settle-retry`, `admin-payment-refund`, `admin-money-issue-resolve`) are staff only. The rules live in Docs › Credits, "Money issues and the nightly check".
-
-## FAQs
-
-Every Configurations page (Models, Atlas, Creation, Updation, Discovery, Reservations, Offers) ends in an **FAQs** card (kit `FaqCard`; questions in each route's `faqs.tsx`), every question closed. Discovery's explains Google popularity: `((1 − w) × stars × reviews + w × recent) ^ Google exponent`, w = 0 under 7 days of review history, then 20% + 2% a day (34% at 7 days, 50% at 15), capped at 80% recent from day 30; recent = reviews per day over the last 90 days of Fast Update snapshots, ranked against 8+ growing peers (city + family, else city) and put on their lifetime scale; and the Foursquare boost `1 + Foursquare ^ Foursquare exponent` (factor fixed at 1, so at most 2×). The answers never restate a setting's value.
+- **Places added per week**: every add, by week, from `funnel_events`; the baseline paid adds are judged against. See [Creation](../creation/README.md).
+- **Add and upgrade funnels** (`admin-pricing-funnel`, read-only): of the flows started in the last 30 days, how many reached each step; the upgrades waiting at the claim; and Stripe webhook events that did not land cleanly, each with a Resync button.
+- **Premier subscriptions**: enter a place id (or none, for the newest rows) to list its Premier subscription rows. Each row offers **Resync** from Stripe, **Release** a stuck reservation and **Override** a live row's tier until a date; Release and Override confirm and need a note. All go through `admin-premier-ops` and are logged with who, when, before and after. See [Premier](../premier/README.md).

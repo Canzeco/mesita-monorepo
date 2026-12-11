@@ -1,19 +1,17 @@
 # Consumers
 
-**Who the guest is.** A guest is an **account** with a **member number**, plus **two guest-facing facts: Instagram and Plan**. Instagram is a handle the guest typed, Verified or Not verified. Plan is the subscription, Free or Mesita One. The guest app is the phone app (`apps/mobile`, Expo); its identity model is `features/identity/model.ts`.
+A consumer is a guest: a person who uses the Mesita phone app to find restaurants, reserve, buy credits and pay. Every guest is one account, made the first time they sign in ([Sign-in](../sign-in/README.md)), and every guest is treated the same: there are no tiers, classes or invitation codes. What a guest has is a small set of facts: a member number, a name, a sex, a year of birth, a photo, a language, an optional phone and Instagram handle, a privacy level, and a Plan (Free or Mesita One) that sets how many reservations they may make a month.
 
-**Where the account lives.** A guest is one `consumers` row: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`. A guest who saved an Instagram also has one `consumer_instagram` row (no row = no Instagram): `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`. Both are Edge-Function only (RLS on, no policy). `_shared/consumers/consumer-doc.ts` is the one writer of both: `writeConsumer` takes one flat patch and splits it, through `consumer_write()`, in one transaction (the Instagram half first, so a refused handle writes nothing); `consumerSelect` and `foldInstagram` (`_shared/consumers/consumer-instagram.ts`, imported by consumer-doc.ts) read the pair as one flat row. `full_name` is derived from `first_name` and `last_name` by a trigger.
+The account lives in two tables. `consumers` holds one row per guest, keyed by the Auth user id. `consumer_instagram` holds the Instagram half, one row only for a guest who saved a handle. Both are written only by Edge Functions (RLS on, no client policy), and one module, `supabase/supabase/functions/_shared/consumers/consumer-doc.ts`, is the single writer of both. The phone app never touches the database: it reads the account through `consumer-profile-get` and changes it through `consumer-profile-update`, `consumer-instagram-claim` and the `consumer-plan-*` functions. The app side lives in `apps/mobile/src/features/identity/` (the model, the photo upload, onboarding and Me › Profile) and `apps/mobile/src/features/settings/` (Me and the pages it opens).
 
-**The other guest tables.** `consumer_stripe_customers` (one Stripe customer per guest and mode, used by cards and the plan), `consumer_suspensions`, and `consumer_bill_closures` (recorded by `consumer_bill_closed()`; five closed bills at one place in 30 days suspend the guest). `guest_suspensions` is a read-only view over `consumer_suspensions`, readable by `service_role` only: the frozen `consumer-web-*` functions that old phone builds still call read it to refuse a suspended guest, and it is dropped when those functions are retired. The member number comes from the sequence `consumer_code_seq` through `consumer_code_generate()`; admin Reset restarts it at 0000-0000.
-
-**No operator screen edits a guest.** Admin › People › Consumers only lists guests (`admin-consumers-list`). Nothing in any console sets a guest's Plan or reservation cap.
-
-**Gone, do not rebuild.** Class (Regular or VIP), invitation codes and every guest tier were deleted on 2026-12-03: every guest is the same. The web guest app (`apps/web-consumer`) was deleted on 2026-12-07: the phone app is the only guest app.
+The guest sees and edits their account on **Me**, the phone app's last tab. Operators cannot edit a guest: Admin › Consumers only lists them, and Admin › Security only ends a suspension. Closing an account is the guest's own act, and it keeps money and reservation history while clearing the person.
 
 ## Topics
 
-- [What the guest has](what-the-guest-has.md)
+- [The account](the-account.md)
+- [Plan: Free or Mesita One](plan.md)
 - [Instagram on the account](instagram.md)
 - [Me](me.md)
-- [Data map and privacy](data-map-and-privacy.md)
 - [Me › Profile](profile.md)
+- [Data map and privacy](data-map-and-privacy.md)
+- [Closing an account](closing-an-account.md)

@@ -1,0 +1,43 @@
+# Sign-in
+
+Mesita Business signs in with Google only, owners and Mesita staff alike. This file covers the landing page, the Google round trip, where a new session is sent, deep links, sign-out and the Account page. Guest sign-in (Apple, Google or a phone code) is a different system: [Sign-in](../sign-in/README.md).
+
+## Google only
+
+Every `business-*` Edge Function takes only an account with a Google identity under its own email and no password identity (`isBusinessGoogleAccount` in `_shared/core/auth-super-admin.ts`). Anything else gets 403 `google_only`, and the console signs that session out. The first sign-in creates the person's `consumers` row (an owner is a guest account too), with no phone. On the phone app, a guest signed in with Apple or a phone number links Google to the same account before entering Business ([Mobile app](../mobile-app/README.md)).
+
+## The landing
+
+`/` (`src/app/page.tsx`, drawing `components/auth/Landing.tsx`) is static. It shows the phone app's bar, a black header (Mesita "for places", How it works, Sign in), a photo hero ("Money up front. Guests at the table."), the three How it works steps, and **Getting started**, "Your place on Mesita in three steps": Sign in, Find your place, Prove it's yours. Its three buttons are the same Google sign-in (`GoogleSignInButton`); Google's account chooser always shows (`prompt=select_account`).
+
+A signed-in visitor on `/` is sent to `/auth/post-signin`. Errors come back as `?error=`: `oauth_failed` ("Google sign-in didn't finish. Try again.") or `google_only` ("Mesita for places signs in with a Google account…"). A failure to start sign-in shows "Couldn't start Google sign-in. Try again." under the button.
+
+**Language before sign-in.** A signed-out page has no identity to read the `business_language` flag from. The landing and the sign-in hop paint English, then switch in the browser to the language saved in the `mesita_business_lang` cookie (`PublicI18n` in `i18n/I18nProvider.tsx`). The cookie is written only while the flag is on.
+
+## Where a new session goes
+
+1. Google returns to `/auth/callback` (`src/app/auth/callback/route.ts`), which exchanges the code for a session; a failed exchange goes to `/?error=oauth_failed`.
+2. `/auth/post-signin` (`src/app/auth/post-signin/page.tsx`) shows "Signing you in… Finding your places on Mesita." while it calls `business-identity-get`.
+3. `business-identity-get` creates the `consumers` row on the first call, accepts any open team invite sent to that Google email (the person lands as an editor), and answers the places the person runs or asked to run, each `owner`, `pending`, `expired` or `rejected`, plus every feature flag.
+4. Then it routes, first match wins:
+   - not a Google account → `/auth/signout?error=google_only`, which ends the session and returns to `/`;
+   - a parked deep link → there;
+   - the identity read failed → `/places`;
+   - exactly one place they run → that place's Profile;
+   - anything else (none, several, only requests, staff) → `/places`.
+
+## Deep links
+
+A signed-out visit to any console address goes to `/?next=<path>`, and the path is parked in the `mb_next` cookie for 15 minutes, because the Google redirect cannot carry it (`lib/safe-next.ts`). `/auth/callback` hands it to post-signin and clears it; sign-out clears it too; a failed Google sign-in keeps it for the retry. This is how the guest app's link to `/claim/<id>` survives sign-in.
+
+## Sign-out
+
+`/auth/signout` (`src/app/auth/signout/route.ts`) ends the session in this browser only (`scope: "local"`) and clears `mb_next`. It acts only on a request the app itself made (`Sec-Fetch-Site` `same-origin` or `none`, else a same-origin Origin or Referer, `src/lib/same-origin.ts`). Any other request gets a plain page, "Sign out of Mesita for places?", with a Sign out button that posts back and a Stay signed in link, so no other site can sign an owner out.
+
+## Account
+
+`/account` (the menu's Account tile) shows the Google email and Sign out, and, while the `business_language` flag is on, the Language row: Browser language, English, Español or Português (Brasil). A pick switches the console at once and is kept in a cookie on this browser. Nothing is billed there. A failed identity read still shows "Signed in" with Sign out.
+
+## Languages
+
+Every sentence comes from the console's catalogs in `src/i18n/locales/<area>/` (`en.json`, `es-MX.json`, `pt-BR.json`). Buttons, menu words, box titles and product names stay in English by design. How Mesita's languages work is [Languages](../languages/README.md).

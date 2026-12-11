@@ -1,23 +1,39 @@
-# B2.3 Profile
+# Profile
 
-The place's own page in Mesita Business: what guests see about it, edited by the team. The rest of the app is [B2. The Business app](overview.md).
+Profile (`/places/<id>/profile`) is the place editor: what guests see about the place, edited by its team. It is where a single-place owner lands after sign-in. The owner and editors change the place's own fields; Mesita's fields stay Mesita's. Who may edit each field and the profile's data model are [Atlas](../atlas/README.md).
 
-**Profile** (`/places/<id>/profile`) is the place editor: Basics, Photos, Profile picture, Location, Hours, Links and Google Reviews, as cards in up to two columns. An owner's or editor's save is limited to those fields; Mesita's switches are refused with `not_owner_field`. Profile reads nothing of its own: the place layout's `business-place-get` gates and fills it. Hours names the place's timezone under its title. **Preview** is a button on Profile that opens the guest place inside a phone, rendered by `packages/place-profile` (the same module as the guest place screen); its buttons are drawn but do nothing. `/places/<id>/preview` redirects to Profile. Unsaved Profile edits stay on Profile: Back asks about them, and while a draft is unsaved any in-app link that leaves the place opens the discard dialog first; links to the place's other pages pass, since the draft stays loaded. The profile save is `_shared/places/place-update-apply.ts`, shared with the admin and guest doors.
+## What it shows
+
+Cards in up to two columns, in this order: **Basics** (name, family and tags pickers and the other descriptive fields), **Photos**, **Profile picture**, **Location**, **Hours**, **Links** and **Google Reviews**. Profile has no read of its own: the place layout's `business-place-get` gates and fills it. Hours names the place's timezone under its title.
+
+**Preview** is a button in the header that opens the guest place inside a phone frame, drawn by `packages/place-profile`, the same module as the guest place screen; its buttons are drawn but do nothing. Notes on it say what is still being filled in and that unsaved edits are not shown. `/places/<id>/preview` redirects to Profile.
+
+## Saving
+
+One save bar holds **Discard** and **Save changes** for the whole page. The save calls `business-place-update`, which runs the shared `_shared/places/place-update-apply.ts` (the same code the admin and guest doors use). An owner's or editor's save may touch only the place's own fields; a field Mesita sets is refused with `not_owner_field`, never silently dropped. Mesita staff write as the admin console does.
+
+Unsaved edits are guarded: Back asks about them, the tab asks before it closes, and any in-app link that leaves the place opens the discard dialog first (links to the place's other pages pass, since the draft stays loaded). A request that gets no answer shows an error and unlocks the page.
 
 ## Photos
 
-**Photos**: Profile's second card, after Basics. The place's one gallery (`photos`), the cover first, up to the gallery cap (Enrich's `photos.max`): add photos, drag one onto another's place or use its earlier/later arrows (a lone photo shows none), make one the cover, remove; each tile shows its position. **Tap a photo to see it big**: the photo full size with arrows and keys between photos, its position, where it came from (Google, Instagram, uploaded here, or Google from Create) and "What Enrich saw", the description the Images step's Analysis prompt wrote for it (`photo_analysis`; none for uploads or Create's photo). Staff also see the Analysis prompt and the Sorting prompt in use today (`photo_prompts`, staff-only on `business-place-get`): Enrich describes each photo with the first, then one Sorting call reads every description and returns the order. An added photo is shrunk in the browser to 2048px JPEG and stored at once (`business-place-photo-upload`: JPG, PNG or WEBP, at most 8 MB, under `place-images/business/<place>/`, with its 160/640/1280 sizes), but reaches guests only with the page's one Save (`business-place-update` `photos`); Discard drops it. A save may hold only photos the gallery already shows or this place uploaded (`photo_not_ours` otherwise). A saved gallery sticks: Enrich and Google Update write around it, and the card's header says "Enrich keeps it" beside a Reset that hands it back to the next Enrich (🗺️ Atlas › One gallery).
+The place's one gallery (`photos`), cover first, up to Enrich's gallery cap. The team adds photos, drags one onto another's place or uses earlier/later arrows, makes one the cover and removes. Tapping a photo shows it full size with arrows between photos, its position, where it came from (Google, Instagram, uploaded here, or Google at creation) and "What Enrich saw", the description Enrich wrote for it (`photo_analysis`). Staff also see the two prompts Enrich uses today, the one that describes each photo and the one that orders them (`photo_prompts`, staff-only).
+
+An added photo is shrunk in the browser to a 2048 px JPEG and stored at once by `business-place-photo-upload` (JPG, PNG or WEBP, at most 8 MB, under `place-images/business/<place>/`, with its 160, 640 and 1280 sizes). It reaches guests only with the page's Save; Discard drops it, and uploads nothing shows are swept after a day. A save may hold only photos the gallery already shows or this place uploaded (`photo_not_ours` otherwise). A saved gallery sticks: Enrich and Google updates write around it, and the card says so beside a **Reset** that hands the gallery back to the next Enrich. How the gallery works is [Atlas](../atlas/README.md).
 
 ## Profile picture
 
-**Profile picture**: Profile's third card, after Photos. The round photo guests see beside the name (place header, voucher pill, wallet) and the Business sidebar's place chip. Until the place picks one it follows the cover, the gallery's first photo ("Your cover photo · Changes when the cover changes"). **Change** opens the gallery as round tiles plus an upload tile (same upload door and sizes as Photos); a pick reads "Your pick · Stays when the gallery changes" with a **Use the cover** link back. It saves with the page's one Save.
+The round photo guests see beside the place's name, and the photo on the menu's place card. Until the team picks one it follows the cover ("Your cover photo · Changes when the cover changes"). **Change** opens the gallery as round tiles plus an upload tile; a pick reads "Your pick · Stays when the gallery changes" with **Use the cover** to go back. It saves with the page's Save.
 
-## Hours and drafts
+## Hours
 
-Profile › Hours shows and keeps every range of a day (each later shift can be edited or removed), and a half-typed time blocks the save instead of closing the day. Unsaved Profile drafts ask before the tab closes. A request that gets no answer shows an error and unlocks the page. Under a place, only a place the server refused reaches the not-found page, so only then does the menu forget the place: `/places/<id>/admin` opened by a non-staff owner goes to Profile, and `/onboard` goes to Payments. Leave place forgets the place in the menu (`forgetShellPlace`) before it opens the place list. The Turn off, photo, family and tag dialogs keep Tab inside the box (`useModalKeys`) and give focus back to the button that opened them (`useReturnFocus`, `ReturnFocus`). Views prints followers as 1M or 1.5M from 999,950 up, and a view event's id names the viewer, so two events at the same instant open their own modal.
+Hours keeps every range of a day; each later shift can be edited or removed. A half-typed time blocks the save instead of closing the day.
 
-## Reviews
+## Links and reviews
 
-Reviews have no tab of their own: one **Google Reviews** card, the Profile editor's last card, one column wide like the others, for the whole team, read-only, with no section heading. The Links card shows each number in its own box to the right of its link, two boxes per row, half the row each: Google Maps the rating and review count, Instagram and Facebook the followers; with no number stored the box reads a muted "—". The card shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest and 10 a page. `/places/<id>/reviews` redirects to `/profile#reviews`. Sync (paid scrapers) is staff-only.
+The **Links** card shows each link with its number in a box beside it, two per row: Google Maps the rating and review count, Instagram and Facebook the followers; a missing number reads "—". Saving a changed Instagram or Facebook link starts a reviews update in the background.
 
-The list is anonymous, as guests read it: `business-place-get` and `admin-place-reviews-reload` pass `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only the stars, comment and date reach Business; the author and photo stay in the stored jsonb.
+**Google Reviews** is the last card, read-only, for the whole team. It shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
+
+## Enriching
+
+While the place's `content_state` is generating, the page header wears an **Enriching** tag. How a profile is filled is [Enrichment](../enrichment/README.md).

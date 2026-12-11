@@ -1,57 +1,47 @@
-# A2. The sign-in text message
+# The sign-in text message
 
-## Who sends it
+Supabase Auth makes every phone code and checks it; Mesita only delivers it. Auth's Send SMS hook calls the Edge Function `webhook-auth-sms-send`, which checks where the code may go and how many have been sent ([Where a code may go, and how many](code-limits.md)), then hands the code to Twilio through one of two senders. Each text Twilio accepts gets one row in `sign_in_sms_deliveries`, and Twilio's later status reports move that row forward, so delivery per country is one query away. The logic is `supabase/supabase/functions/_shared/consumers/sign-in-code.ts`.
 
-Supabase Auth makes the code and checks it; its Send SMS hook `webhook-auth-sms-send` hands that code to Twilio through one of two senders (`sendSignInSms` in `_shared/consumers/sign-in-code.ts`).
+## The hook
 
-- **With the secret `TWILIO_VERIFY_SERVICE_SID` set**, the code goes to that Twilio Verify Service as a custom code (`Channel=sms`, `CustomCode`), so Twilio picks the sender per country and Auth still checks the code.
-  - **A Resend cancels first:** Auth makes a new code on every resend, so before each post the hook cancels the number's pending Verify check (`POST Services/{sid}/Verifications/{To}` with `Status=canceled`, 3-second timeout). A 404 (no pending check, the usual first send) is fine. Any other answer, a timeout or a network error logs `verify_cancel_failed` (status, Twilio's code and link, never the number or the code) and the new code is posted anyway: a failed cancel never blocks sign-in.
-- **Without it**, the Messaging Service (`TWILIO_MESSAGE_SERVICE_SID`, a US long code) texts "Your Mesita verification code is …" with a `StatusCallback`.
+`webhook-auth-sms-send` is called by Supabase Auth only, signed with `SEND_SMS_HOOK_SECRET` (Standard Webhooks); a bad signature is refused. Auth reads a hook's error only from a 200, so every refusal is a 200 carrying `{ error: { http_code, message } }`, and Auth shows the message. The code goes to the number Auth puts in `sms.phone`: for a phone being added on Me › Phone, the new number. A repeated `webhook-id` is a replay and is refused (409). An Auth test number never reaches the hook. Auth itself allows one code per number every 60 seconds.
 
-Switching Verify on (the secret, the Verify Service and its Event Streams sink) is MESITA-5913; the code for it, the cancel included, is in place and runs only once the secret is set. There is no Mexican sender of Mesita's own. Auth sends one code per number every 60 seconds; the hourly per-number limit below runs before either sender. An Auth test number never reaches the hook or Twilio.
+## The two senders
+
+`sendSignInSms` picks by one secret:
+
+- **`TWILIO_VERIFY_SERVICE_SID` set:** the code goes to that Twilio Verify Service as a custom code (`Channel=sms`, `CustomCode`), so Twilio picks a sender per country while Auth still checks the code. Auth makes a new code on every resend, so before each send the hook cancels the number's pending Verify check (`Status=canceled`, 3-second timeout). A 404 (nothing pending) is normal. Any other answer, a timeout or a network error logs `verify_cancel_failed` (status, Twilio's code and link, never the number or the code) and the new code is sent anyway.
+- **Not set:** the Twilio Messaging Service (`TWILIO_MESSAGE_SERVICE_SID`, a US long code) texts "Your Mesita code is 123456", followed by the line `@mesita.ai #123456` so a browser can fill the code in, with a status callback.
+
+Mesita has no Mexican sender of its own. **The rule for switching:** judge on Twilio's log, +52 numbers only, at least 20 messages in 30 days. At 95% delivered or more, the long code stays. Under 95%, or under 20 messages, set the Verify secret. A Mexican sender of Mesita's own comes only if Verify also stays under 95%. Error 30007 on a +52 message is the sign a carrier filters the long code.
+
+If Twilio refuses the send, the hook logs `sms_failed` with Twilio's code and link (never its message, which can quote the number) and answers 422 (a 4xx from Twilio) or 502.
 
 ## Each text's delivery is kept
 
-When Twilio accepts a text, the hook writes one row of `sign_in_sms_deliveries` (`recordSignInDelivery`): the Twilio SID (SM… or VE…), the sender (`messaging` or `verify`), the number's country calling code and the status, never the number or the code. A failed write is logged (`delivery_record_failed`) and the guest still gets the code.
+When Twilio accepts a text, `recordSignInDelivery` writes one row of `sign_in_sms_deliveries`: the Twilio SID (`SM…` or `VE…`), the sender (`messaging` or `verify`), the number's country calling code, the status and any error code. Never the number or the code. A failed write logs `delivery_record_failed`; the guest still gets the code.
 
-`webhook-twilio-sms-status` (verify_jwt off, gated by X-Twilio-Signature with `TWILIO_AUTH_TOKEN`) takes the Messaging status callbacks and Verify's Event Streams message events, and moves the row's status forward only through `sign_in_sms_delivery_status`: accepted, queued, sending, sent, then delivered, undelivered or failed, which share the last step. So a late "sent" never overwrites "delivered", and a later attempt's final status on one Verify SID replaces an earlier one. The table and the function are Edge-Function only (RLS on, no client grant).
+`webhook-twilio-sms-status` takes the Messaging Service's status callbacks and Verify's Event Streams message events. It has `verify_jwt` off and is gated by `X-Twilio-Signature` with `TWILIO_AUTH_TOKEN` (503 `not_configured` without it, 403 `bad_signature`). It moves a row only forward through `sign_in_sms_delivery_status`: accepted, queued, sending, sent, then delivered, undelivered or failed, which share the last step. So a late "sent" never overwrites "delivered", and a later final status on one Verify SID replaces an earlier one. A SID it does not know is ignored. The table and the function are Edge-Function only.
 
-Delivered, undelivered and failed per country are one SELECT: `select country_code, sender, status, count(*) from sign_in_sms_deliveries group by 1, 2, 3`. Texts sent before 2026-12-05 have no row and are read only in Twilio's message log.
+Delivery per country is one query:
 
+```sql
+select country_code, sender, status, count(*) from sign_in_sms_deliveries group by 1, 2, 3;
+```
 
+Texts sent before 2026-12-05 have no row and are read only in Twilio's message log.
 
-**The rule:** judge on Twilio's log, +52 only, at least 20 messages in 30 days. At 95% or more delivered, the US long code stays. Under 95% delivered, or under 20 messages, the hook moves to Twilio Verify by setting the secret. A Mexican sender of Mesita's own comes only if Verify also stays under 95%. 30007 on a +52 message is the sign that a carrier filters the long code.
+## Error codes the guest sees
 
-## Where a code may go
+A refusal at send time comes back to the sign-in form with Twilio's number, which `otpLine` in `packages/place-profile/src/lib/phone-sign-in.ts` (copied to the phone) turns into words:
 
-Before any slot is taken, `deliverSignInCode` checks the number with `signInDestinationAllowed`. SMS pumping (bots asking for codes to costly routes) is what this stops.
-
-- **Countries:** only the calling codes in `SIGN_IN_ALLOWED_CALLING_CODES` are texted: +1, +52, +55, +54, +56, +57, +51, +34, +351, +44, +33, +49, +39.
-- **+1 is US and Canada only:** +1 is the whole North American numbering plan. The area codes in `SIGN_IN_REFUSED_NANP_AREA_CODES` are refused: 242, 246, 264, 268, 284, 340, 345, 441, 473, 649, 658, 664, 670, 671, 684, 721, 758, 767, 784, 787, 809, 829, 849, 868, 869, 876, 939. These are the Caribbean and Atlantic islands (Jamaica 876, BVI 284, Turks and Caicos 649, the Dominican Republic 809/829/849 and others) and the US territories (Puerto Rico 787/939, USVI 340, Guam 671, Northern Marianas 670, American Samoa 684), where guests are not a market yet. Every other +1 area code is texted.
-- **Refused:** no SMS and no slot of either limit is spent. The hook answers `http_code` 403 with "Sign-in codes by text are not available for this country yet." and logs `country_refused` with the calling code and, for +1, the three-digit area code, never the number.
-- Twilio's Geo-Permissions (a console setting outside the repo) are a second fence; agents do not change them.
-
-## A limit of codes per number an hour
-
-Before Twilio is called, `webhook-auth-sms-send` takes one slot of `sign_in_codes_per_phone_hour` (its size is set on **Admin › Limits**, table `app_limits`) through `limit_take`. Every code counts: sign-in and `phone_change` alike, and a `phone_change` code counts against the new number. The subject is a keyed hash of the E.164 number (`limitSubjectHash`), never the number. The hash is keyed on the Edge Function secret `PHONE_HASH_KEY`, never the service-role key, so rotating that key resets no count. With `PHONE_HASH_KEY` unset the hook fails closed: no slot is taken, no SMS is sent, and it answers 500 (`hash_key_missing` in the log).
-
-- **Refused:** no SMS goes out, the refusal writes one row in `app_limit_hits`, and the hook answers its 200-with-error shape with `http_code` 429 and "Too many codes for this number. Try again in N minutes." (N = whole minutes until the window frees, at least 1).
-- **A broken counter never locks sign-in:** if `limit_take` fails or throws, the code is sent and `limit_take_failed` is logged. Log lines never carry the number or the code.
-- The logic is `deliverSignInCode` in `_shared/consumers/sign-in-code.ts`, tested in Deno with the take, send and log steps passed in.
-- **What the guest sees:** the sign-in form reads the hook's minutes (`otpLine` in `packages/place-profile/src/lib/phone-sign-in.ts`, synced to the phone): "Too many codes for this number. Try again in N minutes." (`signIn.tooManyCodes`), or "Try again in an hour." (`signIn.tooManyCodesLater`) when the refusal carries no minutes.
-- A second named limit, `sign_in_codes_per_day`, caps the codes sent in a day across all numbers; it is set on Admin › Limits too.
-- **Per device:** the hook receives no device id and no client IP, so per-device or per-IP protection is Supabase Auth's rate limits, which stay on: SMS sent per hour (project-wide), sign-ups and sign-ins per IP every 5 minutes, token verifications per IP every 5 minutes, and one code per number every 60 seconds (`[auth.sms] max_frequency`). config.toml sets none of the per-IP ones; the cloud values are the dashboard's (Auth › Rate Limits).
-
-## Error codes
-
-A refusal at send time, from either sender, comes back to the sign-in form with Twilio's number, which `packages/place-profile/src/lib/phone-sign-in.ts` (copied to the phone by `deno task sync-shared`) turns into words:
-
-- 21211 and Verify's 60200: not a valid number
-- 21408 and Verify's 60410: the country is not enabled on the Twilio account
-- 21610: the number opted out
-- 21612 and 21614: the number cannot get SMS
-- Verify's 60205 and 30006: a landline
-- Verify's 60203: too many codes for this number
+- 21211, 60200: not a valid number
+- 21408: Mesita cannot text that country yet
+- 21610: the number opted out (reply START)
+- 21612, 60410: Mesita cannot deliver a code to that number
+- 21614: the number cannot receive SMS
+- 30006, 60205: a landline
+- 60203: too many codes for this number
 - 30003: unreachable · 30005: no such number
 
-Carrier filtering never shows at send time: it is 30007 (the carrier filtered the message) or 30008 (unknown) on a message Twilio already accepted, seen only in Twilio's log.
+A refusal no rule knows reads a generic line, never Twilio's English. Carrier filtering never shows at send time: it is 30007 (filtered) or 30008 (unknown) on a message Twilio already accepted, seen only in Twilio's log and in the row's error code.

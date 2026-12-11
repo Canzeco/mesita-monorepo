@@ -1,0 +1,69 @@
+# The account
+
+A guest's account is one `consumers` row, plus an optional `consumer_instagram` row. This page lists what is on them, how each fact is written, and the few other tables that belong to a guest. How the row is first made is [Sign-in](../sign-in/README.md); the Instagram half is [Instagram on the account](instagram.md); the Plan is [Plan](plan.md).
+
+## The two tables
+
+**`consumers`**, one row per guest, `id` = the Auth user id: `id, created_at, deleted_at, first_name, last_name, full_name, phone, sex, birthday, birth_year, avatar_url, avatar_key, code, locale, pay_method, social_private, reservation_cap_override, is_test_guest, plan, plan_stripe_subscription, plan_livemode, plan_paid_until, plan_cancel_at_period_end`.
+
+**`consumer_instagram`**, one row per guest who saved a handle (no row = no Instagram): `consumer_id, instagram_handle, instagram_handle_shown, instagram_followers_count, instagram_followers_emulated, instagram_verified_at, instagram_proved_at, instagram_synced_at, use_instagram_photo, instagram_photo_asked_at`.
+
+Both have RLS on and no client policy. `_shared/consumers/consumer-doc.ts` is the one writer: `writeConsumer` takes one flat patch, splits it into its two halves and writes them through the database function `consumer_write()` in one transaction, the Instagram half first, so a refused handle writes nothing. `consumerSelect` and `foldInstagram` (`_shared/consumers/consumer-instagram.ts`) read the pair back as one flat row.
+
+## The doors
+
+- **`consumer-profile-get`** reads the guest's own account, with the `guest_language` and `realtime` feature flags beside it.
+- **`consumer-profile-update`** writes it (`_shared/consumers/profile-update.ts`, `update-profile-fields.ts`). It takes names, sex, `birth_year`, `avatar_url`, `locale`, `phone`, `social_level`, `use_instagram_photo` and `instagram_handle_shown`. It refuses loudly rather than ignoring:
+  - 400 `field_not_writable` for `plan`, `reservation_cap_override` / `reservationCapOverride` or `diamond`: no client sets them.
+  - 400 `field_removed` for `appear_anonymous`, a retired field.
+  - 400 `bad_locale`, `bad_phone`, `avatar_name_reserved`; 403 `birth_year_locked`, `minor_private`; 409 `birth_year_needed`, `instagram_needed`; 429 `photo_too_soon`.
+
+## The member number
+
+`consumers.code`, written `0000-0000`, is given when the row is made, by `consumer_code_generate()` from the sequence `consumer_code_seq`. If the sequence has fallen behind the codes already stored, it jumps past the highest one once and steps over any still taken, so it never fails. It is the one key that finds a guest without ambiguity (names collide). The phone app does not print it. An admin database reset restarts the sequence at 0000-0000.
+
+## Name, sex and year of birth
+
+- `first_name` and `last_name`; `full_name` is derived from them by a trigger, so writers set only the two.
+- `sex`: `female`, `male` or `other`.
+- `birth_year`: a smallint, 1900–2100. Only the year is ever asked. `birthday` (a full date) is a legacy column no app sends; an old client that sends it gets its year written too.
+- The year sets the **age floor of 14** (current year − `birth_year` ≥ 14, checked by the form and by `consumer-profile-update`) and whether Social treats the guest as an adult ([Privacy levels](../social/privacy-levels.md)). A minor's year cannot be changed by the guest (403 `birth_year_locked`).
+
+Onboarding asks first name, sex and year ([Onboarding](../sign-in/onboarding.md)); Me › Profile edits all four ([Me › Profile](profile.md)).
+
+## The photo
+
+`consumers.avatar_url` is a public URL in the `consumer-avatars` storage bucket.
+
+- **The phone's upload** (`apps/mobile/src/features/identity/avatar.ts`) shrinks the picked image to a 512px square JPEG at quality 0.85 and stores it at `<auth uid>/<epoch ms>-<uuid>.jpg`, the only name the bucket's insert and update policies accept. It then sends the URL to `consumer-profile-update`, which accepts only a public object this account just uploaded and builds the three sizes screens load.
+- **A second folder**, the guest's random `consumers.avatar_key`, holds the copied Instagram photo (`<avatar_key>/instagram-photo-<ms>.<ext>`, [Instagram on the account](instagram.md)); `consumer-profile-update` accepts a URL under it too.
+- **A replaced or cleared photo is deleted:** after a changed or cleared `avatar_url` is saved, the previous object and its three sizes are removed, but only when they sit directly in the guest's own folder. Another folder, bucket or foreign URL is never touched.
+- With no photo, screens show the name's initial.
+
+## Language
+
+`consumers.locale` is null or one of `en`, `es-MX`, `pt-BR` (a CHECK; the list is `GUEST_LOCALES` in `consumer-doc.ts`; any `es-*` device maps to `es-MX`). **Null means follow the device.** A value is the guest's own choice and follows them to any phone.
+
+- `consumer-profile-update` takes one of the three, or null to go back to the device; anything else is 400 `bad_locale` before the row is read.
+- The phone app follows the saved language while the feature flag `guest_language` is on (it is): the saved `locale`, else the phone's first language with a catalog, else English (`apps/mobile/src/features/settings/language.ts`). Settings' Language row writes it; Device language saves null. Signed out, or before the profile is read, the app reads English. Server-written text (a push, a notification) uses the same choice. See [Languages](../languages/README.md).
+
+## Other guest columns
+
+- `phone`: optional, Verified or Not verified ([The phone number](../sign-in/phone-number.md)).
+- `social_private`: the privacy level, Private or Public ([Privacy levels](../social/privacy-levels.md)).
+- `pay_method`: the guest's chosen way to pay ([Pay bill](../pay-bill/README.md)).
+- `reservation_cap_override`: integer 0–1000, null = the Plan's cap, 0 blocks reserving. Read by the cap; nothing in any app or console writes it ([Plan](plan.md)).
+- `is_test_guest`: the app's test account, flagged by hand. It moves no money, reserves only at a test place, is Private to everyone and counts in no view count; some doors answer it 403 `test_guest` (`_shared/core/test-guest.ts`).
+- `deleted_at`: set when the account is closed ([Closing an account](closing-an-account.md)).
+
+## Other guest tables
+
+- `consumer_stripe_customers`: one Stripe customer per guest and Stripe mode, shared by saved cards, the Plan and Premier payments.
+- `consumer_bill_closures` and `consumer_suspensions`: when a guest's bill is closed at a place, `consumer_bill_closed()` records it; five closures at one place within 30 days (counted since the last reinstatement) suspend the whole account. A suspended guest gets 403 `suspended` ("This account is suspended. Write to support@mesita.ai.") from every guest door (`refuseSuspended` in `_shared/core/request.ts`; a failed read lets them through), and the app shows its Suspended page. Admin › Security lists suspensions and `admin-consumer-reinstate` ends one.
+- `guest_suspensions` is a read-only view over `consumer_suspensions`, readable by `service_role` only, kept for old `consumer-web-*` functions that old phone builds still call; it goes when they are retired.
+
+## Operators
+
+Admin › Consumers only lists guests (`admin-consumers-list`). No console screen sets a guest's Plan, cap, name or photo. To hide a guest's photo (abuse, a legal request) an operator clears `avatar_url` or soft-deletes the guest.
+
+**Gone, do not rebuild.** Class (Regular or VIP), invitation codes and every guest tier were deleted on 2026-12-03. The web guest app (`apps/web-consumer`) was deleted on 2026-12-07; the phone app is where a guest keeps their account, and mesita.ai is the browse-first [Guest web](../guest-web/README.md).

@@ -1,8 +1,16 @@
 # Sign-in
 
-How a guest signs in: Apple, Google or a phone code, the second step, onboarding, the text message and its limits.
+Sign-in is how a person becomes a known guest in the Mesita phone app. There are three ways in, Apple, Google or a code texted to a phone, and no email or password for guests. Supabase Auth does the signing in and holds the session; Mesita then runs a second step, `consumer-phone-signin`, that makes the guest's `consumers` row and says whether they have finished onboarding. A new guest answers four short questions (first name, sex, year of birth, optional Instagram) before the app opens. Anyone can browse without an account: signed out, the app shows places and menus, and asks the visitor to sign in only when they try a member's action.
+
+The phone code is the part Mesita runs itself. Auth makes and checks the code; its Send SMS hook, the Edge Function `webhook-auth-sms-send`, hands the code to Twilio, records each text's delivery, and guards against abuse with a country list and per-number and daily limits. A phone number can also be added later on Me › Phone, where its code makes it Verified and a way in.
+
+The code lives in `apps/mobile/src/features/auth/` (the sign-in screens, `session.ts`, the gate model), `apps/mobile/src/features/identity/screens/onboarding-screen.tsx`, `supabase/supabase/functions/consumer-phone-signin/`, `webhook-auth-sms-send`, `webhook-twilio-sms-status` and `_shared/consumers/sign-in-code.ts`. The guest account itself is [Consumers](../consumers/README.md); the Business and Admin doors are [Business app](../business-app/README.md) and [Admins](../admins/README.md).
 
 ## Topics
 
-- [Sign-in and onboarding](sign-in-and-onboarding.md)
+- [The ways in](ways-in.md)
+- [Onboarding](onboarding.md)
+- [Signed out, sessions and sign out](signed-out-and-sessions.md)
+- [The phone number](phone-number.md)
 - [The sign-in text message](text-message.md)
+- [Where a code may go, and how many](code-limits.md)
