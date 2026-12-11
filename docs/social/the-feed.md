@@ -28,7 +28,7 @@ Home's **Social** chip draws the feed under Home's own header (`features/social/
 
 ## New posts
 
-**Counted live, loaded when the guest asks.** A thin grey strip sits above the first row: "Checking for new events" with a spinner while a read runs, "Up to date" otherwise, and **"N new posts"** while the feed's Realtime channel (`feed:all`, [Realtime topics](../apps/realtime-topics.md)) has announced likes not loaded yet. Views are never announced; they show at the next read.
+**Counted live, loaded when the guest asks.** A thin grey strip sits above the first row: "Checking for new events" with a spinner while a read runs, "Up to date" otherwise, and **"N new posts"** while the feed's Realtime channel (`feed:all`, [Realtime topics](../realtime/topics.md)) has announced likes not loaded yet. Views are never announced; they show at the next read.
 
 - `feed:all` carries every place's likes as `{ kind: "feed", id: <place id> }`. With a circle, a like counts only at a place the list already shows (`countsAsNew`); without a point, every like counts. The count is a hint: the read applies the real rules.
 - **The list never moves by itself.** Tapping the strip, scrolling back to the top or pulling down reads again from the newest page (the pages below it are dropped first) and clears the count.

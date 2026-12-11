@@ -1,6 +1,6 @@
 # The Reserve page
 
-`/reserve/<placeId>` on the phone (`features/reservations/screens/reserve-screen.tsx`): a full page, not a sheet. The guest asks for a table here; Mesita's agent then calls the place ([The three agents](three-agents.md)).
+`/reserve/<placeId>` on the phone (`features/reservations/screens/reserve-screen.tsx`): a full page, not a sheet. The guest asks for a table here; Mesita's agent then calls the place ([The three agents](../voice-agent/three-agents.md)).
 
 ## The page
 
@@ -43,7 +43,7 @@
 - **Days:** at most one calendar month ahead (`HORIZON_MONTHS` in the phone's `features/reservations/slots.ts`, `BOOKING_HORIZON_MONTHS` in `_shared/reservations/reservation-bounds.ts`; the server holds the same bound on create and on a change).
 - **Hours:** when Mesita holds hours for the place, the time grid lists only times inside them, the last one 1 hour before closing, and a closed day is dead; there is no "looks closed" warning. A place with no hours offers 18:00–23:00.
 - **No table 00:00–06:00, anywhere:** the opening hours still show, but the Reserve box, the time grid and the server never book those times. The server refuses a time outside the hours, and any time 00:00–06:00 even at a place with no hours, with 409 `place_closed` on `consumer-reservation-create` and `consumer-reservation-update` (`slotInHours` in `_shared/reservations/reservation-hours.ts`); a change that keeps its time is not judged. A new time the guest asks a2 for by phone is judged the same way (`guest-answer.ts`). **The place's own offers too:** a counter-offer time a1 reports in 00:00–06:00 or already past is never stored (`offerIsBookable` in `reservation-alternatives.ts`; a report left with no bookable time answers 422 and a1 asks the place for another), and a pick of such a time is refused: 409 `place_closed` in the app (`consumer-reservation-confirm`), and on a2's call the line «Mesita no reserva entre las 12 de la noche y las 6 de la mañana». One rule decides all of these: `inNightBan` in `reservation-hours.ts`.
-- **The call does not wait for opening time:** the first call rings at once, open or closed ([The retry protocol](retry-protocol.md)).
+- **The call does not wait for opening time:** the first call rings at once, open or closed ([The retry protocol](../voice-agent/retry-protocol.md)).
 
 ## The cap inside the flow
 

@@ -368,7 +368,7 @@ Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs"
 });
 
 Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing deeper", () => {
-  for (const ok of ["docs/README.md", "docs/credits/README.md", "docs/credits/stripe-connect.md", "docs/create-enrich-edit/ladder.md"]) {
+  for (const ok of ["docs/README.md", "docs/credits/README.md", "docs/credits/stripe-connect.md", "docs/enrichment/ladder.md"]) {
     assert(isDocsFile(ok), ok);
     assertEquals(findStrayMarkdown([ok], ALLOWED), [], ok);
   }

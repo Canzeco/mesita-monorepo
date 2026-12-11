@@ -29,11 +29,11 @@ async function check(
 }
 
 const pass = [
-  "Docs: docs/apps/landing.md",
+  "Docs: docs/guest-web/overview.md",
   "Docs: docs/apps/,docs/credits/,docs/identity/",
   "Docs: none — tooling only, no product knowledge changed",
   "Docs: none - the CI step only, no behaviour",
-  "Docs: none — docs/apps/landing-search.md already says where the key lives (MESITA-6484)",
+  "Docs: none — docs/guest-web/search.md already says where the key lives (MESITA-6484)",
   "Docs: none — no product knowledge changed; the repair-lobby rule is in rules/lifecycle.md",
   "Docs: none — four words exactly here",
   "Docs: notion:3bfa9bf37a52816eaa9dc2d7b8b74525",
@@ -73,7 +73,7 @@ Deno.test("closes.yml: a Docs: none reason under four words is refused (MESITA-6
 Deno.test("closes.yml: a quoted short example under a valid Docs line still passes", async () => {
   for (
     const valid of [
-      "Docs: docs/apps/landing.md",
+      "Docs: docs/guest-web/overview.md",
       "Docs: none — tooling only, no product knowledge changed",
     ]
   ) {
@@ -86,7 +86,7 @@ Deno.test("closes.yml: a quoted short example under a valid Docs line still pass
 
 Deno.test("closes.yml: the other refusals still fire", async () => {
   const cases: [string, string, string?][] = [
-    ["Docs: docs/apps/landing.md", "CLOSES MISSING"],
+    ["Docs: docs/guest-web/overview.md", "CLOSES MISSING"],
     [
       "Closes MESITA-1\nCloses MESITA-2\nDocs: docs/a.md",
       "MORE THAN ONE CLOSES",

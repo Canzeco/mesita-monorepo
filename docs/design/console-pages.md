@@ -1,6 +1,6 @@
 # F1. The pages
 
-Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`: 33 in Admin (25 pages, `/brand`, 7 redirects) and 25 in Business (19 pages, 6 redirects). Kind is **page** or **redirect** (it only sends the visitor elsewhere). A label is the rail or menu row, from each route's `nav.ts` and `components/Sidebar.tsx` in Admin, and from `PLACE_TAB_META` in `components/shell/place-tab-meta.ts` in Business. A route added later joins this table in the PR that adds it. How each page looks is §F4; what each does is [Apps](../apps/README.md).
+Every `page.tsx` under `apps/web-admin/src/app` and `apps/web-business/src/app`: 33 in Admin (25 pages, `/brand`, 7 redirects) and 25 in Business (19 pages, 6 redirects). Kind is **page** or **redirect** (it only sends the visitor elsewhere). A label is the rail or menu row, from each route's `nav.ts` and `components/Sidebar.tsx` in Admin, and from `PLACE_TAB_META` in `components/shell/place-tab-meta.ts` in Business. A route added later joins this table in the PR that adds it. How each page looks is §F4; what each does is [Apps](../README.md).
 
 **Admin console** — directories under `apps/web-admin/src/app/`; the rail groups are Places · People · Configurations · System · Activity, with Account at its foot.
 

@@ -1,6 +1,6 @@
 # Me › Referrals
 
-The whole program lives in the phone app, the only guest app. Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../identity/me.md)). The card opens `/me/partners` (Stripe's onboarding returns to this route); the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação"). There is no other referral site: `partners.mesita.ai` was removed on 2026-12-08.
+The whole program lives in the phone app, the only guest app. Me carries a pink **Referrals** card under its grid ("Earn 50%"; see [Me](../consumers/me.md)). The card opens `/me/partners` (Stripe's onboarding returns to this route); the screen's header says Referrals. The name stays English in every language, like Premier (`assets/i18n/glossary.json`); a sentence names the code in the reader's language ("Referral code", "Código de referido", "Código de indicação"). There is no other referral site: `partners.mesita.ai` was removed on 2026-12-08.
 
 A link straight into `/me/partners` (Stripe's return, a notification) lands with Me under it: the Me tab's stack is anchored on Me, so Back returns to Me.
 

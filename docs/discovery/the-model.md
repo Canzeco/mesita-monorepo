@@ -18,10 +18,10 @@ The Google listing mask and parser the bar uses live in `_shared/places/google-l
 
 ## Pipelines (4)
 
-- **Name**: resolve a place by its name. Sources: Autocomplete · Text Search. No signal, no gates. Callers: the guest's Search bar, admin Single Place › Find, Business › Places, the Chat Agent. [B. The Name pipeline](name-pipeline.md).
-- **Map** (the Search tab, `consumer-places-list`): places on the guest's screen. Source: Mesita Places. Ranked by its own Map Organic and Map Inorganic lanes, with no Proximity. Gates: Family · Radius (the screen radius). [The Map](the-map.md).
+- **Name**: resolve a place by its name. Sources: Autocomplete · Text Search. No signal, no gates. Callers: the guest's Search bar, admin Single Place › Find, Business › Places, the Chat Agent. [B. The Name pipeline](../search/name-pipeline.md).
+- **Map** (the Search tab, `consumer-places-list`): places on the guest's screen. Source: Mesita Places. Ranked by its own Map Organic and Map Inorganic lanes, with no Proximity. Gates: Family · Radius (the screen radius). [The Map](../map/the-map.md).
 - **Catalog** (Home's Places, `consumer-catalog-list`): every Mesita place, ranked in one of two modes, **Nearby** · **Popular**, each an organic lane plus an Inorganic lane (the ad slots); a chosen family narrows the mode. Source: Mesita Places. Gate: Family (no radius). [The Home feed](home-feed.md).
-- **Deep**: open-ended, qualitative discovery in the guest's own words. Sources: Mesita Places · Mesita Social (not wired). Signal: Description. No gates. Caller: the Chat Agent. Marked `live: false`: no guest reaches Chat yet. [D. The Deep pipeline and the Chat Agent](deep-pipeline-and-chat-agent.md).
+- **Deep**: open-ended, qualitative discovery in the guest's own words. Sources: Mesita Places · Mesita Social (not wired). Signal: Description. No gates. Caller: the Chat Agent. Marked `live: false`: no guest reaches Chat yet. [D. The Deep pipeline and the Chat Agent](../chat-agent/deep-pipeline-and-chat-agent.md).
 
 Lanes, feeds and the one score they share: [Lanes and feeds](lanes-and-feeds.md) and [The score](the-score.md).
 
