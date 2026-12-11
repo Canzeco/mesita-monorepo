@@ -43,7 +43,7 @@ export type EnrichFunctionState = {
 export type PlaceHit = {
   id: string;
   slug: string | null;
-  /** The Mesita name (MESITA-2828). */
+  /** The place's name: Google's (MESITA-6669). */
   name: string;
   /** Google's own label. The catalog table shows THIS, not `name`. */
   google_name: string | null;

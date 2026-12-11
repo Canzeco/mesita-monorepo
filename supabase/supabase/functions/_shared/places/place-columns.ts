@@ -15,12 +15,12 @@
 const COLUMNS: readonly string[] = [
   "id",
   "slug",
-  // The one Mesita name (MESITA-2828): stored, seeded from Google at Create,
-  // refined by the name door, operator-editable. Every audience reads this one.
+  // The place's one name, Google's (MESITA-6669): a trigger copies
+  // google_name into it. Every audience reads this one.
   "name",
   // Google's own label. NOT an identity spine (google_place_id is) — it
-  // changes whenever the Google listing does. Google-only write; never
-  // shown, Search matches it as an alias of the Mesita name.
+  // changes whenever the Google listing does. Google-only write; `name`
+  // copies it.
   "google_name",
   "category",
   // Human-friendly category copy (emoji + natural-language label),

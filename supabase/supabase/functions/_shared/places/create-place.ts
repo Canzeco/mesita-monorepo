@@ -21,8 +21,8 @@
 //                   the door, before any row exists.
 //   7 description → the DOOR Description (gate D1): ONE batched prompt over
 //                   the thin Google signals infers Mesita Tags, Presentation,
-//                   Reservations, Mesita Name (through
-//                   the mesita-name-door, gate D2) and the Semantic Summary.
+//                   Reservations and the Semantic Summary. The name is
+//                   Google's (MESITA-6669): nothing infers one.
 //                   A later Enrich run's step 7 redoes it with rich grounding.
 //   8 embedding   → embed-only: the Summary vector of what the
 //                   door wrote, awaited in this same function.
@@ -54,7 +54,6 @@ import { storeFirstPlaceImage } from "./store-place-images.ts";
 import { savePlaceData } from "./save-place.ts";
 import { runPlaceEmbeddingsOnUpdate } from "./place-embeddings.ts";
 import { synthesizeDoorProfile } from "./create-door-profile.ts";
-import { applyInferredPlaceName } from "./place-name-door.ts";
 import { writePlace } from "./place-doc.ts";
 import { reportCrenupSteps, stepDone, stepFailed } from "../enrich/crenup-report.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
@@ -483,21 +482,11 @@ export async function createMinimalPlace(opts: {
           patch,
         });
         reservationsSeeded = doorWrite.ok;
-        if (door.mesitaNameCandidate) {
-          const named = await applyInferredPlaceName(
-            admin,
-            saved.place_id,
-            door.mesitaNameCandidate,
-          );
-          if (!["written", "unchanged", "operator"].includes(named.reason)) {
-            console.error(JSON.stringify({ fn: "create-place", step: "name_door", placeId: saved.place_id, reason: named.reason, error: named.error ?? null }));
-          }
-        }
         await reportCrenupSteps(admin, saved.place_id, {
           description: doorWrite.ok
             ? stepDone(
               `Door Description — ${door.tags?.length ?? 0} Mesita tag(s), ` +
-                `Mesita Name + Semantic Summary inferred.`,
+                `Semantic Summary inferred.`,
               { via: "create" },
             )
             : stepFailed(

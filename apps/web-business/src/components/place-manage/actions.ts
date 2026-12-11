@@ -46,15 +46,12 @@ export type AdminMenuItem = {
 export type AdminPlace = {
   id: string;
   slug: string | null;
-  /**
-   * The one Mesita name (MESITA-2828): stored, editable. Blank on save ⇒ the
-   * place follows google_name again.
-   */
+  /** The place's one name: Google's, copied from google_name (MESITA-6669). */
   name: string;
   /**
    * Google's own label. Not an identity spine (google_place_id is) — it
-   * changes whenever the Google listing does. Google-only write; Search's
-   * alias of the Mesita name, never shown to a guest.
+   * changes whenever the Google listing does. Google-only write; `name`
+   * copies it.
    */
   google_name?: string | null;
   category: string | null;
@@ -156,7 +153,7 @@ export type AdminPlace = {
   boost_tier?: number;
   /** Guest request count — still on the row for enrich threshold; not in admin UI. */
   request_count?: number;
-  /** Basics fields the operator owns (MESITA-2829, MESITA-2893): name ·
+  /** Basics fields the operator owns (MESITA-2829, MESITA-2893):
    *  description · tags · family_keys. Enrich skips them until the row's
    *  Reset clears the mark. */
   operator_fields?: string[];

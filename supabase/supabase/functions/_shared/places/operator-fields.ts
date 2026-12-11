@@ -1,18 +1,18 @@
 // Operator-owned fields (MESITA-2829) — the other durable mark in
 // `enrichment_sources`, beside the 90-day pins of enrich-corrections.ts.
 //
-// Basics has four fields the Description step infers on Create and every
-// Enrich AND the operator may edit: the Mesita name, the Presentation, the
-// Mesita tags and, since MESITA-2893, the Mesita families. An operator edit
+// Basics has three fields the Description step infers on Create and every
+// Enrich AND the operator may edit: the Presentation, the Mesita tags and,
+// since MESITA-2893, the Mesita families. The name is Google's (MESITA-6669):
+// nobody edits it, so it is no operator field. An operator edit
 // must stick: the next Enrich would otherwise overwrite it with a fresh
 // inference, silently. So an accepted edit of one of these records the field
-// in `enrichment_sources.operator_fields`, and every Enrich write — and the
-// name door — skips a field listed there. Unlike a pin, a mark never expires:
+// in `enrichment_sources.operator_fields`, and every Enrich write skips a
+// field listed there. Unlike a pin, a mark never expires:
 // only the operator's Reset (per row on Single Place › Basics) clears it, and
 // the next Enrich infers again.
 //
-// A cleared name is not owned: blanking the name follows Google again. A
-// cleared Presentation or gallery IS owned (MESITA-6184): the owner emptied
+// A cleared Presentation or gallery IS owned (MESITA-6184): the owner emptied
 // it on purpose, so the next Enrich must not bring it back. A cleared tag or
 // family list records nothing, so Enrich may refill it.
 //
@@ -22,10 +22,9 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { writePlaceOperatorFields } from "./place-doc.ts";
 
-export type OperatorField = "name" | "description" | "tags" | "family_keys" | "photos";
+export type OperatorField = "description" | "tags" | "family_keys" | "photos";
 
 export const OPERATOR_FIELDS: readonly OperatorField[] = [
-  "name",
   "description",
   "tags",
   "family_keys",
@@ -62,8 +61,8 @@ export function withOperatorFields(
 /**
  * Which operator fields a save patch claims: a non-empty value, and for the
  * Presentation and the gallery also an explicit clear (null, blank text, an
- * empty list), which the owner means to keep. A null or blank name and an
- * empty tag or family list are a clearing, not an edit.
+ * empty list), which the owner means to keep. An empty tag or family list
+ * is a clearing, not an edit.
  */
 export function operatorFieldsInPatch(patch: Record<string, unknown>): OperatorField[] {
   const out: OperatorField[] = [];
@@ -74,9 +73,7 @@ export function operatorFieldsInPatch(patch: Record<string, unknown>): OperatorF
       ? v === null || Array.isArray(v)
       : field === "description"
       ? v === null || typeof v === "string"
-      : field === "tags" || field === "family_keys"
-      ? Array.isArray(v) && v.length > 0
-      : typeof v === "string" && v.trim() !== "";
+      : Array.isArray(v) && v.length > 0;
     if (owned) out.push(field);
   }
   return out;

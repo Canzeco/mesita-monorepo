@@ -97,7 +97,7 @@ export async function buildPlaceOverview(
 
   // The pipeline facts of State ride along computed, never stored — the same
   // helpers admin-places-search uses, so the box and the table can never
-  // disagree. `name` is the Mesita name (MESITA-2828).
+  // disagree. `name` is Google's name (MESITA-6669).
   const place: Record<string, unknown> = {
     ...placeFields,
     // The Preview's Mesita Families box (MESITA-2924), as the guest sees it.

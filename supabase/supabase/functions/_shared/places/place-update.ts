@@ -21,8 +21,11 @@ const MAX_TAGS = ENRICH_FIELD_LIMITS.tagsPerPlace.max;
 
 export type UpdateBody = {
   id?: string;
-  /** The Mesita name (MESITA-2828). Blank ⇒ the place follows Google's label. */
-  name?: string | null;
+  /**
+   * Ignored: the name is Google's (MESITA-6669). A phone build from before
+   * the field left may still send it; it is dropped, never refused.
+   */
+  name?: unknown;
   // Native fields (google_name, price_level, address, google_maps_url,
   // google_place_id) are Google/Enricher-owned and not editable here: the
   // whitelist below never reads them.
@@ -80,16 +83,6 @@ export function buildPlaceUpdate(
   families: readonly PlaceFamily[],
 ): ({ ok: true } & PlaceUpdate) | { ok: false; response: Response } {
   const update: Record<string, unknown> = {};
-  // The Mesita name → place_profiles.name (MESITA-2828: stored, the one
-  // name). Empty/whitespace CLEARS it and the name-fallback trigger copies
-  // Google's label back in, so the place is never nameless.
-  if ("name" in body) {
-    const n = (body.name ?? "").toString().trim();
-    if (n.length > ENRICH_FIELD_LIMITS.placeName.max) {
-      return fail(json({ ok: false, error: "name too long" }, 400));
-    }
-    update.name = n.length > 0 ? n : null;
-  }
   if ("hours" in body) {
     const cleaned = sanitiseHours(body.hours);
     if (cleaned === "invalid") {
@@ -217,10 +210,12 @@ export function buildPlaceUpdate(
   // back to Enrich. It may ride alone, with no edit.
   const resetFields: OperatorField[] = [];
   if ("reset_fields" in body) {
-    if (!Array.isArray(body.reset_fields) || !body.reset_fields.every(isOperatorField)) {
-      return fail(json({ ok: false, error: "reset_fields must list name, description, tags, family_keys or photos" }, 400));
+    // "name" was a field before MESITA-6669; an older build's Reset of it is a no-op.
+    const fields = Array.isArray(body.reset_fields) ? body.reset_fields.filter((f) => f !== "name") : null;
+    if (!fields || !fields.every(isOperatorField)) {
+      return fail(json({ ok: false, error: "reset_fields must list description, tags, family_keys or photos" }, 400));
     }
-    resetFields.push(...body.reset_fields);
+    resetFields.push(...fields);
   }
   if (Object.keys(update).length === 0 && resetFields.length === 0 && familyKeys === undefined) {
     return fail(json({ ok: false, error: "No editable fields provided" }, 400));

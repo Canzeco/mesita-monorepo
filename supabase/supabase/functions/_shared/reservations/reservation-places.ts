@@ -99,7 +99,7 @@ export async function attachPlaces<T extends RowWithPlace>(
         | null;
     };
     for (const p of (data ?? []) as unknown as Row[]) {
-      // `name` is the Mesita name (MESITA-2828); google_name is Google's label.
+      // `name` is Google's name, copied from google_name (MESITA-6669).
       const placeName = p.place?.name ?? null;
       byId.set(p.id, {
         id: p.id,

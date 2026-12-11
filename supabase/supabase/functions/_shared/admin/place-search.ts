@@ -159,8 +159,7 @@ export async function searchPlaces(
   const EMPTY_ENRICHMENT: EnrichmentMap = { functions: {}, highWater: 0, blockedAt: null };
 
   // Trim photos to the first thumbnail to keep the payload small.
-  // `name` is the Mesita name (MESITA-2828); the table also shows Google's
-  // own label, so both ride along.
+  // `name` is Google's name, copied from google_name (MESITA-6669).
   const places = rows.map((v) => {
     const id = String(v.id);
     const contentState = (v.content_state as string | null) ?? null;

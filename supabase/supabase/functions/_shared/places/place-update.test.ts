@@ -25,14 +25,13 @@ Deno.test("only the keys the body sent reach the patch", () => {
   assertEquals(r.resetFields, []);
 });
 
-Deno.test("a blank name, link or Presentation clears the field", () => {
+Deno.test("a blank link or Presentation clears the field; a sent name is dropped (MESITA-6669)", () => {
   const r = buildPlaceUpdate(
-    { id: "p1", name: "   ", website_url: " ", instagram_url: null, description: null },
+    { id: "p1", name: "Not Google's", website_url: " ", instagram_url: null, description: null },
     FAMILIES,
   );
   assert(r.ok);
   assertEquals(r.update, {
-    name: null,
     website_url: null,
     instagram_url: null,
     description: null,
@@ -50,10 +49,11 @@ Deno.test("tags are trimmed and deduplicated; families are validated against the
 });
 
 Deno.test("a Reset may ride alone, with no edit", () => {
+  // An older build's Reset of the retired name field is dropped (MESITA-6669).
   const r = buildPlaceUpdate({ id: "p1", reset_fields: ["name", "tags"] }, FAMILIES);
   assert(r.ok);
   assertEquals(r.update, {});
-  assertEquals(r.resetFields, ["name", "tags"]);
+  assertEquals(r.resetFields, ["tags"]);
 });
 
 Deno.test("a body with nothing editable is a 400", async () => {

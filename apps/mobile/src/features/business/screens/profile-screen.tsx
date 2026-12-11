@@ -265,19 +265,6 @@ function Editor({
             <ReadField label="Google category" auto>
               {main ? main.replaceAll("_", " ") : "—"}
             </ReadField>
-            <ReadField label="Mesita name" labelRight={resetControl("name")}>
-              <TextInput
-                accessibilityLabel="Mesita name"
-                value={form.name}
-                onChangeText={(x) => set("name", x.slice(0, limits.placeNameMax))}
-                maxLength={limits.placeNameMax}
-                editable={!pending}
-                placeholder={(place.google_name ?? "").trim() || undefined}
-                placeholderTextColor={colors.muted}
-                maxFontSizeMultiplier={maxFontSizeMultiplier}
-                style={styles.input}
-              />
-            </ReadField>
             <ReadField
               label="Mesita families"
               labelRight={
