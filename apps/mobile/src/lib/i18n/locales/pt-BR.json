@@ -318,7 +318,7 @@
       "inProgress": "Seu pagamento ainda está em andamento. Aguarde um momento.",
       "failed": "O cartão não passou. Tente de novo ou pague na mesa."
     },
-    "title": "Pagar"
+    "title": "Pay"
   },
   "settings": {
     "language": "Idioma",
