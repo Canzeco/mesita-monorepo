@@ -24,7 +24,7 @@ How the brand is stored, generated and used in code: one source file, one script
 
 ## The mark is undecided
 
-`brand.json` holds a table-shaped M, and it ships in the generated assets, favicons and app icons, but Pato has not chosen a logo. Until he does, the products mostly write the word "Mesita" as type ([type](type-and-voice.md)) instead of drawing a lockup. The drawn lockup appears on the landing's nav and footer and the Admin sign-in; the guest web's side menu draws the white mark from `public/brand/mark-white.svg` beside the word.
+`brand.json` holds a table-shaped M, and it ships in the generated assets, favicons and app icons, but Pato has not chosen a logo. Until he does, the products mostly write the word "Mesita" as type ([type](type-and-voice.md)) instead of drawing a lockup. The drawn lockup appears on the landing's nav and footer and the Admin sign-in; the guest web's side menu draws the ink mark from `public/brand/mark-black.svg` beside the word.
 
 ## The logo assets
 

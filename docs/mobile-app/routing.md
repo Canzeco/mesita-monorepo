@@ -5,8 +5,8 @@ The file tree under `src/app` is the route table: one file is one address, and t
 ## The rules
 
 1. **A tab's stack holds what stays under the tab bar.** The tab's screen and the pages browsed with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to its first page, from that tab or another: Me opens Me, never the Referrals page left open (`Bar` in `app/(tabs)/_layout.tsx`).
-2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts, refunds) and the cards are browsing and stay under Me. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere.
-3. **A task opens as a modal.** A one-screen task is one file (Reserve, which draws its own step header). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
+2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts, refunds) and the cards are browsing and stay under Me. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's first page shows no Back.
+3. **A task opens as a modal.** A one-screen task is one file in a folder with a bare `_layout.tsx`, so the root Stack's screen name exists and its modal and guard apply (Reserve, which draws its own step header). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories, Location and Welcome are root routes drawn as a `Window` (a `transparentModal` fading in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: Location writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips, Bookings' Calendar | Upcoming | Past (`?half=`), the ticket kinds. So it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
@@ -33,7 +33,7 @@ src/app/
   +native-intent.tsx          every incoming link
   +not-found.tsx
   (tabs)/
-    _layout.tsx               the bar: Home · Search · Pay · Bookings · Me; signed out Home · Search · Sign
+    _layout.tsx               the bar: Home · Search · Pay · Me; signed out Home · Search · Sign
     (home)/index.tsx          Home (answers "/")
     search/index.tsx          Search: map, bar, results
     pay/
@@ -42,14 +42,14 @@ src/app/
       receipt.tsx             a paid bill (no bar)
       bid.tsx                 Bid Credits: send a bid, the live bid
       gift/[token].tsx        a gift link
-    bookings/index.tsx        Calendar | Upcoming | Past; signed out redirects to /me
     me/
       _layout.tsx             guards every Me page but index
-      index.tsx               Me (signed out: phone sign-in; mid-onboarding: onboarding)
+      index.tsx               Me (signed out: phone sign-in; mid-onboarding: onboarding); Bookings is its first tile
+      bookings.tsx            Bookings: Calendar | Upcoming | Past (?half=calendar|past), under Me's back header
       profile plan instagram phone notifications tickets saved settings partners
       visit credit gift bid refunds card saved-card add-card contact integrations share delete
-      calendar.tsx            redirects to /bookings?half=calendar
-      reservations.tsx        redirects to /bookings
+      calendar.tsx            redirects to /me/bookings?half=calendar
+      reservations.tsx        redirects to /me/bookings
   sign-in/                    modal task: index (the ways in), code (the SMS code)
   onboarding.tsx  welcome.tsx  update.tsx  suspended.tsx
   categories.tsx  location.tsx                windows
@@ -58,8 +58,10 @@ src/app/
     add.tsx  add-done.tsx                     Add a place and its Checkout return
     upgrade.tsx                               Find your place
     [id]/ index menu contact offers upgrade
-  reserve/[placeId].tsx                       modal task
-  reservations/ index.tsx (→ /bookings), [id]/ index reschedule
+  reserve/                                    modal task, members only
+    _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its modal and guard apply
+    [placeId].tsx                             one screen
+  reservations/ index.tsx (→ /me/bookings), [id]/ index reschedule
   social/ person report
   wallet/
     send.tsx                                  pick a place, then send

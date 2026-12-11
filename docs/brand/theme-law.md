@@ -17,13 +17,13 @@ Never carry one look into the other without Pato.
 
 No app declares a dark theme. Pages use semantic tokens (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`), never raw palette classes like `bg-zinc-900` or `border-white/10`. White words go only on a dark fill or a photo. Modal scrims stay dark (`bg-black/40` to `/60`).
 
-The menus are the one exception: each app's menu is a dark band, and each is its app icon's colour family.
+The menus are the one exception: each app's menu is a dark band, and each is its app icon's colour family. The guest web's side menu from `md` is the one light menu: white, with a `#ebebeb` hairline and the ink mark.
 
 | App | Menu | Colour |
 | --- | --- | --- |
 | Admin | The rail (`components/Sidebar.tsx`) | `bg-foreground`, the console's near-black ink |
-| Mesita Business | The side menu, `.business-rail` in `globals.css` | plum `--brand-pink-950` `#47071f` |
-| Guest web | The side menu from `md`, the phone header and the bottom bar below `md`, `.guest-dark` | wine `--brand-pink-800` `#940543` |
+| Mesita Business | The side menu, `.business-rail` in `globals.css` | dark grey `#18181b` |
+| Guest web | The phone header and the bottom bar below `md`, `.guest-dark` (the side menu from `md` is white) | wine `--brand-pink-800` `#940543` |
 | Phone app | Home's header band and the side menu | ink (`colors.ink`) |
 
 ## How each app should feel

@@ -83,7 +83,7 @@ Where a route's feature is not obvious:
 | `(tabs)/pay/*`, `wallet/place/[id]/buy`, `me/bid` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
-| `(tabs)/bookings` | `reservations`, with `settings`' calendar screen as its Calendar half |
+| `(tabs)/me/bookings` | `reservations`, with `settings`' calendar screen as its Calendar half |
 | `(tabs)/me` | `settings`' Me screen; signed out it holds `auth`'s phone sign-in, mid-onboarding `identity`'s onboarding |
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |

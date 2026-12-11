@@ -10,7 +10,7 @@ Mesita has one pink, five action colours (one per thing a person does), five sta
 - `--brand-pink-text` (600, `#e10069`, 4.77:1): pink text and links at body size.
 - `--brand-pink-deep` (700, `#bb0056`, 6.47:1): pressed states, pink on a tinted surface, print.
 
-Two darker steps are used as surfaces: 800 wine `#940543` (the guest web's header, side menu and bottom bar; the guest app icon) and 950 plum `#47071f` (Mesita Business's side menu and app icon).
+Two darker steps are used as surfaces: 800 wine `#940543` (the guest web's phone header and bottom bar; the guest app icon) and 950 plum `#47071f` (Mesita Business's app icon). Mesita Business's side menu is not pink at all: it is dark grey `#18181b`.
 
 **The contrast rule that bites:** pink 500 passes AA only for large text and UI. White on pink needs at least 16px semibold or 19px regular. Pink text at body size is `--brand-pink-text`, never `--brand-pink`.
 
