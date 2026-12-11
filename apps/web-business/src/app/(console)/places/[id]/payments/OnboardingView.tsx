@@ -66,7 +66,7 @@ const STATUS_LABEL: Record<StepStatus, string> = {
   rejected: "Not approved",
 };
 
-/** The status box's colour, from the ticket catalog's five (Docs › Design §F3). */
+/** The status box's colour, from the ticket catalog's five (docs/brand/colour.md, Status colours). */
 const STATUS_COLOR: Record<StepStatus, StatusColor> = {
   done: "green",
   open: "blue",

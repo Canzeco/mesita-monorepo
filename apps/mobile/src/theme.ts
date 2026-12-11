@@ -184,7 +184,7 @@ export const colors = {
 
   /** Behind a window. */
   dim: "rgba(0, 0, 0, 0.45)",
-  /** THE BUSINESS KIT (A2 §13, MESITA-6350), the web console's tokens:
+  /** THE BUSINESS KIT (docs/mobile-app/business-side.md, MESITA-6350), the web console's tokens:
    *  its action colour (--action-business, oklch 0.16 0.035 15) and what
    *  sits on it; Stripe's purple on the Card badge and Stripe buttons; a
    *  live row's tint (--primary 10% on the card); a voucher badge's ground

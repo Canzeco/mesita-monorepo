@@ -47,7 +47,7 @@ function unhandledError(fnName: string, err: unknown): Response {
   return jsonError("Internal error", 500);
 }
 
-// ─── The app's contract number (MESITA-4931, Docs › Apps › A2 §8) ───
+// ─── The app's contract number (MESITA-4931, docs/mobile-app/surviving-backend-changes.md) ───
 //
 // An installed app outlives the backend it was built for. It sends one whole
 // number in x-mesita-contract; the secret MOBILE_MIN_CONTRACT is the lowest
@@ -96,7 +96,7 @@ export function servingFunction(req: Request): string | undefined {
   return servedBy.get(req);
 }
 
-// ─── Keep-warm ping (MESITA-5468, Docs › Apps › B2) ───
+// ─── Keep-warm ping (MESITA-5468, docs/functions/README.md) ───
 //
 // Supabase drops an isolate ~200 s after it boots, and a call that finds none
 // waits ~0.5 s for a new one, plus a slower first handler run while its

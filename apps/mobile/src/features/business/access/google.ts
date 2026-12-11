@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useSession } from "@/features/auth";
 import { supabase } from "@/lib/supabase";
 
-// GOOGLE ON THIS ACCOUNT (A2 §13): Business takes only an account with a
+// GOOGLE ON THIS ACCOUNT (docs/mobile-app/business-side.md): Business takes only an account with a
 // Google identity. A guest who signed in with Apple or a phone links Google
 // to the same account (manual linking is on, MESITA-6343): one user, two
 // sides, and switching sides never switches accounts.

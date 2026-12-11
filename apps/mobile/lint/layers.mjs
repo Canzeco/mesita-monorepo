@@ -1,4 +1,4 @@
-// The layer rule (Notion Docs › Apps › A2 §4):
+// The layer rule (docs/mobile-app/code-organisation.md):
 //
 //   app  →  features  →  components · theme · lib · generated
 //
@@ -20,7 +20,7 @@ export const FEATURES = [
   "social",
   "notifications",
   "settings",
-  // The Business side (A2 §13, MESITA-6338): last, so no guest feature may
+  // The Business side (docs/mobile-app/business-side.md, MESITA-6338): last, so no guest feature may
   // import it; it imports only the shared features above it.
   "business",
 ];
@@ -114,7 +114,7 @@ const ROUTE_ERROR = {
     'Every route and layout catches its own crash: add `export { RouteError as ErrorBoundary } from "@/features/auth";`.',
 };
 
-// THE EF NAME IS THE ACL, ON THE PHONE TOO (A2 §13, MESITA-6338). The app
+// THE EF NAME IS THE ACL, ON THE PHONE TOO (docs/mobile-app/business-side.md, MESITA-6338). The app
 // has two sides: a `business-*` door is called only from features/business,
 // and features/business never calls a `consumer-*` one. The rule reads a
 // whole Edge Function name in a string, so `business-${string}`, the type in
@@ -122,11 +122,11 @@ const ROUTE_ERROR = {
 const EF = (caller) => `/^${caller}-[a-z0-9]+(-[a-z0-9]+)*$/`;
 const NOT_BUSINESS = {
   selector: `Literal[value=${EF("business")}]`,
-  message: "A business-* Edge Function is called only from src/features/business (A2 §13).",
+  message: "A business-* Edge Function is called only from src/features/business (docs/mobile-app/business-side.md).",
 };
 const NOT_CONSUMER = {
   selector: `Literal[value=${EF("consumer")}]`,
-  message: "The Business side calls business-* Edge Functions only, never a consumer-* one (A2 §13).",
+  message: "The Business side calls business-* Edge Functions only, never a consumer-* one (docs/mobile-app/business-side.md).",
 };
 const BUSINESS = "features/business";
 

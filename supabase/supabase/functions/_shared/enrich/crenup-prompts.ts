@@ -34,8 +34,8 @@ export type CrenupPrompt = {
   /** Stable id for the console's anchor + test pinning. */
   key: string;
   /**
-   * Which Enricher step this prompt belongs to — a pointer into Docs › Create ·
-   * Enrich · Edit §A's numbering, read off the ladder (`stepOf`), never a
+   * Which Enricher step this prompt belongs to — a pointer into the ladder's
+   * numbering (docs/enrichment/ladder-enrich.md), read off the ladder (`stepOf`), never a
    * numbering of its own. `null` for a step that runs inside another function
    * rather than owning a row.
    */

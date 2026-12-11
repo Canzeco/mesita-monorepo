@@ -1,45 +1,75 @@
-# E. Environment
+# Where Mesita runs
+
+Mesita has one environment, production, and it lives in Oregon: one Supabase project for the database, Auth, Storage and Edge Functions; four Vercel projects for the web apps, all rendering in Portland; one Render workflow for the Enricher; and Expo (EAS) for the phone app. This page says what runs where, how each piece deploys, what each web app reads from its environment, and how health is watched.
+
+## Only production
+
+There is no staging copy of anything. Every merge to `main` is a production release, so work that is not ready ships dark behind a feature flag ([Feature flags](feature-flags.md)).
+
+## Supabase
+
+One project, `Mesita` (ref `yjalywfzdelacdzccpgb`), in `us-west-2` (Oregon). It holds Postgres, Auth, Storage and every Edge Function. The repo is its source of truth: `supabase/supabase/migrations/` for the schema and `supabase/supabase/functions/` for the functions, each declared in `supabase/supabase/config.toml`.
+
+- **Deploys.** Supabase's GitHub integration is the one deployer. On every push to `main` it applies new migrations and deploys every function declared in `config.toml`, a few minutes after the merge. The `supabase deploy` workflow (`.github/workflows/supabase-deploy.yml`) does the rest: it proves each push deployed (every declared function ACTIVE, every changed function redeployed after the push, red after 25 minutes otherwise), and it deletes cloud functions whose folder is gone from `main`, three days after the deletion. How a function reaches the cloud is in [Functions](../functions/deploy.md).
+- **Hosted settings.** Auth settings live in the Supabase dashboard; `config.toml [auth]` only configures the local stack, and `supabase config push` is never run against production. Sign-in itself is in [Sign-in](../sign-in/README.md).
+- **Storage.** The product writes two buckets: `place-images` for place photos and `consumer-avatars` for guests' photos. How photos are sized and stored is in [Atlas](../atlas/gallery-and-photos.md).
 
 ## Vercel
 
-Four projects, one per web app, on `Canzeco/mesita-monorepo`, with Root Directory `apps/web-admin`, `apps/web-business`, `apps/web-landing` or `apps/web-service`. Each deploys from `main` and skips a build only when its folder did not change since the project's last deployed commit (`git diff --quiet $VERCEL_GIT_PREVIOUS_SHA HEAD -- <paths>`), so a change in an earlier commit of a batch still builds. No previous commit, or one missing from the clone, builds. Every app also rebuilds when `packages/place-profile` changes, because the place screen is that one module.
+Four projects in team canzeco, one per web app, all on `Canzeco/mesita-monorepo`:
 
-Env vars are set per project:
+| Project | Root directory | Domain |
+| --- | --- | --- |
+| `mesita-web-landing` | `apps/web-landing` | mesita.ai |
+| `mesita-web-business` | `apps/web-business` | business.mesita.ai |
+| `mesita-web-admin` | `apps/web-admin` | admin.mesita.ai |
+| `mesita-web-service` | `apps/web-service` | service.mesita.ai (the waiter's page) |
 
-- All four read `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-- The landing and admin read `NEXT_PUBLIC_GMP_KEY`, the Maps browser key restricted by HTTP referrer.
-- The landing reads the server-only switch `GUEST_WEB` (`on` shows the guest web, [C](../guest-web/overview.md)), the optional `NEXT_PUBLIC_BUSINESS_URL` for its Claim links (`place-links.ts`, falling back to the production Business URL), and two public, non-secret server values for the app's association files, `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` (unset, each file answers 404; [C1.3](../guest-web/links.md)).
-- The landing reads two optional store addresses, `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` (`lib/app-stores.ts`; each counts only if `https` on its store's host; unset, `/app` says Soon; MESITA-6620).
-- Admin and business read `NEXT_PUBLIC_SITE_URL`.
+Each app's `vercel.json` sets:
 
-## Sign-in
+- **`regions: ["pdx1"]`**: every app renders in Portland, next to the database.
+- **Only `main` builds** (`git.deploymentEnabled`: `main` true, `**` false). There are no PR previews. To bring them back, delete the `"**": false` line in each `vercel.json`.
+- **An `ignoreCommand`** that skips the build only when the app's folder and `packages/place-profile` did not change since the project's last deployed commit (`git diff --quiet $VERCEL_GIT_PREVIOUS_SHA HEAD -- …`). The admin app also watches `assets/i18n` and `assets/brand`. No previous commit, or one missing from the clone, builds. Because the diff runs from the last deployed commit, a change in an earlier commit of a batch still builds.
 
-One `auth.users` pool, two doors: guests by phone code (`consumer-phone-signin` stamps the role), operators by Google, checked against `super_admins`. Hosted auth settings live in the Supabase dashboard; `config.toml [auth]` only configures the local stack.
+Each app pins Node and pnpm in its `package.json` (`engines.node`, `packageManager` `pnpm@11.1.2`), which override the project's Node setting; `.nvmrc` is ignored by Vercel. After a merge, the deploy is verified READY on `main`.
 
-The code comes by SMS only; there is no call path. Auth's Send SMS hook (`webhook-auth-sms-send`, signed with `SEND_SMS_HOOK_SECRET`, switched on in the dashboard's auth hooks) texts the code to `sms.phone`, the number Auth names in the hook body: the account's on a sign-in, the new one on a phone being added or changed (`user.new_phone`). Hook errors answer 200 with `{ error: { http_code, message } }`, the only shape Auth reads. Test OTP numbers (a dashboard setting) skip the hook, so they get no SMS.
+### What each web app reads
 
-To check the SMS pipe without secrets, `POST /auth/v1/otp` with `+10000000000`: Twilio error 21211 means it works; 20003 means the credentials are wrong or the account is suspended ("status 4 is not active": the balance hit \$0; recharge it).
+Set per Vercel project:
 
-## Twilio
+- **All four:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **Landing and admin:** `NEXT_PUBLIC_GMP_KEY`, the Google Maps browser key, restricted by HTTP referrer.
+- **Admin and business:** `NEXT_PUBLIC_SITE_URL`.
+- **Landing only:**
+  - `GUEST_WEB`, a server-only switch: `on` shows the browse-only guest web ([Guest web](../guest-web/overview.md)).
+  - `NEXT_PUBLIC_BUSINESS_URL`, optional, for Claim links (`place-links.ts`; falls back to the production Business URL).
+  - `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256`, public values for the app-link association files; unset, each file answers 404 ([Guest web links](../guest-web/links.md)).
+  - `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, optional (`lib/app-stores.ts`); each counts only over `https` on its store's host, and unset, `/app` says Soon.
 
-SMS sign-in codes go out from the Send SMS hook through one Messaging Service on +1 628 278 4122 (if that number dies, nobody signs in). The Reservations Agent dials places and guests from one line, +1 628 296 0710, and answers it; that line's webhooks belong to ElevenLabs (📞 Reservations). `supabase/integrations/twilio/numbers.json` is the list of numbers; releasing one cannot be undone.
+## Render
 
-## Storage
+One Render Workflow, `mesita-monorepo`, root `render/`, in Oregon: the Enricher, which fills place profiles ([Enrichment](../enrichment/README.md)). It is its own npm install root on Node 22. It deploys on every push to `main` that changes `render/`; each deploy is a version named by its commit's short sha, and the `render` CI workflow gates the PR. Edge Functions start runs through Render's API with the secret `RENDER_KEY`; the workflow writes back through the `internal-enricher-*` functions with `ENRICH_WRITE_KEY`.
 
-Two buckets: `place-images` for places and `consumer-avatars` for guests (each guest writes only their own folder, `<uid>/…`). There is no menu bucket: a menu is a Google Drive / Docs link or another https link ([field rules](../atlas/field-rules.md)). Every photo sits next to three WebP sizes, `@160.webp` · `@640.webp` · `@1280.webp`, made once when it is saved; screens load the size they draw. Image transformations are on (a paid Supabase feature, billed per original past the free allowance).
+## Expo (EAS)
 
-## Where things run
+The phone app, `apps/mobile`, is built and shipped through EAS: build profiles in `eas.json`, Expo workflows in `apps/mobile/.eas/workflows/`, iOS through TestFlight. A build is started on purpose, never by a merge; the `mobile` CI workflow checks everything that can be proven without a device. Variants, channels and releases are in [Mobile app](../mobile-app/environments-builds-release.md).
 
-One Supabase project (`Mesita`, ref `yjalywfzdelacdzccpgb`) in Oregon (`us-west-2`), Edge Functions included. Every web app's `vercel.json` names `"regions": ["pdx1"]`, so all four render in Vercel's Portland region, next to the database. There is no staging copy (Rules I-5).
+## The ElevenLabs agents
 
-## Backup and monitoring
+The voice agents' configuration is code in `supabase/supabase/functions/_shared/reservations/reservationist/`, mirrored into `elevenlabs/`. A merge that changes it starts `.github/workflows/agents-deploy.yml`, which waits for Supabase to deploy the sync function, then pushes the agents. See [Voice agent](../voice-agent/README.md).
 
-Point-in-time recovery cannot be confirmed from the repo, no restore has ever been rehearsed, and running one on production needs Pato. Vercel analytics exist; nothing pages a human.
+## Watching health
 
-The weekly doctor skill and the weekly `pipeline-audit.yml` sweep check health. The sweep also:
+- **`deploy-watch.yml`**, every 15 minutes: reads the last 90 minutes of Postgres and Edge Function logs for a missing column, table or function (42703, 42P01, 42883). A new one opens a GitHub issue labelled `deploy-watch`, fails the run (which GitHub emails) and, with `LINEAR_API_KEY`, files an Urgent Linear issue.
+- **`pipeline-audit.yml`**, weekly (Mondays), runs `deno task pipeline-audit`, which sweeps what no PR sees. Among its checks:
+  - the cloud `catalog_membership` (`slug, enabled`) against the code's Google types: an empty table (`PA-MEMBERSHIP-DRIFT:empty`), no enabled row (`PA-MEMBERSHIP-DRIFT:none-enabled`), or a row set that does not match (`PA-MEMBERSHIP-DRIFT:count`);
+  - every SECURITY DEFINER function in `public` or `internal` pins `search_path` with `pg_catalog` first and `pg_temp` last (`PA-SEARCH-PATH:form`). Without `pg_temp` named, Postgres searches it first, so a caller's temp table could shadow a real one. Write `set search_path = pg_catalog, public, pg_temp` (other schemas such as `vault` go between).
+- **The doctor skill**, weekly and read-only, audits what the workflow cannot reach and files findings as Linear issues.
+- Vercel analytics exist. Nothing pages a human.
 
-- reads the cloud `catalog_membership` (`slug, enabled`) and fails on an empty table (`PA-MEMBERSHIP-DRIFT:empty`), no enabled row (`PA-MEMBERSHIP-DRIFT:none-enabled`), or a row set that does not match the code's Google types in `GOOGLE_TYPE_SUPER` (`PA-MEMBERSHIP-DRIFT:count`). It does not compare families.
-- fails when a SECURITY DEFINER function in `public` or `internal` does not pin `search_path` with `pg_catalog` first and `pg_temp` last (`PA-SEARCH-PATH:form`). Without `pg_temp` named, Postgres searches it first, so a caller's temp table could shadow a real one inside the function. Write `set search_path = pg_catalog, public, pg_temp` (other schemas such as `vault` go between).
+## Backup
+
+Point-in-time recovery cannot be confirmed from the repo, no restore has ever been rehearsed, and running one on production needs Pato.
 
 ## Off-limits
 

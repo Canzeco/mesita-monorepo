@@ -30,8 +30,9 @@ const TYPE_ROLE_SELECTORS = [
       "  Do NOT round to the nearest px — read the block and pick the ROLE.\n" +
       "  clamp() is allowed for fluid display type; a fractional size a\n" +
       "  machine computed is fine, one a human typed is always a bug.\n\n" +
-      "  THE LAW LIVES IN NOTION: Docs > Design §C/§D. src/lib/type-roles.ts\n" +
-      "  mirrors it. Widening the set is a Notion edit FIRST, then that\n" +
+      "  THE LAW: docs/brand/type-and-voice.md (the roles) and\n" +
+      "  docs/design/design-map-web-admin.md (this app's map). src/lib/type-roles.ts\n" +
+      "  mirrors them. Widening the set is a Docs edit FIRST, then that\n" +
       "  file, same session — a role that exists only in code is drift\n" +
       "  with a nicer name.",
   },
@@ -40,14 +41,14 @@ const TYPE_ROLE_SELECTORS = [
       "Literal[value=/^(?=.*\\buppercase\\b)(?=.*\\btracking-)(?=.*\\btext-xs\\b)(?!.*\\btype-)/]",
     message:
       "Hand-rolled eyebrow.\n\n" +
-      "  A 12px uppercase tracked label IS §C's eyebrow role. Spelled by\n" +
+      "  A 12px uppercase tracked label IS the map's eyebrow role. Spelled by\n" +
       "  hand it drifts: this app reached 8 tracking values and 21 font\n" +
       "  sizes that way, and a 0.5px step cannot carry rank — it reads as\n" +
       "  misalignment, not hierarchy.\n\n" +
       "  USE: className=\"type-eyebrow\" (add a colour utility if needed).\n\n" +
-      "  NOT this rule: §D dense CHIPS are type-meta + uppercase + a named\n" +
+      "  NOT this rule: dense CHIPS (docs/brand/type-and-voice.md) are type-meta + uppercase + a named\n" +
       "  tracking. Those are a different role with their own latitude.\n\n" +
-      "  THE LAW LIVES IN NOTION: Docs > Design §C/§D.",
+      "  THE LAW: docs/design/design-map-web-admin.md and docs/brand/type-and-voice.md.",
   },
   {
     selector:
@@ -65,7 +66,7 @@ const TYPE_ROLE_SELECTORS = [
     selector:
       "Literal[value=/^(?=.*\\btype-eyebrow\\b)(?=.*\\btracking-)/]",
     message:
-      "type-eyebrow already sets letter-spacing (0.14em, per §C).\n\n" +
+      "type-eyebrow already sets letter-spacing (0.14em, per docs/design/design-map-web-admin.md).\n\n" +
       "  Same equal-specificity race. If you need the other legal value\n" +
       "  (0.12em), add it as a role rather than overriding this one.",
   },
@@ -78,7 +79,7 @@ const TYPE_ROLE_SELECTORS = [
 // class pattern starts at a class boundary, so "context-red-1" passes.
 // esquery regexes cannot hold a "/", so a path separator is written ".".
 const SECTION_C =
-  "THE LAW LIVES IN NOTION: Docs > Design §C (web-admin map). No exceptions: never add an ignore.";
+  "THE LAW: docs/design/design-map-web-admin.md (the web-admin map). No exceptions: never add an ignore.";
 const B = String.raw`(^|\s|:|!)`;
 const KIT_PATTERNS = [
   {

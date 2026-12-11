@@ -75,7 +75,7 @@ export function hear(refusal: Refusal): void {
     if (getSession().suspended === null) void forgetReads(getSession().guestId);
     setSession({ suspended: refusal.message });
   } else if (refusal.code === "session" && getSession().guestId !== null) void expire();
-  // google_only is the Business door's (A2 §13): the session is alive.
+  // google_only is the Business door's (docs/mobile-app/business-side.md): the session is alive.
 }
 
 async function leave(notice: string | null): Promise<void> {
@@ -202,7 +202,7 @@ export async function signInWithGoogle(): Promise<ProviderOutcome> {
   return finish(exchanged.data.user?.id ?? null, "google");
 }
 
-/** Sign in as Business (A2 §13): Google, then the Business side, not Home.
+/** Sign in as Business (docs/mobile-app/business-side.md): Google, then the Business side, not Home.
  *  Onboarding is not asked on this way in until the guest side opens. */
 export async function signInAsBusiness(): Promise<ProviderOutcome> {
   rememberTarget("/business");

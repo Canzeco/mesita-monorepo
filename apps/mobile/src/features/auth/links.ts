@@ -4,7 +4,7 @@ const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
 const BUSINESS_HOST = "business.mesita.ai";
 
 /** The web Business app's pages, by their web name: the app's own name
- *  (A2 §13). Reservations and Settings are General's sections; Credits is
+ *  (docs/mobile-app/business-side.md). Reservations and Settings are General's sections; Credits is
  *  Payments; Reviews is inside Profile; /money is Card payments. */
 const BUSINESS_TABS: Record<string, string> = {
   customers: "customers",

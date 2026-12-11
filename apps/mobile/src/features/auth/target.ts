@@ -29,7 +29,7 @@ export function noteMember(isMember: boolean): void {
   if (settled) member = isMember;
 }
 
-/** A Business page: it needs an account, not a finished guest profile (A2 §13). */
+/** A Business page: it needs an account, not a finished guest profile (docs/mobile-app/business-side.md). */
 export function isBusinessPath(path: string | null): boolean {
   return path !== null && /^\/business(\/|\?|$)/.test(path);
 }

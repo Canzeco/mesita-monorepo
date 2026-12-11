@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { plain } from "@/lib/storage";
 
-// THE LAST SIDE AND THE LAST PLACE (A2 §13): the app reopens on the side it
+// THE LAST SIDE AND THE LAST PLACE (docs/mobile-app/business-side.md): the app reopens on the side it
 // was left on, and the Business menu works on the place last opened. Both
 // are preferences on this device (`plain`), never personal data.
 

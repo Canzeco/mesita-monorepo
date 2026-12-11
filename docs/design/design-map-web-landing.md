@@ -1,14 +1,47 @@
-# E. Design map — web-landing ([mesita.ai](https://mesita.ai))
+# Design map: web-landing
 
-- **Authority:** token VALUES in `src/app/globals.css` (+ `layout.tsx` fonts); package law in the package `CLAUDE.md`. **Inter** for every word; it loads no display face (`.font-display` maps to Inter). Outfit 700 (`--font-wordmark`, not preloaded) writes only the word "Mesita" in the guest web's phone header. `--radius` is 0.875rem (14px), same as admin and the phone app's `WEB_RADII` (sm 10 … 3xl 26, `rounded-panel` 24). What each page does is [Apps › Landing](../guest-web/overview.md); this map is the look.
-- **Two looks in one app.** `:root` is the landing's pink (below). The guest web's greys live in one scoped `.guest-web {}` block, after the phone app's `WEB_COLORS`: page `#f2f2f2`, paper `#fff`, fill `#efefef`, border `#dbdbdb`, ink and primary `#171717`, muted words `#5d5d5d`, destructive `#e31418`, plus the place screen's tokens (`--paper`, `--fill`, `--bone`, facts, Premier, on-media) and utilities (`scrollbar-hide`, `scrollbar-thin-dark`, `type-*`, `shadow-*`). `.guest-dark`, worn beside it, turns a band ink with paper words. `.guest-web` sits on the top bar, the bottom bar, the phone header, the place slot and each guest page's centre wrapper, never the shell root. The phone app wins any difference.
-- **Which look a visitor sees.** The server switch `GUEST_WEB` (`src/lib/guest-web.ts`) decides `/`: on, it is the guest web's Home in the guest frame; off, it is the pink landing. `/pricing`, `/terms` and `/privacy` answer either way.
-- **The guest frame** (`components/guest/GuestShell.tsx`), phone or desktop by CSS alone:
-  - **Below `md`** the phone's: a 56px wine header (`BrandHeader.tsx`: the word "Mesita" with its Beta tag in paper on wine `#940543`, `brand-pink-800`, MESITA-6651) over Home and App (Search's map is the page), and the bottom bar (`BottomBar.tsx`: Home · Search · App). The lit item is an ink circle with a paper icon and a semibold ink label, a 4px ink rule on top; the rest are muted. A place owns the whole screen and hides the bar.
-  - **From `md`** a 72px ink (`#141414`) top bar across the window (`shell/TopBar.tsx`): the white word "Mesita" with its Beta tag, then Home, Search, Add a place and For business as 15px round pills, the lit one white with ink words, the others grey; at the right the city select as a hairline pill and Get the app in Buy Credits green (`--action-buy-credits`) with ink words and lucide `Smartphone`. Below `xl` the pills show icons only, below `lg` Get the app too. An open place is a white modal centred over a dark scrim (`overlay/SlideOverShell.tsx`).
-  - The QR is ink on a white tile inside a hairline (`AppQr.tsx`).
-- **For business** (`/business`; `/about` redirects to it) is its own minimal page in white, grey and ink (`components/guest/business/BusinessPage.tsx`), not the pink landing.
-- **The landing, the brand at full strength.** The one surface where pink is allowed to lead: `--primary` is `--brand-pink-text` (pink 600), `--ring` is `--brand-pink`, `--secondary` is `--brand-pink-deep`, and the canvas carries a whisper of the brand hue (`--background` `oklch(0.985 0.012 10)`, `--foreground` `oklch(0.18 0.06 15)`, `--border` `oklch(0.9 0.02 10)`). `.bg-hero` is two pink radials over a pink-white wash; `.bg-pink-gradient` and `shadow-elev` are the CTA and the lift (the landing defines no `.bg-brand`). §B2's contrast rule holds: body-size pink text is `--brand-pink-text`.
-- **The landing's composition is flat:** `src/app/page.tsx` stacks one function per section, top to bottom: `Nav` (sticky, `bg-background/85` + `backdrop-blur-md`, `max-w-6xl`) · `Hero` · `Guests` · `Places` · `Modules` · `Offers` · `Pricing` · `Close` · `Footer`. Each section writes its own heading (for example `components/landing/guests.tsx`); there is no shared section header. Page width caps at `max-w-6xl`.
-- **Kit:** `components/landing/*` (the sections, `solution-list.tsx`, `solutions.ts`, `words.ts`, `urls.ts`, `pricing-page.tsx` for `/pricing`, `legal.tsx` for `/terms` and `/privacy`), `components/guest/*` (the guest web) and `components/ui/` (`button`, `badge`).
-- **No dark theme:** the landing declares no `.dark`.
+How mesita.ai (`apps/web-landing`) looks. It is two looks in one app: the pink marketing landing, where the brand leads at full strength, and the browse-only guest web, which copies the phone app's greys and wears wine bands. A server switch decides which one a visitor sees at `/`. What each guest page does is [Guest web](../guest-web/README.md); this page is the look. Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; package law is `apps/web-landing/CLAUDE.md`.
+
+## Which look a visitor sees
+
+The server-only switch `GUEST_WEB` (`src/lib/guest-web.ts`, read by `guestWebOn()`) decides. On, `/` is the guest web's Home in the guest frame, and every page in the `src/app/(guest)/` group answers. Off, `/` is the pink landing and every guest page answers 404. `/pricing`, `/terms` and `/privacy` answer either way. `/about` always redirects (308) to `/business` (`next.config.ts`). Vercel binds env vars to a deployment, so flipping the switch takes a redeploy.
+
+## Type and shape
+
+Inter for every word: the app loads no display face, and `.font-display` maps to Inter. Outfit 700 (`--font-wordmark`, loaded with `preload: false`) writes only the word "Mesita" in the guest web's phone header. The landing's `--radius` is 0.875rem (14px). The guest web redeclares a smaller scale inside `.guest-web`: an 8px base (lg 8, xl 12, 2xl 16, 3xl 20, panel 12).
+
+## The landing: the brand at full strength
+
+The one surface where pink leads. `--primary` is `--brand-pink-text` (pink 600), `--ring` is `--brand-pink`, `--secondary` is `--brand-pink-deep`, and the canvas carries a whisper of the brand hue (`--background` `oklch(0.985 0.012 10)`, `--foreground` `oklch(0.18 0.06 15)`, `--border` `oklch(0.9 0.02 10)`). `.bg-hero` is two pink radials over a pink-white wash; `.bg-pink-gradient` is the call to action and `shadow-elev` the lift. The landing defines no `.bg-brand` and no dark theme. Body-size pink text is `--brand-pink-text` ([the contrast rule](../brand/colour.md#mesita-pink)).
+
+**Composition is flat.** `src/app/page.tsx` stacks one component per section, top to bottom: `Nav` (sticky, `bg-background/85` with `backdrop-blur-md`, `MesitaLogo` at `h-7`) · `Hero` · `Guests` · `Places` · `Modules` · `Offers` · `Pricing` · `Close` · `Footer`. Each section writes its own heading; there is no shared section header. The page caps at `max-w-6xl`.
+
+**The kit:** `components/landing/*` (the sections, `solution-list.tsx`, `solutions.ts`, `words.ts`, `urls.ts`, `pricing-page.tsx` for `/pricing`, `legal.tsx` for `/terms` and `/privacy`) and `components/ui/` (`button`, `badge`).
+
+## The guest web: the phone's greys
+
+The guest web's tokens live in one scoped `.guest-web {}` block, value for value the phone app's `WEB_COLORS` (`apps/mobile/src/design-tokens.ts`): page `#f2f2f2`, paper `#fff`, fill `#efefef`, border `#dbdbdb`, ink and primary `#171717`, muted words `#5d5d5d`, destructive `#e31418`. The block also holds the place screen's tokens (`--paper`, `--fill`, `--bone`, the fact colours, Premier's gold, the on-media words), the soft fill, hairline and control border, and the shadows; inside it both gradients turn ink. Utilities beside it: `scrollbar-hide`, `scrollbar-thin-dark`, the `type-*` roles. When the phone app and the guest web differ, the phone wins.
+
+`.guest-web` sits on the side menu, the bottom bar, the phone header, the place slot and each guest page's centre wrapper, never on the shell root, so a page drawn in the shell can keep the landing's pink tokens.
+
+**The wine bands.** Every guest web header and menu is wine, `--brand-pink-800` `#940543`. The bands wear `.guest-dark` beside (or inside) `.guest-web`: `bg-card` becomes wine, the words paper, muted words white at 85%, and `bg-primary` a white pill with wine words. A light control on a band (Home's location box) wraps itself in `.guest-web` again. The browser's `theme-color` on every guest page is the same wine (`GUEST_PINK` in `components/guest/chrome.ts`; a meta tag cannot read a CSS variable, so the value lives twice and changes together).
+
+## The guest frame
+
+`components/guest/GuestShell.tsx`. Phone or desktop is decided by CSS alone (`md` 768px), never by a script, so the server's first paint is already the right frame.
+
+- **Below `md`, the phone's frame:**
+  - A 56px wine header (`BrandHeader.tsx`): the word "Mesita" in Outfit 700, 30px, with its Beta tag, in paper, linking Home; the page's own control on the right. Home and App draw it; Search's map is the page.
+  - The bottom bar (`BottomBar.tsx`), wine: Home · Search · App (`nav-items.ts`). The lit item is a white circle with a wine icon, a semibold white label and a 4px bar on top; the rest are muted. It navigates on finger-down. A place owns the whole screen and hides the bar.
+  - A place opened from a card is a full screen of its own (`components/guest/place/PlaceLayer`).
+- **From `md`, the wide side menu** (`shell/TopBar.tsx`): a 220px wine column down the window's left, sticky and the window's height, on every guest route. On top, the white mark (`/brand/mark-white.svg`) and "Mesita" in the body family, extrabold, linking Home (no Beta tag). Then Home, Search and Business as 44px rows with 15px words, the lit one white with wine words, the others white on wine. At the foot, App: an ink `#141414` pill whose plain click opens the Get the app dialog (a modified click opens `/app` in a new tab). Pages that fill the window (Home, Search) are the window's full height from `md` (`WIDE_PAGE_H`).
+- **An open place from `md`** is a white modal centred over a dark scrim (`overlay/SlideOverShell.tsx`); Home's grid or Search's map never moves under it. The scrim or Escape closes it, which runs Back.
+- **The QR** to mesita.ai/app is ink on a white tile inside a hairline (`AppQr.tsx`).
+
+## For business
+
+`/business` is its own page for restaurants, cafés and bars (`components/guest/business/BusinessPage.tsx`), in white, grey and ink with wine accents, not the pink landing. Below `md` it draws its own sticky wine header (the mark, Mesita, Home, Search, Business, App); from `md` the shell's side menu is its menu.
+
+## Where the code lives
+
+`src/app/page.tsx` (the switch at `/`), `src/app/(guest)/layout.tsx` (the guest group), `components/guest/*` (the guest web: `GuestShell`, `BrandHeader`, `BottomBar`, `shell/TopBar`, `overlay/`, `place/`, `home/`, `search/`, `business/`, `add/`, `app/`), `components/landing/*`, `components/brand/*` (generated: `MesitaLogo`, `MesitaMark`, `MesitaBetaTag`).

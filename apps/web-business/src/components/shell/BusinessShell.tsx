@@ -236,7 +236,8 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
 }
 
 /** A group's title, Monitor and Manage: small caps in soft white (the
- *  phone's groupWord), drawn as the design's eyebrow role (§C). */
+ *  phone's groupWord), drawn as the eyebrow role (docs/design/console-kits.md,
+ *  docs/brand/type-and-voice.md). */
 function GroupLabel({ label }: { label: string }) {
   return <p className="type-eyebrow text-muted-foreground flex h-7 items-center px-3">{label}</p>;
 }

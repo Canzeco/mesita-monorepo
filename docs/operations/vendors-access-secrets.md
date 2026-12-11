@@ -1,27 +1,54 @@
-# F. Vendors, access and secrets
+# Vendors, access and secrets
 
-**Names only, never values.** One human holds every console: Pato. Agents reach a vendor only through an MCP connector or a CLI signed in on his Mac, never a login of their own. A credential lives in exactly one place: Supabase Edge Function secrets (read on each call, so a new value works on the next one), Vercel project env, or a GitHub Actions secret.
+Which outside service does what for Mesita, where each one's credentials live, and who can reach it. **Names only, never values.** One human holds every console: Pato. Agents reach a vendor only through an MCP connector or a CLI signed in on his machine, never a login of their own.
 
-| Vendor | Does | Credential names, where they live | Console · agent door | Bills |
+## Where a credential lives
+
+A credential lives in exactly one of these places:
+
+- **Supabase Edge Function secrets.** Read on each call, so a new value works on the next call with no deploy.
+- **Vercel project environment**, per web app ([Where Mesita runs](environment.md#what-each-web-app-reads)). A change needs a redeploy.
+- **Render workflow environment**, for the Enricher.
+- **GitHub Actions secrets**, for the workflows.
+- **Expo**, for the phone app's store keys. The app bundle itself holds only public config (`EXPO_PUBLIC_*`): the Supabase URL and publishable key, the Sentry DSN, the Maps keys. No secret is ever in the app.
+
+## The vendors
+
+| Vendor | Does | Credential names and where they live | Console · agent door | Bills |
 | --- | --- | --- | --- | --- |
-| Supabase (project `Mesita`, `yjalywfzdelacdzccpgb`, us-west-2) | database, Auth, Storage, Edge Functions | EF secrets set by the platform: `SUPABASE_URL` · `SUPABASE_ANON_KEY` · `SUPABASE_PUBLISHABLE_KEYS` · `SUPABASE_SECRET_KEYS` · `SUPABASE_SERVICE_ROLE_KEY` · `SUPABASE_JWKS` · `SUPABASE_DB_URL`. EF secret set by Pato: `PHONE_HASH_KEY` (keys every hashed limit subject, `limitSubjectHash`; MESITA-5905). GitHub Actions: `SUPABASE_ACCESS_TOKEN`. Twilio and Google sign-in settings: dashboard only. | Pato: dashboard · agents: Supabase MCP, `supabase` CLI | yes |
-| Vercel (team canzeco) | hosts web-admin, web-business, web-landing and web-service (§E) | per-project env: `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` · `NEXT_PUBLIC_GMP_KEY` · `NEXT_PUBLIC_SITE_URL`, and the landing's `GUEST_WEB` · `APPLE_TEAM_ID` · `ANDROID_CERT_SHA256` · `NEXT_PUBLIC_BUSINESS_URL` ([E](environment.md)). Deploys through the GitHub app; the one Vercel token is the Actions secret `VERCEL_TOKEN`, read by `pipeline-audit.yml`. Builds on Node 22 + pnpm 11.1.2, same as CI: each app's `package.json` pins `engines.node` and `packageManager`, which override the project's Node setting (24.x); `.nvmrc` is ignored by Vercel. | Pato: dashboard · agents: Vercel MCP | yes |
-| GitHub (org Canzeco) | the repo, Actions, the `main` ruleset, Dependabot, secret scanning; apps: Vercel, Supabase (Preview), Cursor (the Approval and Security agents), Linear | Actions secrets `SUPABASE_ACCESS_TOKEN`, `VERCEL_TOKEN` (`pipeline-audit.yml`) and `LINEAR_API_KEY` (`pipeline-audit.yml`, `deploy-watch.yml`); `gh` signed in on Pato's Mac | Pato: owner · agents: `gh` | plan unrecorded |
-| Twilio | SMS sign-in codes (+1 628 278 4122); the Reservations Agent's voice numbers | EF secrets: `TWILIO_ACCOUNT_SID` · `TWILIO_AUTH_TOKEN` · `ELEVENLABS_CONSUMER_FROM_NUMBER` · `SEND_SMS_HOOK_SECRET` (the Send SMS hook); the same SID and token again inside hosted Auth | Pato: console · agents: Twilio MCP | per message and minute |
-| ElevenLabs | the Reservations Agent's voice (📞 Reservations) | EF secrets `ELEVENLABS_KEY` (the health probes also accept `ELEVEN_KEY`) · `ELEVENLABS_WEBHOOK_SECRET`; code also reads the optional `ELEVENLABS_AGENT_ID` · `ELEVENLABS_FROM_NUMBER` (defaults apply when unset) | Pato: dashboard | yes |
-| Google Maps Platform | Places, Nearby, Autocomplete, Maps (🧭 Discovery meters the spend) | EF secret `GMP_KEY`; browser key `NEXT_PUBLIC_GMP_KEY` (Vercel) | Pato: Google Cloud console | per request |
-| OpenAI | Memo, embeddings, enrichment (Configurations › Models) | EF secret `OPENAI_KEY` | Pato | per token |
-| Perplexity | enrichment research (Configurations › Models); Memo has no web leg | EF secret `PERPLEXITY_KEY` | Pato | per request |
-| Apify | scraping during enrichment, and the Single Place Google review list | EF secret `APIFY_KEY` | Pato | per run |
-| Firecrawl | link candidates for enrichment (function 3, Links); a miss returns no links | EF secret `FIRECRAWL_KEY` | Pato | per page |
-| Resend (email) | the owner's credit-line decision email (Docs › Credits, Request a credit line); the one sender `_shared/integrations/email/email.ts` | EF secrets `EMAIL_API_KEY` (the provider's key) · `EMAIL_FROM` (the sender, e.g. `Mesita <hola@mesita.ai>`); while either is unset nothing is sent and each decision logs a skip | Pato: dashboard | per email past the free tier |
-| Instagram · Facebook | links only: the guest types a handle, enrichment scrapes; no Instagram API credential exists | none | — | no |
-| DNS and registrar for [mesita.ai](http://mesita.ai) | unrecorded | none in the repo | Pato | yearly |
-| Stripe | Connect accounts for places, voucher and Pay Bill payments, Premier checkouts (Docs › Credits) | EF secrets `STRIPE_*` (keys and webhook secrets); the switches `STRIPE_MODE` and `STRIPE_ALLOW_LIVE` only Pato flips | Pato | per payment |
-| Expo (EAS) · Sentry · Apple Developer · Google Play | build, ship and watch the phone app (A2 §11) | the bundle's public `EXPO_PUBLIC_*` config (Supabase URL and publishable key, Sentry DSN, Maps keys); the App Store Connect key is stored in Expo | Pato | plans and yearly fees |
-| Linear (workspace canzeco) · Notion | the ledger · Core (business and vision; Rules and Docs live in the repo) | Linear: Actions secret `LINEAR_API_KEY` (`pipeline-audit.yml`, `deploy-watch.yml`) and EF secrets `LINEAR_API_KEY` · `LINEAR_TEAM_ID` · `LINEAR_ASSIGNEE_ID` (`cron-adds-alarm` files an issue; without the key it files nothing). Notion: no token anywhere | Pato · agents: Linear MCP, Notion MCP | yes |
-| Agent platforms | Anthropic Claude · OpenAI Codex and ChatGPT · Cursor | each its own account, outside the product | Pato | yes, outside product cost |
+| Supabase (project `Mesita`, `yjalywfzdelacdzccpgb`, us-west-2) | database, Auth, Storage, Edge Functions, Realtime | EF secrets set by the platform: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWKS`. EF secrets set by Pato: `PHONE_HASH_KEY` (keys every hashed rate-limit subject), `SCAN_TOKEN_SECRET` (signs Pay Bill scan tokens; falls back to the service key), `MOBILE_MIN_CONTRACT` (the lowest phone-app contract the functions accept). Actions secret: `SUPABASE_ACCESS_TOKEN`. Hosted Auth settings, Twilio and Google sign-in included: dashboard only. | Pato: dashboard · agents: Supabase MCP, `supabase` CLI | yes |
+| Vercel (team canzeco) | hosts the four web apps | per-project env (names in [Where Mesita runs](environment.md#what-each-web-app-reads)). Deploys through the GitHub app. Actions secret `VERCEL_TOKEN`, read by `pipeline-audit.yml`. | Pato: dashboard · agents: Vercel MCP, `vercel` CLI | yes |
+| GitHub (org Canzeco) | the repo, Actions, the `main` ruleset, Dependabot, secret scanning | Actions secrets `SUPABASE_ACCESS_TOKEN` (supabase deploy, agents deploy, deploy watch, pipeline audit), `VERCEL_TOKEN` and `LINEAR_API_KEY` (pipeline audit, deploy watch); `gh` signed in on Pato's machine | Pato: owner · agents: `gh` | plan unrecorded |
+| Render | runs the Enricher's workflow | EF secret `RENDER_KEY` (starts runs; `RENDER_API_KEY` is the older name, still read). The workflow's own env: `SUPABASE_URL`, `ENRICH_WRITE_KEY` (also an EF secret: the bearer the `internal-enricher-*` functions check), `OPENAI_KEY`, `PERPLEXITY_KEY`, `APIFY_KEY`, `FIRECRAWL_KEY`, `GMP_KEY` | Pato: dashboard · agents: Render MCP | yes |
+| Twilio | SMS sign-in codes; the voice numbers the agents use | EF secrets `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SEND_SMS_HOOK_SECRET` (the Auth Send SMS hook, [Sign-in](../sign-in/text-message.md)); the same SID and token again inside hosted Auth | Pato: console · agents: Twilio MCP | per message and minute |
+| ElevenLabs | the voice agents that phone places and guests ([Voice agent](../voice-agent/README.md)) | EF secrets `ELEVENLABS_KEY` (`ELEVEN_KEY` also read), `ELEVENLABS_WEBHOOK_SECRET`; optional `ELEVENLABS_AGENT_ID` and `ELEVENLABS_FROM_NUMBER` (defaults apply when unset); `ELEVENLABS_CONSUMER_FROM_NUMBER`, a legacy inbound line nothing dials from | Pato: dashboard · agents: ElevenLabs MCP | yes |
+| Google Maps Platform | Places, Nearby, Autocomplete, Maps | EF secret `GMP_KEY`; browser key `NEXT_PUBLIC_GMP_KEY` (Vercel); the phone's Maps keys, restricted to the app's ids | Pato: Google Cloud console | per request |
+| OpenAI | the AI jobs: chat, embeddings, enrichment | EF secret `OPENAI_KEY` | Pato | per token |
+| Perplexity | research during enrichment | EF secret `PERPLEXITY_KEY` | Pato | per request |
+| Apify | scraping during enrichment, and Google review lists | EF secret `APIFY_KEY` | Pato | per run |
+| Firecrawl | link candidates during enrichment | EF secret `FIRECRAWL_KEY` | Pato | per page |
+| Foursquare | matching a place at creation and Deep Update, and its popularity | EF secret `FOURSQUARE_KEY` (`FSQ_SERVICE_KEY` also read) | Pato | per request |
+| Stripe | Connect accounts for places, voucher and Pay Bill payments, Premier checkouts ([Stripe Connect](../stripe-connect/README.md)) | EF secrets `STRIPE_SECRET_KEY_TEST`, `STRIPE_SECRET_KEY_LIVE`, `STRIPE_PUBLISHABLE_KEY_TEST`, `STRIPE_PUBLISHABLE_KEY_LIVE`, `STRIPE_PLATFORM_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`. Two mode switches, `STRIPE_MODE` (Premier) and `PAYMENTS_STRIPE_MODE` (money on places' connected accounts), so one cannot take the other live; anything but exactly `live` is test, and live without `STRIPE_ALLOW_LIVE=true` is refused. Only Pato flips them. | Pato | per payment |
+| Resend (email) | the owner's credit-line decision email; the one sender is `_shared/integrations/email/email.ts` | EF secrets `EMAIL_API_KEY`, `EMAIL_FROM`; while either is unset nothing is sent and each decision logs a skip | Pato: dashboard | per email past the free tier |
+| Expo (EAS) · Sentry · Apple Developer · Google Play | build, ship and watch the phone app; Expo also delivers push notifications | the bundle's public `EXPO_PUBLIC_*` config; the App Store Connect key is stored in Expo | Pato · agents: Expo MCP | plans and yearly fees |
+| Linear (workspace canzeco) | the ledger of issues | Actions secret `LINEAR_API_KEY`; EF secrets `LINEAR_API_KEY`, `LINEAR_TEAM_ID`, `LINEAR_ASSIGNEE_ID` (`cron-adds-alarm` files an issue; without the key it files nothing) | Pato · agents: Linear MCP | yes |
+| Notion | Core: business and vision. Rules and Docs live in the repo. | no token anywhere | Pato · agents: Notion MCP | yes |
+| Instagram · Facebook | links only: a guest types a handle, enrichment scrapes | none; no Instagram API credential exists | — | no |
+| DNS and registrar for mesita.ai | unrecorded | none in the repo | Pato | yearly |
+| Agent platforms | Anthropic Claude, OpenAI Codex and ChatGPT, Cursor | each its own account, outside the product | Pato | yes, outside product cost |
 
-**Rotation.** None has ever been recorded and there is no schedule. To rotate: set the new value in the one place named above, then redeploy (Vercel env) — Edge Function secrets need no deploy. Log the date and the name, never the value, in a `decision:` comment on an Ops & maintenance issue.
+## Twilio numbers
 
-**Cost.** Nothing tracks spend. The Bills column is the list to track; amounts go in a monthly Rules project status update, never on this page.
+`supabase/integrations/twilio/numbers.json` is the inventory: what each number is for, who configures its webhooks, and whether it may be released. Releasing a number cannot be undone, and none is marked releasable.
+
+- **+1 628 278 4122**, Mesita Verifications: the Messaging Service that texts sign-in codes. If it dies, nobody signs in.
+- **+1 628 296 0710**, Mesita Reservations: the agents dial places and guests from it and answer it. Its webhooks belong to ElevenLabs; never point a Twilio webhook at it.
+- The rest (a legacy guest line, a notifications number and a company virtual phone) are listed in the file.
+
+## Rotation
+
+No rotation has been recorded and there is no schedule. To rotate: set the new value in the one place named above, then redeploy if it is Vercel env (Edge Function secrets need no deploy). Log the date and the name, never the value, in a `decision:` comment on an operations issue.
+
+## Cost
+
+Nothing tracks spend. The Bills column is the list to track; amounts never go on this page.

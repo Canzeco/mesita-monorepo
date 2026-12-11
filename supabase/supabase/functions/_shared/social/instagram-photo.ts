@@ -8,7 +8,7 @@
 // account, only with the guest's yes (consumers.use_instagram_photo), only for
 // a guest who is surely an adult, and only while INSTAGRAM_PHOTO_COPY=on. That
 // flag stays off until a `decision:` records that Meta's Instagram Platform
-// terms allow keeping profile_pic as the guest's avatar (Docs › Identity).
+// terms allow keeping profile_pic as the guest's avatar (docs/consumers/instagram.md).
 //
 // A no never takes the current picture down (MESITA-4349): turning the switch
 // off only stops future copies. An Instagram copy is the object

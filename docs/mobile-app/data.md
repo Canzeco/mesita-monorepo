@@ -1,63 +1,68 @@
-# 7. Data
+# Data
+
+The app reads and writes only through Edge Functions, by one function in `src/lib/edge.ts`. Every answer is parsed by a tolerant zod schema, every failure becomes one error type that says whether a retry is safe, and server data is cached with TanStack Query. A mutation is never retried blindly: when its outcome is unknown, the app re-reads before it offers the action again. Money-specific rules are [Data: money](data-money.md).
 
 ## One way to call the backend
 
-`src/lib/edge.ts` exports the app's only ways to call a function, one path under four names:
+`src/lib/edge.ts` exports the only ways to call a function, one code path under four names:
 
 ```ts
-callEdge(name, body, schema, { signal }?): Promise<z.infer<typeof schema>>   // name: `consumer-${string}`
-callBusiness(name, body, schema, opts?)      // `business-${string}`: the Business side
-callAdmin(name, body, schema, opts?)         // the two admin doors the Business side's Admin page calls
-callBusinessForm(name, formData, schema, opts?) // a `business-*` multipart upload, always a mutation
+callEdge(name, body, schema, { signal }?)      // `consumer-${string}`: the guest side
+callBusiness(name, body, schema, opts?)        // `business-${string}`: the Business side
+callAdmin(name, body, schema, opts?)           // the two admin doors the Business Admin page calls
+callBusinessForm(name, formData, schema, opts?) // a business-* multipart upload
 ```
 
-It posts to the function with `expo/fetch` and the session's access token, pins the region (`forceFunctionRegion=us-west-2`), sends the app's contract number in the `x-mesita-contract` header (section 8), gives up after 15 seconds on a read and 30 on a mutation, unwraps the `{ ok, error, code }` envelope, parses the answer with the feature's zod schema, and throws one error type. Nothing outside these four calls a function; the Business three skip the anonymous gate, since Business is members only. An answer that is not the envelope at all (a gateway's 401, 429, 502 or 504, or plain text) is classified too: a gateway 401 takes the session path, and a 5xx or a timeout on a mutation is `reconcile-first`, because the server may still have done the work.
+Each call posts with `expo/fetch` and the session's access token, pins the region (`forceFunctionRegion=us-west-2`), sends the contract number as `x-mesita-contract`, gives up after 15 seconds on a read and 30 on a mutation, unwraps the `{ ok, error, code }` envelope and parses the answer with the feature's schema. The Business three skip the anonymous gate below, since Business needs an account.
+
+An answer that is not the envelope (a gateway's 401, 429, 502 or 504, or plain text) is classified too: a gateway 401 takes the session path, and a 5xx or timeout on a mutation means "reconcile first", because the server may have done the work.
 
 ```ts
 EdgeError {
   fn         // the function called
   kind       // "refusal" | "network" | "unreadable" | "server"
   retry      // "safe" | "after-fix" | "reconcile-first" | "never"
-  code       // the server's code, or one of the app's own: "network", "timeout", "unreadable_answer", "http_<status>"
+  code       // the server's code, or "network", "timeout", "unreadable_answer", "http_<status>"
   status     // the HTTP status, or null
   message    // the server's sentence for the guest
   body       // a refusal's extra fields (too_many with max, setup_failed with ref)
-  requestId  // the server's id for this call, when it sent one
+  requestId  // the server's id for this call
 }
 ```
 
-`retry` tells the caller what is safe: a read that failed on the network is `safe`; a refusal is `after-fix`; a mutation whose answer was lost is `reconcile-first`; `update_app` and `suspended` are `never`. A 426 and a 401 are answered before any work is done, so nothing happened on the server. `requestId` is shown small on `ErrorState` and sent with the crash report, so one string ties a guest's screen to a backend log line. It is Supabase's own request id header when the platform sends one; only if it does not does `serveJson` add one. An answer that does not parse reports which keys failed and never their values.
+`retry` tells the screen what is safe: a read that failed on the network is `safe`, a refusal is `after-fix`, a mutation whose answer was lost is `reconcile-first`, and `update_app` and `suspended` are `never`. A 426 and a 401 are answered before any work, so nothing happened on the server. `requestId` is Supabase's own request id; it is shown small on the error state and sent with the crash report, so one string ties a guest's screen to a log line. An answer that does not parse reports which keys failed, never their values.
 
-Schemas are tolerant readers. Unknown keys are ignored. A value from a list the server may extend (a status, a kind) parses to an `unknown` case that the screen handles. Only the fields a screen cannot work without are required. So a backend that adds a field or a kind never breaks an installed app.
+## Tolerant readers
 
-Types have two sources and never a third: the zod schema in `api.ts` for an answer the app reads directly, or a generated shared type when a shared mapper consumes the answer (the place: the schema checks the envelope and the id, and the shared `place-to-detail` mapper, which tolerates missing fields, produces `PlaceDetail`). The mapper is called inside a guard, so a throw becomes an `unreadable` error and not a crash.
+Schemas ignore unknown keys. A value from a list the server may extend (a status, a kind) parses to an `unknown` case the screen handles. Only fields a screen cannot work without are required. So a backend that adds a field or a kind never breaks an installed app.
 
-Each feature's `api.ts` writes the Edge Function's name as a string literal, because `ef-caller-acl.test.ts` finds callers by searching for the literal. That test lists `mobile` as the one app allowed to call `consumer-*` functions, so the phone naming another caller's function fails CI, and `app-ef-calls-exist.test.ts` lists `mobile` in its `APPS`, so the phone's calls are checked against the function folders by the same name pattern as the web apps'.
+Types have two sources: the zod schema in a feature's `api.ts` for an answer the app reads directly, or a generated shared type where a shared mapper reads the answer (the place: the schema checks the envelope and id, and the shared `place-to-detail` mapper makes `PlaceDetail`). The mapper runs inside a guard, so a throw is an `unreadable` error, not a crash.
+
+Each `api.ts` writes the function's name as a string literal, because the repo's `ef-caller-acl.test.ts` finds callers by searching for literals. It lists `mobile` as the one app allowed to call `consumer-*` functions, and `app-ef-calls-exist.test.ts` checks each name the phone calls against the function folders ([Functions](../functions/README.md)).
 
 ## Server data
 
-TanStack Query, set up once in `src/lib/query.ts` the way its React Native guide says: focus follows `AppState`, online follows `expo-network`. Requests use `expo/fetch`. A feature keeps its query keys and hooks in its own files (`queries.ts` where it has one). Rules that hold everywhere:
+TanStack Query is set up once in `src/lib/query.ts`, as its React Native guide says: focus follows `AppState`, online follows `expo-network`. A feature keeps its keys and hooks in its `queries.ts`. The rules:
 
-- A failed first read shows the error state with Try again. A failed re-read keeps what is on screen (TanStack's default behavior).
-- A mutation invalidates by key factory; it never patches another feature's cache by hand.
-- A mutation is never retried automatically. If its answer is lost or does not parse, the outcome is unknown: the screen says so, re-reads the object it acted on (the wallet, the bill, the reservation) up to three times over ten seconds, and only then offers the action again. A charge is never sent twice because an answer was unreadable.
-- A mutation the backend can recognise as a repeat carries its request id: buying, paying a bill, starting a payment, sending credit and creating a reservation all honour one. The feature mints it once per attempt the guest started, saves it on the device until the outcome is known (an app killed mid-payment must come back with the same id, not a new one), and re-sends it if the guest tries again. The functions differ (one wants the same body replayed to settle, another wants a new id after a cancel), so each `api.ts` states its function's rule beside the call.
-- **Pay Bill's money.** A Prepay in the bill box that gets no answer, a 5xx, an unreadable answer or `in_progress` is sent again under the same request id, up to 3 times (`buyUntilAnswered` in `apps/mobile/src/features/pay/bill-offer.ts`). It never reads "card declined". Only a refusal that closes the purchase starts a new request id. When the card says "succeeded" the box reads the purchase first and ends only on paid, failed or expired; `endPrepay` ends a Prepay once, so the poll and that read cannot both end it. The box stays on screen while a Prepay is processing. A paid bill replaces the QR screen with its receipt (`/me/visit?id=&lt;attemptId&gt;`, footer "See receipt") and refreshes the wallet and tickets. The QR re-mints a minute before the code expires by the server's clock, never sooner than 15 s after the last mint; the timer reads the clock skew without re-arming on it. Pending Tickets re-reads every 10 s while the Pay tab is in front and counts down from the ticket's `deadlineAt`. A failed saved-card read on Buy shows an error and Try again, not "add a card"; a gift claim keeps Take the credit under any failure but the four final refusals.
-- **One wallet read.** `consumer-wallet-get` is read under one key, `["wallet"]`, with one schema (`walletQuery` and `readWallet` in `apps/mobile/src/features/wallet/api.ts`). The Loyalty Card, Send Gift, the picker, Pay's credit rows, Tickets › Vouchers and Gifts, the credit and gift tickets, Refunds and Delete account each derive their view from it through `select`; a change to money invalidates that one key. Each ledger line carries its `id`, and a credit ticket is found by it. Delete account shows every place's available plus pending credit, one total per currency. Tickets › Visits pages through every visit with Load more (`useInfiniteQuery`, asking for visits before the oldest one held while the server reports more).
-- **One default card.** The server stores only "pay by card"; which saved card is the default is this phone's last pick (`pay/last-card.ts`), else the card in use, else the first unexpired (`@/lib/card`'s `cardExpired`). Payment methods lights that one card, and Buy (`payCard`) and the Prepay offer on an open bill (`firstSavedCard`) charge it. A pick is remembered only once the server takes the method, and it re-reads the Buy and Prepay cards.
-- A mutation is never paused and never persisted: `networkMode` is `always`, so it is sent now or fails now and is never fired later by a reconnect, and the persister saves no mutation.
-- A 401 gets one session refresh and one retry before the guest is signed out. Refreshes are single-flight: parallel 401s share one refresh. Only an explicit refusal from Auth, or a coded 401 after a successful refresh, signs a guest out; a network failure or a 5xx on refresh never does. Auto-refresh starts and stops with the app's foreground state.
-- Waiting on the other side (the waiter confirms, the place answers a reservation) is `refetchInterval` while the state is pending, plus a push notification, plus Realtime: `src/lib/realtime/` (`provider.tsx`, `bill-channel.ts`, `live-channel.ts`) is the phone's client; the root layout mounts `useReservationsLive` and `useWalletLive`, and the QR screen follows its bill with `useLiveBill` (`features/pay/screens/code-screen.tsx`). A Realtime event triggers a re-read; the poll stays the floor (Realtime below).
-- Member-only reads are `enabled` only for a member, and `callEdge` also asks the shared anonymous call table (`packages/place-profile/src/lib/anonymous-gate.ts`, copied by `sync-shared`) before every call without a session: **open** calls go, **quiet** ones answer their empty shape unsent (or the server's own `sign_in` refusal, unsent), **actions** open the "Sign in to …" card and refuse `sign_in` unsent. So an anonymous visitor sends nothing that needs a session, no tracking and no paid Google call. An account mid-onboarding is anonymous too: `useGate().member` means an account past onboarding (`signedIn` is the session alone), the `onboarding` gate does not hide the app (the everyone group stays open and an app reopened mid-onboarding lands on Home), its calls go through the same table holding its token (`held`), and every "Sign in" (the card, the member walls, Pay, Location, the Sign tab) goes to `/onboarding` for it (`useSignInHref`). Right after a sign-in that still owes the profile, the root layout opens onboarding at once; it has Back.
-- A money button is disabled while its mutation is pending, and for no other reason. The phone's own report of "no connection" is often wrong, so it never disables a button: the tap tries, with the timeout above. A read the library has paused for being offline shows the offline state, not a skeleton forever.
+- A failed first read shows the error state with Try again. A failed re-read keeps what is on screen.
+- A mutation invalidates by key; it never patches another feature's cache by hand.
+- **A mutation is never retried automatically.** If its answer is lost or unreadable, the outcome is unknown: the screen says so, re-reads the object it acted on (the wallet, the bill, the reservation) up to three times over ten seconds, and only then offers the action again.
+- **A repeatable mutation carries a request id.** Buying, paying a bill, starting a payment, sending credit and creating a reservation all honour one. The feature mints it once per attempt, saves it on the device until the outcome is known (an app killed mid-payment comes back with the same id), and re-sends it on a retry. Functions differ (one wants the same body replayed, another a new id after a cancel), so each `api.ts` states its function's rule beside the call.
+- A mutation is never paused or persisted (`networkMode: "always"`): it is sent now or fails now, never fired later by a reconnect.
+- A money button is disabled while its mutation is pending, and for no other reason. The phone's own "offline" flag is often wrong, so it never disables a button; the tap tries, with the timeout above. A read paused for being offline shows the offline state, not a skeleton forever.
+- **A 401 gets one session refresh and one retry** before the guest is signed out. Parallel 401s share one refresh. Only an explicit refusal from Auth, or a coded 401 after a successful refresh, signs a guest out; a network failure or a 5xx on refresh never does. Auto-refresh runs only while the app is in front.
 - On sign-out, in-flight reads are cancelled before the cache is cleared, so a late answer cannot fill the next guest's cache.
 - A list never calls a function per row.
-- A short allowlist of reads (the wallet, my profile, my reservations) is persisted (queries marked `meta.persist`, written by `src/lib/query.ts`), so a guest with no signal still sees their credits after a restart, labelled as last known. Persisted reads are at most 24 hours old (and kept in memory as long), are stored per guest in the encrypted store, are dropped whenever the app's update or its contract number changes (so old-shaped data never loads into new screens), and are cleared on sign-out, account deletion, suspension and an expired session. Money actions always need the network, and the guest QR cannot be shown offline: the server mints it with an expiry.
+- **Waiting on the other side** (the waiter confirms, the place answers a reservation) is a `refetchInterval` while the state is pending, plus a push, plus Realtime. `src/lib/realtime/` is the phone's Realtime client; the root layout mounts `useReservationsLive` and `useWalletLive`, and the QR screen follows its bill with `useLiveBill`. An event triggers a re-read; the poll stays the floor ([Realtime](../realtime/README.md)).
+
+## The anonymous gate
+
+Member-only reads are `enabled` only for a member. `callEdge` also checks the shared anonymous call table (`anonymous-gate.ts`, copied from `packages/place-profile` into `src/generated/shared/`) before any call without a session: **open** calls go; **quiet** ones answer their empty shape unsent; **actions** open the "Sign in to …" card and refuse with `sign_in` unsent. So an anonymous visitor sends nothing that needs a session: no tracking, no paid Google call. An account mid-onboarding is treated as anonymous by this table, while holding its token.
+
+## Offline and persisted reads
+
+A short allowlist of reads (the wallet, my profile, my reservations) is persisted, marked `meta.persist` and written by `src/lib/query.ts`, so a guest with no signal still sees their credits after a restart, labelled as last known. Persisted reads are at most 24 hours old, stored per guest in the sealed store ([Stack](stack.md)), dropped whenever the app's update or contract number changes (so old-shaped data never loads into new screens), and cleared on sign-out, account deletion, suspension and an expired session. Money actions always need the network, and the guest QR cannot be shown offline: the server mints it with an expiry.
 
 ## Device state
 
-React state and context for what lives in memory (the session, the active location, a draft being typed). `expo-sqlite/kv-store` for the little that must survive a restart (the chosen location, "seen" marks, a pending request id). No state library.
-
-Money on the phone (cents, the server's number, express pay, the generated rules): [7.1 Data: money](data-money.md).
-
-Realtime, for every app: [Realtime](../realtime/overview.md) and [Realtime: the events and topics](../realtime/topics.md).
+React state and context hold what lives in memory (the session, the active location, a draft). `expo-sqlite/kv-store` holds the little that must survive a restart in the clear (the chosen location, "seen" marks, the last side). Personal values and pending request ids go through the sealed store. There is no state library.

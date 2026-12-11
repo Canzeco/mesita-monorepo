@@ -106,7 +106,7 @@ export async function writeEnrichment(
     google_tags: versionRow?.google_tags,
     category: versionRow?.category,
   });
-  // A pin is a person's correction (Docs › Create · Enrich · Edit §D): the
+  // A pin is a person's correction (docs/enrichment/triggers-and-pins.md): the
   // run writes around it, never over it.
   const pins = activeFieldPins(readFieldPins(versionRow?.enrichment_sources));
   const unpinned = stripPinnedColumns(filled.patch, pins);
