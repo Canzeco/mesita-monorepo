@@ -3,7 +3,7 @@ import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { GuestShell } from "@/components/guest/GuestShell";
-import { GUEST_INK } from "@/components/guest/chrome";
+import { GUEST_PINK } from "@/components/guest/chrome";
 import { GuestLanguageProvider } from "@/i18n/GuestLanguageProvider";
 import { acceptLanguage } from "@/i18n/language";
 import { guestWebOn } from "@/lib/guest-web";
@@ -19,7 +19,7 @@ import { guestWebOn } from "@/lib/guest-web";
 // `place` is the right column's slot (@place, MESITA-6437): a selected place,
 // else Get the app.
 // The browser's chrome takes the dark header's ink (MESITA-6502).
-export const viewport: Viewport = { themeColor: GUEST_INK };
+export const viewport: Viewport = { themeColor: GUEST_PINK };
 
 export default async function GuestLayout({ children, place }: { children: ReactNode; place: ReactNode }) {
   if (!guestWebOn()) notFound();
