@@ -1,12 +1,12 @@
 # C1.1 Home on the web
 
-**Off since MESITA-6683.** Home and Search merged into Discover, which is Search's screen at `/` ([C1.2](search.md)); `/home/*` sends there. What follows describes the Home components still in the repo, unused, until a sweep removes them.
+**Off since MESITA-6683.** Home and Search merged into Discover, which is Search's screen at `/` ([C1.2](search.md)); `/home/*` sends there, and the lens pages under `app/(guest)/home/` were deleted (MESITA-6709). What follows describes the Home components still in the repo: `HomeScreen` is still drawn behind a place opened by its own address.
 
 Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `GUEST_WEB` like every guest page ([C. The landing](overview.md)).
 
 ## Addresses
 
-`/` and `/home/nearby` open on Nearby, `/home/popular` on Popular, `/home/social` on Social ([C1.4](social.md)). A tap on Nearby or Popular swaps the address in place (`history.replaceState`), and `?row=<family>` opens one family. `/` is drawn by `app/page.tsx`; the lenses live in `app/(guest)/home/`. `routes.ts` lights the Home tab on every lens.
+None of its own since MESITA-6709: the lens pages (`/home/nearby`, `/home/popular`, `/home/social`) are deleted and every `/home/*` is a 308 to `/`. `?row=<family>` opened one family.
 
 ## The screen
 
@@ -15,7 +15,6 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 - **From `md`:** a card grid, no map, under the shell's top bar ([C. The landing](overview.md)). Every block sits in one column (`WIDE_COLUMN`: at most 1360px, centred, 24px in at the sides, 40px from `lg`), so the header, the cards and the pair share one left and one right edge. The header (`WideHomeHeader`) scrolls with the cards, on a full-width plum band (`WIDE_HEADER_BAND`, brand-pink-950 `#47071f`) under the wine bar; the cards stay on white:
   - Two rows (MESITA-6681, Pato: "simply do this: cities, categories, restaurants. thats it."): row 1, 32px under the top, every city in one scrolling row of 60px circles, each its icon (`CITY_ICONS`) on its country's colour and its name under it, the chosen one ringed white and bold; a tap sets the city (`setActiveLocation`). Row 2 the families. There is no search field (Search is in the side menu) and no Nearby · Popular · Social pills: from `md` Home ranks by Nearby. Tapping the lit family again clears it back to All, here, on the phone layout and in the phone app.
   - Row 2, 24px under it: Menu (opens every family), All and every family as the phone's circles, larger, in a full-width grid (`repeat(auto-fill, minmax(76px, 1fr))`): a 60px circle with its emoji picture and the 13px name under it, the circles white at 10% with a white hairline, the chosen one white with a bold name, the names white; the band ends 28px under the grid.
-  - Social (`SocialHome`) draws row 1 only, its pills linking each lens.
 - **Below `md`:** it copies the phone app. The header is the wordmark with the city box at the right (`HomeTopBar`), then, on the same plum band as the wide header, the app's lens bar (three equal boxes with their pictures, the chosen one white with plum words, the others a white hairline, 18px under the header, the same gap as from the bar to the circles' tops) and the round family pictures with their white names (the chosen circle white), and one column of `PhoneRowCard` rows (the photo square left, the facts and buttons right).
 - Touch pull-to-reload works. There is no wheel reload on a computer.
 
