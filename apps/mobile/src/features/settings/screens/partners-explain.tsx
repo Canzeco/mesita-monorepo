@@ -37,8 +37,8 @@ export function ExplainTab({
   onSetup: () => void;
 }) {
   const t = useT();
-  const steps: [string, string][] = [
-    [t("mePartners.stepCodeLead"), t("mePartners.stepCodeRest")],
+  const steps: [string, string | null][] = [
+    [t("mePartners.stepCodeLead"), null],
     [t("mePartners.stepStripeLead"), t("mePartners.stepStripeRest")],
     [t("mePartners.stepShareLead"), t("mePartners.stepShareRest")],
   ];

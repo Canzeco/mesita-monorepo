@@ -329,7 +329,6 @@
     "examplePays": "The place pays, with your code",
     "exampleEarn": "You earn",
     "stepCodeLead": "Get your code",
-    "stepCodeRest": "",
     "stepStripeLead": "Connect Stripe",
     "stepStripeRest": "so we can pay you",
     "stepShareLead": "Share it",
