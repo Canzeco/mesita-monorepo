@@ -180,7 +180,8 @@ async function addableOnGoogle(
 /** MESITA-6612 (Pato 2026-12-10: "Primero agregas el negocio y luego lo
  *  reclamas"): the guest web's Add a place with no sign-in. The same start as
  *  the signed door, at the same price, with: no payer (the row's consumer_id
- *  is null), the place only (no plan, no partner code), no Stripe Customer,
+ *  is null), the place or the place + Premier (MESITA-6756; no partner
+ *  code), no Stripe Customer,
  *  no add flow. Abuse limits: the address must be known; the Google read
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
  *  address (the suggest's own meter, Admin › Limits); every start that gets
@@ -189,7 +190,7 @@ async function addableOnGoogle(
  *  anonymous (MESITA-6630): the only door that sets the mark. */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier },
 ): Promise<Response> {
   const { admin, env, req } = ctx;
   const address = clientIp(req.headers);
@@ -218,7 +219,7 @@ export async function startAnonymousPlaceCreateCheckout(
         },
         consumerId: null,
       }),
-  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: 0, anonymous: true });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, anonymous: true });
   return json(answer.body, answer.status);
 }
 

@@ -15,7 +15,7 @@ When a guest or an owner pays to add a place to Mesita, the add-a-place checkout
 
 Premier carries `renews: true`, `renewal_cents` and `renews_on` (a year from today, `YYYY-MM-DD`, UTC); the body adds `mode: "subscription"`. The phone's paid-add card (`apps/mobile/src/features/place/components/paid-add-card.tsx`) shows each option's total and, under Premier, "Renews {date} at {price} a year, until you turn renewal off" (`search.paid.renews`), plus the referral code field. The read writes `tier_shown` on the add flow ([The add funnel](../creation/add-funnel.md)).
 
-**The doors.** The phone's Add a place (and create-on-open's 402 `payment_required`, which opens the same card), and Business › Add and claim on the web and on the phone's Business side ([below](#the-business-door)). The guest web's Add a place uses its own anonymous doors, `consumer-place-create-anonymous-get` and `consumer-place-create-anonymous-start`: no sign-in, the place only, no Pro or Max and no referral code (a plan or a code is refused `sign_in`) ([Guest web](../guest-web/README.md)).
+**The doors.** The phone's Add a place (and create-on-open's 402 `payment_required`, which opens the same card), and Business › Add and claim on the web and on the phone's Business side ([below](#the-business-door)). The guest web's Add a place uses its own anonymous doors, `consumer-place-create-anonymous-get` and `consumer-place-create-anonymous-start`: no sign-in, the place or the place + Pro or Max (MESITA-6756, granted with no payer), and no referral code (a code is refused `sign_in`) ([Guest web](../guest-web/README.md)).
 
 ## The start
 

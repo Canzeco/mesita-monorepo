@@ -5,7 +5,8 @@
 // web's Add a place (apps/web-landing), with NO sign-in. The same paid start
 // as consumer-place-create-start, at the same price and on the same Stripe
 // Checkout, with no payer: the place_creation_payments row has consumer_id
-// null and sells the place only (no plan, no partner code), Checkout names no
+// null and sells the place, or the place + Premier (MESITA-6756; no partner
+// code), Checkout names no
 // Customer, and no add flow is written. Nothing is created here: once Stripe
 // says paid, consumer-place-create-anonymous-get (Checkout's return),
 // webhook-stripe-platform-event or cron-place-creates-sync creates the place
@@ -21,8 +22,10 @@
 // slow_down with retry_at); every fresh Checkout takes one of Creation's
 // starts per address per hour (slow_down).
 //
-// Body: { google_place_id: string, name?: string, return_url: string }
-//   A plan or a partner_code is refused `sign_in` (they need the app).
+// Body: { google_place_id: string, name?: string, return_url: string,
+//         plan?: 0 | 1 | 2 }  MESITA-6756: the place alone, or + a year of
+//   Premier Pro (1) or Max (2), priced by the server as on the signed door;
+//   the plan is granted with no payer. A partner_code is refused `sign_in`.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
@@ -56,9 +59,14 @@ serveJson("consumer-place-create-anonymous-start", async (req) => {
   if (!isAllowedReturnUrl(returnUrl)) {
     return json({ ok: false, code: "invalid", error: "return_url is not a Mesita address" }, 400);
   }
-  if ((body.plan !== undefined && body.plan !== null && body.plan !== 0) || (body.partner_code !== undefined && body.partner_code !== null && body.partner_code !== "")) {
-    return json({ ok: false, code: "sign_in", error: "Sign in to the Mesita app to add a plan or use a partner code." });
+  // MESITA-6756: the place alone (0), + Premier Pro (1) or + Max (2).
+  const plan = body.plan === undefined || body.plan === null ? 0 : body.plan;
+  if (plan !== 0 && plan !== 1 && plan !== 2) {
+    return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
+  }
+  if (body.partner_code !== undefined && body.partner_code !== null && body.partner_code !== "") {
+    return json({ ok: false, code: "sign_in", error: "Sign in to the Mesita app to use a partner code." });
   }
 
-  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl });
+  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan });
 });

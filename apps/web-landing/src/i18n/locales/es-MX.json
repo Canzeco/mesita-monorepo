@@ -416,6 +416,17 @@
       },
       "preview": {
         "ai": "Una IA arma su perfil completo con la web en segundos."
+      },
+      "choice": {
+        "label": "Qué crear",
+        "create": "Crear",
+        "createLine": "El perfil del lugar, hecho por IA",
+        "premier": "Crear + Premier",
+        "premierLine": "Más un año de Premier: primero en el mapa",
+        "from": "desde {{price}}",
+        "pro": "Pro",
+        "max": "Max",
+        "renews": "Premier se renueva cada año; puedes apagar la renovación cuando quieras."
       }
     }
   },
