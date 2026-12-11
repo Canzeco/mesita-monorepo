@@ -21,6 +21,7 @@ import customers from "./locales/customers";
 import errors from "./locales/errors";
 import general from "./locales/general";
 import language from "./locales/language";
+import ledger from "./locales/ledger";
 import monitor from "./locales/monitor";
 import offers from "./locales/offers";
 import onboard from "./locales/onboard";
@@ -46,6 +47,7 @@ const NAMESPACES = {
   errors,
   general,
   language,
+  ledger,
   monitor,
   offers,
   onboard,

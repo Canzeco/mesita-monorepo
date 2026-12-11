@@ -9,6 +9,7 @@ import { getServerT } from "@/i18n/server";
 import { PaymentsPanel } from "./PaymentsPanel";
 import { OnboardingView } from "./OnboardingView";
 import { CreditDecisionNotice } from "./CreditDecisionNotice";
+import { FeeLedger } from "./FeeLedger";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Payments" };
@@ -56,7 +57,11 @@ export default async function PaymentsPage({
       ) : onboarded === false && stripeView ? (
         <OnboardingView placeId={id} onboarding={stripeView.onboarding} initial={payments.data} back={back} />
       ) : (
-        <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} />
+        <>
+          {/* MESITA-6649: the fee breakdown first; a failed ledger read hides only it. */}
+          {payments.data.ledger ? <FeeLedger ledger={payments.data.ledger} timezone={payments.data.timezone} /> : null}
+          <PaymentsPanel placeId={id} initial={payments.data} back={back} bids={bids} />
+        </>
       )}
     </div>
   );
