@@ -13,7 +13,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
   - **Consumers** (a person), a link to `/app`;
   - **Businesses** (a shop), a link to `/business`;
   - **Referrals** (a gift), a link to `/referrals`.
-- **At the foot**, a black **Get App** button with a download arrow, which opens the Get the app modal.
+- **At the foot**, a black **Get App** button with a phone icon (MESITA-6746), which opens the Get the app modal.
 - **The page you are on** is bold, with a thicker icon; there is no filled pill. Create, Consumers, Businesses and Referrals are lit on their own addresses; Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
 
 The Add a place modal is not in the menu; it opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`).
