@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, ChevronDown, MapPin, Menu } from "lucide-react";
+import { Check, ChevronDown, MapPin, Menu } from "lucide-react";
 
 import { CONTINENTS, flagEmoji, type City, type Country } from "@/lib/cities";
 import { cn } from "@/lib/utils";
@@ -236,10 +236,9 @@ export function CitiesPanel({
 /** A CITY'S COLOURED ICON (MESITA-6711, Pato: "each city with colored icon"):
  *  a rounded square in its country's colour holding the country's flag. */
 export function CityIcon({ country, size = 40 }: { country: Country; size?: number }) {
-  // A round flag (MESITA-6739, Pato: "the background must just be the flag
-  // but with an icon"): the flag emoji blown up and clipped to a circle,
-  // the country colour behind it where a system has no flag emoji, and a
-  // white city mark on top.
+  // A round flag (MESITA-6739): the flag emoji blown up and clipped to a
+  // circle, the country colour behind it where a system has no flag emoji.
+  // No mark on top (MESITA-6744, Pato: "remove the stupid building icons").
   return (
     <span
       aria-hidden
@@ -252,11 +251,6 @@ export function CityIcon({ country, size = 40 }: { country: Country; size?: numb
       >
         {flagEmoji(country.id)}
       </span>
-      <Building2
-        className="relative text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]"
-        style={{ width: Math.round(size * 0.46), height: Math.round(size * 0.46) }}
-        strokeWidth={2.4}
-      />
     </span>
   );
 }
