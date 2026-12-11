@@ -7,7 +7,7 @@ Add a place is the one thing a visitor can finish on mesita.ai without the app: 
 `src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Add a place" and the canonical is `/create`. One white centred column, with no phone header and no bottom bar:
 
 - a purple **Built by AI** pill, the title "Add a place" and the line "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.";
-- one big rounded field ("Restaurant, café or bar name"), focused on load, with a black **Create** button;
+- one big rounded field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a black **Create** button;
 - under it, until the visitor types, six grey pills of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
 - three reasons as grey tiles: **Built by AI**, **Seen by everyone, instantly**, **The owner takes it from there**.
 
