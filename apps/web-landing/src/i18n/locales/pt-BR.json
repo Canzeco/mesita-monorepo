@@ -6,6 +6,7 @@
       "search": "Search",
       "app": "App",
       "addPlace": "Adicionar",
+      "addAPlace": "Adicionar um lugar",
       "business": "Para negócios"
     },
     "getApp": {
@@ -350,7 +351,8 @@
       "failedTitle": "Não foi possível carregar o Social",
       "emptyTitle": "Nenhuma atividade ainda",
       "emptyLine": "Quando alguém curtir ou vir um lugar, aparece aqui."
-    }
+    },
+    "searchLabel": "Buscar lugares, abre Search"
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",

@@ -6,7 +6,7 @@
 
 ## From `md`: a list column and the map
 
-The side menu, then a list column with a hairline at its right, then the map filling the rest. The column is 390px from `lg`; on a tablet it is 280 to 340px, so the map keeps room. Nothing floats over the map but the city picker.
+Under the top bar, a list column with a hairline at its right, then the map filling the rest. The column is 390px from `lg`; on a tablet it is 280 to 340px, so the map keeps room. Nothing floats over the map but the city picker.
 
 The list column, top to bottom:
 
@@ -27,7 +27,7 @@ The list column, top to bottom:
 
 **The cities shortcut** (`SearchCities`, `lib/cities.ts`) sits at the map's top left: a dark pill naming the same city as the bar. It opens "Jump to a city": a tab per continent, each country a small heading in its own colour over a grid of its city names. There are no counts, and nothing asks the backend. No city in China is listed, because Mesita is blocked there. A pick centres the camera on the city at zoom 11, loads that area, and the box names the city until the guest moves the map.
 
-There is no draggable column edge and no pinned "Add it" card: Add is in the side menu.
+There is no draggable column edge and no pinned "Add it" card: Add a place is in the top bar.
 
 ## On a phone
 

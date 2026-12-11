@@ -15,7 +15,7 @@ import { barShowsOn } from "./routes";
 // (MESITA-4246) with About added; the member bar, the avatar, the unseen
 // bubble, the pending tab and analytics stayed behind (the web is
 // browse-only and calls nothing to count a tap). Below md only: a tablet has
-// the side menu (shell/SideNav).
+// the top bar (shell/TopBar, MESITA-6611).
 export function BottomBar() {
   const pathname = usePathname() ?? "/";
   const litTab = useLitTab();

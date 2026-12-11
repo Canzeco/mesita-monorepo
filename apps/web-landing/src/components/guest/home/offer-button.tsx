@@ -55,16 +55,23 @@ const BANNER_CELL =
  *  "Descuentos" still fits half the row on a 375px phone. */
 const CORNER_MARK = "absolute top-1 right-1 h-2.5 w-2.5";
 
-/** The grid card's cell (the Round 4 board, MESITA-6573): 13px bold. */
+/** The grid card's cell (MESITA-6611's canvas): 14px bold in a 44px pill. */
 const GRID_CELL =
-  "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-[13px] font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
+  "pointer-events-auto relative flex min-w-0 items-center justify-center px-2 font-sans text-sm font-bold whitespace-nowrap focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2 transition hover:opacity-90 active:scale-[0.99]";
+/** A grid cell the place does not offer (Pato 2026-12-10: "if no reserve
+ *  nor credits, put that button disabled"): grey fill, grey words, not
+ *  clickable, never hidden. */
+const GRID_OFF =
+  "relative flex min-w-0 cursor-not-allowed items-center justify-center bg-[#f2f2f2] px-2 font-sans text-sm font-bold whitespace-nowrap text-[#9a9a9a]";
 
 /** RESERVE | DISCOUNTS ON ONE ROW (MESITA-5348): two equal halves 8px
  *  apart, one alone takes the row. Red Reserve, green Discounts.
- *  `size="grid"`: Home's grid card on the Round 4 board (MESITA-6573), 38px
- *  boxes, 11px corners, 13px bold words, no leading marks and no phone mark
- *  in the corner; the gap comes from `className`. The default `card` is the
- *  phone row's and Search's, unchanged. */
+ *  `size="grid"`: Home's wide card (MESITA-6611's canvas): 44px round pills,
+ *  14px bold words, no marks, and BOTH cells always, in the same spot on
+ *  every card: one the place does not offer is grey and disabled, never
+ *  hidden (Pato: "if no reserve nor credits, put that button disabled"); the
+ *  gap comes from `className`. The default `card` is the phone row's and
+ *  Search's, unchanged (a missing cell is left out, neither draws no row). */
 export function PlaceBannerRow({
   name,
   offers,
@@ -82,12 +89,12 @@ export function PlaceBannerRow({
   const t = useT();
   const boxes = cardOfferBoxes(offers);
   const word = t("home.card.discounts");
-  if (!reservable && boxes.length === 0) return null;
   const grid = size === "grid";
-  const cell = grid ? cn(GRID_BUTTON_BOX, GRID_CELL) : cn(CARD_BUTTON_BOX, BANNER_CELL);
-  // TWO CELLS, NO MARKS (MESITA-5539, the phone's `marks`); the grid card
-  // wears none.
-  const marks = !grid && !(reservable && boxes.length > 0);
+  if (grid) return <GridOfferPair name={name} reservable={reservable} box={boxes[0] ?? null} className={className} />;
+  if (!reservable && boxes.length === 0) return null;
+  const cell = cn(CARD_BUTTON_BOX, BANNER_CELL);
+  // TWO CELLS, NO MARKS (MESITA-5539, the phone's `marks`).
+  const marks = !(reservable && boxes.length > 0);
   const kinds = [...(reservable ? ["reserve"] : []), ...boxes.map((b) => b.key)];
   return (
     <div className={cn("grid w-full auto-cols-fr grid-flow-col", className)} data-place-banner={kinds.join("-")}>
@@ -100,7 +107,7 @@ export function PlaceBannerRow({
         >
           {marks ? <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden /> : null}
           Reserve
-          {grid ? null : <AppMark className={CORNER_MARK} />}
+          <AppMark className={CORNER_MARK} />
         </Link>
       ) : null}
       {boxes.map((b) => (
@@ -108,15 +115,67 @@ export function PlaceBannerRow({
           key={b.key}
           href={APP_PAGE}
           aria-label={t("home.card.creditsInApp", { words: `${word} +${b.pct}%`, place: name })}
-          className={cn(cell, !grid && "gap-0.5", b.tone)}
+          className={cn(cell, "gap-0.5", b.tone)}
           data-tile-bonus
           data-card-offer={b.key}
         >
           {marks ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
           {word}
-          {grid ? null : <AppMark className={CORNER_MARK} />}
+          <AppMark className={CORNER_MARK} />
         </Link>
       ))}
+    </div>
+  );
+}
+
+/** Home's wide card's Reserve | Discounts: both cells always (MESITA-6611). */
+function GridOfferPair({
+  name,
+  reservable,
+  box,
+  className,
+}: {
+  name: string;
+  reservable: boolean;
+  box: CardOfferBox | null;
+  className?: string;
+}) {
+  const t = useT();
+  const word = t("home.card.discounts");
+  const cell = cn(GRID_BUTTON_BOX, GRID_CELL);
+  const off = cn(GRID_BUTTON_BOX, GRID_OFF);
+  const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
+  return (
+    <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
+      {reservable ? (
+        <Link
+          href={APP_PAGE}
+          aria-label={t("home.card.reserveInApp", { place: name })}
+          className={cn(cell, "bg-reserve text-reserve-foreground")}
+          data-tile-reserve
+        >
+          Reserve
+        </Link>
+      ) : (
+        <button type="button" disabled className={off} data-tile-reserve="off">
+          Reserve
+        </button>
+      )}
+      {box ? (
+        <Link
+          href={APP_PAGE}
+          aria-label={t("home.card.creditsInApp", { words: `${word} +${box.pct}%`, place: name })}
+          className={cn(cell, box.tone)}
+          data-tile-bonus
+          data-card-offer={box.key}
+        >
+          <span className="truncate">{word}</span>
+        </Link>
+      ) : (
+        <button type="button" disabled className={off} data-tile-bonus="off">
+          <span className="truncate">{word}</span>
+        </button>
+      )}
     </div>
   );
 }

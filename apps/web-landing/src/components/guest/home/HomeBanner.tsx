@@ -20,11 +20,11 @@ import { openAddPlace } from "../add/open-add-place";
  *
  * THE HEIGHT. Below `md` the list is the phone's rows (`PhoneRowCard`: a
  * photo square beside the facts), so an invisible square in the left half
- * sets the height, as the phone's `PlaceCardHeight` does. From `md` the
- * banner takes two of the grid's columns when there are two (one tile over
- * each column, 16px apart like the cards, 18px from lg, MESITA-6573) and
- * stretches to its row's cards; alone in a row, an invisible 16:10 photo plus
- * the facts' height holds it.
+ * sets the height, as the phone's `PlaceCardHeight` does. From `md`
+ * (MESITA-6611's canvas) the pair spans the whole grid, the cards' left and
+ * right edges: two tiles of 320px or more side by side (stacked when the
+ * column is narrower), 24px apart, at least 180px tall, 28px inside, the
+ * title 32px, a 48px round icon.
  *
  * `inFeed` is Social's look (MESITA-6610): the feed is a list of one-line
  * rows, not the grid, so the pair sits 16px in at a fixed 176px (the phone
@@ -35,6 +35,7 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
   const tiles = (
     <>
       <Tile
+        big={!inFeed}
         className="bg-[#141414]"
         eyebrow={t("home.banner.placeEyebrow")}
         title={t("home.banner.placeTitle")}
@@ -44,6 +45,7 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
         data="place"
       />
       <Tile
+        big={!inFeed}
         className="bg-[var(--brand-pink-600)]"
         eyebrow={t("home.banner.refEyebrow")}
         title={t("home.banner.refTitle")}
@@ -61,20 +63,11 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
       </li>
     );
   return (
-    <li className="relative col-span-full list-none md:col-span-1 md:@[600px]:col-span-2" data-home-banner>
+    <li className="relative col-span-full list-none" data-home-banner>
       <div aria-hidden className="pointer-events-none grid grid-cols-2 opacity-0 md:hidden">
         <span className="block aspect-square w-full" />
       </div>
-      <div
-        aria-hidden
-        className="pointer-events-none hidden opacity-0 md:grid md:@[600px]:grid-cols-2 md:@[600px]:gap-x-4 lg:@[600px]:gap-x-[18px]"
-      >
-        <span className="flex flex-col gap-2.5">
-          <span className="block aspect-[16/10] w-full" />
-          <span className="block h-28" />
-        </span>
-      </div>
-      <div className="absolute inset-0 grid grid-cols-2 gap-2 md:@[600px]:gap-4 lg:@[600px]:gap-[18px]">
+      <div className="absolute inset-0 grid grid-cols-2 gap-2 md:relative md:inset-auto md:grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] md:gap-6">
         {tiles}
       </div>
     </li>
@@ -82,6 +75,8 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
 }
 
 function Tile(props: {
+  /** Home's wide grid (MESITA-6611): from md the canvas's larger tile. */
+  big?: boolean;
   className: string;
   eyebrow: string;
   title: string;
@@ -93,18 +88,35 @@ function Tile(props: {
 }) {
   const box = cn(
     "focus-visible:ring-primary flex min-w-0 flex-col justify-between overflow-hidden rounded-[22px] p-4 text-left text-white transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.97]",
+    props.big &&
+      "md:min-h-[180px] md:flex-row md:items-end md:justify-between md:gap-4 md:p-7 md:active:scale-[0.99]",
     props.className,
   );
+  const big = props.big;
   const body = (
     <>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="line-clamp-2 text-sm font-semibold text-white/75">{props.eyebrow}</span>
-        <span className="truncate text-2xl leading-tight font-bold">{props.title}</span>
-        <span className="mt-0.5 line-clamp-3 text-sm text-white/80">{props.line}</span>
+        <span className={cn("line-clamp-2 text-sm font-semibold text-white/75", big && "md:text-[15px]")}>
+          {props.eyebrow}
+        </span>
+        <span
+          className={cn(
+            "truncate text-2xl leading-tight font-bold",
+            big && "md:mt-1.5 md:text-[32px] md:font-extrabold md:tracking-[-0.02em]",
+          )}
+        >
+          {props.title}
+        </span>
+        <span className={cn("mt-0.5 line-clamp-3 text-sm text-white/80", big && "md:mt-1.5 md:text-base")}>
+          {props.line}
+        </span>
       </span>
       <span
         aria-hidden
-        className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full bg-white text-[#141414]"
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full bg-white text-[#141414]",
+          big && "md:h-12 md:w-12",
+        )}
       >
         {props.icon}
       </span>

@@ -8,7 +8,7 @@ import { useT } from "@/i18n/useT";
 import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { formatPlacePriceLevelSymbols } from "@mesita/place-profile/lib/place-price";
-import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX } from "./place-grid-classes";
+import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 import { cn, formatCompactCount, formatKm, formatRating } from "@/lib/utils";
 
 // Imported from the old guest web's consumer/place-card.tsx for Home on
@@ -67,6 +67,9 @@ export function cardFacts(place: Place): CardFacts {
 // at 60% (the phone's cardButton #e9e9e9), CARD_BUTTON_BOX, 14px ink; an
 // invisible 6px extension above and below keeps the 44px touch floor.
 const CARD_BUTTON = `${CARD_BUTTON_BOX} bg-border/60 text-foreground hover:bg-border/80 relative flex after:absolute after:inset-x-0 after:-inset-y-1.5 min-w-0 items-center justify-center gap-1.5 px-2 font-sans text-sm font-normal transition active:scale-[0.99] focus-visible:ring-primary outline-none focus-visible:ring-2`;
+/** Home's wide card (MESITA-6611's canvas): 44px #f2f2f2 pills, 14px
+ *  semibold ink words, an 18px mark, 8px apart. */
+const GRID_CARD_BUTTON = `${GRID_BUTTON_BOX} bg-[#f2f2f2] text-[#141414] hover:bg-[#e6e6e6] relative flex min-w-0 items-center justify-center gap-1.5 px-2 font-sans text-sm font-semibold transition active:scale-[0.99] focus-visible:ring-primary outline-none focus-visible:ring-2 focus-visible:ring-offset-2`;
 
 /**
  * LIKE AND SHARE, side by side (MESITA-2650; the phone's CardButton pair).
@@ -79,12 +82,18 @@ export function CardActions({
   name,
   shareUrl,
   className,
+  size = "card",
 }: {
   name: string;
   shareUrl: string;
   className?: string;
+  /** `grid`: Home's wide card (MESITA-6611), 44px grey pills, 18px marks,
+   *  no phone mark; `card` the phone row's and Search's. */
+  size?: "card" | "grid";
 }) {
   const t = useT();
+  const grid = size === "grid";
+  const mark = grid ? "h-[18px] w-[18px] shrink-0" : "h-3.5 w-3.5 shrink-0";
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -113,21 +122,21 @@ export function CardActions({
       <Link
         href={APP_PAGE}
         aria-label={t("home.card.likeInApp", { place: name })}
-        className={CARD_BUTTON}
+        className={grid ? GRID_CARD_BUTTON : CARD_BUTTON}
         data-tile-save
       >
-        <Heart className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+        <Heart className={mark} strokeWidth={2} aria-hidden />
         {t("home.card.like")}
-        <AppMark />
+        {grid ? null : <AppMark />}
       </Link>
       <button
         type="button"
         onClick={() => void share()}
         aria-label={t("home.card.shareSpoken", { place: name })}
-        className={CARD_BUTTON}
+        className={grid ? GRID_CARD_BUTTON : CARD_BUTTON}
         data-tile-share
       >
-        <Share2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+        <Share2 className={mark} strokeWidth={2} aria-hidden />
         <span aria-live="polite">{copied ? t("home.card.copied") : t("home.card.share")}</span>
       </button>
     </div>
