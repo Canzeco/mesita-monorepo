@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AppQr } from "@/components/guest/AppQr";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
+import { LIVE_STORES } from "@/lib/app-stores";
 import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6614, the "Business page — desktop (1440)" artboard
@@ -38,14 +39,12 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
  *  gone. */
 export const BIDS_ON = false;
 
-/** The stores the guest app is live in, each with its official badge, unmodified
- *  (Apple's and Google's brand rules). Only a live store is shown: today iOS
- *  is TestFlight and Android an internal draft (apps/mobile STORE_RELEASED is
- *  false), so the list is empty and the QR alone points at mesita.ai/app,
- *  the one link that opens the right store. The PR that releases the app
- *  (J11, MESITA-6443) adds the badge files to public/business/ and the rows. */
-type Store = { name: string; href: string; badge: string; width: number };
-const LIVE_STORES: readonly Store[] = [];
+/* The stores the guest app is live in come from lib/app-stores.ts (MESITA-6620),
+ * the one module /app reads too: empty until Pato sets a store address on
+ * launch day (MESITA-6443), so until then the QR alone points at mesita.ai/app,
+ * the one link that opens the right store. A live store shows a plain text
+ * button ("Download on the App Store", "Get it on Google Play"); the official
+ * badge files replace it on launch day. */
 
 const INK = "#141414";
 const GREY = "#f5f5f5";
@@ -396,14 +395,12 @@ export function BusinessPage() {
             {LIVE_STORES.length > 0 ? (
               <div className="flex flex-wrap justify-center gap-3">
                 {LIVE_STORES.map((store) => (
-                  <a key={store.name} href={store.href}>
-                    <Image
-                      src={store.badge}
-                      alt={store.name}
-                      width={store.width}
-                      height={60}
-                      className="h-[60px] w-auto"
-                    />
+                  <a
+                    key={store.id}
+                    href={store.href}
+                    className="inline-flex h-[60px] items-center rounded-xl bg-black px-6 text-lg font-semibold text-white"
+                  >
+                    {t(`guest.apps.${store.id}`)}
                   </a>
                 ))}
               </div>

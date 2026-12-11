@@ -44,6 +44,8 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 
 `AppDownload.tsx` lists every Mesita app in three groups of rows. For guests: Mesita for iPhone and for Android, both "Soon" and inert (`aria-disabled`, no link) until the app is in a store. For places: Mesita Business (`business.mesita.ai`), Mesita Service (`service.mesita.ai`) and Add your place (Business). Then For business (`/business`), Terms and Privacy. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the list.
 
+**The stores** (`src/lib/app-stores.ts`, MESITA-6620) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, each unset unless `https` on its store's host. Unset, `/app` is the page above. Set, that row links its store in plain text (badge files come on launch day) and `/app` sends a phone of that OS to it with a 307 (server-side `User-Agent`); `/app?all` keeps the list.
+
 `/sign` answers with a 307 to `/app`.
 
 ## `/business`
@@ -54,7 +56,7 @@ Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words 
 - the hero: "Liquidity that comes with future customers.", the lede, **No bank, no loan, no equity.**, pills Restaurants · Cafés · Bars, Claim, and `public/business/hero.webp`;
 - **Value Propositions** (`#what`): Place Discovery (Profile · Premier), Credit Vouchers (Small · Medium · Big, no amounts) and Credit Bids, drawn only while `BIDS_ON`;
 - **Pricing**: Business Free (US\$0, the voucher fee, a checklist) and Business Premier (Pro's price; Pro and Max are not named);
-- **Get Mesita on your phone**: the QR to `/app` and the official badges of `LIVE_STORES`, an empty list until the app is in a store;
+- **Get Mesita on your phone**: the QR to `/app` and a button per set store (`LIVE_STORES` of `lib/app-stores.ts`), none until the app is in a store;
 - a closing line and Claim.
 
 `BIDS_ON` is a constant, false today. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)).

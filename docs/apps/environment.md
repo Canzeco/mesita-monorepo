@@ -9,6 +9,7 @@ Env vars are set per project:
 - All four read `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - The landing and admin read `NEXT_PUBLIC_GMP_KEY`, the Maps browser key restricted by HTTP referrer.
 - The landing reads the server-only switch `GUEST_WEB` (`on` shows the guest web, [C](landing.md)), the optional `NEXT_PUBLIC_BUSINESS_URL` for its Claim links (`place-links.ts`, falling back to the production Business URL), and two public, non-secret server values for the app's association files, `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` (unset, each file answers 404; [C1.3](landing-links.md)).
+- The landing reads two optional store addresses, `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL` (`lib/app-stores.ts`; each counts only if `https` on its store's host; unset, `/app` says Soon; MESITA-6620).
 - Admin and business read `NEXT_PUBLIC_SITE_URL`.
 
 ## Sign-in
