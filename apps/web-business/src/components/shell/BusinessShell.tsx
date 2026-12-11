@@ -16,14 +16,14 @@
 //     Payments shows the onboarding steps      Settings, Admin (staff), All
 //     until the place is onboarded (MESITA-6353)
 //   …
-//   [Account] [Mesita app] — at the foot, two 64px tiles: Account (outlined)
+//   [Account] [Mesita Guest] — at the foot, two 64px tiles: Account (outlined)
 //            to /account (email, sign-out live there), and the white Mesita
 //            app tile to the guest app (MESITA-6330), in the same tab
 //
 // The menu is plum (#47071f, MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
 // MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
-// Manage, white rows, the open page a white-20% pill, and the Mesita app
+// Manage, white rows, the open page a white-20% pill, and the Mesita Guest
 // tile white with plum words. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
@@ -517,11 +517,11 @@ export function BusinessShell({
             </Link>
             <a
               href={CONSUMER_URL}
-              aria-label="Switch to Mesita"
+              aria-label="Switch to Mesita Guest"
               className="flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl bg-(--rail-mesita) px-3 py-2.5 text-sm font-bold text-(--rail-mesita-foreground) transition-colors hover:bg-(--rail-mesita-hover)"
             >
               <ArrowsLeftRightIcon size={20} aria-hidden />
-              <span className="truncate">Mesita app</span>
+              <span className="truncate">Mesita Guest</span>
             </a>
           </div>
         </nav>
