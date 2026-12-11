@@ -102,7 +102,7 @@ import {
   withDistances,
 } from "./search-utils";
 import type { City } from "@/lib/cities";
-import { CitiesColumn, CityChips, SearchCities } from "./SearchCities";
+import { CityChips, SearchCities } from "./SearchCities";
 import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
@@ -138,9 +138,6 @@ export function SearchClient({
 }) {
   const t = useT();
   const wide = useWide();
-  // The cities column stands in for the places column while open (MESITA-6717).
-  const [citiesOpen, setCitiesOpen] = useState(false);
-  const closeCities = useCallback(() => setCitiesOpen(false), []);
   const router = useRouter();
   const supabase = useMemo(() => browserSupabase(), []);
   const userLocation = useUserLocation();
@@ -702,7 +699,7 @@ export function SearchClient({
         >
           <SearchHeader
             city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
-            chips={<CityChips activeId={cityChipId} label={cityLabel} open={citiesOpen} onToggle={() => setCitiesOpen((o) => !o)} />}
+            chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
             bar={
               <SearchBar
                 query={query}
@@ -804,17 +801,7 @@ export function SearchClient({
           className="border-hairline flex min-h-0 w-[clamp(340px,36%,480px)] shrink-0 flex-col border-l bg-[#fafafa]"
           data-search-places-column
         >
-          {citiesOpen ? (
-            <CitiesColumn
-              cityId={cityChipId}
-              onClose={closeCities}
-              onPick={(c) => {
-                jumpToCity(c);
-                setCitiesOpen(false);
-              }}
-            />
-          ) : (
-            <SearchListPanel
+          <SearchListPanel
               places={catalog}
               loading={catalogLoading}
               failed={fetchFailed}
@@ -822,7 +809,6 @@ export function SearchClient({
               selectedId={shownSelectedId}
               onSelect={(p) => setSelectedId(p.id)}
             />
-          )}
         </aside>
       )}
     </div>
