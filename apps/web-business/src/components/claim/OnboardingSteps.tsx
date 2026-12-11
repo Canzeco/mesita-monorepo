@@ -1,7 +1,8 @@
 "use client";
 
 // Where a new owner is (MESITA-5769): the three steps from sign-in to a
-// claimed place, the one they are on in black, the ones behind them ticked.
+// claimed place as three equal pills (MESITA-6642): the one they are on
+// ink, the ones behind them grey with a green tick, the next outlined.
 // The same three the sign-in page lists, so every screen of the way in says
 // the same thing. It ends at the claim: the money steps after it are Onboard's.
 
@@ -27,12 +28,21 @@ export function OnboardingSteps({ current, className }: { current: OnboardingSte
               key={key}
               aria-current={here ? "step" : undefined}
               className={cn(
-                "flex flex-col gap-1.5 border-t-2 pt-2 text-xs leading-snug sm:text-sm",
-                here ? "border-foreground text-foreground font-semibold" : done ? "border-foreground/40 text-muted-foreground" : "border-border text-muted-foreground",
+                "flex min-h-14 items-center gap-2.5 rounded-2xl px-3 py-2 text-xs leading-snug sm:gap-3 sm:px-4 sm:text-sm",
+                here
+                  ? "bg-foreground text-background font-bold"
+                  : done
+                    ? "bg-muted text-muted-foreground font-semibold"
+                    : "border-border text-muted-foreground border font-semibold",
               )}
             >
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                {done ? <Check className="size-3.5" aria-hidden /> : <span aria-hidden>{n}</span>}
+              <span
+                className={cn(
+                  "hidden size-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums sm:flex",
+                  here ? "bg-background text-foreground" : done ? "bg-action-buy-credits text-black" : "border-border border-[1.5px]",
+                )}
+              >
+                {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <span aria-hidden>{n}</span>}
               </span>
               <span>{t(key)}</span>
             </li>

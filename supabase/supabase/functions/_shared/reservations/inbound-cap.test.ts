@@ -1,12 +1,12 @@
 // MESITA-6305: the inbound line's daily cap per caller number. Money: a cap
 // that never refuses lets a loop drain the ElevenLabs and Twilio credits.
 
-import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertNotEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { CAPPED_SAY, INBOUND_CALL_LIMIT_KEY, inboundCallAnswer, inboundCallSubject, inboundCallSubjectValue, takeInboundCall } from "./inbound-cap.ts";
-import { isLimitKey } from "../core/limits.ts";
+import { isLimitKey, MissingHashKeyError, PHONE_HASH_KEY_ENV } from "../core/limits.ts";
 
-const KEY = "service-key";
+const KEY = "phone-hash-key";
 const TAIL = "8183356200";
 
 /** An admin client whose limit_take answers `answer` and records its args. */
@@ -57,15 +57,33 @@ Deno.test("over the cap the tool fails with the line to say; under it, or when t
 Deno.test("takeInboundCall asks limit_take for this key and a hashed subject, and refuses on its refusal", async () => {
   const at = new Date("2026-12-08T18:00:00Z");
   const over = fakeAdmin({ data: { ok: false, code: "limit", max: 5, retry_at: null } });
-  const refused = await takeInboundCall(over.admin, KEY, TAIL, at);
+  const refused = await takeInboundCall(over.admin, TAIL, at, KEY);
   assertEquals(refused.status, 429);
   assertEquals(over.calls, [{
     fn: "limit_take",
     args: { p_key: INBOUND_CALL_LIMIT_KEY, p_subject: await inboundCallSubject(KEY, TAIL, at) },
   }]);
   const under = fakeAdmin({ data: { ok: true, code: "ok", used: 3, max: 5 } });
-  assertEquals((await takeInboundCall(under.admin, KEY, TAIL, at)).status, 200);
+  assertEquals((await takeInboundCall(under.admin, TAIL, at, KEY)).status, 200);
   // An unreadable answer is not a refusal.
   const odd = fakeAdmin({ data: { ok: false, code: "weird" } });
-  assertEquals((await takeInboundCall(odd.admin, KEY, TAIL, at)).status, 200);
+  assertEquals((await takeInboundCall(odd.admin, TAIL, at, KEY)).status, 200);
+});
+
+Deno.test("MESITA-5905: the take is keyed on PHONE_HASH_KEY; unset, it throws and asks nothing (money: fails closed)", async () => {
+  const at = new Date("2026-12-08T18:00:00Z");
+  const before = Deno.env.get(PHONE_HASH_KEY_ENV);
+  try {
+    Deno.env.set(PHONE_HASH_KEY_ENV, KEY);
+    const keyed = fakeAdmin({ data: { ok: true, code: "ok" } });
+    assertEquals((await takeInboundCall(keyed.admin, TAIL, at)).status, 200);
+    assertEquals(keyed.calls[0].args.p_subject, await inboundCallSubject(KEY, TAIL, at));
+    Deno.env.delete(PHONE_HASH_KEY_ENV);
+    const unkeyed = fakeAdmin({ data: { ok: true, code: "ok" } });
+    await assertRejects(() => takeInboundCall(unkeyed.admin, TAIL, at), MissingHashKeyError);
+    assertEquals(unkeyed.calls, []);
+  } finally {
+    if (before === undefined) Deno.env.delete(PHONE_HASH_KEY_ENV);
+    else Deno.env.set(PHONE_HASH_KEY_ENV, before);
+  }
 });

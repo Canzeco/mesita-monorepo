@@ -45,8 +45,6 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { placePath } from "@/components/guest/place/place-links";
 import { cn } from "@/lib/utils";
 
-import { HomeBanner } from "./HomeBanner";
-import { pairAfter } from "./home-pairs";
 import { SocialFace } from "./SocialFace";
 import { LINK_WORD_CLASS, SocialRowSentence } from "./SocialRowSentence";
 
@@ -462,10 +460,9 @@ function SocialFeedBody({ from }: { from: FeedFrom }) {
         <ul role="list" aria-label="Social" className="divide-border border-border bg-card divide-y border-b">
           {rows.map((item, i) => (
             <Fragment key={`${i}-${eventKey(item)}`}>
+              {/* No Your place · Referrals pair here: it is for Nearby and
+                Popular only, as on the phone (Pato, MESITA-6643). */}
               <FeedRow item={item} fresh={fresh.has(eventKey(item))} />
-              {/* Home's Your place · Referrals pair, counted as on Nearby and
-                Popular (MESITA-6610, home-pairs.ts). */}
-              {pairAfter(i, rows.length, !more) ? <HomeBanner inFeed /> : null}
             </Fragment>
           ))}
           {more && (
