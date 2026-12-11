@@ -235,7 +235,7 @@
           },
           "bonus": {
             "label": "El bono",
-            "note": "Baja {{points}} puntos por minuto",
+            "note": "Baja {{fall}} minutos, luego se queda {{hold}}",
             "value": "{{start}} → {{floor}}",
             "sub": "si esperas, das menos"
           },

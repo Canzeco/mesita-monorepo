@@ -235,7 +235,7 @@
           },
           "bonus": {
             "label": "The bonus",
-            "note": "Falls {{points}} points a minute",
+            "note": "Falls for {{fall}} minutes, then holds {{hold}}",
             "value": "{{start}} → {{floor}}",
             "sub": "wait and give less"
           },

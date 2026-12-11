@@ -1,6 +1,7 @@
 import {
   BID_AMOUNTS_CENTS,
   BID_BONUS,
+  bidFallMinutes,
   bidMinutes,
   mxn,
   pct,
@@ -36,7 +37,8 @@ export const bidAmounts = (or: string) => {
 export const BID = {
   start: pct(BID_BONUS.start_bps),
   floor: pct(BID_BONUS.floor_bps),
-  points: BID_BONUS.decay_bps_per_min / 100,
+  fall: bidFallMinutes(),
+  hold: BID_BONUS.hold_min,
   minutes: bidMinutes(),
 };
 
@@ -56,7 +58,7 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
   {
     name: "Discount Credits",
-    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits: offer to prepay ${bidAmounts("or")} at the places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start} and falls ${BID.points} points a minute to ${BID.floor}. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
+    body: `Pay ahead and eat for less. There are three ways. Buy Credits: buy credit at a place you choose and receive extra credit as a bonus; the more you buy at once, the bigger the bonus: Small ${pesos(N.smallMult)} (+${N.smallBonusBps / 100}%), Medium ${pesos(N.mediumMult)} (+${N.mediumBonusBps / 100}%) and Big ${pesos(N.bigMult)} (+${N.bigBonusBps / 100}%), the same at every place. The credit pays the bill at that place, a little at a time or all at once, and it never expires. What you paid is ready to spend right away, and the bonus arrives 3 hours later, so it always pays for a later visit. Bid Credits: offer to prepay ${bidAmounts("or")} at two or more places you pick. The first place to accept is paid, and you get that credit plus a bonus that starts at ${BID.start}, falls to ${BID.floor} over ${BID.fall} minutes and stays there for ${BID.hold} more. If no place accepts within ${BID.minutes} minutes, nothing is charged. Gift Credits: send part of your credit at one place to a friend as a link. The first signed-in guest who opens it takes the credit and spends it on the bill like any other; until someone does, you can take it back. Every reward is credit at that place; there are no discounts off the bill.`,
   },
 ];
 

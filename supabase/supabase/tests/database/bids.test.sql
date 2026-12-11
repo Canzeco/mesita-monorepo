@@ -1,7 +1,7 @@
 -- MESITA-6542 — Bids 1, the money rules. A guest bids MX$200, MX$500 or
--- MX$1,000 to the places they pick; the bonus starts at 100% and falls 2
--- points a minute down to 20% (a bid lives 40 minutes); one live bid per
--- guest; the first place that accepts gets it, and only if its credit lines
+-- MX$1,000 to the places they pick, at least two (MESITA-6646); the bonus
+-- starts at 50%, falls 1 point a minute down to 20% and stays there 30
+-- minutes (a bid lives 60 minutes; MESITA-6646); one live bid per guest; the first place that accepts gets it, and only if its credit lines
 -- have room for the full credit (paid amount + bonus); every other place is
 -- refused `taken`. Accept charges nothing in SQL: it opens the purchase row
 -- (voucher bid, 10% fee, MESITA-6459) the off-session charge rides on; the win is written
@@ -12,7 +12,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(42);
+select plan(44);
 
 -- Guests a (the main bid), b (expires), c (a failed charge); places 1 (small
 -- room), 2 and 3 (room), 4 (bids switched off), 5 (in dollars).
@@ -83,17 +83,19 @@ select ok(
     and not has_function_privilege('anon', 'public.wallet_bids_expire()', 'EXECUTE'),
   'the bid RPCs are service role only');
 select ok(exists (select 1 from public.admin_reset_preserve where table_name = 'bid_config'), 'a reset keeps bid_config');
-select is((select array[start_bps, floor_bps, decay_bps_per_min] from public.bid_config), array[10000, 2000, 200],
-  'the numbers: start 100%, floor 20%, 2 points a minute');
+select is((select array[start_bps, floor_bps, decay_bps_per_min, hold_min, min_places] from public.bid_config),
+  array[5000, 2000, 100, 30, 2],
+  'the numbers: start 50%, floor 20%, 1 point a minute, 30 minutes at the floor, at least 2 places');
 
 -- ━━━ The falling bonus ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-select is(public.wallet_bid_bonus_bps(now(), 10000, 2000, 200, now()), 10000, 'it starts at 100%');
-select is(public.wallet_bid_bonus_bps(now(), 10000, 2000, 200, now() + interval '1 minute'), 9800, 'two points a minute');
-select is(public.wallet_bid_bonus_bps(now(), 10000, 2000, 200, now() + interval '887.4 seconds'), 7042,
-  'continuously: 14.79 minutes in is 70.42%');
-select is(public.wallet_bid_bonus_bps(now(), 10000, 2000, 200, now() + interval '40 minutes'), 2000, 'at 40 minutes, the floor');
-select is(public.wallet_bid_bonus_bps(now(), 10000, 2000, 200, now() + interval '3 hours'), 2000, 'never under the floor');
+select is(public.wallet_bid_bonus_bps(now(), 5000, 2000, 100, now()), 5000, 'it starts at 50%');
+select is(public.wallet_bid_bonus_bps(now(), 5000, 2000, 100, now() + interval '1 minute'), 4900, 'one point a minute');
+select is(public.wallet_bid_bonus_bps(now(), 5000, 2000, 100, now() + interval '887.4 seconds'), 3521,
+  'continuously: 14.79 minutes in is 35.21%');
+select is(public.wallet_bid_bonus_bps(now(), 5000, 2000, 100, now() + interval '30 minutes'), 2000, 'at 30 minutes, the floor');
+select is(public.wallet_bid_bonus_bps(now(), 5000, 2000, 100, now() + interval '59 minutes'), 2000,
+  'and it stays at the floor for the bid''s last 30 minutes');
 
 -- ━━━ Sending ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -104,7 +106,12 @@ select throws_ok(
     values ('00000000-0000-4000-8000-0000000a6542', gen_random_uuid(), false, 70000, 10000, 2000, 200, now(), 'pm_x')$$,
   '23514', null, 'the table refuses any other amount too');
 select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,
-  array[]::uuid[]) ->> 'code', 'no_places', 'a bid names at least one place');
+  array[]::uuid[]) ->> 'code', 'no_places', 'a bid names its places');
+select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,
+  array['00000000-0000-4000-8000-000000026542'::uuid]),
+  jsonb_build_object('ok', false, 'code', 'too_few_places', 'min_places', 2),
+  'a bid goes to at least two places (MESITA-6646)');
+select is((select count(*)::int from public.wallet_bids), 0, 'and no bid was written');
 select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,
   array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000046542'::uuid, '00000000-0000-4000-8000-000000056542'::uuid]) -> 'place_ids',
   '["00000000-0000-4000-8000-000000046542", "00000000-0000-4000-8000-000000056542"]'::jsonb,
@@ -115,36 +122,37 @@ create temp table bid_a as
     array['00000000-0000-4000-8000-000000016542'::uuid, '00000000-0000-4000-8000-000000026542'::uuid,
           '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
 select is((select status from public.wallet_bids where id = (select id from bid_a)), 'live', 'the bid is live');
-select is((select expires_at - created_at from public.wallet_bids where id = (select id from bid_a)), interval '40 minutes',
-  'it lives 40 minutes');
+select is((select expires_at - created_at from public.wallet_bids where id = (select id from bid_a)), interval '60 minutes',
+  'it lives 60 minutes: 30 falling, 30 at the floor');
 select is((select count(*)::int from public.wallet_bid_places where bid_id = (select id from bid_a)), 3, 'sent to the three places');
 select is((pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a001', 100000,
   array['00000000-0000-4000-8000-000000026542'::uuid]) ->> 'bid_id')::uuid, (select id from bid_a),
   'the same request again answers the same bid');
 select is(pg_temp.send('00000000-0000-4000-8000-0000000a6542', '00000000-0000-4000-8000-00000000a002', 20000,
-  array['00000000-0000-4000-8000-000000026542'::uuid]) ->> 'code', 'live_bid', 'one live bid per guest');
+  array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'code',
+  'live_bid', 'one live bid per guest');
 
 -- ━━━ Accepting ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000046542') ->> 'code', 'not_found',
   'a place the bid was not sent to cannot accept it');
 select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000016542') ->> 'code', 'place_cap',
-  'a place whose room is less than the full credit (MX$1,000 + MX$1,000 at 100%) cannot accept');
+  'a place whose room is less than the full credit (MX$1,000 + MX$500 at 50%) cannot accept');
 select is((select status from public.wallet_bids where id = (select id from bid_a)), 'live', 'and the bid stays live');
 select is((select count(*)::int from public.wallet_purchases where voucher = 'bid'), 0, 'and no purchase row opened');
 
--- 14.79 minutes in: 70.42%.
-update public.wallet_bids set created_at = now() - interval '887.4 seconds', expires_at = now() - interval '887.4 seconds' + interval '40 minutes'
+-- 14.79 minutes in: 35.21%.
+update public.wallet_bids set created_at = now() - interval '887.4 seconds', expires_at = now() - interval '887.4 seconds' + interval '60 minutes'
  where id = (select id from bid_a);
 create temp table won as select pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000026542') as r;
 select is((select r - 'purchase_id' - 'consumer_id' from won),
-  jsonb_build_object('ok', true, 'status', 'accepting', 'bonus_bps', 7042, 'bonus_cents', 70400, 'amount_cents', 100000,
+  jsonb_build_object('ok', true, 'status', 'accepting', 'bonus_bps', 3521, 'bonus_cents', 35200, 'amount_cents', 100000,
                      'currency', 'mxn', 'card_pm_id', 'pm_test6542card', 'livemode', false),
-  'the first place to accept: 70.42%, MX$704 bonus in whole pesos');
+  'the first place to accept: 35.21%, MX$352 bonus in whole pesos');
 select is(
   (select array[voucher, status, amount_cents::text, bonus_cents::text, application_fee_cents::text, request_id::text, stripe_account_id]
      from public.wallet_purchases where id = ((select r from won) ->> 'purchase_id')::uuid),
-  array['bid', 'opening', '100000', '70400', '10000', (select id from bid_a)::text, 'acct_test_6542'],
+  array['bid', 'opening', '100000', '35200', '10000', (select id from bid_a)::text, 'acct_test_6542'],
   'its purchase row: the price, the bonus, Mesita''s 10% (MESITA-6459), the bid as request, nothing charged yet');
 select is((select array[status, accepted_place_id::text] from public.wallet_bids where id = (select id from bid_a)),
   array['accepting', '00000000-0000-4000-8000-000000026542'], 'the bid reads accepting, naming the place');
@@ -166,8 +174,8 @@ select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000
 
 create temp table bid_b as
   select (pg_temp.send('00000000-0000-4000-8000-0000000b6542', '00000000-0000-4000-8000-00000000b001', 20000,
-    array['00000000-0000-4000-8000-000000026542'::uuid]) ->> 'bid_id')::uuid as id;
-update public.wallet_bids set created_at = now() - interval '41 minutes', expires_at = now() - interval '1 minute'
+    array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
+update public.wallet_bids set created_at = now() - interval '61 minutes', expires_at = now() - interval '1 minute'
  where id = (select id from bid_b);
 select is(pg_temp.accept((select id from bid_b), '00000000-0000-4000-8000-000000026542') ->> 'code', 'expired',
   'no place can accept a bid past its time');
@@ -175,15 +183,15 @@ select is((select status from public.wallet_bids where id = (select id from bid_
 
 create temp table bid_c as
   select (pg_temp.send('00000000-0000-4000-8000-0000000c6542', '00000000-0000-4000-8000-00000000c001', 50000,
-    array['00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
+    array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
 create temp table won_c as select pg_temp.accept((select id from bid_c), '00000000-0000-4000-8000-000000036542') as r;
-select is((select r ->> 'bonus_cents' from won_c), '50000', 'accepted at once: MX$500 at 100% is a MX$500 bonus');
+select is((select r ->> 'bonus_cents' from won_c), '25000', 'accepted at once: MX$500 at 50% is a MX$250 bonus');
 update public.wallet_purchases set status = 'failed' where id = ((select r from won_c) ->> 'purchase_id')::uuid;
 
 create temp table bid_d as
   select (pg_temp.send('00000000-0000-4000-8000-0000000b6542', '00000000-0000-4000-8000-00000000b002', 20000,
-    array['00000000-0000-4000-8000-000000026542'::uuid]) ->> 'bid_id')::uuid as id;
-update public.wallet_bids set created_at = now() - interval '45 minutes', expires_at = now() - interval '5 minutes'
+    array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
+update public.wallet_bids set created_at = now() - interval '65 minutes', expires_at = now() - interval '5 minutes'
  where id = (select id from bid_d);
 select is(public.wallet_bids_expire(), jsonb_build_object('expired', 1, 'accepted', 0, 'failed', 1),
   'the cron: a live bid past its time expires; an accepting bid whose charge failed fails');
@@ -193,7 +201,7 @@ select is((select status from public.wallet_bids where id = (select id from bid_
 
 create temp table bid_e as
   select (pg_temp.send('00000000-0000-4000-8000-0000000c6542', '00000000-0000-4000-8000-00000000c002', 20000,
-    array['00000000-0000-4000-8000-000000026542'::uuid]) ->> 'bid_id')::uuid as id;
+    array['00000000-0000-4000-8000-000000026542'::uuid, '00000000-0000-4000-8000-000000036542'::uuid]) ->> 'bid_id')::uuid as id;
 select is(public.wallet_bid_cancel('00000000-0000-4000-8000-0000000c6542', (select id from bid_e)) ->> 'status', 'cancelled',
   'a guest cancels their own live bid');
 select is(public.wallet_bid_cancel('00000000-0000-4000-8000-0000000a6542', (select id from bid_e)) ->> 'code', 'not_found',
