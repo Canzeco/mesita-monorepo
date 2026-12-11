@@ -1,8 +1,13 @@
-// The guest web's two app modals (MESITA-6664): a button dispatches, the one
+// The guest web's app modals (MESITA-6664): a button dispatches, the one
 // AppDialogs in the shell listens (as Add a place does, open-add-place.ts).
+// Reserve and Discounts (MESITA-6690) ask the guest to use the app for that
+// place, so they carry its name.
 export const APP_DIALOG_EVENT = "mesita:app-dialog";
-export type AppDialogKind = "app" | "referrals";
+export type AppDialogKind = "app" | "referrals" | "reserve" | "discounts";
+export type AppDialogDetail = { kind: AppDialogKind; place?: string };
 
-export function openAppDialog(kind: AppDialogKind): void {
-  window.dispatchEvent(new CustomEvent(APP_DIALOG_EVENT, { detail: { kind } }));
+export function openAppDialog(kind: AppDialogKind, place?: string): void {
+  window.dispatchEvent(
+    new CustomEvent<AppDialogDetail>(APP_DIALOG_EVENT, { detail: { kind, place } }),
+  );
 }

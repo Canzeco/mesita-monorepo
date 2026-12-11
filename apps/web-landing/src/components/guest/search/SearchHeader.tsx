@@ -13,12 +13,15 @@ import { SEARCH_BAR } from "./header-classes";
 export function SearchHeader({
   bar,
   city,
+  chips,
   children,
 }: {
   /** The query field. */
   bar: ReactNode;
-  /** The city button, at the bar's right. */
+  /** The city button, at the bar's right, below md. */
   city: ReactNode;
+  /** The city chips under the bar, from md (MESITA-6690). */
+  chips?: ReactNode;
   /** Under the bar: its results, the load error. */
   children?: ReactNode;
 }) {
@@ -50,8 +53,11 @@ export function SearchHeader({
         >
           <div className="flex min-w-0 flex-1 pr-1 pl-3.5">{bar}</div>
         </div>
-        {city}
+        <div className="contents md:hidden">{city}</div>
       </div>
+      {chips ? (
+        <div className="hidden min-w-0 md:block [&>*]:pointer-events-auto">{chips}</div>
+      ) : null}
       {hasOver ? (
         <div
           className="pointer-events-auto flex w-full flex-col gap-2 md:max-w-[30rem]"

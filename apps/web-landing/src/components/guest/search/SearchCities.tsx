@@ -6,6 +6,7 @@ import {
   Castle,
   Check,
   ChevronDown,
+  ChevronRight,
   Church,
   Landmark,
   MapPin,
@@ -224,5 +225,89 @@ export function CitiesPanel({
         ))}
       </div>
     </section>
+  );
+}
+
+/** Every city in one row, Mexico's first, Monterrey leading. */
+const CHIP_CITIES: { city: City; color: string }[] = (() => {
+  const all = CONTINENTS.flatMap((ct) =>
+    ct.countries.flatMap((country) =>
+      country.cities.map((city) => ({ city, color: country.color, mx: country.id === "mx" })),
+    ),
+  );
+  const rank = (x: { city: City; mx: boolean }) =>
+    x.city.id === "monterrey" ? 0 : x.mx ? 1 : 2;
+  return [...all].sort((a, b) => rank(a) - rank(b)).map(({ city, color }) => ({ city, color }));
+})();
+
+/** THE CITY CHIPS, FROM md (MESITA-6690, Pato 2026-12-11: "put the cities
+ *  below as if those were categories"): under the search bar, a row of white
+ *  pills that scrolls sideways, each a city's mark in its country's colour
+ *  and its name; the city the map is in is ink. A tap flies the map there
+ *  (as the city modal's pick). The last pill, All cities, opens the modal.
+ *  Below md the dark city button stays. */
+export function CityChips({
+  activeId,
+  onPick,
+}: {
+  /** The city the map is in, or null when the guest has moved away. */
+  activeId: string | null;
+  onPick: (city: City) => void;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const pill =
+    "shadow-float focus-visible:ring-primary inline-flex h-10 shrink-0 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 active:scale-[0.98]";
+  return (
+    <nav
+      aria-label={t("guest.search.cities.title")}
+      className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain py-1"
+      data-search-city-chips
+    >
+      {CHIP_CITIES.map(({ city, color }) => {
+        const on = city.id === activeId;
+        const Icon = CITY_ICONS[city.icon];
+        return (
+          <button
+            key={city.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(city)}
+            className={cn(
+              pill,
+              on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft",
+            )}
+          >
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+              style={{ background: color }}
+              aria-hidden
+            >
+              <Icon className="h-4 w-4 text-white" strokeWidth={1.8} />
+            </span>
+            {city.name}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className={cn(pill, "bg-card text-foreground hover:bg-soft pl-3.5")}
+      >
+        {t("guest.search.cities.all")}
+        <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+      </button>
+      {open && (
+        <CitiesModal
+          cityId={activeId}
+          onClose={() => setOpen(false)}
+          onPick={(c) => {
+            onPick(c);
+            setOpen(false);
+          }}
+        />
+      )}
+    </nav>
   );
 }

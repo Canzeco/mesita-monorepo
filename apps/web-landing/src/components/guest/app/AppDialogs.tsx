@@ -6,7 +6,7 @@ import { useT } from "@/i18n/useT";
 import { AppQr } from "../AppQr";
 import { StoreBoxes } from "../AppDownload";
 import { LocalDialog } from "../home/LocalDialog";
-import { APP_DIALOG_EVENT, type AppDialogKind } from "./open-app-dialogs";
+import { APP_DIALOG_EVENT, type AppDialogDetail } from "./open-app-dialogs";
 
 // GET THE APP AND REFERRALS ARE MODALS (MESITA-6664, Pato on the /app page:
 // "referrals make a modal ... get an app make a modal"). One floating card
@@ -15,15 +15,33 @@ import { APP_DIALOG_EVENT, type AppDialogKind } from "./open-app-dialogs";
 // /app stays a page: the QR's address, the phone's App tab and the hand-offs.
 export function AppDialogs() {
   const t = useT();
-  const [kind, setKind] = useState<AppDialogKind | null>(null);
+  const [open, setOpen] = useState<AppDialogDetail | null>(null);
+  const kind = open?.kind ?? null;
+  const place = open?.place ?? "";
   useEffect(() => {
-    const on = (e: Event) => setKind((e as CustomEvent<{ kind: AppDialogKind }>).detail.kind);
+    const on = (e: Event) => setOpen((e as CustomEvent<AppDialogDetail>).detail);
     window.addEventListener(APP_DIALOG_EVENT, on);
     return () => window.removeEventListener(APP_DIALOG_EVENT, on);
   }, []);
-  const close = () => setKind(null);
+  const close = () => setOpen(null);
   const referrals = kind === "referrals";
-  const title = referrals ? t("home.banner.refTitle") : t("guest.getApp.title");
+  // RESERVE AND DISCOUNTS ASK FOR THE APP (MESITA-6690, Pato: "the red and
+  // green must ask you to use the app in an special modal"): the same card,
+  // its words naming the place and what the app does there.
+  const title = referrals
+    ? t("home.banner.refTitle")
+    : kind === "reserve"
+      ? t("guest.appAsk.reserveTitle", { place })
+      : kind === "discounts"
+        ? t("guest.appAsk.discountsTitle", { place })
+        : t("guest.getApp.title");
+  const line = referrals
+    ? t("guest.referralsDialog.deal")
+    : kind === "reserve"
+      ? t("guest.appAsk.reserveLine", { place })
+      : kind === "discounts"
+        ? t("guest.appAsk.discountsLine", { place })
+        : t("guest.apps.iphoneLine");
   return (
     <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
       <div className="flex min-h-0 flex-col overflow-y-auto" data-app-dialog={kind ?? undefined}>
@@ -35,7 +53,7 @@ export function AppDialogs() {
               ) : null}
               <h2 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.02em]">{title}</h2>
               <p className="text-[15px] leading-[1.4] text-white/85">
-                {referrals ? t("guest.referralsDialog.deal") : t("guest.apps.iphoneLine")}
+                {line}
               </p>
             </div>
             <button

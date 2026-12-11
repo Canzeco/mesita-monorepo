@@ -54,6 +54,7 @@ import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { useActiveLocation } from "@/lib/active-location";
 import { MAP_USER_ZOOM } from "@/lib/map-defaults";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
+import { CONTINENTS } from "@/lib/cities";
 import { placeHref } from "@/lib/place-route";
 import { DISTRITO_TEC_POINT } from "@/lib/saved-locations";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -101,7 +102,8 @@ import {
   withDistances,
 } from "./search-utils";
 import type { City } from "@/lib/cities";
-import { SearchCities } from "./SearchCities";
+import { CityChips, SearchCities } from "./SearchCities";
+import { SearchListPanel } from "./SearchListPanel";
 import { SearchBar } from "./SearchBar";
 import { SearchHeader } from "./SearchHeader";
 import { useWide } from "../use-wide";
@@ -181,6 +183,14 @@ export function SearchClient({
   const [city, setCity] = useState<City | null>(null);
   const cityLabel =
     city?.name ?? (chosen?.kind === "city" ? chosen.name : null) ?? "Monterrey";
+  // The lit city chip (MESITA-6690): the picked city, else the one the label
+  // names.
+  const cityChipId =
+    city?.id ??
+    CONTINENTS.flatMap((ct) => ct.countries.flatMap((c) => c.cities)).find(
+      (c) => c.name === cityLabel,
+    )?.id ??
+    null;
   const userMovedRef = useRef(false);
   const pickedRef = useRef(false);
   // The location disc was tapped with no fix yet: the answering fix centres.
@@ -486,9 +496,20 @@ export function SearchClient({
     catalog.map((p) => p.id),
     selectedId,
   );
-  // THE CAROUSEL'S PAGE IS THE SELECTION ON EVERY WIDTH (MESITA-6686): the
-  // wide list is gone, so a wide window selects as the phone does.
-  const shownSelectedId = railSelectedId;
+  // FROM md NOTHING IS PRE-SELECTED (MESITA-6690, as MESITA-6571): the
+  // carousel's default page is a phone idea; beside the places column only a
+  // tap selects, so no card is ringed until the guest picks one.
+  const shownSelectedId = wide ? selectedId : railSelectedId;
+
+  // A PIN TAP SHOWS ITS CARD: from md the selected place's card scrolls into
+  // the column's view.
+  useEffect(() => {
+    if (!wide || !shownSelectedId) return;
+    const row = document.querySelector<HTMLElement>(
+      `[data-search-list] [data-place-id="${CSS.escape(shownSelectedId)}"]`,
+    );
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [wide, shownSelectedId]);
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {
@@ -613,16 +634,26 @@ export function SearchClient({
       const root = frame.parentElement ?? frame;
       // DISCOVER (MESITA-6686): on every width the bar row covers the map's
       // top and the carousel its foot.
-      const barRow = root.querySelector<HTMLElement>("[data-search-bar-row]");
+      // From md the city chips sit under the bar: the top edge is theirs.
+      const chips = root.querySelector<HTMLElement>("[data-search-city-chips]");
+      const barRow =
+        chips && chips.getBoundingClientRect().height > 0
+          ? chips
+          : root.querySelector<HTMLElement>("[data-search-bar-row]");
       const barBox = barRow?.getBoundingClientRect();
       const top =
         barBox && barBox.height > 0
           ? barBox.bottom - box.top
           : (last?.top ?? 0);
-      const rail = frame.querySelector<HTMLElement>("[data-search-rail-cards]");
+      // From md the places sit in the column beside the map: no carousel.
+      const wideNow = window.matchMedia("(min-width: 48rem)").matches;
+      const rail = wideNow
+        ? null
+        : frame.querySelector<HTMLElement>("[data-search-rail-cards]");
       const railBox = rail?.getBoundingClientRect();
-      const bottom =
-        railBox && railBox.height > 0
+      const bottom = wideNow
+        ? 0
+        : railBox && railBox.height > 0
           ? box.bottom - railBox.top
           : (last?.bottom ?? 0);
       clearInsetsRef.current = { top, bottom };
@@ -641,7 +672,7 @@ export function SearchClient({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
-    for (const sel of ["[data-search-bar-row]", "[data-search-rail-cards]"]) {
+    for (const sel of ["[data-search-bar-row]", "[data-search-city-chips]", "[data-search-rail-cards]"]) {
       const el = (frame.parentElement ?? frame).querySelector(sel);
       if (el) ro.observe(el);
     }
@@ -649,76 +680,79 @@ export function SearchClient({
   }, [searchMode, catalogLoading]);
 
   return (
-    // DISCOVER (MESITA-6686): one layout on every width. The map fills the
-    // page; the bar and the city button float over its top, the place
-    // carousel over its foot. A place opens as the modal (MESITA-6563).
+    // DISCOVER. Below md (MESITA-6686) the map fills the page; the bar and
+    // the city button float over its top, the place carousel over its foot.
+    // From md (MESITA-6690, the canvas's board A4) the map sits between the
+    // side menu and a 480px places column; the bar and the city chips float
+    // over its top. A place opens as the modal (MESITA-6563).
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      className="relative flex min-h-0 flex-1 flex-col md:flex-row"
       data-search-grid
     >
-      <div
-        className="contents"
-        data-search-left
-      >
-        <SearchHeader
-          city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
-          bar={
-            <SearchBar
-              query={query}
-              inputRef={barInputRef}
-              showClear={query.length > 0}
-              onQueryChange={setQuery}
-              onFocus={() => setBarFocused(true)}
-              onBlur={() => setBarFocused(false)}
-              onClear={() => setQuery("")}
-              placeholder={
-                wide
-                  ? t("guest.search.placeholderIn", { city: cityLabel })
-                  : t("guest.search.placeholder")
-              }
-              label={t("guest.search.label")}
-              clearLabel={t("guest.search.clear")}
-            />
-          }
-        >
-          {querying && (
-            <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
-              <SearchResultsPanel
-                matches={matches}
-                onSelect={handlePickResult}
-                onOpen={openPlace}
-                onClearSearch={() => setQuery("")}
-              />
-            </div>
-          )}
-
-          {fetchFailed && (
-            <div className="flex flex-col items-center gap-2">
-              <p
-                role="alert"
-                className={cn(
-                  ERROR_BOX_CLASS,
-                  "w-full rounded-xl backdrop-blur",
-                )}
-              >
-                {t("guest.search.areaFailed")}
-              </p>
-              <button
-                type="button"
-                onClick={retryCatalog}
-                className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
-              >
-                <RotateCw className="h-3.5 w-3.5" aria-hidden />
-                {t("guest.search.tryAgain")}
-              </button>
-            </div>
-          )}
-        </SearchHeader>
-      </div>
       <div
         ref={mapFrameRef}
         className="relative min-h-0 flex-1 overflow-hidden md:min-w-0"
       >
+        <div
+          className="contents"
+          data-search-left
+        >
+          <SearchHeader
+            city={<SearchCities city={city} label={cityLabel} onPick={jumpToCity} />}
+            chips={<CityChips activeId={cityChipId} onPick={jumpToCity} />}
+            bar={
+              <SearchBar
+                query={query}
+                inputRef={barInputRef}
+                showClear={query.length > 0}
+                onQueryChange={setQuery}
+                onFocus={() => setBarFocused(true)}
+                onBlur={() => setBarFocused(false)}
+                onClear={() => setQuery("")}
+                placeholder={
+                  wide
+                    ? t("guest.search.placeholderIn", { city: cityLabel })
+                    : t("guest.search.placeholder")
+                }
+                label={t("guest.search.label")}
+                clearLabel={t("guest.search.clear")}
+              />
+            }
+          >
+            {querying && (
+              <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
+                <SearchResultsPanel
+                  matches={matches}
+                  onSelect={handlePickResult}
+                  onOpen={openPlace}
+                  onClearSearch={() => setQuery("")}
+                />
+              </div>
+            )}
+
+            {fetchFailed && (
+              <div className="flex flex-col items-center gap-2">
+                <p
+                  role="alert"
+                  className={cn(
+                    ERROR_BOX_CLASS,
+                    "w-full rounded-xl backdrop-blur",
+                  )}
+                >
+                  {t("guest.search.areaFailed")}
+                </p>
+                <button
+                  type="button"
+                  onClick={retryCatalog}
+                  className="text-foreground border-border bg-card hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition active:scale-[0.98]"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden />
+                  {t("guest.search.tryAgain")}
+                </button>
+              </div>
+            )}
+          </SearchHeader>
+        </div>
         <SearchMap
           apiKey={apiKey}
           places={catalog}
@@ -737,7 +771,7 @@ export function SearchClient({
         />
         {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}
-        {!searchMode && (
+        {!searchMode && !wide && (
           <SearchRailOverlay
             places={catalog}
             filterLabel={
@@ -758,6 +792,22 @@ export function SearchClient({
           />
         )}
       </div>
+      {wide && (
+        <aside
+          aria-label={t("guest.search.listLabel")}
+          className="border-hairline flex min-h-0 w-[clamp(340px,36%,480px)] shrink-0 flex-col border-l bg-[#fafafa]"
+          data-search-places-column
+        >
+          <SearchListPanel
+            places={catalog}
+            loading={catalogLoading}
+            failed={fetchFailed}
+            filterLabel={null}
+            selectedId={shownSelectedId}
+            onSelect={(p) => setSelectedId(p.id)}
+          />
+        </aside>
+      )}
     </div>
   );
 }

@@ -20,16 +20,15 @@ export function searchFactLine(place: Place): string | null {
   return placeFactLine({ ...place, distance_km: null });
 }
 
-// ONE PLACE IN THE WIDE LIST (MESITA-6571, the Round 4 board R4Search; the
-// buttons since MESITA-6609, which reverses the board's "no buttons in
-// rows"): the photo, the name and the facts are one link to the place: a
-// 68px photo, the name, a grey line (kind · $ · ★ 4.7 (8.9K), no distance)
-// and Open green or Closed red with the hour. Under them the phone app's
-// place item buttons (SearchRowButtons): Like · Share, then Reserve ·
-// Discounts, a cell the place does not offer grey and not clickable. The
-// selected pin's row is filled with the soft grey; the selection is the
-// map's, so a pin tap lights its row. A click on the link selects the row's
-// place and opens it; the buttons never do.
+// ONE PLACE IN DISCOVER'S PLACES COLUMN (MESITA-6690, the design canvas's
+// board A4, Pato 2026-12-11: "maybe 50% wide image, 50% wide info"): a white
+// card, the photo filling its left half top to bottom, the info in the right
+// half: the name, the grey line (kind · $ · ★ 4.7 (8.9K), no distance), Open
+// green or Closed red with the hour, then the four buttons two by two
+// (SearchRowButtons: only Share works). The photo, name and facts are one
+// link that selects the place and opens it; the buttons never do. The
+// selected place's card wears an ink ring; the selection is the map's, so a
+// pin tap rings its card.
 export function SearchListRow({
   place,
   selected,
@@ -54,49 +53,55 @@ export function SearchListRow({
       data-place-id={place.id}
       data-selected={selected || undefined}
       className={cn(
-        "flex flex-col gap-2.5 rounded-[10px] p-2.5 transition-colors",
-        selected ? "bg-soft" : "hover:bg-soft/60",
+        "bg-card grid grid-cols-2 overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-shadow",
+        selected && "ring-foreground ring-2",
       )}
     >
       <Anchor
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className="focus-visible:ring-primary flex items-center gap-3 rounded-[12px] outline-none focus-visible:ring-2"
+        aria-label={place.name}
+        tabIndex={-1}
+        className="bg-muted relative block min-h-[190px] outline-none"
       >
-        <span className="bg-muted relative block h-[68px] w-[68px] shrink-0 overflow-hidden rounded-[12px]">
-          {photo ? (
-            <SizedImage
-              src={photo}
-              size="card"
-              alt=""
-              fill
-              sizes="68px"
-              className="object-cover object-center"
-            />
-          ) : (
-            <span
-              aria-hidden
-              className={cn(
-                "text-muted-foreground absolute inset-0 flex items-center justify-center leading-none select-none",
-                placeholder.kind === "emoji" ? "text-2xl" : "text-base font-bold tracking-tight",
-              )}
-            >
-              {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
-            </span>
-          )}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
-          <span className="text-foreground truncate text-[15px] font-bold">{place.name}</span>
+        {photo ? (
+          <SizedImage
+            src={photo}
+            size="card"
+            alt=""
+            fill
+            sizes="240px"
+            className="object-cover object-center"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className={cn(
+              "text-muted-foreground absolute inset-0 flex items-center justify-center leading-none select-none",
+              placeholder.kind === "emoji" ? "text-4xl" : "text-xl font-bold tracking-tight",
+            )}
+          >
+            {placeholder.kind === "emoji" ? placeholder.emoji : placeholder.text}
+          </span>
+        )}
+      </Anchor>
+      <div className="flex min-w-0 flex-col gap-1 p-3.5">
+        <Anchor
+          href={target}
+          onClick={() => onSelect(place)}
+          className="focus-visible:ring-primary flex min-w-0 flex-col gap-1 rounded-md leading-snug outline-none focus-visible:ring-2"
+        >
+          <span className="text-foreground line-clamp-2 text-base font-bold">{place.name}</span>
           {facts ? (
-            <span className="text-muted-foreground truncate text-[13px]" data-row-facts>
+            <span className="text-muted-foreground line-clamp-2 text-[13px]" data-row-facts>
               {facts}
             </span>
           ) : null}
           <PlaceOpenLine place={place} className="text-foreground text-[13px]" />
-        </span>
-      </Anchor>
-      <SearchRowButtons place={place} />
+        </Anchor>
+        <SearchRowButtons place={place} className="mt-auto pt-2.5" />
+      </div>
     </li>
   );
 }
