@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { MesitaBetaTag } from "@/components/brand/MesitaBetaTag";
 import { MesitaMark } from "@/components/brand/MesitaMark";
+import { AppBar } from "@/components/shell/AppBar";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useT } from "@/i18n/useT";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
@@ -53,6 +54,8 @@ export function Landing({ display }: { display: string }) {
   const t = useT();
   return (
     <div className="bg-background text-foreground min-h-dvh">
+      {/* The phone app's bar (MESITA-6641), above the landing's own header. */}
+      <AppBar />
       <header className="bg-black text-white">
         <div className={`${WRAP} flex items-center justify-between gap-4 py-4`}>
           <span className="flex items-center gap-2.5" title="Mesita Beta">
