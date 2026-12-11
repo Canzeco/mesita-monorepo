@@ -6,7 +6,15 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import {
+  LayoutAnimation,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
@@ -253,6 +261,33 @@ export function HomeView(props: ViewProps) {
       listRef.current?.scrollToOffset({ offset: 0, animated: true });
     else props.onLens(lens);
   };
+  // SCROLLING DOWN HIDES THE FAMILIES (Pato, 2026-12-11, MESITA-6684: "when
+  // i scroll, the categories must be hidden, only leave the sections"): the
+  // row folds away while the cards go down, Nearby · Popular · Social stay;
+  // a scroll back up, or the top, brings it back. Supersedes MESITA-5351's
+  // families pinned. The row stays mounted, so it keeps its own x.
+  const [familiesHidden, setFamiliesHidden] = useState(false);
+  const lastY = useRef(0);
+  const hideFamilies = (hide: boolean) => {
+    if (hide === familiesHidden) return;
+    LayoutAnimation.configureNext(LayoutAnimation.create(180, "easeInEaseOut", "opacity"));
+    setFamiliesHidden(hide);
+  };
+  const onListScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const dy = y - lastY.current;
+    lastY.current = y;
+    if (y <= 8) hideFamilies(false);
+    else if (dy > 6) hideFamilies(true);
+    else if (dy < -6) hideFamilies(false);
+  };
+  // Another lens, family or reload opens its list at the top: the row shows.
+  const listKey = `${props.listKey}:${props.generation}`;
+  const [shownFor, setShownFor] = useState(listKey);
+  if (shownFor !== listKey) {
+    setShownFor(listKey);
+    setFamiliesHidden(false);
+  }
   // No location: the web's LocationGate, one button on the grey, over the
   // rows' silhouette.
   if (props.state.kind === "no-location") {
@@ -296,7 +331,15 @@ export function HomeView(props: ViewProps) {
         <>
           {/* Nearby · Popular · Social over the family row (Pato, MESITA-5176). */}
           <LensBar chosen={props.lens} onSelect={onLens} />
-          {strip}
+          {strip ? (
+            <View
+              style={familiesHidden ? styles.folded : null}
+              pointerEvents={familiesHidden ? "none" : "auto"}
+              testID={familiesHidden ? "families-hidden" : undefined}
+            >
+              {strip}
+            </View>
+          ) : null}
         </>
       ) : (
         <>
@@ -306,16 +349,18 @@ export function HomeView(props: ViewProps) {
           <StripSkeleton />
         </>
       )}
-      <Body {...props} listRef={listRef} />
+      <Body {...props} listRef={listRef} onListScroll={onListScroll} />
     </View>
   );
 }
 
 function Body({
   listRef,
+  onListScroll,
   ...props
 }: ViewProps & {
   listRef: RefObject<FlashListRef<CatalogPlace> | null>;
+  onListScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const t = useT();
   const { state, rank, isSaved } = props;
@@ -374,6 +419,8 @@ function Body({
         />
       }
       onEndReached={props.onEnd}
+      onScroll={onListScroll}
+      scrollEventThrottle={32}
       // AN AD SLOT ON SCREEN COUNTS ONCE (MESITA-6058, the web's
       // PremierAdBeacon): half the card in view, not its mount.
       viewabilityConfig={SEEN}
@@ -640,6 +687,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   lensBar: { height: 40, borderRadius: radius.xl },
+  // The families row folded away while the cards scroll down (MESITA-6684).
+  folded: { height: 0, overflow: "hidden" },
   strip: {
     flexDirection: "row",
     gap: 2,
