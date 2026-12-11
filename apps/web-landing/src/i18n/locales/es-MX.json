@@ -130,7 +130,8 @@
       "getApp": "Apps de Mesita",
       "gift": "Regalo",
       "referral": "Código de Referrals",
-      "create": "Agrega un lugar"
+      "create": "Agrega un lugar",
+      "referrals": "Referrals"
     },
     "referralsDialog": {
       "deal": "Trae restaurantes a Mesita con tu código. Pagan 10% menos y tú recibes 50% de lo que pagan.",
@@ -160,7 +161,28 @@
       "aboutLine": "Liquidez que llega con clientes futuros.",
       "terms": "Términos",
       "privacy": "Privacidad",
-      "scan": "¿En una computadora? Escanea esto con tu teléfono."
+      "scan": "¿En una computadora? Escanea esto con tu teléfono.",
+      "heroTitle": "La app para salir.",
+      "heroLine": "Encuentra los mejores lugares en cualquier ciudad, deja que un agente reserve tu mesa, gasta menos al ir y manda regalos.",
+      "valuesLabel": "Lo que hace Mesita",
+      "values": {
+        "discovery": {
+          "name": "Descubre en todo el mundo",
+          "line": "Los mejores restaurantes, cafés y bares de cada ciudad, en un mapa."
+        },
+        "agent": {
+          "name": "Agente de reservas",
+          "line": "Di cuándo y cuántos. Una IA reserva la mesa por ti."
+        },
+        "discounts": {
+          "name": "Descuentos al visitar",
+          "line": "Compra tu visita por adelantado y recibe más para gastar."
+        },
+        "gifts": {
+          "name": "Manda regalos",
+          "line": "Manda crédito en un lugar a un amigo. Llega y lo gasta."
+        }
+      }
     },
     "addPlace": {
       "title": "Agrega un lugar a Mesita",
@@ -393,18 +415,39 @@
     },
     "create": {
       "title": "Agrega un lugar",
-      "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en minutos.",
+      "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",
       "placeholder": "Nombre del restaurante, café o bar",
       "go": "Crear",
       "aiPill": "Hecho con IA",
       "gathersLabel": "Lo que reúne la IA",
       "gathers": {
         "photos": "Fotos",
-        "menu": "Menú",
         "hours": "Horario",
+        "location": "Ubicación",
         "reviews": "Reseñas",
         "prices": "Precios",
         "contact": "Contacto"
+      },
+      "results": {
+        "searching": "Buscando…",
+        "none": "No hay un lugar con ese nombre. Prueba otra forma o agrega la ciudad.",
+        "onMesita": "En Mesita",
+        "open": "Abrir",
+        "add": "Agregar"
+      },
+      "uvps": {
+        "ai": {
+          "name": "Hecho por IA",
+          "line": "Una IA lee toda la web sobre el lugar y escribe su perfil: fotos, horario, ubicación, reseñas, precios y contacto."
+        },
+        "seen": {
+          "name": "Lo ve todo el mundo, al instante",
+          "line": "En cuanto está listo, cualquier persona en Mesita lo encuentra en el mapa, en cualquier ciudad."
+        },
+        "claim": {
+          "name": "El dueño sigue desde ahí",
+          "line": "El lugar puede reclamar su perfil gratis y vender visitas por adelantado a nuevos clientes."
+        }
       }
     }
   },

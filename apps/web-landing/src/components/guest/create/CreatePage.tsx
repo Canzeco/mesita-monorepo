@@ -1,24 +1,123 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { BadgeCheck, ChevronRight, Globe2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 
+import { addPricing, startAdd, suggestToAdd, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
+import { openApp } from "@/lib/anonymous";
+import { placeHref } from "@/lib/place-route";
+import { browserSupabase } from "@/lib/supabase/browser";
 import { useT } from "@/i18n/useT";
-import { openAddPlace } from "../add/open-add-place";
 
-// THE CREATE PAGE (MESITA-6706): a title, one line, and a big search field
-// for a place's name. Enter or Create opens the Add a place dialog
-// (AddPlaceDialog, mounted once in the shell) already searching for it;
-// the dialog finds the place, opens it when Mesita has it, else adds it.
+// THE CREATE PAGE (MESITA-6706): a "Built by AI" pill, "Add a place", one
+// line, one big search field, what the AI gathers under it (MESITA-6711).
+// MESITA-6712 (Pato: "fix this stupid ugly ass interface … only places from
+// google"): no popup while searching. As the guest types, the places the map
+// knows by that name (the suggest lane, places only, no addresses) list
+// right under the field: a place Mesita has opens its page; a new one goes
+// on to its price and payment right here, in the same card (Pato: "why the
+// fuck you have TWO UIs"): no modal. Back from Stripe, the shell's
+// AddPlaceDialog waits for the place and opens it. Under it, three reasons (Pato: "write great
+// uvps … built by ai, instantly seen by everyone on Mesita").
+const LOOKUP_REST_MS = 250;
+const GATHERS = ["photos", "hours", "location", "reviews", "prices", "contact"] as const;
+const UVPS = [
+  { key: "ai", Icon: Sparkles, bg: "#f3f0ff", fg: "#5b3fd6" },
+  { key: "seen", Icon: Globe2, bg: "#e8f0ff", fg: "#2f5fb3" },
+  { key: "claim", Icon: BadgeCheck, bg: "#e6f9ef", fg: "#0f8a4b" },
+] as const;
+
 export function CreatePage() {
   const t = useT();
+  const router = useRouter();
   const [term, setTerm] = useState("");
+  const [rows, setRows] = useState<AddSuggestion[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState("");
+  const token = useRef("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seq = useRef(0);
+  const [chosen, setChosen] = useState<AddSuggestion | null>(null);
+  const [pricing, setPricing] = useState<AddPricing | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    token.current = crypto.randomUUID();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  const look = (value: string) => {
+    setTerm(value);
+    setChosen(null);
+    setError(null);
+    if (timer.current) clearTimeout(timer.current);
+    const n = ++seq.current;
+    const q = value.trim();
+    if (q.length < 2) {
+      setRows([]);
+      setBusy(false);
+      setAsked("");
+      return;
+    }
+    setBusy(true);
+    timer.current = setTimeout(() => {
+      void suggestToAdd(browserSupabase(), q, token.current, null)
+        .catch(() => [])
+        .then((found) => {
+          if (n !== seq.current) return;
+          setRows(found);
+          setBusy(false);
+          setAsked(q);
+        });
+    }, LOOKUP_REST_MS);
+  };
+
+  const pick = async (row: AddSuggestion) => {
+    if (row.mesita) {
+      router.push(placeHref(row.mesita.slug || row.mesita.id));
+      return;
+    }
+    setError(null);
+    setChosen(row);
+    const price = pricing ?? (await addPricing(browserSupabase()));
+    setPricing(price);
+    // Charging off: the free add needs the guest's account, in the app.
+    if (price && !price.paid) {
+      setChosen(null);
+      openApp();
+    }
+  };
+
+  const pay = async (row: AddSuggestion) => {
+    setPaying(true);
+    setError(null);
+    const answer = await startAdd(browserSupabase(), {
+      googlePlaceId: row.placeId,
+      name: row.mainText,
+      returnUrl: `${window.location.origin}${window.location.pathname}`,
+    });
+    if (answer.kind === "checkout") {
+      window.location.assign(answer.url);
+      return;
+    }
+    setPaying(false);
+    if (answer.kind === "free") openApp();
+    else if (answer.kind === "exists") router.push(placeHref(answer.slug || answer.id));
+    else setError(answer.error ?? t("guest.addPlace.failed"));
+  };
+
+  const price = pricing
+    ? `US$${(pricing.priceCents / 100).toFixed(pricing.priceCents % 100 ? 2 : 0)}`
+    : null;
+
+  const showList = term.trim().length >= 2;
   return (
-    <main className="guest-web flex min-h-dvh w-full flex-col items-center justify-center bg-white px-5 py-16 text-[#141414]">
-      <div className="flex w-full max-w-[720px] flex-col items-center text-center">
-        {/* THE AI (MESITA-6711, Pato: "mention ai here, an ai will build the
-            profile by searching all the web"): a pill over the title, the
-            lede says it, and what it gathers sits under the field. */}
+    <main className="guest-web flex min-h-dvh w-full flex-col items-center bg-white px-5 pt-[14vh] pb-16 text-[#141414]">
+      <div className="flex w-full max-w-[760px] flex-col items-center text-center">
         <span className="mb-6 inline-flex h-9 items-center gap-2 rounded-full bg-[#f3f0ff] px-4 text-sm font-bold text-[#5b3fd6]">
           <Sparkles className="h-4 w-4" strokeWidth={2.2} aria-hidden />
           {t("guest.create.aiPill")}
@@ -26,14 +125,13 @@ export function CreatePage() {
         <h1 className="text-[40px] leading-none font-extrabold tracking-[-0.04em] md:text-[56px]">
           {t("guest.create.title")}
         </h1>
-        <p className="mt-5 max-w-[520px] text-lg leading-[1.45] text-[#5d5d5d]">
-          {t("guest.create.lede")}
-        </p>
+        <p className="mt-5 max-w-[540px] text-lg leading-[1.45] text-[#5d5d5d]">{t("guest.create.lede")}</p>
         <form
           className="mt-10 flex w-full items-center gap-2 rounded-full border border-[#e5e5e5] bg-white p-2 pl-6 shadow-[0_8px_30px_rgba(0,0,0,0.08)] focus-within:border-[#141414]"
           onSubmit={(e) => {
             e.preventDefault();
-            openAddPlace(term.trim());
+            if (chosen) void pay(chosen);
+            else if (rows[0]) void pick(rows[0]);
           }}
           data-create-search
         >
@@ -41,27 +139,117 @@ export function CreatePage() {
           <input
             type="search"
             value={term}
-            onChange={(e) => setTerm(e.target.value)}
+            onChange={(e) => look(e.target.value)}
             placeholder={t("guest.create.placeholder")}
             aria-label={t("guest.create.placeholder")}
+            autoComplete="off"
             autoFocus
             className="h-14 min-w-0 flex-1 bg-transparent text-xl outline-none placeholder:text-[#9a9a9a]"
           />
           <button
             type="submit"
-            className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-7 text-lg font-bold text-white transition hover:opacity-90 active:scale-[0.98]"
+            disabled={paying || (!chosen && rows.length === 0)}
+            className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-7 text-lg font-bold text-white transition hover:opacity-90 active:scale-[0.98] disabled:opacity-40"
           >
             <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />
             {t("guest.create.go")}
           </button>
         </form>
-        <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label={t("guest.create.gathersLabel")}>
-          {(["photos", "menu", "hours", "reviews", "prices", "contact"] as const).map((k) => (
-            <li key={k} className="inline-flex h-9 items-center rounded-full bg-[#f5f5f5] px-4 text-sm font-semibold text-[#141414]">
-              {t(`guest.create.gathers.${k}`)}
-            </li>
+        {showList ? (
+          <div
+            className="mt-3 w-full overflow-hidden rounded-[20px] border border-[#ebebeb] bg-white text-left shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+            data-create-results
+          >
+            {chosen ? (
+              <div className="flex flex-col gap-4 p-6" data-create-pay>
+                <div className="flex items-center gap-4">
+                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#f3f0ff] text-[#5b3fd6]">
+                    <Sparkles className="h-5 w-5" strokeWidth={2} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[17px] font-bold">{chosen.mainText}</span>
+                    {chosen.secondaryText ? <span className="truncate text-sm text-[#5d5d5d]">{chosen.secondaryText}</span> : null}
+                  </span>
+                  <button type="button" onClick={() => setChosen(null)} className="shrink-0 text-sm font-semibold text-[#5d5d5d] underline-offset-2 hover:underline">
+                    {t("guest.addPlace.back")}
+                  </button>
+                </div>
+                <p className="text-[15px] leading-[1.45] text-[#4a4a4a]">{t("guest.addPlace.stripe")}</p>
+                {error ? <p className="text-[15px] font-semibold text-[#d61f2c]">{error}</p> : null}
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => void pay(chosen)}
+                  className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-[#141414] px-6 text-base font-bold text-white transition hover:opacity-90 disabled:opacity-50"
+                >
+                  {paying ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Sparkles className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
+                  {price ? t("guest.addPlace.pay", { price }) : t("guest.addPlace.payNoPrice")}
+                </button>
+              </div>
+            ) : busy && rows.length === 0 ? (
+              <p className="flex items-center gap-2 px-6 py-5 text-[15px] text-[#5d5d5d]">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                {t("guest.create.results.searching")}
+              </p>
+            ) : rows.length === 0 && asked ? (
+              <p className="px-6 py-5 text-[15px] text-[#5d5d5d]">{t("guest.create.results.none")}</p>
+            ) : (
+              <ul role="list" className="divide-y divide-[#f0f0f0]">
+                {rows.map((row) => (
+                  <li key={row.placeId}>
+                    <button
+                      type="button"
+                      onClick={() => void pick(row)}
+                      className="flex w-full items-center gap-4 px-5 py-4 text-left transition outline-none hover:bg-[#f7f7f7] focus-visible:bg-[#f7f7f7]"
+                    >
+                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#f3f3f3]">
+                        <MapPin className="h-5 w-5 text-[#141414]" strokeWidth={2} />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-[17px] font-bold">{row.mainText}</span>
+                        {row.secondaryText ? (
+                          <span className="truncate text-sm text-[#5d5d5d]">{row.secondaryText}</span>
+                        ) : null}
+                      </span>
+                      {row.mesita ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e6f9ef] px-3 py-1.5 text-[13px] font-bold text-[#0f8a4b]">
+                          {t("guest.create.results.onMesita")}
+                          <ChevronRight className="h-4 w-4" aria-hidden />
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#141414] px-4 py-2 text-[13px] font-bold text-white">
+                          <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden />
+                          {t("guest.create.results.add")}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <ul className="mt-6 flex flex-wrap justify-center gap-2" aria-label={t("guest.create.gathersLabel")}>
+            {GATHERS.map((k) => (
+              <li key={k} className="inline-flex h-9 items-center rounded-full bg-[#f5f5f5] px-4 text-sm font-semibold text-[#141414]">
+                {t(`guest.create.gathers.${k}`)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <section className="mt-16 grid w-full gap-3 text-left md:grid-cols-3" data-create-uvps>
+          {UVPS.map(({ key, Icon, bg, fg }) => (
+            <div key={key} className="flex flex-col gap-4 rounded-[16px] bg-[#f6f6f6] p-6">
+              <span aria-hidden className="flex size-12 items-center justify-center rounded-[14px]" style={{ background: bg, color: fg }}>
+                <Icon className="h-6 w-6" strokeWidth={2} />
+              </span>
+              <span className="flex flex-col gap-1.5">
+                <span className="text-lg font-extrabold tracking-[-0.02em]">{t(`guest.create.uvps.${key}.name`)}</span>
+                <span className="text-[15px] leading-[1.45] text-[#4a4a4a]">{t(`guest.create.uvps.${key}.line`)}</span>
+              </span>
+            </div>
           ))}
-        </ul>
+        </section>
       </div>
     </main>
   );
