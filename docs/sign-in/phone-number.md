@@ -1,0 +1,21 @@
+# The phone number
+
+A guest's phone number is optional, and it is either Verified or Not verified. A guest who signs in by phone code has a verified number from the start. An Apple or Google guest can add one on Me › Phone; it stays Not verified until they type the code texted to it, and then it becomes a second way into the same account. The number is never shown to other guests.
+
+## Where it lives
+
+`consumers.phone`, written through `consumer-profile-update`, which takes `+` and 8–15 digits, or null to remove it (anything else is 400 `bad_phone`). A phone sign-in seeds it once when the row is made; signing in again never writes the Auth phone over it.
+
+**Verified is read, never stored.** `consumer-profile-get` and `consumer-profile-update` answer `phone_verified`: true when `consumers.phone` is the Auth account's own number (`phoneVerified` in `_shared/consumers/sign-in-code.ts`).
+
+## Me › Phone
+
+`apps/mobile/src/features/settings/screens/phone-screen.tsx`: one card, "Phone" over the number, or "Add". Only a verified number wears a pill (green Verified). Its actions are Verify (while Not verified), Change and Remove. Change starts at the saved number's country.
+
+**Verifying** is Auth's phone change: `auth.updateUser({ phone })` asks Auth to text a code, and `verifyOtp` with type `phone_change` checks it (`sendPhoneChange` and `verifyPhoneChange` in `features/auth/session.ts`). The code goes through the same hook and limits as a sign-in code, counted against the new number ([The sign-in text message](text-message.md), [Where a code may go, and how many](code-limits.md)). Once typed, the number is the account's own, so it signs in too. A number another account already signs in with cannot be verified: "This number belongs to another Mesita account."
+
+## Where the number is used
+
+- **A reservation asks for its callback number**: "Call me back at", filled from the profile and editable, sent as `consumer_phone` and written to `reservations.consumer_phone` before the call starts ([Reservations](../reservations/README.md)).
+- **The phone help line** (`agent-caller-identify`) matches a caller's number against places and guests by its last 10 digits ([Voice agent](../voice-agent/README.md)).
+- Settings' Account row shows the number, or how the guest signs in when there is none.

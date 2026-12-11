@@ -1,0 +1,30 @@
+# What an approval writes
+
+Both proofs end in one SQL function, `place_verification_approve(place, person, method, days, request?, reviewer?, note?)`. It decides the role, writes the seat and closes any waiting request, all under the place lock. The rule fits in a line: the first person approved on a place becomes its owner, anyone after that becomes an editor, and someone who already sits on the place keeps their role.
+
+## Who calls it
+
+- **The call:** `place_code_spend_and_approve`, after the right code, with method `phone_code` ([The call to the place](the-call.md)).
+- **The hand check:** `place_verification_decide` on Approve, with method `review`, the request's id, the reviewer's email and the note ([Reviewing requests](reviewing-requests.md)).
+
+Both run with the service role only; no client can call them.
+
+## What it does
+
+1. Checks `days` is between 1 and 730, else raises. The value is otherwise ignored: every seat is written with `expires_at` `'infinity'`. The Edge Functions pass 365 (`VERIFICATION_DAYS`).
+2. Takes the place lock, `pg_advisory_xact_lock` on `place_verification:<place id>`, the same lock invite acceptance, handover, leave, staff decisions and place deletion take ([Managers › Changing the team](../managers/changing-the-team.md#the-place-lock)).
+3. With a request id: marks that request `approved` (with `decided_at`, the reviewer and the note) only if it is still pending for this place and person. If it is not, it returns null and writes nothing, which the decision door turns into 409 `not_pending`.
+4. Frees the owner seat from a legacy owner row whose finite end date has passed (`revoked_by` `expired`). Rows written today never expire, so this touches only old data.
+5. Picks the role. A person who already holds a live seat keeps its role; an owner proving again stays owner. Otherwise: **owner** when the place has no live owner, **editor** when it has one.
+6. Writes the seat. An existing live seat gets the new `method`, `verified_at` now, `expires_at` infinity and the note. Otherwise a new `place_members` row is inserted.
+7. Closes every other pending request by this person for this place as approved, with "Verified by <method>" as the note when there was none. A person who sent a hand check and then passed the call does not leave a stale request in the queue.
+
+It returns the seat's id. The decision door reads the seat's role and answers it; the claim screen shows "This place is yours on Mesita" either way.
+
+## Consequences
+
+- **One owner.** The role choice runs under the lock and the unique index `place_members_one_owner` backs it, so two claims approved at the same moment never make two owners.
+- **A reported place stays with its owner.** Approving a report against an owned place adds the reporter as an editor. The admin console warns before that happens ("Already has an owner: approving makes them an editor"). Making the reporter the owner takes a staff revoke of the current owner first, which promotes the oldest editor or a named one ([Managers › Changing the team](../managers/changing-the-team.md#mesita-staff-revoke-a-seat)).
+- **The upgrade flow.** An approval or a right code that made the person the owner writes `claim_verified` on their upgrade flow for the place, when they have one ([Claims from the guest app](from-the-guest-app.md)).
+
+What a seat lets the person do is [Managers › Seats and roles](../managers/seats-and-roles.md).

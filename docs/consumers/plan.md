@@ -1,0 +1,37 @@
+# Plan: Free or Mesita One
+
+Plan is the guest's subscription: **Free**, or **Mesita One** at US$1 a month. Today it does one thing: it sets how many reservations the guest may make in a calendar month, 3 on Free and 10 on Mesita One. The guest buys and ends it on Me › Plan, paying through Stripe Checkout; Mesita reads the subscription back from Stripe rather than waiting for a webhook.
+
+## The value
+
+`consumers.plan` is `free` or `premium` (a CHECK, default `free`). **"Mesita One" is a label only**: the stored value stays `premium` and code calls it Pro. Never rename the value to match the label.
+
+No client writes Plan: `consumer-profile-update` answers 400 `field_not_writable` for it. An operator's grant (`premium` with no subscription) shows on Me › Plan with no action, but no console screen makes one.
+
+## The reservation cap
+
+`monthlyReservationCap()` (`_shared/reservations/reservation-cap.ts`) returns `consumers.reservation_cap_override` when set, else the Plan's number from `RESERVATION_CAP_BY_PLAN`: `free` 3, `premium` 10. The month is Mexico City's; cancelled and test reservations do not count. The phone's Plan page repeats the two numbers and must change with that constant. The override (0–1000, 0 blocks reserving) is read but nothing writes it. How the Reserve page uses the cap is [The reservation cap](../reservations/reservation-cap.md).
+
+## The money
+
+- **Price:** `PRO_PRICE_CENTS` = 100, `PRO_CURRENCY` = `usd` (`_shared/consumers/guest-plan.ts`): US$1 a month, card only, product name "Mesita One".
+- **Where it is billed:** on the guest's Stripe customer (`consumer_stripe_customers`) in Premier's Stripe mode, the same customer that pays Premier for places.
+- **What the row keeps:** `plan_stripe_subscription`, `plan_livemode`, `plan_paid_until`, `plan_cancel_at_period_end`.
+
+## The doors
+
+- **`consumer-plan-get`** answers the plan, whether it is an operator grant, this month's `used` against `cap`, the price, `paid_until` and `cancel_at_period_end`. When a subscription is on file it first reads it back from Stripe (`syncPlan`), so a renewal or a cancel shows on open. With `session_id` (Checkout's return) it also says `confirmed`: `paid`, `pending` or `failed`. The Reserve page calls it with `light` to skip the Stripe read unless needed; it also carries `cap_override` (the guest has an override, so Mesita One must not be offered), `cap_lifted` (always false, kept for old builds) and `test_call`.
+- **`consumer-plan-start`** opens a Stripe Checkout (valid 30 minutes) that returns to the app with `plan=<session id>`. Nothing is granted here: `consumer-plan-get` grants Mesita One when Checkout comes back paid. It never sells twice: it first asks Stripe for a subscription on the guest's customer; a paying one is written to the row, an unpaid one is refused (`payment_pending`). A guest on Mesita One is refused (`already_pro`); one who cancelled gets the renewal back instead (`resumed: true`, no Checkout).
+- **`consumer-plan-cancel`** stops renewals: the paid month runs out (`plan_paid_until`), then the guest is on Free. Nothing is refunded. It answers `not_subscribed` or 503 `stripe_unavailable` when it cannot.
+
+Closing the account ends Mesita One at Stripe at once ([Closing an account](closing-an-account.md)).
+
+## Me › Plan
+
+`apps/mobile/src/features/settings/screens/plan-screen.tsx`, on a white page:
+
+- **This month:** "{used} of {cap} reservations used", a red "Limit reached" pill at the cap, a bar and the reset day.
+- **Free** as one line, with a black Current pill when it is the plan.
+- **The Mesita One card:** its Current pill on the pink band, a white Soon pill on each perk not built yet, and the action the guest's state calls for: Upgrade (Free), Renews · Cancel (paid), Keep (cancelled), or nothing (an operator's grant, or a payment still processing).
+- **Upgrade** opens Stripe Checkout in an auth sheet and comes back to `/me/plan?plan=<session>`. A pending payment is read again every 4 seconds, 15 times, then the page offers Check again.
+- **Premier the guest pays for places**, under the card, only when the guest has such a subscription (`consumer-premier-subscriptions-list`): see [Premier](../premier/README.md).

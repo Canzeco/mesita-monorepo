@@ -1,7 +1,14 @@
 # Managers
 
-The people who run a place in Mesita Business: the owner and editors, invites, handing a place over, and what each may do.
+Managers are the people who run a place in Mesita Business (business.mesita.ai and the Business side of the phone app). A person runs a place when they hold a live **seat**: a row in `place_members` for that place with `revoked_at` empty. Each seat has a role. A place has at most one **owner**, who runs the team and the place's money, and any number of **editors**, who change the profile. Mesita staff (anyone in `super_admins`) can open every place without a seat. There is no organization layer: a team belongs to one place, and one person can sit on many places.
+
+A seat comes from one of three doors. The first person to prove they run the place becomes its owner, through a call to the place or a hand check by Mesita ([Verifications](../verifications/README.md)). A later proof on a place that already has an owner adds an editor. The owner can also invite editors by Google email; the invite turns into an editor seat when that email signs in. A seat never expires. It ends only when someone revokes it: the owner removes an editor, the member leaves, Mesita staff revoke it, or the place is deleted. The owner can hand the place to an editor, who becomes the owner while the old owner stays on as an editor.
+
+Every team write goes through an Edge Function that checks the caller's role first (`_shared/business/place-access.ts`) and leaves one audit row. Every change that could race (an invite being accepted, a handover, a leave, a staff decision, a place being deleted) runs inside one SQL function that takes the same per-place lock, so the rule "one owner per place, never a team without its owner" holds under concurrency.
 
 ## Topics
 
-- [The team](the-team.md)
+- [Seats and roles](seats-and-roles.md)
+- [Invites](invites.md)
+- [Changing the team](changing-the-team.md)
+- [The Team card](the-team-card.md)
