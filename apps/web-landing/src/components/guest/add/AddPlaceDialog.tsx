@@ -4,48 +4,37 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, X } from "lucide-react";
 
+import { openApp } from "@/lib/anonymous";
 import {
   addPayment,
   addPricing,
   type AddPricing,
   type AddSuggestion,
-  createFree,
-  recordSignIn,
   startAdd,
   suggestToAdd,
 } from "@/lib/api/add-place";
 import { placeHref } from "@/lib/place-route";
-import { sessionSupabase, useGuestSession } from "@/lib/supabase/session";
+import { browserSupabase } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
 import { ADD_PLACE_EVENT } from "./open-add-place";
 
-// ADD A PLACE ON THE WEB (MESITA-6500, the design canvas's AddPlaceWide and
-// AddPlaceSteps; Pato 2026-12-09: "use exactly same backend as mobile app"):
-// the phone app's Add a place in one dialog. Signed out, the phone app's SMS
-// code first (Supabase phone sign-in, then consumer-phone-signin makes the
-// guest's row). Then find: a place Mesita has opens free; a new one shows
-// the server's price and Pay opens Stripe Checkout; charging off, the free
-// create. Back from Stripe (`?place_create=<row>`), the dialog waits for the
-// place and opens it. Mounted once in the shell; opened by openAddPlace().
+// ADD A PLACE ON THE WEB (MESITA-6500's dialog, the design canvas's
+// AddPlaceWide and AddPlaceSteps), WITH NO SIGN-IN (MESITA-6612, Pato
+// 2026-12-10: "Primero agregas el negocio y luego lo reclamas"): find the
+// place; one Mesita has opens; a new one shows the server's price and Pay
+// opens Stripe Checkout (consumer-place-create-anonymous-start). Charging
+// off, the add is free in the app, so the app page opens. Back from Stripe
+// (`?place_create=<row>`), the dialog waits for the place, made with no
+// owner, and opens it; it is claimed later. Mounted once in the shell;
+// opened by openAddPlace().
 
 const LOOKUP_REST_MS = 250;
 const POLL_MS = 2500;
-const COUNTRIES = [
-  { code: "+52", label: "MX +52" },
-  { code: "+1", label: "US +1" },
-  { code: "+55", label: "BR +55" },
-  { code: "+34", label: "ES +34" },
-  { code: "+57", label: "CO +57" },
-  { code: "+54", label: "AR +54" },
-  { code: "+56", label: "CL +56" },
-] as const;
 
 type Step =
   | { kind: "closed" }
-  | { kind: "phone" }
-  | { kind: "code"; phone: string }
   | { kind: "find" }
   | { kind: "onMesita"; row: AddSuggestion }
   | { kind: "pay"; row: AddSuggestion }
@@ -61,13 +50,9 @@ const SECONDARY =
 export function AddPlaceDialog() {
   const t = useT();
   const router = useRouter();
-  const { ready, session } = useGuestSession();
   const [step, setStep] = useState<Step>({ kind: "closed" });
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<AddSuggestion[]>([]);
-  const [country, setCountry] = useState<string>(COUNTRIES[0].code);
-  const [number, setNumber] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pricing, setPricing] = useState<AddPricing | null>(null);
@@ -75,7 +60,6 @@ export function AddPlaceDialog() {
   const asked = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const signedIn = ready && session !== null;
   const close = useCallback(() => {
     setStep({ kind: "closed" });
     setError(null);
@@ -111,7 +95,7 @@ export function AddPlaceDialog() {
       `${window.location.pathname}${rest ? `?${rest}` : ""}`,
     );
     if (cancelled) {
-      void addPayment(sessionSupabase(), rowId, true).catch(() => null);
+      void addPayment(browserSupabase(), rowId, true).catch(() => null);
       return;
     }
     queueMicrotask(() =>
@@ -122,11 +106,11 @@ export function AddPlaceDialog() {
   // Waiting for the place: poll until it is made, then open it.
   const backRow = step.kind === "back" && !step.failed ? step.rowId : null;
   useEffect(() => {
-    if (!backRow || !ready) return;
+    if (!backRow) return;
     let stop = false;
     const tick = async () => {
       try {
-        const pay = await addPayment(sessionSupabase(), backRow);
+        const pay = await addPayment(browserSupabase(), backRow);
         if (stop) return;
         if (pay.status === "created" && pay.place) {
           close();
@@ -161,7 +145,7 @@ export function AddPlaceDialog() {
     return () => {
       stop = true;
     };
-  }, [backRow, ready, close, router]);
+  }, [backRow, close, router]);
 
   // Escape closes.
   useEffect(() => {
@@ -174,75 +158,25 @@ export function AddPlaceDialog() {
   }, [step.kind, close]);
 
   // The lookup: rests after the last letter; only the newest answer lands.
-  const look = useCallback(
-    (value: string) => {
-      setTerm(value);
-      if (timer.current) clearTimeout(timer.current);
-      const n = ++asked.current;
-      if (value.trim().length < 2 || !signedIn) {
-        setRows([]);
-        return;
-      }
-      timer.current = setTimeout(() => {
-        void suggestToAdd(sessionSupabase(), value.trim(), token.current, null)
-          .catch(() => [])
-          .then((found) => {
-            if (n === asked.current) setRows(found);
-          });
-      }, LOOKUP_REST_MS);
-    },
-    [signedIn],
-  );
+  const look = useCallback((value: string) => {
+    setTerm(value);
+    if (timer.current) clearTimeout(timer.current);
+    const n = ++asked.current;
+    if (value.trim().length < 2) {
+      setRows([]);
+      return;
+    }
+    timer.current = setTimeout(() => {
+      void suggestToAdd(browserSupabase(), value.trim(), token.current, null)
+        .catch(() => [])
+        .then((found) => {
+          if (n === asked.current) setRows(found);
+        });
+    }, LOOKUP_REST_MS);
+  }, []);
 
   if (step.kind === "closed") return null;
-  const view: Step =
-    (step.kind === "find" || step.kind === "pay") && ready && !session
-      ? { kind: "phone" }
-      : step;
-  const shownStep = step.kind === "code" || step.kind === "phone" ? step : view;
-
-  const sendCode = async () => {
-    const digits = number.replace(/\D/g, "");
-    if (digits.length < 7) {
-      setError(t("guest.addPlace.phoneInvalid"));
-      return;
-    }
-    const phone = `${country}${digits}`;
-    setBusy(true);
-    setError(null);
-    const { error: err } = await sessionSupabase().auth.signInWithOtp({
-      phone,
-    });
-    setBusy(false);
-    if (err) setError(err.message);
-    else {
-      setCode("");
-      setStep({ kind: "code", phone });
-    }
-  };
-
-  const verify = async (phone: string) => {
-    setBusy(true);
-    setError(null);
-    const client = sessionSupabase();
-    const { error: err } = await client.auth.verifyOtp({
-      phone,
-      token: code.trim(),
-      type: "sms",
-    });
-    if (err) {
-      setBusy(false);
-      setError(t("guest.addPlace.codeWrong"));
-      return;
-    }
-    try {
-      await recordSignIn(client);
-    } catch {
-      // The row is made again on the next sign-in; the add still runs.
-    }
-    setBusy(false);
-    setStep({ kind: "find" });
-  };
+  const shownStep = step;
 
   const pick = async (row: AddSuggestion) => {
     setError(null);
@@ -251,25 +185,14 @@ export function AddPlaceDialog() {
       return;
     }
     setBusy(true);
-    const client = sessionSupabase();
-    const price = pricing ?? (await addPricing(client));
+    const price = pricing ?? (await addPricing(browserSupabase()));
     setPricing(price);
-    if (price && !price.paid) {
-      try {
-        const made = await createFree(client, row.placeId);
-        setBusy(false);
-        if (made.kind === "opened") {
-          close();
-          router.push(placeHref(made.id));
-          return;
-        }
-      } catch {
-        setBusy(false);
-        setError(t("guest.addPlace.failed"));
-        return;
-      }
-    }
     setBusy(false);
+    // Charging off: the free add needs the guest's account, in the app.
+    if (price && !price.paid) {
+      openApp();
+      return;
+    }
     setStep({ kind: "pay", row });
   };
 
@@ -277,7 +200,7 @@ export function AddPlaceDialog() {
     setBusy(true);
     setError(null);
     const returnUrl = `${window.location.origin}${window.location.pathname}`;
-    const answer = await startAdd(sessionSupabase(), {
+    const answer = await startAdd(browserSupabase(), {
       googlePlaceId: row.placeId,
       name: row.mainText,
       returnUrl,
@@ -287,6 +210,10 @@ export function AddPlaceDialog() {
       return;
     }
     setBusy(false);
+    if (answer.kind === "free") {
+      openApp();
+      return;
+    }
     if (answer.kind === "exists") {
       close();
       router.push(placeHref(answer.slug || answer.id));
@@ -337,15 +264,13 @@ export function AddPlaceDialog() {
                     : t("guest.addPlace.title")}
             </h2>
             <p className="text-muted-foreground text-sm leading-snug">
-              {shownStep.kind === "phone" || shownStep.kind === "code"
-                ? t("guest.addPlace.signLine")
-                : shownStep.kind === "onMesita" || shownStep.kind === "pay"
-                  ? (shownStep.row.secondaryText ?? "")
-                  : shownStep.kind === "back"
-                    ? shownStep.failed
-                      ? t("guest.addPlace.backFailedLine")
-                      : t("guest.addPlace.backLine")
-                    : t("guest.addPlace.line")}
+              {shownStep.kind === "onMesita" || shownStep.kind === "pay"
+                ? (shownStep.row.secondaryText ?? "")
+                : shownStep.kind === "back"
+                  ? shownStep.failed
+                    ? t("guest.addPlace.backFailedLine")
+                    : t("guest.addPlace.backLine")
+                  : t("guest.addPlace.line")}
             </p>
           </div>
           <button
@@ -358,91 +283,7 @@ export function AddPlaceDialog() {
           </button>
         </div>
 
-        {!ready && shownStep.kind !== "back" ? (
-          <Loader2
-            aria-hidden
-            className="text-muted-foreground mx-auto h-6 w-6 animate-spin"
-          />
-        ) : shownStep.kind === "phone" ? (
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendCode();
-            }}
-          >
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">
-                {t("guest.addPlace.phone")}
-              </span>
-              <span className="flex gap-2">
-                <select
-                  aria-label={t("guest.addPlace.country")}
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className={cn(FIELD, "w-28 shrink-0 px-3")}
-                >
-                  {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  autoFocus
-                  value={number}
-                  onChange={(e) => setNumber(e.target.value)}
-                  className={FIELD}
-                />
-              </span>
-            </label>
-            <button type="submit" disabled={busy} className={PRIMARY}>
-              {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-              {t("guest.addPlace.sendCode")}
-            </button>
-          </form>
-        ) : shownStep.kind === "code" ? (
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void verify(shownStep.phone);
-            }}
-          >
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">
-                {t("guest.addPlace.code", { phone: shownStep.phone })}
-              </span>
-              <input
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                className={cn(FIELD, "tracking-[0.4em]")}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy || code.length < 6}
-              className={PRIMARY}
-            >
-              {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-              {t("guest.addPlace.verify")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep({ kind: "phone" })}
-              className={SECONDARY}
-            >
-              {t("guest.addPlace.back")}
-            </button>
-          </form>
-        ) : shownStep.kind === "find" ? (
+        {shownStep.kind === "find" ? (
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold">

@@ -1,4 +1,4 @@
-// Shared create-place core — THE CREATE RUN (Core §8.4 v4, MESITA-2027): one
+// Shared create-place core — THE CREATE RUN (docs/create-enrich-edit/ladder.md, MESITA-2027): one
 // run, synchronous, the front door.
 //
 // ONE LADDER, AND CREATE RUNS A SUBSET OF IT: 0, 1, 7, 8. Create used to

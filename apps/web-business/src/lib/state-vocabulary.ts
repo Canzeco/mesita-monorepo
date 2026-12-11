@@ -17,7 +17,7 @@
 //                 (MESITA-2106), then Owned · Partnered · Rewards · Mesita
 //                 Pay · Mesita Credits (MESITA-2115). Nobody holds, proves,
 //                 pays or redeems yet.
-//                 They came back as PLACE STATES (MESITA-3588, Core §10):
+//                 They came back as PLACE STATES (MESITA-3588, docs/atlas/place-states.md):
 //                 what the business decides — Owned ·
 //                 Stripe Account · Reservations · Cash Payments ·
 //                 Mesita Payments · Mesita Prepayments, with

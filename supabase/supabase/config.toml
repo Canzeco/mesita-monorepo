@@ -378,6 +378,15 @@ verify_jwt = true
 [functions.consumer-place-create-get]
 verify_jwt = true
 
+# MESITA-6612: the guest web's Add a place with no sign-in (the publishable
+# key's JWT, no session): the same paid start at the same price, place only,
+# and its pricing / return read. Limits by address inside (the EF's header).
+[functions.consumer-place-create-anonymous-start]
+verify_jwt = true
+
+[functions.consumer-place-create-anonymous-get]
+verify_jwt = true
+
 # MESITA-3870: the guest Plan, sold — Pro $2/month by Stripe subscription
 # (_shared/consumers/guest-plan.ts). get = Me › Plan's read (and Checkout's return),
 # start = Upgrade (Checkout, or the renewal back on), cancel = stop renewing.
