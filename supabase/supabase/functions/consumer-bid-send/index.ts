@@ -3,11 +3,11 @@
 // MESITA-6542 (Bids 1): a signed-in guest sends ONE bid for credits to the
 // places they pick (pull only). Behind the `bids` flag: off, 404
 // not_available. The rules are _shared/wallet/bids.ts and the SQL
-// wallet_bid_open: MX$200, MX$500 or MX$1,000 only; 1 to
-// bid_config.max_places places, each active, in pesos, with its bids switch
+// wallet_bid_open: MX$200, MX$500 or MX$1,000 only; bid_config.min_places
+// (2) to max_places (10) places, each active, in pesos, with its bids switch
 // on and its Stripe account charging; one live bid per guest. The bonus
-// starts at 100% and falls 2 points a minute down to 20%: the bid lives 40
-// minutes. Nothing is charged now: the card is checked (a card saved on the
+// starts at 50%, falls 1 point a minute down to 20% and stays there 30
+// minutes: the bid lives 60 minutes (MESITA-6646). Nothing is charged now: the card is checked (a card saved on the
 // guest's own customer) and charged off-session only when a place accepts
 // (business-bid-accept, Bids 0 MESITA-6541). The bonus lands 3 hours after a
 // place accepts; the answer carries the line every bid screen shows.
@@ -21,7 +21,7 @@
 //   bonus_bps, bonus_cents, credit_cents, floor_bps, decay_bps_per_min,
 //   created_at, expires_at, seconds_left, place_ids, show_profile, … },
 //   bonus_wait_line }
-// Refusals: 400 bad_body (+field) · 401 sign_in · 404 not_available |
+// Refusals: 400 bad_body (+field) | too_few_places (+min_places) · 401 sign_in · 404 not_available |
 //   card_not_found · 409 paused | live_bid (+bid_id) | place_unavailable
 //   (+place_ids) · 503 payments not configured
 

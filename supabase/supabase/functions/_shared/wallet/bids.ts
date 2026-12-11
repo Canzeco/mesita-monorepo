@@ -1,7 +1,8 @@
 // BIDS (MESITA-6542, Bids 1; Pato, 2026-12-09): a guest bids MX$200, MX$500
 // or MX$1,000 for credits and sends it to the places they pick (pull only:
-// places never push offers). The bonus starts at 100% and falls 2 points a
-// minute down to 20% (bid_config), so a bid lives 40 minutes. A place
+// places never push offers; at least two places, MESITA-6646). The bonus
+// starts at 50%, falls 1 point a minute down to 20% and stays there 30
+// minutes (bid_config; MESITA-6646), so a bid lives 60 minutes. A place
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 3 hours after the charge
@@ -10,7 +11,7 @@
 // for vouchers: Docs › Credits › Mesita's fee).
 //
 // The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
-// business-bid-list, business-bid-accept. Behind the `bids` flag (off).
+// business-bid-list, business-bid-accept. Behind the `bids` flag.
 // The money rules live in SQL (wallet_bid_* in 20270129150000_bids.sql) and
 // the charge in bid-charge.ts. This file is the doors' bodies and the pure
 // reads the screens show.
@@ -174,12 +175,12 @@ const NOT_AVAILABLE = { ok: false, code: "not_available", error: "Bids are not a
 
 /** The numbers a send screen shows before any bid exists. */
 async function readRules(admin: SupabaseClient) {
-  const { data, error } = await admin.from("bid_config").select("start_bps, floor_bps, decay_bps_per_min, max_places").maybeSingle();
+  const { data, error } = await admin.from("bid_config").select("start_bps, floor_bps, decay_bps_per_min, hold_min, min_places, max_places").maybeSingle();
   if (error) throw new Error(`bid_config: ${error.message}`);
   return {
     amounts_cents: [...BID_AMOUNTS_CENTS],
     currency: BID_CURRENCY,
-    ...(data ?? { start_bps: 10000, floor_bps: 2000, decay_bps_per_min: 200, max_places: 10 }),
+    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 100, hold_min: 30, min_places: 2, max_places: 10 }),
     bonus_after_sec: BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
@@ -257,7 +258,7 @@ export async function sendBid(
     p_livemode: livemode,
   });
   if (error) throw new Error(`wallet_bid_open: ${error.message}`);
-  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number };
+  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number; min_places?: number };
   if (!res.ok) {
     switch (res.code) {
       case "live_bid":
@@ -266,6 +267,9 @@ export async function sendBid(
         return json({ ok: false, code: "place_unavailable", place_ids: res.place_ids ?? [], error: "Some of these places can't take bids. Pick others." }, 409);
       case "too_many_places":
         return json({ ok: false, code: "bad_body", field: "place_ids", max_places: res.max_places ?? null, error: `Pick at most ${res.max_places ?? 10} places` }, 400);
+      case "too_few_places":
+        // MESITA-6646: a bid is a race, so it goes to at least two places.
+        return json({ ok: false, code: "too_few_places", field: "place_ids", min_places: res.min_places ?? null, error: `Pick at least ${res.min_places ?? 2} places` }, 400);
       case "not_configured":
         return json({ ok: false, error: "Bids are not available right now" }, 503);
       default:
