@@ -1,6 +1,6 @@
 # The saved code
 
-A place keeps its referral code for Premier, so its owner types it once (Pato, 2026-12-09, MESITA-6554: "not being required to input code every time you need to open premier checkout"). Behind `genesis_partners`, like every code; off, nothing below is read or written.
+A place keeps its referral code for Premier, so its owner types it once. Behind `genesis_partners`, like every code; off, nothing below is read or written.
 
 - **Where it lives.** `place_partner_codes`, one row per place: `place_id`, `code`, `saved_at`. The code is a plain copy of `partner_codes.code`, not a foreign key. Only `_shared/partners/saved-code.ts` writes the table (the one-writer guard in `_shared/guards/write-surface.test.ts`); client roles have no access.
 - **How it is saved.** The first code that checks valid for the place's owner is saved; a later valid one replaces it. Two ways: `business-partner-code-check` with `save: true` (the Business Console's field sends it on every check, and the answer adds `saved`), and a Premier start that was sent a valid code by the place's live owner (so the phone's Upgrade page saves it too). Only an owner, or a super-admin in the Business Console, may save; an editor gets 403 `owner_only`. A refused code is never saved, so an owner can never save their own code (`own_code`).

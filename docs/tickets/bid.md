@@ -1,6 +1,6 @@
 # 5. Bid (a guest bids for credits)
 
-A guest bids MX$200, MX$500 or MX$1,000 to the places they pick; the first place to accept wins (MESITA-6542). Behind the `bids` flag, Off in production. The money rules: Docs › Credits, [Bids](../credits/bids.md).
+A guest bids MX$200, MX$500 or MX$1,000 to the places they pick; the first place to accept wins. Behind the `bids` flag, Off in production. The money rules: Docs › Credits, [Bids](../credits/bids.md).
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,6 @@ flowchart LR
 | Failed | Red | The guest's card was declined when a place accepted |
 | Taken by another place | Grey | Business only: another place accepted it first |
 
-**On the Business side** (MESITA-6544, Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md)) the ticket is "Bid from Ana": The deal (Guest paid, Bonus, Credit you owe in red, You receive in green, and the pie) and What happened, the server's timeline (Came in, You accepted, Bonus lands, Ended). It opens from a row or `?open=<bidId>`.
+**On the Business side** (Docs › Apps, [B2.6 Bids](../apps/business-app-bids.md)) the ticket is "Bid from Ana": The deal (Guest paid, Bonus, Credit you owe in red, You receive in green, and the pie) and What happened, the server's timeline (Came in, You accepted, Bonus lands, Ended). It opens from a row or `?open=<bidId>`.
 
 Stored in `wallet_bids.status` (`live` · `accepting` · `accepted` · `expired` · `cancelled` · `failed`), read by `bidTicketStatus` on each request and never stored. The won bid's money is a `wallet_purchases` row with `voucher = 'bid'`, so the voucher machinery (credit, bonus hold, refunds, disputes) applies to it.
