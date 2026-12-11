@@ -67,7 +67,7 @@
       "2": "Alta visibilidade na Home e na Search"
     },
     "max": {
-      "1": "Tudo do Pro",
+      "1": "Tudo do Premier",
       "2": "Visibilidade máxima na Home e na Search"
     }
   },
@@ -87,9 +87,9 @@
     "payerGuest": "Um cliente",
     "guestRenewalOff": "Um cliente paga este plano, então só ele pode religar a renovação. Você pode assinar quando ele terminar.",
     "upgradeNote": "Você paga agora a diferença pelo resto deste ano; a data de renovação não muda.",
-    "upgradePastDue": "O último pagamento falhou: atualize o cartão antes de passar para o Max.",
-    "upgradePending": "A Stripe abriu uma fatura pela diferença; o Max começa quando ela for quitada.",
-    "upgraded": "Passando para o Max. Aparece aqui quando a Stripe confirmar o pagamento.",
+    "upgradePastDue": "O último pagamento falhou: atualize o cartão primeiro.",
+    "upgradePending": "A Stripe abriu uma fatura pela diferença; a mudança começa quando ela for quitada.",
+    "upgraded": "Mudando o plano. Aparece aqui quando a Stripe confirmar o pagamento.",
     "renewsYearly": "Renova todo ano até você desligar a renovação.",
     "waiting": "Já pagou? Sua assinatura aparece aqui em poucos minutos."
   }

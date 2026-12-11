@@ -67,8 +67,8 @@
       "2": "High visibility on Home and Search"
     },
     "max": {
-      "1": "Everything in Pro",
-      "2": "Max visibility on Home and Search"
+      "1": "Everything in Premier",
+      "2": "Top visibility on Home and Search"
     }
   },
   "featNo": {
@@ -87,9 +87,9 @@
     "payerGuest": "A guest",
     "guestRenewalOff": "A guest pays this plan, so only they can turn renewal back on. You can subscribe yourself once it ends.",
     "upgradeNote": "You pay the difference for the rest of this year now; the renewal date stays the same.",
-    "upgradePastDue": "The last payment failed: update the card before moving to Max.",
-    "upgradePending": "Stripe opened an invoice for the difference; Max starts once it is settled.",
-    "upgraded": "Moving to Max. It shows here once Stripe confirms the payment.",
+    "upgradePastDue": "The last payment failed: update the card first.",
+    "upgradePending": "Stripe opened an invoice for the difference; the change starts once it is settled.",
+    "upgraded": "Changing the plan. It shows here once Stripe confirms the payment.",
     "renewsYearly": "Renews every year until you turn renewal off.",
     "waiting": "Paid? Your subscription shows here within a few minutes."
   }
