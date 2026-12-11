@@ -451,10 +451,9 @@ export function BusinessPage() {
       line: k(`${base}.${key}.line`),
     }));
 
-  // The menu: Home · Search · Business (this page, lit) · App.
+  // The menu: Discover · Business (this page, lit) · App (MESITA-6683).
   const menu: [string, string, boolean][] = [
-    [routeHref("home"), t("guest.nav.home"), false],
-    [routeHref("search"), t("guest.nav.search"), false],
+    [routeHref("home"), t("guest.nav.discover"), false],
     [routeHref("business"), k("nav.business"), true],
     [routeHref("app"), t("guest.nav.app"), false],
   ];
