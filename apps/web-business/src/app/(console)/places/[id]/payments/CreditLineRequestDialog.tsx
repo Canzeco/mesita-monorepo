@@ -27,6 +27,12 @@
 // fields take 16 px text (no zoom on focus), a block or a refusal is a tinted
 // box (amber for a step to take, red for an error), and Cancel and Sign and
 // send share the foot's width. Its sentences read from the console catalogs.
+//
+// MESITA-6736: on Payments setup this one dialog opens the Credits account.
+// With `account` (the Credit Account is not signed yet) it also shows the
+// Credit Account to read, and "Sign and send" signs it first, then sends the
+// request: one signature for the owner, the server's order kept
+// (needs_contract). A refusal of either reads in the box.
 
 import { useEffect, useRef, useState } from "react";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
@@ -153,15 +159,52 @@ function QuestionField({ q, currency, flow, disabled }: { q: Question; currency:
   );
 }
 
-export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: CreditLineCatalog; currency: string; flow: UseCreditLines }) {
+/** The unsigned Credit Account, signed by "Sign and send" before the request. */
+export type SignFirst = {
+  /** The agreement's text; null when it could not be read (then no sending). */
+  text: string | null;
+  /** Signs it: null when signed, else the server's sentence. */
+  sign: () => Promise<string | null>;
+  /** After the request went out with a fresh signature. */
+  onSigned: () => void;
+};
+
+export function CreditLineRequestDialog({
+  catalog,
+  currency,
+  flow,
+  account,
+}: {
+  catalog: CreditLineCatalog;
+  currency: string;
+  flow: UseCreditLines;
+  account?: SignFirst;
+}) {
   // MESITA-5849: open from the start when the terms changed since the
   // place's last signed line.
   const t = useT();
   const { language } = useLanguage();
   const box = useRef<HTMLDivElement>(null);
   const [showTerms, setShowTerms] = useState(flow.termsChanged);
+  const [showAccount, setShowAccount] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [signError, setSignError] = useState<string | null>(null);
   const firstChip = useRef<HTMLButtonElement>(null);
-  const sending = flow.busy === "send";
+  const sending = flow.busy === "send" || signing;
+  // The only block "Sign and send" itself clears: the unsigned Credit Account.
+  const canRequest = catalog.can_request || (!!account && catalog.blocked_by === "needs_contract");
+
+  async function signAndSend() {
+    setSignError(null);
+    if (account) {
+      setSigning(true);
+      const refused = await account.sign();
+      setSigning(false);
+      if (refused) return setSignError(refused);
+    }
+    await flow.send();
+    if (account) account.onSigned();
+  }
   const option = catalog.options.find((o) => o.usd_cents === flow.usd) ?? null;
   const optionOpen = option !== null && sizeOpen(option);
   const closed = catalog.options.filter((o) => !sizeOpen(o));
@@ -303,12 +346,29 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
               {catalog.terms.text}
             </div>
           ) : null}
+          {account ? (
+            <>
+              <button type="button" className={cn("min-h-11 self-start underline underline-offset-2", FOCUS_RING_CLASS)} aria-expanded={showAccount} onClick={() => setShowAccount((v) => !v)}>
+                {showAccount ? t("onboard.v5.hideAccount") : t("onboard.v5.readAccount")}
+              </button>
+              {showAccount && account.text ? (
+                <div className="bg-muted/40 border-border rounded-lg border p-3 text-xs break-words whitespace-pre-line" data-credit-account-text>
+                  {account.text}
+                </div>
+              ) : null}
+            </>
+          ) : null}
           <p className="text-muted-foreground break-words">{t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? "the owner" })}</p>
         </div>
         {/* The send button is off whenever the server would refuse: say why. */}
-        {!catalog.can_request ? (
+        {!canRequest ? (
           <p className="bg-status-amber text-status-amber-foreground rounded-lg px-3 py-2" data-credit-blocked={catalog.blocked_by ?? "unknown"}>
             {blockSentence(catalog.blocked_by, t) ?? t("credit.block.closed")}
+          </p>
+        ) : null}
+        {signError ? (
+          <p role="alert" className={cn(ERROR_BOX_CLASS, "text-sm break-words")} data-credit-account-error>
+            {signError}
           </p>
         ) : null}
         {flow.dialogError ? (
@@ -324,8 +384,8 @@ export function CreditLineRequestDialog({ catalog, currency, flow }: { catalog: 
           <button
             type="button"
             className={cn(PILL_BUTTON_CLASS, "h-10 flex-1 justify-center px-4 text-sm sm:flex-none")}
-            disabled={!option || !optionOpen || !catalog.fx || sending || !catalog.can_request}
-            onClick={() => void flow.send()}
+            disabled={!option || !optionOpen || !catalog.fx || sending || !canRequest || (!!account && !account.text)}
+            onClick={() => void signAndSend()}
           >
             {sending ? "Sending…" : "Sign and send"}
           </button>
