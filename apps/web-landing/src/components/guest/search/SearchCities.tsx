@@ -1,9 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, MapPin } from "lucide-react";
+import {
+  Building2,
+  Castle,
+  Check,
+  ChevronDown,
+  Church,
+  Landmark,
+  MapPin,
+  Mountain,
+  Palmtree,
+  Sun,
+  Waves,
+  type LucideIcon,
+} from "lucide-react";
 
-import { CONTINENTS, type City } from "@/lib/cities";
+import { CONTINENTS, type City, type CityIcon } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
@@ -16,6 +29,17 @@ import { useT } from "@/i18n/useT";
 // over its city names (MESITA-6562); picking one flies the map there and
 // closes the panel. The box then names the city until the guest moves the
 // map away. Names only, no counts (lib/cities.ts).
+const ICONS: Record<CityIcon, LucideIcon> = {
+  mountain: Mountain,
+  landmark: Landmark,
+  church: Church,
+  waves: Waves,
+  palm: Palmtree,
+  building: Building2,
+  castle: Castle,
+  sun: Sun,
+};
+
 export function SearchCities({
   city,
   label,
@@ -103,8 +127,9 @@ export function CitiesPanel({
   const continent = CONTINENTS.find((c) => c.id === continentId) ?? CONTINENTS[0];
   return (
     // CLEANER (MESITA-6664, Pato: "the city selector must be cleaner"): no
-    // sub-line, no coloured dots or icon circles. Continent tabs, a country
-    // label, plain city names in two columns, the chosen one bold with a check.
+    // title or sub-line; underlined continent tabs, the chosen city bold with
+    // a check. The country dots and the city icon circles stay (MESITA-6670,
+    // Pato: "keep the icons for the countries too").
     <section
       role="dialog"
       aria-label={t("guest.search.cities.title")}
@@ -133,12 +158,14 @@ export function CitiesPanel({
       <div className="-mx-1 flex max-h-[min(60vh,460px)] flex-col gap-3 overflow-y-auto px-1">
         {continent.countries.map((country) => (
           <section key={country.id} className="flex flex-col gap-0.5">
-            <h3 className="text-muted-foreground px-2 text-[12px] font-semibold tracking-[0.04em] uppercase">
+            <h3 className="text-muted-foreground flex items-center gap-2 px-2 text-[12px] font-semibold tracking-[0.04em] uppercase">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: country.color }} aria-hidden />
               {t(country.labelKey)}
             </h3>
             <ul role="list" className="grid grid-cols-2 gap-x-1">
               {country.cities.map((c) => {
                 const on = cityId === c.id;
+                const Icon = ICONS[c.icon];
                 return (
                   <li key={c.id}>
                     <button
@@ -146,10 +173,17 @@ export function CitiesPanel({
                       aria-current={on || undefined}
                       onClick={() => onPick(c)}
                       className={cn(
-                        "hover:bg-muted focus-visible:ring-primary text-foreground flex h-11 w-full items-center gap-2 rounded-xl px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
+                        "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[14px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
                         on ? "font-bold" : "font-medium",
                       )}
                     >
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                        style={{ background: country.color }}
+                        aria-hidden
+                      >
+                        <Icon className="h-5 w-5 text-white" strokeWidth={1.7} />
+                      </span>
                       <span className="min-w-0 flex-1 truncate">{c.name}</span>
                       {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
                     </button>
