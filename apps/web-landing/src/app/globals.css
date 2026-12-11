@@ -343,24 +343,26 @@
   color: var(--foreground);
 }
 
-/* THE DARK HEADER (MESITA-6502, Pato 2026-12-09: "make dark header"). The
+/* THE PINK HEADER (MESITA-6643, Pato 2026-12-10: "the header must always be
+   pink/red as Mesita"; it was ink, MESITA-6502). Every guest web header is
+   THE Mesita pink #fb2b7b (brand-pink), as /business's (MESITA-6638). The
    top menu and the phone's header row wear `.guest-dark` beside (or inside)
-   `.guest-web`: the band turns ink, its words paper. bg-card is the band,
+   `.guest-web`: the band turns pink, its words paper. bg-card is the band,
    text-foreground the wordmark (the Beta tag takes its colour), the muted
-   words light grey (#b9b9b9 on ink, 9.9:1), bg-foreground/text-background
-   the white Get the app button with ink words, and the hairline under the
+   words white at 85%, bg-primary/text-primary-foreground a white pill
+   with pink words, and the hairline under the
    band melts into it. Declared after `.guest-web`, so on one element it
    wins. A light control on the band (Home's location box) wraps itself in
    `.guest-web` again to get the light greys back. */
 .guest-dark {
-  --background: var(--ink);
+  --background: var(--brand-pink-500);
   --foreground: var(--paper);
-  --card: var(--ink);
+  --card: var(--brand-pink-500);
   --card-foreground: var(--paper);
-  --muted-foreground: rgba(255, 255, 255, 0.72);
+  --muted-foreground: rgba(255, 255, 255, 0.85);
   --primary: var(--paper);
-  --primary-foreground: var(--ink);
-  --border: var(--ink);
+  --primary-foreground: var(--brand-pink-600);
+  --border: var(--brand-pink-500);
   --ring: var(--paper);
   color: var(--foreground);
 }
