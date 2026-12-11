@@ -61,7 +61,8 @@ export function withRowCurrency<R extends { payload?: unknown }>(rows: R[], plac
 
 // ── A voucher's money breakdown (MESITA-5585, Genesis D3) ─────────────────
 // Pato: "Mesita's 5% fee and the split are clear and graphic in the voucher
-// ticket in Monitor". Every number is read from the purchase row and its
+// ticket in Monitor" (the fee on a voucher is 0% since MESITA-6647, so a new
+// row shows none). Every number is read from the purchase row and its
 // bonus entry; nothing is computed from a rate. Mesita's share is the stored
 // application_fee_cents and the place's share is what is left of the amount
 // paid, so the two always add up to it.
