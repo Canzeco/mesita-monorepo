@@ -6,7 +6,7 @@
 
 - **Body = Inter**, every word of every product.
 - **Display = Fraunces** (`h1`–`h3`, `.font-display`; tracking −0.015em), on the two consoles only (web-admin, web-business). **web-landing and the phone are Inter only:** the landing's sections still write `.font-display`, which its `globals.css` maps to Inter; titles are Inter semibold at their own size.
-- **The written word "Mesita" = Outfit 700**, tracking −0.03em, in the apps of `type.wordmark.apps` (web-admin, web-landing, web-business and the phone): the guest app's header and side menu, the guest web's phone header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The Business sign-in page also sets its headlines in it. The landing's own sections draw the logo; its root layout loads Outfit (`preload: false`) for the guest web's word. The drawn wordmark's outlines were traced from Red Hat Display ExtraBold, which no product loads.
+- **The written word "Mesita" = Outfit 700**, tracking −0.03em, in the apps of `type.wordmark.apps` (web-admin, web-landing, web-business and the phone): the guest app's header and side menu, the guest web's top bar and phone header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The Business sign-in page also sets its headlines in it. The landing's own sections draw the logo; its root layout loads Outfit (`preload: false`) for the guest web's word. The drawn wordmark's outlines were traced from Red Hat Display ExtraBold, which no product loads.
 
 Each web app's root `layout.tsx` loads its families with `next/font/google` and puts each one's custom property on `<html>`: `--font-body`, `--font-display` and, where given, `--font-wordmark`.
 

@@ -1,14 +1,15 @@
 import { Suspense } from "react";
+import { WIDE_PAGE_H } from "../chrome";
 import { CatalogRails, type Lens } from "./CatalogRails";
 import { HomeLoadingFrame } from "./HomeLoadingFrame";
 import { PlaceGoneNotice } from "../place/PlaceGoneNotice";
 
 /** Home's box: the window's height less the bottom bar (Home draws its own
- *  header, MESITA-6485) (4.5rem and the safe area); on a tablet or a desktop the window less the
- *  whole window (the side menu sits beside it, MESITA-6563). The list scrolls inside it, so the bands stay put and
- *  pull-to-reload reads the list's own scroll. */
-export const HOME_FRAME =
-  "guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-0 flex-col md:h-dvh";
+ *  header, MESITA-6485) (4.5rem and the safe area); on a tablet or a desktop
+ *  the window less the 72px top bar (MESITA-6611, WIDE_PAGE_H). The list
+ *  scrolls inside it, so the phone's bands stay put and pull-to-reload reads
+ *  the list's own scroll; from md the header scrolls with the cards. */
+export const HOME_FRAME = `guest-web flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] min-h-0 flex-col ${WIDE_PAGE_H}`;
 
 // HOME (MESITA-6436): what `/`, /home/nearby and /home/popular draw with the
 // guest web on. The lens comes from the address the server rendered; the

@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 // selected place, which scrolls on its own. With nothing selected the column
 // is gone (MESITA-6480): the idle marker below tells the shell to drop the
 // third track and hides this box, so the page takes the full width. Get the
-// app lives in the side menu's QR card and the Home top bar instead.
+// app lives in the wide top bar (shell/TopBar) instead.
 //
 // BELOW lg THE COLUMN IS NOT A BOX (`contents`): a place opened from a card
 // is a fixed full screen of its own (components/guest/place/PlaceLayer), and

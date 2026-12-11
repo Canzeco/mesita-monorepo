@@ -1,17 +1,20 @@
 import { FamilyMark } from "@/lib/family-icons";
+import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { Wordmark } from "../BrandHeader";
 import { RowFallback } from "./DiscoverFallback";
 import { Skeleton, SkeletonLine } from "./Skeleton";
+import { WIDE_COLUMN } from "./place-grid-classes";
 
 // HOME'S LOADING FRAME (MESITA-5317: the real frame, only data grey):
 // CatalogRails' bands, block for block (MESITA-6480): the top bar with the
-// lens switch in its real words and the location box, the families row of
-// chips, then the cards. Below md the phone app's bands (MESITA-6486): the
+// search field and the section pills in their real words, the family
+// circles, then the cards (MESITA-6611). Below md the phone app's bands (MESITA-6486): the
 // wordmark and the location box, the lens boxes with their pictures, the
 // family circles, then the rows. A plain module, so a server loading.tsx can draw
 // it; the words are English here (the lens words land with the screen).
 const LENS_WORDS = ["Nearby", "Popular", "Social"] as const;
 const LENS_KEYS = ["near", "all", "social"] as const;
+const LENS_EMOJI = ["📍", "⭐", "😊"] as const;
 
 export function HomeLoadingFrame() {
   return (
@@ -48,29 +51,36 @@ export function HomeLoadingFrame() {
           </div>
         ))}
       </div>
-      {/* From md: the one top bar and the text chips (MESITA-6480); from lg
-        the Round 4 board's sizes and insets (MESITA-6573), as CatalogRails. */}
-      <div className="bg-card hidden shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-2 md:flex lg:justify-between lg:px-8 lg:pt-6 lg:pb-0">
-        <div className="bg-muted flex w-full gap-1 rounded-[14px] p-1 sm:w-auto lg:rounded-[13px] lg:bg-soft">
-          {LENS_WORDS.map((label, i) => (
-            <span
-              key={label}
-              className={
-                i === 0
-                  ? "bg-card text-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-semibold shadow-sm sm:flex-none lg:h-[34px] lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]"
-                  : "text-muted-foreground flex h-10 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-medium sm:flex-none lg:h-[34px] lg:font-semibold lg:text-[#5d5d5d]"
-              }
-            >
-              {label}
-            </span>
+      {/* From md: WideHomeHeader's two rows in the cards' column
+        (MESITA-6611): the 60px field and the three section pills in their
+        real words, then the family circles. */}
+      <div className={`${WIDE_COLUMN} hidden shrink-0 pt-8 md:block`}>
+        <div className="flex flex-wrap items-stretch gap-4">
+          <Skeleton className="h-15 min-w-0 flex-[1_1_420px] rounded-full" />
+          <div className="grid min-w-0 flex-[1_1_520px] grid-cols-3 gap-2.5">
+            {LENS_WORDS.map((label, i) => (
+              <span
+                key={label}
+                className={
+                  "flex h-15 items-center justify-center gap-2 rounded-full text-[17px] font-bold " +
+                  (i === 0 ? "bg-[#141414] text-white" : "border border-[#dcdcdc] bg-white text-[#141414]")
+                }
+              >
+                <span aria-hidden>{LENS_EMOJI[i]}</span>
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 border-b border-[#ececec] pb-6">
+          {/* Menu, All and every family: as many circles as the real row. */}
+          {Array.from({ length: FILTERABLE_PLACE_FAMILIES.length + 2 }, (_, i) => (
+            <div key={i} className="flex flex-col items-center gap-2">
+              <span className="flex h-15 w-15 rounded-full border border-[#dcdcdc] bg-white" />
+              <Skeleton className="h-[18px] w-12" />
+            </div>
           ))}
         </div>
-        <Skeleton className="h-10 w-36 rounded-[18px] lg:rounded-[12px]" />
-      </div>
-      <div className="bg-card border-border hidden shrink-0 items-center gap-2 overflow-hidden border-b pt-1 pb-3 pl-4 md:flex lg:border-b-0 lg:pt-[18px] lg:pb-1 lg:pl-8">
-        {["w-20", "w-14", "w-26", "w-18", "w-14", "w-22", "w-20", "w-18", "w-16"].map((w, i) => (
-          <Skeleton key={i} className={`h-10 shrink-0 rounded-full lg:h-[34px] ${w}`} />
-        ))}
       </div>
       <div className="bg-card @container flex min-h-0 flex-1 flex-col overflow-hidden">
         <RowFallback />

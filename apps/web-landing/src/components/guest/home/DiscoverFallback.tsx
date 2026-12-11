@@ -40,19 +40,25 @@ function PhoneRowSkeleton({ always = false }: { always?: boolean }) {
   );
 }
 
-/** The grid card's silhouette, from md (the Round 4 card, MESITA-6573): the
- *  16:10 photo, the name, two 13px fact lines and the 38px button row. */
+/** The grid card's silhouette, from md (MESITA-6611's card): the 4:3
+ *  photo, the name, three 14px fact lines and two rows of 44px pills. */
 function PlaceCardSkeleton() {
   return (
-    <li className="flex min-w-0 list-none flex-col gap-2.5 max-md:hidden">
+    <li className="flex min-w-0 list-none flex-col gap-3 max-md:hidden">
       <Skeleton className={CARD_PHOTO} />
-      <div className="flex flex-col gap-2.5">
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-[13px] w-3/4" />
-          <Skeleton className="h-[13px] w-2/5" />
-        </div>
-        <Skeleton className={`${GRID_BUTTON_BOX} w-full`} />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-[22px] w-4/5" />
+        <Skeleton className="h-[14px] w-1/2" />
+        <Skeleton className="h-[14px] w-3/5" />
+        <Skeleton className="h-[14px] w-2/5" />
+      </div>
+      <div className="flex flex-col gap-2">
+        {[0, 1].map((row) => (
+          <div key={row} className="grid grid-cols-2 gap-2">
+            <Skeleton className={GRID_BUTTON_BOX} />
+            <Skeleton className={GRID_BUTTON_BOX} />
+          </div>
+        ))}
       </div>
     </li>
   );
