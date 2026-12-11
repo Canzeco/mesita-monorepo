@@ -14,6 +14,7 @@ import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
 import { catalogLines, readPlaceOutstanding, type VoucherCatalogLine, vouchersOnSale, vouchersLeft } from "../wallet/vouchers.ts";
 import { placeFeeBps, saleSplit } from "../wallet/fee.ts";
+import { MESITA_FEE_BPS_BID, MESITA_FEE_BPS_BILL, MESITA_FEE_BPS_VOUCHER } from "../wallet/money.ts";
 import { voucherBonusFrom } from "../wallet/cashback.ts";
 import { moneyState } from "../wallet/money-state.ts";
 import { readMoneyConfig } from "../wallet/money-config.ts";
@@ -388,6 +389,9 @@ export async function readPaymentsPage(
     cashback,
     catalog,
     fee_bps,
+    // MESITA-6713: the Mesita fee each payment carries, for the Switches
+    // table; a voucher's is the place's own when its line fixed one.
+    fee_rates: { bill_bps: MESITA_FEE_BPS_BILL, voucher_bps: fee_bps ?? MESITA_FEE_BPS_VOUCHER, bid_bps: MESITA_FEE_BPS_BID },
     ...sale,
     test_mode: !paymentsLivemode(),
     account: accountView(account, paymentsLivemode()),

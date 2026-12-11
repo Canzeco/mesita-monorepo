@@ -81,7 +81,9 @@ export type LedgerSum = {
   free_count: number;
 };
 
-export type LedgerPeriodView = { from: string; bill: LedgerSum; voucher: LedgerSum; bid: LedgerSum; total: LedgerSum };
+/** `vouchers`: the voucher sums split by size, keyed by the voucher's key
+ *  (voucher_200 …); they add up to `voucher` (MESITA-6713, Payments › Analytics). */
+export type LedgerPeriodView = { from: string; bill: LedgerSum; voucher: LedgerSum; bid: LedgerSum; total: LedgerSum; vouchers: Record<string, LedgerSum> };
 
 export type LedgerView = {
   currency: string;
@@ -188,13 +190,14 @@ function add(s: LedgerSum, r: LedgerRow): void {
 }
 
 /** The sums of the rows paid at or after `fromMs`: each kind, then the
- *  total, which is always the three added up. Pure. */
+ *  total, which is always the three added up, and the vouchers by size. Pure. */
 export function ledgerSums(rows: readonly LedgerRow[], fromMs: number): Omit<LedgerPeriodView, "from"> {
-  const out = { bill: emptySum(), voucher: emptySum(), bid: emptySum(), total: emptySum() };
+  const out = { bill: emptySum(), voucher: emptySum(), bid: emptySum(), total: emptySum(), vouchers: {} as Record<string, LedgerSum> };
   for (const r of rows) {
     if (Date.parse(r.at) < fromMs) continue;
     add(out[r.kind], r);
     add(out.total, r);
+    if (r.kind === "voucher" && r.voucher) add(out.vouchers[r.voucher] ??= emptySum(), r);
   }
   return out;
 }
