@@ -28,6 +28,7 @@ import { PageHead } from "../components/page-head";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
 import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
+import { LedgerBox } from "../payments/ledger-box";
 import { MesitaFeeRow } from "../payments/mesita-fee-row";
 import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
 import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
@@ -48,6 +49,8 @@ import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWh
 // BIDS (MESITA-6544, web payments/BidsCard): after Pay Bill, only with the
 // `bids` flag: Take bids (key `bids`, default On, Off with no confirm),
 // where the notifications go (Edit opens General), accepted by hand.
+// THE FEE BREAKDOWN (MESITA-6649, web payments/FeeLedger): first in the
+// management view, ../payments/ledger-box.
 
 const BASE: Record<string, number> = { MXN: 100, USD: 5, CAD: 5 };
 const OFFER_ROWS: { key: OfferKey; name: string; note: string; field: keyof OffersPackage; times: number }[] = [
@@ -414,6 +417,9 @@ function Panel({
   return (
     <>
       {testBand}
+
+      {/* MESITA-6649: the fee breakdown first, as on web; a failed read hides only it. */}
+      {data.ledger ? <LedgerBox ledger={data.ledger} timezone={data.timezone} t={t} lng={lng} /> : null}
 
       <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
         {stripeRow}

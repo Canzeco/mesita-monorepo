@@ -16,6 +16,7 @@ import type { CustomerCursor, CustomersPage, MonitorCursor, MonitorFilter, Monit
 import { type CreditLineCatalog, type CreditLineView, readCreditLineCatalog, readCreditLines } from "@/lib/credit-lines";
 import { type AnswerValue, readCreditQuestionnaire } from "@/lib/credit-questionnaire";
 import { placeOnboarded, readOnboarding } from "@/lib/onboarding";
+import { type Ledger, readLedger } from "@/lib/payments-ledger";
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; code?: string | null };
 
@@ -718,6 +719,9 @@ export type PlacePayments = {
   /** MESITA-5975: the place's IANA zone, the clock its cash due prints in;
    *  America/Mexico_City from an older server (the server's own last resort). */
   timezone: string;
+  /** MESITA-6649: the fee breakdown (day, week, month and one row per
+   *  payment); null when the read failed or the server sent none. */
+  ledger: Ledger | null;
 };
 
 /** MESITA-5134: the one package, in basis points. `returning_bps` is the
@@ -837,6 +841,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       credit_lines: readCreditLines((r.data as { credit_lines?: unknown }).credit_lines),
       credit_line_catalog: catalogWithQuestionnaire(r.data),
       timezone: typeof r.data.timezone === "string" && r.data.timezone ? r.data.timezone : "America/Mexico_City",
+      ledger: readLedger((r.data as { ledger?: unknown }).ledger, typeof r.data.currency === "string" ? r.data.currency.toUpperCase() : "MXN"),
     },
   };
 }
