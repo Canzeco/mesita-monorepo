@@ -147,7 +147,7 @@ export function PhoneRowCard({
             <PlaceFactsLines place={place} />
           </>,
           cn(
-            "flex min-w-0 flex-col gap-0.5 rounded-lg text-left after:absolute after:inset-0 after:rounded-r-[22px] after:content-['']",
+            "flex min-w-0 flex-col gap-0.5 rounded-lg text-left after:absolute after:inset-0 after:rounded-r-[12px] after:content-['']",
             focus,
           ),
         )}

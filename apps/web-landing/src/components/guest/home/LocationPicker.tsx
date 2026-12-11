@@ -22,14 +22,14 @@ import { CitiesPanel } from "../search/SearchCities";
  *  2026-12-10: "the location button must be dark"), #141414 fill, white
  *  words and icons; from lg 12px corners and 14px semibold words. */
 export const HOME_LOCATION_CLASS =
-  "border-transparent bg-[#141414] text-white hover:bg-[#2a2a2a] focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] lg:rounded-[12px] lg:text-sm";
+  "border-transparent bg-[#141414] text-white hover:bg-[#2a2a2a] focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[10px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] lg:rounded-[12px] lg:text-sm";
 
 /** THE TOP BAR'S LOOK (MESITA-6611, the canvas's "Monterrey ▾"): on the
  *  ink band from md, a 44px round pill with a #3a3a3a hairline, no fill,
  *  white 15px semibold words, pin and chevron. Merged over the box's own
  *  classes, so only these differ. */
 const BAND_LOCATION_CLASS =
-  "h-15 max-w-[240px] gap-2 rounded-full border-white/45 bg-transparent px-5 text-[17px] font-bold text-white hover:border-white hover:bg-transparent focus-visible:ring-white lg:rounded-full lg:border-white/45 lg:bg-transparent lg:text-[17px] lg:hover:border-white";
+  "h-15 max-w-[240px] gap-2 rounded-xl border-white/45 bg-transparent px-5 text-[17px] font-bold text-white hover:border-white hover:bg-transparent focus-visible:ring-white lg:rounded-xl lg:border-white/45 lg:bg-transparent lg:text-[17px] lg:hover:border-white";
 
 /** The city a visitor with no pick is in. */
 const DEFAULT_CITY = "Monterrey";

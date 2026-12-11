@@ -47,14 +47,14 @@ export const MAP_CARD_MIN_H = "min-h-[164px]";
 const RAIL_PAIR = "grid grid-cols-[5fr_8fr]";
 
 /** The card on the map: the 5 · 8 pair with the rail's soft shadow. */
-const RAIL_CARD = cn(RAIL_PAIR, MAP_CARD_MIN_H, "shadow-elev relative isolate w-full rounded-[22px]");
+const RAIL_CARD = cn(RAIL_PAIR, MAP_CARD_MIN_H, "shadow-elev relative isolate w-full rounded-[12px]");
 
 /** RailCard while the catalog loads (Pato, MESITA-2701): the same pair, the
  *  photo, three text bars and the two button rows, a card's height. */
 export function RailCardSkeleton() {
   return (
     <div aria-hidden className={RAIL_CARD}>
-      <Skeleton className="h-full w-full rounded-none rounded-l-[22px]" />
+      <Skeleton className="h-full w-full rounded-none rounded-l-[12px]" />
       <div className={ROW_INFO}>
         <div className="flex flex-col gap-0.5">
           <div className="flex h-[1.375rem] items-center">
@@ -128,7 +128,7 @@ export function RailCard({ place, selected, onOpen }: { place: Place; selected: 
           onPointerDown={tap}
           onClick={onOpen}
           className={cn(
-            "flex min-w-0 flex-col gap-0.5 rounded-lg text-left after:absolute after:inset-0 after:rounded-r-[22px] after:content-['']",
+            "flex min-w-0 flex-col gap-0.5 rounded-lg text-left after:absolute after:inset-0 after:rounded-r-[12px] after:content-['']",
             focus,
           )}
         >

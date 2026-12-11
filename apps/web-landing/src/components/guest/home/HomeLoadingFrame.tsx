@@ -26,14 +26,14 @@ export function HomeLoadingFrame() {
       <div className="bg-card flex shrink-0 flex-col md:hidden">
         <div className="guest-dark bg-card flex h-14 items-center gap-3 pr-2 pl-4">
           <Wordmark />
-          <Skeleton className="ml-auto h-10 w-36 rounded-[18px]" />
+          <Skeleton className="ml-auto h-10 w-36 rounded-[10px]" />
         </div>
         <div className="flex gap-1 bg-[var(--brand-pink-950)] px-2 pt-[18px] pb-2">
           {LENS_WORDS.map((label, i) => (
             <span
               key={label}
               className={
-                "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold " +
+                "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-2 text-sm font-semibold " +
                 (i === 0 ? "border-white bg-white text-[var(--brand-pink-950)]" : "border-white/45 text-white")
               }
             >

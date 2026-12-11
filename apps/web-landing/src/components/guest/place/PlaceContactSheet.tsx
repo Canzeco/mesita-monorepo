@@ -112,7 +112,7 @@ export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; plac
     <PlaceSubpage title={t("contact")} placeName={place.name} placeRef={placeRef}>
       <div className="flex flex-col gap-3 px-4 py-2">
         {rows.length > 0 ? (
-          <ul className="bg-card divide-border divide-y overflow-hidden rounded-2xl">
+          <ul className="bg-card divide-border divide-y overflow-hidden rounded-xl">
             {rows.map((row) => {
               const external = !row.url.startsWith("tel:");
               return (
@@ -141,7 +141,7 @@ export function PlaceContactPage({ place, placeRef }: { place: PlaceDetail; plac
             })}
           </ul>
         ) : (
-          <p className="border-border bg-card text-muted-foreground rounded-2xl border px-4 py-6 text-center text-sm">
+          <p className="border-border bg-card text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
             {t("contactNone")}
           </p>
         )}

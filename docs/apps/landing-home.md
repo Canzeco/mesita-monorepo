@@ -25,8 +25,8 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 
 `PlaceRowCard`, from `md`: no border, fill or shadow.
 
-- From `md` each card is a white box (MESITA-6664): a hairline, 22px corners, 12px inside on every edge.
-- The photo is 4:3 with 18px corners, and nothing on it but a Premier place's white **Promoted** pill at the top left.
+- From `md` each card is a white box (MESITA-6664): a hairline, 12px corners (MESITA-6672: the guest web's corners are tighter everywhere, an 8px base, boxes 12px, photos and card buttons 10px), 12px inside on every edge.
+- The photo is 4:3 with 10px corners, and nothing on it but a Premier place's white **Promoted** pill at the top left.
 - The name, 17px bold on one line, then up to three grey 14px lines (`PlaceGridFacts`, each only when the place has it): "$ · Taco restaurant", "2.3 km · ★ 4.7 (8.9K)", then **Open** in green or **Closed** in red and the hour (`PlaceOpenLine`).
 - The like bar, when someone liked the place.
 - At the card's foot, so they line up across a row, two rows of 44px round pills: **Reserve** (red) and **Discounts** (green), both opening `/app`. A place that takes no reservations, or sells no credits, shows that pill grey and disabled, never hidden, so both always sit in the same spot. Then **Like** (opens `/app`) and **Share** (sends `https://mesita.ai/place/<slug>`), grey pills (`CardActions size="grid"`). A Google-only row has no Like · Share.

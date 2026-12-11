@@ -133,7 +133,7 @@ export function CitiesPanel({
     <section
       role="dialog"
       aria-label={t("guest.search.cities.title")}
-      className={cn("border-border bg-card flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-3xl border p-4 shadow-[0_12px_40px_rgba(0,0,0,0.2)]", className)}
+      className={cn("border-border bg-card flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border p-4 shadow-[0_12px_40px_rgba(0,0,0,0.2)]", className)}
     >
       <div role="tablist" className="border-border flex gap-5 border-b px-2">
         {CONTINENTS.map((c) => {
@@ -173,7 +173,7 @@ export function CitiesPanel({
                       aria-current={on || undefined}
                       onClick={() => onPick(c)}
                       className={cn(
-                        "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[14px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
+                        "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
                         on ? "font-bold" : "font-medium",
                       )}
                     >

@@ -41,7 +41,7 @@ export function SearchResultsPanel({
       <div className="scrollbar-thin-dark min-h-0 overflow-y-auto px-3 py-1">
         {matches.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-center" data-search-no-match>
-            <span className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-2xl">
+            <span className="bg-muted text-muted-foreground flex h-10 w-10 items-center justify-center rounded-xl">
               <SearchX className="h-4 w-4" aria-hidden />
             </span>
             <p className="mt-2.5 text-sm font-semibold">{t("guest.search.noMatch")}</p>

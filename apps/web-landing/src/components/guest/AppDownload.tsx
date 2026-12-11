@@ -35,7 +35,7 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
  *  until the store is live. */
 function StoreBox({ name, line, href, soon }: { name: string; line: string; href?: string; soon: string }) {
   const className =
-    "flex min-h-16 items-center gap-3 rounded-[18px] border border-white/30 bg-white/10 px-3.5 py-2.5 text-white";
+    "flex min-h-16 items-center gap-3 rounded-[10px] border border-white/30 bg-white/10 px-3.5 py-2.5 text-white";
   const inner: ReactNode = (
     <>
       <Smartphone className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden />
@@ -117,7 +117,7 @@ function Tile(props: {
             }
           : undefined
       }
-      className={`${FOCUS} focus-visible:ring-primary flex min-h-42 min-w-0 flex-col justify-between gap-3 rounded-[22px] p-4 text-white transition active:scale-[0.97] ${props.className}`}
+      className={`${FOCUS} focus-visible:ring-primary flex min-h-42 min-w-0 flex-col justify-between gap-3 rounded-[12px] p-4 text-white transition active:scale-[0.97] ${props.className}`}
     >
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-[13px] font-semibold text-white/85">{props.eyebrow}</span>
@@ -175,7 +175,7 @@ export function AppDownload() {
             </div>
             <a
               href={SERVICE_URL}
-              className={`${FOCUS} focus-visible:ring-primary bg-fill flex min-h-19 items-center gap-3 rounded-[18px] p-3.5 transition hover:brightness-95`}
+              className={`${FOCUS} focus-visible:ring-primary bg-fill flex min-h-19 items-center gap-3 rounded-[10px] p-3.5 transition hover:brightness-95`}
             >
               <span
                 aria-hidden
@@ -202,7 +202,7 @@ export function AppDownload() {
             </Link>
           </nav>
         </div>
-        <aside className="border-border bg-card hidden w-64 shrink-0 flex-col items-center gap-3 rounded-2xl border p-5 text-center md:flex">
+        <aside className="border-border bg-card hidden w-64 shrink-0 flex-col items-center gap-3 rounded-xl border p-5 text-center md:flex">
           <AppQr />
           <p className="text-muted-foreground text-sm">{t("guest.apps.scan")}</p>
         </aside>

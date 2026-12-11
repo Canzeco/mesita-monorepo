@@ -182,11 +182,11 @@ function Solution({
 }) {
   return (
     <div
-      className="flex flex-col rounded-[28px] px-6 py-7 text-white min-[700px]:p-10"
+      className="flex flex-col rounded-[12px] px-6 py-7 text-white min-[700px]:p-10"
       style={{ background: color }}
     >
       <span
-        className="flex size-16 items-center justify-center rounded-[18px] bg-white/[0.14] text-[34px]"
+        className="flex size-16 items-center justify-center rounded-[10px] bg-white/[0.14] text-[34px]"
         aria-hidden
       >
         {emoji}
@@ -233,12 +233,12 @@ function Mechanism({
 }) {
   return (
     <div
-      className="flex flex-col rounded-[28px] px-6 pt-6 pb-2 min-[700px]:px-8 min-[700px]:pt-8 min-[700px]:pb-4"
+      className="flex flex-col rounded-[12px] px-6 pt-6 pb-2 min-[700px]:px-8 min-[700px]:pt-8 min-[700px]:pb-4"
       style={{ background: GREY }}
     >
       <div className="flex flex-wrap items-center gap-3.5">
         <span
-          className="flex size-[52px] items-center justify-center rounded-2xl bg-white text-[28px]"
+          className="flex size-[52px] items-center justify-center rounded-xl bg-white text-[28px]"
           aria-hidden
         >
           {emoji}
@@ -286,7 +286,7 @@ function Modules({
   modules: Module[];
 }) {
   return (
-    <div className="rounded-[28px] bg-white px-6 py-7 min-[700px]:p-8">
+    <div className="rounded-[12px] bg-white px-6 py-7 min-[700px]:p-8">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[28px] font-extrabold tracking-[-0.02em]">
           {name}
@@ -299,7 +299,7 @@ function Modules({
         {modules.map((m) => (
           <div
             key={m.name}
-            className="flex flex-col gap-3 rounded-[18px] p-4 min-[700px]:p-5"
+            className="flex flex-col gap-3 rounded-[10px] p-4 min-[700px]:p-5"
             style={{ background: GREY }}
           >
             <span
@@ -344,7 +344,7 @@ function Plan({
   const muted = dark ? "text-[#a3a3a3]" : "text-[#5d5d5d]";
   return (
     <div
-      className={`flex flex-col rounded-[28px] px-6 py-7 min-[700px]:p-10 ${dark ? "text-white" : ""}`}
+      className={`flex flex-col rounded-[12px] px-6 py-7 min-[700px]:p-10 ${dark ? "text-white" : ""}`}
       style={{ background: dark ? INK : GREY }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -581,7 +581,7 @@ export function BusinessPage() {
             height={1200}
             priority
             sizes="(min-width: 1000px) 480px, 100vw"
-            className="aspect-[4/5] w-full max-w-[480px] shrink-0 rounded-[32px] object-cover min-[1000px]:w-[480px]"
+            className="aspect-[4/5] w-full max-w-[480px] shrink-0 rounded-[12px] object-cover min-[1000px]:w-[480px]"
           />
         </Band>
 
@@ -738,17 +738,17 @@ export function BusinessPage() {
             />
           </div>
           <div
-            className="flex flex-col items-center justify-center gap-8 rounded-[32px] p-8 min-[700px]:flex-row min-[700px]:p-12 min-[1000px]:w-[560px] min-[1000px]:shrink-0"
+            className="flex flex-col items-center justify-center gap-8 rounded-[12px] p-8 min-[700px]:flex-row min-[700px]:p-12 min-[1000px]:w-[560px] min-[1000px]:shrink-0"
             style={{ background: PINK }}
           >
-            <AppQr size={176} className="rounded-3xl border-0 p-5" />
+            <AppQr size={176} className="rounded-xl border-0 p-5" />
             {LIVE_STORES.length > 0 ? (
               <div className="flex flex-col gap-3">
                 {LIVE_STORES.map((store) => (
                   <a
                     key={store.id}
                     href={store.href}
-                    className="inline-flex h-16 items-center justify-center rounded-2xl px-5 text-[17px] font-bold whitespace-nowrap text-white"
+                    className="inline-flex h-16 items-center justify-center rounded-xl px-5 text-[17px] font-bold whitespace-nowrap text-white"
                     style={{ background: INK }}
                   >
                     {t(`guest.apps.${store.id}`)}
@@ -762,7 +762,7 @@ export function BusinessPage() {
         {/* CLOSE (white): an ink card, the last door in pink. */}
         <Band>
           <div
-            className="flex flex-col items-start gap-8 rounded-[32px] px-7 py-9 text-white min-[700px]:p-16 min-[860px]:flex-row min-[860px]:items-center min-[860px]:justify-between"
+            className="flex flex-col items-start gap-8 rounded-[12px] px-7 py-9 text-white min-[700px]:p-16 min-[860px]:flex-row min-[860px]:items-center min-[860px]:justify-between"
             style={{ background: INK }}
           >
             <div>

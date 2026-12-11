@@ -38,7 +38,7 @@ export const FLOAT = "bg-card text-foreground shadow-float";
 /** Search's bar on the map: a white floating pill holding locate, the
  *  query field and Ask AI (MESITA-4814). `overflow-hidden` clips both ends
  *  to the pill's round corners. */
-export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-[14px] md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;
+export const SEARCH_BAR = `${FLOAT} border-transparent focus-within:border-foreground flex h-12 min-w-0 items-stretch overflow-hidden rounded-full border transition-colors md:bg-soft md:h-[46px] md:rounded-[10px] md:border-0 md:shadow-none md:focus-within:ring-2 md:focus-within:ring-foreground/15`;
 
 /** Locate, the bar's left end: the full 48px tall, a hairline after it. */
 export const BAR_LOCATE =

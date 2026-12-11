@@ -99,7 +99,7 @@ export function LocalDialog({
         ref={panel}
         tabIndex={-1}
         className={cn(
-          "border-border bg-card relative w-full max-w-sm overflow-hidden rounded-[26px] border shadow-xl outline-none",
+          "border-border bg-card relative w-full max-w-sm overflow-hidden rounded-[12px] border shadow-xl outline-none",
           scroll && "flex h-full min-h-0 flex-col",
           fit && "flex max-h-full min-h-0 flex-col",
         )}

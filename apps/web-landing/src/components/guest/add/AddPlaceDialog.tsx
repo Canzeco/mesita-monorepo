@@ -41,7 +41,7 @@ type Step =
   | { kind: "back"; rowId: string; name: string | null; failed: boolean };
 
 const FIELD =
-  "border-border focus:border-foreground h-12 w-full rounded-2xl border bg-card px-4 text-[15px] outline-none transition";
+  "border-border focus:border-foreground h-12 w-full rounded-xl border bg-card px-4 text-[15px] outline-none transition";
 const PRIMARY =
   "bg-foreground text-background flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-50";
 const SECONDARY =
@@ -242,7 +242,7 @@ export function AddPlaceDialog() {
         role="dialog"
         aria-modal="true"
         aria-label={t("guest.addPlace.title")}
-        className="bg-card text-card-foreground relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl p-6 shadow-xl md:max-w-[520px] md:rounded-3xl md:p-7"
+        className="bg-card text-card-foreground relative flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-xl p-6 shadow-xl md:max-w-[520px] md:rounded-xl md:p-7"
       >
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -300,7 +300,7 @@ export function AddPlaceDialog() {
             </label>
             {rows.length > 0 && (
               <ul
-                className="border-border flex flex-col overflow-hidden rounded-2xl border"
+                className="border-border flex flex-col overflow-hidden rounded-xl border"
                 role="list"
               >
                 {rows.map((row, i) => (

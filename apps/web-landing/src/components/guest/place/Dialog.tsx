@@ -38,7 +38,7 @@ export function PlaceDialog({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
-        className="bg-card text-card-foreground relative w-full max-w-sm overflow-hidden rounded-3xl shadow-xl"
+        className="bg-card text-card-foreground relative w-full max-w-sm overflow-hidden rounded-xl shadow-xl"
       >
         {children}
       </div>
