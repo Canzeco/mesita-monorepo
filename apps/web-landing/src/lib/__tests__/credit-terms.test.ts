@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import {
+  BID_AMOUNTS_CENTS,
+  BID_BONUS,
+  bidMinutes,
+  CONNECT_COUNTRIES,
+  mxn,
+  voucherCreditCents,
+  voucherPlaceCents,
+  VOUCHERS,
+} from "@/lib/credit-terms";
+
+// Mesita Business tells an owner what a guest pays, what the place receives
+// and what it then owes in meals (MVP money rule): each number must equal the
+// server's, or an owner reads one deal and is paid another.
+
+const SHARED = join(
+  __dirname,
+  "../../../../../supabase/supabase/functions/_shared",
+);
+const read = (file: string) => readFileSync(join(SHARED, file), "utf8");
+const num = (src: string, re: RegExp): number => {
+  const m = src.match(re);
+  if (!m) throw new Error(`${re} not found`);
+  return Number(m[1].replace(/_/g, ""));
+};
+
+describe("the Business page's credit numbers", () => {
+  const money = read("wallet/money.ts");
+  const bids = read("wallet/bids.ts");
+  const payments = read("business/payments.ts");
+
+  it("the three vouchers equal the server's catalog", () => {
+    const keys = {
+      small: "voucher_200",
+      medium: "voucher_1000",
+      big: "voucher_5000",
+    };
+    for (const size of ["small", "medium", "big"] as const) {
+      expect(VOUCHERS[size].price_cents).toBe(
+        num(money, new RegExp(`${keys[size]}: \\{ price_cents: ([0-9_]+)`)),
+      );
+      expect(VOUCHERS[size].bonus_bps).toBe(
+        num(money, new RegExp(`${size}_bonus_bps: ([0-9_]+)`)),
+      );
+    }
+    expect(mxn(voucherCreditCents("medium"))).toBe("MX$1,150");
+    expect(mxn(voucherPlaceCents("medium"))).toBe("MX$950");
+    expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$15.000");
+  });
+
+  it("the bid amounts and bonus fall equal the server's", () => {
+    const amounts = bids.match(/BID_AMOUNTS_CENTS = \[([0-9, ]+)\]/);
+    expect(amounts).not.toBeNull();
+    expect([...BID_AMOUNTS_CENTS]).toEqual(
+      amounts![1].split(",").map((n) => Number(n.trim())),
+    );
+    expect(BID_BONUS.start_bps).toBe(num(bids, /start_bps: ([0-9]+),/));
+    expect(BID_BONUS.floor_bps).toBe(num(bids, /floor_bps: ([0-9]+),/));
+    expect(BID_BONUS.decay_bps_per_min).toBe(
+      num(bids, /decay_bps_per_min: ([0-9]+),/),
+    );
+    expect(bidMinutes()).toBe(40);
+  });
+
+  it("the countries equal the ones a Stripe account can open in", () => {
+    const m = payments.match(/CONNECT_COUNTRIES = \[([^\]]+)\]/);
+    expect(m).not.toBeNull();
+    expect([...CONNECT_COUNTRIES]).toEqual(
+      m![1].split(",").map((c) => c.trim().replace(/"/g, "")),
+    );
+  });
+});
