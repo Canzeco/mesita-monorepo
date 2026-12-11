@@ -17,14 +17,14 @@
 //     until the place is onboarded (MESITA-6353)
 //   …
 //   [Account] [Mesita app] — at the foot, two 64px tiles: Account (outlined)
-//            to /account (email, sign-out live there), and the pink Mesita
+//            to /account (email, sign-out live there), and the white Mesita
 //            app tile to the guest app (MESITA-6330), in the same tab
 //
-// The menu is near-black (#141414) for everyone (MESITA-6555: owners,
-// editors and Mesita staff alike, reversing MESITA-3297's staff-only dark
-// rail and MESITA-3148's "no colour"): small-caps soft-white labels over
-// Monitor and Manage, white rows, the open page a white-15% pill. The one
-// colour is the Mesita app tile's pink, as on the phone. There is no tab row
+// The menu is THE Mesita pink (#fb2b7b) for everyone (MESITA-6644; it was
+// near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
+// MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
+// Manage, white rows, the open page a white-20% pill, and the Mesita app
+// tile white with pink words. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
 //
