@@ -10,7 +10,11 @@
 - [B2.6 Bids](business-app-bids.md), behind the `bids` flag
 - [Business onboarding](business-app-onboarding.md), the owner's path from sign-in to a first sale
 
-**The phone twin.** The phone app has a Business side, a functional twin of this console: [A2 §13](mobile-app-business-side.md). business.mesita.ai keeps working until the phone reaches parity.
+**The phone twin.** The phone app has a Business side, a functional twin of this console: [A2 §13](mobile-app-business-side.md). Both stay (Pato, 2026-12-11: "keep both"), and every page of this console points owners to the phone app (below).
+
+## The phone app's bar
+
+Every page, signed in or out, starts with one thin brand-pink bar (`components/shell/AppBar.tsx`, MESITA-6641): a phone icon from `sm`, one line, "Manage your place from your phone with the Mesita app." in the console's language (`appbar.line`, en, es-MX, pt-BR), and a white **Get the app** pill (an English literal, as every button) that opens https://mesita.ai/app in a new tab. That page sends each phone to its store (MESITA-6620), so the bar does not change when the store links land. It is mounted in three places: on the landing above its black header, on the sign-in hop (`/auth/post-signin`), and in the console frame on top of the page column, beside the side menu from lg and above the phone's top bar below lg. It scrolls away with the page; the menu and the phone's top bar stay where they were, and it covers no navigation.
 
 ## Sign-in and builds
 
