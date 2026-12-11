@@ -19,6 +19,6 @@ The words are one list (`apps/web-admin/src/lib/state-vocabulary.ts`; the place 
 
 **Discovery has no ready gate.** A created place shows by name, on the Map and in Places, ranked like any other place, and enriches by itself once enough different guests have viewed it. No Enrich run makes it Premier.
 
-**Who writes the words.** The Description step owns the Mesita words: tags, families, Presentation, zone, the Mesita name (`places.name`, only through `_shared/places/place-name-door.ts`; an operator's name is never overwritten) and the Semantic Summary (`embedding_source_text`). Embedding is embed-only: one vector of the Semantic Summary, re-embedded on every run ([the ladder](../create-enrich-edit/ladder.md)).
+**Who writes the words.** The name is Google's: `places.name` copies `place_google.google_name` by trigger and nobody else writes it ([the profile spec](profile-spec.md)). The Description step owns the Mesita words: tags, families, Presentation, zone and the Semantic Summary (`embedding_source_text`). Embedding is embed-only: one vector of the Semantic Summary, re-embedded on every run ([the ladder](../create-enrich-edit/ladder.md)).
 
 **The nine functions** (0 Seed … 8 Vectors) are a completeness meter, not states: Create runs 0, 1, 7, 8 and Enrich runs 1–8 in one Render task.

@@ -23,7 +23,7 @@ begin;
 
 create extension if not exists pgtap with schema public;
 
-select plan(189);
+select plan(190);
 
 -- ━━━ A place is five tables; the old views are gone (MESITA-5450) ━━━━━━━━━━━━
 
@@ -85,7 +85,7 @@ select ok(
   'places_children_init is bound (every place gets its four 1:1 rows)'
 );
 
--- ━━━ places.name — the one stored Mesita name (MESITA-2828; on places since MESITA-5494) ━━━
+-- ━━━ places.name — Google's name, copied by trigger (MESITA-6669; on places since MESITA-5494) ━━━
 
 select ok(
   exists (
@@ -94,7 +94,17 @@ select ok(
        and not tgisinternal
        and tgname = 'places_name_fallback_trg'
   ),
-  'places_name_fallback_trg is bound (a blank name follows google_name)'
+  'places_name_fallback_trg is bound (the name follows google_name)'
+);
+
+select ok(
+  exists (
+    select 1 from pg_trigger
+     where tgrelid = 'public.place_google'::regclass
+       and not tgisinternal
+       and tgname = 'place_google_name_to_place_trg'
+  ),
+  'place_google_name_to_place_trg is bound (a new Google name reaches places.name, MESITA-6669)'
 );
 
 select col_not_null(
