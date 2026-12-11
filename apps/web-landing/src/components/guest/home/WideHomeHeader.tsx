@@ -76,7 +76,7 @@ function WideSearchField() {
         e.preventDefault();
         go(new FormData(e.currentTarget).get("q")?.toString() ?? "");
       }}
-      className="flex h-15 min-w-0 flex-[1_1_420px] items-center gap-3 rounded-full bg-white/[0.12] px-[22px] text-white/85 focus-within:ring-2 focus-within:ring-white"
+      className="flex h-15 min-w-0 flex-1 items-center gap-3 rounded-full bg-white/[0.12] px-[22px] text-white/85 focus-within:ring-2 focus-within:ring-white"
       data-home-search
     >
       <Search
@@ -116,15 +116,19 @@ export function WideHomeHeader({
     <div className={WIDE_HEADER_BAND} data-home-wide-header>
      <div className={WIDE_HEADER_COLUMN}>
       <h1 className="sr-only">{t("home.title")}</h1>
-      <div className="flex flex-wrap items-stretch gap-4">
+      {/* THREE ROWS (MESITA-6670, Pato: "searchbar and country must be on
+          top. menu / searchbar and country / sections / families / body"):
+          the search field and the city, then the three lenses, then the
+          families (children). */}
+      <div className="flex items-stretch gap-4">
         <WideSearchField />
-        {/* THE CITY (MESITA-6665): picked here, not in the top bar. */}
         <div className="guest-web flex min-w-0 shrink-0">
           <LocationPicker band />
         </div>
+      </div>
         <nav
           aria-label={t("home.lens.label")}
-          className="grid min-w-0 flex-[1_1_520px] grid-cols-3 gap-2.5"
+          className="mt-4 grid min-w-0 grid-cols-3 gap-2.5"
           data-home-sections
         >
           {sections().map((s) => {
@@ -161,7 +165,6 @@ export function WideHomeHeader({
             );
           })}
         </nav>
-      </div>
       {children}
      </div>
     </div>
