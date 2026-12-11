@@ -80,7 +80,7 @@ export function YourPlaces() {
                 </Text>
               ) : null}
             </View>
-            <Pill primary label="Open" onPress={() => go(placeHref(selected.id, "profile"))} />
+            <Pill primary label="Open" onPress={() => go(placeHref(selected.id, "inbox"))} />
           </View>
         </Box>
       ) : null}
@@ -120,7 +120,7 @@ export function YourPlaces() {
                     ) : (
                       <Pill label="Select" onPress={() => away(p.place_id, () => rememberPlace({ id: p.place_id, name: p.name ?? null, photo: p.photo ?? null }))} />
                     )}
-                    <Pill primary label="Open" onPress={() => away(p.place_id, () => go(placeHref(p.place_id, "profile")))} />
+                    <Pill primary label="Open" onPress={() => away(p.place_id, () => go(placeHref(p.place_id, "inbox")))} />
                   </View>
                 ) : (
                   <Pill label={p.state === "pending" ? "View" : "Claim again"} onPress={() => go(claimHref(p.place_id))} />

@@ -47,6 +47,7 @@ export const OWN_TOP_BAND = {
   "business/add.tsx": "components/top-bar.tsx",
   "business/account.tsx": "components/top-bar.tsx",
   "business/claim/[placeId].tsx": "components/top-bar.tsx",
+  "business/place/[placeId]/inbox.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/customers.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/views.tsx": "components/top-bar.tsx",
   "business/place/[placeId]/visits.tsx": "components/top-bar.tsx",

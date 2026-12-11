@@ -7,6 +7,7 @@ import type { IconName } from "@/components/icon";
 
 /** The place pages. The web's /money is `card-payments` here: the page's own name. */
 export const PLACE_TABS = [
+  "inbox",
   "customers",
   "views",
   "visits",
@@ -26,6 +27,8 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** Each page's name and icon. `line` is its key in the `tabs` catalog. */
 export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: string }> = {
+  // MESITA-6735 (the web's MESITA-6731): where a place opens.
+  inbox: { label: "Inbox", icon: "inbox", line: "inbox" },
   customers: { label: "Customers", icon: "users", line: "customers" },
   views: { label: "Views", icon: "eye", line: "views" },
   visits: { label: "Visits", icon: "receipt", line: "visits" },
@@ -76,7 +79,20 @@ export type MenuRow = { key: string; label: string; icon: IconName; href: string
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
-export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; monitor: MenuRow[]; manage: MenuRow[] };
+export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: MenuRow[] };
+
+/** The Analytics pages (the web's MONITOR_TABS, MESITA-6731): one menu row
+ *  lights on all of them, and a pill strip moves between them. */
+export const ANALYTICS_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "bids", "gifts", "card-payments", "payouts"];
+
+/** The strip's pills, in order: Card payments has none (links reach it), Bids only with its flag. */
+export function analyticsStrip(bidsOn: boolean): PlaceTab[] {
+  return ANALYTICS_TABS.filter((k) => k !== "card-payments" && (k !== "bids" || bidsOn));
+}
+
+export function isAnalytics(tab: PlaceTab | null): boolean {
+  return tab !== null && ANALYTICS_TABS.includes(tab);
+}
 
 /** General lights on its own page and on All, which it opens. */
 const UNDER_GENERAL: readonly PlaceTab[] = ["general", "all"];
@@ -118,17 +134,20 @@ export function menuOf(input: {
     account,
     switcher,
     add,
-    // Bids after Vouchers (MESITA-6544), only with its flag; "N live" in green.
-    monitor: [
-      tab("customers"),
-      tab("views"),
-      tab("visits"),
-      tab("vouchers"),
-      ...(input.bidsOn ? [{ ...tab("bids"), ...((input.liveBids ?? 0) > 0 ? { badge: `${input.liveBids} live` } : {}) }] : []),
-      tab("gifts"),
-      tab("payouts"),
-    ],
-    manage: [
+    // Pato 2026-12-11 (MESITA-6731, the phone's MESITA-6735): "Inbox,
+    // Analytics, Profile, Premier, Payments, General and Admin". No group
+    // labels.
+    rows: [
+      // Inbox first, where a place opens; live bids wear their box here.
+      { ...tab("inbox"), ...(input.bidsOn && (input.liveBids ?? 0) > 0 ? { badge: `${input.liveBids} live` } : {}) },
+      // Analytics: the old Monitor pages as one row, opening Customers.
+      {
+        key: "analytics",
+        label: "Analytics",
+        icon: "chart-column",
+        href: placeId ? placeHref(placeId, "customers") : null,
+        active: placeId !== null && ANALYTICS_TABS.some((k) => under(placeHref(placeId, k))),
+      },
       tab("profile"),
       tab("premier"),
       // One Payments row, onboarded or not (MESITA-6371, the web's
@@ -145,6 +164,7 @@ export function titleOf(pathname: string, menu: Menu): string {
   if (menu.switcher.active || menu.add.active) return "Places";
   if (menu.account.active) return "Account";
   const tab = tabOf(pathname);
+  if (isAnalytics(tab)) return "Analytics";
   if (tab) return TAB_META[tab].label;
   if (placeIdOf(pathname)) return menu.switcher.name;
   return "Mesita";
@@ -152,5 +172,5 @@ export function titleOf(pathname: string, menu: Menu): string {
 
 /** The first row's news, for the menu button's dot. */
 export function newsOf(menu: Menu): string | null {
-  return [...menu.manage, ...menu.monitor].find((r) => r.dot)?.dot ?? null;
+  return menu.rows.find((r) => r.dot)?.dot ?? null;
 }

@@ -6,5 +6,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
-  return <Redirect href={placeHref(placeId, "profile") as Href} />;
+  return <Redirect href={placeHref(placeId, "inbox") as Href} />;
 }

@@ -244,6 +244,9 @@ export const colors = {
   referralsAccent: "#e10069",
   referralsBand: "#fef2f4",
   referralsBandInk: "#940543",
+  /** Business › Inbox (MESITA-6735, the web's inbox WINE): the live bid's
+   *  border, its LIVE line and the one button. */
+  inboxWine: "#940543",
   referralsBandFigure: "#bb0056",
   /** Payments › How it works (MESITA-6668): the plum card, brand-pink-950
    *  (assets/brand/brand.json color.pink), white words. */

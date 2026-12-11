@@ -11,7 +11,7 @@ import { PLACES, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 
 /** Where Business opens (the web's post-sign-in): one place you run → its
- *  Profile; several, none, or Mesita staff → Places. */
+ *  Inbox (MESITA-6735); several, none, or Mesita staff → Places. */
 export function EntryScreen() {
   const router = useRouter();
   const identity = useBusinessIdentity();
@@ -20,7 +20,7 @@ export function EntryScreen() {
   useEffect(() => {
     if (!data) return;
     const owned = data.places.filter((p) => p.state === "owner");
-    router.replace((owned.length === 1 ? placeHref(owned[0].place_id, "profile") : PLACES) as Href);
+    router.replace((owned.length === 1 ? placeHref(owned[0].place_id, "inbox") : PLACES) as Href);
   }, [data, router]);
   if (identity.error) {
     return <ErrorState message={said.message} offline={said.offline} requestId={said.requestId} onRetry={() => void identity.refetch()} />;

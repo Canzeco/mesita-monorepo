@@ -20,7 +20,7 @@ Build a Business page from the web's code on the day: when this doc and `apps/we
 - **Google guests enter.** The device reads the account's providers from the session. A guest signed in with Apple or a phone number sees one screen, `business/google`: "Continue with Google" **links** Google to the same account (`supabase.auth.linkIdentity`, `access/google.ts`), so one person holds both roles and switching sides never switches accounts. If that Google account is already another Mesita user, the screen says so and offers to sign in with it instead. Manual linking is on (`enable_manual_linking = true` in `supabase/supabase/config.toml`, and in the cloud's Auth settings).
 - **Sign in as Business** is a plain line under the ways in on sign-in: Google sign-in, landing on `/business`. Onboarding (name, sex, year) waits until that person opens the guest side.
 - A `google_only` answer from any call opens `business/google`; auth does not read it as a dead session. The door's rule is pure and tested (`access/door.test.ts`). Linking cannot help an account that has Google plus a password identity, or Google under another email: that screen loops for it.
-- **Inside.** `/business` follows the web's rule: exactly one place you own opens its Profile; otherwise Places. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
+- **Inside.** `/business` follows the web's rule: exactly one place you own opens its Inbox; otherwise Places. Every "open this place" (Places, Account, Add a place, a place link with no page) lands on Inbox. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
 - Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` functions take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Routes
@@ -28,14 +28,15 @@ Build a Business page from the web's code on the day: when this doc and `apps/we
 ```txt
 src/app/business/
   _layout.tsx                the door and the Business stack
-  index.tsx                  one owned place → its Profile, else Places
+  index.tsx                  one owned place → its Inbox, else Places
   google.tsx                 link Google
   places.tsx · add.tsx · claim/[placeId].tsx · account.tsx
   place/[placeId]/
     _layout.tsx              top bar, side menu, the place read; "Not your place" on 404
-    index.tsx                → profile
-    customers · views · visits · vouchers · gifts · payouts   Monitor
-    card-payments                                            Monitor, by link only (the web's /money)
+    index.tsx                → inbox
+    inbox                                                    where a place opens
+    customers · views · visits · vouchers · gifts · payouts   Analytics
+    card-payments                                            Analytics, by link only (the web's /money)
     profile · premier · payments · general                   Manage
     bids                                                     behind the bids flag
     all                                                      from General's All products
@@ -54,8 +55,10 @@ src/app/business/
 The web's phone layout, drawn natively, never the system drawer. `features/business/screens/frame-screen.tsx` holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row.
 
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
-- **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name, the place photo (opens Places).
-- **Side menu,** 288pt from the left over a 40% scrim, near-black for everyone: the wordmark; the place as a card (photo, name, role) with one **Switch place** pill (the Add screen, which now lists your places under its search); **Monitor**: Customers · Views · Visits · Vouchers · Gifts · Payouts; **Manage**: Profile · Premier · Payments · General · Admin (staff); a pinned **Account** row under a hairline; Account holds your places and **Switch to Mesita Guest** (MESITA-6720).
+- **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name ("Analytics" on every Analytics page), the place photo (opens Places).
+- **Analytics strip** (`components/analytics-strip.tsx`, the web's AnalyticsTabs): under the top bar on every Analytics page, one row of pills, Customers · Views · Visits · Vouchers · Bids (with its flag) · Gifts · Payouts, the open page in ink; Card payments has no pill.
+- **Inbox** (`screens/inbox-screen.tsx`, the web's inbox page): only what needs the owner now, most urgent first. Live bids first and biggest, each with what the place receives, the credit it owes, the time left and one wine **Accept or pass** that opens the bid on Bids; then, while the place is not onboarded, the payments step now ("Set up payments · Step N of 3") with one button to Payments; then the last three payouts with See all. Nothing pending reads "Nothing needs you right now." Payments no longer shows the fee breakdown.
+- **Side menu,** 288pt from the left over a 40% scrim, near-black for everyone: the wordmark; the place as a card (photo, name, role) with one **Switch place** pill (the Add screen, which now lists your places under its search); then one flat list, the web's (MESITA-6731, phone MESITA-6735): **Inbox** (a green "N live" while bids are live) · **Analytics** · Profile · Premier · Payments · General · Admin (staff only), with no group labels; a pinned **Account** row under a hairline; Account holds your places and **Switch to Mesita Guest** (MESITA-6720).
 - **Page header** under the bar: the page's English label and its one line, then its actions (Export, Open Stripe, All products, Enriching) in a wrapping row, each 44pt (`features/business/components/page-head.tsx`).
 - **Shared states:** page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, which forgets the remembered place. Lists pull to refresh.
 

@@ -74,7 +74,7 @@ export function AccountScreen() {
                 key={p.place_id}
                 accessibilityRole="link"
                 accessibilityLabel={`${p.name ?? t("places.unnamed")}, ${p.role === "owner" ? "Owner" : "Editor"}`}
-                onPress={() => router.push(placeHref(p.place_id, "profile") as Href)}
+                onPress={() => router.push(placeHref(p.place_id, "inbox") as Href)}
                 style={[styles.placeRow, i > 0 && styles.divider]}
               >
                 <PlacePhoto photo={p.photo ?? null} size={40} />
