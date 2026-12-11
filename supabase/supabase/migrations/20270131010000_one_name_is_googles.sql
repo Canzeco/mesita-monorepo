@@ -14,10 +14,10 @@
 -- * Backfill: every place takes its Google name now.
 
 -- ── 1. places.name follows Google ─────────────────────────────────────
-create or replace function public.places_name_fallback()
+create or replace function internal.places_name_fallback()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   new.name := coalesce(
@@ -29,14 +29,14 @@ begin
 end;
 $$;
 
-comment on function public.places_name_fallback() is
+comment on function internal.places_name_fallback() is
   'MESITA-6669: places.name is Google''s name (place_google.google_name). A blank Google name keeps the last name.';
 
 -- ── 2. A new Google name reaches the place ────────────────────────────
-create or replace function public.place_google_name_to_place()
+create or replace function internal.place_google_name_to_place()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   if nullif(btrim(new.google_name), '') is not null then
@@ -52,7 +52,7 @@ $$;
 drop trigger if exists place_google_name_to_place_trg on public.place_google;
 create trigger place_google_name_to_place_trg
   after insert or update of google_name on public.place_google
-  for each row execute function public.place_google_name_to_place();
+  for each row execute function internal.place_google_name_to_place();
 
 -- ── 3. Backfill ───────────────────────────────────────────────────────
 update public.places p

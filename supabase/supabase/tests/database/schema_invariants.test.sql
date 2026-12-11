@@ -124,44 +124,42 @@ select ok(
 -- Behaviour, not just catalog shape: the resolution order is the product law.
 savepoint before_name_probe;
 
--- MESITA-2828: `name` is the one Mesita name, stored. Blank ⇒ the fallback
--- trigger copies google_name (from place_google); mesita_name is gone.
+-- MESITA-6669: `name` is Google's name. A trigger copies place_google.google_name
+-- into it; a written name loses to Google's; a blank Google name keeps the last one.
 insert into public.places (id, slug, name)
-values ('00000000-0000-4000-8000-0000000f0f0f', 'mesita-2828-probe', '  Tacos Martin  ');
+values ('00000000-0000-4000-8000-0000000f0f0f', 'mesita-6669-probe', '  Tacos Martin  ');
 
 select is(
   (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
   'Tacos Martin'::text,
-  'the Mesita name is stored trimmed'
+  'Create''s seed is stored trimmed until Google names the place'
 );
 
 update public.place_google set google_name = 'Tacos Martín Centro'
  where place_id = '00000000-0000-4000-8000-0000000f0f0f';
+
+select is(
+  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
+  'Tacos Martín Centro'::text,
+  'a Google name reaches places.name'
+);
+
 update public.places set name = 'Los Tacos Martin'
  where id = '00000000-0000-4000-8000-0000000f0f0f';
 
 select is(
   (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
-  'Los Tacos Martin'::text,
-  'the Mesita name is stored as written'
+  'Tacos Martín Centro'::text,
+  'a written name never beats Google''s'
 );
 
-update public.place_google set google_name = 'Tacos Martín Sur'
+update public.place_google set google_name = '   '
  where place_id = '00000000-0000-4000-8000-0000000f0f0f';
 
 select is(
   (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
-  'Los Tacos Martin'::text,
-  'a Google rename never moves the Mesita name'
-);
-
-update public.places set name = '   '
- where id = '00000000-0000-4000-8000-0000000f0f0f';
-
-select is(
-  (select name from public.places where id = '00000000-0000-4000-8000-0000000f0f0f'),
-  'Tacos Martín Sur'::text,
-  'a blank Mesita name falls back to google_name'
+  'Tacos Martín Centro'::text,
+  'a blank Google name keeps the last name'
 );
 
 select is(
@@ -171,15 +169,13 @@ select is(
   'places.name is stored, not generated'
 );
 
--- Both blank: the fallback has nothing to copy and the row is refused. The
--- NOT NULL and the check both fire; Postgres does not promise which it reports.
-update public.place_google set google_name = null
- where place_id = '00000000-0000-4000-8000-0000000f0f0f';
+-- No name at all: a new place with neither a name nor a Google name is refused.
+-- The NOT NULL and the check both fire; Postgres does not promise which.
 select throws_ok(
-  $$update public.places set name = null
-     where id = '00000000-0000-4000-8000-0000000f0f0f'$$,
+  $$insert into public.places (id, slug, name)
+    values ('00000000-0000-4000-8000-0000000f0f1f', 'mesita-6669-blank', '  ')$$,
   null::char(5), null::text,
-  'a place with neither a Mesita name nor a Google label is rejected'
+  'a place with neither a name nor a Google name is rejected'
 );
 
 rollback to savepoint before_name_probe;
