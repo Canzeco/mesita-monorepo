@@ -291,27 +291,27 @@
           "tag": "Fills by itself from what guests do",
           "views": {
             "name": "Views",
-            "line": "Who looked at your place."
+            "line": "Every guest who opened your place on Mesita, day by day. See which days bring people in."
           },
           "visits": {
             "name": "Visits",
-            "line": "Every bill a waiter typed."
+            "line": "Every bill a waiter entered, with the table and the total. Your sales through Mesita, in one list."
           },
           "vouchers": {
             "name": "Vouchers",
-            "line": "Sold, and still owed in meals."
+            "line": "Each voucher sold, who holds it and what is still owed in meals. Know what guests will spend."
           },
           "bids": {
             "name": "Bids",
-            "line": "Waiting and settled."
+            "line": "Offers guests made to prepay, live and settled. Accept one and the money is yours."
           },
           "gifts": {
             "name": "Gifts",
-            "line": "Credit that changed hands."
+            "line": "Credit guests sent to friends at your place. See who it reached and who came in."
           },
           "payouts": {
             "name": "Payouts",
-            "line": "What reached your bank."
+            "line": "Every transfer to your bank, with its date and amount. Match it with your sales."
           }
         },
         "manage": {
@@ -319,19 +319,19 @@
           "tag": "Where you set things up",
           "profile": {
             "name": "Profile",
-            "line": "Photos, hours and menu."
+            "line": "Photos, hours, menu and contact. What guests see before they come."
           },
           "premier": {
             "name": "Premier",
-            "line": "Your plan and its end date."
+            "line": "Your plan and its end date. Premier puts your place first on the map."
           },
           "payments": {
             "name": "Payments",
-            "line": "Stripe and voucher switches."
+            "line": "Connect Stripe and turn each voucher size on or off. The money lands in your account."
           },
           "general": {
             "name": "General",
-            "line": "Phone and settings."
+            "line": "Table requests, booking phone, notifications and your team. Who runs the place with you."
           }
         }
       },

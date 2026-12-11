@@ -215,7 +215,7 @@ function Solution({
   );
 }
 
-type Row = { label: string; note: string; value: string; sub: string };
+type Row = { label: string; note: string; value: string };
 
 /** One Credit Mechanism: who acts (the pink tag), one line, three rows. */
 function Mechanism({
@@ -236,18 +236,20 @@ function Mechanism({
       className="flex flex-col rounded-[12px] px-6 pt-6 pb-2 min-[700px]:px-8 min-[700px]:pt-8 min-[700px]:pb-4"
       style={{ background: GREY }}
     >
-      <div className="flex flex-wrap items-center gap-3.5">
+      {/* CLEANER (MESITA-6707, Pato: "this cleaner"): the icon, the name and
+          its tag always on one line, every card the same shape; each row is
+          a name over its note, and its value alone at the right. */}
+      <div className="flex items-center gap-3.5">
         <span
-          className="flex size-[52px] items-center justify-center rounded-xl bg-white text-[28px]"
+          className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-white text-[28px]"
           aria-hidden
         >
           {emoji}
         </span>
-        <span className="text-[28px] font-extrabold tracking-[-0.02em]">
+        <span className="min-w-0 flex-1 truncate text-[28px] font-extrabold tracking-[-0.02em]">
           {name}
         </span>
-        <span className="flex-1" />
-        <Chip className="bg-[#ffe4ec] text-[#bb0056]">{tag}</Chip>
+        <Chip className="shrink-0 bg-[#ffe4ec] text-[#bb0056]">{tag}</Chip>
       </div>
       <p className="mt-[18px] mb-2 min-h-[50px] text-[17px] leading-[1.45] text-[#4a4a4a]">
         {line}
@@ -261,9 +263,8 @@ function Mechanism({
             <span className="text-[17px] font-bold">{row.label}</span>
             <span className="text-sm text-[#5d5d5d]">{row.note}</span>
           </span>
-          <span className="flex flex-col items-end gap-[3px] text-right whitespace-nowrap">
-            <span className="text-[17px] font-extrabold">{row.value}</span>
-            <span className="text-sm text-[#5d5d5d]">{row.sub}</span>
+          <span className="text-right text-[17px] font-extrabold whitespace-nowrap">
+            {row.value}
           </span>
         </div>
       ))}
@@ -403,12 +404,6 @@ export function BusinessPage() {
   const keep = voucherKeepPct();
   const money = (cents: number) => mxn(cents, locale);
 
-  const segments: [string, string][] = [
-    ["restaurants", "🍽️"],
-    ["cafes", "☕"],
-    ["bars", "🍻"],
-  ];
-
   const voucherRows: Row[] = (["small", "big"] as VoucherSize[]).map(
     (size) => ({
       label: k(`mechanisms.vouchers.${size}`),
@@ -417,7 +412,6 @@ export function BusinessPage() {
         credit: money(voucherCreditCents(size)),
       }),
       value: money(voucherPlaceCents(size)),
-      sub: k("mechanisms.toYou"),
     }),
   );
 
@@ -430,7 +424,6 @@ export function BusinessPage() {
       label: k(`${base}.${key}.label`),
       note: k(`${base}.${key}.note`, vars),
       value: k(`${base}.${key}.value`, vars),
-      sub: k(`${base}.${key}.sub`, vars),
     }));
 
   const bidRows = rows("mechanisms.bids", ["offer", "bonus", "none"], {
@@ -520,27 +513,15 @@ export function BusinessPage() {
       </header>
 
       <main>
-        {/* HERO (white): who it is for, the value proposition, the image. */}
+        {/* HERO (white): the value proposition, the two doors, the image.
+            CLEANER (MESITA-6707, Pato: "make landing cleaner"): no segment
+            chips; the no-debt line and the countries share one quiet line. */}
         <Band className="flex flex-col items-start gap-10 !py-12 min-[700px]:!py-16 min-[1000px]:flex-row min-[1000px]:items-center min-[1000px]:gap-[72px] min-[1000px]:!py-[104px]">
           <div className="w-full min-w-0 min-[1000px]:flex-1">
-            <ul className="flex flex-wrap gap-2">
-              {segments.map(([key, emoji]) => (
-                <li
-                  key={key}
-                  className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-base font-bold"
-                  style={{ background: GREY }}
-                >
-                  <span className="text-xl" aria-hidden>
-                    {emoji}
-                  </span>
-                  {k(`hero.segments.${key}`)}
-                </li>
-              ))}
-            </ul>
-            <h1 className="mt-7 text-[42px] leading-none font-extrabold tracking-[-0.04em] min-[700px]:text-[56px] min-[1000px]:text-[64px] xl:text-[76px]">
+            <h1 className="text-[42px] leading-none font-extrabold tracking-[-0.04em] min-[700px]:text-[56px] min-[1000px]:text-[60px] xl:text-[68px]">
               {k("hero.title")}
             </h1>
-            <p className="mt-7 max-w-[620px] text-[22px] leading-[1.45] text-[#5d5d5d]">
+            <p className="mt-6 max-w-[560px] text-[20px] leading-[1.45] text-[#5d5d5d]">
               {k("hero.lede")}
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -562,8 +543,9 @@ export function BusinessPage() {
                 {k("hero.claim")}
               </a>
             </div>
-            <p className="mt-5 text-[17px] font-semibold">{k("hero.noDebt")}</p>
-            <p className="mt-7 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[15px] text-[#5d5d5d]">
+            <p className="mt-8 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[15px] text-[#5d5d5d]">
+              <span className="font-semibold text-[#141414]">{k("hero.noDebt")}</span>
+              <span aria-hidden>·</span>
               <span>{k("hero.availableIn")}</span>
               {CONNECT_COUNTRIES.map((code) => (
                 <span key={code} className="font-semibold text-[#141414]">
