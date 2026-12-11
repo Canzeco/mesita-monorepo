@@ -81,7 +81,10 @@
 // payer_id are left out) and the session check reads an absent consumer_id
 // as the row's null. Everything else (the price, the lines, the moves, the
 // create and the refunds) is the signed row's. The place is made with no
-// owner and is claimed later like any other place.
+// owner and is claimed later like any other place. The row is marked
+// `anonymous` (MESITA-6630, set only by this door through place_create_open
+// p_anonymous), so a deleted guest's row (consumer_id SET NULL) never reads as
+// one; consumer-place-create-anonymous-get serves only marked rows.
 
 import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
 import { type CatalogPrice, type CatalogRead, keyNotConfigured, planCheckoutMetadata } from "../pricing/stripe-catalog.ts";
@@ -278,13 +281,16 @@ export type PlaceCreateRow = {
   plan_mode?: PlanMode;
   /** MESITA-6466: the subscription a subscription-mode Checkout made, set when paid. */
   stripe_subscription_id?: string | null;
+  /** MESITA-6630: true only for a row the anonymous door opened
+   *  (place_create_open p_anonymous); a deleted guest's row stays false. */
+  anonymous?: boolean;
 };
 
 /** A row whose plan is a yearly Stripe subscription (MESITA-6466). */
 export const isSubscriptionRow = (row: Pick<PlaceCreateRow, "plan_mode">): boolean => row.plan_mode === "subscription";
 
 export const ROW_COLUMNS =
-  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, plan_mode, stripe_subscription_id";
+  "id, consumer_id, google_place_id, name, amount_cents, currency, livemode, status, checkout_session_id, payment_intent_id, stripe_charge_id, stripe_refund_id, expires_at, paid_at, claimed_at, create_attempts, refund_attempts, refund_reason, refunded_at, place_id, created_at, plan_tier, place_amount_cents, plan_amount_cents, plan_status, plan_grant_attempts, plan_granted_at, plan_refund_code, plan_refund_id, plan_refunded_at, partner_code, list_amount_cents, discount_cents, funnel_flow_id, plan_mode, stripe_subscription_id, anonymous";
 
 /** One structured log line per event: `[place-create] <event> {json}`. */
 export function logEvent(event: string, fields: Record<string, unknown>, level: "log" | "warn" | "error" = "log"): void {
@@ -356,6 +362,9 @@ export type OpenArgs = {
   discountCents?: number;
   /** MESITA-6466: absent or `pack` calls place_create_open exactly as before. */
   planMode?: PlanMode;
+  /** MESITA-6630: true only from the anonymous door (consumerId null); marks
+   *  the row anonymous. Absent: the call is exactly as before. */
+  anonymous?: true;
 };
 
 const TABLE = "place_creation_payments";
@@ -441,6 +450,8 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
           : {}),
         // MESITA-6466: sent only for a subscription, so the flag off calls it as before.
         ...(args.planMode === "subscription" ? { p_plan_mode: "subscription" } : {}),
+        // MESITA-6630: sent only by the anonymous door; a signed start never marks a row.
+        ...(args.anonymous ? { p_anonymous: true } : {}),
       });
       if (error) throw new Error(`place_create_open: ${error.message}`);
       const res = (data ?? {}) as { outcome?: string; row?: PlaceCreateRow };
@@ -819,21 +830,12 @@ export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreat
   return { ...read, settled: session.status === "complete" || session.payment_status === "paid" };
 }
 
-/** MESITA-6612: was this row opened by the anonymous door? consumer_id null
- *  alone does not say so (a deleted guest's row is SET NULL too); its own
- *  Checkout session does: the anonymous door's metadata names this row and no
- *  payer (no consumer_id, no payer_id), a guest's always names one. No
- *  session, another row's, or a failed read: false (fail closed). */
-export async function openedAnonymously(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
-  if (row.consumer_id !== null || !row.checkout_session_id) return false;
-  try {
-    const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}`);
-    const meta = (session.metadata ?? {}) as Record<string, string>;
-    return session.id === row.checkout_session_id && meta.row_id === row.id && !meta.consumer_id && !meta.payer_id;
-  } catch (err) {
-    logEvent("anonymous_check_failed", { row_id: row.id, error: String(err) }, "warn");
-    return false;
-  }
+/** MESITA-6630: was this row opened by the anonymous door? consumer_id null
+ *  alone does not say so (a deleted guest's row is SET NULL too); the row's
+ *  own `anonymous` mark does, set only by place_create_open p_anonymous. A row
+ *  opened before the mark existed is unmarked: false. No Stripe read. */
+export function openedAnonymously(row: Pick<PlaceCreateRow, "consumer_id" | "anonymous">): boolean {
+  return row.anonymous === true && row.consumer_id === null;
 }
 
 /** The PaymentIntent that paid an invoice (invoice_payments on this API
@@ -1741,6 +1743,9 @@ export type StartInput = {
   plan?: PlanTier;
   /** MESITA-5752: the `partner_code` the body sent, unchecked. */
   partnerCode?: unknown;
+  /** MESITA-6630: set only by startAnonymousPlaceCreateCheckout; with
+   *  consumerId null it marks the row anonymous. */
+  anonymous?: true;
 };
 
 /** The start once its code was checked: the stored code, or null; and the
@@ -1911,6 +1916,8 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     planCents: planCharge,
     ...(input.code ? { partnerCode: input.code, listCents: price.list_cents, discountCents: price.discount_cents } : {}),
     ...(planMode === "subscription" ? { planMode } : {}),
+    // MESITA-6630: only the anonymous door, and only with no payer, marks the row.
+    ...(input.anonymous && input.consumerId === null ? { anonymous: true as const } : {}),
   };
   return await openAndCheckout(deps, stripe, openArgs, input);
 }
