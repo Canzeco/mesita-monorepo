@@ -8,7 +8,8 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
-import type { UserRequest } from "../core/request.ts";
+import type { OpenRequest, UserRequest } from "../core/request.ts";
+import { callerLimitRefusal, callerLimitSubject } from "../core/limits.ts";
 import { flagOn } from "../core/flags.ts";
 import { boostLivemode, boostStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 import { ensureCustomer } from "../premier/boost-writes.ts";
@@ -30,6 +31,7 @@ import {
   placeCreateOptions,
   type PlaceCreateDb,
   type PlanTier,
+  type StartAnswer,
   type StartDeps,
   startPlaceCreate,
   supabasePlaceCreateDb,
@@ -58,69 +60,27 @@ export async function startPlaceCreateCheckout(
   if (address === "unknown") {
     return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
   }
-  // MESITA-6375: the door that charges reads Admin › Pricing strictly; a
-  // failed read or a missing row opens nothing (never the seed's price).
-  let prices: Awaited<ReturnType<typeof readPlatformPricesForCharge>>["prices"];
-  try {
-    ({ prices } = await readPlatformPricesForCharge(admin));
-  } catch (err) {
-    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ consumer_id: user.id, error: err instanceof Error ? err.message : String(err) }));
-    return json(PRICES_UNREADABLE, 503);
-  }
-  const [config, plansOn, subscriptionsOn] = await Promise.all([
-    loadEnrichmentConfigStrict(admin),
-    flagOn(admin, "genesis_premier_plans"),
-    // MESITA-6466: on, Pro and Max at add are a yearly subscription.
-    flagOn(admin, "premier_subscriptions"),
-  ]);
-  const key = boostStripeKey();
-  const stripe = key ? stripeClient(key) : null;
-  const livemode = boostLivemode();
+  const setup = await chargeSetup(admin, { consumer_id: user.id });
+  if (setup instanceof Response) return setup;
+  const { stripe, config } = setup;
   const answer = await startPlaceCreate({
-    db: supabasePlaceCreateDb(admin),
-    places: supabasePlaceDeps(admin),
-    stripe,
-    livemode,
+    ...setupDeps(admin, setup, door),
     ensureCustomer: () => {
       if (!stripe) throw new Error("stripe_unavailable");
-      return ensureCustomer(admin, stripe, user.id, user.email ?? null, livemode);
+      return ensureCustomer(admin, stripe, user.id, user.email ?? null, setup.livemode);
     },
     // The place does not exist yet: only the payer can be the code's partner.
     checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: user.id }),
-    config: addDoorConfig(door, {
-      createOnOpen: config.enrichCreateOnOpenConsumer,
-      paid: config.enrichConsumerCreatePaid,
-      priceCents: prices.place_create_cents.default,
-      startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
-      plansOn,
-      subscriptionsOn,
-    }),
     ipKey: await ipKeyOf(env.serviceKey, address),
-    checkAddable: async (placeId) => {
-      const keyRes = readGooglePlacesKey();
-      if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
-      // The same meter the preview takes before its paid Google read.
-      const quota = await consumePreviewQuota(admin, user.id, stripPlacesPrefix(placeId.trim()), config.enrichConsumerCreatesPerDay);
-      if (!quota.ok) return { status: quota.response.status, body: await quota.response.json() };
-      const res = await fetchPlacePreview(stripPlacesPrefix(placeId.trim()), keyRes.key);
-      if (!res.ok) {
-        return res.reason === "not_found"
-          ? { status: 404, body: { ok: false, code: "preview_not_found", error: "Couldn't find that place on Google." } }
-          : { status: 502, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
-      }
-      const verdict = await previewAddVerdict(admin, user.id, res.preview, config);
-      return verdict.canAdd
-        ? { country: res.preview.country ?? null }
-        : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
-    },
-    prices,
-    // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
-    // Price; a missing key is 503 not_configured, naming the fix; a missing
-    // Price still opens at the saved amount, with a catalog_price_missing line.
-    catalog: (placeCents) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
-    planCatalog: (tier, cents) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
-    stripeKeyVar: key ? undefined : missingStripeKeyVar(),
-    nowMs: Date.now(),
+    checkAddable: (placeId) =>
+      addableOnGoogle(admin, placeId, config, {
+        // The same meter the preview takes before its paid Google read.
+        meter: async (gid) => {
+          const quota = await consumePreviewQuota(admin, user.id, gid, config.enrichConsumerCreatesPerDay);
+          return quota.ok ? null : { status: quota.response.status, body: await quota.response.json() };
+        },
+        consumerId: user.id,
+      }),
   }, { consumerId: user.id, googlePlaceId, name, returnUrl, plan, partnerCode });
   const rowId = answer.status === 200 ? (answer.body as { url?: unknown; row_id?: unknown }).row_id : undefined;
   if (typeof rowId === "string" && typeof (answer.body as { url?: unknown }).url === "string") {
@@ -131,6 +91,132 @@ export async function startPlaceCreateCheckout(
   }
   return json(answer.body, answer.status);
 }
+
+type ChargeSetup = {
+  prices: Awaited<ReturnType<typeof readPlatformPricesForCharge>>["prices"];
+  config: Awaited<ReturnType<typeof loadEnrichmentConfigStrict>>;
+  plansOn: boolean;
+  subscriptionsOn: boolean;
+  key: string | null;
+  stripe: ReturnType<typeof stripeClient> | null;
+  livemode: boolean;
+};
+
+/** What every paid start reads before it prices: Admin › Pricing strictly
+ *  (MESITA-6375: a failed read or a missing row opens nothing, never the
+ *  seed's price), Creation's config, the two plan flags and this mode's
+ *  Stripe key. The signed and the anonymous start read it the same way, so
+ *  both charge the same amount (MESITA-6612). */
+async function chargeSetup(admin: SupabaseClient, logFields: Record<string, unknown>): Promise<ChargeSetup | Response> {
+  let prices: ChargeSetup["prices"];
+  try {
+    ({ prices } = await readPlatformPricesForCharge(admin));
+  } catch (err) {
+    console.error("[place-create-checkout] prices_unavailable", JSON.stringify({ ...logFields, error: err instanceof Error ? err.message : String(err) }));
+    return json(PRICES_UNREADABLE, 503);
+  }
+  const [config, plansOn, subscriptionsOn] = await Promise.all([
+    loadEnrichmentConfigStrict(admin),
+    flagOn(admin, "genesis_premier_plans"),
+    // MESITA-6466: on, Pro and Max at add are a yearly subscription.
+    flagOn(admin, "premier_subscriptions"),
+  ]);
+  const key = boostStripeKey() ?? null;
+  return { prices, config, plansOn, subscriptionsOn, key, stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
+}
+
+/** The start's deps that price and charge: one builder for both doors. */
+function setupDeps(admin: SupabaseClient, setup: ChargeSetup, door: AddDoor) {
+  const { config, prices, livemode, key } = setup;
+  return {
+    db: supabasePlaceCreateDb(admin),
+    places: supabasePlaceDeps(admin),
+    stripe: setup.stripe,
+    livemode,
+    config: addDoorConfig(door, {
+      createOnOpen: config.enrichCreateOnOpenConsumer,
+      paid: config.enrichConsumerCreatePaid,
+      priceCents: prices.place_create_cents.default,
+      startsPerIpHour: config.enrichConsumerCreateStartsPerIpHour,
+      plansOn: setup.plansOn,
+      subscriptionsOn: setup.subscriptionsOn,
+    }),
+    prices,
+    // MESITA-6460: the place line charges Admin › Pricing's stored Stripe
+    // Price; a missing key is 503 not_configured, naming the fix; a missing
+    // Price still opens at the saved amount, with a catalog_price_missing line.
+    catalog: (placeCents: number) => readCatalogPrice(admin, "place_create_cents", placeCents, livemode),
+    planCatalog: (tier: 1 | 2, cents: number) => readCatalogPrice(admin, TIER_PRICE_KEY[tier], cents, livemode),
+    stripeKeyVar: key ? undefined : missingStripeKeyVar(),
+    nowMs: Date.now(),
+  } satisfies Partial<StartDeps>;
+}
+
+/** May this place be added? Its Google Details (one paid read, after the
+ *  caller's meter) and the consumer-create verdict the preview shows. */
+async function addableOnGoogle(
+  admin: SupabaseClient,
+  placeId: string,
+  config: ChargeSetup["config"],
+  opts: { meter: (gid: string) => Promise<StartAnswer | null>; consumerId: string | null },
+): Promise<StartAnswer | { country: string | null }> {
+  const keyRes = readGooglePlacesKey();
+  if (!keyRes.ok) return { status: 503, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
+  const gid = stripPlacesPrefix(placeId.trim());
+  const metered = await opts.meter(gid);
+  if (metered) return metered;
+  const res = await fetchPlacePreview(gid, keyRes.key);
+  if (!res.ok) {
+    return res.reason === "not_found"
+      ? { status: 404, body: { ok: false, code: "preview_not_found", error: "Couldn't find that place on Google." } }
+      : { status: 502, body: { ok: false, code: "google_unreachable", error: "Couldn't load that place right now." } };
+  }
+  const verdict = await previewAddVerdict(admin, opts.consumerId, res.preview, config, { payingVisitor: opts.consumerId === null });
+  return verdict.canAdd
+    ? { country: res.preview.country ?? null }
+    : { status: 200, body: { ok: false, code: verdict.code ?? "not_addable", error: verdict.message, reason: verdict.reason, values: verdict.values } };
+}
+
+/** MESITA-6612 (Pato 2026-12-10: "Primero agregas el negocio y luego lo
+ *  reclamas"): the guest web's Add a place with no sign-in. The same start as
+ *  the signed door, at the same price, with: no payer (the row's consumer_id
+ *  is null), the place only (no plan, no partner code), no Stripe Customer,
+ *  no add flow. Abuse limits: the address must be known; the Google read
+ *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
+ *  address (the suggest's own meter, Admin › Limits); every fresh Checkout
+ *  takes one of Creation's starts per address per hour. */
+export async function startAnonymousPlaceCreateCheckout(
+  ctx: OpenRequest & { req: Request },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string },
+): Promise<Response> {
+  const { admin, env, req } = ctx;
+  const address = clientIp(req.headers);
+  if (address === "unknown") {
+    return json({ ok: false, code: "address_unknown", error: "Couldn't start this payment. Try again." }, 400);
+  }
+  const setup = await chargeSetup(admin, { consumer_id: null });
+  if (setup instanceof Response) return setup;
+  const subject = await callerLimitSubject(req, env, null);
+  const answer = await startPlaceCreate({
+    ...setupDeps(admin, setup, "consumer"),
+    ensureCustomer: () => Promise.resolve(null),
+    ipKey: await ipKeyOf(env.serviceKey, address),
+    checkAddable: (placeId) =>
+      addableOnGoogle(admin, placeId, setup.config, {
+        meter: async () => {
+          const refused = await callerLimitRefusal(admin, ANONYMOUS_START, "google_suggests_per_caller_hour", subject, {
+            code: "slow_down",
+            error: "Too many tries. Try again in an hour.",
+          });
+          return refused ? { status: refused.status, body: await refused.json() } : null;
+        },
+        consumerId: null,
+      }),
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: 0 });
+  return json(answer.body, answer.status);
+}
+
+const ANONYMOUS_START = "consumer-place-create-anonymous-start";
 
 /** checkout_started on the flow, then the row tied to it. Never throws. */
 export async function checkoutStarted(

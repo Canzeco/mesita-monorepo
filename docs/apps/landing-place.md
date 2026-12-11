@@ -1,20 +1,49 @@
 # C1. A place on the web
 
-J5 (MESITA-6437) brings a place to mesita.ai, in `apps/web-landing`, behind `GUEST_WEB` like every guest page ([C. The landing](landing.md) has the frame and Home).
+A place on mesita.ai, in `apps/web-landing`, behind `GUEST_WEB` like every guest page ([C. The landing](landing.md) has the frame).
 
-- **One address per place:** `/place/<slug>`, the address the phone's Share sends; the id form and any other spelling answer a permanent redirect there, the query kept so `?s=` is still counted (J9, [C1.5](landing-seo.md)). `src/lib/load-place.ts` reads it once per request (`readPlaceRecordOnce`, React `cache()`, the mapped place and the raw row for its slug), on the server, through `consumer-place-get` with the publishable key and no cookie, then `placeRowToDetail`. An empty or reserved id (`search`, `place`, `google`…) redirects to `/`; a 404 redirects to `/?gone=<id>`, where `PlaceGoneNotice` says the place is gone; any other failure is `place/error.tsx` (Back, Try again). A stray `%` in the address is read as text, never a 500 (`src/lib/__tests__/load-place.test.ts`).
-- **Desktop:** a card is a link to `/place/<slug>`; the `@place` parallel slot (the `place` prop of `(guest)/layout.tsx`, drawn in `RightColumn`) intercepts it (`@place/(.)place/[id]`) and draws the place in the place panel, floating over the map beside the list (MESITA-6504), which scrolls on its own, while the feed stays and the open place's card is outlined. Contact and Menu opened from there stay in the panel. Opening the address directly draws Home's screen and the place in the panel (`@place/place/[id]`, drawn only from `lg`). Nothing selected: `@place/default.tsx` draws the idle marker, so the panel is gone (MESITA-6480). From `/`, which `app/page.tsx` draws outside the group, a card is a plain link (a full load), because a soft navigation would leave the centre empty. Below `lg` the panel is `contents`, so the place's fixed full screen shows.
-- **Phone:** every place screen is a `PlaceLayer`, a full screen over the shell with Back (history, else Home); the bottom bar is under it. No slide animation.
-- **From `md` (MESITA-6563):** a place opened from a card, or a pasted `/place/<id>`, is the centred white modal over a dark scrim (`SlideOverShell`, [C. The landing](landing.md)); its `PlaceLayer` fills the panel. A Contact or Menu address opened directly stays a full screen.
-- **The screen** is `@mesita/place-profile`'s `PlaceProfile`, read-only, with the web's buttons (`components/guest/place/place-actions.tsx`): Share (the OS sheet, else copy; no share code, nothing counted), Maps (asks first, then Google Maps), Contact (`/place/<id>/contact`, the phone's rows) and a menu (`/place/<id>/menu/<n>`: image and PDF drawn here with pdf.js, Drive in Google's frame). The top row is four tiles, Like · Maps · Contact · Share. Like, Reserve, Buy Credits, Bid Credits and Credits open `/app` and wear a small phone mark, with one line under the Reserve · Buy Credits · Bid Credits row (red, green, blue solid buttons, MESITA-6565; it was Reserve · Offers): "Opens in the Mesita app" (the package's optional `PlaceActions.needsApp`). Bid Credits shows only where the place read's `bids` is true (the `bids` flag on and the place taking bids, MESITA-6568); a place with none of the three draws no row. The dots (`PlaceMoreMenu.tsx`) hold Upgrade, which opens `/app` and shows where `can_upgrade` is not false (a fifth top tile until MESITA-6568), then Claim this business, which opens Mesita Business (`NEXT_PUBLIC_BUSINESS_URL`, else business.mesita.ai), then Cancel; Mesita places only. `/place/<id>/{reserve,offers,upgrade}` redirect to `/app`.
-- **Counts:** a share link's `?s=<code>` leaves the address and is counted once (`consumer-share-open-track`, a per-browser visitor id; no cookie); the view is `consumer-activity-track` `{kind: "viewed", place_id, anonymous_id}` with a per-tab id, Mesita places only. The anonymous gate passes only `viewed` for a visitor, and `ef-caller-acl.test.ts` checks it still does. These two counters are the guest web's only writes, and the package law names them (MESITA-6454): J4 and J5 asked for the counts as the old web sent them, and Rules §2 forbids actions without an account, not counts. Every other write, and every action, opens the app.
-- **The link card:** `generateMetadata` gives the place's name, its line (★ rating · price · family · zone) and `/og/place/<slug>.jpg`, drawn by next/og with Fraunces and Inter fetched at runtime, then JPEG through `sharp` so WhatsApp keeps it. A gone place or one with no photo gets the landing's `/opengraph-image`. The tab names the place on a card-opened place too (`lib/place-metadata.ts`), and on its Contact and menu pages (`placeTitleMetadata`, MESITA-6456). The image is not behind the switch.
-- **The guest roots:** with the switch on, `place` leaves `GUEST_ROOTS` beside `sign` and `home`, so a bare `/place` is this site's 404.
-- **The switch off:** `src/proxy.ts` answers `/place/*` with the same "Open Mesita" page `[...path]` sent, byte for byte, so shared links keep working before J10. It reads `GUEST_WEB` per request.
-- **CSP:** on top of the Supabase origin, `worker-src 'self' blob:` (the pdf.js worker) and `frame-src https://drive.google.com https://docs.google.com` (a Drive menu) `https://maps.google.com https://www.google.com` (the Overview's map embed, MESITA-6456; it was blocked until then). A PDF menu on a host outside Mesita storage is not fetched; it shows "open in a new tab".
+## One address per place
 
-## The tablet (MESITA-6442)
+`/place/<slug>` is the address the phone's Share sends. The id form and any other spelling answer a permanent redirect there, with the query kept so `?s=` is still counted ([C1.5](landing-seo.md)).
 
-- **Two layouts, by CSS alone.** Phone below `md` (768px): one column, header, bottom bar, a place full screen. From `md`: the top bar over the page, no phone header, no bottom bar; a place is the centred modal.
-- **The top bar** (`components/guest/shell/TopBar.tsx`, MESITA-6611, in place of MESITA-6563's side menu): the same band at every width from `md`, its words giving way to icons below `xl` ([C1](landing.md)).
-- **A place slides over the feed** (`components/guest/overlay/SlideOverShell.tsx`, imported from the old guest web with `overlay-presence.ts` and the focus hook, `overlay/focus.ts`). A card opens `/place/<id>` as before (J5's address); on a tablet the place slides in from the right, 420px wide at most, beside the rail, over a dimmed feed. Back on the place, the dimmed feed and Escape slide it out, then go Back (history, else Home). The shell sits in `@place/(.)place/layout.tsx`, so it slides once while the skeleton turns into the place, and `PlacePage` wears it too: a pasted `/place/<id>` on a tablet shows Home's feed with the place over it. Every one of its classes is `md:max-lg:`; on a phone and a desktop it is `contents`, so the place lays out as J5 built it. A Contact or Menu address opened directly is still a full screen on a tablet.
+`src/lib/load-place.ts` reads the place once per request (`readPlaceRecordOnce`, React `cache()`), on the server, through `consumer-place-get` with the publishable key and no cookie, then maps it with `placeRowToDetail`.
+
+- An empty or reserved id (`search`, `place`, `google`…) redirects to `/`.
+- A 404 redirects to `/?gone=<id>`, where `PlaceGoneNotice` says the place is gone.
+- Any other failure is `place/error.tsx` (Back, Try again).
+- A stray `%` in the address is read as text, never a 500.
+
+## Where it draws
+
+- **From `md`:** the centred white modal over a dark scrim (`overlay/SlideOverShell.tsx`). A card is a link to `/place/<slug>`; the `@place` parallel slot of `(guest)/layout.tsx` intercepts it (`@place/(.)place/[id]`) and draws the place over the page, which stays. A pasted address draws Home's grid with the place over it (`PlacePage`). Contact and Menu opened from the modal stay in it; a Contact or Menu address opened directly is a full screen.
+- **Below `md`:** every place screen is a `PlaceLayer`, a full screen over the shell with Back (history, else Home). The bottom bar is under it.
+- From `/`, which `app/page.tsx` draws outside the group, a card is a plain link (a full load), because a soft navigation would leave the centre empty.
+- **The menu's lit tab** (`use-lit-tab.ts`, in the top bar from `md`): a place opened over Search keeps Search lit; any other place lights Home.
+
+## The screen
+
+The screen is `@mesita/place-profile`'s `PlaceProfile`, read-only, with the web's buttons (`components/guest/place/place-actions.tsx`).
+
+- **The top row** is four tiles: Like · Maps · Contact · Share.
+  - Share uses the OS sheet, else copies. It carries no share code and counts nothing.
+  - Maps asks first, then opens Google Maps.
+  - Contact opens `/place/<id>/contact`, the phone's rows.
+- **A menu** opens `/place/<id>/menu/<n>`: an image or a PDF is drawn here with pdf.js, a Drive menu in Google's frame. A PDF on a host outside Mesita storage is not fetched; it shows "open in a new tab".
+- **The action row** is Reserve · Buy Credits · Bid Credits (red, green, blue). Bid Credits shows only where the place read's `bids` is true. A place with none of the three draws no row.
+- **What opens the app.** Like, Reserve, Buy Credits, Bid Credits and Credits open `/app` and wear a small phone mark, with one line under the action row: "Opens in the Mesita app" (the package's optional `PlaceActions.needsApp`). `/place/<id>/{reserve,offers,upgrade}` redirect to `/app`.
+- **The dots** (`PlaceMoreMenu.tsx`), Mesita places only: Upgrade (opens `/app`; shown where `can_upgrade` is not false), Claim this business (opens Mesita Business: `NEXT_PUBLIC_BUSINESS_URL`, else business.mesita.ai), Cancel.
+
+## Counts
+
+These two counters are the guest web's only writes. Every other write, and every action, opens the app.
+
+- **A share open.** A share link's `?s=<code>` leaves the address and is counted once (`consumer-share-open-track`, a per-browser visitor id, no cookie).
+- **A view.** `consumer-activity-track` `{kind: "viewed", place_id, anonymous_id}` with a per-tab id, Mesita places only. The anonymous gate passes only `viewed` for a visitor, and `ef-caller-acl.test.ts` checks it still does.
+
+## The link card
+
+`generateMetadata` gives the place's name, its line (★ rating · price · family · zone) and `/og/place/<slug>.jpg`, drawn by next/og and turned into a JPEG through `sharp` so WhatsApp keeps it. A gone place or one with no photo gets the landing's `/opengraph-image`. The tab names the place on a card-opened place too (`lib/place-metadata.ts`), and on its Contact and menu pages (`placeTitleMetadata`). The image is not behind the switch.
+
+## The switch off
+
+`src/proxy.ts` answers `/place/*` with the "Open Mesita" page, so shared links still work. It reads `GUEST_WEB` per request.

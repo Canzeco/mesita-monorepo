@@ -1,21 +1,65 @@
 # C1.1 Home on the web
 
-J4 put the phone app's Home in the guest frame, behind `GUEST_WEB` like every guest page. Off, `/` is the landing, still prerendered static, and `/home/*` answers the old "Open Mesita" page (`proxy.ts`, MESITA-6439).
+Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `GUEST_WEB` like every guest page ([C. The landing](landing.md)).
 
-- **Addresses.** `/` and `/home/nearby` open on Nearby, `/home/popular` on Popular; a lens tap swaps the address in place (`history.replaceState`), and `?row=<family>` opens one family. `/` draws the frame itself (`app/page.tsx`: it cannot sit in the `(guest)` group beside the landing) and reads the request only when the switch is on; the lenses live in `app/(guest)/home/`. With the switch on, `home` leaves the guest roots in `lib/app-return.ts`, and `routes.ts` lights the Home tab on both lenses.
-- **The screen** (`src/components/guest/home/`) keeps the phone's data and actions but has its own layout since MESITA-6480: from `md` Home is the card grid with no map (MESITA-6563, Pato: "for home use card grid no map"). **From `md` it is MESITA-6611's canvas** (Pato 2026-12-10: "sí me gusta"; "agrega emojis… utiliza más el espacio… o que se repita la search bar"): under the shell's top bar ([C1](landing.md), which holds the city select) every block sits in one column (`WIDE_COLUMN`: at most 1360px, centred, 24px in at the sides, 40px from `lg`), so the header, the cards and the pair share one left and one right edge; the header (`WideHomeHeader`) scrolls with the cards. Row 1, 32px under the bar: a 60px soft grey search field (`#f2f2f2`, round, a 22px glass, 17px words "Search places in <city>", the picked city else Monterrey; typing or Enter opens `/search` with `?q=<words>`) beside three 60px round section pills sharing the rest of the row, 10px apart: 📍 Nearby · ⭐ Popular · 😊 Social, the chosen one ink with white words, the others white with a `#dcdcdc` hairline. Row 2, 24px under it: Menu (opens every family, as on the phone), All and every family as the phone's circles, larger, in a full-width grid (`repeat(auto-fill, minmax(76px, 1fr))`, 8px apart): a 60px circle with its 28px picture, the 13px name under it, the chosen circle ink with a bold name; a `#ececec` hairline 24px under the grid. Social (`SocialHome`) draws row 1 only, its pills linking each lens. **Below `md` it copies the phone app**, unchanged (MESITA-6485, Pato: the narrow mode "must actually look pretty similar to the mobile app"): the header is the wordmark with the location box at the right (`HomeTopBar`; a dark `#141414` pill with white words, MESITA-6613), then the app's lens bar (three equal boxes with their pictures, the chosen one ink; 18px under the dark header, the same gap as from the bar to the circles' tops, MESITA-6608), the round family pictures with their names under them, and one column of `PhoneRowCard` rows (the photo square left, the facts and buttons right). Each place renders both cards; CSS shows one. The loading frame (`HomeLoadingFrame`, `RowFallback`) has the same two looks, so nothing moves when the places land (MESITA-6486). Social is J8's, [C1.4](landing-social.md). Touch pull-to-reload stays; the computer's wheel reload does not.
-- **The grid** (`ROW_LIST`): from `md`, in the wide column, as many columns of 260px or more as it holds (`repeat(auto-fill, minmax(min(260px,100%),1fr))`; four at a 1440px window and wider, since the column stops at 1360px), 24px between columns and 32px between rows, 28px under the header, 64px at the foot (MESITA-6611).
-- **The card** (`PlaceRowCard`, MESITA-6611's canvas from `md`): no border, fill or shadow, 12px between its parts. The photo 4:3 on top with 18px corners; a Premier place wears a white **Promoted** pill (11px bold, no rosette) 10px in from its top left. Under it the name, 17px bold on one line, then three grey 14px lines (`PlaceGridFacts`, each only when the place has it): "$ · Taco restaurant", "2.3 km · ★ 4.7 (8.9K)", then **Open** green (`#157f3c`) or **Closed** red (`#b42318`) and the hour (`PlaceOpenLine`). Then the like bar when someone liked it (MESITA-5226). At the card's foot, so they line up across a row, two rows of 44px round pills 8px apart: **Reserve** red (`--action-reserve`) and the green credits button, its word `home.card.discounts` in the visitor's language (MESITA-6579; "Discounts", "Descuentos", "Descontos"), both opening `/app`; a place that takes no reservations, or sells no credits, shows that pill **grey and disabled** (`#f2f2f2`, `#9a9a9a` words), never hidden, so both always sit in the same spot (Pato: "if no reserve nor credits, put that button disabled"); then **Like** (opens `/app`) and **Share** (sends `https://mesita.ai/place/<slug>`), `#f2f2f2` pills with 18px marks (`CardActions size="grid"`). A Google-only row has no Like · Share. The banner's Your place opens Add a place (below). The photo and the facts open `/place/<slug>` (J5). Search and the phone row keep the gold pill and the 32px buttons (`PremierPill` and `PlaceBannerRow` defaults; the phone row still leaves a missing cell out).
-- **One place in the answer** (one card and no more to load): the card spans the grid, the photo beside the facts once the column is 640px wide, a 24px name, the same buttons. The closing pair follows it; no grey "that's every place nearby so far" row (MESITA-6610, Pato: "Se ve horrible eso gris").
-- **The Your place · Referrals pair** (`HomeBanner`, MESITA-6556, the phone's MESITA-6533, [Home, Search and cards](mobile-app-home-search-cards.md)): two tiles side by side, 8px apart, 22px corners, 16px inside, white words, a white round icon at the bottom right; no add price. **Where it sits** (`home-pairs.ts`, MESITA-6610, Pato: "No abuses… pero sí ponlo"): after the 12th place, then after every 24th from there (36, 60, …), and once more closing the list when no more will load, unless a pair already sits within its last 12 places; never two pairs closer than 12 places, and no grey end card. Phone and wide count the same, and so do all three lenses: Social counts its feed rows and draws the pair 16px in, 176px tall, at most 640px wide (`inFeed`). Ink **Your place** ("Run a restaurant or bar?", "Add it or upgrade it", a store icon) opens Add a place (`components/guest/add/AddPlaceDialog`, MESITA-6500): sign in with the phone code if needed, find the place, open it free if Mesita has it, else pay the server's price on Stripe Checkout; back from Stripe (`?place_create=<row>`) the dialog waits and opens the new place. Pink **Earn 50%** ("Know local restaurants that aren't on Mesita?", an arrow) opens `/app`: Referrals live in the app's Me, the guest web has none. The copy is the phone's `home.banner`. Below `md` the tiles are a phone row's height (an invisible square in the left half copies its photo). From `md` (MESITA-6611's canvas) the pair spans the whole grid, the cards' edges: two tiles of 320px or more side by side (stacked in a narrower column), 24px apart, at least 180px tall, 28px inside, the title 32px extra bold, the eyebrow 15px, the line 16px, a 48px round icon.
-- **Where Home looks from** (MESITA-6564, Pato: "for location, in both home and search, is just select cities"). The box is a city select: a pin, the city's name and a chevron ("Monterrey ▾" for a visitor with no pick, who still starts at Distrito Tec, 25.6514, -100.2895). A tap opens Search's Cities list under it (`CitiesPanel` in `search/SearchCities.tsx`, `lib/cities.ts`: a tab per continent, the countries in their colours); a pick moves Home to the city's centre and is kept on the device (`localStorage` `mesita:guest-location`, kind `city`, `lib/active-location.ts`). Current location and Pick on map are gone from the web (the location modal, its chooser and `PinPicker` deleted); a stored "here" or pin from an older visit still works and the box names it.
-- **Calls.**
+## Addresses
+
+`/` and `/home/nearby` open on Nearby, `/home/popular` on Popular, `/home/social` on Social ([C1.4](landing-social.md)). A tap on Nearby or Popular swaps the address in place (`history.replaceState`), and `?row=<family>` opens one family. `/` is drawn by `app/page.tsx`; the lenses live in `app/(guest)/home/`. `routes.ts` lights the Home tab on every lens.
+
+## The screen
+
+`src/components/guest/home/` keeps the phone's data and actions with two layouts. Each place renders both cards and CSS shows one. The loading frame (`HomeLoadingFrame`, `RowFallback`) has the same two looks, so nothing moves when the places land.
+
+- **From `md`:** a card grid, no map, under the shell's top bar ([C. The landing](landing.md)), which holds the city select. Every block sits in one column (`WIDE_COLUMN`: at most 1360px, centred, 24px in at the sides, 40px from `lg`), so the header, the cards and the pair share one left and one right edge. The header (`WideHomeHeader`) scrolls with the cards:
+  - Row 1, 32px under the bar: a 60px soft grey search field (`#f2f2f2`, round, a 22px glass, "Search places in <city>", the picked city else Monterrey; typing or Enter opens `/search?q=<words>`) beside three 60px round lens pills sharing the rest of the row: 📍 Nearby · ⭐ Popular · 😊 Social, the chosen one ink with white words, the others white with a hairline.
+  - Row 2, 24px under it: Menu (opens every family), All and every family as the phone's circles, larger, in a full-width grid (`repeat(auto-fill, minmax(76px, 1fr))`): a 60px circle with its emoji picture and the 13px name under it, the chosen circle ink with a bold name; a hairline under the grid.
+  - Social (`SocialHome`) draws row 1 only, its pills linking each lens.
+- **Below `md`:** it copies the phone app. The header is the wordmark with the city box at the right (`HomeTopBar`), then the app's lens bar (three equal boxes with their pictures, the chosen one ink, 18px under the dark header, the same gap as from the bar to the circles' tops), the round family pictures with their names, and one column of `PhoneRowCard` rows (the photo square left, the facts and buttons right).
+- Touch pull-to-reload works. There is no wheel reload on a computer.
+
+## The grid
+
+`ROW_LIST` in `place-grid-classes.ts`: from `md`, in the wide column, as many columns of 260px or more as it holds (`repeat(auto-fill, minmax(min(260px,100%),1fr))`; four at a 1440px window and wider, since the column stops at 1360px), 24px between columns and 32px between rows, 28px under the header and 64px at the foot.
+
+## The card
+
+`PlaceRowCard`, from `md`: no border, fill or shadow.
+
+- The photo is 4:3 with 18px corners, and nothing on it but a Premier place's white **Promoted** pill at the top left.
+- The name, 17px bold on one line, then up to three grey 14px lines (`PlaceGridFacts`, each only when the place has it): "$ · Taco restaurant", "2.3 km · ★ 4.7 (8.9K)", then **Open** in green or **Closed** in red and the hour (`PlaceOpenLine`).
+- The like bar, when someone liked the place.
+- At the card's foot, so they line up across a row, two rows of 44px round pills: **Reserve** (red) and **Discounts** (green), both opening `/app`. A place that takes no reservations, or sells no credits, shows that pill grey and disabled, never hidden, so both always sit in the same spot. Then **Like** (opens `/app`) and **Share** (sends `https://mesita.ai/place/<slug>`), grey pills (`CardActions size="grid"`). A Google-only row has no Like · Share.
+- The photo and the facts open `/place/<slug>`.
+- Search's rows and the phone row keep the gold Premier pill and smaller buttons (`PremierPill` and `PlaceBannerRow` defaults); the phone row leaves a missing button out.
+
+**One place in the answer** (one card and no more to load): the card spans the grid, the photo beside the facts once the column is 640px wide, with a larger name and the same buttons.
+
+## The Your place · Referrals pair
+
+`HomeBanner` draws two tiles side by side: white words, a white round icon at the bottom right, no price.
+
+- **Your place** (ink; "Run a restaurant or bar?", "Add it or upgrade it") opens Add a place (`components/guest/add/AddPlaceDialog`): find the place, open it free if Mesita has it, else pay the server's price on Stripe Checkout. Back from Stripe (`?place_create=<row>`) the dialog waits and opens the new place.
+- **Earn 50%** (pink; "Know local restaurants that aren't on Mesita?") opens `/app`. Referrals live in the app's Me; the guest web has none.
+- The copy is the phone's `home.banner` ([Home, Search and cards](mobile-app-home-search-cards.md)).
+
+**Where it sits** (`home-pairs.ts`): after the 12th place, then after every 24th from there (36, 60, …), and once more closing the list when no more will load, unless a pair already sits within its last 12 places. Phone and wide count the same, and so do all three lenses. There is no grey end-of-list card.
+
+Below `md` the tiles are a phone row's height. From `md` the pair spans the whole grid, to the cards' edges: two tiles of 320px or more side by side (stacked in a narrower column), at least 180px tall, a 32px extra-bold title and a 48px round icon. On Social it sits in the feed (`inFeed`): 176px tall, at most 640px wide.
+
+## Where Home looks from
+
+The box is a city select (`LocationPicker`): a pin, the city's name and a chevron, a dark `#141414` pill with white words in the phone header and a hairline pill in the wide top bar. A visitor with no pick reads "Monterrey" and Home looks from Distrito Tec (`DISTRITO_TEC_POINT` in `lib/saved-locations.ts`). A tap opens Search's Cities list under it (`CitiesPanel` in `search/SearchCities.tsx`, `lib/cities.ts`: a tab per continent, the countries in their colours). A pick moves Home to the city's centre and is kept on the device (`localStorage` `mesita:guest-location`, kind `city`, `lib/active-location.ts`).
+
+The web has no Current location and no Pick on map. A stored "here" or pin from an older visit still works and the box names it.
+
+## Calls
 
 | Function | Gate | What Home does with it |
 | --- | --- | --- |
-| `consumer-catalog-list` | open | Ranks once per lens × family (`rankMode` nearby or popular, a seed per mode, pools keyed `anon`), then fills the next batch by id as the list scrolls. |
-| `consumer-premier-ad-record` | open | Counts a Premier card's view and tap, as the old web did. |
-| `consumer-event-track` | quiet | Not called: no new tracking on the web. |
+| `consumer-catalog-list` | open | Ranks once per lens × family (`rankMode` nearby or popular), then fills the next batch by id as the list scrolls. |
+| `consumer-premier-ad-record` | open | Counts a Premier card's view and tap. |
+| `consumer-event-track` | quiet | Never sent: the web adds no tracking. |
 
-- **CSP.** `script-src` and `connect-src` add `https://maps.googleapis.com`, `style-src` adds `https://fonts.googleapis.com` and `font-src` `https://fonts.gstatic.com`, for the pin step's map.
-- **Words.** The `home.*` keys in all three catalogs. The card's green button (Discounts since MESITA-6563) reads `home.card.discounts` in the visitor's language since MESITA-6579: **Discounts**, **Descuentos** (es-MX), **Descontos** (pt-BR), as the phone's `place.cardOffer` (MESITA-6547); every card that draws `PlaceBannerRow` (the grid card, the phone row) follows it. Reserve stays English everywhere.
+## Words
+
+The `home.*` keys in all three catalogs. The card's green button reads `home.card.discounts` in the visitor's language: **Discounts**, **Descuentos** (es-MX), **Descontos** (pt-BR), as the phone's does. Every card that draws `PlaceBannerRow` follows it. Reserve stays English everywhere.

@@ -16,8 +16,7 @@ import { anonymousGate, openApp } from "@/lib/anonymous";
 export const FUNCTION_REGION = "us-west-2";
 
 type EFResult<T> =
-  | ({ ok: true } & T)
-  | { ok: false; error: string; code?: string | null };
+  ({ ok: true } & T) | { ok: false; error: string; code?: string | null };
 
 /** Thrown for every failure: a non-2xx answer, `ok: false`, or a gated call. */
 export class EFError extends Error {
@@ -73,12 +72,14 @@ export async function invokeEF<T>(
   return callEF<T>(client, fn, body, fallback, query);
 }
 
-/** A call with the guest's own session (MESITA-6500): only Add a place's
- *  calls, sent after the guest signed in with the phone code. No gate: the
- *  session is the caller. */
-export function invokeSignedEF<T>(
+/** Add a place's two anonymous doors (MESITA-6612): sent with the
+ *  publishable key and no session, past the gate, which lists only the
+ *  shared table's functions. `ef-caller-acl.test.ts` names the two. */
+export function invokeAddEF<T>(
   client: SupabaseClient,
-  fn: string,
+  fn:
+    | "consumer-place-create-anonymous-get"
+    | "consumer-place-create-anonymous-start",
   body: Record<string, unknown>,
   fallback = `${fn} failed`,
 ): Promise<T> {

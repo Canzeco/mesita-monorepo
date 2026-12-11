@@ -2,7 +2,7 @@
 
 Stops 8 to 10 of the owner's path, from the Credit Account to the offers on sale, and the rough spots still open. The path and stops 1 to 4 are [Business onboarding](business-app-onboarding.md).
 
-## 8. Sign the Credit Account (the Credit Account)
+## 8. Sign the Credit Account
 
 - **Route:** the same Payments page, step 2 (`#onboard-step-2`, `AgreementRow.tsx`); after onboarding the row lives in the Credit card (`CreditsPanel.tsx`) at `#loyalty-cards-agreement`. `/places/<id>/credits` redirects to `/payments#credits-account`.
 - **Screen:** a row "Credit Account · Your agreement with Mesita to run credits." with "Not signed" and a Sign button (black once Stripe takes payments, grey before). Sign opens a dialog headed "Credit Account": the agreement's text, "Your credits run in" the place's own currency (e.g. "MXN (Mexican pesos)"), "Signing fixes it.", Cancel and Agree.
@@ -25,7 +25,7 @@ Stops 8 to 10 of the owner's path, from the Credit Account to the offers on sale
 ## 10. Turn the offers on
 
 - **Route:** `/places/<id>/payments`, now the management view; the Buy Credits card at `#prepaid-vouchers`.
-- **Screen:** three rows, Small · Medium · Big (Welcome is gone for the MVP, MESITA-6212), each "Guest pays X, gets Y (+N%)", "Off" or the percent, a switch, and a "?" beside the switch, on or off (`VoucherSplit.tsx`). The "?" opens a dialog showing how one sale divides: one bar labelled in words and amounts ("You MX\$950 · 95%", "Mesita MX\$50 · 5%"), then Guest pays, You receive (N%), Mesita fee (M%), Credits you issue (now, and the bonus after its wait) and Credit line used. The percentages are the place's own fee, from `business-payments-get`'s `fee_bps`, `fee_cents` and `place_cents` (fee.ts's `saleSplit`, the buy's own division); when the fee can't be read the dialog says so. Escape, the backdrop or Close shuts it and focus returns to its "?". No Stripe amount is shown: the footer reads "Tap ? to see Mesita's fee on one sale. Card processing is separate.", because today's accounts pay Stripe's card fee themselves. The rates are Mesita's and the same at every place.
+- **Screen:** three rows, Small · Medium · Big, each "Guest pays X, gets Y (+N%)", "Off" or the percent, a switch, and a "?" beside the switch, on or off (`VoucherSplit.tsx`). The "?" opens a dialog showing how one sale divides: one bar labelled in words and amounts ("You MX\$950 · 95%", "Mesita MX\$50 · 5%"), then Guest pays, You receive (N%), Mesita fee (M%), Credits you issue (now, and the bonus after its wait) and Credit line used. The percentages are the place's own fee, from `business-payments-get`'s `fee_bps`, `fee_cents` and `place_cents` (fee.ts's `saleSplit`, the buy's own division); when the fee can't be read the dialog says so. Escape, the backdrop or Close shuts it and focus returns to its "?". No Stripe amount is shown: the footer reads "Tap ? to see Mesita's fee on one sale. Card processing is separate.", because today's accounts pay Stripe's card fee themselves. The rates are Mesita's and the same at every place.
 - **The owner does:** turns on the offers to sell. A switch saves at once; Off asks first.
 - **Edge Functions:** `business-payment-set` (one key a call), `business-payments-get` (the refetch).
 - **States:** a switch is locked until Stripe takes payments and the agreement is signed, with the missing step as a link; refused with `needs_stripe` or `needs_contract`; On but not selling, with a banner saying why: Stripe stopped accepting charges, Mesita paused sales, or guests hold credit up to the limit ("Voucher sales stopped… request a credit line"). The switch does not ask for a credit line: an offer can be On with no line, and then nothing sells.
@@ -39,7 +39,7 @@ Still open.
 
 - **R1.** The claim's Verified panel points to payments, but a later visit to Profile does not say what comes next. On Profile, the only pointer to money is an unlabeled dot on a menu icon.
 - **R3.** A claim checked by hand says what Mesita does and when, but the app sends nothing when Mesita approves or rejects. The owner has to come back and look at the Yours box.
-- **R4.** A credit line request waits with no time promised and no message on the decision. While the agreement needs signing again, the Credit line row reads "Sign the Credit Account first" and Mesita's reason for a rejection shows only in the lines table.
+- **R4.** A credit line request waits with no time promised. The decision shows only in the console, as a dot and a notice on Payments at the owner's next load.
 - **R5.** Back from Stripe with the account still in review, the page asks the owner to reload. Nothing checks again by itself.
 - **R6.** An offer can be switched On with no credit line, and then sells nothing.
 - **R7.** With one place, every later sign-in lands on Profile, never on the step that is still open.

@@ -72,6 +72,16 @@
 // paid, transferred once the place is created, void when the payment refunds
 // because the create could not happen. Each step goes through
 // PlaceCreateDb.partnerCommission and never stops the row's own move.
+//
+// ANONYMOUS ROWS (MESITA-6612, Pato 2026-12-10: "No ocupas reclamar el
+// negocio para agregarlo"): the guest web's Add a place pays with no sign-in
+// (consumer-place-create-anonymous-start). Its row has consumer_id null and
+// sells the place only: no plan, no partner code, no add flow, no Stripe
+// Customer. The Checkout's metadata then names no payer (consumer_id and
+// payer_id are left out) and the session check reads an absent consumer_id
+// as the row's null. Everything else (the price, the lines, the moves, the
+// create and the refunds) is the signed row's. The place is made with no
+// owner and is claimed later like any other place.
 
 import { type PlatformPrices, platformPricesFrom, premierPackCentsFor } from "../pricing/platform-prices.ts";
 import { type CatalogPrice, type CatalogRead, keyNotConfigured, planCheckoutMetadata } from "../pricing/stripe-catalog.ts";
@@ -222,7 +232,9 @@ export const REFUNDED_IN_STRIPE = "refunded_in_stripe";
 
 export type PlaceCreateRow = {
   id: string;
-  consumer_id: string;
+  /** The payer; null for the guest web's anonymous add (MESITA-6612) and for
+   *  a row whose guest was deleted (ON DELETE SET NULL). */
+  consumer_id: string | null;
   google_place_id: string;
   name: string | null;
   amount_cents: number;
@@ -326,7 +338,9 @@ export interface PlaceCreateDb {
 }
 
 export type OpenArgs = {
-  consumerId: string;
+  /** null: an anonymous add (MESITA-6612), place only; place_create_open
+   *  then caps nothing per guest (the address limit still applies). */
+  consumerId: string | null;
   googlePlaceId: string;
   name: string | null;
   /** The total charged: placeCents + planCents. */
@@ -379,7 +393,7 @@ export function supabasePlaceCreateDb(admin: SupabaseClient): PlaceCreateDb {
       // MESITA-6390: a move that matched writes its funnel step, once per
       // flow (a replay writes nothing); never fails the move.
       const step = patch.status && patch.status !== where.status ? FUNNEL_STEP_ON[patch.status] : undefined;
-      if (moved?.funnel_flow_id && step) {
+      if (moved?.funnel_flow_id && moved.consumer_id && step) {
         await recordStep(funnel, {
           flowId: moved.funnel_flow_id,
           userId: moved.consumer_id,
@@ -608,7 +622,9 @@ export function checkoutPlanLineName(tier: 1 | 2): string {
 export const PLACE_CREATE_CHECKOUT_IMAGE = "https://mesita.ai/apple-icon";
 
 export function placeCreateCheckoutParams(args: {
-  customer: string;
+  /** The payer's Stripe Customer; null for an anonymous add (MESITA-6612):
+   *  Checkout then names no customer. */
+  customer: string | null;
   row: PlaceCreateRow;
   returnUrl: string;
   /** MESITA-6460: the stored Stripe Price of "Mesita Standard" (Admin ›
@@ -627,11 +643,15 @@ export function placeCreateCheckoutParams(args: {
   const plan = row.plan_tier ?? 0;
   const metadata: Record<string, string> = {
     // The plan's shared keys (MESITA-6460): place_id is the row until the place exists.
-    ...planCheckoutMetadata({ kind: "place_create", placeId: row.id, payerId: row.consumer_id, flowId: row.funnel_flow_id ?? null }),
+    ...planCheckoutMetadata({ kind: "place_create", placeId: row.id, payerId: row.consumer_id ?? "", flowId: row.funnel_flow_id ?? null }),
     row_id: row.id,
-    consumer_id: row.consumer_id,
     google_place_id: row.google_place_id,
   };
+  // An anonymous row names no payer (MESITA-6612): Stripe metadata is strings,
+  // so the keys are left out, never sent empty.
+  if (row.consumer_id) metadata.consumer_id = row.consumer_id;
+  else delete metadata.payer_id;
+  const customer = args.customer ? { customer: args.customer } : {};
   // The code rides on the session so settle can match it (MESITA-5752).
   if (row.partner_code) metadata.partner_code = row.partner_code;
   const placeCents = row.place_amount_cents ?? row.amount_cents;
@@ -657,7 +677,7 @@ export function placeCreateCheckoutParams(args: {
     const subscriptionMeta: Record<string, string> = {
       // C5: the subscription names the payment row as its place until the
       // place exists; the plan's start points it at the place.
-      ...planCheckoutMetadata({ kind: PREMIER_SUBSCRIPTION_KIND, placeId: row.id, payerId: row.consumer_id, flowId: row.funnel_flow_id ?? null }),
+      ...planCheckoutMetadata({ kind: PREMIER_SUBSCRIPTION_KIND, placeId: row.id, payerId: row.consumer_id ?? "", flowId: row.funnel_flow_id ?? null }),
       tier: String(plan),
       place_create_row_id: row.id,
     };
@@ -675,7 +695,7 @@ export function placeCreateCheckoutParams(args: {
     return {
       mode: "subscription",
       payment_method_types: ["card"],
-      customer: args.customer,
+      ...customer,
       client_reference_id: row.id,
       success_url: urls.success,
       cancel_url: urls.cancel,
@@ -703,7 +723,7 @@ export function placeCreateCheckoutParams(args: {
   return {
     mode: "payment",
     payment_method_types: ["card"],
-    customer: args.customer,
+    ...customer,
     client_reference_id: row.id,
     success_url: urls.success,
     cancel_url: urls.cancel,
@@ -735,7 +755,8 @@ export function classifyPlaceCreateSession(session: Record<string, unknown>, row
   const meta = (session.metadata ?? {}) as Record<string, string>;
   if (row.checkout_session_id && session.id !== row.checkout_session_id) return { kind: "mismatch", why: "session_id" };
   if (meta.row_id !== row.id) return { kind: "mismatch", why: "row_id" };
-  if (meta.consumer_id !== row.consumer_id) return { kind: "mismatch", why: "consumer" };
+  // An anonymous row (MESITA-6612) matches only a session that names no guest.
+  if ((meta.consumer_id ?? null) !== row.consumer_id) return { kind: "mismatch", why: "consumer" };
   // The total is the row's stored total, and the row's parts add up to it.
   if (session.amount_total !== toStripeAmount(row.amount_cents, row.currency)) return { kind: "mismatch", why: "amount" };
   if (row.place_amount_cents != null && row.place_amount_cents + (row.plan_amount_cents ?? 0) !== row.amount_cents) {
@@ -1121,7 +1142,7 @@ export async function grantPlan(
       placeId: row.place_id,
       tier,
       days: REFILL_PACK_DAYS,
-      by: row.consumer_id,
+      by: row.consumer_id ?? "",
       requestId: planRequestId(row.id),
     });
   } catch (err) {
@@ -1642,7 +1663,8 @@ export type StartDeps = {
   /** null when Stripe has no key for this mode. */
   stripe: StripeCall | null;
   livemode: boolean;
-  ensureCustomer: () => Promise<string>;
+  /** The payer's Stripe Customer; an anonymous start answers null (MESITA-6612). */
+  ensureCustomer: () => Promise<string | null>;
   /** The start's own check of a sent partner code (code.ts
    *  partnerCodeForStart); absent, a sent code is not available. */
   checkPartnerCode?: (raw: unknown) => Promise<StartPartnerCode>;
@@ -1687,7 +1709,8 @@ export type StartDeps = {
 };
 
 export type StartInput = {
-  consumerId: string;
+  /** null: the guest web's anonymous add (MESITA-6612). */
+  consumerId: string | null;
   googlePlaceId: string;
   name: string | null;
   returnUrl: string;
@@ -1742,6 +1765,11 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   if (found) return { status: 200, body: { ok: true, exists: true, place: { id: found.id, slug: found.slug } } };
   if (!config.paid) return refuse("free_mode", "Adding this place is free right now.");
   const plan = input.plan ?? 0;
+  // MESITA-6612: an anonymous add (the guest web, no sign-in) buys the place
+  // only, at the place's own price: a plan or a code needs the guest's account.
+  if (input.consumerId === null && (plan > 0 || partnerCodeSent(raw.partnerCode))) {
+    return refuse("sign_in", "Sign in to the Mesita app to add a plan or use a partner code.");
+  }
   const subscriptionsOn = config.subscriptionsOn === true;
   if (plan > 0 && !config.plansOn && !subscriptionsOn) {
     return refuse("plans_off", "A Premier plan can't be added with a place right now.");

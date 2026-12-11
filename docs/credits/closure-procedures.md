@@ -1,6 +1,6 @@
 # 9b. Closure: negative balances and the staff procedures
 
-Three things Closure (§9) leaves to people: who carries a place's Stripe balance when closure refunds take it below zero, how credit one guest sent another at a closed place goes back, and the daily look at places Google disabled. Everything here is by hand (Pato, 2026-12-08: do not automate).
+Three things Closure (§9) leaves to people: who carries a place's Stripe balance when closure refunds take it below zero, how credit one guest sent another at a closed place goes back, and the daily look at places Google disabled. Everything here is by hand. Pato's rule: do not automate.
 
 ## 1. A negative Stripe balance after closure refunds
 
@@ -16,7 +16,7 @@ Three things Closure (§9) leaves to people: who carries a place's Stripe balanc
 
 ## 2. Credit sent to another guest at a closed place
 
-The closure Refund (§9) pays back a guest's own purchases only. Credit a guest received from another guest (§11) is not a purchase of theirs: it stays on the statement. The rule (MESITA-6408, from the 2026-12-08 handoff): **the refund goes to the person who paid**, the sender, never the recipient.
+The closure Refund (§9) pays back a guest's own purchases only. Credit a guest received from another guest (§11) is not a purchase of theirs: it stays on the statement. The rule: **the refund goes to the person who paid**, the sender, never the recipient.
 
 - **Open link (not yet taken).** The statement counts it on the sender's row (`open_gift_cents`). Staff ask the sender to take the link back (`consumer-gift-take-back`, from their Wallet); the credit returns to their balance at the place, and Refund on their row then covers it like the rest of their credit. If they cannot, staff leave it on the statement and record it.
 - **Taken link (credit with the recipient).** Staff work it one gift at a time:

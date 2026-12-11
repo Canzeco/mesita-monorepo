@@ -2,7 +2,6 @@
 
 The gates the root layout sets and the screens each kind of guest may open. The tree and where a finished task lands are [6. Routing](mobile-app-routing.md).
 
-
 The file tree says what exists; layouts say who may enter. A layout guards its own children, so the guards are in two files: `src/app/_layout.tsx` for the root screens and `src/app/(tabs)/me/_layout.tsx` for Me's pages. Both read the same two values from the `auth` feature, `gate` and `member`. The app is in exactly one gate at a time:
 
 | Gate | Set by | Sees |
@@ -10,7 +9,7 @@ The file tree says what exists; layouts say who may enter. A layout guards its o
 | Starting | Fonts, the stored session and the persisted reads are still loading from the device. Nothing in this gate waits for the network | The splash screen stays up |
 | Update required | Any call answered `update_app` (section 8) | Only `update` |
 | Suspended | Any call answered 403 with code `suspended` (the backend's `refuseSuspended`) | Only `suspended` |
-| Onboarding | A profile that was read successfully and lacks a required field (first name, last name, sex, year of birth), or `onboarded: false` from `consumer-phone-signin` | `onboarding`, and the everyone group as anonymous (`browsing = open \|\| onboarding` in `_layout.tsx`, MESITA-5522); an app reopened mid-onboarding lands on Home |
+| Onboarding | A profile that was read successfully and lacks a required field (first name, last name, sex, year of birth), or `onboarded: false` from `consumer-phone-signin` | `onboarding`, and the everyone group as anonymous (`browsing = open \|\| onboarding` in `_layout.tsx`); an app reopened mid-onboarding lands on Home |
 | Open | Everything else, including a signed-in guest whose profile could not be read | The app, split by who is looking (below) |
 
 When two gates apply, the higher row of the table wins. Each gate has one way out: Update required ends when an update has been applied; Suspended ends on sign-out or account deletion, both offered on that screen (a suspended guest can still call `consumer-profile-get` and `consumer-account-delete`); Onboarding ends when the profile saves, or by Sign out, which is on that screen (a guest who typed the wrong number is not trapped).
@@ -23,21 +22,20 @@ Inside the open gate (and, for the everyone and signed-in groups, the onboarding
 
 | Group | Routes |
 | --- | --- |
-| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Report, `place/_layout` walls Add, both to sign-in), `categories`, `location`, `kit`: the web's `OPEN_ROUTES` (MESITA-5511). Pay and Me show the sign-in invitation in place for an anonymous visitor |
+| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Report, `place/_layout` walls Add, both to sign-in), `categories`, `location`, `kit`. Pay and Me show the sign-in invitation in place for an anonymous visitor |
 | Anonymous only | `sign-in`, `welcome` |
-| Members only | `reserve`, `reservations`, `social`, `wallet` (MESITA-5511) |
-| Signed in | `business`: any signed-in account, onboarded or not; its own door asks for Google (A2 §13) |
+| Members only | `reserve`, `reservations`, `social`, `wallet` |
+| Signed in | `business`: any signed-in account, onboarded or not; its own door asks for Google ([13. Two sides](mobile-app-business-side.md)) |
 
 ```ts
 <Stack>
-  <Stack.Protected guard={gate === "update"}><Stack.Screen name="update" /></Stack.Protected>
-  <Stack.Protected guard={gate === "suspended"}><Stack.Screen name="suspended" /></Stack.Protected>
-  <Stack.Protected guard={gate === "onboarding"}><Stack.Screen name="onboarding" /></Stack.Protected>
-  <Stack.Protected guard={gate === "open"}>
-    {/* everyone */}
-    <Stack.Protected guard={!member}>{/* sign-in */}</Stack.Protected>
-    <Stack.Protected guard={member} redirectTo="/sign-in">{/* members only */}</Stack.Protected>
-  </Stack.Protected>
+  <Stack.Protected guard={gate === "update"}>{/* update */}</Stack.Protected>
+  <Stack.Protected guard={gate === "suspended"}>{/* suspended */}</Stack.Protected>
+  <Stack.Protected guard={browsing}>{/* everyone */}</Stack.Protected>
+  <Stack.Protected guard={onboarding}>{/* onboarding */}</Stack.Protected>
+  <Stack.Protected guard={browsing && !signedIn}>{/* anonymous only */}</Stack.Protected>
+  <Stack.Protected guard={open && member} redirectTo={signInHref}>{/* members only */}</Stack.Protected>
+  <Stack.Protected guard={browsing && signedIn} redirectTo="/sign-in">{/* signed in */}</Stack.Protected>
 </Stack>
 ```
 
@@ -45,4 +43,4 @@ The groups are one data table in `features/auth` that both layouts render from, 
 
 `(tabs)/me/_layout.tsx` wraps every Me page except `index` in the same `Stack.Protected guard={member} redirectTo="/sign-in"`, so a link to `/me/profile` while signed out lands on sign-in.
 
-Returning after sign-in has one owner, the `auth` feature. An action that needs an account calls `useRequireAccount(path, intent?)`, and a tap into a member screen calls `useMemberPush()`; without an account both open the web's "Sign in to …" card (`SignGate`, mounted in the root layout; Sign in / Not now, the words from `place-profile/lib/anonymous-gate`, MESITA-5511, the web's MESITA-4288). Only Sign in remembers the screen to return to and opens `sign-in`; a Save asked for while signed out is made once the guest is back past onboarding (`usePendingSave`, in memory, one use, 30 minutes). A link to a member screen while signed out was already handed to `auth` by `+native-intent.tsx` (rule 9), and the member guard sends the guest to `sign-in`. The remembered target is one in-memory value: it is kept until the stored session has settled (so a signed-in guest opening a link on a slow start is not sent to sign-in and stranded), survives the SMS code and onboarding, is used once when the gate is open and `member` is true, and is accepted only when it is a path in this tree.
+Returning after sign-in has one owner, the `auth` feature. An action that needs an account calls `useRequireAccount(path, intent?)`, and a tap into a member screen calls `useMemberPush()`; without an account both open the "Sign in to …" card (`SignGate`, mounted in the root layout; Sign in / Not now, the words from `place-profile/lib/anonymous-gate`). Only Sign in remembers the screen to return to and opens `sign-in`; a Save asked for while signed out is made once the guest is back past onboarding (`usePendingSave`, in memory, one use, 30 minutes). A link to a member screen while signed out was already handed to `auth` by `+native-intent.tsx` (rule 9), and the member guard sends the guest to `sign-in`. The remembered target is one in-memory value: it is kept until the stored session has settled (so a signed-in guest opening a link on a slow start is not sent to sign-in and stranded), survives the SMS code and onboarding, is used once when the gate is open and `member` is true, and is accepted only when it is a path in this tree.

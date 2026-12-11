@@ -223,9 +223,9 @@ Deno.test("CALLERS: every function's first word is a caller from Rules §2", asy
 });
 
 // THE GUEST WEB IS ANONYMOUS ONLY (MESITA-6431, MESITA-6434): a visitor on
-// mesita.ai signs in only to add a place (WEB_SIGNED_ADD), so apps/web-landing
-// may name only the consumer functions the shared anonymous gate marks open or
-// quiet, and those three. Anything else (an
+// mesita.ai never signs in (MESITA-6612), so apps/web-landing may name only
+// the consumer functions the shared anonymous gate marks open or quiet, and
+// Add a place's two anonymous doors (WEB_ANONYMOUS_ADD). Anything else (an
 // action, a member read, a sign-in call missing from both lists) is a write
 // or a session path the web must not have. The two lists are read from the
 // gate's own source, the table the phone and the web both obey.
@@ -241,16 +241,14 @@ const GATE_FILE = new URL(
 // says so, so the allowance cannot outlive the rule.
 const GATE_VIEW_ONLY = "consumer-activity-track";
 
-// SIGNED IN TO ADD A PLACE (MESITA-6500, Pato 2026-12-09: "use exactly same
-// backend as mobile app"): a guest signs in on mesita.ai with the phone app's
-// SMS code only to add a place, and these are the phone's add-place calls,
-// sent with that session, plus the sign-in's own record
-// (consumer-phone-signin). Nothing else on the web holds a session.
-const WEB_SIGNED_ADD: ReadonlySet<string> = new Set([
-  "consumer-phone-signin",
-  "consumer-place-create",
-  "consumer-place-create-get",
-  "consumer-place-create-start",
+// ADD A PLACE WITH NO SIGN-IN (MESITA-6612, Pato 2026-12-10: "Primero
+// agregas el negocio y luego lo reclamas"; it replaced MESITA-6500's phone
+// code): mesita.ai's Add a place calls these two anonymous doors directly,
+// with the publishable key and no session. They read no session, so nothing
+// on the web holds one.
+const WEB_ANONYMOUS_ADD: ReadonlySet<string> = new Set([
+  "consumer-place-create-anonymous-get",
+  "consumer-place-create-anonymous-start",
 ]);
 
 function gateSet(source: string, name: string): Set<string> {
@@ -287,7 +285,7 @@ Deno.test("GUEST-WEB-ANONYMOUS: web-landing calls only functions the anonymous g
   const app = new Map([["web-landing", files]]);
   const walled = consumer.filter((fn) =>
     appsReferencing(fn, app).length > 0 && !open.has(fn) && !quiet.has(fn) &&
-    fn !== GATE_VIEW_ONLY && !WEB_SIGNED_ADD.has(fn)
+    fn !== GATE_VIEW_ONLY && !WEB_ANONYMOUS_ADD.has(fn)
   );
   assertEquals(
     walled,

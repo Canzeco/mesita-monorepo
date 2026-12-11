@@ -1,6 +1,6 @@
 # B2. Colour — pink, actions, statuses, gradients
 
-**Mesita Pink `oklch(0.65 0.24 5)` / `#fb2b7b`, one pink everywhere.** Ramp `--brand-pink-50…950`, every step inside the sRGB gamut (chroma pushes clip unpredictably — check before changing). Working tokens: `--brand-pink` (500, 3.66:1 — logo, primary buttons, active states, focus rings) · `--brand-pink-text` (600 `#e10069`, 4.77:1 — pink text and links at body size) · `--brand-pink-deep` (700 `#bb0056`, 6.47:1 — pressed, pink on tinted, print).
+**Mesita Pink `oklch(0.65 0.24 5)` / `#fb2b7b`, one pink everywhere.** Ramp `--brand-pink-50…950`, every step inside the sRGB gamut (chroma pushes clip unpredictably; check before changing). Working tokens: `--brand-pink` (500, 3.66:1 — logo, primary buttons, active states, focus rings) · `--brand-pink-text` (600 `#e10069`, 4.77:1 — pink text and links at body size) · `--brand-pink-deep` (700 `#bb0056`, 6.47:1 — pressed, pink on tinted, print).
 
 **The contrast rule that bites:** 500 passes AA only for LARGE text and UI — white on pink needs ≥16px semibold (or ≥19px regular); body-size pink text uses `--brand-pink-text`, never `--brand-pink`.
 
@@ -11,7 +11,7 @@
 | Role | Means | Fill | Words on it | Contrast | Where |
 | --- | --- | --- | --- | --- | --- |
 | `buy-credits` | Money that works for the guest: buying credits ahead and the bonus that comes with them | green `#00d66f` | ink `#0a0a0a`, never white | 10.23:1 | The Buy Credits tile, its modal, its button on a place row, the offer boxes that sell credits |
-| `pay-bill` | Paying at the table: the bill of a visit that is happening now | black `#0a0a0a` (sky blue `#38bdf8` until MESITA-6548) | white `#ffffff` | 19.8:1 | The Pay Bill tile (a white circle behind its QR), its modal, the Pay button on a place row |
+| `pay-bill` | Paying at the table: the bill of a visit that is happening now | black `#0a0a0a` | white `#ffffff` | 19.8:1 | The Pay Bill tile (a white circle behind its QR), its modal, the Pay button on a place row |
 | `bid-credits` | Bidding for credits: the guest names an amount, places answer with a bonus | blue `#2563eb` | white `#ffffff` | 5.17:1 | The Bid Credits tile, Send bid, the live bid's card, the Pick places pins. Yellow is Premier's, red is Reserve's |
 | `reserve` | Booking a table for later | red `#da3743` | white `#ffffff` | 4.56:1 | The Reserve button, the reservation pickers, the Reserve page's step bar. Never an error: that is each app's `--destructive` |
 | `business` | The owner's side: the main action of a Mesita Business page | near-black `oklch(0.16 0.035 15)` = `#1a0708` | page ground `oklch(0.978 0.005 15)` = `#fbf6f7` | 18.21:1 | The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches |
@@ -28,4 +28,4 @@
 
 ## Gradients
 
-`--gradient-pink` (CTA — `.bg-pink-gradient`) · `--gradient-brand` (three-stop wash — `.bg-brand`), both snapped to the sRGB chroma ceiling, in the two consoles' `globals.css`. No app defines `.btn-primary` or a `text-pink-gradient` utility (the names survive only as a label on admin's `/brand` page); never hand-compose `bg-pink-gradient bg-clip-text` (the shorthand resets the clip and the glyphs go invisible).
+`--gradient-pink` (CTA, `.bg-pink-gradient`) · `--gradient-brand` (three-stop wash, `.bg-brand`), both snapped to the sRGB chroma ceiling. The two consoles define both classes; the landing defines `.bg-pink-gradient` only. No app defines `.btn-primary` or a `text-pink-gradient` utility; never hand-compose `bg-pink-gradient bg-clip-text` (the shorthand resets the clip and the glyphs go invisible).
