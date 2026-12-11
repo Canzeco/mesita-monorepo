@@ -298,27 +298,27 @@
           "tag": "Se llena solo con lo que hacen los invitados",
           "views": {
             "name": "Views",
-            "line": "Quién vio tu lugar."
+            "line": "Cada persona que abrió tu lugar en Mesita, día por día. Ve qué días atraen gente."
           },
           "visits": {
             "name": "Visits",
-            "line": "Cada cuenta que capturó un mesero."
+            "line": "Cada cuenta que capturó un mesero, con la mesa y el total. Tus ventas por Mesita en una lista."
           },
           "vouchers": {
             "name": "Vouchers",
-            "line": "Vendidos, y lo que aún debes en comidas."
+            "line": "Cada voucher vendido, quién lo tiene y cuánto se debe aún en consumo. Sabe lo que van a gastar."
           },
           "bids": {
             "name": "Bids",
-            "line": "En espera y cerrados."
+            "line": "Ofertas de prepago de tus clientes, en vivo y cerradas. Acepta una y el dinero es tuyo."
           },
           "gifts": {
             "name": "Gifts",
-            "line": "Crédito que cambió de manos."
+            "line": "Crédito que tus clientes enviaron a amigos en tu lugar. Ve a quién llegó y quién vino."
           },
           "payouts": {
             "name": "Payouts",
-            "line": "Lo que llegó a tu banco."
+            "line": "Cada transferencia a tu banco, con fecha y monto. Cuádrala con tus ventas."
           }
         },
         "manage": {
@@ -326,19 +326,19 @@
           "tag": "Donde configuras todo",
           "profile": {
             "name": "Profile",
-            "line": "Fotos, horarios y menú."
+            "line": "Fotos, horario, menú y contacto. Lo que ven antes de venir."
           },
           "premier": {
             "name": "Premier",
-            "line": "Tu plan y su fecha de fin."
+            "line": "Tu plan y su fecha de fin. Premier pone tu lugar primero en el mapa."
           },
           "payments": {
             "name": "Payments",
-            "line": "Stripe y los switches de vouchers."
+            "line": "Conecta Stripe y activa o apaga cada tamaño de voucher. El dinero llega a tu cuenta."
           },
           "general": {
             "name": "General",
-            "line": "Teléfono y ajustes."
+            "line": "Solicitudes de mesa, teléfono de reservas, avisos y tu equipo. Quién lleva el lugar contigo."
           }
         }
       },
