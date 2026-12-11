@@ -131,7 +131,14 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
   ? Omit<T, K>
   : never;
 
-export function SearchClient({ apiKey }: { apiKey: string }) {
+export function SearchClient({
+  apiKey,
+  initialQuery = "",
+}: {
+  apiKey: string;
+  /** `?q=` on load (MESITA-6628): the field opens with it, filtered as typed. */
+  initialQuery?: string;
+}) {
   const t = useT();
   const wide = useWide();
   const router = useRouter();
@@ -206,7 +213,17 @@ export function SearchClient({ apiKey }: { apiKey: string }) {
   }, [dots, catalog]);
 
   // THE BAR: a local filter over the loaded places (name-filter.ts).
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  // `q` in the address follows the field (MESITA-6628): replaced, never
+  // pushed, so Back still leaves Search; dropped when the field is cleared.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const q = query.trim();
+    if ((url.searchParams.get("q") ?? "") === q) return;
+    if (q) url.searchParams.set("q", q);
+    else url.searchParams.delete("q");
+    window.history.replaceState(window.history.state, "", url);
+  }, [query]);
   const querying = query.trim().length >= MIN_QUERY;
   const matches = useMemo(
     () => (querying ? filterByName(catalog, query) : []),
