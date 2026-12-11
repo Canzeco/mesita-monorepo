@@ -16,7 +16,7 @@
 //      that asks for a check (requires_action) is a failure, never a step
 //      handed to the place.
 //
-// succeeded credits the row (what was paid at once, the bonus 3 hours later:
+// succeeded credits the row (what was paid at once, the bonus 1 hour later:
 // availableAtFor('bid')); processing leaves it to the settle paths; anything
 // else cancels the PaymentIntent and fails the row. The caller writes the
 // bid's own outcome (wallet_bid_accept_close) only from this answer, so a

@@ -18,8 +18,8 @@ import { acceptStyle } from "./live-bid-block";
 // figure is the server's. The press never repeats itself: while it is out
 // the sheet cannot close, and a lost answer reads the list, not a failure.
 
-/** The bonus lands this many hours after Accept (BONUS_WAIT_SEC). */
-const BONUS_HOURS = 3;
+/** The bonus lands this many hours after Accept (BID_BONUS_WAIT_SEC). */
+const BONUS_HOURS = 1;
 
 export type AcceptState =
   | { kind: "idle" }

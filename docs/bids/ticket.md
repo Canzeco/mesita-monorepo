@@ -6,7 +6,7 @@ Every bid has a ticket: the record the guest sees in Tickets › Bids and the pl
 flowchart LR
   SEND["Send a bid"] --> LIVE["LIVE: the bonus falls 1 point a minute from 50% to 20%, then holds"]
   LIVE -->|"a place accepts and the card is charged"| BONUS["PAID, BONUS PENDING"]
-  BONUS -->|"3 hours later"| COMPLETED["COMPLETED"]
+  BONUS -->|"1 hour later"| COMPLETED["COMPLETED"]
   LIVE -->|"60 minutes, no place"| EXPIRED["EXPIRED"]
   LIVE -->|"the guest takes it back"| CANCELLED["CANCELLED"]
   LIVE -->|"the card is declined at accept"| FAILED["FAILED"]
@@ -16,7 +16,7 @@ flowchart LR
 | Status | Colour | When |
 | --- | --- | --- |
 | Live | Amber | Sent and not yet won; also while the winning place's charge is going through |
-| Paid, bonus pending | Blue | A place accepted and the card was charged; the bonus lands 3 hours later |
+| Paid, bonus pending | Blue | A place accepted and the card was charged; the bonus lands 1 hour later |
 | Completed | Green | The bonus landed |
 | Expired | Grey | 60 minutes passed with no place, or the bid is past its time and not yet swept |
 | Cancelled | Grey | The guest took it back, or closed their account |

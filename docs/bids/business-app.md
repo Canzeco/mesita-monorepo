@@ -19,7 +19,7 @@ Top to bottom, the same on the web and the phone:
 
 ## Accept
 
-A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling.", a pie (green: the cash; red: the rest; the credit inside), You get now (green), You give away (red), and one sentence: "You are accepting **MX$900 in cash** in exchange for **MX$1,352 of your credits**: MX$1,000 now and the MX$352 bonus in 3 hours. This cannot be undone." Then:
+A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling.", a pie (green: the cash; red: the rest; the credit inside), You get now (green), You give away (red), and one sentence: "You are accepting **MX$900 in cash** in exchange for **MX$1,352 of your credits**: MX$1,000 now and the MX$352 bonus in 1 hour. This cannot be undone." Then:
 
 - accepted: the window closes, the page reads again and the ticket opens;
 - 202 processing: "The guest's payment is still going through", and the window waits until the bid leaves the live list;

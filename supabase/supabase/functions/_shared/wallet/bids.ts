@@ -5,8 +5,8 @@
 // minutes (bid_config; MESITA-6646), so a bid lives 60 minutes. A place
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
-// paid is spendable at once and the bonus lands 3 hours after the charge
-// (BONUS_WAIT_SEC), as for vouchers. Mesita's fee is 10% of what the guest
+// paid is spendable at once and the bonus lands 1 hour after the charge
+// (BID_BONUS_WAIT_SEC, MESITA-6760; a voucher's waits 3). Mesita's fee is 10% of what the guest
 // pays (MESITA-6645): the charge carries no application fee, so the place
 // receives the price less Stripe's fee and owes Mesita the 10%, charged
 // monthly (MESITA-6648; docs/bids/mesitas-fee.md).
@@ -25,8 +25,9 @@ import { isUuid } from "../places/place-id.ts";
 import { isPaymentMethodId, ownCard } from "../bills/tab-card.ts";
 import { readCustomer } from "../premier/boost.ts";
 import { readAccount, stripeStateOf } from "../business/payments.ts";
-import { paymentsLivemode, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
-import { BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
+import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
+import { checkCard } from "./card-check.ts";
 import { saleSplit } from "./fee.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore, type PurchaseStore } from "./purchase-pi.ts";
@@ -43,9 +44,12 @@ export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
 export const BID_CURRENCY = "mxn";
 
 /** What a guest reads on every bid screen (Pato: "Every guest bid screen
- *  says so"): the bonus waits 3 hours, so prepaid credit can't pay the same
- *  visit. */
-export const BID_BONUS_WAIT_LINE = "The bonus lands 3 hours after a place accepts.";
+ *  says so"): the bonus waits 1 hour (BID_BONUS_WAIT_SEC). */
+export const BID_BONUS_WAIT_LINE = "The bonus lands 1 hour after a place accepts.";
+
+/** What the guest reads when the bank refuses their card at Send
+ *  (MESITA-6760): no bid went out and no place saw it. */
+export const SEND_DECLINED_LINE = "Your card was declined. Use another card.";
 
 /** What a place reads when another place won the bid first. */
 export const TAKEN_LINE = "Taken by another place";
@@ -125,7 +129,7 @@ export function bidView(b: BidRow, nowMs: number, viewerPlaceId?: string | null)
   const bps = won ? (b.accepted_bonus_bps as number) : bidBonusBps(b, nowMs);
   const bonus = won && b.bonus_cents !== null ? b.bonus_cents : bidBonusCents(b.amount_cents, bps);
   const acceptedMs = b.accepted_at ? Date.parse(b.accepted_at) : NaN;
-  const bonusAt = Number.isFinite(acceptedMs) ? new Date(acceptedMs + BONUS_WAIT_SEC * 1000).toISOString() : null;
+  const bonusAt = Number.isFinite(acceptedMs) ? new Date(acceptedMs + BID_BONUS_WAIT_SEC * 1000).toISOString() : null;
   const status = bidTicketStatus({
     status: b.status,
     expires_at: b.expires_at,
@@ -184,7 +188,7 @@ async function readRules(admin: SupabaseClient) {
     amounts_cents: [...BID_AMOUNTS_CENTS],
     currency: BID_CURRENCY,
     ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 100, hold_min: 30, min_places: 2, max_places: 10 }),
-    bonus_after_sec: BONUS_WAIT_SEC,
+    bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
 }
@@ -220,7 +224,7 @@ export async function sendBid(
   admin: SupabaseClient,
   userId: string,
   input: { requestId: string; amountCents: number; placeIds: string[]; cardPmId: string; showProfile: boolean },
-  deps: { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number } = {},
+  deps: { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number; publishableKey?: string | null } = {},
 ): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const money = await readMoneyConfig(admin);
@@ -231,8 +235,8 @@ export async function sendBid(
   const livemode = deps.livemode ?? paymentsLivemode();
 
   // The card is checked now, while the guest is here (Bids 0): it must be a
-  // card saved on their own customer. It was authenticated when it was saved
-  // (a SetupIntent for off-session use), so Accept never needs the guest.
+  // card saved on their own customer, and its bank must still accept it
+  // (checkCard, below, once the places are known to be good).
   const customer = await readCustomer(admin, userId, livemode);
   if (!customer || !(await ownCard(stripe, customer, input.cardPmId))) {
     return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
@@ -249,6 +253,27 @@ export async function sendBid(
   const notCharging = input.placeIds.filter((id) => !charging.has(id));
   if (notCharging.length > 0) {
     return json({ ok: false, code: "place_unavailable", place_ids: notCharging, error: "Some of these places can't take bids. Pick others." }, 409);
+  }
+
+  // MESITA-6760: the bank checks the card for MX$0 before any place sees the
+  // bid. Accept charges with the guest gone, so a dead card, or one whose bank
+  // wants the guest, is settled here.
+  const check = await checkCard(stripe, { customer, paymentMethod: input.cardPmId, consumerId: userId, requestId: input.requestId });
+  if (check.status === "declined") {
+    console.log("[consumer-bid-send]", JSON.stringify({ outcome: "card_declined", code: check.code }));
+    return json({ ok: false, code: "card_declined", error: SEND_DECLINED_LINE }, 409);
+  }
+  if (check.status === "requires_action") {
+    const publishableKey = deps.publishableKey ?? paymentsPublishableKey(livemode);
+    if (!publishableKey) return json({ ok: false, error: "Payments are not available right now" }, 503);
+    console.log("[consumer-bid-send]", JSON.stringify({ outcome: "card_action_required" }));
+    return json({
+      ok: false,
+      code: "card_action_required",
+      client_secret: check.client_secret,
+      publishable_key: publishableKey,
+      error: "Your bank wants you to confirm this card.",
+    }, 409);
   }
 
   const { data, error } = await admin.rpc("wallet_bid_open", {

@@ -7,7 +7,7 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **Credits** — what a guest holds at one place: the place's debt to that guest, in that place's currency. They spend only there, never expire, and can be sent to another guest. One pool per place. "Credits" is the guest's word; "credit line" is the place's.
 - **Available · Pending** — a guest's balance at a place: what can be spent now, and the bonus still on its way.
 - **Wallet** — code's word for the guest's credits, one row per place (`consumer-wallet-get`, `/wallet/place/<id>`). On the Pay tab the section reads **Credits**.
-- **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after the payment and reads Pending until then, so it always pays a later visit.
+- **bonus** — the credit added on top of what the guest paid, in percent. It lands 3 hours after a voucher is paid, 1 hour after a bid is, and reads Pending until then.
 
 ## Getting credits
 

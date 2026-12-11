@@ -21,6 +21,7 @@ import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space, text } from "@/theme";
 
 import { readPayMethod } from "../api";
+import { runCardCheck } from "../bank-check";
 import {
   BID_AMOUNTS,
   BID_REFUSAL,
@@ -29,6 +30,7 @@ import {
   bonusBpsAt,
   bonusCentsAt,
   cancelBid,
+  cardActionOf,
   clockLabel,
   liveBid,
   pctLabel,
@@ -134,7 +136,21 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
   const names = read.places.filter((p) => picked.has(p.place_id)).map((p) => p.name ?? t("bids.ticket.aPlace"));
 
   const send = useMutation({
-    mutationFn: () => sendBid({ requestId: requestId.current, amountCents: amount, placeIds: pickedIds, cardId: card?.id ?? "", showProfile }),
+    // The server checks the card with its bank first (MESITA-6760). A bank that
+    // wants the guest gets its check here, then the same bid is sent again.
+    mutationFn: async () => {
+      const once = () => sendBid({ requestId: requestId.current, amountCents: amount, placeIds: pickedIds, cardId: card?.id ?? "", showProfile });
+      try {
+        return await once();
+      } catch (err) {
+        const step = cardActionOf(err);
+        if (!step) throw err;
+        await runCardCheck(step).catch(() => {
+          throw err;
+        });
+        return await once();
+      }
+    },
     onSuccess: (bid) => {
       requestId.current = Crypto.randomUUID();
       // The sent bid shows at once, before the next read.
@@ -186,7 +202,7 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
         <View style={[styles.card, styles.bonusCard]}>
           <Text role="strong" tone="bidSoftInk">{t("bids.bonusTitle", { start: wholePct(rules.start_bps) })}</Text>
           <Text role="small" tone="bidSoftInk">
-            {t("bids.bonusLine", { count: Math.round(rules.decay_bps_per_min / 100), floor: wholePct(rules.floor_bps), hold: rules.hold_min })} {t("bids.waitLine", { hours })}
+            {t("bids.bonusLine", { count: Math.round(rules.decay_bps_per_min / 100), floor: wholePct(rules.floor_bps), hold: rules.hold_min })} {t("bids.waitLine", { count: hours })}
           </Text>
           <Text role="small" tone="bidSoftInk">
             {moneyLabel(amount, rules.currency)} → {moneyLabel(amount + bonusCentsAt(amount, rules.start_bps), rules.currency)} … {moneyLabel(amount + bonusCentsAt(amount, rules.floor_bps), rules.currency)}
@@ -313,7 +329,7 @@ function LiveBid({ bid, read }: { bid: Bid; read: BidsRead }) {
           rows={[
             { label: t("bids.live.youPay"), value: moneyLabel(bid.amount_cents, bid.currency) },
             { label: t("bids.live.sentTo"), value: bid.place_ids.map((id) => placeName(read, id, t("bids.ticket.aPlace"))).join(", ") },
-            { label: t("bids.live.bonusLands"), value: t("bids.live.bonusLandsValue", { hours }) },
+            { label: t("bids.live.bonusLands"), value: t("bids.live.bonusLandsValue", { count: hours }) },
           ]}
         />
       </ScrollView>

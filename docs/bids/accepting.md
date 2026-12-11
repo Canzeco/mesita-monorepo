@@ -13,13 +13,15 @@ A place accepts a bid by hand, and only its owner can: `business-bid-accept` ans
    - `wallet_open_purchase` opens a `wallet_purchases` row (`voucher = 'bid'`, `pay_source` card), and refuses `place_cap` unless the place's credit room holds the full credit, price plus bonus;
    - the bid reads `accepting`, naming the place, the bonus and the purchase. Every other place is now refused `taken`, "Taken by another place".
 3. **Charge** (`chargeBidPurchase` in `_shared/wallet/bid-charge.ts`, below).
-4. **Close** (`wallet_bid_accept_close`). Only after the charge succeeded is the bid `accepted` and the credit written: the price spendable now, the bonus 3 hours later. A card decline fails the bid, and the place reads "The guest's card was declined. This bid is closed." A charge still processing answers 202 `processing`; the Stripe webhook or the settle cron settles the purchase and the minute cron settles the bid.
+4. **Close** (`wallet_bid_accept_close`). Only after the charge succeeded is the bid `accepted` and the credit written: the price spendable now, the bonus 1 hour later. A card decline fails the bid, and the place reads "The guest's card was declined. This bid is closed." A charge still processing answers 202 `processing`; the Stripe webhook or the settle cron settles the purchase and the minute cron settles the bid.
 
 The same place pressing Accept again replays: one PaymentIntent, one win. A second place's press while the first is charging answers `taken`; the same place's twin press answers `in_progress`.
 
 ## The charge
 
 No hold is placed when the bid is sent. At Accept the server charges the winning place's own connected account, the same direct charge a voucher uses; the restaurant is merchant of record. The PaymentIntent carries no application fee.
+
+The card was already checked with its bank when the guest sent the bid ([The card](overview.md)), so a decline here is mostly a card that has no money left or changed since.
 
 1. **First charge only: the card must still be the guest's.** If the saved card is gone, the purchase fails `bid_card_missing`, the bid fails `card_missing`, and Stripe is never called. A row that already names a PaymentIntent is never judged by the card: it is read on Stripe. So a guest who removes the card after a confirmed charge (the first press died, or Stripe answered processing) still has a paid, accepted bid.
 2. **Clone** the card from the guest's platform customer to the place's account.

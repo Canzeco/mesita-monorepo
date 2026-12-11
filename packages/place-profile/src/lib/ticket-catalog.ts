@@ -89,7 +89,7 @@ export const TICKET_CATALOG = {
     // Sent; its bonus is falling; no place has won it yet (a place whose
     // Accept is being charged still reads Live to the guest and to itself).
     { key: "live", label: "Live", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] },
-    // A place accepted and the charge went through; the bonus lands 3 hours later.
+    // A place accepted and the charge went through; the bonus lands 1 hour later.
     { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed"] },
     // Everything is credited.
     { key: "completed", label: "Completed", color: "green", final: true, to: [] },
