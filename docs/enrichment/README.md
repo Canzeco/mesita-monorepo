@@ -1,22 +1,21 @@
 # Enrichment
 
-How a place gets filled in after Create. **Enrich** (Deep Enrich on screen) runs the ladder, steps 1–8, on Render and writes the profile once. It sits between [Creation](../creation/README.md) and [Updation](../updation/README.md), which share its machine. Four verbs, run from admin **Multiple Places** (Google Search · Mesita Search · **Mesita Create · Mesita Edit · Mesita Delete**) and from a place's Admin tab: **Create** mints a basic profile, **Enrich** (Deep Enrich) fills it, **Update** (Fast Update, and Deep Update for reviews and followers) refreshes it, **Edit** enables, disables or deletes. There is no umbrella word on any screen; code identifiers say `crenup` (`CRENUP_STEPS`, `enrich_crenup*`, `_shared/enrich/crenup-ladder.ts`, `_shared/enrich/crenup-report.ts`, `_shared/enrich/crenup-prompts.ts`). **The Enricher** is the pipeline that runs Create and Enrich; the route, the config section and the EF names say Enricher (`/enricher-config`, `section: "enricher"`).
+Enrichment fills in a place's profile after it exists. [Creation](../creation/README.md) makes a thin profile from Google alone; **Enrich** (Deep Enrich on screen) then researches the place on the web and writes the full profile once: it re-reads Google, asks a web-search agent what the place is, finds its own website and social accounts, scrapes its Instagram, Facebook and Google reviews, ranks its best photos, writes Mesita's description, tags, families and zone, and embeds a summary for search. A place becomes **Enriched** (`place_enrichment.enriched_at` set) only when such a run completes. Enrich never runs on a place with a live owner: an owned place's profile is the owner's.
 
-The spec this pipeline fills (the profile, field ownership, the vocabularies) is 🗺️ **Atlas**. Discovery decides who sees a place (🧭 **Discovery**). On any conflict Rules win, and code beats this page: fix drift here, the same session.
+The work follows one numbered sequence, **the ladder**: `0 Seed · 1 Details · 2 Serp · 3 Links · 4 Social · 5 Reviews · 6 Images · 7 Description · 8 Vectors`. Create runs 0 · 1 · 7 · 8; Enrich runs 1–8. Enrich runs on **Render** (`render/`), one task per place, and commits through one Edge Function write that refuses to overwrite a person's edit made meanwhile. It starts when a place reaches its view threshold, when an admin presses Enrich, or right after create when the threshold is 0. Each run records what it cost and which steps landed. Keeping a place current between Enrich runs (Fast Update, Deep Update, and the view schedules all three levels share) is [Updation](../updation/README.md).
+
+Key words: **the Enricher** (the pipeline; the route, config section and EF names say enricher), **Scout** (the web-search agent of step 2), **Resolver** (the agent of step 3 that picks links), **Sync** (steps 4–5, shared with Deep Update), **Presentation** (the guest-facing description), **Semantic Summary** (the text the search index embeds), **pin** (a person's edit the Enricher must keep). Code identifiers say `crenup` (`CRENUP_STEPS`, `_shared/enrich/crenup-ladder.ts`, `crenup-report.ts`, `crenup-prompts.ts`); no screen does. The profile this fills, and who owns each field, is [Atlas](../atlas/README.md).
 
 ## Topics
 
-- [Creation and Updation — the Operations pages](operations-pages.md)
-- [The ladder — nine steps, two flows](ladder.md)
+- [The ladder](ladder.md)
 - [Enrich (1–8)](ladder-enrich.md)
 - [Images](ladder-images.md)
 - [Description](ladder-description.md)
-- [The order is load-bearing](ladder-order.md)
-- [What stops a run](ladder-stops.md)
 - [The completeness meter](ladder-completeness-meter.md)
-- [The three texts](ladder-three-texts.md)
 - [The machine that runs it](machine.md)
-- [Channels, sources and models](channels-sources-models.md)
 - [When it runs](when-it-runs.md)
 - [Triggers and pins](triggers-and-pins.md)
+- [Channels, sources and models](channels-sources-models.md)
+- [The Enricher settings](console.md)
 - [Retired](retired.md)

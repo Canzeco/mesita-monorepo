@@ -1,6 +1,6 @@
 # Premier at add
 
-How the add-a-place checkout sells Standard, Premier Pro or Premier Max. **Behind the `premier_subscriptions` flag, off in production**: off, the add is the one of [Opens from Google](../creation/opens-from-google.md) (the place only, or with `genesis_premier_plans` on the place + a one-time year of [Premier purchases](purchases.md)), and nothing on this page runs.
+How the add-a-place checkout sells Standard, Premier Pro or Premier Max. **Behind the `premier_subscriptions` flag, off in production**: off, the add is the one of [Opens from Google](../creation/paid-add.md) (the place only, or with `genesis_premier_plans` on the place + a one-time year of [Premier purchases](purchases.md)), and nothing on this page runs.
 
 ## The tier step
 
@@ -54,7 +54,7 @@ Until step 3, the subscription's own events (`invoice.paid`, `customer.subscript
 
 ## The Business door
 
-Business › Add and claim (web-business `/add`, `ClaimSearch` + `AddPlaceDialog` + `AddTierStep`; the phone's Business › Add a place, `features/business/screens/add-screen.tsx`) sells the same three, through `business-place-create` and the same shared code with `door: "business"`. Its body without `action` is still the free create of [Opens from Google](../creation/opens-from-google.md).
+Business › Add and claim (web-business `/add`, `ClaimSearch` + `AddPlaceDialog` + `AddTierStep`; the phone's Business › Add a place, `features/business/screens/add-screen.tsx`) sells the same three, through `business-place-create` and the same shared code with `door: "business"`. Its body without `action` is still the free create of [Opens from Google](../creation/doors.md).
 
 - `{ action: "pricing" }`: flag off, `{ tiers: false }` and nothing is written. On, `placeCreatePricing`'s answer plus `tiers: paid`; it mints the flow (door business) and writes `tier_shown`. The dialog reads it each time it opens, never on page load.
 - `{ action: "start", google_place_id, plan, return_url, flow_id }`: flag off, 409 `tiers_off`. On, `startPlaceCreateCheckout` with door business: the same rows, prices and Checkout lines as the consumer door (pinned by the test below). `addDoorConfig` drops one switch: "guests may add places" (`create_on_open`) never gated the Business door. Charging off answers `free_mode` and the client adds for free. No partner code is sent: the Business door has no code field, so it charges list prices.

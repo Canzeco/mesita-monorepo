@@ -1,46 +1,41 @@
 # The feed
 
-Home's **Social** chip draws the feed under Home's own header (`features/social/screens/feed-screen.tsx`); a link with `?lens=social` opens it. It reads `consumer-activity-list` and nothing else: no mock or sample rows.
+The feed is Home's **Social** chip: every shown member's likes and views at places near the guest, one event per row, newest first. It is a plain chronological list with no ranking, no grouping and no "and N others". It reads one Edge Function, `consumer-activity-list`, and shows nothing the server did not send: no sample or mock rows. On the phone it is `apps/mobile/src/features/social/screens/feed-screen.tsx`, drawn under Home's own header; a link with `?lens=social` opens it.
 
-## One plain list
+## Which events
 
-**One person, one place, one event per row:** nothing collapses, no row says "and N others", and there are no day headings. The list is **newest first**, by time alone, and always third person: the guest's own row names them like anyone else.
-
-**Which places:** only places inside a fixed 15 km circle (`NO_SCREEN_RADIUS_KM`) around the guest's point; with no point there is no circle. The all-places feed stops after the **Latest events** cap (`discovery_config.social.latestEvents`, Admin › Discovery's Social box; [Admin Discovery](../discovery/admin-discovery.md)); a place's own Social tab is not capped.
-
-**Who appears** is the server's call (`consumer_social_level`; [Privacy levels](privacy-levels.md)). A Private viewer, a minor or a guest with no birth year gets no rows and a notice instead (`blocked`: `private`, `minor`, `no_birth_year`), with Change privacy or Open Profile where a fix exists, which opens Me › Profile.
+- **One person, one place, one verb per row.** Nothing collapses and there are no day headings. The guest's own events appear like anyone's, in the third person.
+- **Near the guest:** only places within a fixed 15 km circle (`NO_SCREEN_RADIUS_KM`) of the guest's point, which is Home's location. With no point there is no circle and every place counts.
+- **Not endless:** the feed stops after the **Latest events** cap, a number set in Admin › Discovery's Social box (`discovery_config.social.latestEvents`; [Discovery](../discovery/README.md)). A place's own Social tab has no cap and no circle ([On the place profile](on-the-place-profile.md)).
+- **Who appears** is the server's call ([Privacy levels](privacy-levels.md)): Private members never; members the guest blocked, or who blocked the guest, never ([Block and report](block-and-report.md)); places a guest may not see are dropped.
+- **A Private viewer sees nothing.** A guest who is Private, a minor, or has no year of birth gets no rows and a notice instead: "Your profile is private", "Social is for guests over 18", or "Add your year of birth", with a button to Me › Profile where a fix exists.
 
 ## A row
 
-**Three things:** the face on the left, the sentence in the centre, the place's photo on the right, a hairline under each row.
+Three parts: the face on the left, the sentence in the middle, the place's photo on the right, with a hairline under each row.
 
-- **The face** is the member's photo; without one, a circle in the sex's colour with the age in it ([Privacy levels](privacy-levels.md)); else a plain grey circle. **There is no mark on the face**: no Instagram bubble, no verb badge, no Plan (the Instagram mark lives on the person card).
-- **The sentence** is one catalog line, `home.social.row.saved` or `home.social.row.viewed` ("Ana liked Cosmo", "Ana viewed Cosmo", in the guest's language and word order), **led by the first name**. The name and the place are underlined: they are the two things the row opens.
-- **The muted line** under it: the member's **@handle** when the server sends one (a Public adult with a shown Instagram, [Instagram, for Social](instagram-for-social.md)), then a clock and the time ago, then the distance, "· 1.2 km". A masked handle is never drawn.
-- **The distance is from the guest to the place:** the server measures the guest's point to the place and sends only `distanceKm`. Nothing about where the event happened is stored or leaves the server. No point for the guest, or none for the place, and the row shows no distance.
-- **The place's photo** is a small rounded square; a Google-only place, or one with no photo, shows the name's initial.
-- **Two targets, never both:** the face and the sentence open [the person card](person-card.md); the photo opens the place. Every row opens the person card, the guest's own included.
-- Each row's list key carries its position: signed out every time is rounded to the day and every name is "Guest", so two rows could otherwise share a key.
+- **The face** is the member's photo (only a Public adult with Instagram has one here), else a circle in the sex's colour with the age in it, else a plain grey circle. No badge on the face: no Instagram mark, no verb icon, no Plan.
+- **The sentence** is one catalog line, `home.social.row.saved` or `home.social.row.viewed` — "Ana liked Cosmo", "Ana viewed Cosmo" — in the guest's language and word order, led by the first name. The name and the place are underlined because they are the two things the row opens.
+- **The muted line** under it: the member's @handle when the server sends one, then a clock and how long ago, then the distance, "· 1.2 km".
+- **The distance is the guest's distance to the place**, measured by the server and sent as `distanceKm`. Where the event happened is never stored or sent. With no point for the guest or the place, the row shows no distance.
+- **The place's photo** is a small rounded square; a Google-only place, or one with no photo, shows the first letter of its name.
+- **Two targets:** the face and the sentence open [the person card](person-card.md) (every row, the guest's own included); the photo opens the place.
 
 ## Paging
 
-**A page at a time:** the server walks back 50 events at a time, at most six walks, until it holds 20 inside the circle. A page can come back short, or empty, with a `next` when the circle is sparse. The cursor is sealed by the server: it names a place in the feed, never an offset or a time, so new events can land on top while the guest scrolls. The app sends `shown`, how many rows it holds, and the cap counts the events the cursor says were delivered. A **More** button under the last row asks for the next page.
+The server returns one page at a time. It walks back through the events 50 rows at a time, at most six walks per call, until it holds 20 inside the circle. When the circle is sparse a page can come back short, or even empty, with a `next` cursor. The cursor is sealed (encrypted) by the server: it names the last row delivered, never an offset or a time, so new events can arrive on top while the guest scrolls, and the Latest events cap is counted on the server's own number. A **More** button under the last row loads the next page.
 
 ## New posts
 
-**Counted live, loaded when the guest asks.** A thin grey strip sits above the first row: "Checking for new events" with a spinner while a read runs, "Up to date" otherwise, and **"N new posts"** while the feed's Realtime channel (`feed:all`, [Realtime topics](../realtime/topics.md)) has announced likes not loaded yet. Views are never announced; they show at the next read.
+New likes are counted live and loaded only when the guest asks. A thin grey strip sits above the first row:
 
-- `feed:all` carries every place's likes as `{ kind: "feed", id: <place id> }`. With a circle, a like counts only at a place the list already shows (`countsAsNew`); without a point, every like counts. The count is a hint: the read applies the real rules.
-- **The list never moves by itself.** Tapping the strip, scrolling back to the top or pulling down reads again from the newest page (the pages below it are dropped first) and clears the count.
-- The channel is held only while the feed is on screen; a return rejoins and reads once. While it is not joined, the feed re-reads every 30 seconds while on screen (`LIVE_MS`).
-- A failed re-read keeps the list on screen; the error state shows only when there is no list. Loading is a skeleton.
-
-**Empty:** "No activity yet" over "When members like or view a place, it shows up here."
+- "Checking for new events" with a spinner while a read runs, "Up to date" otherwise.
+- **"N new posts"** while the Realtime channel `feed:all` has announced likes that are not loaded yet. The database announces a like the feed would show (not quiet, by a member who is not Private or deleted) as `{ kind: "feed", id: <place id> }`. With a circle, an announcement counts only for a place already in the list (`countsAsNew`, `features/social/new-posts.ts`); without a point, every one counts. The count is a hint; the next read applies the real rules. Views are never announced. The topic is described in [Realtime topics](../realtime/topics.md).
+- **The list never moves by itself.** Tapping the strip, scrolling back to the top or pulling down reads again from the newest page (dropping the pages below it first) and clears the count.
+- The channel is held only while the feed is on screen. When it is not joined, the feed re-reads every 30 seconds while it is on screen (`LIVE_MS`).
+- Loading shows a skeleton. A failed re-read keeps the list on screen; the error state shows only when there is no list.
+- **Empty:** "No activity yet" over "When members like or view a place, it shows up here."
 
 ## Signed out
 
-The feed is open to a visitor: every person is "Guest" with age and sex, no photo or handle, and every time is rounded to the day. A row's person card asks the visitor to sign in first.
-
-## A place's own Social tab
-
-The place screen's **Social** tab (`features/place/screens/social.tsx`) lists who viewed and liked that place, newest first, with no circle and no cap. While the tab is on screen, each like of this place on `feed:all` raises "N new posts" as its first row; a tap reads the list again. That tab never polls.
+The feed is open to visitors. Every person is "Guest" with the age-and-sex face, never a name, photo or handle, and every time is rounded to the start of its day (UTC). Tapping a row's person asks the visitor to sign in first, because the person card is for members. The guest web shows the same signed-out feed ([Social on the guest web](guest-web.md)).
