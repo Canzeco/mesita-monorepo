@@ -114,7 +114,7 @@
         "co": "Colombia",
         "cl": "Chile",
         "uy": "Uruguay",
-        "country": "Country"
+        "close": "Close"
       },
       "listLabel": "Places on the map"
     },
@@ -130,7 +130,7 @@
       "getApp": "Mesita apps",
       "gift": "Gift",
       "referral": "Referrals code",
-      "create": "Create a place"
+      "create": "Add a place"
     },
     "referralsDialog": {
       "deal": "Bring restaurants to Mesita with your code. They pay 10% less and you get 50% of what they pay.",
@@ -392,10 +392,20 @@
       "discountsLine": "Buy credits for {{place}} in the Mesita app and pay less there."
     },
     "create": {
-      "title": "Create a place",
-      "lede": "Type its name. Mesita finds it on the map and builds its profile from the web.",
+      "title": "Add a place",
+      "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in minutes.",
       "placeholder": "Restaurant, café or bar name",
-      "go": "Create"
+      "go": "Create",
+      "aiPill": "Built by AI",
+      "gathersLabel": "What the AI gathers",
+      "gathers": {
+        "photos": "Photos",
+        "menu": "Menu",
+        "hours": "Hours",
+        "reviews": "Reviews",
+        "prices": "Prices",
+        "contact": "Contact"
+      }
     }
   },
   "home": {

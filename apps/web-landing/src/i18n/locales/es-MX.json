@@ -114,7 +114,7 @@
         "co": "Colombia",
         "cl": "Chile",
         "uy": "Uruguay",
-        "country": "País"
+        "close": "Cerrar"
       },
       "listLabel": "Lugares en el mapa"
     },
@@ -130,7 +130,7 @@
       "getApp": "Apps de Mesita",
       "gift": "Regalo",
       "referral": "Código de Referrals",
-      "create": "Crea un lugar"
+      "create": "Agrega un lugar"
     },
     "referralsDialog": {
       "deal": "Trae restaurantes a Mesita con tu código. Pagan 10% menos y tú recibes 50% de lo que pagan.",
@@ -392,10 +392,20 @@
       "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí."
     },
     "create": {
-      "title": "Crea un lugar",
-      "lede": "Escribe su nombre. Mesita lo encuentra en el mapa y arma su perfil con la web.",
+      "title": "Agrega un lugar",
+      "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en minutos.",
       "placeholder": "Nombre del restaurante, café o bar",
-      "go": "Crear"
+      "go": "Crear",
+      "aiPill": "Hecho con IA",
+      "gathersLabel": "Lo que reúne la IA",
+      "gathers": {
+        "photos": "Fotos",
+        "menu": "Menú",
+        "hours": "Horario",
+        "reviews": "Reseñas",
+        "prices": "Precios",
+        "contact": "Contacto"
+      }
     }
   },
   "home": {

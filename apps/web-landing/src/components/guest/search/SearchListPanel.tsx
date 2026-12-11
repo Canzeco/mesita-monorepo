@@ -51,13 +51,13 @@ export function SearchListPanel({
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className="bg-card grid grid-cols-2 overflow-hidden rounded-2xl">
-                <Skeleton className="min-h-[190px] rounded-none" />
-                <span className="flex flex-col gap-2 p-3.5">
+              <li key={i} className="bg-card flex flex-col overflow-hidden rounded-2xl">
+                <Skeleton className="h-[180px] rounded-none" />
+                <span className="flex flex-col gap-2 px-4 pt-3.5 pb-4">
                   <Skeleton className="h-4 w-3/4 rounded" />
                   <Skeleton className="h-3.5 w-2/3 rounded" />
                   <Skeleton className="h-3.5 w-1/3 rounded" />
-                  <SearchRowButtonsSkeleton className="mt-auto pt-2.5" />
+                  <SearchRowButtonsSkeleton className="pt-2.5" />
                 </span>
               </li>
             ))}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Gift, PlusSquare, Smartphone, Store, type LucideIcon } from "lucide-react";
+import { Compass, Download, Gift, Smartphone, Sparkles, Store, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -100,7 +100,9 @@ export function TopBar() {
       </Link>
       {/* The rows sit in the menu's middle, two groups. */}
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
-        <Row icon={PlusSquare} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
+        {/* Create wears the AI sparkles (MESITA-6711, Pato: "use the icon for
+            magic … like ai icon"). */}
+        <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
         <span aria-hidden className="h-5" />
         <Row icon={Smartphone} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
