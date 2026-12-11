@@ -16,7 +16,7 @@ import { setActiveLocation, useActiveLocation } from "@/lib/active-location";
 import { useUserLocation } from "@/lib/use-user-location";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { CitiesPanel } from "../search/SearchCities";
+import { CitiesModal } from "../search/SearchCities";
 
 /** The box: a dark 40px pill like the phone app's (MESITA-6613, Pato
  *  2026-12-10: "the location button must be dark"), #141414 fill, white
@@ -91,16 +91,13 @@ export function LocationPicker({ band = false }: { band?: boolean }) {
         />
       </button>
       {open && (
-        <CitiesPanel
+        <CitiesModal
           cityId={cityId}
+          onClose={() => setOpen(false)}
           onPick={(c) => {
             setActiveLocation({ kind: "city", id: c.id });
             setOpen(false);
           }}
-          className={cn(
-            "absolute top-12 right-0 z-50 md:right-auto md:left-0 lg:right-0 lg:left-auto",
-            band && "top-[68px]",
-          )}
         />
       )}
     </div>

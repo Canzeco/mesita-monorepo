@@ -7,7 +7,9 @@
       "app": "App",
       "addPlace": "Add",
       "addAPlace": "Add a place",
-      "business": "Business"
+      "business": "Business",
+      "referrals": "Referrals",
+      "getApp": "Get the app"
     },
     "getApp": {
       "title": "Get the Mesita app",

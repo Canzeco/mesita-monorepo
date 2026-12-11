@@ -29,7 +29,7 @@ import { useT } from "@/i18n/useT";
 // over its city names (MESITA-6562); picking one flies the map there and
 // closes the panel. The box then names the city until the guest moves the
 // map away. Names only, no counts (lib/cities.ts).
-const ICONS: Record<CityIcon, LucideIcon> = {
+export const CITY_ICONS: Record<CityIcon, LucideIcon> = {
   mountain: Mountain,
   landmark: Landmark,
   church: Church,
@@ -94,14 +94,40 @@ export function SearchCities({
         />
       </button>
       {open && (
-        <CitiesPanel
+        <CitiesModal
           cityId={city?.id ?? null}
+          onClose={() => setOpen(false)}
           onPick={(c) => {
             onPick(c);
             setOpen(false);
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** THE CITY MODAL (MESITA-6681, Pato: "make the countries box bigger, it
+ *  must be a pop up modal"): the list, 720px wide with three columns of
+ *  cities, centred over a dimmed window; a click outside or Escape closes. */
+export function CitiesModal({
+  cityId,
+  onPick,
+  onClose,
+}: {
+  cityId: string | null;
+  onPick: (city: City) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      data-cities-modal
+    >
+      <CitiesPanel cityId={cityId} onPick={onPick} wide className="w-[720px] p-6" />
     </div>
   );
 }
@@ -113,7 +139,10 @@ export function CitiesPanel({
   cityId,
   onPick,
   className,
+  wide = false,
 }: {
+  /** Three columns, a taller list: the modal's. */
+  wide?: boolean;
   /** The city now chosen, tinted in the list. */
   cityId: string | null;
   onPick: (city: City) => void;
@@ -155,17 +184,17 @@ export function CitiesPanel({
           );
         })}
       </div>
-      <div className="-mx-1 flex max-h-[min(60vh,460px)] flex-col gap-3 overflow-y-auto px-1">
+      <div className={cn("-mx-1 flex max-h-[min(60vh,460px)] flex-col gap-3 overflow-y-auto px-1", wide && "max-h-[min(70vh,640px)]")}>
         {continent.countries.map((country) => (
           <section key={country.id} className="flex flex-col gap-0.5">
             <h3 className="text-muted-foreground flex items-center gap-2 px-2 text-[12px] font-semibold tracking-[0.04em] uppercase">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: country.color }} aria-hidden />
               {t(country.labelKey)}
             </h3>
-            <ul role="list" className="grid grid-cols-2 gap-x-1">
+            <ul role="list" className={cn("grid grid-cols-2 gap-x-1", wide && "sm:grid-cols-3")}>
               {country.cities.map((c) => {
                 const on = cityId === c.id;
-                const Icon = ICONS[c.icon];
+                const Icon = CITY_ICONS[c.icon];
                 return (
                   <li key={c.id}>
                     <button
