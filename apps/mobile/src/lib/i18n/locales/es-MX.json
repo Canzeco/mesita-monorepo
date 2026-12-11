@@ -512,9 +512,7 @@
     },
     "banner": {
       "placeEyebrow": "¿Tienes un restaurante o bar?",
-      "placeTitle": "Tu lugar",
-      "placeLine": "Agrégalo o haz Upgrade",
-      "refEyebrow": "Referrals",
+      "placeTitle": "Agrega tu lugar",
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes que no están en Mesita?"
     }
@@ -1044,11 +1042,7 @@
       },
       "emptyLine": "Reservas, pagos y regalos aparecen aquí."
     },
-    "photoSource": "Agrega una foto de perfil",
-    "cards": {
-      "referralsLine": "Trae restaurantes a Mesita con tu código.",
-      "businessLine": "Cambia a tu lugar"
-    }
+    "photoSource": "Agrega una foto de perfil"
   },
   "app": {
     "error": {

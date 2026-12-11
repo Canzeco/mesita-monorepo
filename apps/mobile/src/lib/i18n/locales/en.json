@@ -510,9 +510,7 @@
     },
     "banner": {
       "placeEyebrow": "Run a restaurant or bar?",
-      "placeTitle": "Your place",
-      "placeLine": "Add it or upgrade it",
-      "refEyebrow": "Referrals",
+      "placeTitle": "Add your place",
       "refTitle": "Earn 50%",
       "refLine": "Know local restaurants that aren't on Mesita?"
     }
@@ -1035,11 +1033,7 @@
       },
       "emptyLine": "Reservations, payments and gifts show up here."
     },
-    "photoSource": "Add a profile photo",
-    "cards": {
-      "referralsLine": "Bring restaurants to Mesita with your code.",
-      "businessLine": "Switch to your place"
-    }
+    "photoSource": "Add a profile photo"
   },
   "app": {
     "error": {

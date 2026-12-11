@@ -46,32 +46,28 @@ function PlaceCardHeight() {
   );
 }
 
-/** The one banner that closes each Home batch (MESITA-6533, Pato: "only one
- *  banner for both to add place and for referrals"): two tiles side by side,
- *  together a place card's height. Ink "Your place" opens Find your place,
- *  where a guest finds their place to upgrade it or, not found, adds it
- *  (MESITA-6469); pink "Earn 50%" opens Me › Referrals. */
+/** The one banner that closes each Home batch (MESITA-6533), one black box
+ *  since MESITA-6714 (Pato: "both advices inside the same black box", no
+ *  pink): a place card's height, two rows split by a hairline. "Add your
+ *  place" opens Add a place; "Earn 50%" opens Me › Referrals. */
 export function HomeBanner({ onPlace, onReferrals }: { onPlace: () => void; onReferrals: () => void }) {
   const t = useT();
   return (
     <View testID="home-banner">
       <PlaceCardHeight />
-      <View style={styles.tiles}>
-        <Tile
+      <View style={styles.box}>
+        <Row
           testID="home-banner-place"
-          style={styles.tileInk}
           eyebrow={t("home.banner.placeEyebrow")}
           title={t("home.banner.placeTitle")}
-          line={t("home.banner.placeLine")}
           icon="store"
           onPress={onPlace}
         />
-        <Tile
+        <View style={styles.hairline} />
+        <Row
           testID="home-banner-referrals"
-          style={styles.tilePink}
-          eyebrow={t("home.banner.refEyebrow")}
+          eyebrow={t("home.banner.refLine")}
           title={t("home.banner.refTitle")}
-          line={t("home.banner.refLine")}
           icon="arrow-right"
           onPress={onReferrals}
         />
@@ -80,32 +76,21 @@ export function HomeBanner({ onPlace, onReferrals }: { onPlace: () => void; onRe
   );
 }
 
-function Tile(props: {
-  testID: string;
-  style: object;
-  eyebrow: string;
-  title: string;
-  line: string;
-  icon: "store" | "arrow-right";
-  onPress: () => void;
-}) {
+function Row(props: { testID: string; eyebrow: string; title: string; icon: "store" | "arrow-right"; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${props.title}. ${props.line}`}
+      accessibilityLabel={`${props.title}. ${props.eyebrow}`}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.tile, props.style, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       testID={props.testID}
     >
       <View style={styles.words}>
-        <Text style={styles.eyebrow} numberOfLines={2}>
+        <Text style={styles.eyebrow} numberOfLines={1}>
           {props.eyebrow}
         </Text>
         <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
           {props.title}
-        </Text>
-        <Text style={styles.sub} numberOfLines={3}>
-          {props.line}
         </Text>
       </View>
       <View style={styles.round}>
@@ -147,16 +132,14 @@ const styles = StyleSheet.create({
   sizerHalf: { flex: 1 },
   sizerSquare: { width: "100%", aspectRatio: 1 },
   sizerInfo: { paddingHorizontal: 8, borderRightWidth: 1 },
-  tiles: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", gap: 8 },
-  tile: { flex: 1, justifyContent: "space-between", padding: 16, borderRadius: radius["2xl"] },
-  tileInk: { backgroundColor: colors.ink },
-  tilePink: { backgroundColor: colors.meReferrals },
-  words: { gap: 2 },
-  eyebrow: { ...text.sm, fontWeight: weight.semibold, color: colors.paper, opacity: 0.75 },
+  box: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", borderRadius: radius["2xl"], backgroundColor: colors.ink },
+  row: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
+  rowPressed: { backgroundColor: colors.onPhotoFill },
+  hairline: { height: StyleSheet.hairlineWidth, marginHorizontal: 16, backgroundColor: colors.onInkLine },
+  words: { flex: 1, gap: 2 },
+  eyebrow: { ...text.sm, fontWeight: weight.semibold, color: colors.paper, opacity: 0.7 },
   title: { ...text["2xl"], fontWeight: weight.bold, color: colors.paper },
-  sub: { ...text.sm, marginTop: 2, color: colors.paper, opacity: 0.8 },
   round: {
-    alignSelf: "flex-end",
     width: 36,
     height: 36,
     alignItems: "center",
