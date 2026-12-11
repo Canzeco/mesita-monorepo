@@ -185,7 +185,8 @@ async function addableOnGoogle(
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
  *  address (the suggest's own meter, Admin › Limits); every start that gets
  *  as far as the Google read takes one of Creation's starts per address per
- *  hour first, whatever the verdict (addressSlotFirst). */
+ *  hour first, whatever the verdict (addressSlotFirst). Its row is marked
+ *  anonymous (MESITA-6630): the only door that sets the mark. */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
   input: { googlePlaceId: string; name: string | null; returnUrl: string },
@@ -217,7 +218,7 @@ export async function startAnonymousPlaceCreateCheckout(
         },
         consumerId: null,
       }),
-  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: 0 });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: 0, anonymous: true });
   return json(answer.body, answer.status);
 }
 

@@ -16,14 +16,12 @@
 //                              Stripe completed it)
 // Row answer: { ok, status, amount_cents, currency: "usd", name,
 //   place: { id, slug } | null }. Only a row the anonymous door opened is
-// read: consumer_id null AND its own Checkout session's metadata names this
-// row and no payer (consumer_id is ON DELETE SET NULL, so a deleted guest's
-// row is null too; its session still names the guest). A guest's own row, a
-// deleted guest's, one with no session, an unreadable session, or none is 404
-// `not_found`. The row id (a random uuid, only in the Checkout's return
-// address) is the capability. A row of the other Stripe mode cannot be
-// checked with this mode's key, so it is 404 too. A row column marking the
-// anonymous door (a migration) is the follow-up that drops this Stripe read.
+// read: one marked `anonymous` (MESITA-6630, set only by
+// consumer-place-create-anonymous-start) with consumer_id null. consumer_id is
+// ON DELETE SET NULL, so a deleted guest's row is null too but unmarked. A
+// guest's own row, a deleted guest's, a row opened before the mark existed,
+// or none is 404 `not_found`; no Stripe read decides it. The row id (a random
+// uuid, only in the Checkout's return address) is the capability.
 //
 // verify_jwt = true (the publishable key's JWT); no session is read.
 
@@ -57,13 +55,12 @@ serveJson("consumer-place-create-anonymous-get", async (req) => {
   const db = supabasePlaceCreateDb(admin);
   const places = supabasePlaceDeps(admin);
   let row = await db.get(body.row_id);
-  // Only a row the anonymous door opened: a guest's own row, or a deleted
-  // guest's (consumer_id SET NULL), answers exactly like none.
-  if (!row || row.consumer_id !== null) return json(NOT_FOUND, 404);
+  // Only a row the anonymous door opened (its mark): a guest's own row, or a
+  // deleted guest's (consumer_id SET NULL, unmarked), answers exactly like none.
+  if (!row || !openedAnonymously(row)) return json(NOT_FOUND, 404);
   const key = boostStripeKey();
   if (!key) return json(NOT_FOUND, 404);
   const stripe = stripeClient(key);
-  if (!(await openedAnonymously(stripe, row))) return json(NOT_FOUND, 404);
 
   try {
     row = await advanceForPoll(db, stripe, places, row, {

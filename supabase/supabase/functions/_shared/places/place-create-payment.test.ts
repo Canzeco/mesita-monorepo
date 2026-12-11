@@ -12,6 +12,7 @@ import {
   classifyPlaceCreateSession,
   CREATE_ATTEMPTS_MAX,
   type FoundPlace,
+  type OpenArgs,
   type OpenResult,
   paymentRequired,
   type PlaceCreateDb,
@@ -150,6 +151,8 @@ function memoryDb() {
           plan_tier: args.planTier,
           place_amount_cents: args.placeCents,
           plan_amount_cents: args.planCents,
+          // As in SQL: only p_anonymous marks a row (MESITA-6630).
+          anonymous: args.anonymous === true,
           ...(args.partnerCode
             ? { partner_code: args.partnerCode, list_amount_cents: args.listCents ?? null, discount_cents: args.discountCents ?? 0 }
             : {}),
@@ -1507,7 +1510,7 @@ Deno.test("catalog (money): no stored Price for the saved amount still opens Che
 
 // ═══ Anonymous add: the guest web, no sign-in (MESITA-6612) ═════════════
 
-const ANON = { ...START, consumerId: null };
+const ANON = { ...START, consumerId: null, anonymous: true as const };
 const anonDeps = (m: ReturnType<typeof memoryDb>, s: ReturnType<typeof fakeStripe>, places: PlaceDeps, over: Partial<StartDeps["config"]> = {}): StartDeps => ({
   ...startDeps(m, s, places, over),
   ensureCustomer: () => Promise.resolve(null),
@@ -1537,6 +1540,28 @@ Deno.test("anonymous add (money): the same amount and Checkout lines as a signed
   assertEquals(meta.row_id, rowB.id);
   assert(!("consumer_id" in meta) && !("payer_id" in meta), "no payer in the metadata");
   assertEquals(anon.s.sessions.get(rowB.checkout_session_id!)!.amount_total, 250);
+});
+
+Deno.test("anonymous mark (unwanted writes): only the anonymous door marks its row; a signed start or a deleted guest's row never reads as anonymous", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const opened: OpenArgs[] = [];
+  const spy = { ...m.db, open: (args: OpenArgs) => (opened.push(args), m.db.open(args)) };
+  const anon = await startPlaceCreate({ ...anonDeps(m, s, p.places), db: spy }, ANON);
+  const signed = await startPlaceCreate({ ...startDeps(m, s, p.places), db: spy }, { ...START, googlePlaceId: "gid_2" });
+  // A signed start that sends the flag (a guest) never marks its row.
+  const forged = await startPlaceCreate({ ...startDeps(m, s, p.places), db: spy }, { ...START, googlePlaceId: "gid_3", anonymous: true });
+  assertEquals([anon.status, signed.status, forged.status], [200, 200, 200]);
+  assertEquals(opened.map((a) => a.anonymous === true), [true, false, false]);
+  const anonRow = m.rows.get(String(anon.body.row_id))!;
+  const signedRow = m.rows.get(String(signed.body.row_id))!;
+  assert(openedAnonymously(anonRow), "the anonymous door's row is served");
+  assert(!openedAnonymously(signedRow), "a guest's row is not");
+  // The guest is deleted: consumer_id SET NULL, the mark stays false.
+  assert(!openedAnonymously({ ...signedRow, consumer_id: null }), "a deleted guest's row is not");
+  // A row opened before the mark existed reads unmarked.
+  assert(!openedAnonymously({ consumer_id: null }), "an unmarked null row is not");
 });
 
 Deno.test("anonymous add (unwanted writes): a plan or a partner code is refused sign_in, with no row and no Stripe call", async () => {
@@ -1653,29 +1678,20 @@ Deno.test("anonymous add (cost): a refused verdict still spends the address slot
   assertEquals(checkoutsOpened(ok.s), 2);
 });
 
-Deno.test("anonymous read (privacy): only a row whose own session names no payer is anonymous; a deleted guest's row (consumer_id SET NULL) is not", async () => {
+Deno.test("anonymous read (privacy): the mark alone decides, with no Stripe call; a deleted guest's row (consumer_id SET NULL) is not anonymous", async () => {
   const m = memoryDb();
   const s = fakeStripe();
   const p = fakePlaces();
   const ans = await startPlaceCreate(anonDeps(m, s, p.places), ANON);
   const anonRow = m.rows.get(String(ans.body.row_id))!;
-  assertEquals(await openedAnonymously(s.stripe, anonRow), true);
-  // A guest's row whose guest was deleted: consumer_id is null, its session still names the guest.
   const guest = await openRow(m, s);
-  const deleted = { ...m.rows.get(guest.id)!, consumer_id: null };
-  assertEquals(await openedAnonymously(s.stripe, deleted), false);
-  assertEquals(
-    await openedAnonymously(s.stripe, {
-      ...anonRow,
-      checkout_session_id: null,
-    }),
-    false,
-  );
-  assertEquals(
-    await openedAnonymously(s.stripe, {
-      ...anonRow,
-      checkout_session_id: guest.sessionId,
-    }),
-    false,
-  );
+  const calls = s.calls.length;
+  assertEquals(openedAnonymously(anonRow), true);
+  // A guest's row whose guest was deleted: consumer_id is null, never marked.
+  assertEquals(openedAnonymously({ ...m.rows.get(guest.id)!, consumer_id: null }), false);
+  // A marked row is still anonymous with no session; it never names a guest (SQL check).
+  const noSession: PlaceCreateRow = { ...anonRow, checkout_session_id: null };
+  assertEquals(openedAnonymously(noSession), true);
+  assertEquals(openedAnonymously({ ...anonRow, consumer_id: GUEST }), false);
+  assertEquals(s.calls.length, calls, "no Stripe read decides it");
 });
