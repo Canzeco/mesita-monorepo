@@ -19,7 +19,7 @@
 /** Reservations a month, by stored plan value. */
 // Free 3, Pro 10 (Pato, 2026-11-15, MESITA-4030: "Increase reservation per month
 // from 2 to 3", reservation TICKETS; was 2 under MESITA-3870: "2 Reservations per month is
-// Free. 10 Reservations per month if Pro."). Pro is paid ($2/month,
+// Free. 10 Reservations per month if Pro."). Pro is paid (US$1/month, PRO_PRICE_CENTS,
 // _shared/consumers/guest-plan.ts); the caller passes the plan that applies NOW
 // (effectivePlan), not the stored column.
 // Free 10, Pro 30 since MESITA-5007 (Pato, 2026-11-26: "fix the plan"; 🦚

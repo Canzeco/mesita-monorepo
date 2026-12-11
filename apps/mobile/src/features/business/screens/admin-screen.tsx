@@ -161,13 +161,17 @@ function Verification({ placeId, lng }: { placeId: string; lng: string }) {
               <Text role="small" tone="muted">
                 {[r.phone, r.instagram_handle ? `@${r.instagram_handle}` : null, r.member_number ? `Member ${r.member_number}` : null].filter(Boolean).join(" · ") || "Unknown guest"}
               </Text>
-              {r.contact ? (
-                <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://wa.me/${(r.contact ?? "").replace(/\D/g, "")}`)} style={({ pressed }) => [styles.whatsapp, pressed && pressedStyle]}>
+              {r.contact && r.whatsapp_url ? (
+                <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(r.whatsapp_url ?? "")} style={({ pressed }) => [styles.whatsapp, pressed && pressedStyle]}>
                   <Icon name="message-circle" size={16} />
                   <Text role="label" style={styles.underline}>
                     WhatsApp {r.contact}
                   </Text>
                 </Pressable>
+              ) : r.contact ? (
+                <Text role="small" tone="muted">
+                  WhatsApp {r.contact}
+                </Text>
               ) : null}
               {r.note ? (
                 <View style={styles.quote}>

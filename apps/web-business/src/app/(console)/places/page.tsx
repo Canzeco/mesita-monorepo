@@ -20,7 +20,7 @@ export default async function PlacesPage() {
       </>
     );
   }
-  const { places, isSuperAdmin } = identity.data;
+  const { places, isSuperAdmin, inviteError } = identity.data;
 
   // Switch place (MESITA-6720, Pato: "add a place and select … must be the
   // same page … the feed also has list of your places"): the search (on
@@ -29,6 +29,12 @@ export default async function PlacesPage() {
   return (
     <>
       <PageHeader title="Switch place" sub={t("places.sub")} />
+      {/* A failed invite read could be why the list is empty: say so (MESITA-6708). */}
+      {inviteError ? (
+        <p role="alert" className="text-destructive text-sm">
+          {inviteError}
+        </p>
+      ) : null}
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
         <div id="find" className="scroll-mt-24">
           <ClaimSearch />

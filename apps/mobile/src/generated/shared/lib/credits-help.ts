@@ -6,7 +6,7 @@
 // works, and Settings › FAQs, on the web and (copied by `deno task
 // sync-shared`) on the phone. Pure words: its one import is the catalog.
 //
-// Every line is a rule the code enforces today (Docs › Credits): the bonus
+// Every line is a rule the code enforces today (docs/vouchers/catalog-and-prices.md): the bonus
 // lands 3 hours after the purchase; credits pay a bill at their own place,
 // never the tip; they never expire; Send Gift makes a one-time link; a
 // refunded purchase takes back its credits and bonus.

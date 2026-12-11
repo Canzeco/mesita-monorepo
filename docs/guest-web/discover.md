@@ -1,0 +1,90 @@
+# Discover
+
+Discover is the guest web's one browsing screen, at `/`: a Google map of Mesita's places, a search field that filters the places the map loaded, a way to jump to a city, and the places as cards. From tablet width up the cards sit in a column beside the map; on a phone they are a carousel floating over the map's foot. A card's two buttons ask for the app. Tapping a card opens the place as a modal over the map. It reads one Edge Function, `consumer-places-list`, and makes no Google call of its own beyond the map itself.
+
+## Where it lives
+
+`src/proxy.ts` rewrites `/` to `src/app/(guest)/search/page.tsx`, which draws `components/guest/search/SearchClient.tsx`. `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`. The browser tab reads "Discover · Mesita" (`guest.title.discover`) and the canonical address is `/`. The page renders per request (`force-dynamic`).
+
+## From `md`: map and places column
+
+The map fills the space between the side menu and a **places column** at the right (`clamp(340px, 36%, 480px)` wide, light grey `#fafafa`, a hairline at its left).
+
+Over the map's top float:
+
+- **The search field**, white, 48px tall, reading "Search places in {city}".
+- **The city menu** (`CityChips` in `SearchCities.tsx`), under the field: one white pill with the city's icon (its country's flag on a square of the country's colour), the city's name and a chevron. From `md` a tap opens the cities column; on a phone, the cities pop-up.
+
+**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`), top to bottom:
+
+- up to three photos side by side, 180px tall, the first twice as wide; a place with no photo shows its family emoji or initials;
+- the name (bold, one line), then a grey line `kind · $ · ★ 4.7 (8.9K)` with no distance (the map already says where);
+- the area and the price range ("Distrito Tec · MX$200–300");
+- **Open** in green or **Closed** in red with the hour;
+- the place's one-line pitch, two lines at most;
+- the two buttons, 44px tall, Discounts naming its bonus ("Discounts +20%").
+
+Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring and scrolls into view. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
+
+## Below `md`: the map and the carousel
+
+The map is the whole page above the bottom bar. Over its top floats one row (`SearchHeader.tsx`): the search field ("Search places…") and **the city button**, a dark pill naming the city, which opens the city modal. Over its foot floats **the carousel** (`search-catalog-overlays.tsx`, `SearchRailCard.tsx`): one card per page, capped to a phone's width (30rem) and centred, its neighbours peeking at both edges. Each card is 164px tall: the photo beside the name, the grey line (no distance), Open or Closed with the hour ("· until 03:30", "· opens 13:00"), and the same two buttons, smaller. A Premier place's card wears the Promoted pill and reports its view and tap to `consumer-premier-ad-record`.
+
+- The carousel's centred card is the selected place; scrolling to a card rings its pin without moving the map. A pin tap selects its place and scrolls the carousel to it.
+- An area with no places shows the **Add card** alone; its tap opens Add a place ([Add a place](add-a-place.md)). One place shows no ‹ 1/1 › counter.
+- While the search field has focus or a query, the carousel hides.
+
+## The two buttons
+
+`SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side. There is no Like or Share on a card.
+
+- **Reserve** is red when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
+- **Discounts** is green while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
+- A place that does not offer one shows that button grey with a lock, not clickable, never hidden, so the two always sit in the same place. A Google-only place offers neither.
+
+The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
+
+## Picking a city
+
+The list is fixed in `lib/cities.ts`: 56 cities under five continents (North America, South America, Europe, Africa, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
+
+- **From `md`, the cities column** (`CitiesColumn`), opened by the city menu: it takes the places column's place and look, with no dimming and no tabs. A title and a close button, then every country of every continent: a heading with the country's coloured flag icon, its name and its continent, and its cities as rows under it; the city the map is in is bold with a check. A pick flies the map there and brings the places back; Escape or the close button closes it.
+- **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, centred over a dimmed window. A tab per continent, then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
+
+A pick centres the map on the city at zoom 11 and loads that area. The field, the city menu and the city button then name the city until the visitor moves the map. A pick is not saved on the device.
+
+## Where the map opens
+
+At the city stored on the device by an earlier visit (`localStorage` `mesita:guest-location`, `lib/active-location.ts`), else at Distrito Tec in Monterrey (`DISTRITO_TEC_POINT` in `lib/saved-locations.ts`); the label then reads "Monterrey". The web never asks for the device's location by itself and offers no Current location. A visitor whose device still holds "here" from an older visit is asked once per load; if the browser gives nothing, the tab remembers it (`sessionStorage` `mesita:no-fix`) and the next load starts on Distrito Tec at once.
+
+## The one read
+
+`consumer-places-list` (`components/guest/search/catalog-api.ts`) with `{ google: true, familyKeys: [], lat, lng, bounds }`: the centre of the clear part of the map and its visible bounds. The answer is the best places in view, capped by the operator, plus small **dots** for the next ranked places (a dot is a "zoom in here" mark, never a card). Google-only rows (`g:` ids) are dropped. Insecure photo addresses are stripped. A failed load shows "Couldn't load places in this area." with Try again. How the server ranks the map is [Map](../map/README.md).
+
+- **The map reloads when it comes to rest**, at most once per idle interval and only after a big enough move; both tunables come back from the server with each answer. Only the visitor's own moves reload; a resize or a move the page made does not.
+- **The camera never teleports.** It moves only on an explicit ask: a city pick, a picked search result, or a pin.
+- **A pin takes three taps:** select, fly to it, open it.
+
+## Typing
+
+The field filters by name the places the last load brought, ignoring accents and case (`name-filter.ts`); nothing leaves the browser. From two letters a results panel opens under the field; a row's body centres the map on that place and clears the field, its Open opens the place. No match reads "No places by that name on this map". The field never calls Google: `consumer-places-suggest` is quiet in the anonymous gate ([Search](../search/README.md)).
+
+The address carries the words: `/?q=<words>` opens with them in the field, filtered and focused with the caret at the end. As the field changes, `q` follows it in place (`history.replaceState`, so Back still leaves the page); a cleared field drops it.
+
+## The map and its pins
+
+The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers and JSON styles (no `mapId`, no Places library). Each map load is a billed Google Dynamic Maps load.
+
+- **From `md`** (`SearchMapRatingPins.tsx`) the pins are white pills reading "★ 4.6"; the selected place is an ink pill with its name, on top. Below zoom 14 the others shrink to small white dots. A place with no rating shows its name. A Premier place wears an amber ring.
+- **Below `md`** the pins are disk markers with haloed names.
+- **The clear window** (`sight-frame.ts`): the field and the city menu at the top, and the carousel at the foot on a phone, cover parts of the map. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
+
+The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key the page shows a plain "The map isn't available" fallback and the cards still load from Distrito Tec or the stored city.
+
+## No filters
+
+Discover has no family chips, no Menu, no locate button and no Ask AI. A family filter left in `sessionStorage` (`mesita_map_filters_v6`, `lib/use-map-filters.ts`) from an older visit is cleared on load, so Discover always shows every family.
+
+## Home and the Social feed
+
+Discover is the web's only list of places: `/home` and `/home/*` redirect to `/`. The components under `components/guest/home/` remain because the card grid still draws behind a pasted place address ([A place on the web](place.md#behind-a-pasted-address)) and the Social rows draw a place's Social tab.

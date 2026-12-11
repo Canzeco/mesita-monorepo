@@ -38,8 +38,14 @@ export function YourPlaces() {
   if (identity.isPending) return <Skeleton style={styles.boneTall} />;
   if (identity.isError) return <ErrorState title={t("places.loadError")} message={identity.error.message} onRetry={() => void identity.refetch()} />;
 
-  const { places, isSuperAdmin } = identity.data;
-  if (places.length === 0 && !isSuperAdmin) return null;
+  const { places, isSuperAdmin, invite_error: inviteError } = identity.data;
+  // A failed invite read could be why the list is empty: say so (MESITA-6708).
+  const inviteNote = inviteError ? (
+    <Text role="small" tone="danger">
+      {inviteError}
+    </Text>
+  ) : null;
+  if (places.length === 0 && !isSuperAdmin) return inviteNote;
 
   const run = places.filter((p) => p.state === "owner");
   // The side menu's choice: your pick while you still run it (staff: any
@@ -58,6 +64,7 @@ export function YourPlaces() {
 
   return (
     <>
+      {inviteNote}
       {selected ? (
         <Box>
           <BoxTitle title="Selected" sub={t("places.selectedSub")} />

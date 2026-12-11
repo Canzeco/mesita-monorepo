@@ -1,10 +1,10 @@
-# C1.3 Shared links on the web
+# Shared links on the web
 
-How `apps/web-landing` answers the links the phone shares, all behind `GUEST_WEB` ([C. The landing](overview.md)).
+The phone app shares https links on mesita.ai: a place, a gift, a referral code, a reservation, a table's QR. Whoever opens one may not have the app, so mesita.ai answers each address with something useful: the place's own page, a read-only gift card, the referral code with a copy button, or a page that hands the same path to the app. It also publishes the two association files that let a phone open these links straight in the app. A place link is [A place on the web](place.md); this page is everything else.
 
 ## A gift, `/g/<token>`
 
-`app/(guest)/g/[token]/page.tsx`. The server reads `consumer-gift-preview-get` (`lib/gift-preview.ts`, 5 s timeout) and maps it with `lib/gift-view.ts`: the card (`components/gift/GiftCardFace.tsx`, the phone's wine face and gold ribbon), "From {sender}", the status pill and a line.
+`app/(guest)/g/[token]/page.tsx`. The server reads `consumer-gift-preview-get` (`lib/gift-preview.ts`, 5-second timeout) and maps it with `lib/gift-view.ts` into the card (`components/gift/GiftCardFace.tsx`, the phone's wine face and gold ribbon), "From {sender}", a status pill and a line.
 
 | State | What shows |
 | --- | --- |
@@ -12,40 +12,39 @@ How `apps/web-landing` answers the links the phone shares, all behind `GUEST_WEB
 | Claimed | **Received** (green), the amount struck through, no button |
 | Taken back | **Taken back** (grey) and "Your friend took this credit back.", with no card, amount, place, sender or button: the function answers with its status alone |
 | 404 `gone` or 400 | "That link isn't here.", no amount and no place |
-| Any other failure | A Try again state with no amount |
+| Any other failure | A Try again state, no amount |
 
-The status words stay English; the other lines are `guest.gift.*`. Nothing can be taken on the web, and there is no deferred deep link.
+The status words stay English; the other lines are `guest.gift.*`. Nothing can be taken on the web, and there is no deferred deep link: after installing, the friend opens the link again. How gifts work is [Gifts](../gifts/README.md).
 
-**The token is a secret.** The read runs on the server, nothing logs the token, no analytics event fires on `/g`, `next.config.ts` sends `no-store` and `no-referrer` for `/g/*`, and the page is `noindex`.
+**The token is a secret.** The read runs on the server, nothing logs the token, no analytics event fires, `next.config.ts` sends `no-store` and `no-referrer` for `/g/*`, and the page is `noindex`.
 
-**The gift's link card** is `/og/gift/<token>.jpg` (`app/og/gift/[file]/route.tsx`, `sharp` through `lib/og-draw.ts`, cached 300 s): an ink panel with the amount, the place and the sender, and the place's photo at the right. A claimed gift's says Claimed and strikes the amount. Its words stay English, because a crawler has no language. A gone or taken-back link, a failed read or a place with no photo gets the landing's own card, `/opengraph-image`. `lib/gift-link-card.ts` writes the page's title and description.
+**The gift's link card** is `/og/gift/<token>.jpg` (`app/og/gift/[file]/route.tsx`, drawn through `lib/og-draw.ts` and `sharp`, cached 300 seconds): an ink panel with the amount, the place and the sender, and the place's photo at the right. A claimed gift's card says Claimed and strikes the amount. Its words stay English, because a crawler has no language. A gone or taken-back link, a failed read, or a place with no photo gets the site's own card, `/opengraph-image`. `lib/gift-link-card.ts` writes the page's title and description.
 
-## A Referrals link, `/r/<CODE>`
+## A referral link, `/r/<CODE>`
 
-`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what Me › Referrals shares. It is anonymous, with no read and no write. It shows the code (normalized by `lib/referral-code.ts`, the server's rules; a drawn code shown XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), the `mesita://r/<CODE>` hand-off, and the `/app` page below. A string no code could be shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt.
+`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous, with no read and no write. It shows the code (normalised by `lib/referral-code.ts` on the server's rules; a drawn code shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), the `mesita://r/<CODE>` hand-off, and the `/app` page below. A string that could never be a code shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
 
 ## Every other app-only address
 
-`/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the `/app` page in the frame (`components/guest/AppHandoff.tsx`), with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link.
+`/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations` and `/saved` are the `(guest)/[...path]` page: the `/app` page in the guest frame (`components/guest/AppHandoff.tsx`) with one line, "This link opens in the Mesita app.", and the same path as a `mesita://` link. These pages are `noindex`, and `next.config.ts` sends `no-referrer` for their roots.
 
-- `/wallet/gift/<t>` is a 307 to `/g/<t>`.
+- `/wallet/gift/<token>` is a 307 to `/g/<token>`.
 - `/sign` is a 307 to `/app`.
-- Any other root is a 404, as is an address under `home`, `place` or `search` that their own pages do not draw.
-- `no-referrer` for these roots comes from `next.config.ts`.
+- Any other root is a 404, as is an address under `place` that its own pages do not draw.
 
 ## The app's association files
 
-`app/.well-known/apple-app-site-association/route.ts` and `app/.well-known/assetlinks.json/route.ts`, both built by `lib/app-association.ts`, from two public, non-secret server env values:
+`app/.well-known/apple-app-site-association/route.ts` and `app/.well-known/assetlinks.json/route.ts`, both built by `lib/app-association.ts` from two public, non-secret server env values:
 
 - `APPLE_TEAM_ID` (ten capitals and digits);
 - `ANDROID_CERT_SHA256` (colon-separated SHA-256 fingerprints, comma-separated for the upload key and Play's signing key).
 
-Each file is JSON, `application/json`, no redirect, cached an hour, for app `com.mesita.consumer` and the paths `APP_LINK_PATHS` (`/place/*`, `/me/tickets`, `/me/tickets/*`, `/me/partners`, `/me/referrals`), the same prefixes `apps/mobile/app.config.ts` declares. With its value unset or malformed a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. The values are read per request, but Vercel binds env to a deployment, so setting them takes a redeploy.
+Each file is JSON (`application/json`), served without a redirect and cached an hour, for the app `com.mesita.consumer` and the paths in `APP_LINK_PATHS` (`/place/*`, `/me/tickets`, `/me/tickets/*`, `/me/partners`, `/me/referrals`), the same prefixes `apps/mobile/app.config.ts` declares. With its value unset or malformed, a route answers a plain 404, so nothing wrong is ever published. Both are static segments, so they win over the `[...path]` page, and the proxy does not match `.well-known`, in either switch state. Vercel binds env values to a deployment, so setting them takes a redeploy.
 
 ## `/app/return`
 
-`app/app/return/route.ts` is Stripe's way back: it opens the phone app. It is outside the guest group and answers in both switch states.
+`app/app/return/route.ts` is how a hosted page (Stripe Checkout) gets back into the phone app: it answers a page that sends the phone to `mesita://<to>` at once, with an Open Mesita button for a browser that does not follow. `to` must be a plain app path (one leading slash, safe characters, an optional query; no scheme, no second slash), so the page can never send anyone to another site; a bad `to` reads "This link can't be opened. Go back to the Mesita app." `app=dev` picks the development build's `mesita-dev` scheme. It sits outside the guest group, answers in both switch states, and is `noindex`.
 
 ## The switch off
 
-`src/proxy.ts` matches every guest root of `lib/app-return.ts` (`g`, `r`, `place`, `pay`, `wallet`, `me`, `home`, `search`, `reserve`, `reservation`, `reservations`, `saved`, `sign`) and answers each with the "Open Mesita" page (`openInAppPage`: the same path as a `mesita://` link, `no-store`, `no-referrer`). Any other unknown address is the `(guest)` layout's 404.
+`src/proxy.ts` matches every guest root of `lib/app-return.ts` and answers each with the "Open Mesita" page (`openInAppPage`): the same path as a `mesita://` link, `no-store`, `no-referrer`. A shared link therefore keeps working while the guest web is hidden ([What the guest web is](overview.md#the-switch-guest_web)).

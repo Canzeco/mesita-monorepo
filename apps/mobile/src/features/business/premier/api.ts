@@ -83,7 +83,7 @@ export async function getPremier(placeId: string, signal?: AbortSignal): Promise
 
 /** Renewal off (business-premier-renewal, MESITA-6468; the card is
  *  MESITA-6473's). The phone only turns renewal off: turning it on buys
- *  another year, which the phone never sells (Docs › mobile-app-store-rules). */
+ *  another year, which the phone never sells (docs/mobile-app/store-rules.md). */
 export async function turnOffPremierRenewal(placeId: string): Promise<{ renews: boolean }> {
   return await callBusiness("business-premier-renewal", { place_id: placeId, action: "renewal_off" }, z.object({ renews: z.boolean().catch(false) }), {
     mutation: true,

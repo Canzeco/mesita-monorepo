@@ -59,6 +59,8 @@ const pending = z.object({
   name: z.string().catch("Unknown"),
   role: z.string().catch(""),
   contact: str,
+  /** The server's wa.me link; null when the number is not E.164, so no guessed chat opens. */
+  whatsapp_url: str,
   note: str,
   created_at: z.string(),
   phone: str,

@@ -93,7 +93,7 @@ export type RunTrigger = TriggerKey | "manual";
 export type CostTier = "free" | "low" | "high";
 
 /**
- * ONE LADDER, ONE PLACE (Docs › Crenup §A, §D).
+ * ONE LADDER, ONE PLACE (docs/enrichment/ladder.md, triggers-and-pins.md).
  *
  * `functions` names which of the EIGHT ladder functions a purchase unit buys —
  * it is a

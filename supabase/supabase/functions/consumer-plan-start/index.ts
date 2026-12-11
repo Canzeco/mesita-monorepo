@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-plan-start
 //
-// MESITA-3870. Me › Plan's Upgrade: a Stripe Checkout for Pro, $2 a month
+// MESITA-3870. Me › Plan's Upgrade: a Stripe Checkout for Pro, US$1 a month
 // (_shared/consumers/guest-plan.ts), billed on the guest's own Premier customer in
 // Premier's Stripe universe (test until Pato flips STRIPE_MODE). Nothing is
 // granted here; consumer-plan-get grants Pro when Checkout returns paid.

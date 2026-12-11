@@ -30,7 +30,7 @@ On Home the photo and the info box sit side by side (`features/discovery/compone
 2. **Reserve | Discounts** on one row as two equal halves, words only; one alone takes the row. Reserve is red and names a live table's status when the guest holds one here. Discounts is green ("Descuentos" in Spanish) and opens the place page, where the buttons are Reserve · Buy Credits · Bid Credits. No Reserve and no credits, no row.
 3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
 
-The web's wide grid card (16:10 photo, Promoted pill) is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
+The web's wide grid card (4:3 photo, shown only behind a pasted place address) is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
 
 ## Search
 

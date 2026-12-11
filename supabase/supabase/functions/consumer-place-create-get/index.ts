@@ -24,8 +24,7 @@
 //                                there, Standard (plan 0) recommended, Pro
 //                                and Max with renews: true, renewal_cents
 //                                and renews_on (YYYY-MM-DD), and the body
-//                                adds mode: "subscription", partner_codes:
-//                                false
+//                                adds mode: "subscription"
 //   { row_id }               → the caller's own row, advanced first: open →
 //                              paid when Stripe says paid, paid → creating
 //                              with the create run past the answer (H2)

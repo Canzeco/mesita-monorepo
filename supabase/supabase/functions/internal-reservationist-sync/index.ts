@@ -16,16 +16,14 @@
 //              that FLEET no longer has) and drop their key; nothing else
 //              is touched (fleet tools are managed by fleet mode
 //              and never deleted here).
-//   workflows  Commit AgentWorkflowRequestModel for a1–a4 from fleetWorkflows()
+//   workflows  Commit AgentWorkflowRequestModel for a1–a3 from fleetWorkflows()
 //              onto each agent's Main branch (?branch_id + version_description).
 //              Workflows only — Procedures stay unused (Alpha).
-//   phones     Import the two Twilio reservation lines into ElevenLabs and bind
-//              each to its INBOUND agent: the place-facing line → a4, the
-//              guest-facing line → a3. An imported number binds to exactly ONE
-//              agent, which is why the two audiences cannot share a line — on a
-//              single line one side always hears "no Mesita account with this
-//              number". Idempotent: imports what is missing, re-binds what is
-//              pointed at the wrong agent, leaves correct rows untouched.
+//   phones     Import Mesita's reservations number (and the old guest line, if
+//              any) into ElevenLabs and bind every line to the one inbound
+//              agent, a3, which answers places and guests alike (MESITA-3974).
+//              Idempotent: imports what is missing, re-binds what is pointed at
+//              the wrong agent, leaves correct rows untouched.
 //   tests      Create or update the simulated-call tests of
 //              _shared/reservations/reservationist/tests.ts, matched by name.
 //   run_tests  Run each agent's tests ({ agent } for one); answers one

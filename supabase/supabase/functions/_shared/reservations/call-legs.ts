@@ -351,7 +351,7 @@ export async function runCallbackRetry(input: {
 }
 
 // Leg 7 · reminder — a2, ~3 h before a confirmed slot. Cap 1, never retried
-// (Docs › Reservations). Quiet hours are NEVER waived. Platform outages
+// (docs/voice-agent/retry-protocol.md). Quiet hours are NEVER waived. Platform outages
 // still park on the outage clock without charging the one attempt.
 export async function runReminder(input: {
   admin: SupabaseClient;

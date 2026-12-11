@@ -1,0 +1,48 @@
+# Add a place on the web
+
+Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/create` page, the side menu's Create, which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
+
+## The Create page, `/create`
+
+`src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Add a place" and the canonical is `/create`. One white centred column, with no phone header and no bottom bar:
+
+- a purple **Built by AI** pill, the title "Add a place" and the line "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.";
+- one big rounded field ("Restaurant, café or bar name"), a plain text field with no browser clear ×, focused on load, with a black **Create** button;
+- under it, until the visitor types, six grey pills of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
+- three reasons as grey tiles: **Built by AI**, **Seen by everyone, instantly**, **The owner takes it from there**.
+
+From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
+
+- a place Mesita has wears a green **On Mesita** and opens its page;
+- a new place wears a black **Add** and opens a preview modal: the listing's photo, name, kind, rating and address (read by `previewToAdd` in `src/lib/api/add-place.ts`), then the Stripe line and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
+
+Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or add the city." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
+
+## Where the modal opens
+
+`openAddPlace()` (`add/open-add-place.ts`) fires a window event the one dialog in the shell listens to. It is opened from:
+
+- `/business`: the hero's **Add your place** button;
+- Discover on a phone: the carousel's Add card in an area with no places;
+- the card grid behind a pasted place: the **Your place** tile.
+
+## The modal's steps
+
+1. **Find.** "Add a place to Mesita", the line "Find it, pay once, and an AI builds its profile from the web.", and a field for the place's name. From two letters, 250ms after the last key, it asks `consumer-places-suggest` for Google places matching the words (cities left out); only the newest answer lands. A row Mesita already has is marked **On Mesita**.
+2. **Already on Mesita.** Picking a marked row shows "{name} is on Mesita" with **Open its page** (the place) and Back.
+3. **Pay.** Picking a new place reads the price from `consumer-place-create-anonymous-get`. The step reads "Add {name}", says the guest pays on Stripe's own page and gets the receipt by email, and offers **Continue · US$X**. Continue calls `consumer-place-create-anonymous-start` with the Google place id, the name and the page to return to; the answer's Checkout address opens in the same tab.
+4. **Back from Stripe.** Stripe returns to the page Add a place was opened from with `?place_create=<row>`. The dialog removes the parameter, reads "Paid. Adding {name}" and "An AI is building its profile from the web. Its page opens here when it is ready.", and polls `consumer-place-create-anonymous-get` with `row_id` every 2.5 seconds. When the place is `created`, it opens `/place/<slug>`. A payment that ends `refunded`, `refund_pending`, `expired` or `disputed` reads "This place wasn't added" and "Your payment was refunded or never went through." A failed read simply waits for the next one.
+5. **Cancelled.** Coming back with `cancel=1` tells the server to end the unpaid Checkout (`cancel: true`) and shows nothing.
+
+Escape or Close leaves at any step.
+
+## Refusals and edge cases
+
+- **Charging off.** When the server says adding is free (`paid: false`, or the start answers `free_mode`), the free add needs an account, so the dialog opens the `/app` page instead.
+- **Already added meanwhile.** If the start answers that the place exists, the dialog opens it.
+- **Refused.** Any other refusal shows the server's message, else "Couldn't add this place. Try again."
+- **Only the place.** The web cannot buy a Premier plan or use a referral code here: the anonymous doors refuse both. How the price, the plans and the creation itself work is [Premier](../premier/README.md) and [Creation](../creation/README.md).
+
+## Why these calls skip the gate
+
+The anonymous gate answers a visitor's `consumer-places-suggest` with an empty list, which is what keeps Discover's search field off Google. Add a place needs the real answer, so its three calls go through `invokeAddEF` in `src/lib/api/_invoke.ts`, past the gate, with the publishable key and no session. The server limits anonymous callers per caller. These three are the `WEB_ANONYMOUS_ADD` list that the caller test allows by name ([What the guest web is](overview.md#the-calls)).

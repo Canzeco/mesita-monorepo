@@ -326,7 +326,7 @@ function useUnsavedGuard(dirty: boolean) {
 
 /** The card's `right` slot: "Unsaved" beside the title while it has edits, so
  *  it shows from the top of the card and when jumped to. Warning: it asks for
- *  attention, a Save (Docs › Design §C chip tones, MESITA-5711). */
+ *  attention, a Save (docs/design/design-map-web-admin.md chip tones, MESITA-5711). */
 const unsaved = (dirty: boolean) => (dirty ? <Chip tone="warning">Unsaved</Chip> : undefined);
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {

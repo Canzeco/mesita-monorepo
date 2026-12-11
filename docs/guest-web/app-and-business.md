@@ -1,0 +1,61 @@
+# The Consumers and Referrals pages, Mesita Business and the legal pages
+
+Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/referrals`, the deal for bringing restaurants; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
+
+## `/app`
+
+`src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
+
+One centred white column, drawn like Create, top to bottom:
+
+- below `md` the phone header (`BrandHeader`: the word Mesita with its Beta tag);
+- a pink "Get the app" pill, the title "The app for going out." and one line;
+- one card holding, from `md`, the QR to `/app`, and **Mesita for iPhone** and **Mesita for Android** as two store boxes (`StoreBoxes`);
+- four value propositions as tiles two by two, each a coloured icon square, a name and one line: **Global Discovery**, **Reservations Agent**, **Visit Discounts**, **Send Gifts**;
+- two small links, Terms and Privacy.
+
+Nothing for places and no Referrals sit on this page.
+
+**The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box wears a black **Soon** pill, is inert (`aria-disabled`, no link) and `/app` is the page above. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the page. Both values are inlined at build time.
+
+`/sign` answers 307 to `/app`: the web never signs anyone in.
+
+## `/referrals`
+
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. In the Consumers page's look: a pink **Referrals** pill, the title "Earn 50%", the deal (restaurants brought with your code pay 10% less and you get 50% of what they pay), "Your code lives in the Mesita app, under Referrals.", the two store boxes, then from `md` the QR. The web has no referral code of its own ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
+
+## `/business`
+
+`components/guest/business/BusinessPage.tsx`, Mesita Business's pitch to restaurants, cafés and bars. It sells liquidity, a guest paying today for meals later, and never says "instant". Its words are the `guest.business.*` keys in three languages; product, plan and module names (Mesita Business, Place Discovery, Business Free, Business Premier, Monitor, Manage…) stay English, and "Claim" is kept as the phone says it ("Haz Claim de tu lugar"). `/about` answers 308 here (`next.config.ts`). What the business side does is [Business app](../business-app/README.md).
+
+- **Below `md` only**, a sticky wine header (`#940543`): the white mark and Mesita (a link to `/`), then the menu Discover · Business (lit, a white pill with wine words) · App. Under 700px the menu takes a second row and scrolls sideways. The phone's bottom bar is off on this page. From `md` the side menu replaces it.
+- **The hero**: pills Restaurants · Cafés · Bars, "Liquidity that comes with future customers.", the lede, two buttons, **Add your place** (ink; opens Add a place) and **Claim your place** (outlined; to Mesita Business), then **No bank, no loan, no equity.**, "Available in" and the countries with flags, and `public/business/hero.webp`.
+- **Business Solutions** (`#solutions`): Place Discovery and Prepaid Sales, each a promise with ticks and chips.
+- **Credit Mechanisms** (`#mechanisms`): Vouchers, Bids and Gifts, each card the icon, the name and its pink tag on one line, then two short paragraphs of plain text, no rows: the sizes and what they hold, the bids' amounts and falling bonus, how a gift travels.
+- **Business Modules** (`#modules`): Monitor (Views · Visits · Vouchers · Bids · Gifts · Payouts) and Manage.
+- **Business Pricing** (`#pricing`): Business Free (US$0, the fees, a checklist, Claim) and Business Premier (US$120 a year, "More visibility on Mesita", higher spots on Home and the map; the page never says "Promoted").
+- **Download the App** (`#app`): the QR to `/app` in a pink box and one button per live store, none until a store is set.
+- A closing ink card, "Get cash before the meal.", with Claim.
+
+Under 1000px the hero, mechanisms, modules and app band stack; under 860px the two-card rows do; under 700px the type and padding shrink.
+
+**Bids.** `BIDS_ON` is a constant in the page, `true` while bids are on in production. Off, the Bids card, chip, module tile and the pricing words that name bids are not drawn. No anonymous read answers the `bids` flag, so turning bids off means flipping this constant in the same PR.
+
+**The numbers.** Premier's price and the fees (10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`. The voucher fee shown is the announced 5% (`ANNOUNCED_VOUCHER_FEE_BPS`), ahead of the server, which still charges 0%. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+
+## `/pricing`, `/terms`, `/privacy`
+
+They sit outside the guest group and answer in both switch states.
+
+- `/pricing` is [Plans and prices](../pricing/plans-and-prices-page.md).
+- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages the phone's Settings › Support links. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Promoted", which means a paid placement. Both are English only.
+- The site's share card, "The app for going out.", is `app/opengraph-image.tsx`, drawn at build time.
+
+## The older landing
+
+`src/app/page.tsx` still holds Mesita's earlier one-page marketing site, built from `components/landing/`: a sticky bar of anchors, the hero "The app for going out.", the consumer and restaurant solutions, the modules, the voucher offers, pricing, a closing door per side and a footer (its lists in `components/landing/solutions.ts`). Its guest-web branch draws the old Home grid. Neither is reachable: with `GUEST_WEB` on the proxy rewrites `/` to Discover, and with it off the proxy answers `/` with a 404 ([What the guest web is](overview.md#the-switch-guest_web)). `/pricing` still uses `components/landing/pricing-page.tsx`.
+
+## Checks
+
+- `retired-names.test.tsx` fails if the landing, `/business`, `/app`, `/pricing`, `/terms` or `/privacy` names a retired product or links a deleted staff host.
+- `legal-routes.test.ts` walks `src/app` (skipping `(group)` folders), checks the sitemap's static routes match, and that both legal pages carry a title and the draft banner.

@@ -8,7 +8,8 @@
 // (MESITA-6648). It is collected at the charge
 // only when money_config.collect_fee is on (fee.ts, MESITA-5548); the switch
 // is off, so no charge carries an application fee yet. The fee invoice
-// (MESITA-3461) is gone (MESITA-5423): a place is never billed.
+// (MESITA-3461) is gone (MESITA-5423); the one bill a place gets is the
+// monthly bid fee (wallet/bid-fee.ts, behind bid_fee_charge, MESITA-6648).
 // Every number is integer centavos; a rate is basis points,
 // rounded down.
 

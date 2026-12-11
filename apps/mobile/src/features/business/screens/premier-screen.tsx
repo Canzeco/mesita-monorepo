@@ -53,8 +53,8 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
  *  · Shown as an ad · Taps on the ad, two by two), Free · Pro · Max stacked
  *  (Free white, Pro and Max the same dark card, MESITA-6553), the footnote,
  *  then the Upgrade days. The phone never
- *  sells Premier nor points to where it is sold (Docs › mobile-app-business-
- *  side, Decisions): where the web has Buy, Upgrade or Renew, the phone says
+ *  sells Premier nor points to where it is sold (docs/mobile-app/
+ *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
  *  the web's own "not available here" line, and the Referral code, which
  *  only changes a purchase, is not drawn.
  *
