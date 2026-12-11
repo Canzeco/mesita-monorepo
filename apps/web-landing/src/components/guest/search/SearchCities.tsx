@@ -300,13 +300,15 @@ export function CityChips({
     };
   }, [open]);
   useEffect(() => {
-    line.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const el = line.current;
+    const on = el?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (el && on) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - 8);
   }, [activeId]);
   const pill =
     "shadow-float inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
     <div ref={box} className="relative min-w-0" data-search-city-chips>
-      <div ref={line} className="flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex min-w-0 items-center gap-2 py-2 pl-1">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -318,6 +320,8 @@ export function CityChips({
           <Menu className="h-4 w-4" strokeWidth={2.4} aria-hidden />
           {t("guest.search.cities.menu")}
         </button>
+        {/* Menu stays put; only the cities scroll (MESITA-6743). */}
+        <div ref={line} className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {all.map(({ c, country }) => {
           const on = activeId === c.id;
           return (
@@ -333,6 +337,7 @@ export function CityChips({
             </button>
           );
         })}
+        </div>
       </div>
       {open ? (
         <ul
