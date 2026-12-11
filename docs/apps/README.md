@@ -1,12 +1,11 @@
 # Apps
 
-The apps Mesita ships, one page or a few per app: the phone app (`apps/mobile`, A2), the guest app, which also carries a Business side; the admin console (`apps/web-admin`, B); the Business console (`apps/web-business`, B2); the landing and, after wave J, the guest web, browse-only but for Add a place (`apps/web-landing`, C, one project for `mesita.ai` and `landing.mesita.ai`); and the waiter's page (`apps/web-service`, Mesita Service).
+The apps Mesita ships, one page or a few per app: the phone app (`apps/mobile`, A2), the guest app, which also carries a Business side; the admin console (`apps/web-admin`, B); the Business console (`apps/web-business`, B2); the landing and the guest web (`apps/web-landing`, C, one project for `mesita.ai` and `landing.mesita.ai`); and the waiter's page (`apps/web-service`, Mesita Service).
 
-- **The web guest app is deleted** (MESITA-6289, 2026-12-07). `apps/mobile` is the guest app and the source of the guest look. Wave J (MESITA-6431, Pato 2026-12-08) brings back a guest web inside web-landing: Home · Search · App, a place at `/place/<id>`, `/app` for Get the app, anonymous but for Add a place, where the guest signs in with the phone's SMS code and pays through the phone's own Edge Functions (MESITA-6500), the phone's look, in two layouts (the phone's below `md`, and from `md` a top menu, `shell/TopNav.tsx`, with the place in a panel floating over the map from `lg`; [Landing](landing.md)), switched on by `GUEST_WEB` at J10 (MESITA-6442). With the switch off, old guest links on [mesita.ai](http://mesita.ai) (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page from web-landing, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app.
-- **Money rules live on Docs › Credits**: Stripe, the Credit Account, credit lines, vouchers and their prices, Mesita's fee, Pay Bill, refunds, disputes and closure. Where a line in this domain differs from Credits, Credits is current. Welcome is gone for the MVP (MESITA-6212): the vouchers are Small · Medium · Big.
-- **The heart is Like** (MESITA-6041): the heart button on a card and on the place screen reads **Like** / **Liked**; Home's chip, Me's tile and Me's page read **Liked**; toasts, the remove dialog ("Remove from Liked?") and the sign-in gate use the same word. Business Monitor › Customers counts "Liked your place". Routes and keys keep `saved`. Guest copy says only what is true: a reservation's retry note reads "Mesita calls the place again {{when}}."; Generate's free line reads "An AI builds its profile from the web."
-
-History: VIP, Class, invitation codes, split bills and waiter tabs were deleted on 2026-12-03 (MESITA-5446); the guest-led tab flow on 2026-11-29 (MESITA-5238). Until 2026-12-08 this page also held stacked notes on the web guest app's Wallet, Pay, Pay Bill and Me (MESITA-4824 to MESITA-6331); what the phone keeps of them is A2 §14 and §17.
+- **`apps/mobile` is the guest app** and the source of the guest look. The guest web inside web-landing follows it: Home · Search · App, a place at `/place/<id>`, `/app` for Get the app. It is anonymous but for Add a place, where the guest signs in with the phone's SMS code and pays through the phone's own Edge Functions. It has two layouts: the phone's below `md`, and from `md` a side menu (`shell/SideNav.tsx`) with a place opening as a centred modal ([Landing](landing.md)). `GUEST_WEB` switches it on; with the switch off, old guest links on mesita.ai (gifts, shared places, table QRs, calendar events) answer with an Open Mesita page, and Stripe Checkout returns to `mesita.ai/app/return`, which opens the phone app.
+- **Money rules live on Docs › Credits**: Stripe, the Credit Account, credit lines, vouchers and their prices, Mesita's fee, Pay Bill, refunds, disputes and closure. Where a line in this domain differs from Credits, Credits is current. The vouchers are Small · Medium · Big.
+- **The heart is Like**: the heart button on a card and on the place screen reads **Like** / **Liked**; Home's chip, Me's tile and Me's page read **Liked**; toasts, the remove dialog ("Remove from Liked?") and the sign-in gate use the same word. Business Monitor › Customers counts "Liked your place". Routes and keys keep `saved`. Guest copy says only what is true: a reservation's retry note reads "Mesita calls the place again {{when}}."; Generate's free line reads "An AI builds its profile from the web."
+- **What is deleted** is one line each on [Gone](gone.md).
 
 ## Topics
 
@@ -26,15 +25,15 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
   - [10. Native capabilities](mobile-app-native-capabilities.md)
   - [11. Environments, builds, release](mobile-app-environments-builds-release.md)
     - [11.1 The builder's loop](mobile-app-dev-loop.md)
-    - [11.2 The store listings (MESITA-6559, 2026-12-09)](mobile-app-store-listing.md)
-  - [12. What the stores let the phone app sell (read 2026-12-04, MESITA-5841)](mobile-app-store-rules.md)
-  - [13. Two sides: Mesita and Mesita Business (MESITA-6334, 2026-12-07)](mobile-app-business-side.md)
+    - [11.2 The store listings](mobile-app-store-listing.md)
+  - [12. What the stores let the phone app sell](mobile-app-store-rules.md)
+  - [13. Two sides: Mesita and Mesita Business](mobile-app-business-side.md)
     - [13.1 The Business side, page by page](mobile-app-business-pages.md)
-  - [14. The Pay tab: grey ground, one white box (MESITA-6339, 2026-12-07)](mobile-app-pay-tab.md)
-  - [15. Token parity: the phone's place screen against the web's (MESITA-6385, 2026-12-08)](mobile-app-token-parity.md)
+  - [14. The Pay tab](mobile-app-pay-tab.md)
+  - [15. Token parity: the phone's place screen against the web's](mobile-app-token-parity.md)
   - [16. Home, Search and the place cards](mobile-app-home-search-cards.md)
   - [17. Buy Credits and Pay Bill on the phone](mobile-app-buy-and-pay-screens.md)
-  - [18. Bid Credits on the phone (MESITA-6543, Bids 2)](mobile-app-bids.md)
+  - [18. Bid Credits on the phone](mobile-app-bids.md)
 - [Realtime (every app)](realtime.md)
   - [The events and topics](realtime-topics.md)
   - [The phone client and the bill topic](realtime-phone-and-bill.md)
@@ -71,18 +70,4 @@ History: VIP, Class, invitation codes, split bills and waiter tabs were deleted 
 - [E2. Rollback](rollback.md)
 - [F. Vendors, access and secrets](vendors-access-secrets.md)
   - [Mesita Service (service.mesita.ai)](mesita-service.md)
-  - [Tickets, outside and inside (MESITA-5215, 2026-11-29)](tickets-outside-and-inside.md)
   - [Ticket steps: how each ticket shows where it stands](ticket-steps.md)
-
-History pages, kept so nobody rebuilds what they describe:
-
-- [Pay Bill's steps; Loyalty Cards show pending in green](pay-bill-three-steps.md)
-- [Me's header is Name | Class over Instagram; VIP is a tile (MESITA-4774, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](me-header-name-class.md)
-- [VIP is back; Offers is Prepay | Pay; Instagram Stories are gone (MESITA-4766, 2026-11-23) — VIP deleted 2026-12-03 (MESITA-5446)](vip-back-offers-prepay-pay.md)
-- [Me's Cards box reads Card (MESITA-4742, 2026-11-23)](me-cards-box-reads-card.md)
-- [Me › Tickets is Vouchers · Visits · Stories · Gifts (MESITA-4738, 2026-11-23) — Stories left Tickets with MESITA-4766](me-tickets-tabs.md)
-- [Pay is Prepay | Pay Bill, a black Send Gift, then Nearby Offers | Loyalty Cards (MESITA-4765, 2026-11-23) — history](pay-nearby-offers-loyalty-cards.md)
-- [Pay is Prepay | Pay Bill over Send Gift | Explore Offers; the lists preview each place's offers (MESITA-4748, 2026-11-23)](pay-send-gift-explore-offers.md)
-- [Pay is Pay Bill · Prepay | Send Gift · Explore Offers; offers say Voucher and Visit (MESITA-4731, 2026-11-23)](pay-voucher-and-visit-names.md)
-- [Business: Monitor has Stories and off states, Visits open as rows, Offers is six boxes (MESITA-4732, 2026-11-23)](business-monitor-visits-offers.md)
-- [A place's Offers page has three tabs: Prepay · Pay · Post (MESITA-4714, MESITA-4717, 2026-11-23) — Post went with MESITA-4766, Pay's cashback with MESITA-6212](place-offers-page-tabs.md)

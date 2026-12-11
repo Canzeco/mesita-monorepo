@@ -1,4 +1,29 @@
 # Not built, and gone
 
-- Not built: the owner email on a credit line decision; DocuSign; fee collection at the charge in production; an admin editor for the Credit Account text; a per-place fee; auto-approve.
-- Gone, so nobody rebuilds them: the fee invoice through Stripe Billing; the Credits Limit tiers and Admin › Credits Limit (replaced by credit lines); VIP, split bills and the Story reward; card bill pay inside Mesita; Discount; a code, a name or an account per waiter, and an owner's button that signs every waiter out (MESITA-6304, MESITA-6241); a per-place switch to skip "Is this your guest?" (MESITA-5727); the Welcome voucher and its requirements (MESITA-6212).
+## Not built
+
+- DocuSign for the Credit Account: the in-app signature is the signature (§2); DocuSign waits on the lawyer's text and an account.
+- Fee collection at the charge: `money_config.collect_fee` is off and waits on the route Pato picks (§7).
+- An admin editor for the Credit Account text: a new version is one reviewed insert (§2).
+- An admin config section for the credit line decision email's texts (§3).
+- A push to the guest when a bid's charge fails (§13).
+- A list of Google-disabled places in Admin: a filter is the list (§9b).
+- Auto-approve of a credit line: staff decide each request by hand (§3).
+- A per-place fee: the fee is 5% at every place (§7).
+
+## Gone
+
+One line each, so nobody rebuilds them.
+
+- Cashback on a bill, and card bill pay inside Mesita: gone 2026-12-04. Mesita only processes prepayments.
+- The Welcome voucher and its requirements: gone 2026-12-06 (§5 says what is left of the key).
+- Discount: gone 2026-11-27.
+- VIP and split bills: dropped from the schema 2026-12-02.
+- The Story reward: gone.
+- The fee invoice through Stripe Billing: off 2026-12-01. A place is never billed by Mesita.
+- The Credits Limit tiers and Admin › Credits Limit: replaced by credit lines (§3).
+- A code, a name or an account per waiter: gone 2026-12-02. The scan of the guest's QR is the waiter's key (§10b).
+- The owner's button that signs every waiter out: gone 2026-12-08. Staff bump the place's scan epoch (§10b).
+- A per-place switch to skip "Is this your guest?": gone 2026-12-04. Every checkout asks.
+- The US$100,000 credit line size: closed to new requests 2026-12-08 (§3).
+- A Stripe Mexico platform of Mesita's Mexican company: canceled 2026-12-08; it reopens only if Pato reverses the US-platform model (§7).

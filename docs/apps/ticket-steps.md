@@ -1,6 +1,6 @@
 # Ticket steps: how each ticket shows where it stands
 
-A ticket is one thing the guest did that moved money or booked a table. Mesita has five ticket types (the fifth, Bids, has no phone screen yet: MESITA-6543), and each stands on exactly one status from the ticket catalog. The phone app (`apps/mobile`) draws each type's progress its own way: a stepper, a pair of credit parts, a set of tabs or a timeline. This page says what each ticket shows today and where its data comes from.
+A ticket is one thing the guest did that moved money or booked a table. Mesita has five ticket types (reservation, visit, voucher, gift, bid), and each stands on exactly one status from the ticket catalog. The phone app (`apps/mobile`) draws each type's progress its own way: a stepper, a pair of credit parts, a set of tabs or a timeline. This page says what each ticket shows today and where its data comes from.
 
 ## The catalog is the one source of status words
 
@@ -10,14 +10,15 @@ A ticket is one thing the guest did that moved money or booked a table. Mesita h
   - Visit: In progress · Completed · Cancelled.
   - Voucher: Processing · Paid, bonus pending · Completed · Failed · Disputed · Refunded.
   - Gift: Sent · Received · Taken back.
+  - Bid: Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed · Taken by another place.
 - **The words stay English** in every language. They are glossary words, and `test:rules` fails a translated one.
 - **One status box.** Every ticket row wears one `StatusBox` on its right, and every ticket page one under its headline: the catalog's word in the catalog's colour (green, amber, blue, grey or red).
-- **The server sends the status** as `ticket_status` where it can. When an older answer has none, the catalog's mappers (`visitTicketStatus`, `voucherTicketStatus`, `giftTicketStatus`, `reservationTicketStatus`) read the stored column instead. The stored columns are `pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status` and `reservations.status`.
+- **The server sends the status** as `ticket_status` where it can. When an answer has none, the catalog's mappers (`visitTicketStatus`, `voucherTicketStatus`, `giftTicketStatus`, `reservationTicketStatus`, `bidTicketStatus`) read the stored column instead. The stored columns are `pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status`, `reservations.status` and `wallet_bids.status`.
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has **Visits · Vouchers · Bids · Gifts**, Bids only while the `bids` flag is on (MESITA-6543). Visits opens first. A link can pick a tab with `?tab=`.
-- **Bookings** (the Bookings tab, `/bookings`) holds the reservation tickets. The old `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
+- **Me › Tickets** (`/me/tickets`, `tickets-screen.tsx`) has **Visits · Vouchers · Bids · Gifts**, Bids only while the `bids` flag is on. Visits opens first. A link can pick a tab with `?tab=`.
+- **Bookings** (the Bookings tab, `/bookings`) holds the reservation tickets. A `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
 - **Visits** comes from `consumer-visits-list`, 50 at a time, with Load more. Vouchers, Gifts and the payments on Visits come from the one wallet read, `consumer-wallet-get`. A payment that paid a visit is written on that visit, so one meal is one ticket. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`). Bids come from `consumer-bids-list`; a row opens its ticket at `/me/bid` ([Bid Credits on the phone](mobile-app-bids.md)).
 - An empty tab shows its icon, one line and the one action that fills it.
 
@@ -35,7 +36,7 @@ What the page shows at each step:
   - Paid with: credit, card and cash, each with its own state. A paid part opens its receipt.
   - "Confirmed by staff" with a green tick once the waiter signs.
   - A prepay hint when a voucher would have saved money (`prepay_tip`), which opens the place's Offers.
-  - Details (ticket number, visit number with a copy button) and the Timeline. The "Typed by" line shows only on a bill the waiter typed, and none does since waiter tabs went: every bill is the guest's.
+  - Details (ticket number, visit number with a copy button) and the Timeline. A "Typed by" line names the waiter on a bill the waiter typed.
 - **Ended** (Cancelled): the guest's sentence for why it ended, from `VISIT_CANCEL_GUEST`, in English, Spanish or Portuguese. Under it goes "Nothing was paid", or a softer line when cash may have been handed over. **New ticket** opens the QR again.
 
 The row and the page add one quiet line the status does not say. On an open bill it reads "Waiting for the bill." On a sent or declined bill it reads "Not paid yet." On a paid bill the waiter has not signed yet it reads "Waiting for the waiter's signature."
@@ -44,7 +45,7 @@ The **Timeline** panel lists what happened, oldest first: opened, billed, chose,
 
 ## Voucher (`/me/credit?placeId=&entry=`)
 
-A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id: `entry` names the row's id, so two same-kind movements in one millisecond (a refund's two reversals) never share an address (MESITA-5989, MESITA-6106). An older link's `<kind>.<ms>` still opens, the biggest amount winning a tie. The vouchers sold are Small · Medium · Big. A voucher has no step list. Its progress is two credit parts plus the status box.
+A voucher is a prepay bought with `consumer-voucher-buy`. Its ticket is a line of the wallet read, found by its ledger id: `entry` names the row's id, so two same-kind movements in one millisecond (a refund's two reversals) never share an address. A link that names `<kind>.<ms>` still opens, the biggest amount winning a tie. The vouchers sold are Small · Medium · Big. A voucher has no step list. Its progress is two credit parts plus the status box.
 
 - **Your credit** (`voucherParts` in `packages/place-profile/src/lib/offers.ts`):
   - **Paid**: what the guest paid. It reads "Processing" while the card is still going through, then "Available now".
@@ -96,8 +97,10 @@ Two moves come only from the clock:
 - A pending table whose time came reads Expired, unless an open counter-offer still waits until its deadline.
 - A confirmed table reads Completed four hours after its time.
 
-## History
+## Bid
 
-This page once described more ticket types and steps than these four. They are gone: since 2026-12-04 Mesita only processes prepayments, so the voucher, the visit receipt and the gift are the money tickets left.
+A bid is a guest's offer of cash for credits, sent to the places they picked. Its ticket opens at `/me/bid`; the screen and its steps are on [Bid Credits on the phone](mobile-app-bids.md).
 
-The visit page once drew a three-step cashback panel (Pay · Wait 1 hour · Get Cashback) above the receipt of an old paid bill that had earned cashback. MESITA-6507 removed it, and `consumer-bill-get` no longer sends that bill's `back` amount. Every paid visit now shows the same receipt. The server still subtracts an old bill's cashback from its prepay hint's saving.
+## Gone
+
+Cashback left the product on 2026-12-04: no bill earns credit back, and the visit page draws no cashback panel. Do not rebuild it. The server still subtracts an old bill's cashback from its prepay hint's saving (`_shared/bills/prepay-tip.ts`).

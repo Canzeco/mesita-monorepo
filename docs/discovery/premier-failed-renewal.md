@@ -1,12 +1,12 @@
 # A failed Premier renewal
 
-What happens when the yearly charge of a [Premier subscription](premier-subscriptions.md) fails (MESITA-6472, pricing plan step 10, accepted X2). Behind the `premier_subscriptions` flag (off): while it is off no subscription exists, so nothing here runs. The events themselves are [Premier subscription events](premier-subscription-events.md).
+What happens when the yearly charge of a [Premier subscription](premier-subscriptions.md) fails. Behind the `premier_subscriptions` flag, off in production: while it is off no subscription exists, so nothing here runs. The events themselves are [Premier subscription events](premier-subscription-events.md).
 
 ## The tier
 
 - **Stripe retries on its own schedule.** A failed renewal invoice turns the subscription `past_due` at Stripe; `invoice.payment_failed` and `customer.subscription.updated` land the row `past_due`. `premier_active(place_id)` counts `past_due`, so the place keeps its tier, and the "Promoted" label, through every retry.
 - **A paid retry** (`invoice.paid`) turns the row `active` again; the period moves on.
-- **After the last retry Stripe cancels the subscription.** Stripe dunning is set to "cancel the subscription" after the last retry (a dashboard setting: set it in the test dashboard for the harness; on the live account it is an item of the go-live checklist, MESITA-6475). `customer.subscription.deleted` lands the row `canceled`, and the place's level drops to Standard in the same transaction (`premier_subscription_sync` calls `place_premier_recompute`; the webhook never writes `premier_tier`). If dunning were left on "mark unpaid", Stripe's `unpaid` maps to `past_due` and the tier would hold: the setting matters.
+- **After the last retry Stripe cancels the subscription.** Stripe dunning is set to "cancel the subscription" after the last retry (a dashboard setting: set it in the test dashboard for the harness; the live account needs the same setting before the flag goes on). `customer.subscription.deleted` lands the row `canceled`, and the place's level drops to Standard in the same transaction (`premier_subscription_sync` calls `place_premier_recompute`; the webhook never writes `premier_tier`). If dunning were left on "mark unpaid", Stripe's `unpaid` maps to `past_due` and the tier would hold: the setting matters.
 
 ## Who is told
 
@@ -16,10 +16,10 @@ What happens when the yearly charge of a [Premier subscription](premier-subscrip
 | Stripe's retries ran out (`canceled`, `cancellation_details.reason` `payment_failed`) | one row `premier_ended` and one push | one `premier_owner_emails` row |
 
 - **Once each.** A failed renewal is told once per invoice: Stripe's later retries of the same invoice, a replayed event and `customer.subscription.updated` carrying the same state write nothing more. The end is told once per subscription. The key is `<row id>:<kind>:<invoice id>` (or `end`), held by the partial unique index `consumer_notifications_premier_notice_key` and by `premier_owner_emails`' unique (subscription, kind, key).
-- **The owner is also offered the place** when a guest's subscription ends with no take-over: one push and Me › Notifications row that open Business › Premier ([Premier renewal control](premier-renewal-control.md#when-the-year-ends-with-no-take-over), MESITA-6479).
+- **The owner is also offered the place** when a guest's subscription ends with no take-over: one push and Me › Notifications row that open Business › Premier ([Premier renewal control](premier-renewal-control.md#when-the-year-ends-with-no-take-over)).
 - **Nothing else is told.** A cancellation the payer or the owner asked for (renewal off, `cancellation_requested`), a refund and a dispute (`payment_disputed`, or our own cancel) write no notice.
-- **The owner** is the place's live owner seat today (`place_members`, role owner, not revoked, not expired), read when the notice is written. Stripe's emails reach only the Stripe customer, the payer; an owner who is also the payer gets the payer's notices and no outbox row.
-- **Mesita has no email provider yet.** `premier_owner_emails` is the outbox: one row per owner notice, `emailed_at` null until a provider key is set (needs Pato) and a sender drains it.
+- **The owner** is the place's live owner seat (`place_members`, role owner, not revoked, not expired), read when the notice is written. Stripe's emails reach only the Stripe customer, the payer; an owner who is also the payer gets the payer's notices and no outbox row.
+- **No email is sent.** `premier_owner_emails` is an outbox: one row per owner notice, `emailed_at` null. Nothing drains it: Mesita's email sender (`_shared/integrations/email/email.ts`) is dormant until `EMAIL_API_KEY` and `EMAIL_FROM` are set, and no code reads this table to send.
 - **Closed accounts.** A payer whose account is closed gets no row; an owner's outbox rows are deleted with the account's personal rows (`delete-history-free.ts`).
 
 ## The code
