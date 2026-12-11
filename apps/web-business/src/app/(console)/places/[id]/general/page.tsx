@@ -12,7 +12,7 @@ export const metadata = { title: "General" };
 
 // General (MESITA-4528): the place's configuration on one page (MESITA-4534).
 // Plain cards, no lists and no section headings (MESITA-4553, Pato: "no
-// fucking logs nor weird sections in general"): Reservations and visibility,
+// fucking logs nor weird sections in general"): Reservations, Visibility (its own card since MESITA-6693),
 // Notifications, Team, then Leave place (MESITA-6552 dropped the Place card). Each card keeps its old address as an anchor
 // (#reservations; #settings is Team), where /places/<id>/<tab> redirects.
 // MESITA-6301 (Pato's design review, 2026-12-07): the page is full width

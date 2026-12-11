@@ -18,6 +18,9 @@
 // card is gone and its Visibility row closes this card, now "Reservations
 // and visibility": a status box, green while guests see the place, amber when
 // Mesita hid it.
+//
+// MESITA-6693 (Pato, 2026-12-11: "visibility on its own box"): the card is
+// "Reservations" again and Visibility sits in a card of its own under it.
 
 import { useState } from "react";
 import { usePlaceContext } from "@/components/place-manage/PlaceContext";
@@ -64,7 +67,7 @@ export function ReservationsPanel() {
 
   return (
     <>
-      <SettingsCard title="Reservations and visibility">
+      <SettingsCard title="Reservations">
         <SettingsRow
           label="Table requests"
           data-place-state="reservations"
@@ -140,6 +143,8 @@ export function ReservationsPanel() {
             </>
           )}
         </SettingsRow>
+      </SettingsCard>
+      <SettingsCard title="Visibility">
         <SettingsRow label="Visibility" data-place-state="listed">
           <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
         </SettingsRow>

@@ -30,8 +30,8 @@ import { attempt } from "../payments/rules";
 
 // MANAGE › GENERAL (web-business places/[id]/general, MESITA-4528, 6301,
 // 6552): the place's configuration as plain cards of rows, in the web's
-// order: Reservations and visibility (the switch saves at once; the booking
-// phone opens its field on Change; Visibility's status box), Notifications
+// order: Reservations (the switch saves at once; the booking phone opens
+// its field on Change), Visibility's status box in its own card (MESITA-6693), Notifications
 // (your own switch per event, then Phone settings with Open; none for Mesita
 // staff), Team (your role in its grey line; owner, editors with Make owner and
 // Remove, invites with Cancel, all two taps; Invite editor), and Leave place
@@ -98,7 +98,8 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
   };
 
   return (
-    <Card title="Reservations and visibility">
+    <>
+    <Card title="Reservations">
       <Row label="Table requests" action={<Switch on={place.reservationsOn} pending={pending !== null} onPress={() => void save("switch", { reservations_enabled: !place.reservationsOn })} label={`Reservations: ${place.reservationsOn ? "on" : "off"}`} />}>
         <Text role="label" accessibilityLiveRegion="polite">
           {pending === "switch" ? "Saving…" : place.reservationsOn ? "On" : "Off"}
@@ -152,14 +153,17 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
           </>
         )}
       </Row>
-      <Divider />
+      <ErrorLine text={error} />
+    </Card>
+    {/* Visibility, a card of its own (MESITA-6693, as the web). */}
+    <Card title="Visibility">
       <Row label="Visibility">
         <View style={styles.start}>
           <StatusBox status={{ label: place.listed ? t("general.visible") : t("general.hidden"), tone: place.listed ? "green" : "amber" }} />
         </View>
       </Row>
-      <ErrorLine text={error} />
     </Card>
+    </>
   );
 }
 
