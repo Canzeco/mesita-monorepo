@@ -145,8 +145,8 @@ export function CardActions({
 /** THE LOCK (MESITA-6665, Pato: "if reserve and discount not enabled, use a
  *  lock or something"): a greyed Reserve or Discounts button the place does
  *  not offer wears it before its word. */
-export function OffLock() {
-  return <Lock className="mr-1.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.25} aria-hidden />;
+export function OffLock({ className }: { className?: string }) {
+  return <Lock className={cn("mr-1.5 h-3.5 w-3.5 shrink-0", className)} strokeWidth={2.25} aria-hidden />;
 }
 
 /** THE SMALL PHONE MARK (MESITA-6431): Reserve and Buy Credits, which the web
