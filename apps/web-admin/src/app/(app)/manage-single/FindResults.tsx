@@ -190,7 +190,7 @@ export function FindResults({
                   {f.key === "enriched" ? <Th scope="col">Premier</Th> : null}
                 </Fragment>
               ))}
-              {/* Place States (Core §10, MESITA-3595): what the business
+              {/* Place States (docs/atlas/place-states.md, MESITA-3595): what the business
                   decides, the same six Business › Admin prints. */}
               <PlaceStateHeads className={STATE_HEAD} edgeClassName={GROUP_EDGE} />
               {QUICK_STATS.map((q, i) => (

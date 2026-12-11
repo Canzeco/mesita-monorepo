@@ -1,7 +1,7 @@
 "use client";
 
 // HOME'S CITY BOX (MESITA-6564, Pato 2026-12-09: "for location, in both home
-// and search, is just select cities"): a 40px grey box, a pin, the city Home
+// and search, is just select cities"): a 40px dark pill (MESITA-6613), a pin, the city Home
 // looks from and a chevron. A tap opens the same Cities list as Search's pill
 // (CitiesPanel, lib/cities.ts) under it; a pick moves Home to the city's
 // centre (lib/active-location.ts, kind "city") and closes the list. A
@@ -18,11 +18,11 @@ import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { CitiesPanel } from "../search/SearchCities";
 
-/** The box: the phone's grey 40px box; from lg the Round 4 board's
- *  (MESITA-6573), white with a 1px #d6d6d6 ring, 12px corners, 14px
- *  semibold words. */
+/** The box: a dark 40px pill like the phone app's (MESITA-6613, Pato
+ *  2026-12-10: "the location button must be dark"), #141414 fill, white
+ *  words and icons; from lg 12px corners and 14px semibold words. */
 export const HOME_LOCATION_CLASS =
-  "border-transparent bg-muted text-foreground hover:bg-border focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 active:scale-[0.98] lg:rounded-[12px] lg:border-control-border lg:bg-white lg:text-sm lg:hover:bg-soft";
+  "border-transparent bg-[#141414] text-white hover:bg-[#2a2a2a] focus-visible:ring-ring ml-auto flex h-10 max-w-[65%] min-w-0 items-center gap-1.5 rounded-[18px] border px-3 text-base font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] lg:rounded-[12px] lg:text-sm";
 
 /** THE TOP BAR'S LOOK (MESITA-6611, the canvas's "Monterrey ▾"): on the
  *  ink band from md, a 44px round pill with a #3a3a3a hairline, no fill,
@@ -83,7 +83,7 @@ export function LocationPicker({ bar = false }: { bar?: boolean }) {
         <MapPin className="h-[18px] w-[18px] shrink-0" strokeWidth={2.25} aria-hidden />
         <span className="min-w-0 truncate">{label}</span>
         <ChevronDown
-          className={cn("text-muted-foreground h-4 w-4 shrink-0 transition-transform", open && "rotate-180", bar && "text-white")}
+          className={cn("h-4 w-4 shrink-0 text-white transition-transform", open && "rotate-180")}
           strokeWidth={2.25}
           aria-hidden
         />
