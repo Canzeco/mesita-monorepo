@@ -1,27 +1,44 @@
-# F5. The kits — what every page inherits
+# The console kits
 
-Each console has one shared kit, and every page inherits the brand from it. A page never edits a kit file (§F3); a kit change is its own issue.
+Each console has one shared kit, and every page inherits the brand from it: the frame, the menu, the cards, buttons, chips, states and colours. A page never edits a kit file; a kit change is its own issue, because every page changes with it ([the page rules](console-page-rules.md)). Admin's kit is detailed in its [design map](design-map-web-admin.md); this page sets the two side by side and covers Mesita Business, which has no separate map.
 
-## Mesita Business — the shell, side menu and Monitor frame
+## Mesita Business
 
-Files: `components/shell/**`, `components/ui/**` and the Monitor frame (`components/place-manage/Monitor*.tsx`, `RowModal.tsx`).
+**Files:** `apps/web-business/src/components/shell/**` (the frame, `BusinessShell.tsx`, `AppBar.tsx`, `Page.tsx`, `place-tab-meta.ts`), `components/ui/**` (`config.tsx`, `manage.tsx`) and the Monitor frame (`components/place-manage/Monitor*.tsx` and `RowModal.tsx`). Business wears the console voice of Admin's map: light, dense, display serif on titles, pink as accent.
 
-- **Colours come only from brand tokens:** no hex, oklch or raw palette colour in those files. `globals.css` names the roles as utilities: `bg-action-business` / `text-action-business-foreground`, `bg-status-&lt;colour&gt;` / `text-status-&lt;colour&gt;-foreground`, `bg-action-buy-credits`.
-- **The near-black means the owner's main action:** the kit's primary `Button`, the ON `Switch`, the picked `ChoicePill`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never the Reserve red.
-- **Chips:** `StatusBox` is a status in its ticket catalog colour (with a dot while a state runs: On, Visible); `TagBox` is a role, a count, Coming or You. No page draws its own.
-- **Type:** titles take the brand display tracking (`--type-tracking-display`); the menu's word "Mesita" reads `--font-wordmark` and `--type-tracking-wordmark`.
-- **The side menu** is its own near-black, `#141414`, for everyone, set once in `.business-rail` in `globals.css` (the phone's menu). Its one colour is the Mesita app tile's brand pink; the open page is a white-15% pill. It is 288 px at every width. Below `lg` a sticky top header (`lg:hidden`, `z-30`) holds the menu button, which slides the menu in from the left as a `w-72` drawer at `z-50` over a `z-40` scrim; a row, the scrim, Esc or the button closes it (`BusinessShell.tsx`), so nothing scrolls sideways at 375 px.
-- **States:** a Monitor list with no rows is one glyph and one line, centred (`MonitorEmpty`). A failed read is the shell's `LoadFailed`: a destructive card with the page's own sentence ("X didn't load." / "X no cargó." / "X não carregou.", the page name in English in every language, per `failureLines` in `assets/i18n/glossary.json`), the server's words and one Try again that repeats the same read; a failure under an open modal or a draft passes `onRetry`, so Try again repeats the read in place. `MonitorError` draws `LoadFailed` for a failure and a quiet card for the owner-only refusal, which is not an error. Loading is `MonitorLoading` or `PlacePageLoading`, every bone the kit's `BONE_CLASS`; a page whose capability is off is `CapabilityOff`.
-- **Controls:** Export, Older, the modal's Close and its links are 44 px touch targets with the kit focus ring. A secondary action is the shell's 44 px quiet pill, `QUIET_PILL_CLASS` (Sign out, All products, Try again). The row modal is a bottom sheet on a phone, clear of the home indicator.
-- **Money:** every amount reads MX$ or US$ through `moneyLabel`. A voucher's money bar is the place's part in status green, Mesita's in brand pink and the bonus in Buy Credits green.
+**Colours come only from brand tokens:** no hex, oklch or raw palette colour in the kit. `globals.css` names the roles as utilities: `bg-action-business` and `text-action-business-foreground`, `bg-status-<colour>` and `text-status-<colour>-foreground`, `bg-action-buy-credits`.
 
-## Admin — the kit and rail
+**The owner's main action is near-black** (the `business` [action colour](../brand/colour.md#action-colours), `#1a0708` on the page ground): the kit's primary `Button`, the ON `Switch`, the picked `ChoicePill`, `ConfirmDialog`'s confirm, Show all on a filtered Monitor list. Danger is `--destructive`, never Reserve red.
 
-Files: `components/admin-ui/**`, `Sidebar.tsx`, `AppShell.tsx`; the map is §C.
+**Chips:** `StatusBox` is a ticket status in its catalog colour, with a dot while a state runs (On, Visible). `TagBox` is a role, a count, Coming or You. Both live in `components/place-manage/VoucherBadge.tsx`. No page draws its own.
 
-- Colours come only from brand tokens (no hex or oklch in the kit).
+**Type:** titles take the brand display tracking (`--type-tracking-display`). The menu's "Mesita" reads `--font-wordmark` and `--type-tracking-wordmark`. The sign-in page (`components/auth/Landing.tsx`) sets its headlines in the wordmark family, extrabold.
+
+### The frame
+
+`components/shell/BusinessShell.tsx`:
+
+- **The side menu** is dark grey, `#18181b`, for everyone. `.business-rail` in `globals.css` swaps only the tokens the menu draws with: white words, soft-white group labels, the open page a white-20% pill. It is 288px (`w-72`) at every width.
+- **What it holds,** top to bottom: the word "Mesita" with its Beta tag, linking Places; the place card, one step lighter (`#27272a`), with the place's photo, name and your role, and Change and Add a place pills; the **Monitor** group (Customers, Views, Visits, Vouchers, Bids with the `bids` flag and a green "N live" box, Gifts, Payouts); the **Manage** group (Profile, Premier, Payments, General, and Admin for Mesita staff). At the foot two 64px tiles: Account (outlined) and Mesita Guest (white with plum words), which switches to the guest app in the same tab. Only the groups scroll. A row can carry a quiet dot (Payments shows one until Stripe can charge, or while a credit line decision is unread). With no place chosen, both groups still show, greyed. The labels come from `PLACE_TAB_META` in `components/shell/place-tab-meta.ts`.
+- **From `lg`** the menu is a fixed rail and the page sits beside it. **Below `lg`** a sticky top header (`lg:hidden`, `z-30`) holds the menu button, the open page's name and the place's photo; the button slides the same menu in from the left as a drawer at `z-50` over a `z-40` scrim. A row, the scrim, Escape or any navigation closes it; while it is open the page behind is `inert`. Nothing scrolls sideways at 375px. There is no tab row on the page: the menu is the only navigation.
+- **The app bar** (`AppBar.tsx`) is a thin blue strip (`#2563eb`) on top of the page column on every page, signed in or out, with a short line and a white "Get the app" pill to mesita.ai/app. It scrolls away with the page and never covers the menu.
+
+### States and controls
+
+- **Empty:** a Monitor list with no rows is one glyph and one line, centred (`MonitorEmpty`).
+- **Failed read:** the shell's `LoadFailed` (`components/shell/Page.tsx`): a destructive card with the page's sentence ("X didn't load." / "X no cargó." / "X não carregou.", the page named in English in every language, per `failureLines` in `assets/i18n/glossary.json`), the server's words, and one Try again that repeats the same read. A failure under an open modal or a draft passes `onRetry`, so Try again repeats the read in place. `MonitorError` draws `LoadFailed` for a failure and a quiet card for the owner-only refusal, which is not an error.
+- **Loading:** `MonitorLoading` or `PlacePageLoading`, every bone the kit's `BONE_CLASS`.
+- **Off:** a page whose capability is off draws `CapabilityOff`.
+- **Controls:** Export, Older, the modal's Close and its links are 44px touch targets with the kit focus ring. A secondary action is the shell's 44px quiet pill, `QUIET_PILL_CLASS` (Sign out, All products, Try again). The row modal is a bottom sheet on a phone, clear of the home indicator.
+- **Money:** every amount reads MX$ or US$ through `moneyLabel`. A voucher's money bar shows the place's part in status green, Mesita's in brand pink, and the bonus in Buy Credits green.
+
+## Admin
+
+**Files:** `apps/web-admin/src/components/admin-ui/**`, `components/Sidebar.tsx`, `components/AppShell.tsx`. The full kit, templates and lint guard are the [web-admin design map](design-map-web-admin.md).
+
+- Colours come only from brand tokens; no hex or oklch in the kit.
 - Chip tones are the brand status colours, and `StatusChip` is the brand status box (`xs`, the catalog word's own case; Unknown is the grey box in title case).
 - Titles take the brand display tracking.
-- Every kit button is a 44 × 44 px touch target.
-- The rail opens, closes and navigates at 375 px with no sideways scroll.
-- Every band is `PageHeader` or `ConfigPageLayout` with a one-sentence line; every list that can be empty has an `EmptyState`; every `Notice` wears its real tone (a note is info, a stop is warning, a done line is success); every amount reads MX$ or US$ with its currency.
+- Every kit button is a 44 × 44px touch target.
+- The rail is the console's near-black ink; it opens, closes and navigates at 375px with no sideways scroll.
+- Every page band is `PageHeader` or `ConfigPageLayout` with a one-sentence line; every list that can be empty has an `EmptyState`; every `Notice` wears its real tone (a note is info, a stop is warning, a done line is success); every amount reads MX$ or US$.

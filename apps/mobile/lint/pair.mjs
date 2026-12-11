@@ -1,6 +1,6 @@
 // pnpm pair <route> — the phone app and the web app on the same screen, side
 // by side: phone left, web right, with a sidecar that says what was compared.
-// Docs › Apps › A2 §11. `pnpm pair --help` is the manual.
+// docs/mobile-app/dev-loop.md. `pnpm pair --help` is the manual.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

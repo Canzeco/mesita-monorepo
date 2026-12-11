@@ -6,7 +6,7 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: connect Str
 
 Until the place is onboarded (it has held an approved credit line), `/places/<id>/payments` shows only `payments/OnboardingView.tsx`:
 
-- **How it works**: what Buy Credits is, the vouchers from the server's catalog (price, bonus, credit), why the bonus waits, Mesita's fee and that credits are not refundable. Every number is read from the server.
+- **How it works**: one plum card (`--brand-pink-950` `#47071f`, white words, 22px corners), the same on the phone app's Payments (`features/business/payments/onboarding-view.tsx`). The eyebrow Buy Credits, a title and one line saying what Buy Credits is; the vouchers from the server's catalog (bonus, price, credit) as white tiles with 18px corners; then one closing line: Mesita's fee in bold, why the bonus waits, and that credits are not refundable. Every number is read from the server; a number it did not send is not said.
 - **A progress strip** that names the one next action.
 - **Step 1 Connect Stripe** (`#onboard-step-1`), **step 2 Open the Credit Account** (`#onboard-step-2`) and **step 3 Request your first credit line** (`#onboard-step-3`). They are the same row components the management view draws. The step that wants something now wears an ink border; a locked step is one quiet line saying what opens it.
 

@@ -65,7 +65,7 @@ enable_anonymous_sign_ins = false
 # row (_shared/core/auth-super-admin.ts, MESITA-5967), never an email alone.
 # ON (Pato 2026-12-07, MESITA-6343): the phone app's Business door lets a guest
 # who signed in with Apple or a phone number add Google to the same account
-# (supabase.auth.linkIdentity, Docs › Apps › A2 §13), because business-* doors
+# (supabase.auth.linkIdentity, docs/mobile-app/business-side.md), because business-* doors
 # take only an account with a Google identity. Nothing links on its own. A
 # staff Google account that links another identity stops being Google-only and
 # loses the admin console. Production's switch is the dashboard toggle

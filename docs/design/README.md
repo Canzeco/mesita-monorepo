@@ -1,13 +1,15 @@
 # Design
 
-**How Mesita looks: the brand, the theme, and the design maps of the apps.** The maps say when to use what; token VALUES live in each app's `globals.css`, generated from `assets/brand/brand.json`. A token or pattern change updates the map here in the same PR, or the pattern doesn't ship.
+**How Mesita's web apps lay out their screens: which component to use when, the shell every page sits in, the rules a page holds, and the list of every console page.** The brand underneath (colours, fonts, the Beta tag, the light-only law) is [Brand](../brand/README.md); this folder is what each app builds on top of it. Token values live in each app's `src/app/globals.css`, partly generated from `assets/brand/brand.json`. A token or pattern change updates the matching file here in the same PR.
 
-The apps are **web-admin** (Admin, [admin.mesita.ai](https://admin.mesita.ai)), **web-business** (Mesita Business, [business.mesita.ai](https://business.mesita.ai)), **mobile** (the guest app, and the source of the guest look), **web-landing** ([mesita.ai](https://mesita.ai): the landing and the browse-only guest web) and **web-service** (the staff page, [service.mesita.ai](https://service.mesita.ai)). This domain carries a design map for web-admin (§C) and web-landing (§E). The phone's look is [Apps › the mobile app's design system](../mobile-app/design-system.md) and its `theme.ts`. Mesita Business has no design map of its own: it wears the console voice of §C, its look lives in its shell (`apps/web-business/src/components/shell/`) and its `globals.css` tokens, and its page list is §F1. The action colours, one per thing a person does, are in §B2.
+Mesita has five apps with a look. **Admin** (web-admin, [admin.mesita.ai](https://admin.mesita.ai)) and **Mesita Business** (web-business, [business.mesita.ai](https://business.mesita.ai)) are the two consoles: dense, calm, pink as accent, each with one shared kit and a dark side menu that every page inherits. **web-landing** ([mesita.ai](https://mesita.ai)) is two looks in one app: the pink marketing landing and the browse-only guest web, which copies the phone's greys, wears wine bands on a phone and a white side menu from `md`. The **phone app** (`apps/mobile`) is the source of the guest look; its design system is [Mobile app › Design system](../mobile-app/design-system.md). **web-service** (the staff page, service.mesita.ai) is a small page with its own plain styles.
+
+The key idea for the consoles is *one kit*: a page never builds its own card, button, chip, field or banner. It imports them from the app's kit (`apps/web-admin/src/components/admin-ui` in Admin; `components/shell`, `components/ui` and the Monitor frame in Business), and a kit change is its own issue because every page inherits it. In Admin a lint guard enforces this. What each console page does is in [Admins](../admins/README.md) and [Business app](../business-app/README.md); this folder only covers how they look.
 
 ## Topics
 
-- [Design map — web-admin](design-map-web-admin.md)
-- [Design map — web-landing ([mesita.ai](https://mesita.ai))](design-map-web-landing.md)
-- [The pages](console-pages.md)
+- [Design map: web-admin](design-map-web-admin.md)
+- [Design map: web-landing](design-map-web-landing.md)
+- [The console kits](console-kits.md)
 - [The rules every console page holds](console-page-rules.md)
-- [The kits — what every page inherits](console-kits.md)
+- [The console pages](console-pages.md)

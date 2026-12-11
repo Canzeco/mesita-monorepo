@@ -9,7 +9,7 @@ import { report } from "@/lib/report";
 import { accountIncomplete, openSignGate } from "@/lib/sign-gate";
 import { currentToken, refreshToken, type Token } from "@/lib/supabase";
 
-// The one way to call the backend (Docs › Apps › A2 §7).
+// The one way to call the backend (docs/mobile-app/data.md).
 
 // The real fetch, except in a build that can force a state for `pnpm pair`.
 const post = forcedFetch(fetch);
@@ -52,7 +52,7 @@ export type Refusal =
   | { code: "suspended"; message: string }
   | { code: "session" }
   // A business-* door takes only an account with a Google identity
-  // (MESITA-3105); the Business side's door hears it (A2 §13).
+  // (MESITA-3105); the Business side's door hears it (docs/mobile-app/business-side.md).
   | { code: "google_only" };
 const listeners = new Set<(refusal: Refusal) => void>();
 
@@ -147,7 +147,7 @@ export async function callEdge<S extends z.ZodType>(
   return call(name, body, schema, opts, true);
 }
 
-/** The Business side's one way to call the backend (A2 §13, MESITA-6338):
+/** The Business side's one way to call the backend (docs/mobile-app/business-side.md, MESITA-6338):
  *  callEdge's path for a `business-*` door. Business is members only, so
  *  the anonymous gate is never asked; a call without an account is the
  *  server's own 401. */

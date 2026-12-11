@@ -1,11 +1,13 @@
-# 11.2 The store listings
+# The store listings
 
-The texts Pato pastes into App Store Connect and the Play Console before the first submission ([Cutting a store release](environments-builds-release.md#cutting-a-store-release)). English is the primary language; Spanish (Mexico) is the second listing on both stores. The rules every version keeps:
+The texts Pato pastes into App Store Connect and the Play Console before the first submission ([Cutting a store release](environments-builds-release.md#cutting-a-store-release)), and the answers to the stores' payment questions. English is the primary listing and Spanish (Mexico) the second, on both stores.
+
+## Rules every version keeps
 
 - The name is "Mesita". The subtitle and the first line of the description say Beta, never alpha, until Pato drops the Beta tag from the app.
 - The product words stay English in every language, as the glossary keeps them: Buy Credits, Pay Bill, Bookings, Credits.
-- No amount appears. Voucher prices and bonuses are configuration (Admin › Pricing, [5. Buy Credits](../vouchers/buy-credits.md)), so a number in a listing would go stale without a review. If one is ever added, it carries its currency (MX$, US$).
-- No listing text names, sells or points to Premier or Mesita One, on either store ([12. What the stores let the phone app sell](store-rules.md)).
+- No amount appears. Voucher prices and bonuses are configuration ([Vouchers](../vouchers/README.md)), so a number in a listing would go stale without a review. If one is ever added, it carries its currency (MX$, US$).
+- No listing text names, sells or points to Premier or Mesita One, on either store ([What the stores let the phone app sell](store-rules.md)).
 - Screenshots need the current production build.
 
 Limits: App Store name and subtitle 30 characters, promotional text 170, keywords 100, description 4,000; Google Play title 30, short description 80, full description 4,000. Every text below fits.
@@ -60,8 +62,8 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 
 ## The payment answers
 
-What the store forms ask, answered as [12. What the stores let the phone app sell](store-rules.md) records:
+What the store forms ask, answered as [What the stores let the phone app sell](store-rules.md) records:
 
-- **App Store, in-app purchases:** none. Credits are goods and services consumed outside the app, paid by Stripe (guideline 3.1.3(e)). Review notes say so in one line: "Credits are spent in person on food at the restaurant that sold them; they are paid by card through Stripe under 3.1.3(e). The app sells no digital content or subscription." **That last sentence is not true of the code today:** the app opens Stripe Checkout for Mesita One, the Premier upgrade and paid Add a place ([store rules](store-rules.md)). Pato decides before the next submission: move those three out of the app, sell them by in-app purchase, or change the note.
+- **App Store, in-app purchases:** none. Credits are goods and services consumed outside the app, paid by Stripe (guideline 3.1.3(e)). Review notes say so in one line: "Credits are spent in person on food at the restaurant that sold them; they are paid by card through Stripe under 3.1.3(e). The app sells no digital content or subscription." **That last sentence does not match the app:** it opens Stripe Checkout for Mesita One, Premier's Upgrade and a paid Add a place. Pato decides before submitting: move those three out of the app, sell them by in-app purchase, or change the note.
 - **Google Play, Payments policy:** credits are physical goods and services, outside Google Play billing (section 3). The app offers no digital feature for sale, so no Play billing product exists.
-- **Both:** these answers cover credits only. The app also offers Mesita One, Premier's Upgrade and a paid Add a place through Stripe Checkout, which the answers above do not match; that is the open risk in [12. What the stores let the phone app sell](store-rules.md), to settle before submitting.
+- **Both:** these answers cover credits only. The app also offers Mesita One, Premier's Upgrade and a paid Add a place through Stripe Checkout, which the answers above do not match; that is the open risk in [What the stores let the phone app sell](store-rules.md), to settle before submitting.

@@ -17,7 +17,7 @@ import { useBusinessT } from "../access/words";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
-// THE BUSINESS FRAME (A2 §13, the web's BusinessShell on a phone): the door,
+// THE BUSINESS FRAME (docs/mobile-app/business-side.md, the web's BusinessShell on a phone): the door,
 // then the top bar over the page and the side menu. It covers the guest
 // tabs; Switch to Mesita closes it and the guest lands where they left.
 // While it is open the app remembers Business as the side to reopen on.

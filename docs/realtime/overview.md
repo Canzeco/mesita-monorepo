@@ -1,21 +1,72 @@
-# Realtime
+# How Realtime works
 
-How every Mesita app hears that something changed. The events and the four topics one by one are [Realtime: the events and topics](topics.md); the phone's data layer is [7. Data](../mobile-app/data.md).
+Realtime is Supabase Realtime Broadcast used as a doorbell: a writer rings a topic, every screen joined to it re-reads through its Edge Function. This page covers the topics and who may hear them, what an event carries, who publishes, the two flags, what happens when the socket drops, the plan's limits and the checklist for turning the `realtime` flag on.
 
-This is the one description of Realtime for every Mesita app; it sits here because the phone's data layer was designed around it. Supabase Realtime Broadcast: an event only says that something changed, and the screen then re-reads through its own Edge Function, so clients still never read the database.
+## The topics and who may hear them
 
-- **The two flags.** `bill_realtime` (the bill topic) is on, set by migration `20270126094100_bill_realtime_on.sql`; turning it off is the rollback (a migration on `app_config.feature_flags`), and both Pay Bill screens then run on their 5 s read alone. `realtime` (the guest, place and feed topics) is off: nothing is published on those topics and those screens run on their timed reads until a migration turns it on after the partition check at the end of this list.
-- **The four topics and who may hear each.** `user:<auth user id>`, private: only that signed-in guest. `place:<place id>`, private: a live member of that place, or Mesita staff. `feed:all`, private and shared: any signed-in user. `bill:<channel_key>`, public: whoever holds the bill's 128-bit key, which only the bill's two doors hand out. No client may send on the three private topics (there is no insert policy) and anon joins none of them.
-- **What an event carries.** On the private topics, `{ kind, id? }` and nothing else: a short lowercase kind and a row's uuid, never an amount, a status, a name or a phone. On the bill topic, the database's `{ version }`. The screen treats every event as "read again".
-- **The kinds.** Guest topic: `reservation`, `balance`, `purchase`, `notification`. Place topic: `voucher`, `payment`, `bill`, `gift`, `reservation`. Feed topic: `feed`. Edge Functions publish with `publishToUser` and `publishToPlace` (`_shared/core/realtime.ts`); the database publishes `balance`, `purchase`, `notification`, `feed` and the bill's `version` itself, from triggers, inside the writer's transaction.
-- **Which screens listen.** Business Console: Monitor, Visits and Customers of the open place. The phone app (mobile): the notification badge (`notification`), Me › Bookings, an open reservation and the reserve screen, which share one reservations list (`reservation`), the wallet read (`balance`), Buy credits' purchase wait (`purchase`, `balance`), Home › Social's "N new posts" count (`feed`) and the Pay Bill QR screen (its bill topic). The waiter's page (web-service): /bill/\<id> and /pay/\<token> (the bill topic).
-- **Polls.** No poll is gone: each one stays as the fallback and slows while a channel is joined. On the phone: Buy credits reads its purchase every 10 seconds instead of 2 while the guest's channel is joined, and at once on the purchase's event, a balance event for that place, a re-read, or the channel joining or dropping, for up to a minute, with no wait running past that minute, so "Still confirming" shows by 60 seconds (`waitForPurchase` cuts each wait to the time left); Home › Social re-reads every 30 seconds only while it is on screen and `feed:all` is not joined; the Pay Bill box re-reads every 5 seconds and the paying code every second, with no channel; the Pay Bill QR screen reads a live bill every 5 seconds, joined to its bill topic or not (its heartbeat), and the QR before a scan and an ended ticket every 3 seconds.
+| Topic | Kind | Who may join | Policy |
+| --- | --- | --- | --- |
+| `user:<auth user id>` | private | only that signed-in guest | migration `20270126090400_realtime_guest_topic.sql` |
+| `place:<place id>` | private | a live `place_members` row of that place, or Mesita staff (`is_super_admin()`) | `public.realtime_place_listener(topic)`, migration `20270126091400_realtime_place_topic.sql` |
+| `feed:all` | private, shared | any `authenticated` user | migration `20270126091800_realtime_feed_topic.sql` |
+| `bill:<channel_key>` | public | whoever holds the bill's 128-bit key | none; the key is the secret ([The bill topic](bill-topic.md)) |
 
-The parts, one by one (the events and topics have their own page):
+On the three private topics, Broadcast is the only extension allowed: Presence is closed, there is no insert policy (so no client can send), and `anon` joins nothing. `realtime_place_listener` is a security-definer function that checks the topic's shape before casting it to a uuid. Realtime checks a policy only at a join and at a token refresh, so a member removed from a place keeps a channel already joined until one of those.
 
-- **The topic.** One private topic per signed-in guest, `user:<auth user id>`, one channel per device shared by every screen. The policy on `realtime.messages` (migration `20270126090400_realtime_guest_topic.sql`) lets an `authenticated` user receive Broadcast on their own topic only. Presence is closed, there is no insert policy so clients never send, and anon joins nothing.
-- **The publisher.** `publishToUser(admin, userId, event)` in `supabase/functions/_shared/core/realtime.ts` sends one private Broadcast, event name `change`, over Realtime's HTTP endpoint with the service key: no socket, no database row. It gives up after 2 seconds, answers true or false and never throws, so a failed publish never fails the write that caused it.
-- **The event.** `{ kind, id? }` and nothing else: `kind` is a short lowercase word, `id` a row's uuid. The payload is rebuilt from those two fields, so an amount, a name or a phone cannot ride along.
-- **The flag.** `realtime` in `_shared/core/flags.ts`, off until a migration turns it on. Off, `publishToUser` sends nothing and the phone opens no guest or feed channel. `consumer-profile-get` answers it as `flags.realtime`, next to `guest_language`, from one `readFlags` call (`_shared/consumers/profile-read.ts`). Off, `publishToPlace` sends nothing and web-business opens no place channel.
-- **The plan's limits.** Supabase Pro: 500 concurrent connections, 500 messages per second, 500 channel joins per second, 100 channels per connection, 3,000 KB per Broadcast (10,000 connections and 2,500 messages per second with the spend cap off). The first limit met is connections, at about 500 guests with the app open at once.
-- **Turning the `realtime` flag on.** Realtime makes the daily `realtime.messages` partitions (`messages_YYYY_MM_DD`, UTC) itself while clients connect; migrations cannot, because their role does not own the table. Without today's partition `realtime.send` drops every message with a warning, and Realtime's authorization probe row has nowhere to go. The check list, in order: (1) `select internal.realtime_partition_ready(now()), internal.realtime_partition_ready(now() + interval '1 day')` answers true twice (service role; if not, connect one client so Realtime makes them, and check again); (2) turn the flag on with a migration on `app_config.feature_flags`; (3) a signed-in guest's channel joins `user:<id>` and `feed:all`; (4) a like and a wallet write each produce a row in today's partition and reach the screen.
+The topic names are built in `supabase/supabase/functions/_shared/core/realtime.ts`: `userTopic`, `placeTopic`, `FEED_TOPIC`, `billTopic`. Ids are lower-cased.
+
+## What an event carries
+
+Every event uses the Broadcast event name `change`.
+
+- On `user:`, `place:` and `feed:all`: `{ kind, id? }`. `kind` is a short lowercase word (`^[a-z][a-z0-9_]{0,39}$`), `id` a row's uuid. `userEventPayload` rebuilds the payload from those two fields alone, so nothing else can ride along; a payload that fails the check is not sent.
+- On `bill:`: `{ version }`, the bill's version number.
+
+A screen treats every event as "read again". The kinds in use are listed in [Events and who hears them](topics.md).
+
+## Who publishes
+
+- **Edge Functions**, on the guest and place topics, through `publishToUser(admin, userId, event)` and `publishToPlace(admin, placeId, event)` in `_shared/core/realtime.ts`. Each is one HTTP call to Realtime's broadcast endpoint (`channel.httpSend`) with the service key: no socket, no database row. A publish gives up after 2 seconds, answers true or false, logs a failure and never throws, so a failed publish never fails the write that caused it. Place writers call `tellPlace` / `tellPlaces` (`_shared/business/place-live.ts`), which look up the row's place when the writer does not hold it.
+- **The database**, through `realtime.send` inside the writer's transaction: the guest's `balance`, `purchase` and `notification` events, the `feed` event and each bill's `{ version }`. The message row goes into `realtime.messages` and Realtime broadcasts it from the WAL, so a rolled-back write announces nothing. The senders live in schema `internal`, off the public RPC surface (migration `20270126092900_realtime_helpers_internal.sql`), and client roles cannot call them.
+
+## The two flags
+
+Both are keys of `app_config.feature_flags`, read by `flagOn` (`_shared/core/flags.ts`) and, in SQL, by `internal.realtime_flag_on()` and `internal.bill_realtime_on()` with the same rule: on only for the boolean `true`. A flag changes by a migration; see [Feature flags](../operations/feature-flags.md).
+
+- **`bill_realtime` is on** (migration `20270126094100_bill_realtime_on.sql`). It gates the bill topics. Off is the kill switch: the database sends nothing, no door answers a topic, and both Pay Bill screens run on their 5-second read alone.
+- **`realtime` is off.** It gates the guest, place and feed topics. Off, `publishToUser` and `publishToPlace` send nothing, the database triggers send nothing, `consumer-profile-get` answers `flags.realtime: false` so the phone opens no guest or feed channel, and `business-identity-get` keeps web-business from opening a place channel. Every one of those screens runs on its timed reads.
+
+## When the socket drops
+
+Nothing is lost that matters, because every listening screen keeps a timed read.
+
+- realtime-js reconnects a dropped socket and rejoins by itself. Each rejoin after the first tells every listener to re-read once (a resync), because events sent while away are gone.
+- A channel the server closes is not rejoined by the library; the phone and the waiter's page open a fresh one with backoff, 1 second doubling to 30.
+- While a guest's channel is joined, the phone also re-reads every listener once every 5 minutes (`SAFETY_MS`), in case the database dropped an event.
+- The fallback reads slow down while a channel is joined and speed back up when it is not. The exact cadence of each screen is in [Events and who hears them](topics.md).
+
+## The plan's limits
+
+Supabase Pro: 500 concurrent connections, 500 messages a second, 500 channel joins a second, 100 channels per connection, 3,000 KB per Broadcast (10,000 connections and 2,500 messages a second with the spend cap off). The first limit met is connections, at about 500 guests with the app open at once. The phone closes its socket in the background, so a phone in a pocket holds no connection.
+
+## Daily partitions
+
+Realtime stores messages in daily partitions of `realtime.messages` (`messages_YYYY_MM_DD`, UTC) and creates them itself while clients connect; a migration cannot, because its role does not own the table. Without today's partition, `realtime.send` logs a warning and drops the message, and Realtime's authorization probe has nowhere to go. `internal.realtime_partition_ready(ts)` answers whether the partition for a time exists.
+
+## Turning the `realtime` flag on
+
+In order:
+
+1. As the service role, `select internal.realtime_partition_ready(now()), internal.realtime_partition_ready(now() + interval '1 day')` answers true twice. If not, connect one client so Realtime creates them, and check again.
+2. Turn the flag on with a migration on `app_config.feature_flags`.
+3. A signed-in guest's channel joins `user:<id>` and `feed:all`.
+4. A like and a wallet write each produce a row in today's partition and reach the screen.
+
+## Where the code lives
+
+- Server: `supabase/supabase/functions/_shared/core/realtime.ts`, `_shared/business/place-live.ts`, `_shared/bills/pay-bill.ts` (`liveBillTopic`), `_shared/core/flags.ts`.
+- Database: the migrations named above, `20270126092400_realtime_guest_balance.sql`, `20270126092500_realtime_notification_badge.sql`, `20270126092600_bill_realtime_topic.sql`.
+- Phone: `apps/mobile/src/lib/realtime/` ([The phone's client](phone-client.md)).
+- Business console: `apps/web-business/src/lib/realtime/`.
+- Waiter's page: `apps/web-service/src/lib/bill-live.ts`.
+- pgTAP: `realtime_feed_topic`, `bill_realtime_topic`.

@@ -1,45 +1,51 @@
-# 2. Stack
+# Stack
 
-Every row is the tool Expo itself ships or documents. Versions are whatever `npx expo install` pins for SDK 58; nothing is version-pinned by hand.
+The app uses the tools Expo ships or documents, on Expo SDK 58 with React Native 0.88 and React 19.3. Versions are whatever `pnpm exec expo install` pins for the SDK; nothing is pinned by hand. Each row below is one job, the tool that does it, and why that tool.
 
-| Job | Tool | Why this one |
+| Job | Tool | Why |
 | --- | --- | --- |
-| Framework | Expo SDK 58, React Native New Architecture, Hermes, React Compiler on | Current SDK; the template's defaults |
-| Embedded pages | `react-native-webview`, for PDF and Drive menus only, https only | Expo's supported web view; a native module, so it reaches guests with a store build |
+| Framework | Expo SDK 58, New Architecture, Hermes, React Compiler on | The current SDK and its template defaults |
 | Language | TypeScript strict, `@/*` → `src/*` | Template default |
-| Routing | Expo Router: file-based routes in `src/app`, typed routes on | Expo's router |
-| Tab bar | Mesita's own bar, `src/components/tab-bar.tsx`, on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look: Home · Search · Pay · Me, signed out Home · Search · Sign |
+| Routing | Expo Router: file routes in `src/app`, typed routes on | Expo's router; a wrong `href` fails to compile |
+| Tab bar | Mesita's own bar (`src/components/tab-bar.tsx`) on Expo Router's JavaScript `Tabs` | Drawn, so it wears Mesita's look |
 | Stacks, modals, windows | Expo Router `Stack` on `react-native-screens`: push, `modal`, `transparentModal` (the app's `Window`); sheets are the app's own `Sheet` | Native transitions and gestures |
-| Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and in Me's layout | Expo Router's own auth pattern; in SDK 58 a failed guard redirects |
-| Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls instead of drawn ones |
+| Who may open a screen | `Stack.Protected` guards with `redirectTo`, in the root layout and Me's layout | Expo Router's own auth pattern |
+| Native controls | `@expo/ui` pickers; `@react-native-community/datetimepicker` for dates and times | System controls, not drawn ones |
 | Words | `i18next` with `react-i18next`; the phone's language from `expo-localization` | Three catalogs: en, es-MX, pt-BR |
 | Sign-in | Supabase Auth: phone code, Google, and Apple through `expo-apple-authentication` | |
-| Web flows | `expo-web-browser`: Stripe Checkout and other hosted pages in the in-app browser (`lib/web-return.ts`, `lib/open-web-flow.ts`) | |
-| Icons | lucide icons, drawn as SVG through react-native-svg (`Icon`, section 9) | The same icons as the web; `@expo/vector-icons` is deprecated |
-| Styling | React Native `StyleSheet` + one typed token file. No Tailwind, no NativeWind, no CSS-in-JS library | Zero build plugins |
+| Hosted web flows | `expo-web-browser`: Stripe Checkout and other hosted pages in the in-app browser (`lib/open-web-flow.ts`, `lib/web-return.ts`) | Returns to the app with its params |
+| Embedded pages | `react-native-webview`, only for PDF and Drive menus, https only | |
+| Icons | lucide icons drawn through `react-native-svg` (`Icon`) | The web's icons; `@expo/vector-icons` is deprecated |
+| Styling | React Native `StyleSheet` and one typed token file | No Tailwind, NativeWind or CSS-in-JS, no build plugins |
+| Fonts | Inter 400, 600 and 700, plus Outfit Bold for the wordmark, embedded by the `expo-font` config plugin | One font family for text |
 | Images | `expo-image` | Caching, placeholders, the stored WebP sizes |
-| Lists | `@shopify/flash-list` | The list Expo documents for long feeds |
-| Motion, gestures | `react-native-reanimated` 4 with `react-native-worklets`, `react-native-gesture-handler` 3 (hook API) | Bundled with the template |
-| Server data | `@tanstack/react-query` 5 | The library Expo's own data-fetching skill uses for native |
-| Wire validation | `zod` | One tolerant schema per Edge Function answer (section 7) |
-| Backend client | `@supabase/supabase-js` for sign-in and the session only; functions are called by `callEdge` with `expo/fetch` | Clients call Edge Functions, never the database. `functions.invoke` hides the status and the body of a failure |
-| Session storage | Supabase's documented `LargeSecureStore` pattern: the key in `expo-secure-store` (Keychain / Keystore), the encrypted value in `expo-sqlite/kv-store`, sealed with native AES-GCM from `expo-crypto` (the key is imported as a `Uint8Array`: `expo-crypto` refuses the plain array `aes-js` returns) (stored as `g1:` plus base64 of nonce, text and tag; a changed value or a lost key reads as null). `aes-js` stays only to read values written before GCM (AES-CTR); the next write of each one stores it as GCM, and reads never rewrite. The previous bundle cannot read GCM values, so rolling an OTA update back past this change signs out every guest who opened the newer one and drops their persisted query cache. The persisted reads use the same encrypted store | Expo's Supabase guide stores the session in plain SQLite (`expo-sqlite/localStorage`), which device backups copy; Expo's auth guide says tokens belong in SecureStore. This is a money app, so the secure one |
-| Small device state | `expo-sqlite/kv-store` | Expo's key-value store. In the clear it holds only preferences (the chosen location, "seen" marks); anything personal goes through the encrypted store |
-| Payments | `@stripe/stripe-react-native`: PaymentSheet, Apple Pay, Google Pay. Its config plugin, plus `expo-build-properties` with `useFrameworks: "dynamic"` on iOS. It adds a card (Me › Payment methods), runs a purchase's bank check (3-D Secure) and shows the Apple Pay / Google Pay sheet. Stripe starts only through `startStripe` in `src/lib/stripe.ts`, which passes the build's link scheme, so a bank page returns to the app at `&lt;scheme&gt;://safepay`; the root layout hands that link to Stripe and the link reader ignores it. A saved card pays through the whole of its expiry month, and a purchase uses the first card not expired, both in `src/lib/card.ts`. Android needs two rules until Expo pins a newer Stripe: `plugins/with-stripe-release-lint.js` (release lint asked for a private Google library) and `-dontwarn com.stripe.android.pushProvisioning.**` for the shrinker | The money Edge Functions already answer with `client_secret`, `publishable_key` and `stripe_account` |
-| Map | `react-native-maps` with the Google provider on both platforms | Search shows Google place results, and Google's terms do not allow them on a non-Google map. `expo-maps` (stable in SDK 58) draws Apple Maps on iPhone and needs iOS 17, so it is out |
-| Location | `expo-location`, while-in-use only |  |
-| Guest QR | `react-native-qrcode-svg` on `react-native-svg`; `expo-keep-awake` on that screen |  |
-| Photos | `expo-image-picker` (profile photo, a place's photos), `expo-image-manipulator` (resize before upload) |  |
-| Push | `expo-notifications` |  |
-| Haptics | `expo-haptics` |  |
-| Files, share sheet | `expo-file-system`, `expo-sharing` (Monitor's Export) | Native: a build made before them draws no Export button, never crashes. No `expo-sharing` config plugin: it only adds the share-into-the-app extension |
-| Fonts | Inter through the `expo-font` config plugin (embedded at build time) | Pato: one font family, Inter |
-| Updates | `expo-updates` with Expo Update (the service named EAS Update until 2026), runtime version by fingerprint | Same-day fixes without a store review |
-| Builds | Expo Build and Expo Submit through the `eas` CLI, development builds (`expo-dev-client`). Never Expo Go | Apple Pay, maps, push and links do not run in Expo Go |
-| Crash reports | `@sentry/react-native` with its Expo plugin | Pinned by SDK 58; the account exists. Expo Observe's own crash reporting is still in preview |
-| Lint, format | `expo lint` (ESLint 9 flat config; `eslint-plugin-react` 7.37 crashes on ESLint 10) + Prettier (installed, not enforced) | Template default |
-| Tests | `jest-expo` for logic; Maestro flows for sign-in and pay, run by Expo Workflows | Expo's documented pair |
-| Package manager | pnpm, own install root in `apps/mobile`, pnpm's default isolated linker | Repo law: no root workspace. The app imports nothing from outside its folder, so Metro needs no monorepo setup |
-| Minimum OS | iOS 16.4, Android 7 (SDK 58's floor) |  |
+| Lists | `@shopify/flash-list` | Expo's documented long-list component |
+| Motion, gestures | `react-native-reanimated` 4 with `react-native-worklets`, `react-native-gesture-handler` 3 | Bundled with the template |
+| Server data | `@tanstack/react-query` 5 | What Expo's data-fetching guide uses |
+| Wire validation | `zod` | One tolerant schema per Edge Function answer ([Data](data.md)) |
+| Backend client | `@supabase/supabase-js` for sign-in and the session only; functions are called by `callEdge` with `expo/fetch` | `functions.invoke` hides the status and body of a failure |
+| Session storage | The key in `expo-secure-store` (Keychain / Keystore), the value in `expo-sqlite/kv-store`, sealed with native AES-GCM from `expo-crypto` | A money app keeps tokens out of device backups |
+| Small device state | `expo-sqlite/kv-store` | Holds only preferences in the clear (the location, "seen" marks); anything personal goes through the sealed store |
+| Payments | `@stripe/stripe-react-native`: PaymentSheet, Apple Pay, Google Pay | The money functions already answer with `client_secret`, `publishable_key` and `stripe_account` |
+| Map | `react-native-maps` with the Google provider on both platforms | Google's terms keep Google results on a Google map; `expo-maps` draws Apple Maps on iPhone |
+| Location | `expo-location`, while in use only | |
+| Guest QR | `react-native-qrcode-svg`; `expo-keep-awake` on that screen | |
+| Photos | `expo-image-picker`, `expo-image-manipulator` (resize before upload) | |
+| Push | `expo-notifications` | |
+| Haptics | `expo-haptics` | |
+| Files, share sheet | `expo-file-system`, `expo-sharing` (Monitor's Export) | A build without them draws no Export button |
+| Updates | `expo-updates` with Expo Update, runtime version by fingerprint | Same-day fixes without a store review |
+| Builds | Expo Build and Expo Submit through the `eas` CLI; development builds (`expo-dev-client`), never Expo Go | Apple Pay, maps, push and links need a real build |
+| Crash reports | `@sentry/react-native` with its Expo plugin | |
+| Lint | `expo lint` (ESLint 9 flat config) plus the app's own checks in `lint/` | Template default; Prettier is installed, not enforced |
+| Tests | `jest-expo` for logic; Maestro flows run by Expo Workflows | Expo's documented pair |
+| Package manager | pnpm, its own install root in `apps/mobile` | The app imports nothing from outside its folder, so Metro needs no monorepo setup |
+| Minimum OS | iOS 16.4, Android 7 | SDK 58's floor |
 
-Left out on purpose: Redux, Zustand, MobX (React state + TanStack Query cover it), NativeWind, Tamagui, gluestack, React Native Paper, `@rn-primitives`, a Realtime library of its own (the guest's topic is Supabase Realtime, under 7. Data), a GraphQL client, a form library, Storybook.
+## Details that matter
+
+**The sealed store.** A value is stored as `g1:` plus base64 of nonce, text and tag (`src/lib/storage.ts`). A changed byte or a lost key reads as null, never as noise. `aes-js` stays only to read values written before GCM (AES-CTR, marked `mesita1:`); the next write of that name seals it with GCM, and a read never rewrites. An app rolled back to JavaScript older than GCM cannot read GCM values, so it signs out every guest who opened the newer one and drops their persisted reads. The persisted query cache uses the same sealed store.
+
+**Stripe.** Stripe starts only through `startStripe` in `src/lib/stripe.ts`, which passes the build's link scheme, so a bank's check page returns to `<scheme>://safepay`. The root layout hands that link to Stripe and the link reader ignores it. iOS needs `expo-build-properties` with `useFrameworks: "dynamic"` (Stripe and Google Maps share one binary). Android needs `plugins/with-stripe-release-lint.js` and `-dontwarn com.stripe.android.pushProvisioning.**` for the shrinker. A saved card pays through the whole of its expiry month, and a purchase uses the first card not expired (`src/lib/card.ts`).
+
+**Left out on purpose:** Redux, Zustand and MobX (React state and TanStack Query cover it), NativeWind, Tamagui, gluestack, React Native Paper, a Realtime library of its own (Supabase Realtime is enough), a GraphQL client, a form library, Storybook.

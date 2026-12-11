@@ -1,7 +1,37 @@
-# A. The theme law
+# The theme law
 
-- **The brand is GENERATED.** `assets/brand/brand.json` is the truth for logo, colours and type; `deno task sync-brand` writes every output: logo assets (SVG/PNG/PDF), the `BRAND-TOKENS` block in each web app's `globals.css`, `src/components/brand/*`, favicons, and the phone's `src/generated/brand.ts`. **Never hand-edit a generated brand file**; CI (`brand.yml`) enforces it. Live reference: the unlisted read-only **`/brand`** page in web-admin ([admin.mesita.ai/brand](https://admin.mesita.ai/brand)), the brand guidelines page (§B).
-- **One brand, two looks.** web-admin and the landing wear the brand: pink accent on a light canvas (web-admin's `--primary` and `--ring` are `--brand-pink`; web-landing's `--primary` is `--brand-pink-text`, pink 600, and its `--ring` is `--brand-pink`). The guest app (mobile) is **achromatic**: ink on white and grey, in its `theme.ts` and `design-tokens.ts`; colour appears only where it means something (the action colours of §B2, a status, danger). The guest web on mesita.ai follows the phone, inside web-landing's `.guest-web` scope (§E). Never carry one look into the other without Pato.
-- **Every app is light themed, and only light.** Semantic tokens only (`bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-background`, `bg-muted`), never `bg-zinc-900`/`text-zinc-100`/`border-white/10` on app surfaces. White text only on an ink fill or a photo. The menus are the exception: the consoles' rails and the guest web's menu and phone header are dark. Modal scrims stay dark (`bg-black/40`–`/60`).
-- **The guest app reads premium; the consoles read calm and dense; the landing reads as a pitch.** Guest app: photo-first, one clear lead per screen, real hierarchy; a stack of identical cards is a regression. Consoles: high density, pink as accent and never as canvas. Landing: generous, pink-led marketing sections (§E).
-- **A bad look change is undone by a revert PR**; there are no preview deployments, so a page is seen on production after its merge. The steps are in [Apps › Rollback](../operations/rollback.md).
+The rules every screen of every app obeys about its look: the brand is generated, there is one brand with two looks, every app is light, and colour only appears where it means something. A look change that breaks one of these needs Pato.
+
+## The brand is generated
+
+`assets/brand/brand.json` is the truth for the logo, the colours and the type. `deno task sync-brand` writes every output from it ([the brand system](system.md)). Never hand-edit a generated brand file: the `brand.yml` workflow runs `deno task sync-brand:check` and fails on drift. A brand change is an edit to `brand.json` followed by `deno task sync-brand`, in one PR.
+
+## One brand, two looks
+
+- **The pink look** belongs to the two consoles and the landing. Admin (web-admin) and Mesita Business (web-business) set `--primary` and `--ring` to `--brand-pink` on a warm near-white ground (`--background` `oklch(0.978 0.005 15)`). The landing on mesita.ai (web-landing outside `.guest-web`) sets `--primary` to `--brand-pink-text` (pink 600) and `--ring` to `--brand-pink`, on a ground with a whisper of the brand hue. In the consoles pink is an accent, never a canvas.
+- **The achromatic look** belongs to the guest. The phone app is ink on white and grey (`apps/mobile/src/theme.ts` and `design-tokens.ts`), and the guest web on mesita.ai copies it inside web-landing's `.guest-web` scope. Colour appears only where it means something: an [action colour](colour.md#action-colours), a status, danger.
+
+Never carry one look into the other without Pato.
+
+## Every app is light, and only light
+
+No app declares a dark theme. Pages use semantic tokens (`bg-background`, `bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`), never raw palette classes like `bg-zinc-900` or `border-white/10`. White words go only on a dark fill or a photo. Modal scrims stay dark (`bg-black/40` to `/60`).
+
+The menus are the one exception: each app's menu is a dark band, and each is its app icon's colour family. The guest web's side menu from `md` is the one light menu: white, with a `#ebebeb` hairline and the ink mark.
+
+| App | Menu | Colour |
+| --- | --- | --- |
+| Admin | The rail (`components/Sidebar.tsx`) | `bg-foreground`, the console's near-black ink |
+| Mesita Business | The side menu, `.business-rail` in `globals.css` | dark grey `#18181b` |
+| Guest web | The phone header and the bottom bar below `md`, `.guest-dark` (the side menu from `md` is white) | wine `--brand-pink-800` `#940543` |
+| Phone app | Home's header band and the side menu | ink (`colors.ink`) |
+
+## How each app should feel
+
+- **The guest app reads premium:** photo first, one clear lead per screen, real hierarchy. A stack of identical cards is a regression.
+- **The consoles read calm and dense:** many rows on a screen, pink only as accent.
+- **The landing reads as a pitch:** generous, pink-led marketing sections.
+
+## Seeing and undoing a change
+
+There are no preview deployments: a look change is seen on production after its merge, and a bad one is undone by a revert PR. The steps are in [Operations › Rollback](../operations/rollback.md).

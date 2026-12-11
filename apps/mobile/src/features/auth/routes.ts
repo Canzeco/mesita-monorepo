@@ -15,7 +15,7 @@ export const ROUTE_GROUPS = {
   everyone: ["(tabs)", "categories", "location", "place", "kit"],
   anonymousOnly: ["sign-in", "welcome"],
   membersOnly: ["reserve", "reservations", "social", "wallet"],
-  // THE BUSINESS SIDE (A2 §13): any signed-in account, onboarded or not;
+  // THE BUSINESS SIDE (docs/mobile-app/business-side.md): any signed-in account, onboarded or not;
   // its own door asks for Google.
   signedIn: ["business"],
 } as const satisfies Record<string, readonly string[]>;
@@ -52,7 +52,7 @@ export const ME_PAGES: readonly string[] = [
   "saved",
 ];
 
-/** The Business side's addresses (A2 §13). */
+/** The Business side's addresses (docs/mobile-app/business-side.md). */
 const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google)$/, /^\/business\/claim\/[^/]+$/, /^\/business\/place\/[^/]+(\/[a-z-]+)?$/];
 
 /** The addresses a link may open, as patterns. vip-code and vip-agency are

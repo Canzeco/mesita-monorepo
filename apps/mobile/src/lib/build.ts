@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 
-/** The contract number this JavaScript was written for (Docs › Apps › A2 §8).
+/** The contract number this JavaScript was written for (docs/mobile-app/surviving-backend-changes.md).
  *  Raise it when a backend answer it needs changes shape. 2: the functions'
  *  names lost -web- (MESITA-5492); builds sending 1 call the old names, and
  *  MOBILE_MIN_CONTRACT=2 sends them to the update screen (MESITA-5878). */

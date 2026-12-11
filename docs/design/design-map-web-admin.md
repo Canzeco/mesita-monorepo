@@ -1,16 +1,122 @@
-# C. Design map — web-admin
+# Design map: web-admin (§C)
 
-- **Authority:** token VALUES in `src/app/globals.css` (+ `layout.tsx` fonts); this map owns when-to-use, templates, vocabulary, DO/DON'T; package law in the package `CLAUDE.md`. `--radius` is 0.875rem (14px).
-- **Voice:** calm and dense · light theme; only the rail inverts (a dark rail in ink, `bg-foreground` with `text-background`; sign-in stays white; web-business draws its own near-black `#141414` menu through `.business-rail`, the phone's) · pink is accent, not canvas · **one skin, one kit**: every caller imports from the barrel `@/components/admin-ui` and nowhere deeper; the lint guard below enforces it.
-- **Templates (every `(app)` page is one of two):** **(a) config** → `ConfigPageLayout` (title + one-line description, body gap) with `SectionCard`s and an ink `SaveRow` per save scope, or one sticky `SaveBar` when one save covers many cards (Creation, Updation; host keeps `pb-24`) · **(b) list/manage** → `PageContainer` (full width of the pane, no size prop) + `PageHeader` (the white band: title, one line, optional right slot, no eyebrow) + cards, wide `Table`s allowed. Page actions live only in `PageHeader`'s right slot (wraps under the title below `sm`); card actions only in the card's `right` slot or footer. Page chrome is built in `page.tsx`/`layout.tsx`, never in a client file. Titles never say "Config". Skeleton (a): `import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";` then `&lt;ConfigPageLayout title="Models" description="…"&gt;&lt;SectionCard icon={&lt;Cpu /&gt;} title="…" right={&lt;KnobState … /&gt;}&gt;…&lt;SaveRow … loadError={loadError} /&gt;&lt;/SectionCard&gt;&lt;/ConfigPageLayout&gt;` (`KnobState`/`SaveRow` from `admin-ui/config`). Skeleton (b): `&lt;PageContainer&gt;&lt;PageHeader title="Payments" description="…" /&gt;&lt;SectionCard title="Vouchers"&gt;&lt;Table&gt;&lt;THead&gt;…&lt;/THead&gt;&lt;TBody&gt;…&lt;/TBody&gt;&lt;/Table&gt;&lt;/SectionCard&gt;&lt;/PageContainer&gt;`. Loading: the shared `(app)/loading.tsx` is `&lt;PageSkeleton /&gt;` (band + card bones); table pages (Logs, Consumers, Managers, Single Place, Reservations) add a route `loading.tsx` with `&lt;PageSkeleton variant="table" /&gt;`, card pages (Credit Lines, `/payments-config`) `variant="cards"`, and Models its own two-card `Skeleton` · **Multiple Places** → one flat page in its own `PageContainer` + `PageHeader` (not `ConfigPageLayout` — the results table is wide), five boxes **Google Search · Mesita Search · Mesita Create · Mesita Edit · Mesita Delete** (`manage-multiple/pipeline.ts`) under a sticky row of jump chips (`PipelineNav`) · **Single Place** → Find; a found place opens in the Business app's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`), so admin has no place surface of its own · auth/gate → centred `bg-hero` + `bg-card shadow-elev rounded-2xl` · a page loading → shared `(app)/loading.tsx` · a page crash → shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload. **Canonical greenfield config: template (a) + `Notice`.**
-- **The control strings.** The kit's control strings live in the kit's `admin-ui/classes.ts`, composed and never re-typed: `FOCUS_RING_CLASS` = `outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`. **`outline-hidden`, not `outline-none`** — in Tailwind v4 only `outline-hidden` keeps a transparent outline under Windows forced colors, where box-shadow rings do not paint; do not "simplify" it. The 2px offset is what makes a pink ring on an ink pill read as a ring, not a border. `TOUCH_TARGET_CLASS` grows the HIT AREA to 44px vertically and leaves the paint alone. Buttons and inputs are the kit's `Button` and fields. `--paper` is declared in admin's `globals.css` (`--page` only inside `.member-phone`). State chips are the kit's `Chip`; the only chip class string is `JUMP_CHIP_CLASS`, for the jump row.
-- **The one skin (base library shadcn/ui):** the card is `bg-card border-border rounded-2xl border p-4 sm:p-6`, no shadow; header = optional muted icon (no tinted chip), title, wrapping `text-sm` muted subtitle, right slot that stacks under the title below `sm`; `tone="danger"` = `border-destructive/40 bg-destructive/5` (the DB reset). Only overlays float: `OVERLAY_SURFACE_CLASS` (`bg-card border-border rounded-2xl border shadow-elev`) for popovers, map overlays and `ConfirmDialog`; `DRAWER_SURFACE_CLASS` for the phone drawer. Buttons and chips `rounded-full`, inputs `rounded-xl`, inner wells `rounded-xl p-4`. Primary is **ink** (`bg-foreground text-background`), never `bg-primary`; pink reaches admin only through `--ring` and the sign-in, gate and brand pages.
-- **The kit** (`apps/web-admin/src/components/admin-ui/`; shadcn primitives in `admin-ui/ui/` are kit internals, edited to the skin): `layout` PageContainer · PageHeader · ConfigPageLayout · `card` SectionCard · Stat · `button` Button (tones `primary` · `secondary` · `ghost` · `danger` · `danger-ghost`; sizes `md` h-10 · `sm` h-8 · `field` h-11/sm:h-10 · `icon`; `type` defaults to `button`, a submit says `type="submit"`; `href` renders a Link, absolute http(s) opens a new tab, a disabled or pending link is a `role="link"` aria-disabled span; `pending` = spinner + disabled) · `field` FieldWell · TextField · SearchField · TextAreaField · SelectField (native) · NumberField (named by its label alone, range and hint as its description; a comma grouping thousands, "1,000", is a separator, any other comma a decimal comma, and a first group starting with 0, "0,500", is always decimal) · NumberCell · ReadField · `region` RegionField (optional country; a combobox filter whose highlighted option a screen reader announces; closes on a click outside or blur) · `file` FileField (one file picker, read error as a Notice) · `chip` Chip (`neutral` · `success` = done/live/on · `warning` = attention/pending/fallback · `danger` = failed/blocked; categories are neutral and told apart by text; the dot marks live/running only) · StatusChip (a ticket status in its catalog colour) · `notice` Notice (`error` role=alert · `warning` · `info` muted · `success`; not dismissible) · `table` Table · THead · Tr · Th · Td (scrolls inside its card, numbers right and tabular, `sticky` identity column) · `states` Spinner · Skeleton (`cards`/`table`; both a `role="status"` region with a visually hidden label) · PageSkeleton · EmptyState · Soon · PageErrorState · `dialog` ConfirmDialog (Radix loads on first open; focus on Cancel; pending disables Cancel and Esc; a failure stays open with a Notice, focus on Confirm) · `faq` FaqCard · `save` SaveBar (sticky, card surface, ink Save; blocked · dirty · saved · clean; host keeps `pb-24`) · `controls` Switch (checked = ink) · SwitchRow · ChoicePill · Collapsible (native details, ChevronRight 90°; a URL hash naming its id opens it, a malformed hash is ignored) · CopyIdButton (Copied, or Couldn't copy) · `use-config-editor` useConfigEditor (a good server seed is the config, no second fetch; only a failed seed re-fetches on mount, and Save waits on it) · `classes` the only class strings (`FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, overlay/drawer surfaces, sticky columns). Escape hatches: `className` is layout only (margin, width, grid), merged with plain `clsx` (no tailwind-merge: it costs every route \~7 KB), refs forward, native props spread. Every control: kit focus ring and a 44px hit area. Two-line use: `import { Button, Chip, Notice } from "@/components/admin-ui";` then `&lt;Button tone="secondary" size="sm"&gt;` · `&lt;Chip tone="warning"&gt;Fallback&lt;/Chip&gt;` · `&lt;Notice tone="error"&gt;{message}&lt;/Notice&gt;`.
-- **Tokens:** the kit's tones wear the brand's status colours (§B2): `--success` = `--status-green-foreground` on `--success-subtle` = `--status-green` (6.49:1); `--warning` = `--status-amber-foreground` on `--warning-subtle` = `--status-amber` (8.13:1); a `danger` Chip is `--status-red` with its foreground; an error `Notice` stays `--destructive`. The aliases sit after `/* BRAND-TOKENS:END */` and hold no colour of their own. Info has no hue (muted). Display tracking is `--type-tracking-display`, set once on `h1`–`h3` and `.font-display`; kit titles carry no tracking class. Raw palette colours map to `destructive` / `success` / `warning` / `muted`.
-- **The guard:** `pnpm lint` runs ESLint `no-restricted-syntax` (`apps/web-admin/eslint.config.mjs`) on `src/**` outside `admin-ui/`: a raw palette colour, an arbitrary colour value, `bg-white`/`text-white`/`bg-black`, any `shadow-`, `bg-pink-gradient`/`bg-brand`/`bg-hero`, a one-literal `rounded-2xl` + `border` card, a raw `&lt;button&gt;`/`&lt;input&gt;`/`&lt;select&gt;`/`&lt;textarea&gt;`, or an import of `admin-ui/ui/*` fails with a `[kit/…]` message naming the replacement. Sign-in, the access gate and `/brand` may keep the brand backgrounds, white text on them and their one shadow (through `OVERLAY_SURFACE_CLASS`). **No exceptions:** every file passes; the one inline disable is the Google sign-in button (Google's brand rules), named on its line. **What lint green does NOT prove:** radius steps, card padding and card-title size; class strings split across `cn()` literals; inline `style={{ color }}`; `div role="button"`. The kit and PR review hold those.
-- **Utilities:** `bg-hero` · `bg-brand` · `bg-pink-gradient` (sign-in, gate, brand page only) · `shadow-elev` (overlays) · `scrollbar-none` · `pb-safe`.
-- **Type, five roles only:** (1) page title = `PageHeader`'s h1 (`font-display text-2xl font-semibold tracking-tight`) · (2) card title = `SectionCard`'s (`font-display text-base font-semibold tracking-tight`; no `text-lg`/`text-xl` card titles) · (3) group label = `type-eyebrow` · (4) body/help = `text-sm leading-relaxed text-muted-foreground` · (5) meta = `type-meta` / `type-label`. Stat numerals come from `Stat` only. One lead per page: a `Stat` row where a count already shows (Multiple Places, Billing Test), otherwise the most-used card. At most one `primary` Button per card. The `type-meta` / `type-label` / `type-body` / `type-eyebrow` role utilities exist here too, generated from `src/lib/type-roles.ts`.
-- **Kit vocabulary:** `AppShell` · `Sidebar` (the dark rail: 40px rows, 44px in the drawer, Phosphor icons, solid icon and a lighter neutral row on the open row, never pink, dimmed sentence-case group labels, "Mesita" in Outfit 700 plus dimmed "Admin", the wordmark inheriting its colour so it also sits on the light phone top bar, `FOCUS_RING_ON_DARK_CLASS` for its focus rings, Account at the foot; only the groups scroll; no collapse; a drawer below `lg`, `inert` when closed) · `PageContainer`/`PageHeader` · `ConfigPageLayout` · `KnobState` (the enforcement chip sits NEXT TO the control) · `PlacesMap` · `EmptyState` · `GoogleSignInButton`.
-- **States:** clean → Save disabled · dirty → enable · pending → controls disabled, save loading · **load error → do NOT enable Save** (`SaveRow` and `SaveBar` honor `loadError`, pinned by `admin-ui/kit.test.tsx`) · errors → `Notice tone="error"` · empty → `EmptyState` · knob not wired → `KnobState` (Enforced = neutral chip with dot, Fallback = warning, Not wired = neutral) · destructive → `ConfirmDialog` · DB reset → `SectionCard tone="danger"` + `Button tone="danger"`, destructive token, no raw palette.
-- **On a phone:** inputs render at 16px below `sm`, or iOS Safari zooms the page and never zooms back; long machine strings (URLs, Google Place IDs) break inside their cell instead of widening the card (`overflow-wrap: break-word`).
-- **DON'T:** dark app content · rose-wash the canvas · a card shadow or a tinted icon chip · route-local cards, buttons, chips, inputs, banners, eyebrows, switch rows or skeletons · import `admin-ui/ui/*` · add an ESLint ignore or a second inline disable · a hand-rolled focus ring or a bare `outline-none`.
+How Admin (`apps/web-admin`, admin.mesita.ai) builds its pages: one light skin, one kit, two page templates, five type roles, and a lint guard that fails any page drawing its own chrome. Code comments and lint messages cite this page as "Design §C". Token values live in `src/app/globals.css` and the fonts in `src/app/layout.tsx`; this map says when to use what. Package law is `apps/web-admin/CLAUDE.md`.
+
+## The voice
+
+Calm and dense, light theme. Only the rail inverts: a dark rail in the console's ink (`bg-foreground` with `text-background`); the sign-in page stays light. Pink is an accent, never a canvas: it reaches Admin only through `--ring` (the focus ring) and the sign-in, access-gate and `/brand` pages. Primary buttons are **ink** (`bg-foreground text-background`), never `bg-primary`. `--radius` is 0.875rem (14px).
+
+**One skin, one kit:** every page imports its chrome from the barrel `@/components/admin-ui` and nowhere deeper. Kit files import each other directly.
+
+## The two templates
+
+Every page under `src/app/(app)/` is one of two:
+
+1. **Config pages** use `ConfigPageLayout` (a title, a one-line description, a body gap) with `SectionCard`s. Each save scope has an ink `SaveRow` inside its card; when one save covers many cards, the page uses one sticky `SaveBar` instead (Creation and Updation), and the host keeps `pb-24` so the bar never covers content.
+2. **List and manage pages** use `PageContainer` (the full width of the pane, no size prop) and `PageHeader` (the white band: title, one line, an optional right slot, no eyebrow), then cards. Wide `Table`s are allowed.
+
+Rules for both: page actions live only in `PageHeader`'s right slot (it wraps under the title below `sm`); card actions only in a card's `right` slot or its footer. Page chrome is built in `page.tsx` or `layout.tsx`, never in a client file. A title never says "Config". The canonical new config page is template 1 plus a `Notice`.
+
+A config skeleton:
+
+```tsx
+import { ConfigPageLayout, SectionCard } from "@/components/admin-ui";
+import { KnobState, SaveRow } from "@/components/admin-ui/config";
+
+<ConfigPageLayout title="Models" description="…">
+  <SectionCard icon={<Cpu />} title="…" right={<KnobState … />}>
+    …
+    <SaveRow … loadError={loadError} />
+  </SectionCard>
+</ConfigPageLayout>
+```
+
+A list skeleton: `<PageContainer><PageHeader title="…" description="…" /><SectionCard title="…"><Table>…</Table></SectionCard></PageContainer>`.
+
+**Special pages:**
+
+- **Multiple Places** is one flat page in its own `PageContainer` and `PageHeader` (the results table is too wide for `ConfigPageLayout`): five boxes, Google Search, Mesita Search, Mesita Create, Mesita Edit, Mesita Delete (`manage-multiple/pipeline.ts`), under a sticky row of jump chips (`PipelineNav`).
+- **Single Place** is a finder. A found place opens in Mesita Business's Admin tab (`businessPlaceHref(placeId, "admin")` in `SinglePlaceClient.tsx`); Admin has no place screen of its own.
+- **Sign-in and the access gate** are a centred `bg-hero` with a `bg-card shadow-elev rounded-2xl` card.
+
+**Loading and crashes:** the shared `(app)/loading.tsx` draws `<PageSkeleton />` (a band and card bones). Table pages (Logs, Consumers, Managers, Single Place, Reservations) add their own `loading.tsx` with the table variant; card pages (Credit Lines, Offers at `/payments-config`) the cards variant; Models draws its own two-card skeleton. A crash is the shared `(app)/error.tsx` with `PageErrorState`, whose Try again is a full reload.
+
+## The one skin
+
+The base library is shadcn/ui, its primitives kept in `admin-ui/ui/` as kit internals and edited to the skin.
+
+- **The card:** `bg-card border-border rounded-2xl border p-4 sm:p-6`, no shadow. Its header is an optional muted icon (never a tinted icon chip), the title, a wrapping `text-sm` muted subtitle, and a right slot that stacks under the title below `sm`. `tone="danger"` is `border-destructive/40 bg-destructive/5` (used by the database reset).
+- **Only overlays float:** `OVERLAY_SURFACE_CLASS` (`bg-card border-border rounded-2xl border shadow-elev`) for popovers, map overlays and `ConfirmDialog`; `DRAWER_SURFACE_CLASS` (a shadow) for the phone drawer.
+- **Shapes:** buttons and chips `rounded-full`, inputs `rounded-xl`, inner wells `rounded-xl p-4`.
+
+## The kit
+
+`apps/web-admin/src/components/admin-ui/`, exported from `index.ts`:
+
+- **layout:** `PageContainer`, `PageHeader`, `ConfigPageLayout`.
+- **card:** `SectionCard`, `Stat` (the only source of stat numerals).
+- **button:** `Button`. Tones `primary`, `secondary`, `ghost`, `danger`, `danger-ghost`; sizes `md` (h-10), `sm` (h-8), `field` (h-11, h-10 from `sm`), `icon`. `type` defaults to `button`; a submit says `type="submit"`. `href` renders a link; an absolute http(s) link opens a new tab; a disabled or pending link is an `aria-disabled` span with `role="link"`. `pending` shows a spinner and disables it.
+- **field:** `FieldWell`, `TextField`, `SearchField`, `TextAreaField`, `SelectField` (native), `NumberField`, `NumberCell`, `ReadField`. A `NumberField` is named by its label alone, with range and hint as its description. In it, a comma grouping thousands ("1,000") is a separator, any other comma is a decimal comma, and a first group starting with 0 ("0,500") is always decimal.
+- **region:** `RegionField`, an optional country picker: a combobox filter whose highlighted option a screen reader announces, closing on a click outside or blur.
+- **file:** `FileField`, one file picker; a read error shows as a `Notice`.
+- **chip:** `Chip` with tones `neutral`, `success` (done, live, on), `warning` (attention, pending, fallback), `danger` (failed, blocked). Categories are neutral and told apart by text; the dot marks only something live or running. `StatusChip` draws a ticket status in its catalog colour, at `xs`, in the catalog word's own case; Unknown is the grey box in title case.
+- **notice:** `Notice` with tones `error` (`role="alert"`), `warning`, `info` (muted) and `success`. Not dismissible. A note is info, a stop is warning, a done line is success.
+- **table:** `Table`, `THead`, `TBody`, `Tr`, `Th`, `Td`. It scrolls inside its card; numbers are right-aligned and tabular; the identity column can be `sticky`.
+- **states:** `Spinner`, `Skeleton` (`cards` or `table`, each a `role="status"` region with a hidden label), `PageSkeleton`, `EmptyState`, `Soon`, `PageErrorState`.
+- **dialog:** `ConfirmDialog`. Radix loads on first open; focus starts on Cancel; pending disables Cancel and Escape; a failure stays open with a `Notice` and moves focus to Confirm.
+- **faq:** `FaqCard`. **save:** `SaveBar` (sticky, card surface, ink Save; states blocked, dirty, saved, clean).
+- **controls:** `Switch` (checked is ink), `SwitchRow`, `ChoicePill`, `Collapsible` (native `details`, a ChevronRight turned 90°; a URL hash naming its id opens it, a malformed hash is ignored), `CopyIdButton` (says Copied, or Couldn't copy).
+- **config** (imported from `admin-ui/config`): `KnobState`, `SaveRow`.
+- **use-config-editor:** `useConfigEditor`. A good server seed is the config, with no second fetch; only a failed seed re-fetches on mount, and Save waits for it.
+- **classes:** the only class strings: `FOCUS_RING_CLASS`, `FOCUS_RING_ON_DARK_CLASS`, `TOUCH_TARGET_CLASS`, the overlay and drawer surfaces, the sticky column classes, and `JUMP_CHIP_CLASS` for jump rows (imported from `admin-ui/classes`).
+
+**Escape hatches:** `className` is for layout only (margin, width, grid), merged with plain `clsx`. There is no tailwind-merge, which would cost every route about 7 KB. Refs forward and native props spread.
+
+**Focus and touch:** every control has the kit focus ring and a 44px hit area. `FOCUS_RING_CLASS` is `outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`. Keep `outline-hidden`, not `outline-none`: in Tailwind v4 only `outline-hidden` keeps a transparent outline under Windows forced colours, where box-shadow rings do not paint. The 2px offset is what makes a pink ring on an ink pill read as a ring rather than a border. `TOUCH_TARGET_CLASS` grows the hit area to 44px and leaves the paint alone.
+
+## The rail and shell
+
+`components/AppShell.tsx` and `components/Sidebar.tsx`:
+
+- From `lg` the rail is a fixed `w-60` column. Below `lg` it is a drawer opened from a sticky top bar; the closed drawer is `inert`, and while it is open the page behind it is `inert`. Escape closes it.
+- The rail is dark: rows 40px (44px in the drawer), Phosphor icons, the open row a lighter neutral pill with a filled icon, never pink. Group labels are dimmed, sentence case: Places, People, Configurations, System, Activity, with Account at the foot. Only the groups scroll. There is no collapse.
+- On top, "Mesita" in Outfit 700 and a dimmed "Admin" (`AdminWordmark`); the word inherits its colour, so it also sits on the light phone top bar. Focus rings on the rail use `FOCUS_RING_ON_DARK_CLASS`.
+- Other shared pieces: `PlacesMap`, `GoogleSignInButton`.
+
+## Type: five roles
+
+1. Page title: `PageHeader`'s `h1` (`font-display text-2xl font-semibold tracking-tight`).
+2. Card title: `SectionCard`'s (`font-display text-base font-semibold tracking-tight`). No `text-lg` or `text-xl` card titles.
+3. Group label: `type-eyebrow`.
+4. Body and help: `text-sm leading-relaxed text-muted-foreground`.
+5. Meta: `type-meta` or `type-label`.
+
+The `type-*` utilities are generated from `src/lib/type-roles.ts` ([Type](../brand/type-and-voice.md)). One lead per page: a `Stat` row where a count already shows (Multiple Places, Ping), otherwise the most-used card. At most one `primary` button per card.
+
+## Tokens
+
+The kit's tones wear the brand's [status colours](../brand/colour.md#status-colours): `--success` is `--status-green-foreground` on `--success-subtle` = `--status-green` (6.49:1); `--warning` is `--status-amber-foreground` on `--warning-subtle` = `--status-amber` (8.13:1); a `danger` chip is `--status-red` with its foreground; an error `Notice` stays `--destructive`. These aliases sit after `/* BRAND-TOKENS:END */` and hold no colour of their own. Info has no hue. Display tracking is `--type-tracking-display`, set once on `h1` to `h3` and `.font-display`; kit titles carry no tracking class. `--paper` is declared at the root; `--page` exists only inside `.member-phone`.
+
+**Utilities:** `bg-hero`, `bg-brand` and `bg-pink-gradient` (sign-in, gate and `/brand` only), `shadow-elev` (overlays), `scrollbar-none`, `pb-safe`.
+
+## States
+
+- Clean: Save disabled. Dirty: enabled. Pending: controls disabled, Save loading.
+- **Load error: Save stays disabled.** `SaveRow` and `SaveBar` honour `loadError`, pinned by `admin-ui/kit.test.tsx`.
+- An error is `Notice tone="error"`. An empty list is `EmptyState`.
+- A knob not wired: `KnobState` beside the control (Enforced is a neutral chip with a dot, Fallback is warning, Not wired is neutral).
+- A destructive act goes through `ConfirmDialog`. The database reset is `SectionCard tone="danger"` with `Button tone="danger"`.
+
+## On a phone
+
+Inputs render at 16px below `sm`, or iOS Safari zooms the page and never zooms back. Long machine strings (URLs, Google Place IDs) break inside their cell (`overflow-wrap: break-word`) instead of widening the card. The rail opens, closes and navigates at 375px with no sideways scroll.
+
+## The lint guard
+
+`pnpm lint` runs ESLint `no-restricted-syntax` (`apps/web-admin/eslint.config.mjs`) on `src/**` outside `admin-ui/`. It fails, with a `[kit/…]` message naming the replacement: a raw palette colour, an arbitrary colour value, `bg-white`, `text-white` or `bg-black`, any `shadow-`, `bg-pink-gradient`, `bg-brand` or `bg-hero`, a single-literal `rounded-2xl` plus `border` card, a raw `<button>`, `<input>`, `<select>` or `<textarea>`, or an import from `admin-ui/ui/*`. Sign-in, the access gate and `/brand` may keep the brand backgrounds, white text on them and their one shadow (through `OVERLAY_SURFACE_CLASS`).
+
+No exceptions: every file passes, and the one inline disable of the rule is the Google sign-in button (`components/auth/GoogleSignInButton.tsx`, Google's brand rules), named on its line. Lint does not see radius steps, card padding, card-title size, class strings split across `cn()` literals, inline `style={{ color }}` or a `div role="button"`; the kit and PR review hold those.
+
+## Don't
+
+Dark page content · a rose wash on the canvas · a card shadow or a tinted icon chip · a page-local card, button, chip, input, banner, eyebrow, switch row or skeleton · an import from `admin-ui/ui/*` · an ESLint ignore or a second inline disable · a hand-rolled focus ring or a bare `outline-none`.

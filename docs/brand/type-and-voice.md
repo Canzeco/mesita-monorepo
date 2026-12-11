@@ -1,25 +1,46 @@
-# B3. Type and voice
+# Type and voice
 
-## Type
+Mesita sets every word in Inter, gives the two consoles a serif for titles, writes its own name in Outfit, and uses one size scale everywhere. It writes in English first, keeps product words and statuses in English in every language, and always shows a currency beside an amount. The type lives in `assets/brand/brand.json` `type`; the voice is held by the glossary and `moneyLabel`.
 
-**One decision**, in `assets/brand/brand.json` `type`.
+## The families
 
-- **Body = Inter**, every word of every product.
-- **Display = Fraunces** (`h1`–`h3`, `.font-display`; tracking −0.015em), on the two consoles only (web-admin, web-business). **web-landing and the phone are Inter only:** the landing's sections still write `.font-display`, which its `globals.css` maps to Inter; titles are Inter semibold at their own size.
-- **The written word "Mesita" = Outfit 700**, tracking −0.03em, in the apps of `type.wordmark.apps` (web-admin, web-landing, web-business and the phone): the guest app's header and side menu, the guest web's top bar and phone header on mesita.ai, both consoles' rails, the sign-in covers, the share card. The Business sign-in page also sets its headlines in it. The landing's own sections draw the logo; its root layout loads Outfit (`preload: false`) for the guest web's word. The drawn wordmark's outlines were traced from Red Hat Display ExtraBold, which no product loads.
+- **Body: Inter.** Every word of every product. In the guest app, the guest web and the landing it is also the titles, semibold at their own size.
+- **Display: Fraunces**, tracking −0.015em, on the two consoles only (web-admin and web-business): `h1` to `h3` and `.font-display`. web-landing, web-service and the phone load no display face; web-landing maps `.font-display` to Inter.
+- **The written word "Mesita": Outfit 700**, tracking −0.03em (`--font-wordmark`, `--type-tracking-wordmark`), given to web-admin, web-landing, web-business and the phone. It writes the name in the phone's Home header and side menu, the guest web's phone header, both consoles' menus, the sign-in covers and the share card. Mesita Business's sign-in page also sets its headlines in it. web-landing loads Outfit with `preload: false`, since the landing at `/` never draws it. The guest web's wide side menu is the exception: it sets "Mesita" in the body family, extrabold, beside the white mark.
 
-Each web app's root `layout.tsx` loads its families with `next/font/google` and puts each one's custom property on `<html>`: `--font-body`, `--font-display` and, where given, `--font-wordmark`.
+Each web app's root `src/app/layout.tsx` loads its families with `next/font/google` and puts each one's custom property on `<html>`: `--font-body`, `--font-display` and `--font-wordmark` where given.
 
-**The scale** lives there too: Tailwind's `text-xs` to `text-5xl` plus the four `type-*` roles (meta 10px, label 11px, eyebrow 12px, body 13px), each a size and a line height. **The weights:** normal 400, semibold 600 and bold 700 everywhere; medium 500 on the consoles and the landing only; extrabold 800 for one headline of the Business sign-in page.
+## The scale and the weights
 
-**What `deno task sync-brand` writes and holds.** It writes them as `--type-size-*`, `--type-line-*` and `--type-weight-*` in each web app's BRAND-TOKENS block, as `BRAND_TYPE`, `BRAND_TYPE_SCALE` and `BRAND_TYPE_WEIGHTS` in `brand-data.ts`, and as `BRAND_TYPE` for the phone's `theme.ts`. Before writing, it holds `brand.json` to `brand.schema.json`, which requires every key it reads, so a missing key stops the run by its path. It refuses a root `layout.tsx` that does not load a family given to its app or does not set that family's custom property, any file under an app's `src/` that imports from `next/font/google` a family not given to it (single or double quotes), and a `type-roles.ts` size that is not the scale's. It does not check which family a screen sets its words in.
+One scale, in `type.scale`: Tailwind's `text-xs` to `text-5xl` unchanged, plus four `type-*` roles below `xs`, each a size and a line height:
 
-## Voice — how Mesita writes
+| Role | Size | Use |
+| --- | --- | --- |
+| `type-meta` | 10px | Dense meta; the floor, nothing is smaller |
+| `type-label` | 11px | Group labels, dense chips |
+| `type-eyebrow` | 12px | The uppercase line above a title |
+| `type-body` | 13px | Help text and field labels on a dense screen |
 
-The rules an agent copies into every screen, notification, email and export.
+Each web app defines the roles in `src/lib/type-roles.ts` and as utilities in `globals.css`. A size off the scale is not a brand size.
 
-- **English is the base:** every string is written in English first; Spanish and Brazilian Portuguese are made from the English catalog and the glossary, and a person reviews them.
-- **Spanglish by design:** navigation, buttons, product names and every ticket status stay in English in every language, and only explanations and longer text are translated. The words that never change are `assets/i18n/glossary.json` `terms` plus every status label of the ticket catalog, and `deno task check-glossary` holds every catalog to them.
-- **Every amount carries its currency:** MX\$1,000 or US\$1,000, never a bare \$1,000 — the currency first, a whole amount without cents, written by `moneyLabel` (`packages/place-profile/src/lib/money.ts`) in the UI, notifications, logs and exports.
-- **Mesita is a Beta:** the word is Beta, never alpha, never BETA, said once per screen by the tag beside the wordmark ([the Beta tag](beta-tag.md)).
-- **The product nouns are spelled one way**, capitals included: Credits · Voucher · Buy Credits · Pay Bill · Credit Account · Credit line · Ticket · Premier (Premier Pro, Premier Max) · Referrals (the user-facing name; code keeps `partner`); the owner's product is Mesita Business. A word that is not in [Vocabulary](../vocabulary/README.md) is not a Mesita word.
+**Weights:** normal 400, semibold 600 and bold 700 everywhere. Medium 500 on the consoles and the landing only; the guest app and the phone step from normal straight to semibold. Extrabold 800 for one headline, Mesita Business's sign-in page.
+
+## What the script holds
+
+`deno task sync-brand` writes the type as `--type-size-*`, `--type-line-*` and `--type-weight-*` in each web app's BRAND-TOKENS block, as `BRAND_TYPE`, `BRAND_TYPE_SCALE` and `BRAND_TYPE_WEIGHTS` in `brand-data.ts`, and as `BRAND_TYPE` for the phone. It refuses:
+
+- a root `layout.tsx` that does not load a family given to its app, or does not set that family's custom property;
+- any file under an app's `src/` that imports from `next/font/google` a family not given to it (single or double quotes);
+- a `type-roles.ts` size that is not on the scale.
+
+It does not check which family a screen sets its words in.
+
+## Voice (§B Voice)
+
+How Mesita writes, in every screen, notification, email and export. Code comments cite this section as "Design §B Voice".
+
+- **English is the base.** Every string is written in English first. Spanish (es-MX) and Brazilian Portuguese (pt-BR) are made from the English catalog and the glossary, and a person reviews them. How catalogs work is [Languages](../languages/README.md).
+- **Spanglish by design.** Navigation, buttons, product names and every ticket status stay English in every language; only explanations and longer text are translated. The words that never change are `assets/i18n/glossary.json` `terms` plus every status label of the ticket catalog, and `deno task check-glossary` holds every catalog to them. A Business page's load-failure line names the page in English in every language (`failureLines`).
+- **Every amount carries its currency:** MX$1,000 or US$1,000, never a bare $1,000. The currency comes first and a whole amount has no cents. `moneyLabel` (`packages/place-profile/src/lib/money.ts`) writes it in the UI, notifications, logs and exports.
+- **Mesita is a Beta.** The word is Beta, never alpha, never BETA, shown once per screen by the tag beside the wordmark ([the Beta tag](beta-tag.md)).
+- **Product nouns have one spelling,** capitals included: Credits, Voucher, Buy Credits, Pay Bill, Credit Account, Credit line, Ticket, Premier (Premier Pro, Premier Max), Referrals (the user-facing name; code keeps `partner`). The owner's product is Mesita Business. A word not in [Vocabulary](../vocabulary/README.md) is not a Mesita word.

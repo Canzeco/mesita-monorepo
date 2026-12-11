@@ -4,7 +4,7 @@ import { BUSINESS_CATALOGS } from "@/generated/business/i18n";
 import i18n from "@/lib/i18n/config";
 import { useLocale } from "@/lib/i18n/useT";
 
-// THE BUSINESS SIDE'S WORDS (A2 §13): the web console's own catalogs,
+// THE BUSINESS SIDE'S WORDS (docs/mobile-app/business-side.md): the web console's own catalogs,
 // generated (deno task sync-shared), never re-typed. They follow the phone's
 // language only while the server's `business_language` flag is on, as on
 // the web; off, English.

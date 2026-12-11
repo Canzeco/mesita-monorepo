@@ -35,7 +35,7 @@ export type MeNav = {
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
-  /** Switch to Business: the app's own Business side (A2 §13). */
+  /** Switch to Business: the app's own Business side (docs/mobile-app/business-side.md). */
   onBusiness: () => void;
 };
 
@@ -218,8 +218,9 @@ export function MeView({
           {/* THE TWO CARDS (MESITA-6520, Pato: "both referrals and business
               app must be better boxes"; option B, his "your call"): Referrals
               in Mesita pink with the 50% big (MESITA-6526), then Business on the ink.
-              Business opens the app's own Business side over the tabs (A2
-              §13, MESITA-6348), so its mark is the swap, not an arrow out. */}
+              Business opens the app's own Business side over the tabs
+              (docs/mobile-app/business-side.md, MESITA-6348), so its mark is the
+              swap, not an arrow out. */}
           <Pressable
             testID="me-referrals"
             accessibilityRole="button"

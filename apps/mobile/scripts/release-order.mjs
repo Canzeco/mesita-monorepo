@@ -1,4 +1,4 @@
-// The release decision (Docs › Apps › A2 §8). Pure: no network. The fast
+// The release decision (docs/mobile-app/surviving-backend-changes.md). Pure: no network. The fast
 // order raises MOBILE_MIN_CONTRACT only when a store release exists, the
 // minimum is the published update's own contract number, and enough installs
 // can receive that update. Anything else holds or refuses.

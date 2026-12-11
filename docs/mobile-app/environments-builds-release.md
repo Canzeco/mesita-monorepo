@@ -1,25 +1,67 @@
-# 11. Environments, builds, release
+# Environments, builds, release
 
-- One backend (there is no staging; Rules I-5). Three app variants from `app.config.ts`: `development` (dev client, its own bundle id suffix so it installs beside the real app), `preview` (internal testers, channel `preview`), `production` (store, channel `production`). Preview and production share the id `com.mesita.consumer`; development is `com.mesita.consumer.dev` with the scheme `mesita-dev`. `eas.json` has four build profiles: `development` (the dev client, for an iOS simulator and as an Android APK; never for a physical iPhone, which would need device registration at a prompt), `simulator` (the preview variant built for the iOS simulator, so Maestro opens the app and not the dev launcher), `preview` (store-signed for TestFlight on iPhone, a directly installable APK on Android) and `production`.
-- Public config only in the bundle: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, the Sentry DSN, the Google Maps keys (restricted to the app's ids). Stripe's publishable key arrives with each money answer. No secret is ever in the app. The Supabase URL and publishable key live in the `env` block of each profile in `eas.json` (they are public), which local runs, CI, builds and published updates all read; when a profile and the shell disagree, `scripts/with-env.mjs` lets the profile win. The Google Maps key (`EXPO_PUBLIC_GMP_KEY`) and the Sentry DSN (`EXPO_PUBLIC_SENTRY_DSN`) live in the EAS environment of each profile. `src/lib/env.ts` checks the Supabase values at startup and fails with the name of the missing variable, so an update can never ship without its backend address. `app.config.ts` stops an EAS Build of preview, simulator or production that has no Maps key, and a production build that has no Sentry DSN; local runs, `pnpm export`, updates and development builds never stop there. `pnpm check` ends with `expo install --check`.
-- The bundle id is `com.mesita.consumer` and the EAS project is under `canzeco`.
-- Builds run in Expo's cloud. This Mac has no Xcode. No agent command may stop at a prompt: Pato stores an App Store Connect API key in Expo once, every `eas` command an agent runs carries `--non-interactive --json`, and a preflight job at the start of each workflow fails fast with the name of the credential that is missing.
-- CI: the required check `mobile · lint · typecheck · test · export`, path-filtered to `apps/mobile/**` like the web jobs: `expo lint`, `tsc`, `jest`, and `expo export` for iOS and Android (it bundles the JavaScript, which catches what `tsc` cannot). `expo-doctor` runs too but does not block, because it calls the network.
-- Four Expo Workflows live in `apps/mobile/.eas/workflows/` (the required check itself stays in GitHub Actions): `deliver`, `step-end`, `screens` and `release`. `deliver` runs after a merge to `main` that touches `apps/mobile/**` and compares the native fingerprint: unchanged, it publishes an update to `preview`; changed, it starts the `preview` builds. The agent that merged checks `deliver`'s result before closing the issue. `step-end` is run by the building agent on the PR's branch when a step's work is complete (`eas workflow:run`): it builds `simulator` and both `preview` builds only when the native fingerprint changed (otherwise it reuses the last ones and publishes the branch as an update to them) and runs the Maestro flows: the smoke flow, and that step's flow, which opens every screen the step added, in its main and its empty state, and screenshots each on both platforms. It posts its result as a commit status on the PR; red means the PR is not merged. A run that fails because the cloud device did not start is retried once and reported as an infrastructure failure, not a red flow. Each run also records the time from launch to Home's first paint; the budget is 2 seconds on the emulator, and the same flow asserts the text of one amount and one time on both platforms, because the phone's formatter is not the one the unit tests run on. Its preflight also verifies the test number's code directly and, if it has lapsed, names the Supabase setting to extend. Sign-in is screenshotted only before anything is typed, and typed values are kept out of every artifact. Production is published by the `release` workflow of section 8.
-- Seeing it break: crash reports and breadcrumbs are built from an allowlist: the function name, code, status, request id and contract number of a failed call, and the route's pattern (`/wallet/gift/[token]`), never its path. So a phone number, a name, a session token, a pay code, a gift or join token and a Stripe client secret cannot appear. Sentry's own automatic breadcrumbs (network, console, navigation) and its default personal data are switched off, so nothing bypasses the list. Source maps are uploaded with every update, or a crash from an update cannot be read. Settings shows a build stamp (variant, update id, contract number). Each report is tagged with the update it ran. `serveJson` logs the contract number it saw, so a backend log line says which client called.
-- Releasing, before store release 1: run `release` with `MOBILE_STORE_RELEASE` unset. It logs `Store release 1 has not shipped. MOBILE_MIN_CONTRACT stays unset.` and exits 0. It publishes nothing and does not read an install count. Do not run it with that flag set before store release 1.
-- A breaking backend change, after store release 1: the fast order raises `MOBILE_MIN_CONTRACT` only when the minimum is the published update's own `CONTRACT` and at least 90 percent of installs can receive it (`MIN_REACH_SHARE` 0.9). A missing update, an unreadable install count, or a share under 90 percent refuses, and the slow order applies. Before store release 1 the workflow holds instead.
-- Rolling back: republish the previous update to the channel. A rollback does not set `MOBILE_MIN_CONTRACT`. Unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward.
-- The test account: the phone-test preflight signs in and requires `consumer-gift-send` to answer 403 with code `test_guest`. The code lives only in the secret stores. It is never written in the repo, a comment, or a screenshot. Flows never tap Reserve, Buy or Pay at a real place.
+There is one backend (no staging) and three variants of the app: a development client, a preview build for testers, and the production build for the stores. Builds run in Expo's cloud, never on a local Xcode. Until store release 1, testers install from TestFlight (iPhone) or an APK (Android), and JavaScript fixes reach them as Expo Updates on the `preview` channel. This page covers the variants, configuration, CI, the Expo Workflows, crash reports, rolling back and cutting a store release. Day-to-day building is [The builder's loop](dev-loop.md).
+
+## Variants and profiles
+
+`app.config.ts` defines three variants by `APP_VARIANT`:
+
+| Variant | Name | Bundle id | Scheme |
+| --- | --- | --- | --- |
+| `development` | Mesita Dev | `com.mesita.consumer.dev` | `mesita-dev` |
+| `preview` | Mesita Preview | `com.mesita.consumer` | `mesita` |
+| `production` | Mesita | `com.mesita.consumer` | `mesita` |
+
+The development client has its own id so it installs beside the real app. The EAS project is `canzeco`'s. `eas.json` has four build profiles:
+
+- `development`: the dev client, for the iOS simulator and as an Android APK, channel `development`. Never for a physical iPhone, which would need device registration at a prompt.
+- `simulator`: the preview variant built for the iOS simulator (and an APK), channel `preview`, so Maestro opens the app and not the dev launcher.
+- `preview`: store-signed for TestFlight on iPhone, an installable APK on Android, channel `preview`.
+- `production`: the stores, channel `production`, an Android app bundle.
+
+`development` and `simulator` set `EXPO_PUBLIC_PAIR_STATES=1`; `preview` and `production` never do.
+
+## Configuration
+
+Only public config is in the bundle; no secret ever is. `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` live in each profile's `env` block in `eas.json`, which local runs, CI, builds and updates all read; when a profile and the shell disagree, `scripts/with-env.mjs` lets the profile win. The Google Maps key (`EXPO_PUBLIC_GMP_KEY`, restricted to the app's ids), the Sentry DSN (`EXPO_PUBLIC_SENTRY_DSN`) and Apple Pay's merchant id (`EXPO_PUBLIC_APPLE_MERCHANT_ID`) live in each profile's EAS environment. Stripe's publishable key arrives with each money answer.
+
+`src/lib/env.ts` checks the Supabase values at startup and fails naming the missing one, so an update can never ship without its backend address. `app.config.ts` stops an EAS build of preview, simulator or production that has no Maps key, and a production build with no Sentry DSN; local runs, exports, updates and development builds never stop there.
+
+No agent command may stop at a prompt: Pato stores the App Store Connect API key in Expo once, every `eas` command carries `--non-interactive --json`, and a preflight step at the start of a workflow fails naming the missing credential (`scripts/preflight.mjs`).
+
+## CI
+
+The required check `mobile · lint · typecheck · test · export` (`.github/workflows/mobile.yml`) runs when a PR touches `apps/mobile/**`: `expo lint` and the app's lint checks, `tsc`, jest, `expo export` for iOS and Android (it bundles the JavaScript, which catches what `tsc` cannot) and `expo install --check`. `expo-doctor` runs too but never blocks, because it calls the network.
+
+## The Expo Workflows
+
+Four workflows live in `apps/mobile/.eas/workflows/`. All run by hand (`workflow_dispatch`); builds are made only when Pato asks, so no Expo credits are spent on every merge.
+
+- **`deliver`** compares the native fingerprint with the last builds. Unchanged, it publishes an update to the `preview` channel; changed, it builds the iOS `simulator` and Android `preview` builds.
+- **`step-end`** is run by the building agent at the end of a step, through `pnpm step-end`, on a committed branch. It reuses the last `simulator` builds when the fingerprint is unchanged (repacking them with this JavaScript) and builds them otherwise, then runs the Maestro flows `smoke.yaml` (sign in with the test number, see the tabs, sign out) and `screens.yaml` (every signed-out screen in its main and empty state, screenshotted) on an iPhone simulator and an Android emulator, each retried once. `--testflight` also builds the store-signed iPhone app. Its preflight checks the test number still signs in and that the test account is refused by `consumer-gift-send` with 403 `test_guest`. The result is posted on the commit as a status; red means the PR is not merged.
+- **`screens`** (`pnpm screens`) runs the screens flow on the last builds with this branch's JavaScript, in minutes, without building.
+- **`release`** applies the release decision of [Surviving a backend that changes daily](surviving-backend-changes.md). Before store release 1 it holds and publishes nothing; run it with `MOBILE_STORE_RELEASE` unset.
+
+`deliver` and `release` share one queue, so two publishes never race.
+
+## Seeing it break
+
+Sentry starts only when the build has a DSN (`src/lib/report.ts`). It sends no default personal data, no screenshots, no breadcrumbs and no failed-request capture, and every event is scrubbed to an allowlist before it leaves. A failed call is reported with its function name, kind, code, status and request id, and the route's pattern (`/wallet/gift/[token]`), never its path. So a phone number, a name, a session token, a pay code, a gift or join token and a Stripe client secret cannot appear. Each event is tagged with the contract, the update id and the variant. Source-map auto-upload is switched off in every profile (`SENTRY_DISABLE_AUTO_UPLOAD`), and no workflow uploads them yet, so a crash's stack is not yet symbolicated. Settings shows the contract number at its foot ("Mesita · 2"), and `serveJson` logs the contract it saw, so a backend log line says which client called.
+
+## Rolling back
+
+Republish the previous update to the channel. A rollback does not touch `MOBILE_MIN_CONTRACT`: unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward. Rolling JavaScript back past the sealed-storage change signs guests out ([Stack](stack.md)).
+
+## The test account
+
+Store reviewers and the flows sign in as one test guest, whose phone code lives only in secret stores and the stores' review notes, never in the repo, a comment or a screenshot. The backend limits it (`consumers.is_test_guest`, one rule per `consumer-*` function in `_shared/core/test-guest.ts`): it cannot buy, pay, send or receive credit, show the guest QR, save a card or delete the account; it can reserve only at a test place (`places.is_test_place`); and it is left out of Social and view counts. Flows never tap Reserve, Buy or Pay at a real place. The code is changed after each store review.
 
 ## Cutting a store release
 
-`submit.production` in `eas.json` names both stores: iOS by `ascAppId`, Android by `track: "internal"` and `releaseStatus: "draft"`, so a submitted Android build waits as a draft on the internal track until Pato promotes it in the Play Console. No key file is in the repo: `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them. Never commit either. The order:
+`submit.production` in `eas.json` names both stores: iOS by `ascAppId`, Android on the `internal` track as a `draft`, so a submitted Android build waits until Pato promotes it in the Play Console. `eas submit` reads the App Store Connect API key and the Google service account key from EAS credentials, where Pato uploads them; neither is ever committed. The order:
 
-1. **Listings ready (Pato).** The developer accounts exist, the App Store Connect record and the Play Console app exist, and the listing texts of [11.2 The store listings](store-listing.md) are pasted with the current screenshots.
-2. **Production builds (on Pato's ask only).** One per platform: `eas build -p ios --profile production --non-interactive --json`, then the same with `-p android`. `app.config.ts` stops a production build without its Maps key or Sentry DSN, so those must be in the EAS `production` environment first.
-3. **Submit (Pato's key, the agent's command).** `eas submit -p ios --profile production --latest --non-interactive --json` and `eas submit -p android --profile production --latest --non-interactive --json`. Android needs the Google service account key in EAS credentials (Pato), and Google Play's first upload of an app may have to be done by hand in the Play Console; if `eas submit` refuses for that reason, Pato uploads that one `.aab` there.
-4. **Review (Pato).** Apple's review answers in App Store Connect; Pato promotes the Android draft from internal to production in the Play Console. Both stores must accept before step 5.
-5. **Flip the release flags (one PR, after both are live).** `STORE_RELEASED` becomes `true` in `apps/mobile/src/lib/build.ts`, and Pato sets `MOBILE_STORE_RELEASE=1` in the EAS `preview` environment that `release` reads. From then on `release` stops holding and the fast and slow orders above apply.
-
-The builder's loop, the scripts, pairs, upgrades and end-to-end flows: [11.1 The builder's loop](dev-loop.md).
+1. **Listings ready (Pato).** The developer accounts, the App Store Connect record and the Play Console app exist, and the texts of [The store listings](store-listing.md) are pasted with current screenshots.
+2. **Production builds (on Pato's ask).** `eas build -p ios --profile production --non-interactive --json`, then the same with `-p android`. The Maps key and Sentry DSN must be in the EAS `production` environment first.
+3. **Submit.** `eas submit -p ios --profile production --latest --non-interactive --json`, then `-p android`. Google Play's first upload may have to be done by hand; if `eas submit` refuses for that reason, Pato uploads that one `.aab`.
+4. **Review (Pato).** Apple answers in App Store Connect; Pato promotes the Android draft to production. Both stores must accept before step 5.
+5. **Flip the release flags, in one PR.** `STORE_RELEASED` becomes `true` in `apps/mobile/src/lib/build.ts`, and Pato sets `MOBILE_STORE_RELEASE=1` in the EAS `preview` environment that `release` reads. From then on the backend rule applies.

@@ -42,7 +42,7 @@ const ACTOR_APPS: Record<string, readonly string[]> = {
   // web on mesita.ai (apps/web-landing) is its second, anonymous only.
   consumer: ["mobile", "web-landing"],
   // MESITA-3103: the place's own console is back, on real data. MESITA-6338:
-  // the phone app's Business side is its second client (Docs › Apps › A2 §13).
+  // the phone app's Business side is its second client (docs/mobile-app/business-side.md).
   business: ["web-business", "mobile"],
   // MESITA-3240: service.mesita.ai (apps/web-service) closes a bill, with no
   // sign-in. The caller word is `service` since MESITA-5447 (Rules §2).

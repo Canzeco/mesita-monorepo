@@ -1,6 +1,6 @@
 import type { IconName } from "@/components/icon";
 
-// THE MENU (A2 §13): the web's BusinessShell `menu()`, row for row
+// THE MENU (docs/mobile-app/business-side.md): the web's BusinessShell `menu()`, row for row
 // (apps/web-business/src/components/shell/BusinessShell.tsx and
 // place-tab-meta.ts). Names stay English, as on the web; the icons are the
 // app's lucide twins of the web's Phosphor ones.

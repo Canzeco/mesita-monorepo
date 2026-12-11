@@ -1,6 +1,6 @@
 # apps/web-admin — internal admin console (admin.mesita.ai)
 
-> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; Docs › Apps describes every page.
+> Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; [`docs/admins/`](../../docs/admins/README.md) describes every page.
 
 - **One kit, no exceptions.** Every page takes its chrome from `@/components/admin-ui` only (light theme, semantic tokens); `pnpm lint` fails anything else. Design map: Docs › Design §C.
 - **Edge Functions:** `admin-*` only, through the `Result`-style helper in `src/lib/supabase-ef.ts`.

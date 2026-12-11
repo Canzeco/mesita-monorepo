@@ -35,7 +35,7 @@ Deno.test("the two named agents are Scout and Resolver, and nothing else is name
   assertEquals(named, ["Scout@2 · Serp", "Resolver@3 · Links"]);
 });
 
-Deno.test("each prompt points at the step Docs › Create · Enrich · Edit §A numbers it", () => {
+Deno.test("each prompt points at the step docs/enrichment/ladder-enrich.md numbers it", () => {
   // Literal on purpose: a ladder renumbering must fail here, so the Docs
   // numbering moves in the same PR.
   const fnByKey = Object.fromEntries(crenupPromptsMeta().map((p) => [p.key, p.fn]));

@@ -246,7 +246,7 @@ describe("an account that has not finished onboarding", () => {
   });
 });
 
-// MESITA-6338: the Business side (A2 §13) calls business-* doors on the same path.
+// MESITA-6338: the Business side (docs/mobile-app/business-side.md) calls business-* doors on the same path.
 describe("a business-* call", () => {
   const BIZ = "business-identity-get";
 

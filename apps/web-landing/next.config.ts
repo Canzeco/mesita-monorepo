@@ -17,7 +17,7 @@ function packageAlias(name: string): string {
   return `./${relative}`;
 }
 
-// The one Supabase project (Docs › Apps › Environment). The guest web reads
+// The one Supabase project (docs/operations/environment.md). The guest web reads
 // it with the publishable key only (MESITA-6434); the CSP names its origin
 // and nothing wider.
 const SUPABASE_ORIGIN = new URL(

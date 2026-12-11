@@ -1,4 +1,4 @@
-// State forcing for `pnpm pair` (Docs › Apps › A2 §11): a link that ends in
+// State forcing for `pnpm pair` (docs/mobile-app/dev-loop.md): a link that ends in
 // ?pairState=loading|empty|error|long puts every screen into that state by
 // changing the backend's answer, so each screen's own parser and states run.
 // This file imports nothing: lint/pair.mjs applies the same rule to the web.

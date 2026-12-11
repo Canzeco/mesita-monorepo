@@ -87,7 +87,7 @@ export function PhoneScreen({ onSent, onClose }: Props) {
         testID="continue-phone"
         lastUsed={last === "phone"}
       />
-      {/* SIGN IN AS BUSINESS (A2 §13): Google, then the Business side, not Home. */}
+      {/* SIGN IN AS BUSINESS (docs/mobile-app/business-side.md): Google, then the Business side, not Home. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sign in as Business"

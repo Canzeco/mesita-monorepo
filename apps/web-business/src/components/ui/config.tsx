@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronRight, Loader2 } from "lucide-react";
 
 // Shared admin config kit — `@/components/ui/config`.
 // Light-themed; semantic tokens only. Canonical for new config pages
-// (see the web-admin design map (Notion Docs › Design)). Config pages
+// (see docs/design/console-kits.md). Config pages
 // import from here.
 
 /** The bordered well every labelled config field sits in. */
@@ -488,7 +488,7 @@ export function TextField({
 }
 
 // The primary button is the page's main action: the brand's near-black with
-// its page-ground words (--action-business, Docs › Design §B; MESITA-5673).
+// its page-ground words (--action-business, docs/brand/colour.md Action colours; MESITA-5673).
 const BUTTON_TONE = {
   primary: "bg-action-business text-action-business-foreground hover:opacity-90",
   secondary:

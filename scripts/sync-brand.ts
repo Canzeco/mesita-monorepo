@@ -1104,8 +1104,8 @@ for (const [app, tile] of Object.entries(brand.appIcons)) {
 }
 
 // ── 5. native ──────────────────────────────────────────────────────────────
-// The phone app has no CSS: it reads the one colour it uses (Notion Docs › Apps
-// › A2 §9, the pink colors the mark and nothing else) and its type from a
+// The phone app has no CSS: it reads the one colour it uses (docs/mobile-app/design-tokens.md:
+// the pink colors the mark and nothing else) and its type from a
 // typed module. Sizes are points and weights are React Native's strings. The
 // Beta tag goes with them, as numbers: the phone draws it with its own views.
 for (const app of brand.targets.native) {

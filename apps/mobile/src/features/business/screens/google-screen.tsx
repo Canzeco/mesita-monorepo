@@ -9,7 +9,7 @@ import { colors, radius, space } from "@/theme";
 
 import { linkGoogle } from "../access/google";
 
-/** Business needs a Google account (A2 §13, MESITA-3105): an account signed
+/** Business needs a Google account (docs/mobile-app/business-side.md, MESITA-3105): an account signed
  *  in with Apple or a phone links Google here, and stays one account. If
  *  that Google account is already another Mesita user's, it can sign in
  *  with that one instead. */

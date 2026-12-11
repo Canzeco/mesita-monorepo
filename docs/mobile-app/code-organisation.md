@@ -1,0 +1,91 @@
+# How the code is organised
+
+The app's code has five folders under `src`, each with one job, and one rule about who may import whom. Routes render screens; screens live in product folders called features; features use the design system and the plumbing. ESLint enforces the rule, so the tree keeps its shape as it grows.
+
+## The folders
+
+```txt
+apps/mobile/
+  app.config.ts          name, ids, plugins, the three variants (development · preview · production)
+  eas.json               build profiles, update channels, submit settings
+  .eas/workflows/        the Expo Workflows: deliver, step-end, screens, release
+  .maestro/              end-to-end flows
+  package.json           own install root (pnpm); its scripts are the only commands
+  eslint.config.mjs      expo lint plus the layer rule
+  lint/                  layers.mjs (the rule and FEATURES), the wrong-on-purpose fixture, check-top-band, sim, shot, pair
+  scripts/               with-env.mjs, sync-icons.mjs, the release and step-end scripts
+  plugins/               config plugins of our own
+  assets/                app icon, splash, fonts, icons
+  locales/               the system permission strings in Spanish and Portuguese
+  test/                  jest setup and the tests that span the app
+  CLAUDE.md              package law (AGENTS.md is generated from it)
+  src/
+    app/                 ROUTES ONLY. Each file reads its params and renders one screen
+    features/            THE PRODUCT. One folder per noun
+    components/          THE DESIGN SYSTEM. Primitives that know nothing of Mesita's data
+    lib/                 PLUMBING. supabase, edge, query, storage, realtime/, i18n/, toast, report
+    generated/           shared/ (copied rules), business/ (the Business words), brand.ts. Written by generators, never by hand
+    design-tokens.ts     the colour and radius scale (hand-owned)
+    theme.ts             the tokens screens use
+```
+
+`app`, `components`, `lib` and `theme.ts` are the names Expo's template and guides use. The one addition is `features/`: folders by role (`components`, `screens`, `hooks`) would turn into hundreds of loose files at this size. File names are kebab-case.
+
+## The layer rule
+
+```txt
+app  →  features  →  components · theme · lib · generated
+```
+
+- Imports only go down. A route imports a screen from `features/<name>/screens/` (or the feature's `index.ts`). A route file holds no logic and may not import `components`, `lib` or `generated`; layouts and Expo Router's `+` files may, for chrome and providers.
+- A feature imports `components`, `theme`, `lib`, `generated`, and another feature only through that feature's `index.ts`, which exports hooks, types and rules, never screens.
+- Features are ordered. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`): `auth`, `identity`, `place`, `discovery`, `reservations`, `offers`, `wallet`, `pay`, `tickets`, `social`, `notifications`, `settings`, `business`. So no cycle is possible. `offers` and `tickets` are names in the list with no folder yet. `business` is last, so no guest feature may import the Business side.
+- `components` imports only `theme`; never a feature, `lib/supabase` or a query.
+- `theme.ts` imports only `design-tokens.ts` and `generated/brand.ts`.
+- `lib` and `generated` import nothing from `app`, `features` or `components`. `lib` reaches upward only by being listened to: `lib/edge.ts` exposes `onRefusal(listener)`, and `auth` subscribes to move the gate.
+
+ESLint enforces it with rules it ships: `import/no-restricted-paths` for the layers (generated from `FEATURES`), `no-restricted-imports` for "only through `index.ts`", `import/no-cycle`, and `no-restricted-syntax` for a colour literal or raw font size outside `theme.ts`, `design-tokens.ts` and `generated/`. Each message names the rule and the fix. A whole `business-*` function name in a string is refused outside `features/business`, and a `consumer-*` one inside it. Inline `eslint-disable` is off under `src`. `pnpm lint` also lints `lint/fixture/`, deliberately wrong files that each name what must fire, so a rule that matches nothing or too much fails CI. Two more checks run in `pnpm lint`: every route and layout exports `RouteError` as its `ErrorBoundary`, and `lint/check-top-band.mjs` makes sure any route that hides the shared header pads the status bar itself.
+
+## A feature
+
+```txt
+src/features/reservations/
+  api.ts          one function per Edge Function, with its zod schema and its request-id rule
+  queries.ts      query keys and the useQuery / useMutation hooks
+  slots.ts …      pure rules and types, one file per topic. No React, no I/O. Unit-tested
+  screens/        what routes render
+  components/     pieces only this feature uses
+  index.ts        what other features may use: hooks, types, rules. Never screens
+```
+
+A file exists only when it has content; a small feature has `api.ts`, `screens/` and `index.ts`. Screens take props and never read router params, so they render in a test without a navigator.
+
+## The eleven features
+
+| Feature | Owns |
+| --- | --- |
+| `auth` | Sign-in, the session, my profile read, the gate and `member`, sign-out, the "sign in to continue" card, the return target, incoming links, share codes; the `update`, `suspended` and `welcome` screens |
+| `identity` | Onboarding and editing my profile |
+| `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
+| `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
+| `reservations` | Reserve, a reservation, Reschedule, the Bookings list, calendar links |
+| `wallet` | A place's Loyalty Card, Send Gift and its picker |
+| `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
+| `social` | The feed, a person, a report |
+| `notifications` | The list, push registration |
+| `settings` | Me and its pages: settings, plan, tickets, cards, gifts, refunds, Referrals, contact, integrations, share, delete |
+| `business` | The Business side (`/business/*`) and `/kit` |
+
+Where a route's feature is not obvious:
+
+| Route | Feature |
+| --- | --- |
+| `(tabs)/pay/*`, `wallet/place/[id]/buy`, `me/bid` | `pay` |
+| `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
+| `place/upgrade` (Find your place), `me/saved` | `discovery` |
+| `(tabs)/me/bookings` | `reservations`, with `settings`' calendar screen as its Calendar half |
+| `(tabs)/me` | `settings`' Me screen; signed out it holds `auth`'s phone sign-in, mid-onboarding `identity`'s onboarding |
+| `me/profile`, `onboarding` | `identity` |
+| `me/notifications` | `notifications` |
+| `sign-in/*`, `update`, `suspended`, `welcome` | `auth` |
+| `business/*`, `kit` | `business` |

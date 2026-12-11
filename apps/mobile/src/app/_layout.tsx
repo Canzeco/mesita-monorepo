@@ -63,7 +63,7 @@ const OPTIONS: Record<RootRoute, ComponentProps<typeof Stack.Screen>["options"]>
   reservations: { headerShown: false },
   social: { headerShown: false },
   wallet: { headerShown: false },
-  // The Business side covers the tabs; no swipe leaves it by accident (A2 §13).
+  // The Business side covers the tabs; no swipe leaves it by accident (docs/mobile-app/business-side.md).
   business: { headerShown: false, gestureEnabled: false, animation: "fade" },
   // The Business kit's sample page (dev and simulator builds only).
   kit: { headerShown: false },
@@ -166,7 +166,7 @@ function Root() {
     if (gate === "starting") return;
     const before = signedInBefore.current;
     signedInBefore.current = signedIn;
-    // Signed in as Business, onboarding waits for the guest side (A2 §13).
+    // Signed in as Business, onboarding waits for the guest side (docs/mobile-app/business-side.md).
     if (before === false && signedIn && onboarding && !isBusinessPath(peekTarget())) router.push("/onboarding");
   }, [gate, signedIn, onboarding, router]);
 
@@ -176,7 +176,7 @@ function Root() {
     if (target) router.push(target as Href);
   }, [gate, member, router]);
 
-  // Reopened on the side it was left on (A2 §13): Business over Home.
+  // Reopened on the side it was left on (docs/mobile-app/business-side.md): Business over Home.
   const sideRestored = useRef(false);
   useEffect(() => {
     if (gate === "starting" || sideRestored.current) return;

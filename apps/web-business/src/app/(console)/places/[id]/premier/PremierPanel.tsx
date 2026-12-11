@@ -60,7 +60,7 @@
 //
 // Every level, date, amount and count is the server's (business-premier-get).
 // Sentences read from the console catalogs (premier.*); buttons, labels and
-// the plan names stay English (Spanglish by design, Docs › Design §B Voice).
+// the plan names stay English (Spanglish by design, docs/brand/type-and-voice.md Voice).
 // The no-refunds line is the configured one, in the reader's language.
 
 import { useEffect, useState } from "react";
