@@ -504,7 +504,10 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
       familyKeySet.has(nextChip) ? `${path}?row=${encodeURIComponent(nextChip)}` : path,
     );
   };
-  const selectFamily = (key: string) => {
+  // A TAP ON THE LIT FAMILY CLEARS IT (MESITA-6681, Pato: "if i click a
+  // selected item, that is already selected, deselect it"): back to All.
+  const selectFamily = (tapped: string) => {
+    const key = chip === tapped ? EVERY_CHIP : tapped;
     if (chip === key) return;
     keepScroll();
     setChip(key);
@@ -685,10 +688,10 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
   // FROM md HOME'S HEADER SCROLLS WITH THE CARDS (MESITA-6611): the search
   // field and the section pills, then Menu, All and the families.
   const wideHeader = (
-    <WideHomeHeader lens={lens} onSelect={selectLens}>
+    <WideHomeHeader>
       <nav
         aria-label={t("home.families.label")}
-        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2"
+        className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2"
         data-home-families
       >
         <button

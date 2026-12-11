@@ -45,7 +45,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [lens, setLens] = useState<Lens>("nearby");
   const [rankLens, setRankLens] = useState<RankLens>("nearby");
   const [chip, setChip] = useState<ChipKey>("all");
-  const [mapChip, selectMapChip] = useState<ChipKey>("all");
+  const [mapChip, setMapChip] = useState<ChipKey>("all");
+  const selectMapChip = useCallback((next: ChipKey) => setMapChip((now) => (now === next ? "all" : next)), []);
   const selectLens = useCallback((next: Lens) => {
     setLens(next);
     if (next !== "social") setRankLens(next);
@@ -62,7 +63,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   // families, so the tap would show nothing otherwise.
   const selectChip = useCallback(
     (next: ChipKey) => {
-      setChip(next);
+      // A tap on the lit family clears it back to All (MESITA-6681, the
+      // web's selectFamily).
+      setChip((now) => (now === next ? "all" : next));
       setLens((now) => (now === "social" ? rankLens : now));
     },
     [rankLens],
