@@ -277,7 +277,7 @@ export function AddScreen() {
               if (p.id && p.mine === "owner") {
                 const id = p.id;
                 return (
-                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeHref(id, "profile") as Href)}>
+                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeHref(id, "inbox") as Href)}>
                     <Tag label="Open" />
                   </Row>
                 );

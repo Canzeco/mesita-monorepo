@@ -1,22 +1,14 @@
 # The fee breakdown
 
-What the place sees of the money model: one card in Business › Payments that shows, for every payment a Mesita guest made there, what the guest paid, what Stripe took, what Mesita took and what the place kept. On the web it is the **Analytics** section of the management view (`payments/Analytics.tsx` in `apps/web-business`, MESITA-6713); the phone's Business side still draws the older card below (`features/business/payments/ledger-box.tsx`). Its words are in the `ledger` and `offers` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
+The fee breakdown is what the money model looks like payment by payment: for every payment a Mesita guest made at a place, what the guest paid, what Stripe took, what Mesita took and what the place kept, summed by Day, Week and Month in the place's own clock (from midnight, from Monday, from the 1st). The server computes it on every Payments read; today no screen draws it.
 
-## What the web shows (Analytics)
+Business › Payments showed it as a card until Pato took it off ("avoid redundancies, no Analytics on the Payments page"): the web on 2026-12-11 (MESITA-6731), the phone the same day (MESITA-6735, `ledger-box.tsx` deleted). Its numbers belong under the Analytics menu row, and a page there that reads `ledger` is a new issue. Its words stay in the `ledger` and `offers` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
 
-- **Day · Week · Month**, in the place's own clock; Week opens first.
-- **One table**: Bill, Voucher - Small, Voucher - Big (Voucher - Medium only in a period when one was sold, since it is off sale) and Bid (with the `bids` flag, or once a bid was paid), then Total, with the columns Payments · Guests paid · Stripe fee · Mesita fee · You get. The voucher rows are the server's sums by size (`vouchers` in each period); an older server without them gets one Vouchers row. Numbers only: no headline, no explainers, no list of single payments.
-- **A note** under the table counting the payments whose Stripe fee Stripe has not reported yet.
+## What the read holds
 
-## What the phone shows
-
-- **Day · Week · Month**, in the place's own clock (from midnight, from Monday, from the 1st). Week opens first.
-- **The headline**: a green "MX$0" box and "Mesita fee on N of M payments this week.", where N counts the payments that carried no Mesita fee; then "You got MX$X of MX$Y".
-- **The period table**: Bills, Vouchers and Bids, then Total, with the columns Payments · Sales · Stripe fee · Mesita fee · You get. On a bill or voucher row the Mesita fee is a green "MX$0 · Free" box; on Bids it is the amount with "10%". The total is the three rows added up.
-- **Three explainer lines** (a disclosure on the phone): bills and vouchers are free, because they are the place's own guests paying it; 10% only on bids the place accepts, because a bid brings a guest who was not coming; Stripe's fee is Stripe's (3.6% + MX$3 per card payment, plus IVA, on the place's account; Premier changes no fee).
-- **Every payment**: one row per payment, newest first, filtered All · Bills · Vouchers · Bids, with When · Payment ("Bill", "Voucher MX$2,000", "Bid accepted", plus "Refunded" when a refund came) · Guest paid · Stripe fee · Mesita fee · You get. On the phone each row is two lines. The footer counts the rows shown and the fees Stripe has not reported yet.
-
-A failed read hides only this card; the rest of the page still works.
+- **Periods:** Day, Week and Month, each in the place's clock.
+- **Rows:** Bill, each voucher size sold in the period, and Bid, then Total, with Payments · Guests paid · Stripe fee · Mesita fee · You get. An older server without voucher sizes sends one Vouchers row.
+- **Every payment:** one row per payment, newest first, with When, the payment, Guest paid, Stripe fee, Mesita fee and You get, and a count of the payments whose Stripe fee Stripe has not reported yet.
 
 ## Where each number comes from
 

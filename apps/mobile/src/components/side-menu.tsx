@@ -12,8 +12,8 @@ import { colors, radius, space, type as roles, weight } from "@/theme";
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Near-black for everyone
 // (MESITA-6536, Pato: "use b, but with dark background"): the word; the place
-// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); Monitor and Manage as monochrome
-// rows, the open page a soft grey pill; at the foot one Account row
+// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); one flat list of monochrome
+// rows (MESITA-6735, the web's MESITA-6731: no group labels), the open page a soft grey pill; at the foot one Account row
 // (MESITA-6720), where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
 
@@ -31,11 +31,11 @@ type Props = {
   onClose: () => void;
   onWordmark: () => void;
   place: MenuPlace;
-  groups: { label: string; rows: MenuItem[] }[];
+  rows: MenuItem[];
   account: MenuItem;
 };
 
-export function SideMenu({ open, onClose, onWordmark, place, groups, account }: Props) {
+export function SideMenu({ open, onClose, onWordmark, place, rows, account }: Props) {
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
@@ -94,18 +94,11 @@ export function SideMenu({ open, onClose, onWordmark, place, groups, account }: 
               <Pill icon="arrow-left-right" label="Switch place" active={place.active} onPress={close(place.onPress)} />
             </View>
           </View>
-          {groups.map((g) => (
-            <View key={g.label} accessibilityLabel={g.label} style={styles.group}>
-              <View style={styles.groupLabel}>
-                <Text role="caption" style={styles.groupWord}>
-                  {g.label.toUpperCase()}
-                </Text>
-              </View>
-              {g.rows.map((row) => (
-                <Row key={row.key} row={row} onPress={row.onPress ? close(row.onPress) : null} />
-              ))}
-            </View>
-          ))}
+          <View style={styles.group}>
+            {rows.map((row) => (
+              <Row key={row.key} row={row} onPress={row.onPress ? close(row.onPress) : null} />
+            ))}
+          </View>
         </ScrollView>
         {/* The foot (MESITA-6720, Pato: "just call it Account"): one row
             under a hairline; the switch to Mesita lives on Account. */}
@@ -204,8 +197,6 @@ const styles = StyleSheet.create({
   onInk: { color: colors.onInk },
   onInkSoft: { color: colors.onInkSoft },
   group: { marginTop: space.lg, gap: 2 },
-  groupLabel: { height: 28, paddingHorizontal: space.md, justifyContent: "center" },
-  groupWord: { color: colors.onInkSoft, fontWeight: weight.semibold, letterSpacing: 0.6 },
   row: { height: 40, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, borderRadius: radius.lg },
   pill: { backgroundColor: colors.onPhotoFill },
   iconSlot: { width: 20, alignItems: "center" },

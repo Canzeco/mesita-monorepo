@@ -9,11 +9,12 @@ import { colors } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PLACES, menuOf, newsOf, placeIdOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PLACES, isAnalytics, menuOf, newsOf, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace, writeSide } from "../access/side";
 import { useBusinessT } from "../access/words";
+import { AnalyticsStrip } from "../components/analytics-strip";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -128,16 +129,17 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
         onMenu={() => setOpenOn(pathname)}
         onPlace={() => router.replace(PLACES as Href)}
       />
+      {/* Analytics' pages share one name and this strip (MESITA-6735). */}
+      {placeId && isAnalytics(tabOf(pathname)) ? (
+        <AnalyticsStrip tab={tabOf(pathname)} bidsOn={bidsOn} onPick={(k) => router.replace(placeHref(placeId, k) as Href)} />
+      ) : null}
       <View style={styles.page}>{children}</View>
       <SideMenu
         open={open}
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
-        groups={[
-          { label: "Monitor", rows: menu.monitor.map(item) },
-          { label: "Manage", rows: menu.manage.map(item) },
-        ]}
+        rows={menu.rows.map(item)}
         account={item(menu.account)}
       />
     </View>
