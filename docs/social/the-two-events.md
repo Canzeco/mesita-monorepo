@@ -24,6 +24,7 @@ Social has exactly two events: **liked** (stored as kind `saved`) and **viewed**
 - **No location is stored.** Older apps may send `lat` and `lng` with an event; they are ignored. The distance a feed row shows is the guest's distance to the place, measured at read time.
 - **The test guest:** their views are not recorded and their likes are always quiet, so only their own Liked list sees them.
 - **Recording never checks privacy.** A Private member's events are stored like anyone's; the readers decide who is shown ([Privacy levels](privacy-levels.md)).
+- **Recording never checks the owner.** A like, a view and a share are written for every Mesita place, whether or not anyone has claimed it: no writer reads `place_members` or the claim. Business Views and Customers read every row with no date floor, so an owner who claims a place sees its views, likes and customers from before the claim on day one. A gate on the claim here would leave a new owner's Analytics empty.
 
 ## Counts a place shows
 
