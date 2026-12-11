@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { BadgePercent, CalendarCheck } from "lucide-react";
 
 import { PremierRosette, type OfferInput } from "@mesita/place-profile";
 import { prepayPreviewPct, previewVoucherOf, VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
@@ -15,8 +14,9 @@ import { CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
 // consumer/offer-button.tsx for Home on mesita.ai (MESITA-6436) and brought
 // to the phone's card (apps/mobile discovery/components/place-card.tsx):
 // the green cell says Discounts in the visitor's language
-// (`home.card.discounts`, MESITA-6563 and MESITA-6579), a cell alone on the row
-// keeps its mark, two sharing it are their word alone. A visitor can do
+// (`home.card.discounts`, MESITA-6563 and MESITA-6579). Both cells are always
+// drawn, their word alone; one the place does not offer is grey and disabled
+// (MESITA-6611, MESITA-6629). A visitor can do
 // neither on the web: both cells wear the small phone mark in their corner
 // and open the download page, /app. The rotating OfferButton, the percent
 // box and the offer_chip_tap event are gone (no new tracking on the web).
@@ -64,14 +64,21 @@ const GRID_CELL =
 const GRID_OFF =
   "relative flex min-w-0 cursor-not-allowed items-center justify-center bg-[#f2f2f2] px-2 font-sans text-sm font-bold whitespace-nowrap text-[#9a9a9a]";
 
+/** A card cell the place does not offer (MESITA-6629, Pato 2026-12-10: "if
+ *  no reserve nor credits, put that button disabled"): grey, not clickable,
+ *  never hidden. */
+const BANNER_OFF =
+  "pointer-events-auto relative flex min-w-0 cursor-not-allowed items-center justify-center px-[3px] font-sans text-xs font-semibold whitespace-nowrap bg-muted text-muted-foreground";
+
 /** RESERVE | DISCOUNTS ON ONE ROW (MESITA-5348): two equal halves 8px
- *  apart, one alone takes the row. Red Reserve, green Discounts.
+ *  apart. Red Reserve, green Discounts. BOTH cells always, in the same spot
+ *  on every card: one the place does not offer is grey and disabled, never
+ *  hidden (Pato: "if no reserve nor credits, put that button disabled";
+ *  MESITA-6611 on the wide card, MESITA-6629 on the phone row).
  *  `size="grid"`: Home's wide card (MESITA-6611's canvas): 44px round pills,
- *  14px bold words, no marks, and BOTH cells always, in the same spot on
- *  every card: one the place does not offer is grey and disabled, never
- *  hidden (Pato: "if no reserve nor credits, put that button disabled"); the
- *  gap comes from `className`. The default `card` is the phone row's and
- *  Search's, unchanged (a missing cell is left out, neither draws no row). */
+ *  14px bold words, no marks; the gap comes from `className`. The default
+ *  `card` is the phone row's: two cells share the row, so no icon marks
+ *  (MESITA-5539); a live cell wears the small phone mark. */
 export function PlaceBannerRow({
   name,
   offers,
@@ -87,17 +94,14 @@ export function PlaceBannerRow({
   size?: "card" | "grid";
 }) {
   const t = useT();
-  const boxes = cardOfferBoxes(offers);
+  const box = cardOfferBoxes(offers)[0] ?? null;
   const word = t("home.card.discounts");
-  const grid = size === "grid";
-  if (grid) return <GridOfferPair name={name} reservable={reservable} box={boxes[0] ?? null} className={className} />;
-  if (!reservable && boxes.length === 0) return null;
+  if (size === "grid") return <GridOfferPair name={name} reservable={reservable} box={box} className={className} />;
   const cell = cn(CARD_BUTTON_BOX, BANNER_CELL);
-  // TWO CELLS, NO MARKS (MESITA-5539, the phone's `marks`).
-  const marks = !(reservable && boxes.length > 0);
-  const kinds = [...(reservable ? ["reserve"] : []), ...boxes.map((b) => b.key)];
+  const off = cn(CARD_BUTTON_BOX, BANNER_OFF);
+  const kinds = [...(reservable ? ["reserve"] : []), ...(box ? [box.key] : [])];
   return (
-    <div className={cn("grid w-full auto-cols-fr grid-flow-col", className)} data-place-banner={kinds.join("-")}>
+    <div className={cn("grid w-full grid-cols-2", className)} data-place-banner={kinds.join("-") || "none"}>
       {reservable ? (
         <Link
           href={APP_PAGE}
@@ -105,25 +109,30 @@ export function PlaceBannerRow({
           className={cn(cell, "bg-reserve text-reserve-foreground")}
           data-tile-reserve
         >
-          {marks ? <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden /> : null}
           Reserve
           <AppMark className={CORNER_MARK} />
         </Link>
-      ) : null}
-      {boxes.map((b) => (
+      ) : (
+        <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
+          Reserve
+        </button>
+      )}
+      {box ? (
         <Link
-          key={b.key}
           href={APP_PAGE}
-          aria-label={t("home.card.creditsInApp", { words: `${word} +${b.pct}%`, place: name })}
-          className={cn(cell, "gap-0.5", b.tone)}
+          aria-label={t("home.card.creditsInApp", { words: `${word} +${box.pct}%`, place: name })}
+          className={cn(cell, box.tone)}
           data-tile-bonus
-          data-card-offer={b.key}
+          data-card-offer={box.key}
         >
-          {marks ? <BadgePercent className="h-4 w-4 shrink-0" aria-hidden /> : null}
-          {word}
+          <span className="truncate">{word}</span>
           <AppMark className={CORNER_MARK} />
         </Link>
-      ))}
+      ) : (
+        <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
+          <span className="truncate">{word}</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -157,7 +166,7 @@ function GridOfferPair({
           Reserve
         </Link>
       ) : (
-        <button type="button" disabled className={off} data-tile-reserve="off">
+        <button type="button" disabled aria-disabled="true" className={off} data-tile-reserve="off">
           Reserve
         </button>
       )}
@@ -172,7 +181,7 @@ function GridOfferPair({
           <span className="truncate">{word}</span>
         </Link>
       ) : (
-        <button type="button" disabled className={off} data-tile-bonus="off">
+        <button type="button" disabled aria-disabled="true" className={off} data-tile-bonus="off">
           <span className="truncate">{word}</span>
         </button>
       )}

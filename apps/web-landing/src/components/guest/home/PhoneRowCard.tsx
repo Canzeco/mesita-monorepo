@@ -35,8 +35,11 @@ import { HomeLikesBar } from "./HomeLikesBar";
  *
  * The photo and the info box open the place (/place/<slug>, J5). Like,
  * Reserve and Buy Credits wear the small phone mark and open /app; Share is
- * the web's own. A Google-only row has no profile yet: its card opens /app,
- * where Add lives.
+ * the web's own. Reserve and the credits button are ALWAYS drawn, in the same
+ * spot on every row (MESITA-6629, Pato: "if no reserve nor credits, put that
+ * button disabled"): one the place does not offer is grey, disabled and
+ * aria-disabled, never hidden. A Google-only row has no profile yet: both
+ * are grey and its card opens /app, where Add lives.
  */
 export function PhoneRowCard({
   place,

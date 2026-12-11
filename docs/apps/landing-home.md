@@ -30,7 +30,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 - The like bar, when someone liked the place.
 - At the card's foot, so they line up across a row, two rows of 44px round pills: **Reserve** (red) and **Discounts** (green), both opening `/app`. A place that takes no reservations, or sells no credits, shows that pill grey and disabled, never hidden, so both always sit in the same spot. Then **Like** (opens `/app`) and **Share** (sends `https://mesita.ai/place/<slug>`), grey pills (`CardActions size="grid"`). A Google-only row has no Like · Share.
 - The photo and the facts open `/place/<slug>`.
-- Search's rows and the phone row keep the gold Premier pill and smaller buttons (`PremierPill` and `PlaceBannerRow` defaults); the phone row leaves a missing button out.
+- Search's rows and the phone row keep the gold Premier pill and smaller buttons (`PremierPill` and `PlaceBannerRow` defaults). The phone row follows the same rule: Reserve and Discounts always sit in the same spot, and one the place does not offer is grey, disabled and `aria-disabled`, never hidden; a Google-only row shows both grey (MESITA-6629).
 
 **One place in the answer** (one card and no more to load): the card spans the grid, the photo beside the facts once the column is 640px wide, with a larger name and the same buttons.
 
