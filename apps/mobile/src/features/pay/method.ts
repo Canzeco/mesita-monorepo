@@ -46,3 +46,9 @@ export function cardTitle(card: Pick<MethodCard, "brand" | "last4">): string {
   const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";
   return card.last4 ? `${brand} •••• ${card.last4}` : brand;
 }
+
+/** "Visa ·· 4242": the card on a Pay button (MESITA-6656). */
+export function cardShort(card: Pick<MethodCard, "brand" | "last4">): string {
+  const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";
+  return card.last4 ? `${brand} ·· ${card.last4}` : brand;
+}

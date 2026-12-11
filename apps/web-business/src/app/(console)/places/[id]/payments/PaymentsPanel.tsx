@@ -15,7 +15,11 @@
 //                                     three tiles in a row, each its switch,
 //                                     "?" (./VoucherSplit) and its sum
 //   Pay Bill     #visit-checkout    · the card: the owner's switch under
-//                                     Mesita's (`admin_pay_off`), then cash
+//                                     Mesita's (`admin_pay_off`), the Mesita
+//                                     Payments row (`pay_cards`, MESITA-6656:
+//                                     guests pay the bill by card through
+//                                     Mesita, the place pays only Stripe's
+//                                     fee; On needs Stripe), then cash
 //                                     waiting for Received
 //   Bids         #bids              · ./BidsCard, only with the `bids` flag
 //                                     (MESITA-6544): Take bids, where the
@@ -42,7 +46,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CoinsIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
-import { ACTION, QUIET, TEXT, VOUCHER_ON, WAITING } from "./rows";
+import { ACTION, CONTROLS, QUIET, ROW, ROWS, STACK, STACK_TEXT, TEXT, VOUCHER_ON, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { MesitaFeeRow } from "./MesitaFeeRow";
 import { VoucherSplit } from "./VoucherSplit";
@@ -95,8 +99,10 @@ const OFFER_ROWS: OfferRow[] = [
 
 const pct = (bps: number) => `${bps / 100}%`;
 
-/** Every switch on this page: the three offers and Pay Bill (MESITA-5605). */
-type SwitchKey = OfferKey | typeof PAY_BILL_KEY;
+/** Every switch on this page: the three offers, Pay Bill (MESITA-5605) and
+ *  Mesita Payments (`pay_cards`, MESITA-6656). */
+const CARDS_KEY = "pay_cards" as const;
+type SwitchKey = OfferKey | typeof PAY_BILL_KEY | typeof CARDS_KEY;
 
 /** The quiet grey pill (Cancel in the dialogs). */
 const QUIET_PILL_CLASS = QUIET;
@@ -200,6 +206,9 @@ export function PaymentsPanel({
 
   // Pay Bill (MESITA-5605): the owner's switch under Mesita's.
   const payBill = payBillSwitch(settings);
+  // Mesita Payments (MESITA-6656): the bill by card through Mesita. Read as
+  // stored (absent is Off, as the card Pay's gate reads it); On needs Stripe.
+  const cardsOn = settings[CARDS_KEY] === true;
 
   /** One switch, an offer's or Pay Bill's: one key a call (MESITA-5134). */
   async function setOffer(key: SwitchKey, enabled: boolean) {
@@ -456,6 +465,26 @@ export function PaymentsPanel({
               </div>
             ),
           })}
+          {/* MESITA PAYMENTS (MESITA-6656): the guest pays the bill by card
+              through Mesita; the place pays only Stripe's fee, Mesita none. */}
+          <div className={cn(ROWS)}>
+            <div className={cn(ROW, STACK)} id="mesita-payments" data-pay-cards-switch>
+              <div className={STACK_TEXT}>
+                <p className="font-semibold">Mesita Payments</p>
+                <p className="text-muted-foreground">{t("offers.payCardsLine")}</p>
+                {!cardsOn && !takesCards ? <p className={cn(WAITING, "mt-1")}>{step(t("offers.needStripe"), "#stripe-account")}</p> : null}
+              </div>
+              <div className={CONTROLS}>
+                {stateWord(cardsOn, busy === CARDS_KEY)}
+                <Switch
+                  on={cardsOn}
+                  pending={pending || (!cardsOn && (!takesCards || payBill.byMesita))}
+                  onClick={() => (cardsOn ? setAskingOff(CARDS_KEY) : void setOffer(CARDS_KEY, true))}
+                  label={`Mesita Payments: ${cardsOn ? "on" : "off"}`}
+                />
+              </div>
+            </div>
+          </div>
           {cashDue.length > 0 ? (
             <ul className="divide-border border-border divide-y border-t" data-cash-due>
               {cashDue.map((row) => (
@@ -509,10 +538,10 @@ export function PaymentsPanel({
           >
             <ReturnFocus />
             <h2 id="hc-offers-off-title" className="text-base font-semibold">
-              {t("offers.turnOffTitle", { name: askingOff === PAY_BILL_KEY ? "Pay Bill" : OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer" })}
+              {t("offers.turnOffTitle", { name: askingOff === PAY_BILL_KEY ? "Pay Bill" : askingOff === CARDS_KEY ? "Mesita Payments" : OFFER_ROWS.find((r) => r.key === askingOff)?.name ?? "this offer" })}
             </h2>
             <p className="text-muted-foreground mt-2">
-              {askingOff === PAY_BILL_KEY ? t("offers.turnOffPayBill") : t("offers.turnOffVoucher")}
+              {askingOff === PAY_BILL_KEY ? t("offers.turnOffPayBill") : askingOff === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher")}
             </p>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" className={cn(PILL_BUTTON_CLASS, QUIET_PILL_CLASS)} autoFocus onClick={() => setAskingOff(null)}>

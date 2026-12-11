@@ -27,6 +27,9 @@
 //   `state` stays the handshake's step.
 //   typing: always null (MESITA-5828), kept for the apps that read it; the
 //   waiter's digits travel only as the bill topic's `typing` event (MESITA-5812).
+//   bill.card_pay (MESITA-6656): on the Payment step (sent), whether the
+//   place takes Pay by card now (pay_cards On and its Stripe account
+//   charging, bill-card.ts billCardGate); false elsewhere.
 //   checkout_limit (MESITA-5762): true when a waiter's scan was refused in the
 //   last two minutes for this guest's hourly checkout limit and no bill runs.
 //   away (MESITA-5940): { away: true, bill_id } is the screen leaving (a

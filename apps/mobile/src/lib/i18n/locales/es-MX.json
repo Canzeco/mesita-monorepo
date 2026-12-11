@@ -305,6 +305,16 @@
     },
     "tab": {
       "plusTip": "{{bill}} + {{tip}} de propina"
+    },
+    "billCard": {
+      "paying": "Pagando…",
+      "atTable": "Pagué {{amount}} en la mesa",
+      "declined": "Tarjeta rechazada, prueba otra tarjeta o paga en la mesa",
+      "needsAuth": "Tu banco necesita revisar esta tarjeta. Paga en la mesa.",
+      "off": "Este lugar cobra la cuenta en la mesa. Paga ahí.",
+      "minimum": "Este monto es muy bajo para pagar con tarjeta. Paga en la mesa.",
+      "inProgress": "Tu pago sigue en proceso. Espera un momento.",
+      "failed": "La tarjeta no pasó. Intenta de nuevo o paga en la mesa."
     }
   },
   "settings": {

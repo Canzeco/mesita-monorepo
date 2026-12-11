@@ -924,6 +924,34 @@ Deno.test("pi: succeeded settles the payment its metadata names, once across a r
   assertEquals(fake.rpcs, [{ name: "wallet_settle_payment", args: { p_payment_id: PAYMENT, p_payment_intent: "pi_tab" } }]);
 });
 
+Deno.test("pi: a card bill's succeeded stores Stripe's fee on its wallet_payments row, once (MESITA-6656)", async () => {
+  const store = eventRows((op) => {
+    if (op.table === "wallet_payments" && op.kind === "select" && op.filters.stripe_payment_intent_id === "pi_bill") {
+      return { data: [{ id: PAYMENT, card_cents: 600_00, tip_cents: 60_00, stripe_fee_cents: null }] };
+    }
+    if (op.table === "wallet_payments" && op.kind === "update") return { data: null };
+    return paymentRow(null)(op);
+  });
+  const fake = fakeAdmin({ table: store.table, rpc: () => ({ data: { ok: true, outcome: "paid" } }) });
+  const calls: string[] = [];
+  const stripe: StripeCall = (_m, path, _b, opts) => {
+    calls.push(`${path}@${opts?.stripeAccount ?? ""}`);
+    return Promise.resolve({
+      id: "pi_bill",
+      latest_charge: { id: "ch_bill", balance_transaction: { currency: "mxn", fee_details: [{ amount: 2_676, currency: "mxn", type: "stripe_fee" }, { amount: 428, currency: "mxn", type: "tax" }] } },
+    });
+  };
+  const e = event("payment_intent.succeeded", { id: "pi_bill", metadata: { mesita_kind: "wallet_payment", payment_id: PAYMENT } });
+  const r = await handleConnectEvent({ admin: fake.client, stripe, livemode: false }, e);
+  assertEquals(r.body, { ok: true, payment_id: PAYMENT, outcome: "paid" });
+  const upd = fake.ops.filter((o) => o.table === "wallet_payments" && o.kind === "update");
+  assertEquals(upd.length, 1);
+  assertEquals(upd[0].payload, { stripe_fee_cents: 3_104, stripe_fee_currency: "mxn", stripe_fee_payer: "account" });
+  assertEquals(upd[0].filters, { id: PAYMENT, "stripe_fee_cents:is": null });
+  assertEquals(calls.length, 1);
+  assert(calls[0].startsWith("payment_intents/pi_bill@"));
+});
+
 Deno.test("pi: canceled releases an in-app payment, but leaves a Checkout's own PI to checkout.session.expired", async () => {
   const inApp = fakeAdmin({ table: paymentRow(null), rpc: () => ({ data: { ok: true, outcome: "released" } }) });
   const r = await handleConnectEvent({ admin: inApp.client, stripe: noStripe, livemode: false }, event("payment_intent.canceled", { id: "pi_tab", metadata: { mesita_kind: "wallet_payment", payment_id: PAYMENT } }));

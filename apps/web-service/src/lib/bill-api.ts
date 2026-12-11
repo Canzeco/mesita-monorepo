@@ -18,7 +18,13 @@ export type Bill = {
   /** From the moment the bill is sent (MESITA-4889). */
   credit_cents: number;
   outside_bill_cents: number | null;
+  /** 0 on a card bill: nothing to collect at the table (MESITA-6653). */
   outside_cents: number | null;
+  /** How the guest pays (MESITA-6653): credits alone, cash at the table, or a
+   *  card through Mesita. Null until the guest's Pay; older servers lack it. */
+  tender?: "credits" | "card" | "cash" | null;
+  /** A card bill's charge (the rest of the bill and the tip); null otherwise. */
+  card_cents?: number | null;
   expires_at: string;
   updated_at: string;
   test_mode: boolean;

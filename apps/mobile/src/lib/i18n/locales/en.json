@@ -305,6 +305,16 @@
     },
     "tab": {
       "plusTip": "{{bill}} + {{tip}} tip"
+    },
+    "billCard": {
+      "paying": "Paying…",
+      "atTable": "I paid {{amount}} at the table",
+      "declined": "Card declined, try another card or pay at the table",
+      "needsAuth": "Your bank needs to check this card. You can pay at the table.",
+      "off": "This place takes the bill at the table. You can pay there.",
+      "minimum": "This amount is too small for a card. You can pay at the table.",
+      "inProgress": "Your payment is still going through. Wait a moment.",
+      "failed": "The card did not go through. Try again or pay at the table."
     }
   },
   "settings": {

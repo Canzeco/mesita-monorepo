@@ -70,9 +70,37 @@ Deno.test("a refund lowers what the guest paid, never Stripe's fee", () => {
   assertEquals([r.paid_cents, r.stripe_fee_cents, r.net_cents, r.refunded], [600_00, 45_00, 555_00, true]);
 });
 
-Deno.test("a bill's card charge: no Stripe fee stored, Mesita 0", () => {
-  const r = billRow({ id: "w1", card_cents: 640_00, refunded_cents: 0, application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice", currency: "mxn", paid_at: base.paid_at });
+const bill = {
+  id: "w1",
+  card_cents: 640_00,
+  tip_cents: 0,
+  refunded_cents: 0,
+  application_fee_cents: 0,
+  fee_refunded_cents: 0,
+  fee_collected: "invoice",
+  stripe_fee_cents: null,
+  stripe_fee_currency: null,
+  stripe_fee_payer: null,
+  currency: "mxn",
+  paid_at: base.paid_at,
+};
+
+Deno.test("a bill's card charge with no Stripe fee reported yet: Mesita 0, You get waits", () => {
+  const r = billRow(bill);
   assertEquals([r.kind, r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], ["bill", 640_00, null, 0, null]);
+});
+
+Deno.test("a bill's guest paid is the card part plus the tip less the refund, with Stripe's stored fee and MX$0 Mesita (MESITA-6656)", () => {
+  const r = billRow({ ...bill, card_cents: 600_00, tip_cents: 60_00, stripe_fee_cents: 31_04, stripe_fee_currency: "mxn", stripe_fee_payer: "account" });
+  assertEquals([r.paid_cents, r.stripe_fee_cents, r.mesita_fee_cents, r.net_cents], [660_00, 31_04, 0, 628_96]);
+  const refunded = billRow({ ...bill, card_cents: 600_00, tip_cents: 60_00, refunded_cents: 100_00, stripe_fee_cents: 31_04, stripe_fee_currency: "mxn", stripe_fee_payer: "account" });
+  assertEquals([refunded.paid_cents, refunded.net_cents, refunded.refunded], [560_00, 528_96, true]);
+  // A tip-only card charge (credit covered the bill) is read and counted.
+  const tipOnly = billRow({ ...bill, card_cents: 0, tip_cents: 50_00, stripe_fee_cents: 4_31, stripe_fee_currency: "mxn", stripe_fee_payer: "account" });
+  assertEquals([tipOnly.paid_cents, tipOnly.net_cents], [50_00, 45_69]);
+  const s = ledgerSums([r, tipOnly], 0);
+  assertEquals(s.bill, { count: 2, sales_cents: 710_00, stripe_fee_cents: 35_35, stripe_fee_missing: 0, mesita_fee_cents: 0, net_cents: 674_65, free_count: 2 });
+  assertEquals(s.total, s.bill);
 });
 
 Deno.test("the sums: each kind, a total that is the three added up, unknown Stripe fees counted apart", () => {
@@ -81,7 +109,7 @@ Deno.test("the sums: each kind, a total that is the three added up, unknown Stri
     purchaseRow({ ...base, id: "p2", amount_cents: 200_00, stripe_fee_cents: 12_00 }),
     purchaseRow({ ...base, id: "b1", voucher: "bid", application_fee_cents: 100_00 }),
     purchaseRow({ ...base, id: "p3", stripe_fee_cents: null, stripe_fee_currency: null, stripe_fee_payer: null }),
-    billRow({ id: "w1", card_cents: 640_00, refunded_cents: 0, application_fee_cents: 0, fee_refunded_cents: 0, fee_collected: "invoice", currency: "mxn", paid_at: base.paid_at }),
+    billRow(bill),
   ];
   const s = ledgerSums(rows, 0);
   assertEquals(s.voucher, { count: 3, sales_cents: 2_200_00, stripe_fee_cents: 57_00, stripe_fee_missing: 1, mesita_fee_cents: 0, net_cents: 2_143_00, free_count: 3 });

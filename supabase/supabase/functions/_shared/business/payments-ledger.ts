@@ -14,7 +14,8 @@
 // WHERE EACH NUMBER COMES FROM, never worked out from a rate here:
 //
 //   Guest paid   the row's price less what was refunded (a voucher's or a
-//                bid's amount_cents; a bill's card part, card_cents).
+//                bid's amount_cents; a bill's card charge, card_cents +
+//                tip_cents, MESITA-6656: the tip rides on the same charge).
 //   Stripe fee   the number Stripe reported on the charge's balance
 //                transaction on the place's account, stored on the row by
 //                the one writer (wallet/stripe-fee.ts recordStripeFee: the
@@ -22,9 +23,8 @@
 //                for a row whose fee Stripe had not reported yet). Null =
 //                not reported yet: the page shows "—" and counts it apart.
 //                A fee Mesita paid (payer 'application') is not the place's:
-//                0 here. A bill's card charge has no stored fee (no card bill
-//                is charged through Mesita since MESITA-4708; MESITA-6650
-//                scopes their return): null.
+//                0 here. A bill's card charge (MESITA-6653) stores its fee
+//                the same way on wallet_payments (MESITA-6656).
 //   Mesita fee   a bid's stored fee (application_fee_cents, 10% at accept)
 //                less what a refund returned; a voucher's or a bill's only
 //                when its charge actually carried one (fee.ts feeAtCharge,
@@ -34,7 +34,7 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { feeAtCharge } from "../wallet/fee.ts";
-import { recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
+import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "../wallet/stripe-fee.ts";
 import { runInBackground } from "../core/background.ts";
 import { zoneDay, zonedInstant, zoneMonthStart } from "../core/local-time.ts";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
@@ -113,11 +113,17 @@ export type PurchaseLedgerRaw = {
 /** A wallet_payments row (a bill) as this read selects it. */
 export type BillLedgerRaw = {
   id: string;
+  /** The bill's part charged to the card, without the tip. */
   card_cents: number;
+  /** The tip, charged on the same card (MESITA-6653). */
+  tip_cents: number | null;
   refunded_cents: number | null;
   application_fee_cents: number | null;
   fee_refunded_cents: number | null;
   fee_collected: string | null;
+  stripe_fee_cents: number | null;
+  stripe_fee_currency: string | null;
+  stripe_fee_payer: string | null;
   currency: string;
   paid_at: string;
 };
@@ -163,9 +169,10 @@ export function purchaseRow(r: PurchaseLedgerRaw): LedgerRow {
   return rowOf(kind, r.id, r.paid_at, kind === "voucher" ? r.voucher : null, nonNeg(r.amount_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee(kind, r));
 }
 
-/** A bill's card charge as one ledger row (no Stripe fee is stored on bills). Pure. */
+/** A bill's card charge as one ledger row: the card part plus the tip
+ *  (one charge, MESITA-6656), less what was refunded. Pure. */
 export function billRow(r: BillLedgerRaw): LedgerRow {
-  return rowOf("bill", r.id, r.paid_at, null, nonNeg(r.card_cents), nonNeg(r.refunded_cents), null, mesitaFee("bill", r));
+  return rowOf("bill", r.id, r.paid_at, null, nonNeg(r.card_cents) + nonNeg(r.tip_cents), nonNeg(r.refunded_cents), placeStripeFee(r), mesitaFee("bill", r));
 }
 
 const emptySum = (): LedgerSum => ({ count: 0, sales_cents: 0, stripe_fee_cents: 0, stripe_fee_missing: 0, mesita_fee_cents: 0, net_cents: 0, free_count: 0 });
@@ -216,14 +223,20 @@ export function ledgerView(rows: readonly LedgerRow[], starts: Record<LedgerPeri
 
 const PURCHASE_SELECT =
   "id, voucher, amount_cents, refunded_cents, application_fee_cents, fee_refunded_cents, fee_collected, stripe_fee_cents, stripe_fee_currency, stripe_fee_payer, currency, paid_at, stripe_payment_intent_id, stripe_account_id";
-const BILL_SELECT = "id, card_cents, refunded_cents, application_fee_cents, fee_refunded_cents, fee_collected, currency, paid_at";
+const BILL_SELECT =
+  "id, card_cents, tip_cents, refunded_cents, application_fee_cents, fee_refunded_cents, fee_collected, stripe_fee_cents, stripe_fee_currency, stripe_fee_payer, currency, paid_at, stripe_payment_intent_id, stripe_account_id";
+/** A bill row is a card charge: a card part, or the card part of a card
+ *  bill (part 'card') even when only its tip was charged (MESITA-6656). */
+const BILL_CARD_FILTER = "card_cents.gt.0,part.eq.card";
 const PAID = ["paid", "refunded", "partly_refunded"];
 
-type PurchaseRead = PurchaseLedgerRaw & { stripe_payment_intent_id: string | null; stripe_account_id: string | null };
+type ChargeRef = { stripe_fee_cents: number | null; stripe_payment_intent_id: string | null; stripe_account_id: string | null; paid_at: string };
+type PurchaseRead = PurchaseLedgerRaw & ChargeRef;
+type BillRead = BillLedgerRaw & ChargeRef;
 
 /** The charges whose Stripe fee is not stored yet, one per PaymentIntent,
  *  newest first, at most LEDGER_FEE_BACKFILL_MAX. Pure. */
-export function feesToBackfill(rows: readonly PurchaseRead[]): Array<{ paymentIntent: string; account: string }> {
+export function feesToBackfill(rows: readonly ChargeRef[]): Array<{ paymentIntent: string; account: string }> {
   const seen = new Set<string>();
   const out: Array<{ paymentIntent: string; account: string }> = [];
   for (const r of [...rows].sort((a, b) => Date.parse(b.paid_at) - Date.parse(a.paid_at))) {
@@ -251,18 +264,21 @@ export async function readLedger(
       .eq("place_id", args.placeId).eq("livemode", args.livemode).in("status", PAID).gte("paid_at", from)
       .order("paid_at", { ascending: false }).limit(LEDGER_READ_MAX),
     admin.from("wallet_payments").select(BILL_SELECT)
-      .eq("place_id", args.placeId).eq("livemode", args.livemode).in("status", PAID).gt("card_cents", 0).gte("paid_at", from)
+      .eq("place_id", args.placeId).eq("livemode", args.livemode).in("status", PAID).or(BILL_CARD_FILTER).gte("paid_at", from)
       .order("paid_at", { ascending: false }).limit(LEDGER_READ_MAX),
   ]);
   if (purchases.error) throw new Error(`ledger_purchases: ${purchases.error.message}`);
   if (bills.error) throw new Error(`ledger_bills: ${bills.error.message}`);
   const p = (purchases.data ?? []) as PurchaseRead[];
-  const b = (bills.data ?? []) as BillLedgerRaw[];
+  const b = (bills.data ?? []) as BillRead[];
   const stripe = args.stripe;
   const missing = stripe ? feesToBackfill(p) : [];
-  if (stripe && missing.length > 0) {
+  // MESITA-6656: a bill's card charge whose fee is not stored yet, too.
+  const missingBills = stripe ? feesToBackfill(b) : [];
+  if (stripe && missing.length + missingBills.length > 0) {
     runInBackground((async () => {
       for (const m of missing) await recordStripeFee(stripeFeeStore(admin), stripe, m);
+      for (const m of missingBills) await recordStripeFee(billStripeFeeStore(admin), stripe, m);
     })());
   }
   const rows = [...p.map(purchaseRow), ...b.map(billRow)];

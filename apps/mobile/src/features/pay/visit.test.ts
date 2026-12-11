@@ -16,6 +16,8 @@ function bill(patch: Partial<GuestBill>): GuestBill {
     notMine: false,
     cancelReason: null,
     topic: null,
+    cardPay: false,
+    tender: null,
     waiterReady: false,
     checking: false,
     tookCents: null,

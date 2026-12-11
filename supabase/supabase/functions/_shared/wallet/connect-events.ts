@@ -73,7 +73,7 @@ import { releasePayment, settlePaidPayment } from "../bills/settle-payment.ts";
 import { timingSafeEqual } from "../core/timing-safe-equal.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { fromStripeAmount } from "./money.ts";
-import { recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
+import { billStripeFeeStore, recordStripeFee, stripeFeeStore } from "./stripe-fee.ts";
 import { type FeeLedgerRow, recordFeeReturned } from "./fee.ts";
 import { availableAtFor, type CreditPart } from "./wallet.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -752,8 +752,12 @@ async function dispatch(
         return { status: 200, body: { ok: true, payment_id: row.id, outcome: "payment_failed_logged" } };
       }
       if (event.type === "payment_intent.succeeded") {
-        // No card pays a bill (MESITA-4708): the payment settles; no bill closes here.
+        // A card bill (MESITA-6653): the payment settles and the SQL pays its
+        // bill (pay_bill_card_paid).
         const outcome = await settlePaidPayment(admin, row.id, piId);
+        // MESITA-6656: Stripe's own fee on the bill's charge, by the one
+        // writer, for Business › Payments' Bill row. Never throws.
+        await recordStripeFee(billStripeFeeStore(admin), deps.stripe, { paymentIntent: piId, account: event.account as string });
         return { status: 200, body: { ok: true, payment_id: row.id, outcome } };
       }
       // Canceled: a Checkout's own PI is checkout.session.expired's to release.

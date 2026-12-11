@@ -19,7 +19,10 @@ import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, disabledOpacity, radius, space } from "@/theme";
 
-import { answerBill, awayPayBill, listPayPlaces, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { answerBill, awayPayBill, listPayPlaces, payBillByCard, payCard, readPayCode, type PayCode, type PayCodeRead } from "../api";
+import { runBankCheck } from "../bank-check";
+import { billCardCharge, billCardGone, billCardNext, billCardRefusalKey } from "../bill-card";
+import { cardShort } from "../method";
 import { dropKeptCode, readKeptCode, writeKeptCode } from "../kept-code";
 import { hasCredits, type PayPlace } from "../places";
 import { PlacePhoto } from "./photo";
@@ -63,7 +66,10 @@ export function CodeScreen({
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | null>(null);
+  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | "card" | null>(null);
+  // MESITA-6656: bills whose card Pay the server refused for good (the place
+  // stopped taking cards): they offer only the table.
+  const [cardOff, setCardOff] = useState<readonly string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   // "Show my QR" over the waiter's digits, for the change on screen when it
@@ -295,6 +301,42 @@ export function CodeScreen({
   // PREPAY INSIDE PAY BILL (MESITA-5145): the box sits on the Payment step.
   const offer = useBillOffer({ bill, active: phase === "sent" && !!bill?.quote && !stale, refresh });
 
+  // PAY BILL BY CARD (MESITA-6656): where the place takes it, the guest's
+  // default card pays what credit leaves (the rest and the tip). The Prepay
+  // box stays; while it processes, the card waits.
+  const charge = phase === "sent" && bill && !cardOff.includes(bill.id) ? billCardCharge(bill) : null;
+  const savedCard = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal), enabled: charge !== null, staleTime: 30_000 });
+  const byCard = charge !== null && bill && savedCard.data && !offer.processing
+    ? // English, as the other Pay buttons here ("I paid MX$X", "Use my credits").
+      { label: `Pay ${moneyLabel(charge, bill.currency)} with ${cardShort(savedCard.data)}`, cardId: savedCard.data.id }
+    : null;
+
+  const payByCard = async () => {
+    if (!bill || !byCard || busy) return;
+    setBusy("card");
+    setShowQr(false);
+    setNote(null);
+    try {
+      const answer = await payBillByCard(bill.id, bill.version, byCard.cardId);
+      // The bank's check (3-D Secure) opens over this screen; however it
+      // closes, the bill poll says how the payment ended.
+      if (billCardNext(answer) === "bank_check" && answer.card) await runBankCheck(answer.card).catch(() => undefined);
+      await refresh();
+    } catch (error) {
+      const code = error instanceof EdgeError ? error.code : null;
+      if (billCardGone(code)) setCardOff((ids) => (ids.includes(bill.id) ? ids : [...ids, bill.id]));
+      const key = billCardRefusalKey(code);
+      setNote(
+        key ? i18n.t(key)
+          : error instanceof EdgeError && error.status !== null && error.status < 500 && code !== "try_again" ? error.message
+          : i18n.t(error instanceof EdgeError && error.status !== null ? "pay.billCard.failed" : "pay.code.noConnection"),
+      );
+      await refresh();
+    } finally {
+      if (alive.current) setBusy(null);
+    }
+  };
+
   const answer = async (action: "accept" | "decline" | "not_mine" | "cancel") => {
     if (!bill || busy) return;
     setBusy(action === "not_mine" ? "decline" : action);
@@ -387,7 +429,7 @@ export function CodeScreen({
     <Screen
       tint={over ? colors.statusRed : undefined}
       footer={
-        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} receipt={receiptId ? () => openReceipt(receiptId) : null} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setQrAt(changeKey)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
+        <Footer phase={phase} bill={bill} busy={busy} stale={stale} armed={now < armedAt} prepay={{ processing: offer.processing, bought: offer.bought }} card={byCard ? { label: byCard.label, onPay: () => void payByCard() } : null} receipt={receiptId ? () => openReceipt(receiptId) : null} onAnswer={(action) => void answer(action)} onQr={() => { setShowQr(true); void mint(); }} onHideQr={() => setShowQr(false)} onWriting={() => setQrAt(changeKey)} onBack={onClose} onClose={onClose} backLabel={t("pay.backToPay")} />
       }
     >
       {/* ONE STRIP AT THE TOP (MESITA-5290): the counter, then the step bar;
@@ -422,6 +464,11 @@ export function CodeScreen({
       {(phase === "sent" || phase === "accepted") && bill ? <Changed bill={bill} /> : null}
       {phase === "accepted" && !stale ? <Text role="small" tone="muted">{t("pay.code.waitingWaiter")}</Text> : null}
       {phase === "sent" && bill && newTicket === bill.id ? <Text role="strong" accessibilityLiveRegion="polite">{t("pay.code.newTicket")}</Text> : null}
+      {phase === "sent" && !stale && byCard && bill?.quote ? (
+        <Pressable accessibilityRole="button" disabled={busy !== null || now < armedAt} onPress={() => void answer("accept")} style={styles.notMine}>
+          <Text role="small" style={styles.underline}>{busy === "accept" ? "Confirming" : t("pay.billCard.atTable", { amount: moneyLabel(bill.quote.outsideCents, bill.currency) })}</Text>
+        </Pressable>
+      ) : null}
       {phase === "sent" && !stale ? (
         <View style={styles.answer}>
           <Pressable accessibilityRole="button" disabled={busy !== null} onPress={() => void answer("not_mine")} style={styles.notMine}>
@@ -443,6 +490,7 @@ function Footer({
   stale,
   armed,
   prepay,
+  card,
   receipt,
   onAnswer,
   onQr,
@@ -458,6 +506,8 @@ function Footer({
   stale: boolean;
   armed: boolean;
   prepay: { processing: boolean; bought: boolean };
+  /** MESITA-6656: Pay by card, when the place takes it; Pay is then the card's. */
+  card: { label: string; onPay: () => void } | null;
   receipt: (() => void) | null;
   onAnswer: (action: "accept" | "decline" | "not_mine") => void;
   onQr: () => void;
@@ -481,6 +531,23 @@ function Footer({
     const label =
       payLabel({ processing: prepay.processing, bought: prepay.bought, owedCents: owed, currency: bill.currency }) ??
       (owed === 0 ? "Use my credits" : `I paid ${moneyLabel(owed, bill.currency)}`);
+    if (card) {
+      return (
+        <View style={styles.payRow}>
+          <Button label={busy === "decline" ? "Declining" : "Decline"} kind="quiet" busy={busy === "decline"} disabled={busy !== null} onPress={() => onAnswer("decline")} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={card.label}
+            disabled={busy !== null || armed}
+            onPress={card.onPay}
+            accessibilityState={{ disabled: busy !== null || armed }}
+            style={styles.pay}
+          >
+            <Text role="label" tone="onPay" numberOfLines={1}>{busy === "card" ? t("pay.billCard.paying") : card.label}</Text>
+          </Pressable>
+        </View>
+      );
+    }
     return (
       <View style={styles.payRow}>
         <Button label={busy === "decline" ? "Declining" : "Decline"} kind="quiet" busy={busy === "decline"} disabled={busy !== null} onPress={() => onAnswer("decline")} />
@@ -743,6 +810,7 @@ const styles = StyleSheet.create({
   locked: { opacity: disabledOpacity },
   answer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   notMine: { minHeight: 44, justifyContent: "center" },
+  underline: { textDecorationLine: "underline" },
   clock: { textAlign: "center" },
   away: { alignSelf: "stretch", alignItems: "center", backgroundColor: colors.statusAmber, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.lg },
