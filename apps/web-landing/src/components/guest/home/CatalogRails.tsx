@@ -112,10 +112,12 @@ const CAT_NAME = "relative w-full truncate text-center";
 // apart; the chosen circle ink with a bold ink name. A hairline closes the
 // band 24px under it.
 const WIDE_CAT =
-  "flex min-w-0 flex-col items-center gap-2 rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
+  "flex min-w-0 flex-col items-center gap-2 rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]";
 const WIDE_CAT_CIRCLE = "flex h-15 w-15 items-center justify-center rounded-full transition";
-const WIDE_CAT_OFF = "border border-[#dcdcdc] bg-white text-[#141414] hover:border-[#141414]";
-const WIDE_CAT_ON = "border-2 border-[#141414] bg-[#141414] text-white";
+// On the plum band (MESITA-6655): a circle is white at 10% with a white
+// hairline, the chosen one white; the names are white.
+const WIDE_CAT_OFF = "border border-white/20 bg-white/10 text-white hover:border-white/60";
+const WIDE_CAT_ON = "border border-white bg-white text-[#141414]";
 const WIDE_CAT_NAME = "w-full truncate text-center text-[13px]";
 
 /** Every family (the families row's first circle, MESITA-5176). */
@@ -600,7 +602,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         <span aria-hidden className={cn(WIDE_CAT_CIRCLE, on ? WIDE_CAT_ON : WIDE_CAT_OFF)}>
           <FamilyMark name={c.key} size={28} />
         </span>
-        <span className={cn(WIDE_CAT_NAME, on ? "font-bold text-[#141414]" : "font-semibold text-[#5d5d5d]")}>
+        <span className={cn(WIDE_CAT_NAME, on ? "font-bold text-white" : "font-semibold text-white/85")}>
           {c.label}
         </span>
       </button>
@@ -684,7 +686,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <WideHomeHeader lens={lens} onSelect={selectLens}>
       <nav
         aria-label={t("home.families.label")}
-        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 border-b border-[#ececec] pb-6"
+        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2"
         data-home-families
       >
         <button
@@ -705,7 +707,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           >
             {menuIcon}
           </span>
-          <span className={cn(WIDE_CAT_NAME, "font-semibold text-[#5d5d5d]")}>{t("guest.search.menu")}</span>
+          <span className={cn(WIDE_CAT_NAME, "font-semibold text-white/85")}>{t("guest.search.menu")}</span>
         </button>
         {chips.map((c) => wideCircle(c))}
       </nav>

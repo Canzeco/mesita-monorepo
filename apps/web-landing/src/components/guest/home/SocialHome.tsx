@@ -26,9 +26,7 @@ export function SocialHome() {
         className="bg-card scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none"
         data-home-scroller
       >
-        <WideHomeHeader lens={SOCIAL_LENS}>
-          <div className="border-b border-[#ececec] pb-6" />
-        </WideHomeHeader>
+        <WideHomeHeader lens={SOCIAL_LENS} />
         <SocialFeed from={point ? { lat: point.lat, lng: point.lng } : null} />
       </div>
     </div>
