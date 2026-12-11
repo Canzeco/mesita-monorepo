@@ -72,12 +72,13 @@ export function Header({
  *  headerBackVisible, and pops once per tap. */
 function StackHeader({ navigation, options, route, back }: NativeStackHeaderProps) {
   const popping = useRef(false);
-  // A TAB'S FIRST PAGE HAS NO BACK (MESITA-6689): canGoBack() reaches past
+  // A TAB'S OWN PAGE HAS NO BACK (MESITA-6689): canGoBack() reaches past
   // this stack into the tab bar's history, so Me's own page showed a Back
-  // that jumped to Home. Only a stack the tab bar does not hold (a modal's
-  // first page) may go back from its first page.
-  const inTab = navigation.getParent()?.getState()?.type === "tab";
-  const canBack = options.headerBackVisible !== false && (back !== undefined || (!inTab && navigation.canGoBack()));
+  // that jumped to Home. Any other page keeps it, even the first in its
+  // stack: Home's Earn 50% opens Me › Referrals, and Back returns to Home
+  // (MESITA-6724).
+  const tabRoot = navigation.getParent()?.getState()?.type === "tab" && route.name === "index";
+  const canBack = options.headerBackVisible !== false && (back !== undefined || (!tabRoot && navigation.canGoBack()));
   const onBack = canBack
     ? () => {
         if (popping.current) return;
