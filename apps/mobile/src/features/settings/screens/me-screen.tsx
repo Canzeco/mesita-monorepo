@@ -225,7 +225,6 @@ export function MeView({
             <View style={styles.cardText}>
               <Text role="label" tone="onInkSoft">Referrals</Text>
               <Text role="title" tone="onInk" style={styles.earn}>{t("mePartners.earn")} 50%</Text>
-              <Text role="small" tone="onInkSoft" numberOfLines={1}>{t("me.cards.referralsLine")}</Text>
             </View>
             <View style={styles.go}>
               <Icon strokeWidth={2.25} name="arrow-right" size={18} color={colors.ink} />

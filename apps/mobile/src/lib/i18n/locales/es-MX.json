@@ -1044,11 +1044,7 @@
       },
       "emptyLine": "Reservas, pagos y regalos aparecen aquí."
     },
-    "photoSource": "Agrega una foto de perfil",
-    "cards": {
-      "referralsLine": "Trae restaurantes a Mesita con tu código.",
-      "businessLine": "Cambia a tu lugar"
-    }
+    "photoSource": "Agrega una foto de perfil"
   },
   "app": {
     "error": {
