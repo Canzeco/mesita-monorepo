@@ -236,7 +236,7 @@
           "items": {
             "catalog": "Your place is in the catalog from day one.",
             "profile": "AI builds your profile from the web. Claim it free, then make it yours.",
-            "premier": "Premier gives you promoted spots. They are always marked Promoted."
+            "premier": "Premier puts your place higher on Home and the map."
           },
           "chips": {
             "profile": "Profile",
@@ -258,60 +258,23 @@
         "title": "Credit Mechanisms",
         "lede": "Two ways credit reaches your guests. It spends only at your place, and it never expires.",
         "ledeBids": "Three ways credit reaches your guests. It spends only at your place, and it never expires.",
-        "toYou": "to you",
         "vouchers": {
           "name": "Vouchers",
           "tag": "You switch on",
           "line": "Guests pay, and hold more. Mesita sets the bonus; you turn each size on or off.",
-          "small": "Small",
-          "big": "Big",
-          "pays": "Pays {{price}} · holds {{credit}}"
+          "body": "A Small voucher costs {{smallPrice}} and holds {{smallCredit}} to spend at your place; a Big one costs {{bigPrice}} and holds {{bigCredit}}. Mesita sets the bonus, and you turn each size on or off."
         },
         "bids": {
           "name": "Bids",
           "tag": "You accept",
           "line": "A guest offers to prepay at the places they pick. The first to accept gets the money.",
-          "offer": {
-            "label": "The offer",
-            "note": "Named by the guest",
-            "value": "{{min}} to {{max}}",
-            "sub": "{{keep}} to you"
-          },
-          "bonus": {
-            "label": "The bonus",
-            "note": "Falls for {{fall}} minutes, then holds {{hold}}",
-            "value": "{{start}} → {{floor}}",
-            "sub": "wait and give less"
-          },
-          "none": {
-            "label": "No taker",
-            "note": "After {{minutes}} minutes",
-            "value": "Nothing charged",
-            "sub": "no cost to you"
-          }
+          "body": "The guest names an amount from {{min}} to {{max}}. The bonus starts at {{start}} and falls to {{floor}} over {{fall}} minutes, so the sooner you accept, the more the guest gets. If no place accepts within {{minutes}} minutes, nothing is charged."
         },
         "gifts": {
           "name": "Gifts",
           "tag": "Guests share",
           "line": "A guest sends credit at your place to a friend, who comes in to spend it.",
-          "travels": {
-            "label": "How it travels",
-            "note": "Opened once, by one guest",
-            "value": "One-time link",
-            "sub": "no setup for you"
-          },
-          "owe": {
-            "label": "What you owe",
-            "note": "Only the holder changes",
-            "value": "The same",
-            "sub": "never more"
-          },
-          "gain": {
-            "label": "What you gain",
-            "note": "On money you already have",
-            "value": "A new guest",
-            "sub": "at your table"
-          }
+          "body": "The friend opens a one-time link and the credit is theirs. You owe exactly the same amount, only to a new guest, who comes to your table on money you already have."
         }
       },
       "modules": {
@@ -388,10 +351,10 @@
           "name": "Business Premier",
           "tag": "Optional",
           "per": "/ year",
-          "note": "More visibility, marked Promoted",
+          "note": "More visibility on Mesita",
           "items": {
             "everything": "Everything in Business Free",
-            "higher": "Promoted spots on Home and the map"
+            "higher": "Higher spots on Home and the map"
           },
           "cta": "Get Premier"
         }

@@ -19,11 +19,9 @@ import {
   mxn,
   pct,
   voucherCreditCents,
-  voucherPlaceCents,
   VOUCHERS,
-  type VoucherSize,
 } from "@/lib/credit-terms";
-import { bidFeePct, usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
+import { ANNOUNCED_VOUCHER_FEE_BPS, announcedVoucherFeePct, bidFeePct, usd } from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6627, the "Business page — desktop (1440)" artboard
 // of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
@@ -215,31 +213,26 @@ function Solution({
   );
 }
 
-type Row = { label: string; note: string; value: string };
-
-/** One Credit Mechanism: who acts (the pink tag), one line, three rows. */
+/** One Credit Mechanism: who acts (the pink tag), then plain text
+ *  (MESITA-6719, Pato: "write in normal text inside boxes"). */
 function Mechanism({
   emoji,
   name,
   tag,
   line,
-  rows,
+  body,
 }: {
   emoji: string;
   name: string;
   tag: string;
   line: string;
-  rows: Row[];
+  body: string;
 }) {
   return (
     <div
-      className="flex flex-col rounded-[12px] px-6 pt-6 pb-2 min-[700px]:px-8 min-[700px]:pt-8 min-[700px]:pb-4"
+      className="flex flex-col gap-4 rounded-[12px] p-6 min-[700px]:p-8"
       style={{ background: GREY }}
     >
-      {/* CLEANER (MESITA-6707, Pato: "this cleaner"): the icon, the name and
-          its tag always on one line, every card the same shape; each row is
-          a name over its note, and its value alone at the right; all plain
-          text, no bold (Pato: "forget the stupid bold letters"). */}
       <div className="flex items-center gap-3.5">
         <span
           className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-white text-[28px]"
@@ -252,23 +245,8 @@ function Mechanism({
         </span>
         <Chip className="shrink-0 bg-[#ffe4ec] text-[#bb0056]">{tag}</Chip>
       </div>
-      <p className="mt-[18px] mb-2 min-h-[50px] text-[17px] leading-[1.45] text-[#4a4a4a]">
-        {line}
-      </p>
-      {rows.map((row, i) => (
-        <div
-          key={row.label}
-          className={`flex items-center justify-between gap-4 py-4 ${i < rows.length - 1 ? "border-b border-[#e5e5e5]" : ""}`}
-        >
-          <span className="flex min-w-0 flex-col gap-[3px] text-[16px] leading-[1.4]">
-            <span>{row.label}</span>
-            <span className="text-[#5d5d5d]">{row.note}</span>
-          </span>
-          <span className="text-right text-[16px] whitespace-nowrap">
-            {row.value}
-          </span>
-        </div>
-      ))}
+      <p className="text-[17px] leading-[1.55] text-[#3a3a3a]">{line}</p>
+      <p className="text-[17px] leading-[1.55] text-[#3a3a3a]">{body}</p>
     </div>
   );
 }
@@ -400,41 +378,23 @@ export function BusinessPage() {
     t(`${NS}.${key}`, vars);
 
   const premier = usd("premier_pro_cents", locale);
-  const fee = voucherFeePct();
+  const fee = announcedVoucherFeePct();
+  const keep = `${(10_000 - ANNOUNCED_VOUCHER_FEE_BPS) / 100}%`;
   const bidFee = bidFeePct();
-  const keep = voucherKeepPct();
   const money = (cents: number) => mxn(cents, locale);
 
-  const voucherRows: Row[] = (["small", "big"] as VoucherSize[]).map(
-    (size) => ({
-      label: k(`mechanisms.vouchers.${size}`),
-      note: k("mechanisms.vouchers.pays", {
-        price: money(VOUCHERS[size].price_cents),
-        credit: money(voucherCreditCents(size)),
-      }),
-      value: money(voucherPlaceCents(size)),
-    }),
-  );
-
-  const rows = (
-    base: string,
-    keys: string[],
-    vars: Record<string, string> = {},
-  ): Row[] =>
-    keys.map((key) => ({
-      label: k(`${base}.${key}.label`),
-      note: k(`${base}.${key}.note`, vars),
-      value: k(`${base}.${key}.value`, vars),
-    }));
-
-  const bidRows = rows("mechanisms.bids", ["offer", "bonus", "none"], {
-    keep,
+  const voucherBody = k("mechanisms.vouchers.body", {
+    smallPrice: money(VOUCHERS.small.price_cents),
+    smallCredit: money(voucherCreditCents("small")),
+    bigPrice: money(VOUCHERS.big.price_cents),
+    bigCredit: money(voucherCreditCents("big")),
+  });
+  const bidBody = k("mechanisms.bids.body", {
     min: money(BID_AMOUNTS_CENTS[0]),
     max: money(BID_AMOUNTS_CENTS[BID_AMOUNTS_CENTS.length - 1]),
     start: pct(BID_BONUS.start_bps),
     floor: pct(BID_BONUS.floor_bps),
     fall: String(bidFallMinutes()),
-    hold: String(BID_BONUS.hold_min),
     minutes: String(bidMinutes()),
   });
 
@@ -622,7 +582,7 @@ export function BusinessPage() {
               name={k("mechanisms.vouchers.name")}
               tag={k("mechanisms.vouchers.tag")}
               line={k("mechanisms.vouchers.line")}
-              rows={voucherRows}
+              body={voucherBody}
             />
             {BIDS_ON ? (
               <Mechanism
@@ -630,7 +590,7 @@ export function BusinessPage() {
                 name={k("mechanisms.bids.name")}
                 tag={k("mechanisms.bids.tag")}
                 line={k("mechanisms.bids.line")}
-                rows={bidRows}
+                body={bidBody}
               />
             ) : null}
             <Mechanism
@@ -638,7 +598,7 @@ export function BusinessPage() {
               name={k("mechanisms.gifts.name")}
               tag={k("mechanisms.gifts.tag")}
               line={k("mechanisms.gifts.line")}
-              rows={rows("mechanisms.gifts", ["travels", "owe", "gain"])}
+              body={k("mechanisms.gifts.body")}
             />
           </div>
         </Band>
