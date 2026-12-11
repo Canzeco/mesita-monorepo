@@ -4,7 +4,7 @@ The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is lega
 
 ## How Mesita works today (read this to the lawyer first)
 
-- **Mesita only processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$100 +10%, Medium MX$1,000 +20%, Big MX$10,000 +50%, §5) or an accepted bid (§13). There is no cashback, no discount and no card bill payment inside Mesita.
+- **Mesita processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$100 +10%, Medium MX$1,000 +20%, Big MX$10,000 +50%, §5) or an accepted bid (§13). There is no cashback and no discount. A bill can be paid by card through Mesita only where the place turned Mesita Payments on (none has, 2026-12-11): a direct charge on the place's own Stripe account, the place the merchant of record, with no Mesita fee (§10).
 - **The word "Discounts" on a button.** While a place has a voucher on sale, its card on Home shows a green button that says **Discounts**, on the guest web (mesita.ai) and on the phone; the place screen's button says Buy Credits. On the guest web it only opens the app's download page; in the app, buying a voucher is the only thing it leads to. The "discount" is the voucher's bonus credit, never money off the bill.
 - **The place is the seller.** Every voucher is a direct charge on the place's own Stripe account in Mexico. The guest's money lands with the place; Mesita never receives or holds it.
 - **Credit is the place's debt.** The guest's credit can only be spent at that place, at the table, through the waiter (§10). It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (the ledger); the debt is the place's, and the place's owner signs the Credit Account saying so (§2).

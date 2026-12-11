@@ -6,7 +6,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";
 import { isUuid } from "../places/place-id.ts";
 import { callTabRpc, hashTabToken, mintTabToken } from "./tab.ts";
-import { paymentsLivemode } from "../integrations/stripe/stripe.ts";
 import { readWalletPlaces } from "../wallet/wallet.ts";
 import { readPayBillGrace } from "../wallet/money-config.ts";
 import { limitHitSince, limitSubjectId } from "../core/limits.ts";
@@ -14,6 +13,11 @@ import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillVie
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
+import { billCardGate, billCardStore, pollBillCard, runBillCard } from "./bill-card.ts";
+import { ownCard } from "./tab-card.ts";
+import { readAccount, readSettings } from "../business/payments.ts";
+import { readCustomer } from "../premier/boost.ts";
+import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
 /** The guest's `action` on `billId`; `version` is the one on screen. */
 export async function answerBill(
@@ -137,6 +141,16 @@ export async function readGuestPayCode(
     if (next && billState(next, nowMs) !== "open") found = next;
   }
   found ??= await readGuestActiveBill(admin, user.id, paymentsLivemode(), nowMs);
+  // MESITA-6653: a card bill still confirming is read on Stripe now, so the
+  // phone that finished a 3-D Secure sees it paid (the webhook and the cron
+  // are the other two settle paths). Best-effort, under a short budget.
+  if (found && found.tender === "card" && found.status === "accepted" && found.charging_at) {
+    const key = paymentsStripeKey();
+    if (key) {
+      const settled = await pollBillCard(admin, stripeClient(key), found, nowMs);
+      if (settled && settled !== "pending") found = (await readBill(admin, found.id)) ?? found;
+    }
+  }
   // MESITA-5230: this poll is the guest being here; a waiter gone a minute
   // ends it, and so does the clock (MESITA-5236).
   // MESITA-5715: the grace both obey is the one saved on Admin › Offers,
@@ -174,4 +188,47 @@ export async function readGuestPayCode(
   // travel only as the bill topic's `typing` event (MESITA-5812); the typed
   // draft the read once carried is gone (MESITA-5828).
   return json({ ok: true, code, bill, typing: null, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
+}
+
+/** The guest's Pay by card (MESITA-6653), DORMANT: refused (card_off) unless
+ *  the place's pay_cards switch is On and its Stripe account charges. The
+ *  card is one saved on the guest's own platform customer. bill-card.ts does
+ *  the rest; this answers it as consumer-bill-answer does. */
+export async function answerBillCard(
+  admin: SupabaseClient,
+  user: { id: string },
+  input: { billId: string; version: number; cardPmId: string },
+): Promise<Response> {
+  const bill = await readBill(admin, input.billId);
+  if (!bill || bill.consumer_id !== user.id) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
+  const livemode = paymentsLivemode();
+  if (bill.livemode !== livemode) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
+  const [settings, account] = await Promise.all([readSettings(admin, bill.place_id), readAccount(admin, bill.place_id)]);
+  const gate = billCardGate(settings, account, livemode);
+  if (!gate.ok) return json({ ok: false, code: gate.code, error: gate.error }, gate.status);
+  const key = paymentsStripeKey();
+  if (!key) return json({ ok: false, code: "try_again", error: "Card payments are unavailable. Pay at the table." }, 503);
+  const stripe = stripeClient(key);
+  const customer = await readCustomer(admin, user.id, livemode);
+  if (!customer || !(await ownCard(stripe, customer, input.cardPmId))) {
+    return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
+  }
+  const places = await readWalletPlaces(admin, [bill.place_id]);
+  const r = await runBillCard(billCardStore(admin), stripe, {
+    billId: bill.id,
+    consumerId: user.id,
+    version: input.version,
+    tokenHash: await hashTabToken(mintTabToken()),
+    account: gate.account,
+    customer,
+    platformPm: input.cardPmId,
+    publishableKey: paymentsPublishableKey(livemode),
+    placeName: places.ok ? places.places.get(bill.place_id)?.name ?? null : null,
+  });
+  console.log("[consumer-bill-answer]", JSON.stringify({ action: "accept", tender: "card", bill_id: bill.id, outcome: r.ok ? r.status : r.code }));
+  if (!r.ok) return json({ ok: false, code: r.code, error: r.error, ...(r.detail ?? {}) }, r.status);
+  // A fresh accept moves the visit on the place's Monitor; a paid one was
+  // told (and the guest pushed) by settlePaidPayment.
+  if (r.outcome === "accepted") await tellPlace(admin, "bill", bill.id);
+  return json({ ok: true, outcome: r.outcome, attempt_id: r.attempt_id, tab_id: r.status === "closed" ? bill.id : null, status: r.status, card: r.card });
 }

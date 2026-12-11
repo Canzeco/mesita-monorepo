@@ -192,3 +192,12 @@ export async function markHoldCancelled(admin: SupabaseClient, id: string, nowIs
     .update({ hold_cancelled_at: nowIso, updated_at: nowIso })
     .eq("id", id).is("hold_cancelled_at", null);
 }
+
+/** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
+ *  (only while it names none), so only a row that names a PaymentIntent can
+ *  be paid by it. The caller reads the row back to know it took. */
+export async function attachBillCardIntent(admin: SupabaseClient, id: string, pi: string) {
+  return await admin.from("wallet_payments")
+    .update({ stripe_payment_intent_id: pi })
+    .eq("id", id).eq("part", "card").in("status", ["opening", "open"]).is("stripe_payment_intent_id", null);
+}

@@ -11,6 +11,8 @@ import { WALLET_CHECKOUT_TTL_SEC } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { markHoldCancelled } from "./pay.ts";
 import { tellPlace } from "../business/place-live.ts";
+import { runInBackground } from "../core/background.ts";
+import { sendBillPaidPush } from "./bill-paid-push.ts";
 
 export type OpenPayment = {
   id: string;
@@ -30,7 +32,7 @@ export const PI_TTL_MS = 10 * 60_000;
 
 export type PaymentSettleOutcome = "paid" | "already_paid" | "pending" | "expired" | "mismatch" | "late_completion";
 
-type SettleAnswer = { ok?: boolean; outcome?: string; code?: string } | null;
+type SettleAnswer = { ok?: boolean; outcome?: string; code?: string; bill_id?: string } | null;
 
 /** Stripe said paid: the hold becomes the spend (MESITA-3909).
  *  Idempotent through the RPC. The one door every paid payment passes (the
@@ -44,8 +46,18 @@ export async function settlePaidPayment(admin: SupabaseClient, paymentId: string
   const res = data as SettleAnswer;
   if (!res?.ok) throw new Error(`wallet_settle_payment: ${res?.code ?? "unknown"}`);
   if (res.outcome === "already_paid") return "already_paid";
-  if (res.outcome === "late_completion") return "late_completion";
+  if (res.outcome === "late_completion") {
+    // MESITA-6653: money for a card bill's row already let go: flagged.
+    if (res.bill_id) console.error("[settle-payment] bill_card_late_completion", JSON.stringify({ payment_id: paymentId, bill_id: res.bill_id }));
+    return "late_completion";
+  }
   await tellPlace(admin, "payment", paymentId);
+  // MESITA-6653: a card bill's row paid its bill (pay_bill_card_paid): the
+  // place's Monitor re-reads the visit and the guest's bill_paid row is pushed.
+  if (typeof res.bill_id === "string") {
+    await tellPlace(admin, "bill", res.bill_id);
+    runInBackground(sendBillPaidPush(admin, res.bill_id));
+  }
   return "paid";
 }
 
