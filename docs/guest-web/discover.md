@@ -13,7 +13,7 @@ The map fills the space between the side menu and a **places column** at the rig
 Over the map's top float:
 
 - **The search field**, white, 48px tall, reading "Search places in {city}".
-- **The city menu** (`CityChips` in `SearchCities.tsx`), under the field: one white pill with the city's icon (its country's flag on a square of the country's colour), the city's name and a chevron. From `md` a tap opens the cities column; on a phone, the cities pop-up.
+- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: one line of white pills that scrolls sideways. First **Menu**, which drops a list of every city with its country (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag icon (the flag clipped to a circle, a white city mark on it) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
 **The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`), top to bottom:
 
@@ -48,7 +48,6 @@ The modals are described in [The frame](frame.md#the-app-modals). Buying credits
 
 The list is fixed in `lib/cities.ts`: 56 cities under five continents (North America, South America, Europe, Africa, Asia), no counts, nothing asked of the backend. No city in China is listed, because Mesita is blocked there. Both pickers open on the continent of the city the map is in, and mark that city bold with a check.
 
-- **From `md`, the cities column** (`CitiesColumn`), opened by the city menu: it takes the places column's place and look, with no dimming and no tabs. A title and a close button, then every country of every continent: a heading with the country's coloured flag icon, its name and its continent, and its cities as rows under it; the city the map is in is bold with a check. A pick flies the map there and brings the places back; Escape or the close button closes it.
 - **Below `md`, the city modal** (`CitiesModal`), opened by the city button: 720px wide at most, centred over a dimmed window. A tab per continent, then one grid of the continent's cities, each with its country's flag in a circle. A click outside or Escape closes it.
 
 A pick centres the map on the city at zoom 11 and loads that area. The field, the city menu and the city button then name the city until the visitor moves the map. A pick is not saved on the device.
