@@ -819,6 +819,23 @@ export async function readPlaceCreateSession(stripe: StripeCall, row: PlaceCreat
   return { ...read, settled: session.status === "complete" || session.payment_status === "paid" };
 }
 
+/** MESITA-6612: was this row opened by the anonymous door? consumer_id null
+ *  alone does not say so (a deleted guest's row is SET NULL too); its own
+ *  Checkout session does: the anonymous door's metadata names this row and no
+ *  payer (no consumer_id, no payer_id), a guest's always names one. No
+ *  session, another row's, or a failed read: false (fail closed). */
+export async function openedAnonymously(stripe: StripeCall, row: PlaceCreateRow): Promise<boolean> {
+  if (row.consumer_id !== null || !row.checkout_session_id) return false;
+  try {
+    const session = await stripe("GET", `checkout/sessions/${encodeURIComponent(row.checkout_session_id)}`);
+    const meta = (session.metadata ?? {}) as Record<string, string>;
+    return session.id === row.checkout_session_id && meta.row_id === row.id && !meta.consumer_id && !meta.payer_id;
+  } catch (err) {
+    logEvent("anonymous_check_failed", { row_id: row.id, error: String(err) }, "warn");
+    return false;
+  }
+}
+
 /** The PaymentIntent that paid an invoice (invoice_payments on this API
  *  version; the invoice's own field before it), or null. */
 export async function paymentIntentOfInvoice(stripe: StripeCall, invoiceId: string): Promise<string | null> {
@@ -1688,6 +1705,12 @@ export type StartDeps = {
    *  uses (MESITA-6184), read before any row or Checkout: a refusal answer to
    *  send back, or null when the add may go on. Absent: not asked. */
   checkAddable?: (googlePlaceId: string) => Promise<StartAnswer | { country: string | null } | null>;
+  /** MESITA-6612: the anonymous door takes the address's start slot
+   *  (startsPerIpHour) before `checkAddable`'s paid Google read, whatever the
+   *  verdict, so a refused start still spends one and an address over the
+   *  limit makes no Google call; `openAndCheckout` then takes none. Absent
+   *  (the signed doors): the slot is taken once per fresh row, as before. */
+  addressSlotFirst?: boolean;
   /** MESITA-6354: Admin › Pricing's prices, one per product in every
    *  country (MESITA-6388); absent, the seed. */
   prices?: PlatformPrices;
@@ -1817,6 +1840,10 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // country, logged with the charge; the price is the same in every country
   // (MESITA-6388).
   let country: string | null = null;
+  if (deps.addressSlotFirst && !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))) {
+    logEvent("slow_down", { consumer_id: input.consumerId, before: "google_read" });
+    return refuse("slow_down", "Too many tries. Try again in an hour.");
+  }
   if (deps.checkAddable) {
     const addable = await deps.checkAddable(input.googlePlaceId);
     if (addable && "status" in addable) return addable;
@@ -1915,7 +1942,8 @@ async function openAndCheckout(deps: StartDeps, stripe: StripeCall, openArgs: Op
   // Ten starts per hour per address, across accounts (CEO voice fix). Spent
   // here, once per fresh row, just before a Checkout session is created: a
   // reused row or a refused start takes none (MESITA-6184).
-  if (!(await db.ipTake(deps.ipKey, deps.config.startsPerIpHour))) {
+  // The anonymous door (addressSlotFirst) took its slot before the Google read.
+  if (!deps.addressSlotFirst && !(await db.ipTake(deps.ipKey, deps.config.startsPerIpHour))) {
     await closeFresh();
     logEvent("slow_down", { consumer_id: input.consumerId });
     return refuse("slow_down", "Too many tries. Try again in an hour.");

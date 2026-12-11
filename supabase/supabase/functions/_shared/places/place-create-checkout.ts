@@ -183,8 +183,9 @@ async function addableOnGoogle(
  *  is null), the place only (no plan, no partner code), no Stripe Customer,
  *  no add flow. Abuse limits: the address must be known; the Google read
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
- *  address (the suggest's own meter, Admin › Limits); every fresh Checkout
- *  takes one of Creation's starts per address per hour. */
+ *  address (the suggest's own meter, Admin › Limits); every start that gets
+ *  as far as the Google read takes one of Creation's starts per address per
+ *  hour first, whatever the verdict (addressSlotFirst). */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
   input: { googlePlaceId: string; name: string | null; returnUrl: string },
@@ -201,6 +202,10 @@ export async function startAnonymousPlaceCreateCheckout(
     ...setupDeps(admin, setup, "consumer"),
     ensureCustomer: () => Promise.resolve(null),
     ipKey: await ipKeyOf(env.serviceKey, address),
+    // The address's start slot is spent before the paid Google read, so a
+    // refused verdict still costs one: one address reads at most
+    // startsPerIpHour Details an hour on this door.
+    addressSlotFirst: true,
     checkAddable: (placeId) =>
       addableOnGoogle(admin, placeId, setup.config, {
         meter: async () => {

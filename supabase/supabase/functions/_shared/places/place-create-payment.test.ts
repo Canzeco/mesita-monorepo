@@ -35,6 +35,7 @@ import {
   STUCK_CREATE_MS,
   sweepPlaceCreates,
   type Where,
+  openedAnonymously,
 } from "./place-create-payment.ts";
 import type { CreatePlaceOutcome } from "./create-place.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -1607,4 +1608,74 @@ Deno.test("anonymous adds: no per-guest reuse or cap, but the address limit hold
   assertEquals(third.body.code, "slow_down");
   assertEquals([...m.rows.values()].filter((r) => r.status === "open").length, 2);
   assertEquals(checkoutsOpened(s), 2);
+});
+
+Deno.test("anonymous add (cost): a refused verdict still spends the address slot, and a start over the limit makes no Google read", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  let googleReads = 0;
+  const deps: StartDeps = {
+    ...anonDeps(m, s, p.places, { startsPerIpHour: 2 }),
+    addressSlotFirst: true,
+    checkAddable: () => {
+      googleReads++;
+      return Promise.resolve({
+        status: 200,
+        body: { ok: false, code: "below_min_reviews", error: "no" },
+      });
+    },
+  };
+  assertEquals(
+    (await startPlaceCreate(deps, ANON)).body.code,
+    "below_min_reviews",
+  );
+  assertEquals(
+    (await startPlaceCreate(deps, ANON)).body.code,
+    "below_min_reviews",
+  );
+  assertEquals(googleReads, 2);
+  const third = await startPlaceCreate(deps, ANON);
+  assertEquals(third.body.code, "slow_down");
+  assertEquals(googleReads, 2, "the start over the limit makes no Google call");
+  assertEquals(m.rows.size, 0);
+  assertEquals(s.calls.length, 0);
+  // An addable start spends exactly one slot: the second takes the last one.
+  const ok = { m: memoryDb(), s: fakeStripe(), p: fakePlaces() };
+  const okDeps: StartDeps = {
+    ...anonDeps(ok.m, ok.s, ok.p.places, { startsPerIpHour: 2 }),
+    addressSlotFirst: true,
+    checkAddable: () => Promise.resolve({ country: "MX" }),
+  };
+  assertEquals((await startPlaceCreate(okDeps, ANON)).body.ok, true);
+  assertEquals((await startPlaceCreate(okDeps, ANON)).body.ok, true);
+  assertEquals((await startPlaceCreate(okDeps, ANON)).body.code, "slow_down");
+  assertEquals(checkoutsOpened(ok.s), 2);
+});
+
+Deno.test("anonymous read (privacy): only a row whose own session names no payer is anonymous; a deleted guest's row (consumer_id SET NULL) is not", async () => {
+  const m = memoryDb();
+  const s = fakeStripe();
+  const p = fakePlaces();
+  const ans = await startPlaceCreate(anonDeps(m, s, p.places), ANON);
+  const anonRow = m.rows.get(String(ans.body.row_id))!;
+  assertEquals(await openedAnonymously(s.stripe, anonRow), true);
+  // A guest's row whose guest was deleted: consumer_id is null, its session still names the guest.
+  const guest = await openRow(m, s);
+  const deleted = { ...m.rows.get(guest.id)!, consumer_id: null };
+  assertEquals(await openedAnonymously(s.stripe, deleted), false);
+  assertEquals(
+    await openedAnonymously(s.stripe, {
+      ...anonRow,
+      checkout_session_id: null,
+    }),
+    false,
+  );
+  assertEquals(
+    await openedAnonymously(s.stripe, {
+      ...anonRow,
+      checkout_session_id: guest.sessionId,
+    }),
+    false,
+  );
 });
