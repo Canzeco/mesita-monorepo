@@ -52,7 +52,7 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 
 Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words under `guest.business.*` in three languages. It sells liquidity and never says "instant". Top to bottom:
 
-- a dark bar: the white mark, Mesita Business · Claim your place;
+- a pink menu header, sticky (THE Mesita pink `#fb2b7b`, brand `brand-pink`; the lit pill's word `brand-pink-text`; MESITA-6638): the white mark and Mesita (a link Home), the menu Home · Search · Business (lit, a white pill) · App, and a black Claim your place. It is the page's only header: the ink top bar returns nothing on `/business` and the phone's bottom bar is off there (the `business` row's `bar` is false); below 700px the menu takes a second row and scrolls sideways;
 - the hero: pills Restaurants · Cafés · Bars, "Liquidity that comes with future customers.", the lede, Claim beside **No bank, no loan, no equity.**, the line "Available in Mexico · United States · Canada", and `public/business/hero.webp`;
 - **Business Solutions** (`#solutions`): Place Discovery (ink) and Prepaid Sales (pink), each a promise, ticks and chips naming what is inside;
 - **Credit Mechanisms** (`#mechanisms`): Vouchers (per size: what the guest pays and holds, and what the place receives), Bids (the amounts, the bonus's fall, nothing charged with no taker) and Gifts;

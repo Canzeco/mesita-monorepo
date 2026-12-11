@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 
 import { AppQr } from "@/components/guest/AppQr";
+import { routeHref } from "@/components/guest/routes";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
 import { LIVE_STORES } from "@/lib/app-stores";
@@ -27,7 +29,7 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // redirects here, 308). It sells liquidity, never "instant": a guest pays
 // today for meals later. Six sections, the names 🦚 Core gives them:
 //
-//   top bar      the mark · Mesita Business · Claim your place (no nav links)
+//   top bar      pink: the mark · Mesita · Home Search Business App · Claim
 //   hero         white: Restaurants · Cafés · Bars, headline, lede, Claim
 //                beside "No bank, no loan, no equity.", the countries, image
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
@@ -63,6 +65,9 @@ export const BIDS_ON = true;
  * launch day. */
 
 const INK = "#141414";
+// THE Mesita pink (brand.json role brand-pink, --brand-pink-500); the lit
+// menu pill's word takes brand-pink-text (pink.600), which clears AA on white.
+const PINK_TEXT = "#e10069";
 const GREY = "#f5f5f5";
 const PINK = "#fb2b7b";
 const NS = "guest.business";
@@ -441,6 +446,14 @@ export function BusinessPage() {
       line: k(`${base}.${key}.line`),
     }));
 
+  // The menu: Home · Search · Business (this page, lit) · App.
+  const menu: [string, string, boolean][] = [
+    [routeHref("home"), t("guest.nav.home"), false],
+    [routeHref("search"), t("guest.nav.search"), false],
+    [routeHref("business"), k("nav.business"), true],
+    [routeHref("app"), t("guest.nav.app"), false],
+  ];
+
   const monitor: [string, string][] = [
     ["views", "👀"],
     ["visits", "🧾"],
@@ -455,12 +468,20 @@ export function BusinessPage() {
       className="guest-web min-h-dvh overflow-x-clip bg-white text-[#141414]"
       data-guest-business
     >
-      {/* The top bar: the mark, the product's name and the one door. */}
+      {/* The top bar (MESITA-6638, Pato 2026-12-10: "make the header red, it
+          must be a menu header: Mesita Home Search Business App", then "the
+          header mesita pink color"): THE Mesita pink, the mark and Mesita linking Home, the
+          menu with Business lit, and the one door, black. It is the page's
+          only header: the shell's ink TopBar and the phone's bottom bar stand
+          aside on /business. Below 700px the menu takes a second row. */}
       <header
-        className="sticky top-0 z-30 flex min-h-[72px] items-center gap-3 px-5 text-white min-[700px]:gap-8 min-[700px]:px-10"
-        style={{ background: INK }}
+        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
+        style={{ background: PINK }}
       >
-        <span className="flex items-center gap-2.5 text-xl tracking-[-0.03em] min-[700px]:text-2xl">
+        <Link
+          href={routeHref("home")}
+          className="flex items-center gap-2.5 text-xl tracking-[-0.03em] min-[700px]:text-2xl"
+        >
           <Image
             src="/brand/mark-white.svg"
             alt=""
@@ -469,12 +490,31 @@ export function BusinessPage() {
             className="size-[30px]"
           />
           <span className="font-extrabold">Mesita</span>
-          <span className="font-medium text-[#d4d4d4]">Business</span>
-        </span>
+        </Link>
+        <nav
+          aria-label={t("guest.nav.label")}
+          className="order-last -mx-5 mt-3 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-3.5 pb-2.5 [scrollbar-width:none] min-[700px]:order-none min-[700px]:m-0 min-[700px]:w-auto min-[700px]:p-0"
+        >
+          {menu.map(([href, label, on]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={on ? "page" : undefined}
+              className={
+                "rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap transition min-[860px]:px-[18px] min-[860px]:py-2.5 " +
+                (on ? "bg-white font-bold" : "font-semibold text-white hover:bg-white/15")
+              }
+              style={on ? { color: PINK_TEXT } : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
         <span className="flex-1" />
         <a
           href={BUSINESS_URL}
-          className="inline-flex h-[38px] items-center rounded-full bg-white px-3.5 text-sm font-bold whitespace-nowrap text-[#141414] transition hover:opacity-90 min-[700px]:h-11 min-[700px]:px-5 min-[700px]:text-[15px]"
+          className="inline-flex h-[38px] items-center rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-white transition hover:opacity-90 min-[700px]:h-11 min-[700px]:px-5 min-[700px]:text-[15px]"
+          style={{ background: INK }}
         >
           {k("nav.claim")}
         </a>
