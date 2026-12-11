@@ -46,6 +46,7 @@ The map reloads when it comes to rest (`reloadIdleSec`, `reloadMinViewportPct`).
 ## Typing and filtering
 
 - **Typing filters the loaded places.** The bar matches the typed text against the names of the places the last load brought, ignoring accents and case (`name-filter.ts`). Nothing leaves the browser. `consumer-places-suggest`, a paid Google call the gate keeps quiet, is never called from Search. No match reads "No places by that name on this map".
+- **The address carries the words.** `/search?q=<words>` (what Home's wide bar sends) opens with the words in the field and the places filtered by them, exactly as if typed. As the field changes, `q` follows it in place (`history.replaceState`, so Back still leaves Search), and a cleared field drops it.
 - **The family filter** is Home's: All, then one family, from the chips or the Menu (Home's Categories modal). It is kept for the tab in `sessionStorage` (`lib/use-map-filters.ts`).
 
 ## The map

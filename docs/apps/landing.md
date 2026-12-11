@@ -52,14 +52,20 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 
 Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words under `guest.business.*` in three languages. It sells liquidity and never says "instant". Top to bottom:
 
-- a dark bar: Mesita Business · Claim your place;
-- the hero: "Liquidity that comes with future customers.", the lede, **No bank, no loan, no equity.**, pills Restaurants · Cafés · Bars, Claim, and `public/business/hero.webp`;
-- **Value Propositions** (`#what`): Place Discovery (Profile · Premier), Credit Vouchers (Small · Medium · Big, no amounts) and Credit Bids, drawn only while `BIDS_ON`;
-- **Pricing**: Business Free (US\$0, the voucher fee, a checklist) and Business Premier (Pro's price; Pro and Max are not named);
-- **Get Mesita on your phone**: the QR to `/app` and a button per set store (`LIVE_STORES` of `lib/app-stores.ts`), none until the app is in a store;
-- a closing line and Claim.
+- a dark bar: the white mark, Mesita Business · Claim your place;
+- the hero: pills Restaurants · Cafés · Bars, "Liquidity that comes with future customers.", the lede, Claim beside **No bank, no loan, no equity.**, the line "Available in Mexico · United States · Canada", and `public/business/hero.webp`;
+- **Business Solutions** (`#solutions`): Place Discovery (ink) and Prepaid Sales (pink), each a promise, ticks and chips naming what is inside;
+- **Credit Mechanisms** (`#mechanisms`): Vouchers (per size: what the guest pays and holds, and what the place receives), Bids (the amounts, the bonus's fall, nothing charged with no taker) and Gifts;
+- **Business Modules** (`#modules`): Monitor (Views · Visits · Vouchers · Bids · Gifts · Payouts) and Manage (Profile · Premier · Payments · General);
+- **Business Pricing** (`#pricing`): Business Free (US\$0, the fee, a checklist, Claim) and Business Premier (Pro's price, "marked Promoted"; Pro and Max are not named);
+- **Download the App** (`#app`): the QR to `/app` in a pink box and a button per set store (`LIVE_STORES` of `lib/app-stores.ts`), none until the app is in a store;
+- an ink card: "Get cash before the meal." and Claim.
 
-`BIDS_ON` is a constant, false today. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)).
+Under 1000px the hero, the mechanisms, the modules and the app band stack; under 860px the two-card rows do; under 700px the type and padding shrink and module tiles go two a row.
+
+`BIDS_ON` is a constant, false today: off, the Bids card, chip, module tile and the pricing words that name bids are not drawn, and Credit Mechanisms is two cards. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant.
+
+No number is typed into the catalog. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)). The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`; `credit-terms.test.ts` fails when a twin and the server disagree. Amounts are shown in pesos ("MX\$1,000").
 
 ## The older landing (switch off)
 
