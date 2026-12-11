@@ -6,7 +6,6 @@ export const CONSUMER_TABS = [
   "home",
   "search",
   "pay",
-  "bookings",
   "me",
 ] as const;
 

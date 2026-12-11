@@ -18,7 +18,7 @@ The file tree under `src/app` is the route table. Typed routes make every `href`
 
 `+native-intent.tsx` does two things: it rewrites an address to a live route (`readLink` in `features/auth/links.ts`), and it hands the resulting path to `auth` (`rememberTarget(path)`), which keeps it only when the guest is not yet a member. No screen knows about old addresses. A link never acts: its params fill a form, and only a tap sends, reserves or pays.
 
-- **Old guest web addresses.** `links.ts` maps every address the deleted web guest app had to a native screen: `LEGACY` for fixed addresses, `LEGACY_PATTERNS` for ones with an id, the `/pay` and `/wallet` query rows, the `/web` and `/mob` prefixes, the Bookings chips as `/bookings?half=`. A printed table QR at `/pay/place/<id>` opens `pay/code`. Each id captured from a link is decoded once and encoded once (`segment()`).
+- **Old guest web addresses.** `links.ts` maps every address the deleted web guest app had to a native screen: `LEGACY` for fixed addresses, `LEGACY_PATTERNS` for ones with an id, the `/pay` and `/wallet` query rows, the `/web` and `/mob` prefixes, the Bookings chips as `/me/bookings?half=`. A printed table QR at `/pay/place/<id>` opens `pay/code`. Each id captured from a link is decoded once and encoded once (`segment()`).
 - **Sign-in links.** A `/sign?next=` link keeps its return address: `next` is read as a same-site link and its path is remembered the same way.
 - **The three purchases.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`, `/place/<id>/reserve` → `/reserve/<id>`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens Search with that id. Stripe's own bank-check return (`<scheme>://safepay`) is ignored here and left to Stripe.
 - **Business addresses.** `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`.
@@ -34,7 +34,7 @@ src/app/
   +native-intent.tsx                  incoming links: rewrites old web addresses, hands the path to auth
 
   (tabs)/
-    _layout.tsx                       Mesita's bar: Home · Search · Pay · Bookings · Me; signed out Home · Search · Sign
+    _layout.tsx                       Mesita's bar: Home · Search · Pay · Me (Bookings is a Me tile, MESITA-6688); signed out Home · Search · Sign
     (home)/                           in parentheses, so Home answers "/"
       _layout.tsx
       index.tsx                       Home: the Nearby · Popular · Social bar and the families row over one column of place rows
@@ -48,18 +48,16 @@ src/app/
       receipt.tsx
       bid.tsx                         Bid Credits: send a bid, the live bid
       gift/[token].tsx                a gift link
-    bookings/
-      _layout.tsx
-      index.tsx                       Bookings: Calendar | Upcoming | Past in one screen (?half=calendar|past); signed out goes to /me
     me/
       _layout.tsx                     guards Me's pages: members only, except index
-      index.tsx                       Me hub
+      index.tsx                       Me hub; Bookings is its first tile (MESITA-6688)
+      bookings.tsx                    Bookings: Calendar | Upcoming | Past in one screen (?half=calendar|past), under Me's back header
       profile.tsx  plan.tsx  instagram.tsx  phone.tsx  notifications.tsx  tickets.tsx  saved.tsx  settings.tsx
       partners.tsx                    Referrals
       visit.tsx  credit.tsx  gift.tsx  bid.tsx  refunds.tsx
       card.tsx  saved-card.tsx  add-card.tsx
       calendar.tsx  contact.tsx  integrations.tsx  share.tsx  delete.tsx
-      reservations.tsx                redirects to /bookings
+      reservations.tsx                redirects to /me/bookings
 
   sign-in/                            modal task
     _layout.tsx
@@ -89,7 +87,7 @@ src/app/
 
   reservations/
     _layout.tsx
-    index.tsx                         redirects to /bookings
+    index.tsx                         redirects to /me/bookings
     [id]/
       _layout.tsx
       index.tsx

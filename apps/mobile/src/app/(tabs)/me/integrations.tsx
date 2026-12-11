@@ -6,5 +6,5 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const router = useRouter();
-  return <IntegrationsScreen onCalendar={() => router.navigate({ pathname: "/bookings", params: { half: "calendar" } })} />;
+  return <IntegrationsScreen onCalendar={() => router.navigate({ pathname: "/me/bookings", params: { half: "calendar" } })} />;
 }

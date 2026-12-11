@@ -24,6 +24,8 @@ export type MeState =
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
 
 export type MeNav = {
+  /** Me › Bookings (MESITA-6688: it left the bar). */
+  onBookings: () => void;
   onProfile: () => void;
   onPlan: () => void;
   onInstagram: () => void;
@@ -40,13 +42,16 @@ export type MeNav = {
 /** A cell opens a page. Labels stay English in every language (glossary). */
 type Tile = { key: Exclude<keyof MeNav, "onBusiness" | "onPartners">; label: string; icon: IconName };
 
-/** THE GRID IS EIGHT CELLS (Pato 2026-12-07, MESITA-6331's order): four
+/** THE GRID IS NINE CELLS: Bookings (MESITA-6688), then MESITA-6331's eight in
  *  pairs. Referrals and Switch to Business are the two cards under it
  *  (MESITA-6520).
  *  Welcome is gone (MESITA-6212), so its cell and list are too;
  *  Method left Me (Pay, and Buy when a card is saved, still open it);
  *  Referrals is the referral program. */
 export const ME_TILES: readonly Tile[] = [
+  // FOUR TABS (Pato, 2026-12-11, MESITA-6688): Bookings left the bar and
+  // leads the grid, a plain cell like the rest.
+  { key: "onBookings", label: "Bookings", icon: "calendar-check" },
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onPlan", label: "Plan", icon: "gem" },
   { key: "onInstagram", label: "Instagram", icon: "instagram" },

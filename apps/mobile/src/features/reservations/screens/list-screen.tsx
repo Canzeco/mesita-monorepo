@@ -22,7 +22,7 @@ import { HEADER_HEIGHT } from "@/components/header";
  *  hands them in as `calendar` (settings comes later in FEATURES). */
 export type BookingsTab = ReservationHalf | "calendar";
 
-export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void; calendar: ReactNode }) {
+export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar, header = true }: { onOpen: (id: string) => void; onFind?: () => void; half: BookingsTab; onHalf: (half: BookingsTab) => void; calendar: ReactNode; /** Its own wordmark band; off under Me's stack header (MESITA-6688). */ header?: boolean }) {
   // Live: useReservationsLive (root layout) reads it again on a reservation event.
   const t = useT();
   // TWO READS (the web's MeLists useReservations): the newest
@@ -42,7 +42,7 @@ export function ReservationsScreen({ onOpen, onFind, half, onHalf, calendar }: {
   const full = ((which === "past" ? down.data : up.data)?.length ?? 0) >= RESERVATIONS_PAGE;
   return (
     <View style={styles.fill}>
-      <BookingsHeader />
+      {header ? <BookingsHeader /> : null}
       <BookingsBar half={half === "calendar" || !pending ? half : null} onPick={onHalf} />
       {half === "calendar" ? (
         calendar

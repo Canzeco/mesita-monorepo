@@ -12,10 +12,10 @@ export default function Route() {
     <ReservationScreen
       id={reservationId}
       onReschedule={() => router.push({ pathname: "/reservations/[id]/reschedule", params: { id: reservationId } })}
-      onList={() => router.navigate("/bookings")}
+      onList={() => router.navigate("/me/bookings")}
       onPlace={(placeId) => router.push({ pathname: "/place/[id]", params: { id: placeId } })}
       onBookAgain={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
-      onCalendars={() => router.navigate({ pathname: "/bookings", params: { half: "calendar" } })}
+      onCalendars={() => router.navigate({ pathname: "/me/bookings", params: { half: "calendar" } })}
     />
   );
 }
