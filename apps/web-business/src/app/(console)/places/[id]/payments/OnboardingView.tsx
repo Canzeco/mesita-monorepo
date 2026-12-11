@@ -222,7 +222,7 @@ function HowItWorks({ initial }: { initial: PlacePayments }) {
         <p className="max-w-[620px] text-base leading-snug text-pretty text-white/85">{t("onboard.how.lead")}</p>
       </header>
       {lines.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-onboard-vouchers>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-onboard-vouchers>
           {lines.map((l) => (
             <li key={l.key} className="flex min-w-0 flex-col gap-2.5 rounded-[18px] bg-white px-5 py-[18px] text-foreground">
               <span className="text-sm font-semibold text-muted-foreground">{l.name}</span>
