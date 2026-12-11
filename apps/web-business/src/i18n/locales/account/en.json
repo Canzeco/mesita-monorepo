@@ -1,4 +1,7 @@
 {
   "about": "The Google account you sign in with.",
-  "signedIn": "Signed in"
+  "signedIn": "Signed in",
+  "guestAbout": "Use Mesita as a guest with this same account.",
+  "placesTitle": "Your places",
+  "placesNone": "No place is yours yet. Use Switch place to find yours."
 }

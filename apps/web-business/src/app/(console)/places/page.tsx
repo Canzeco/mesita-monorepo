@@ -1,12 +1,12 @@
-import { redirect } from "next/navigation";
 import { getIdentityCached } from "@/lib/identity";
 import { getServerT } from "@/i18n/server";
 import { LoadFailed, PageHeader } from "@/components/shell/Page";
-import { AddPlaceButton, PlacesBoard } from "@/components/claim/PlacesBoard";
-import { ADD_PLACE, PLACES } from "@/lib/routes";
+import { PlacesBoard } from "@/components/claim/PlacesBoard";
+import { ClaimSearch } from "@/components/claim/ClaimSearch";
+import { PLACES } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Places" };
+export const metadata = { title: "Switch place" };
 
 export default async function PlacesPage() {
   const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
@@ -15,26 +15,26 @@ export default async function PlacesPage() {
     // other console page (MESITA-5811), under the same sub line (MESITA-5943).
     return (
       <>
-        <PageHeader title="Places" sub={t("places.sub")} />
+        <PageHeader title="Switch place" sub={t("places.sub")} />
         <LoadFailed title={t("places.loadError")} message={identity.error} retryHref={PLACES} />
       </>
     );
   }
   const { places, isSuperAdmin } = identity.data;
 
-  // A new owner (MESITA-5769): nothing to select and nothing of theirs, so
-  // the one next step is Add a place (MESITA-6273). Staff keep the board:
-  // their Selected can be a place they opened without a row (MESITA-3590).
-  if (places.length === 0 && !isSuperAdmin) redirect(ADD_PLACE);
-
-  // Places is the places you run: the Working on card over Your places
-  // (MESITA-3151/3152, redesigned MESITA-6642), Add a place in the header.
-  // The search that sat beside them as All (MESITA-3126) is Add a place's
-  // own page since MESITA-6273 (Pato: "add a page for new").
+  // Switch place (MESITA-6720, Pato: "add a place and select … must be the
+  // same page … the feed also has list of your places"): the search (on
+  // Mesita or Google Maps; Claim, or Create and claim) over Your places
+  // (the Working on card, then the rows). /add redirects here.
   return (
     <>
-      <PageHeader title="Places" sub={t("places.sub")} right={<AddPlaceButton />} />
-      <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} />
+      <PageHeader title="Switch place" sub={t("places.sub")} />
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
+        <div id="find" className="scroll-mt-24">
+          <ClaimSearch />
+        </div>
+        {places.length > 0 || isSuperAdmin ? <PlacesBoard places={places} isSuperAdmin={isSuperAdmin} /> : null}
+      </div>
     </>
   );
 }

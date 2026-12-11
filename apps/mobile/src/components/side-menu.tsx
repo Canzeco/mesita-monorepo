@@ -13,8 +13,8 @@ import { colors, radius, space, type as roles, weight } from "@/theme";
 // 288pt from the left over a 40% scrim, in 200ms. Near-black for everyone
 // (MESITA-6536, Pato: "use b, but with dark background"): the word; the place
 // as a card one step lighter, with Change and Add place inside it; Monitor and Manage as monochrome
-// rows, the open page a soft grey pill; at the foot two tiles, Account and a
-// pink "Mesita app" that switches to the guest app. A row, the scrim or
+// rows, the open page a soft grey pill; at the foot one Account row
+// (MESITA-6720), where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
 
 export const MENU_WIDTH = 288;
@@ -34,10 +34,9 @@ type Props = {
   add: MenuItem;
   groups: { label: string; rows: MenuItem[] }[];
   account: MenuItem;
-  onSwitch: () => void;
 };
 
-export function SideMenu({ open, onClose, onWordmark, place, add, groups, account, onSwitch }: Props) {
+export function SideMenu({ open, onClose, onWordmark, place, add, groups, account }: Props) {
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
@@ -110,31 +109,10 @@ export function SideMenu({ open, onClose, onWordmark, place, add, groups, accoun
             </View>
           ))}
         </ScrollView>
+        {/* The foot (MESITA-6720, Pato: "just call it Account"): one row
+            under a hairline; the switch to Mesita lives on Account. */}
         <View style={styles.foot}>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={account.label}
-            accessibilityState={{ selected: account.active }}
-            onPress={close(account.onPress)}
-            style={({ pressed }) => [styles.tile, styles.tileAccount, (account.active || pressed) && styles.pill]}
-          >
-            <Icon name="user" size={20} color={colors.onInk} strokeWidth={account.active ? 2.5 : 1.75} />
-            <Text role="label" numberOfLines={1} style={styles.onInk}>
-              {account.label}
-            </Text>
-          </Pressable>
-          <Pressable
-            testID="switch-mesita"
-            accessibilityRole="button"
-            accessibilityLabel="Switch to Mesita"
-            onPress={close(onSwitch)}
-            style={({ pressed }) => [styles.tile, styles.tileMesita, pressed && styles.pressed]}
-          >
-            <Icon name="arrow-left-right" size={20} color={colors.paper} strokeWidth={2} />
-            <Text role="label" numberOfLines={1} style={styles.tileMesitaWord}>
-              Mesita app
-            </Text>
-          </Pressable>
+          <Row row={account} onPress={account.onPress ? close(account.onPress) : null} />
         </View>
       </Animated.View>
     </Modal>
@@ -238,9 +216,5 @@ const styles = StyleSheet.create({
   off: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onInkSoft },
-  foot: { marginTop: space.sm, flexDirection: "row", gap: space.sm },
-  tile: { flex: 1, height: 64, justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.xl },
-  tileAccount: { borderWidth: 1, borderColor: colors.onInkLine },
-  tileMesita: { backgroundColor: colors.menuMesita },
-  tileMesitaWord: { color: colors.paper, fontWeight: weight.bold },
+  foot: { marginTop: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.onInkLine },
 });

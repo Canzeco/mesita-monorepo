@@ -6,8 +6,8 @@
 //   Mesita    — on top: the word, as the consumer app draws it (MESITA-3153)
 //   ┌ <photo> <place>      — the place card, one step lighter than the menu:
 //   │         <role>         a 52px photo, the name on up to two lines, the
-//   │ [⇄ Change] [+ Add a place]  role; Change opens /places, Add a place
-//   └                        /add (MESITA-6273), never greyed
+//   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
+//   └                        places and a search that finds or creates one
 //   MONITOR (MESITA-4528; was Operations)
 //     Customers · Views · Visits · Vouchers · Bids · Gifts · Payouts
 //     (Bids only with the `bids` flag, MESITA-6544, with a green "N live" box)
@@ -16,15 +16,13 @@
 //     Payments shows the onboarding steps      Settings, Admin (staff), All
 //     until the place is onboarded (MESITA-6353)
 //   …
-//   [Account] [Mesita Guest] — at the foot, two 64px tiles: Account (outlined)
-//            to /account (email, sign-out live there), and the white Mesita
-//            app tile to the guest app (MESITA-6330), in the same tab
+//   Account — at the foot, one row under a hairline (MESITA-6720): /account
+//            holds the email, Sign out and Switch to Mesita Guest
 //
 // The menu is dark grey (#18181b, MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
 // MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
-// Manage, white rows, the open page a white-20% pill, and the Mesita Guest
-// tile white with dark words. There is no tab row
+// Manage, white rows, the open page a white-20% pill. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
 //
@@ -82,9 +80,6 @@ import { cn } from "@/lib/utils";
 /** The side menu's id, for the phone menu button's aria-controls. */
 const MENU_ID = "business-menu";
 
-/** The guest app, the one web-landing calls CONSUMER_URL (MESITA-6330). */
-const CONSUMER_URL = "https://mesita.ai";
-
 export type ShellPlace = {
   id: string;
   name: string | null;
@@ -122,7 +117,7 @@ function menu(
   const role = place?.role === "owner" ? "Owner" : place?.role === "editor" ? "Editor" : isSuperAdmin ? "Mesita staff" : null;
   const switcher: Switcher = {
     href: PLACES,
-    active: pathname === PLACES || pathname.startsWith("/claim/"),
+    active: pathname === PLACES || pathname === ADD_PLACE || pathname.startsWith("/claim/"),
     name: placeId ? place?.name || "Place" : "Choose a place",
     photo: placeId ? (place?.photo ?? null) : null,
     role: placeId ? role : null,
@@ -189,12 +184,12 @@ function menu(
 
 /** The place card (MESITA-6555, the phone's from MESITA-6536): one step
  *  lighter than the menu (the phone's meHeroAvatar #2a2a2a), the current
- *  place by a 52px photo, its name and your role; under it two pills,
- *  Change (/places) and Add a place (/add, MESITA-6273). */
+ *  place by a 52px photo, its name and your role; under it one pill,
+ *  Switch place (/places, MESITA-6720). */
 const PILL =
   "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold text-foreground transition-colors";
 
-function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
+function PlaceCard({ s }: { s: Switcher }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-(--rail-card) p-3.5">
       <Link
@@ -217,20 +212,16 @@ function PlaceCard({ s, add }: { s: Switcher; add: Row }) {
           <span className="text-muted-foreground truncate text-xs">{s.role ?? "Places"}</span>
         </span>
       </Link>
-      <div className="flex gap-2">
-        <Link href={PLACES} className={cn(PILL, "bg-muted hover:bg-foreground/25")}>
-          <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
-          <span className="truncate">Change</span>
-        </Link>
-        <Link
-          href={add.href ?? ADD_PLACE}
-          aria-current={add.active ? "page" : undefined}
-          className={cn(PILL, add.active ? "bg-foreground/25" : "bg-muted hover:bg-foreground/25")}
-        >
-          <PlusIcon size={16} weight={add.active ? "bold" : "regular"} className="shrink-0" aria-hidden />
-          <span className="truncate">{add.label}</span>
-        </Link>
-      </div>
+      {/* One pill (MESITA-6720, Pato: "just call it Switch Place"): the
+          Places page lists your places and finds or creates any other. */}
+      <Link
+        href={PLACES}
+        aria-current={s.active ? "page" : undefined}
+        className={cn(PILL, "flex-none", s.active ? "bg-foreground/25" : "bg-muted hover:bg-foreground/25")}
+      >
+        <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
+        <span className="truncate">Switch place</span>
+      </Link>
     </div>
   );
 }
@@ -495,35 +486,16 @@ export function BusinessShell({
           <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 py-0.5">
             {/* The place card carries no visible label, as on the phone. */}
             <div role="group" aria-label="Place">
-              <PlaceCard s={switcher} add={add} />
+              <PlaceCard s={switcher} />
             </div>
             <Group label="Monitor" rows={place.monitor} />
             <Group label="Manage" rows={place.manage} />
           </div>
-          {/* The foot (MESITA-6555, the phone's): two 64px tiles, icon on top
-              and the word below. Account (MESITA-3136), outlined; the Mesita
-              app (MESITA-6330), the menu's one colour, to the guest app in
-              the same tab since it is a switch. */}
-          <div className="mt-2 flex shrink-0 gap-2">
-            <Link
-              href={account.href ?? ACCOUNT}
-              aria-current={account.active ? "page" : undefined}
-              className={cn(
-                "flex h-16 min-w-0 flex-1 flex-col justify-between border-border text-foreground rounded-xl border px-3 py-2.5 text-sm transition-colors",
-                account.active ? "bg-muted font-semibold" : "hover:bg-muted",
-              )}
-            >
-              <UserCircleIcon size={20} weight={account.active ? "fill" : "regular"} aria-hidden />
-              <span className="truncate">{account.label}</span>
-            </Link>
-            <a
-              href={CONSUMER_URL}
-              aria-label="Switch to Mesita Guest"
-              className="flex h-16 min-w-0 flex-1 flex-col justify-between rounded-xl bg-(--rail-mesita) px-3 py-2.5 text-sm font-bold text-(--rail-mesita-foreground) transition-colors hover:bg-(--rail-mesita-hover)"
-            >
-              <ArrowsLeftRightIcon size={20} aria-hidden />
-              <span className="truncate">Mesita Guest</span>
-            </a>
+          {/* The foot (MESITA-6720, Pato: "remove the ugly two buttons below
+              and just call it Account"): one menu row, Account, above a
+              hairline. The switch to Mesita Guest lives on the Account page. */}
+          <div className="border-border mt-2 flex shrink-0 flex-col border-t pt-2">
+            <RailRow row={account} />
           </div>
         </nav>
       </aside>
