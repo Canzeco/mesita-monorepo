@@ -21,8 +21,9 @@ import { useT } from "@/i18n/useT";
 
 // THE CITIES SHORTCUT, FROM md (MESITA-6504; the design's "Jump to a city"):
 // on the map's top left since MESITA-6571 (the Round 4 board R4Search), a
-// 40px white box with a hairline border: a pin, the city ("Monterrey" by
-// default, the page's `label`), a chevron. It opens a panel with a tab per
+// 40px dark pill (#141414, white words and icons, MESITA-6613, like the
+// phone app's): a pin, the city ("Monterrey" by default, the page's
+// `label`), a chevron. It opens a panel with a tab per
 // continent; under it each country is a small heading with its own colour
 // over its city names (MESITA-6562); picking one flies the map there and
 // closes the panel. The box then names the city until the guest moves the
@@ -81,12 +82,12 @@ export function SearchCities({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="border-control-border bg-card text-foreground focus-visible:ring-primary inline-flex h-10 items-center gap-2 rounded-[12px] border px-3 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.98]"
+        className="focus-visible:ring-primary inline-flex h-10 items-center gap-2 rounded-[12px] border border-transparent bg-[#141414] px-3 text-sm font-semibold text-white transition outline-none hover:bg-[#2a2a2a] focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98]"
       >
         <MapPin className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         <span>{label}</span>
         <ChevronDown
-          className={cn("text-muted-foreground h-4 w-4 shrink-0 transition-transform", open && "rotate-180")}
+          className={cn("h-4 w-4 shrink-0 text-white transition-transform", open && "rotate-180")}
           strokeWidth={2.4}
           aria-hidden
         />

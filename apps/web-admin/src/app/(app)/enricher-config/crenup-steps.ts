@@ -1,6 +1,6 @@
 // The nine Crenup steps, and which of the two flows runs each.
 //
-// ONE LADDER, TWO FLOWS (Core §8.4 v4, MESITA-2027):
+// ONE LADDER, TWO FLOWS (docs/create-enrich-edit/ladder.md, MESITA-2027):
 //   0 Seed → 1 Details → 2 Serp → 3 Links → 4 Social
 //     → 5 Reviews → 6 Images → 7 Description → 8 Vectors
 //   CREATE runs 0, 1, 7, 8.   ENRICH runs 1–8.

@@ -1,4 +1,4 @@
--- MESITA-3589 — the Place states of Core §10, the money and legal guards.
+-- MESITA-3589 — the Place states of docs/atlas/place-states.md, the money and legal guards.
 -- The Loyalty Cards Agreement is EF-only and one live per place; Cashback
 -- (loyalty_cards) is off in the MVP and refused with cashback_off: first
 -- (MESITA-5145); since MESITA-5134 each voucher is its own switch and needs the
