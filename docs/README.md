@@ -12,7 +12,7 @@
 - [Business app](business-app/README.md): Mesita Business, how an owner finds, adds and runs a place.
 - [Mobile app](mobile-app/README.md): how the phone app is built: stack, routing, data, builds, stores.
 - [Guest web](guest-web/README.md): mesita.ai, the landing and the browse-only guest web.
-- [Languages](languages/README.md): English, Spanish and Brazilian Portuguese, the glossary.
+- [Languages](languages/README.md): the translation system: English, Spanish and Brazilian Portuguese, the catalogs, the glossary, syncing and checks.
 
 ## Places
 
