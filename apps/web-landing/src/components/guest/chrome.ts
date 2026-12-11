@@ -25,8 +25,7 @@ export const HOME_WORDMARK_CLASS =
  *  value twice; change both together. */
 export const GUEST_PINK = "#940543";
 
-/** THE WIDE TOP BAR (MESITA-6611, in place of the 96px side menu): from md
- *  a 72px ink band across the window's top (shell/TopBar). A page that
- *  fills the window under it (Home, Search) is this tall from md; the
- *  number is the bar's `h-18`, so change both together. */
-export const WIDE_PAGE_H = "md:h-[calc(100dvh-4.5rem)]";
+/** THE WIDE SIDE MENU (MESITA-6673, in place of MESITA-6611's top bar):
+ *  from md the menu is a column at the left (shell/TopBar), so a page that
+ *  fills the window (Home, Search) is the window's full height from md. */
+export const WIDE_PAGE_H = "md:h-dvh";

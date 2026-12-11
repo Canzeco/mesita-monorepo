@@ -25,7 +25,7 @@ import { TopBar } from "./shell/TopBar";
 // About, the landing drawn in the centre, keeps its own pink tokens.
 export function GuestShell({ children, place }: { children: ReactNode; place?: ReactNode }) {
   return (
-    <div className="flex min-h-dvh w-full flex-col" data-guest-shell>
+    <div className="flex min-h-dvh w-full flex-col md:flex-row" data-guest-shell>
       <TopBar />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
