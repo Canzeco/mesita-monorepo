@@ -134,7 +134,7 @@ export function CreatePage() {
       googlePlaceId: row.placeId,
       name: row.mainText,
       returnUrl: `${window.location.origin}${window.location.pathname}`,
-      plan: withPremier && premierOn ? tier : 0,
+      plan: withPremier && premierOn ? (maxOn ? tier : 1) : 0,
     });
     if (answer.kind === "checkout") {
       window.location.assign(answer.url);
@@ -148,8 +148,11 @@ export function CreatePage() {
 
   const usd = (cents: number) => `US$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
   const optionFor = (plan: 0 | 1 | 2) => pricing?.options.find((o) => o.plan === plan) ?? null;
-  const premierOn = optionFor(1) !== null && optionFor(2) !== null;
-  const picked = withPremier && premierOn ? optionFor(tier) : optionFor(0);
+  // MESITA-6757: the server may offer Pro alone (MESITA-6697); the Pro · Max
+  // pair shows only when Max is offered too.
+  const premierOn = optionFor(1) !== null;
+  const maxOn = optionFor(2) !== null;
+  const picked = withPremier && premierOn ? optionFor(maxOn ? tier : 1) : optionFor(0);
   const price = picked ? usd(picked.totalCents) : pricing ? usd(pricing.priceCents) : null;
   const premierFrom = optionFor(1);
 
@@ -345,11 +348,11 @@ export function CreatePage() {
                           </span>
                           {cents ? (
                             <span className="shrink-0 text-[15px] font-bold">
-                              {premier ? t("guest.create.choice.from", { price: usd(cents) }) : usd(cents)}
+                              {premier && maxOn ? t("guest.create.choice.from", { price: usd(cents) }) : usd(cents)}
                             </span>
                           ) : null}
                         </button>
-                        {premier && on ? (
+                        {premier && on && maxOn ? (
                           <div className="flex gap-2 px-4 pb-3" data-create-tier>
                             {([1, 2] as const).map((n) => {
                               const o = optionFor(n);
