@@ -1,6 +1,6 @@
 // Supabase Edge Function — consumer-place-create-start
 //
-// MESITA-5180: a signed-in guest pays to add a NEW place to Mesita (US$1 by
+// MESITA-5180: a signed-in guest pays to add a NEW place to Mesita (US$10 by
 // default, Configurations › Creation). Checks in order: signed in (no
 // anonymous guest), the input, "guests may add places" (create_on_open), a
 // place Mesita already holds (opens it free, no row), charging on (else
@@ -20,14 +20,14 @@
 //         Checkout in mode `subscription` (the one-time Standard line + the
 //         yearly Pro or Max line, both charged now, no trial; renews yearly
 //         until renewal is turned off), plans are on sale whatever
-//         genesis_premier_plans says, and a partner_code takes its 10% off
+//         genesis_premier_plans says, and a partner_code takes its 20% off
 //         the first invoice only (MESITA-6577: a duration-once coupon; the
 //         yearly price renews in full). The answer
 //         adds mode: "subscription" and renews_on. The place is still made
 //         only from the paid row; its premier_subscriptions row is written
 //         once the place exists. Off: exactly as before.
 //       partner_code?: string  (MESITA-5752, behind genesis_partners) a
-//         partner's code: 10% off the whole payment, rounded half up, checked
+//         partner's code: 20% off the whole payment, rounded half up, checked
 //         again here. Refused: not_found · expired · own_code, no Checkout.
 //         Flag off: a sent code is refused with partner_codes_off, nothing opens.
 //       flow_id?: string  (MESITA-6390) the add flow the pricing read minted;

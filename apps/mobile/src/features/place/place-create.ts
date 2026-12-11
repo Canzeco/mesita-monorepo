@@ -96,7 +96,7 @@ export function defaultPlan(options: readonly PlaceCreateOption[]): PlaceCreateP
   return options.find((o) => o.recommended)?.plan ?? (options.some((o) => o.plan === 1) ? 1 : (options[0]?.plan ?? 0));
 }
 
-/** "US$1": dollars, never a bare "$" (it reads as pesos). */
+/** "US$10": dollars, never a bare "$" (it reads as pesos). */
 export function placeCreatePrice(amountCents: number): string {
   return moneyLabel(amountCents, "USD");
 }
@@ -172,7 +172,6 @@ const REFUSED = new Set([
   "plans_off",
   "partner_code_unavailable",
   "partner_codes_off",
-  "code_needs_premier",
 ]);
 const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down", "partner_code_unavailable"]);
 

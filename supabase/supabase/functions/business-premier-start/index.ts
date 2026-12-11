@@ -28,7 +28,7 @@
 //         | 503 { ok: false, code: "stripe_unavailable", error }
 //
 // partner_code?: string (MESITA-5752, behind genesis_partners): a partner's
-// code takes 10% off the amount the server named, rounded half up, checked
+// code takes 20% off the amount the server named, rounded half up, checked
 // again here (the place's own owner's code is own_code). Refused:
 // { ok: false, code: "not_found" | "expired" | "own_code", error, message: { en, es } },
 // no purchase, no Checkout. Applied: the answer adds partner_code, list_cents,

@@ -135,7 +135,7 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
 }
 
 // ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
-// "Add place" (US$1) / "Add place with Premier" before payment (MESITA-6697), the same
+// "Add place" (US$10) / "Add place with Premier" (US$130) before payment (MESITA-6697, MESITA-6759), the same
 // paid add as the phone's consumer door (business-place-create's `action`s).
 // Every amount is the server's; nothing here computes money.
 
@@ -177,6 +177,41 @@ export async function getAddTiers(): Promise<Result<AddTiers | null>> {
   return { ok: true, data: { options, noRefund, flowId: typeof r.data.flow_id === "string" ? r.data.flow_id : null } };
 }
 
+export type AddCodeAnswer =
+  | { kind: "ok"; code: string; percent: number; prices: Record<number, number> }
+  /** The code is refused, with the server's sentence in both languages. */
+  | { kind: "refused"; message: { en: string; es: string } | null; error: string }
+  | { kind: "off" };
+
+/** The referral code on the paid add (MESITA-6759): business-partner-code-check
+ *  with no place yet, so nothing is saved. `prices`: each list amount's charge
+ *  with the code, the server's figures. */
+export async function checkAddCode(code: string, listCents: readonly number[]): Promise<AddCodeAnswer> {
+  const r = await efInvoke<{ partner_code?: string; discount_percent?: number; prices?: Array<{ list_cents?: unknown; charge_cents?: unknown }> }>(
+    "business-partner-code-check",
+    { code, list_cents: listCents },
+  );
+  if (!r.ok) return r.code === "not_available" ? { kind: "off" } : { kind: "refused", message: codeSentence(r.data), error: r.error };
+  const prices: Record<number, number> = {};
+  for (const p of r.data.prices ?? []) if (typeof p.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
+  const { partner_code: stored, discount_percent: percent } = r.data;
+  if (typeof stored !== "string" || typeof percent !== "number" || !listCents.every((c) => prices[c] !== undefined)) {
+    return { kind: "refused", message: null, error: "The code could not be checked" };
+  }
+  return { kind: "ok", code: stored, percent, prices };
+}
+
+function codeSentence(data: unknown): { en: string; es: string } | null {
+  const m = (data as { message?: { en?: unknown; es?: unknown } } | null)?.message;
+  return m && typeof m.en === "string" && typeof m.es === "string" ? { en: m.en, es: m.es } : null;
+}
+
+/** Whether referral codes are on (genesis_partners); a failed read says no. */
+export async function addCodesOn(): Promise<boolean> {
+  const r = await efInvoke<{ on?: boolean }>("business-partner-code-check", { probe: true });
+  return r.ok && r.data.on === true;
+}
+
 export type PaidAddStart =
   | { kind: "checkout"; url: string; rowId: string }
   | { kind: "exists"; placeId: string }
@@ -191,12 +226,15 @@ export async function startPaidAdd(input: {
   plan: 0 | 1 | 2;
   returnUrl: string;
   flowId: string | null;
+  /** The checked referral code; the start checks it again. */
+  partnerCode: string | null;
 }): Promise<Result<PaidAddStart>> {
   const r = await efInvoke<{ exists?: boolean; place?: { id?: string } | null; url?: unknown; row_id?: unknown }>("business-place-create", {
     action: "start",
     google_place_id: input.googlePlaceId,
     plan: input.plan,
     return_url: input.returnUrl,
+    ...(input.partnerCode ? { partner_code: input.partnerCode } : {}),
     ...(input.name ? { name: input.name } : {}),
     ...(input.flowId ? { flow_id: input.flowId } : {}),
   });

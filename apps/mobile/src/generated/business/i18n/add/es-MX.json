@@ -22,5 +22,12 @@
       "0": "Agregar lugar",
       "1": "Agregar lugar con Premier"
     }
+  },
+  "code": {
+    "label": "Código de referido",
+    "optional": "(opcional)",
+    "checking": "Revisando el código…",
+    "off": "{{percent}}% menos",
+    "failed": "No pudimos revisar el código. Intenta de nuevo."
   }
 }

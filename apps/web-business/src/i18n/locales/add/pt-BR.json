@@ -22,5 +22,12 @@
       "0": "Adicionar lugar",
       "1": "Adicionar lugar com Premier"
     }
+  },
+  "code": {
+    "label": "Código de indicação",
+    "optional": "(opcional)",
+    "checking": "Verificando o código…",
+    "off": "{{percent}}% de desconto",
+    "failed": "Não foi possível verificar o código. Tente de novo."
   }
 }

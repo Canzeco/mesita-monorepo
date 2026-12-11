@@ -5,8 +5,8 @@
 // web's Add a place (apps/web-landing), with NO sign-in. The same paid start
 // as consumer-place-create-start, at the same price and on the same Stripe
 // Checkout, with no payer: the place_creation_payments row has consumer_id
-// null and sells the place, or the place + Premier (MESITA-6756; no partner
-// code), Checkout names no
+// null and sells the place, or the place + Premier (MESITA-6756), with a
+// referral code on either (MESITA-6759), Checkout names no
 // Customer, and no add flow is written. Nothing is created here: once Stripe
 // says paid, consumer-place-create-anonymous-get (Checkout's return),
 // webhook-stripe-platform-event or cron-place-creates-sync creates the place
@@ -23,14 +23,16 @@
 // starts per address per hour (slow_down).
 //
 // Body: { google_place_id: string, name?: string, return_url: string,
-//         plan?: 0 | 1 | 2 }  MESITA-6756: the place alone, or + a year of
-//   Premier Pro (1) or Max (2), priced by the server as on the signed door;
-//   the plan is granted with no payer. A partner_code is refused `sign_in`.
+//         plan?: 0 | 1 | 2, partner_code?: string }  MESITA-6756: the place
+//   alone, or + a year of Premier, priced by the server as on the signed door;
+//   the plan is granted with no payer. partner_code (MESITA-6759): 20% off the
+//   whole payment, checked here again after the address slot is spent.
 // Response (HTTP 200 unless noted):
 //   { ok: true, exists: true, place: { id, slug } }
 //   { ok: true, url, row_id, amount_cents, currency: "usd" }
-//   { ok: false, code: "free_mode" | "create_off" | "slow_down" | "sign_in"
+//   { ok: false, code: "free_mode" | "create_off" | "slow_down"
 //                    | "place_not_listed" | <the verdict's refusal>, error }
+//   { ok: false, code: "not_found" | "expired" | "partner_codes_off", error, message: { en, es } }
 //   400 invalid · address_unknown   429 slow_down
 //   503 stripe_unavailable · not_configured · prices_unavailable
 //
@@ -64,9 +66,6 @@ serveJson("consumer-place-create-anonymous-start", async (req) => {
   if (plan !== 0 && plan !== 1 && plan !== 2) {
     return json({ ok: false, code: "invalid", error: "plan must be 0, 1 or 2" }, 400);
   }
-  if (body.partner_code !== undefined && body.partner_code !== null && body.partner_code !== "") {
-    return json({ ok: false, code: "sign_in", error: "Sign in to the Mesita app to use a partner code." });
-  }
 
-  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan });
+  return await startAnonymousPlaceCreateCheckout({ ...ctx, req }, { googlePlaceId, name, returnUrl, plan, partnerCode: body.partner_code });
 });

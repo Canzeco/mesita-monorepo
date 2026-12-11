@@ -70,7 +70,7 @@
 // subscription of a place that has already being added"): Standard, Pro and
 // Max at add take it; an upgrade or renewal of a place already added refuses
 // it (premier/subscription-checkout.ts, `partner_codes_off`). On a
-// subscription add the 10% comes off the FIRST invoice only: the lines stay at
+// subscription add the 20% comes off the FIRST invoice only: the lines stay at
 // their list prices (the yearly line is the plan's own recurring price) and a
 // `duration: once` coupon for the discount, made for this row alone
 // (couponKey), rides on the Checkout. Stripe then charges list − discount now
@@ -116,6 +116,7 @@ import { isPlaceListed } from "./place-state.ts";
 import { REFILL_PACK_CENTS, REFILL_PACK_DAYS, refillLabel, refillPerk } from "../premier/premier-purchase.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import {
+  discountedLines,
   partnerAnswerFields,
   startCodeRefusal,
   partnerCodeSent,
@@ -1732,7 +1733,7 @@ export type StartDeps = {
     plansOn: boolean;
     /** MESITA-6466, the `premier_subscriptions` flag: on, Pro and Max are a
      *  yearly subscription (one Checkout in mode subscription), the tiers are
-     *  on sale whatever `plansOn` says; a partner code takes its 10% off the
+     *  on sale whatever `plansOn` says; a partner code takes its 20% off the
      *  first invoice (MESITA-6577). Absent or off: exactly as before. */
     subscriptionsOn?: boolean;
   };
@@ -1836,20 +1837,14 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   const plan = input.plan ?? 0;
   // MESITA-6612: an anonymous add (the guest web, no sign-in) names no payer.
   // MESITA-6756 (Pato: "you can add premier without [signing in], it's
-  // okey"): it may buy Premier Pro or Max with the place; the plan is granted
-  // with no payer (premier_add_days by "", payer_id null). A partner code
-  // still needs the guest's account.
-  if (input.consumerId === null && partnerCodeSent(raw.partnerCode)) {
-    return refuse("sign_in", "Sign in to the Mesita app to use a partner code.");
-  }
+  // okey"): it may buy Premier with the place; the plan is granted with no
+  // payer (premier_add_days by "", payer_id null). Since MESITA-6759 a
+  // referral code works there too.
   const subscriptionsOn = config.subscriptionsOn === true;
   // MESITA-6697 (Pato, 2026-12-11): the add always offers "Add place" and
   // "Add place with Premier", whatever `genesis_premier_plans` says. A code
-  // goes with Premier only: it takes 10% off the Premier part, never the
-  // place's US$1, so a code on a place-only add is refused.
-  if (plan === 0 && partnerCodeSent(raw.partnerCode)) {
-    return refuse("code_needs_premier", "A referral code works with Premier only.");
-  }
+  // works on both and takes 20% off the whole payment (MESITA-6759, Pato:
+  // "the referral code works for create too").
   const planMode: PlanMode = subscriptionsOn && plan > 0 ? "subscription" : "pack";
 
   const stripe = deps.stripe;
@@ -1861,6 +1856,12 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     return refuse("stripe_unavailable", STRIPE_DOWN, 503);
   }
 
+  // The anonymous door spends its address slot first, before the code is
+  // looked up (so codes cannot be tried without end) and before Google.
+  if (deps.addressSlotFirst && !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))) {
+    logEvent("slow_down", { consumer_id: input.consumerId, before: "google_read" });
+    return refuse("slow_down", "Too many tries. Try again in an hour.");
+  }
   // The partner code (MESITA-5752), checked here again: a refused one stops
   // the start, never a silent full price.
   let code: StartPartnerCode = { status: "none" };
@@ -1887,18 +1888,15 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
   // country, logged with the charge; the price is the same in every country
   // (MESITA-6388).
   let country: string | null = null;
-  if (deps.addressSlotFirst && !(await deps.db.ipTake(deps.ipKey, config.startsPerIpHour))) {
-    logEvent("slow_down", { consumer_id: input.consumerId, before: "google_read" });
-    return refuse("slow_down", "Too many tries. Try again in an hour.");
-  }
   if (deps.checkAddable) {
     const addable = await deps.checkAddable(input.googlePlaceId);
     if (addable && "status" in addable) return addable;
     country = addable?.country ?? null;
   }
   // The server prices both parts; the client only names the plan. A code
-  // takes its share off the Premier part only (MESITA-6697); on a
-  // subscription add, off the first invoice by a coupon (MESITA-6577).
+  // takes its share off the whole payment, spread over its lines
+  // (MESITA-6759); on a subscription add, off the first invoice by a coupon
+  // (MESITA-6577).
   const prices = deps.prices ?? platformPricesFrom({ place_create_cents: { default: config.priceCents } });
   const parts = placeCreateParts(prices.place_create_cents.default, plan, premierPackCentsFor(prices));
   // MESITA-6460: the place line charges the Stripe Price Admin › Pricing's
@@ -1933,13 +1931,7 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     }
     input.planLine = subscriptionLine(read, plan, planCents);
   }
-  const planPrice = partnerPrice(parts.planCents, input.code);
-  const price = {
-    partner_code: planPrice.partner_code,
-    list_cents: parts.totalCents,
-    discount_cents: planPrice.discount_cents,
-    charge_cents: parts.totalCents - planPrice.discount_cents,
-  };
+  const price = partnerPrice(parts.totalCents, input.code);
   // MESITA-6375: the place's country, and what the add charges.
   logEvent("place_create_priced", {
     consumer_id: input.consumerId,
@@ -1950,8 +1942,9 @@ export async function startPlaceCreate(deps: StartDeps, raw: StartInput): Promis
     plan_cents: parts.planCents,
     charge_cents: price.charge_cents,
   });
-  const placeCharge = parts.placeCents;
-  const planCharge = parts.planCents - price.discount_cents;
+  const [placeCharge, planCharge] = plan === 0
+    ? [price.charge_cents, 0]
+    : discountedLines([parts.placeCents, parts.planCents], price.discount_cents);
   if (input.code && planMode === "subscription") input.listParts = { placeCents: parts.placeCents, planCents: parts.planCents };
   if (input.code && price.charge_cents < MIN_CHARGE_CENTS[PLACE_CREATE_CURRENCY]) {
     return refuse("below_minimum", "This amount is below Stripe's minimum charge.");

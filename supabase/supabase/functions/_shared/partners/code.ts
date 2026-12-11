@@ -30,17 +30,19 @@
 // the field without a Stripe call. While genesis_partners is off the check
 // answers 404 not_available.
 //
-// Two functions call it, one per caller word: consumer-partner-code-check
-// (the add-a-place card and the Upgrade page) and business-partner-code-check
-// (Business Console › Premier). Both go through answerPartnerCodeCheck, which
-// takes a slot of the partner_code_checks_per_session limit (MESITA-5708) for
-// the account before any lookup; a malformed string is answered without a
-// lookup and without a slot.
+// Three functions call it: consumer-partner-code-check (the add-a-place card
+// and the Upgrade page), business-partner-code-check (Business Console ›
+// Premier and Create a place) and, for mesita.ai's Create a place with no
+// sign-in, consumer-place-create-anonymous-get (MESITA-6759). All go through
+// answerPartnerCodeCheck, which takes a slot of the
+// partner_code_checks_per_session limit (MESITA-5708) before any lookup, for
+// the account, or for a keyed hash of the address when nobody is signed in; a
+// malformed string is answered without a lookup and without a slot.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
-import { limitSubjectId, limitTake } from "../core/limits.ts";
+import { type LimitSubject, limitSubjectId, limitTake } from "../core/limits.ts";
 import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -50,8 +52,9 @@ import { partnerCodeView, partnersNotAvailable, readPartnerCodeView } from "./re
 
 export { PARTNER_CODE_MONTHS, PARTNER_CODE_RENEWAL_GRACE_MS } from "./admin.ts";
 
-/** What a valid code takes off what a place pays Mesita (I1). */
-export const PARTNER_DISCOUNT_PERCENT = 10;
+/** What a valid code takes off what a place pays Mesita (I1): 20 since
+ *  MESITA-6759 (Pato, 2026-12-11), 10 before. */
+export const PARTNER_DISCOUNT_PERCENT = 20;
 /** What the partner earns of the amount actually paid, after the discount (I1). */
 export const PARTNER_COMMISSION_PERCENT = 50;
 
@@ -155,7 +158,7 @@ type CodeRow = {
  *  there is one). Reads only; throws on a failed read. */
 export async function checkPartnerCode(
   admin: SupabaseClient,
-  input: { code: unknown; payerId: string; placeId?: string | null },
+  input: { code: unknown; payerId: string | null; placeId?: string | null },
   now: number = Date.now(),
 ): Promise<PartnerCodeCheck> {
   const code = normalizePartnerCode(input.code);
@@ -210,10 +213,11 @@ export function listAmountsOf(raw: unknown): number[] | null {
  *  404 { ok: false, code: "not_available", error }              genesis_partners off */
 export async function answerPartnerCodeCheck(
   admin: SupabaseClient,
-  user: AuthedUser,
+  caller: AuthedUser | { address: LimitSubject },
   body: Record<string, unknown>,
   fnName: string,
 ): Promise<Response> {
+  const anonymous = "address" in caller;
   if (!(await flagOn(admin, "genesis_partners"))) return partnersNotAvailable();
   if (body.probe === true) return json({ ok: true, on: true });
 
@@ -228,16 +232,16 @@ export async function answerPartnerCodeCheck(
   }
   if (!normalizePartnerCode(raw)) return refusal("not_found");
 
-  const take = await limitTake(admin, "partner_code_checks_per_session", limitSubjectId(user.id));
+  const take = await limitTake(admin, "partner_code_checks_per_session", anonymous ? caller.address : limitSubjectId(caller.id));
   if (take.status === "failed") return json({ ok: false, error: take.error }, 500);
   if (take.status === "refused") {
-    console.warn(`[${fnName}] limit partner_code_checks_per_session hit by account ${user.id}`);
+    console.warn(`[${fnName}] limit partner_code_checks_per_session hit by ${anonymous ? `address ${caller.address}` : `account ${caller.id}`}`);
     return limitRefusal(take.retryAt);
   }
 
   let result: PartnerCodeCheck;
   try {
-    result = await checkPartnerCode(admin, { code: raw, payerId: user.id, placeId: (placeId as string | null) ?? null });
+    result = await checkPartnerCode(admin, { code: raw, payerId: anonymous ? null : caller.id, placeId: (placeId as string | null) ?? null });
   } catch (err) {
     console.error(`[${fnName}] ${err instanceof Error ? err.message : String(err)}`);
     return json({ ok: false, error: "The code could not be checked" }, 500);
@@ -282,7 +286,7 @@ export function partnerCodeRefusalBody(word: PartnerCodeRefusal | PartnerCodesOf
 // Voucher sales take no code.
 //
 // The discount is PARTNER_DISCOUNT_PERCENT of the whole payment, rounded half
-// up to the minor unit: floor((list × 10 + 50) / 100). The charge is list −
+// up to the minor unit: floor((list × 20 + 50) / 100). The charge is list −
 // discount; Stripe's lines carry the discounted amounts and no Stripe coupon
 // is used. The purchase row stores the code, the list amount and the
 // discount; settle trusts only a session for the stored (discounted) amount.
@@ -306,7 +310,7 @@ export function partnerCodeSent(raw: unknown): boolean {
  *  failed read. `placeId` is the place being paid for, when one exists. */
 export async function partnerCodeForStart(
   admin: SupabaseClient,
-  input: { raw: unknown; payerId: string; placeId?: string | null },
+  input: { raw: unknown; payerId: string | null; placeId?: string | null },
   now: number = Date.now(),
 ): Promise<StartPartnerCode> {
   if (!partnerCodeSent(input.raw)) return { status: "none" };
@@ -316,7 +320,7 @@ export async function partnerCodeForStart(
 }
 
 /** PARTNER_DISCOUNT_PERCENT of a list amount in minor units, rounded half
- *  up. 99900 → 9990, 49315 → 4932, 1000 → 100. Pure. */
+ *  up. 12000 → 2400, 1000 → 200, 49313 → 9863. Pure. */
 export function partnerDiscountCents(listCents: number): number {
   if (!Number.isSafeInteger(listCents) || listCents <= 0) return 0;
   return Math.floor((listCents * PARTNER_DISCOUNT_PERCENT + 50) / 100);

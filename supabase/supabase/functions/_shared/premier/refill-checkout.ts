@@ -30,7 +30,7 @@
 // `code_first_only`). A refused
 // code answers its word and opens nothing; the code's "not found" is
 // `code_not_found` here (MESITA-5893), so it never reads as the place's own
-// not_found. A valid one takes 10% off the
+// not_found. A valid one takes 20% off the
 // amount the server named (pack, upgrade difference or renewal), rounded
 // half up; the row stores the code, the list amount and the discount, and
 // Stripe charges the rest. Flag off: a sent code is refused with
@@ -333,7 +333,7 @@ export async function startRefill(
     offer = priced.offer;
   }
 
-  // 10% off what the server named, the whole payment (MESITA-5752).
+  // 20% off what the server named, the whole payment (MESITA-5752).
   const price = partnerPrice(offer ? offer.amount_cents : pack[start.tier], code);
   // MESITA-6375: what the purchase charges.
   console.log(`[${door}] priced`, JSON.stringify({

@@ -4,7 +4,8 @@
 // anonymous gate (MESITA-6635: the gate answers it empty for Search), then the two
 // anonymous doors, consumer-place-create-anonymous-get (the price, and the
 // payment back from Stripe) and consumer-place-create-anonymous-start (Stripe
-// Checkout for the place only). Sent with the publishable key; no session is
+// Checkout for the place, alone or + Premier, MESITA-6756, with a referral
+// code on either, MESITA-6759). Sent with the publishable key; no session is
 // kept. The server prices everything; the web never sends an amount.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -107,7 +108,7 @@ export async function previewToAdd(
 }
 
 /** One way to pay (MESITA-6756): the place alone (plan 0) or + a year of
- *  Premier Pro (1) or Max (2). The server prices every part. */
+ *  Premier (1; 2, Max, is retired). The server prices every part. */
 export type AddOption = {
   plan: 0 | 1 | 2;
   totalCents: number;
@@ -116,7 +117,13 @@ export type AddOption = {
   recommended: boolean;
 };
 
-export type AddPricing = { paid: boolean; priceCents: number; options: AddOption[] };
+export type AddPricing = {
+  paid: boolean;
+  priceCents: number;
+  options: AddOption[];
+  /** Referral codes are on: the checkout shows the code field (MESITA-6759). */
+  codesOn: boolean;
+};
 
 const optionOf = (raw: unknown): AddOption | null => {
   if (!raw || typeof raw !== "object") return null;
@@ -138,7 +145,7 @@ export async function addPricing(
   client: SupabaseClient,
 ): Promise<AddPricing | null> {
   try {
-    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; options?: unknown }>(
+    const res = await invokeAddEF<{ paid?: unknown; price_cents?: unknown; options?: unknown; partner_codes?: unknown }>(
       client,
       "consumer-place-create-anonymous-get",
       {},
@@ -153,9 +160,43 @@ export async function addPricing(
     const options = Array.isArray(res.options)
       ? res.options.map(optionOf).filter((o): o is AddOption => o !== null)
       : [];
-    return { paid: res.paid, priceCents: cents, options };
+    return { paid: res.paid, priceCents: cents, options, codesOn: res.partner_codes === true };
   } catch {
     return null;
+  }
+}
+
+type Sentence = { en: string | null; es: string | null };
+const sentenceOf = (err: unknown): Sentence | null => {
+  const m = (err as { body?: { message?: unknown } | null })?.body?.message as Record<string, unknown> | undefined;
+  return m && typeof m === "object" ? { en: str(m.en), es: str(m.es) } : null;
+};
+
+/** A referral code that works: as stored, its percent, and what each list
+ *  total costs with it. */
+export type AddCode = { code: string; percent: number; prices: Record<number, number> };
+
+export type CodeAnswer = { kind: "ok"; code: AddCode } | { kind: "refused"; message: Sentence | null };
+
+/** Check a typed referral code with no sign-in (MESITA-6759). */
+export async function checkAddCode(client: SupabaseClient, code: string, listCents: number[]): Promise<CodeAnswer> {
+  try {
+    const res = await invokeAddEF<{ partner_code?: unknown; discount_percent?: unknown; prices?: unknown }>(
+      client,
+      "consumer-place-create-anonymous-get",
+      { partner_code: code, list_cents: listCents },
+    );
+    const stored = str(res.partner_code);
+    const prices: Record<number, number> = {};
+    for (const p of Array.isArray(res.prices) ? (res.prices as Record<string, unknown>[]) : []) {
+      if (typeof p?.list_cents === "number" && typeof p.charge_cents === "number") prices[p.list_cents] = p.charge_cents;
+    }
+    if (!stored || typeof res.discount_percent !== "number" || listCents.some((c) => prices[c] === undefined)) {
+      return { kind: "refused", message: null };
+    }
+    return { kind: "ok", code: { code: stored, percent: res.discount_percent, prices } };
+  } catch (err) {
+    return { kind: "refused", message: sentenceOf(err) };
   }
 }
 
@@ -163,12 +204,14 @@ export type StartAnswer =
   | { kind: "exists"; id: string; slug: string }
   | { kind: "checkout"; url: string }
   | { kind: "free" }
+  /** The referral code was refused: its sentence goes under the field. */
+  | { kind: "code"; message: Sentence }
   | { kind: "refused"; error: string | null };
 
 /** Open Stripe Checkout for one new place, alone or + Premier (MESITA-6756). */
 export async function startAdd(
   client: SupabaseClient,
-  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2 },
+  input: { googlePlaceId: string; name: string; returnUrl: string; plan?: 0 | 1 | 2; code?: string | null },
 ): Promise<StartAnswer> {
   try {
     const res = await invokeAddEF<{
@@ -180,6 +223,7 @@ export async function startAdd(
       name: input.name,
       return_url: input.returnUrl,
       plan: input.plan ?? 0,
+      ...(input.code ? { partner_code: input.code } : {}),
     });
     if (res.exists === true && typeof res.place?.id === "string") {
       return {
@@ -198,6 +242,8 @@ export async function startAdd(
       (err as { code?: unknown }).code === "free_mode"
     )
       return { kind: "free" };
+    const message = input.code ? sentenceOf(err) : null;
+    if (message) return { kind: "code", message };
     return {
       kind: "refused",
       error: err instanceof Error ? err.message : null,

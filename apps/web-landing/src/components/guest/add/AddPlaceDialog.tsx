@@ -219,7 +219,7 @@ export function AddPlaceDialog() {
       router.push(placeHref(answer.slug || answer.id));
       return;
     }
-    setError(answer.error ?? t("guest.addPlace.failed"));
+    setError((answer.kind === "refused" ? answer.error : null) ?? t("guest.addPlace.failed"));
   };
 
   const price = pricing

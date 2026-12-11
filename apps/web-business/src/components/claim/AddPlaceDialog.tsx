@@ -17,12 +17,13 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Plus, Star, X } from "lucide-react";
 import { previewGooglePlace, type AddTiers, type FoundPlace, type GooglePreview } from "@/lib/business-api";
+import type { AddCode } from "./AddCodeField";
 import { AddTierStep } from "./AddTierStep";
 import { GenerateSteps } from "@/components/place-manage/GenerateSteps";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/i18n/useT";
 
-export type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void };
+export type TierStepProps = { tiers: AddTiers; plan: 0 | 1 | 2; onPlan: (plan: 0 | 1 | 2) => void; code: AddCode };
 
 export function AddPlaceDialog({
   place,
@@ -153,7 +154,7 @@ function Body({
           {address ? <p className="text-muted-foreground text-sm">{address}</p> : null}
           <p className="text-muted-foreground mt-1 text-sm">{t("add.notOnMesita")}</p>
         </div>
-        {tierStep ? <AddTierStep tiers={tierStep.tiers} plan={tierStep.plan} disabled={adding} onPlan={tierStep.onPlan} /> : null}
+        {tierStep ? <AddTierStep tiers={tierStep.tiers} plan={tierStep.plan} disabled={adding} onPlan={tierStep.onPlan} code={tierStep.code} /> : null}
         {error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null}
         {adding && tierStep ? (
           <p role="status" className="text-muted-foreground py-1 text-center text-sm">{t("add.tiers.opening")}</p>
@@ -177,7 +178,7 @@ function Body({
             <button
               type="button"
               onClick={onConfirm}
-              disabled={adding}
+              disabled={adding || tierStep?.code.blocking === true}
               className="bg-foreground text-background inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60 sm:h-10"
             >
               <Plus className="size-4" aria-hidden /> {label}

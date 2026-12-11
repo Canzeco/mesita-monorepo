@@ -180,8 +180,8 @@ async function addableOnGoogle(
 /** MESITA-6612 (Pato 2026-12-10: "Primero agregas el negocio y luego lo
  *  reclamas"): the guest web's Add a place with no sign-in. The same start as
  *  the signed door, at the same price, with: no payer (the row's consumer_id
- *  is null), the place or the place + Premier (MESITA-6756; no partner
- *  code), no Stripe Customer,
+ *  is null), the place or the place + Premier (MESITA-6756), a referral code
+ *  on either (MESITA-6759), no Stripe Customer,
  *  no add flow. Abuse limits: the address must be known; the Google read
  *  takes one slot of google_suggests_per_caller_hour by a keyed hash of the
  *  address (the suggest's own meter, Admin › Limits); every start that gets
@@ -190,7 +190,7 @@ async function addableOnGoogle(
  *  anonymous (MESITA-6630): the only door that sets the mark. */
 export async function startAnonymousPlaceCreateCheckout(
   ctx: OpenRequest & { req: Request },
-  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier },
+  input: { googlePlaceId: string; name: string | null; returnUrl: string; plan: PlanTier; partnerCode?: unknown },
 ): Promise<Response> {
   const { admin, env, req } = ctx;
   const address = clientIp(req.headers);
@@ -203,9 +203,10 @@ export async function startAnonymousPlaceCreateCheckout(
   const answer = await startPlaceCreate({
     ...setupDeps(admin, setup, "consumer"),
     ensureCustomer: () => Promise.resolve(null),
+    checkPartnerCode: (raw) => partnerCodeForStart(admin, { raw, payerId: null }),
     ipKey: await ipKeyOf(env.serviceKey, address),
-    // The address's start slot is spent before the paid Google read, so a
-    // refused verdict still costs one: one address reads at most
+    // The address's start slot is spent before the code is looked up and the
+    // paid Google read, so a refused code or verdict still costs one: one address reads at most
     // startsPerIpHour Details an hour on this door.
     addressSlotFirst: true,
     checkAddable: (placeId) =>
@@ -219,7 +220,7 @@ export async function startAnonymousPlaceCreateCheckout(
         },
         consumerId: null,
       }),
-  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, anonymous: true });
+  }, { consumerId: null, googlePlaceId: input.googlePlaceId, name: input.name, returnUrl: input.returnUrl, plan: input.plan, partnerCode: input.partnerCode, anonymous: true });
   return json(answer.body, answer.status);
 }
 
@@ -244,8 +245,8 @@ export async function checkoutStarted(
  *  place with Premier" (MESITA-6697), Premier recommended. With
  *  `premier_subscriptions` on (MESITA-6466) the three are always shown,
  *  Standard picked first, Pro and Max with their renewal date and yearly
- *  price and `mode: "subscription"`; a partner code applies at add as on
- *  every add (MESITA-6577), so no `partner_codes: false`. Admin ›
+ *  price and `mode: "subscription"`. `partner_codes` says whether referral
+ *  codes are on (MESITA-6759: they work on both products). Admin ›
  *  Pricing's prices (MESITA-6354), one per product, the same in every country
  *  (MESITA-6388, MESITA-6405): no place is asked about, so a sent
  *  `google_place_id` changes nothing. */
@@ -253,11 +254,12 @@ export async function placeCreatePricing(
   admin: SupabaseClient,
   funnel?: { userId: string; sentFlowId: unknown; startFlow: boolean; door?: AddDoor },
 ): Promise<Record<string, unknown>> {
-  const [config, noRefund, subscriptionsOn, { prices }] = await Promise.all([
+  const [config, noRefund, subscriptionsOn, { prices }, codesOn] = await Promise.all([
     loadEnrichmentConfigStrict(admin),
     readPlaceNoRefund(admin),
     flagOn(admin, "premier_subscriptions"),
     readPlatformPrices(admin),
+    flagOn(admin, "genesis_partners"),
   ]);
   const placeCents = prices.place_create_cents.default;
   const body: Record<string, unknown> = {
@@ -266,6 +268,8 @@ export async function placeCreatePricing(
     price_cents: placeCents,
     currency: PLACE_CREATE_CURRENCY,
     no_refund: noRefund,
+    // MESITA-6759: whether the checkout shows the referral code field.
+    partner_codes: codesOn,
   };
   if (subscriptionsOn) {
     body.options = placeCreateOptions(placeCents, premierPackCentsFor(prices), { nowMs: Date.now() });

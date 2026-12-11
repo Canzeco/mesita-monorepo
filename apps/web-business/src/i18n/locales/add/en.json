@@ -22,5 +22,12 @@
       "0": "Add place",
       "1": "Add place with Premier"
     }
+  },
+  "code": {
+    "label": "Referral code",
+    "optional": "(optional)",
+    "checking": "Checking the code…",
+    "off": "{{percent}}% off",
+    "failed": "The code could not be checked. Try again."
   }
 }

@@ -25,8 +25,8 @@ import { PartnerCodeField } from "./partner-code-field";
 
 // THE PAID ADD (MESITA-6289, the web's GeneratePlaceDialog paid card,
 // MESITA-5180/5745/5761). "Add {name} to Mesita", the price (or the three
-// products to pick from: "Add place" US$1 and "Add place with Premier",
-// MESITA-6697), the partner code under the Premier option only, then
+// products to pick from: "Add place" US$10 and "Add place with Premier"
+// US$130, MESITA-6697), the partner code off either one (MESITA-6759), then
 // "Pay {price} · Add to Mesita". With Premier as a subscription (MESITA-6466)
 // Standard is picked first, Pro and Max say when and at what they renew, and
 // the partner code field is gone (referral discounts do not apply). Only the start's Checkout answer opens
@@ -86,15 +86,13 @@ function Card({
   const picked = options ? (options.find((o) => o.plan === (plan ?? defaultPlan(options))) ?? null) : null;
   const placeCents = pricing?.paid ? pricing.price_cents : priceCents;
   const listCents = picked ? picked.total_cents : placeCents;
-  // MESITA-6697: a referral code goes with "Add place with Premier" only and
-  // takes its 10% off the Premier part, never the place's US$1. The server
-  // quotes the Premier part; the option's total is the place plus that charge.
-  const codeOn = pricing?.partnerCodes !== false && !!picked && picked.plan > 0;
-  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: (options ?? []).filter((o) => o.plan > 0).map((o) => o.plan_cents) });
+  // MESITA-6759: a referral code takes its percent off the whole payment,
+  // the place alone included. The server quotes each option's total.
+  const codeOn = pricing?.partnerCodes !== false && !!picked;
+  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: (options ?? []).map((o) => o.total_cents) });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
-  const optionCharge = (o: { plan: number; place_cents: number; plan_cents: number; total_cents: number }) =>
-    o.plan > 0 && codeOn ? o.place_cents + partner.charge(o.plan_cents) : o.total_cents;
+  const optionCharge = (o: { total_cents: number }) => (codeOn ? partner.charge(o.total_cents) : o.total_cents);
   const price = picked ? placeCreatePrice(optionCharge(picked)) : listCents ? placeCreatePrice(listCents) : null;
 
   const pay = async () => {
@@ -165,7 +163,7 @@ function Card({
             <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t("search.paid.options")}>
               {options.map((o) => {
                 const on = o.plan === picked.plan;
-                const total = placeCreatePrice(o.plan === picked.plan ? optionCharge(o) : o.total_cents);
+                const total = placeCreatePrice(optionCharge(o));
                 const list = placeCreatePrice(o.total_cents);
                 return (
                   <Pressable
