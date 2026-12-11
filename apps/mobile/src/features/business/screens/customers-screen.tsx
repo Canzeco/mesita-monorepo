@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { usePeriod } from "../monitor/period";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 
@@ -28,9 +29,11 @@ export function CustomersScreen({ placeId, customerId }: { placeId: string; cust
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
+  // MESITA-6754: the guests seen in the period; what each is owed stays now.
+  const period = usePeriod();
   const list = useInfiniteQuery({
-    queryKey: ["business", "customers", guestId, placeId, customer],
-    queryFn: ({ pageParam }) => listCustomers(placeId, customer, pageParam),
+    queryKey: ["business", "customers", guestId, placeId, customer, period],
+    queryFn: ({ pageParam }) => listCustomers(placeId, customer, pageParam, false, period),
     initialPageParam: null as Parameters<typeof listCustomers>[2],
     getNextPageParam: (last) => last.next ?? undefined,
   });

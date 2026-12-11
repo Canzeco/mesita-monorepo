@@ -1,3 +1,4 @@
+import type { MonitorPeriod } from "./period";
 import { z } from "zod";
 
 import { callBusiness, EdgeError } from "@/lib/edge";
@@ -53,11 +54,24 @@ const customersPage = z.object({
 export type CustomersPage = z.infer<typeof customersPage>;
 
 /** business-place-customers-list: guests with money rows here, what the place owes each. */
-export async function listCustomers(placeId: string, customer: string | null, before?: CustomerCursor, noAnalytics = false): Promise<CustomersPage> {
+export async function listCustomers(
+  placeId: string,
+  customer: string | null,
+  before?: CustomerCursor,
+  noAnalytics = false,
+  /** MESITA-6754: the guests seen in the period; what each is owed stays now. */
+  period?: MonitorPeriod | null,
+): Promise<CustomersPage> {
   try {
     return await callBusiness(
       "business-place-customers-list",
-      { place_id: placeId, ...(customer ? { customer } : {}), ...(before ? { before } : {}), ...(noAnalytics ? { no_analytics: true } : {}) },
+      {
+        place_id: placeId,
+        ...(customer ? { customer } : {}),
+        ...(before ? { before } : {}),
+        ...(noAnalytics ? { no_analytics: true } : {}),
+        ...(period ? { period } : {}),
+      },
       customersPage,
     );
   } catch (e) {
@@ -126,7 +140,8 @@ export const visitsAnalytics = z.object({
   credit_cents: z.number().optional(),
 });
 
-export type MonitorFilter = { id: string | null; customer: string | null };
+/** `period` (MESITA-6754): the server cuts rows and numbers to it. */
+export type MonitorFilter = { id: string | null; customer: string | null; period?: MonitorPeriod | null };
 
 /** business-place-monitor-list: one kind's rows, newest first, 50 a page.
  *  `noAnalytics`: the Export's reads, which have no use for the figures. */
@@ -139,6 +154,7 @@ export async function listMonitor(placeId: string, kind: MonitorKind, filter: Mo
         kind,
         ...(filter.customer ? { customer: filter.customer } : {}),
         ...(filter.id ? { id: filter.id } : {}),
+        ...(filter.period ? { period: filter.period } : {}),
         ...(before ? { before } : {}),
         ...(noAnalytics ? { no_analytics: true } : {}),
       },
@@ -224,8 +240,8 @@ const placeViews = z.object({
 export type PlaceViews = z.infer<typeof placeViews>;
 
 /** business-place-views-get: the Views summary. */
-export async function getPlaceViews(placeId: string): Promise<PlaceViews> {
-  return callBusiness("business-place-views-get", { place_id: placeId }, placeViews);
+export async function getPlaceViews(placeId: string, period?: MonitorPeriod | null): Promise<PlaceViews> {
+  return callBusiness("business-place-views-get", { place_id: placeId, ...(period ? { period } : {}) }, placeViews);
 }
 
 const viewEvent = z.object({
@@ -245,10 +261,10 @@ const viewsLog = z.object({ events: z.array(viewEvent).catch([]), next: z.string
 export type ViewsLog = z.infer<typeof viewsLog>;
 
 /** business-place-views-log-list: who viewed, liked or shared, 30 a page. */
-export async function listViewsLog(placeId: string, customer: string | null, before?: string | null): Promise<ViewsLog> {
+export async function listViewsLog(placeId: string, customer: string | null, before?: string | null, period?: MonitorPeriod | null): Promise<ViewsLog> {
   return callBusiness(
     "business-place-views-log-list",
-    { place_id: placeId, ...(before ? { before } : {}), ...(customer ? { customer } : {}) },
+    { place_id: placeId, ...(before ? { before } : {}), ...(customer ? { customer } : {}), ...(period ? { period } : {}) },
     viewsLog,
   );
 }
@@ -285,8 +301,8 @@ const payoutsAnswer = z.discriminatedUnion("state", [
 export type PayoutsAnswer = z.infer<typeof payoutsAnswer>;
 
 /** business-place-payouts-get: payouts to the place's bank, live from Stripe, 10 a page. */
-export async function getPayouts(placeId: string, before?: string | null): Promise<PayoutsAnswer> {
-  return callBusiness("business-place-payouts-get", { place_id: placeId, ...(before ? { before } : {}) }, payoutsAnswer);
+export async function getPayouts(placeId: string, before?: string | null, period?: MonitorPeriod | null): Promise<PayoutsAnswer> {
+  return callBusiness("business-place-payouts-get", { place_id: placeId, ...(before ? { before } : {}), ...(period ? { period } : {}) }, payoutsAnswer);
 }
 
 /** business-payment-dashboard-open: a one-time Stripe Express dashboard link. */

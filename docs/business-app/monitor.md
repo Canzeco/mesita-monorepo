@@ -35,7 +35,13 @@ A segmented control sits over the numbers (MESITA-6728, Pato 2026-12-11: "a quic
 
 - **The server cuts, never the page.** The page sends `period` (`week`, `month`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`). Rows come newest first, so once one is older than the period the list ends there.
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, the page opens on This month. A caller that sends no period (the phone today) gets all time.
-- **Where it is so far:** Visits, Vouchers, Gifts and Card payments. Customers, Views, Bids, Payouts and the phone follow in MESITA-6754.
+- **Every Analytics page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
+  - Visits, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
+  - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now. The list is ordered by what is owed, so a period reads every customer once and answers one page.
+  - **Views:** the totals, the analytics (`place_views_summary(p_place_id, p_since)`) and the log follow it; the 30-day chart does not.
+  - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
+  - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
+  - **Phone:** one picker under the Analytics strip for every page, remembered on the device (`features/business/monitor/period.ts`).
 
 ## The table
 

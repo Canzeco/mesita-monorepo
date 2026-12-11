@@ -21,6 +21,7 @@
 // from the console catalog (`views.*`); buttons and column words stay
 // English (Spanglish rule).
 
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useEffect, useState } from "react";
 import { EyeIcon, UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { DefaultAvatar, SizedImg } from "@mesita/place-profile";
@@ -220,11 +221,14 @@ export function ViewsLog({
   timezone,
   initial,
   customer = null,
+  period = null,
 }: {
   placeId: string;
   timezone: string;
   initial: PlaceViewsLog;
   customer?: string | null;
+  /** MESITA-6754: later pages follow the page's period. */
+  period?: MonitorPeriod | null;
 }) {
   const t = useT();
   const [events, setEvents] = useState(initial.events);
@@ -238,7 +242,7 @@ export function ViewsLog({
     if (!next) return;
     setBusy(true);
     setError(null);
-    const r = await attempt(listPlaceViewsLog(placeId, next, customer));
+    const r = await attempt(listPlaceViewsLog(placeId, next, customer, period));
     setBusy(false);
     if (!r.ok) {
       setError(r.error);

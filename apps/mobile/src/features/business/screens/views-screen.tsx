@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { usePeriod } from "../monitor/period";
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -50,10 +51,12 @@ export function ViewsScreen({ placeId, customer: customerRaw }: { placeId: strin
   const t = useBusinessT(languageOn);
   const locale = useLocale();
   const lng = languageOn ? locale : "en";
-  const summary = useQuery({ queryKey: ["business", "views", guestId, placeId], queryFn: () => getPlaceViews(placeId), enabled: !customer });
+  // MESITA-6754: the totals, analytics and log follow the period.
+  const period = usePeriod();
+  const summary = useQuery({ queryKey: ["business", "views", guestId, placeId, period], queryFn: () => getPlaceViews(placeId, period), enabled: !customer });
   const log = useInfiniteQuery({
-    queryKey: ["business", "views-log", guestId, placeId, customer],
-    queryFn: ({ pageParam }) => listViewsLog(placeId, customer, pageParam),
+    queryKey: ["business", "views-log", guestId, placeId, customer, period],
+    queryFn: ({ pageParam }) => listViewsLog(placeId, customer, pageParam, period),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next ?? undefined,
   });

@@ -7,6 +7,7 @@
 // MESITA-6026: every file starts Guest name · Customer no., every date is
 // ISO-8601 in the place's time with its offset, and the server is asked for
 // no analytics (`no_analytics`), which an export would throw away.
+import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useState } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { getPayouts, listCustomers, listMonitor, listPlaceViewsLog } from "@/lib/business-api";
@@ -60,11 +61,11 @@ async function monitorRows(placeId: string, kind: MonitorKind, filter: MonitorFi
   return out;
 }
 
-async function customerRows(placeId: string, customer: string | null): Promise<string[][]> {
+async function customerRows(placeId: string, customer: string | null, period: MonitorPeriod | null): Promise<string[][]> {
   const out: string[][] = [[...WHO, ...CUSTOMER_COLUMNS.map((c) => c.label)]];
   let before: CustomerCursor = null;
   do {
-    const r = await listCustomers(placeId, customer, before, true);
+    const r = await listCustomers(placeId, customer, before, true, period);
     if (!r.ok) throw new Error(r.error);
     for (const c of r.data.rows) out.push([c.guest, customerLabel(c.customer), ...CUSTOMER_COLUMNS.map((col) => csvText(col, c, r.data.timezone))]);
     before = r.data.next;
@@ -73,11 +74,11 @@ async function customerRows(placeId: string, customer: string | null): Promise<s
 }
 
 /** The views log answers no timezone: the page passes the place's. */
-async function viewRows(placeId: string, customer: string | null, timezone: string): Promise<string[][]> {
+async function viewRows(placeId: string, customer: string | null, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
   const out: string[][] = [[...WHO, "Date", "Action", "Instagram"]];
   let before: string | null = null;
   do {
-    const r = await listPlaceViewsLog(placeId, before ?? undefined, customer);
+    const r = await listPlaceViewsLog(placeId, before ?? undefined, customer, period);
     if (!r.ok) throw new Error(r.error);
     for (const e of r.data.events) {
       out.push([e.person.name, e.customer ? customerLabel(e.customer) : "", isoLocal(e.at, timezone), e.kind, e.person.handle ? `@${e.person.handle}` : ""]);
@@ -91,11 +92,11 @@ async function viewRows(placeId: string, customer: string | null, timezone: stri
  *  page by page. A payout has no guest, so no Guest name or Customer no.;
  *  Started is ISO-8601 in the place's time, Arrives Stripe's own date, the
  *  amount in its minor unit with its currency, as Stripe holds it. */
-async function payoutRows(placeId: string, timezone: string): Promise<string[][]> {
+async function payoutRows(placeId: string, timezone: string, period: MonitorPeriod | null): Promise<string[][]> {
   const out: string[][] = [["Bank", "Started", "Arrives", "Amount (minor unit)", "Currency", "Status", "Why it failed", "Payout ID"]];
   let before: string | null = null;
   do {
-    const r = await getPayouts(placeId, before);
+    const r = await getPayouts(placeId, before, period);
     if (!r.ok) throw new Error(r.error);
     if (r.data.state !== "ok") throw new Error(r.data.state === "no_account" ? "No Stripe account" : "Stripe did not answer");
     for (const p of r.data.payouts) {
@@ -155,11 +156,11 @@ export function ExportButton({
           try {
             const rows =
               kind === "customers"
-                ? await customerRows(placeId, filter.id ?? null)
+                ? await customerRows(placeId, filter.id ?? null, filter.period ?? null)
                 : kind === "views"
-                  ? await viewRows(placeId, filter.customer ?? null, timezone)
+                  ? await viewRows(placeId, filter.customer ?? null, timezone, filter.period ?? null)
                   : kind === "payouts"
-                    ? await payoutRows(placeId, timezone)
+                    ? await payoutRows(placeId, timezone, filter.period ?? null)
                     : await monitorRows(placeId, kind, filter);
             const blob = new Blob([csv(rows)], { type: "text/csv;charset=utf-8" });
             const url = URL.createObjectURL(blob);

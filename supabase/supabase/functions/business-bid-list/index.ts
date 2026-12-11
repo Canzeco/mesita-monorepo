@@ -11,7 +11,8 @@
 // their profile, else "Private guest".
 //
 // Body: { place_id: uuid, scope?: "live" | "full" (default),
-//   before?: { created_at, id } (the `next` of the page before) }
+//   before?: { created_at, id } (the `next` of the page before),
+//   period?: week|month|90d|all (MESITA-6754: History and stats; default all) }
 // Response, scope "live" (the menu badge and the 5 s poll):
 //   { ok: true, scope: "live", place_credit: { available_cents, limit_cents } | null, live: [bid] }
 // Response, scope "full" (the page): the same plus
@@ -30,6 +31,8 @@ import { requireBusinessRequest } from "../_shared/core/request.ts";
 import { requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { listPlaceBids, parseBidListBody } from "../_shared/wallet/bids.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
+import { periodSince } from "../_shared/business/monitor-period.ts";
 
 serveJson("business-bid-list", async (req) => {
   const ctx = await requireBusinessRequest(req);
@@ -47,5 +50,12 @@ serveJson("business-bid-list", async (req) => {
   const opts = parseBidListBody(bodyRes.body);
   if (!opts.ok) return json({ ok: false, code: "invalid", field: opts.field, error: opts.error }, 400);
 
-  return await listPlaceBids(admin, placeId, { scope: opts.scope, before: opts.before });
+  // MESITA-6754: the period starts on the place's own calendar.
+  let since: Date | null = null;
+  if (opts.period !== "all") {
+    const place = await readBoostPlace(admin, placeId);
+    if (!place.ok) return json({ ok: false, error: place.error }, 500);
+    since = periodSince(opts.period, place.place?.timezone, new Date());
+  }
+  return await listPlaceBids(admin, placeId, { scope: opts.scope, before: opts.before, since });
 });

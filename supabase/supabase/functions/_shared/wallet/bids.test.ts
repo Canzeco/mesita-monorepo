@@ -114,8 +114,11 @@ Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645
 });
 
 Deno.test("bids: business-bid-list's history cursor is checked", () => {
-  assertEquals(parseBidListBody({}), { ok: true, scope: "full", before: null });
-  assertEquals(parseBidListBody({ scope: "live" }), { ok: true, scope: "live", before: null });
+  assertEquals(parseBidListBody({}), { ok: true, scope: "full", before: null, period: "all" });
+  assertEquals(parseBidListBody({ scope: "live" }), { ok: true, scope: "live", before: null, period: "all" });
+  // MESITA-6754: the page's period, else all time; anything else is refused.
+  assertEquals(parseBidListBody({ period: "week" }), { ok: true, scope: "full", before: null, period: "week" });
+  assertEquals(parseBidListBody({ period: "year" }).ok, false);
   assertEquals(parseBidListBody({ scope: "all" }).ok, false);
   const id = "11111111-1111-4111-8111-111111111111";
   assertEquals(parseBidListBody({ before: { created_at: "2026-12-09T20:00:00.123456+00:00", id } }).ok, true);

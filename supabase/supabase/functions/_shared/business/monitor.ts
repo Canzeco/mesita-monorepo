@@ -178,13 +178,20 @@ export async function readPayouts(
   stripe: StripeCall,
   account: string | null,
   startingAfter: string | null,
+  /** MESITA-6754: only payouts created at or after this instant. */
+  since: Date | null = null,
 ): Promise<PayoutsAnswer> {
   if (!account) return { state: "no_account" };
   try {
     const list = await stripe(
       "GET",
       "payouts",
-      { limit: 10, expand: ["data.destination"], ...(startingAfter ? { starting_after: startingAfter } : {}) },
+      {
+        limit: 10,
+        expand: ["data.destination"],
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+        ...(since ? { "created[gte]": Math.floor(since.getTime() / 1000) } : {}),
+      },
       { stripeAccount: account },
     );
     const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
@@ -273,12 +280,14 @@ export function synthesizePayouts(
   };
 }
 
-export async function readPayoutsAnalytics(stripe: StripeCall, account: string): Promise<PayoutsAnalytics | null> {
+export async function readPayoutsAnalytics(stripe: StripeCall, account: string, since: Date | null = null): Promise<PayoutsAnalytics | null> {
   try {
+    // The balance is always now; the payouts follow the period (MESITA-6754).
     const balance = await stripe("GET", "balance", undefined, { stripeAccount: account });
     const all: RawPayout[] = [];
+    const created = since ? { "created[gte]": Math.floor(since.getTime() / 1000) } : {};
     for (let after: string | null = null; ; ) {
-      const list = await stripe("GET", "payouts", { limit: 100, ...(after ? { starting_after: after } : {}) }, { stripeAccount: account });
+      const list = await stripe("GET", "payouts", { limit: 100, ...created, ...(after ? { starting_after: after } : {}) }, { stripeAccount: account });
       const data = Array.isArray(list.data) ? (list.data as Array<Record<string, unknown>>) : [];
       for (const p of data) {
         all.push({

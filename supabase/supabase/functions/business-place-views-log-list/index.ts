@@ -16,12 +16,15 @@
 // Branch on the missing consumer, never on `anonymous`: that flag also marks
 // a signed-in guest who hides their profile.
 //
-// Body: { place_id: uuid, before?: the `next` of the page before, customer?: key }
+// Body: { place_id: uuid, before?: the `next` of the page before, customer?: key,
+//         period?: week|month|90d|all (MESITA-6754; default all) }
 // Response: { ok: true,
 //             events: [{ kind: "viewed" | "saved" | "shared", at,
 //                        customer, person: { name, avatarUrl, handle, followers, instagram } }],
 //             next: opaque page cursor | null }
 
+import { isMonitorPeriod, periodSince } from "../_shared/business/monitor-period.ts";
+import { readBoostPlace } from "../_shared/premier/boost.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
@@ -37,7 +40,8 @@ serveJson("business-place-views-log-list", async (req) => {
 
   const bodyRes = await readJson<Record<string, unknown>>(req);
   if (!bodyRes.ok) return bodyRes.response;
-  const { place_id: placeId, before, customer } = bodyRes.body;
+  const { place_id: placeId, before, customer, period } = bodyRes.body;
+  if (period != null && !isMonitorPeriod(period)) return json({ ok: false, error: "period must be week, month, 90d or all" }, 400);
   if (!isUuid(placeId)) return json({ ok: false, error: "place_id must be a Mesita place id" }, 400);
   if (before !== undefined && decodeCursor(before) === null) {
     return json({ ok: false, error: "before must be a page cursor" }, 400);
@@ -47,5 +51,11 @@ serveJson("business-place-views-log-list", async (req) => {
   const access = await requirePlaceAccess(admin, user, placeId);
   if (access instanceof Response) return access;
 
-  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer });
+  let since: Date | null = null;
+  if (isMonitorPeriod(period) && period !== "all") {
+    const place = await readBoostPlace(admin, placeId);
+    if (!place.ok) return json({ ok: false, error: place.error }, 500);
+    since = periodSince(period, place.place?.timezone, new Date());
+  }
+  return await listPlaceViewsLog(admin, user.id, { placeId, before, customer, since });
 });
