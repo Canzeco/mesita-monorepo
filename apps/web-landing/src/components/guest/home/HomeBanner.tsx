@@ -26,16 +26,14 @@ import { openAddPlace } from "../add/open-add-place";
  * column is narrower), 24px apart, at least 180px tall, 28px inside, the
  * title 32px, a 48px round icon.
  *
- * `inFeed` is Social's look (MESITA-6610): the feed is a list of one-line
- * rows, not the grid, so the pair sits 16px in at a fixed 176px (the phone
- * row's height at a 375px window), at most 640px wide.
+ * Nearby and Popular only: Social has no pair (MESITA-6643).
  */
-export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
+export function HomeBanner() {
   const t = useT();
   const tiles = (
     <>
       <Tile
-        big={!inFeed}
+        big
         className="bg-[#141414]"
         eyebrow={t("home.banner.placeEyebrow")}
         title={t("home.banner.placeTitle")}
@@ -45,7 +43,7 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
         data="place"
       />
       <Tile
-        big={!inFeed}
+        big
         className="bg-[var(--brand-pink-600)]"
         eyebrow={t("home.banner.refEyebrow")}
         title={t("home.banner.refTitle")}
@@ -56,12 +54,6 @@ export function HomeBanner({ inFeed = false }: { inFeed?: boolean }) {
       />
     </>
   );
-  if (inFeed)
-    return (
-      <li className="list-none px-4 py-3" data-home-banner>
-        <div className="grid h-44 max-w-[640px] grid-cols-2 gap-2">{tiles}</div>
-      </li>
-    );
   return (
     <li className="relative col-span-full list-none" data-home-banner>
       <div aria-hidden className="pointer-events-none grid grid-cols-2 opacity-0 md:hidden">
