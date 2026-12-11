@@ -20,10 +20,13 @@ import type { NewLine } from "./credit-line-request.ts";
 import { creditQuestionnaire, type Question, type QuestionnaireLanguage, questionnaireLanguage } from "./credit-questionnaire.ts";
 import { moneyLabel } from "../core/money-label.ts";
 
-/** US$1,000 · US$10,000, in cents. Nothing else is requestable (MESITA-6354:
- *  US$100,000 left the catalog for new requests; lines of that size already
- *  signed stay as they are). */
-export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000] as const;
+/** US$1,000 · US$10,000 · US$100,000, in cents. Nothing else is requestable.
+ *  MESITA-6354 took US$100,000 out; MESITA-6750 (Pato, MESITA-6702) put it
+ *  back, opened by an approved US$10,000 line (sizeOpening). */
+export const CREDIT_LINE_CATALOG_USD_CENTS = [100_000, 1_000_000, 10_000_000] as const;
+
+/** The refusal for an amount outside the catalog, in English. */
+export const NOT_IN_CATALOG_SENTENCE = "Pick US$1,000, US$10,000 or US$100,000";
 /** The text a request signs today. `credit-2026-12-2` (MESITA-5637): clause 4
  *  says what the ledger does, redeemed credit frees the oldest line first.
  *  `credit-2026-12` said newest first; it stays stored as signed and lines
@@ -463,7 +466,7 @@ export function parseCreditLineRequest(
   const requestId = body.request_id;
   if (typeof requestId !== "string" || !UUID.test(requestId)) return { code: "bad_request", error: "request_id must be a uuid" };
   const usd = body.usd_cents;
-  if (typeof usd !== "number" || !Number.isInteger(usd)) return { code: "amount_not_in_catalog", error: "Pick US$1,000 or US$10,000" };
+  if (typeof usd !== "number" || !Number.isInteger(usd)) return { code: "amount_not_in_catalog", error: NOT_IN_CATALOG_SENTENCE };
   const fxDate = body.fx_date;
   if (fxDate !== undefined && fxDate !== null && (typeof fxDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fxDate))) {
     return { code: "bad_request", error: "fx_date must be YYYY-MM-DD" };
@@ -487,7 +490,7 @@ export function inCatalog(usdCents: number): boolean {
 }
 
 // ── The order of sizes (MESITA-5686, Genesis A2) ────────────────────────
-// A place requests US$1,000 first, then US$10,000. A size
+// A place requests US$1,000 first, then US$10,000, then US$100,000. A size
 // opens once the place holds an approved catalog line of the size below it:
 // a line it signed at a catalog amount (fx_source ecb or identity) that
 // Mesita approved, live or ended since (the place had it). A carried-over or

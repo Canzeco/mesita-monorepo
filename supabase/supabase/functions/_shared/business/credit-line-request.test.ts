@@ -477,8 +477,10 @@ Deno.test("sizes: the one rule, sizeOpening", () => {
     const s = sizeOpening(lines, usd);
     return s.open ? "open" : s.needs_usd_cents;
   };
-  // MESITA-6354: two sizes. No history: US$1,000 only.
-  assertEquals([open([], 100_000), open([], 1_000_000)], ["open", 100_000]);
+  // MESITA-6750: three sizes. No history: US$1,000 only.
+  assertEquals([open([], 100_000), open([], 1_000_000), open([], 10_000_000)], ["open", 100_000, 1_000_000]);
+  // An approved US$10,000 opens US$100,000; an ended one too.
+  assertEquals(open([held(1_000_000)], 10_000_000), "open");
   // An approved US$1,000 opens US$10,000; US$1,000 stays open (a size held may be asked again).
   assertEquals([open([held(100_000)], 1_000_000), open([held(1_000_000)], 100_000)], ["open", "open"]);
   // An ended line still counts: the place had it. A USD place's identity line counts.
@@ -492,11 +494,19 @@ Deno.test("sizes: the one rule, sizeOpening", () => {
   assertEquals(open([held(null, { fx_source: "legacy" }), held(100_000, { fx_source: "manual" })], 1_000_000), 100_000);
 });
 
-Deno.test("sizes (MESITA-6354): US$100,000 is not requestable, whatever the place holds; nothing stored", async () => {
-  const d = deps({ approvedLines: () => Promise.resolve([held(100_000), held(1_000_000)]) });
-  const r = await requestCreditLine(d, { ...ask, usd_cents: 10_000_000 });
-  assertEquals(r.ok ? null : [r.code, r.error], ["amount_not_in_catalog", "Pick US$1,000 or US$10,000"]);
-  assertEquals(d.inserted.length, 0);
+Deno.test("sizes (MESITA-6750): US$100,000 opens on an approved US$10,000 line; any other amount is amount_not_in_catalog", async () => {
+  // Locked until a US$10,000 catalog line was approved; a US$1,000 one is not enough.
+  const one = deps({ approvedLines: () => Promise.resolve([held(100_000)]) });
+  const locked = await requestCreditLine(one, { ...ask, usd_cents: 10_000_000 });
+  assertEquals(locked.ok ? null : [locked.code, locked.extra], ["size_locked", { needs_usd_cents: 1_000_000 }]);
+  assertEquals(one.inserted.length, 0);
+  const both = deps({ approvedLines: () => Promise.resolve([held(100_000), held(1_000_000)]) });
+  const r = await requestCreditLine(both, { ...ask, usd_cents: 10_000_000 });
+  assertEquals(r.ok ? r.line.usd_cents : r.code, 10_000_000);
+  const odd = deps();
+  const bad = await requestCreditLine(odd, { ...ask, usd_cents: 5_000_000 });
+  assertEquals(bad.ok ? null : [bad.code, bad.error], ["amount_not_in_catalog", "Pick US$1,000, US$10,000 or US$100,000"]);
+  assertEquals(odd.inserted.length, 0);
 });
 
 Deno.test("sizes: a place with no approved catalog line may request US$1,000 only; US$10,000 is size_locked, 409, nothing stored", async () => {
