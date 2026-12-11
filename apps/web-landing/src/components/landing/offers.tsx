@@ -2,7 +2,7 @@ import { OFFER_NUMBERS } from "@/lib/offer-numbers";
 import { numberWord } from "@/lib/number-word";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
-// 🦚 Core § 7, Voucher Offers (MESITA-5126): what the app sells. ONE PACKAGE
+// 🦚 Core § 4, Credits Mechanisms (Vouchers) (MESITA-5126): what the app sells. ONE PACKAGE
 // FOR EVERY PLACE (MESITA-5134): the same three vouchers everywhere, read from
 // OFFER_NUMBERS (the twin of the
 // `cashback_defaults` row). No credit back on bills: cashback is off in the

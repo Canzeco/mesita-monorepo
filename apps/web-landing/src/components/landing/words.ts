@@ -47,7 +47,7 @@ const GUEST_SOLUTIONS_ES: Solution[] = [
 
 const PLACE_SOLUTIONS_ES: Solution[] = [
   {
-    name: "More Customers",
+    name: "Place Discovery",
     body: "Llena más mesas, con invitados nuevos y con los que ya vinieron. El lugar está en el catálogo de Mesita desde el primer día y aparece cuando alguien cerca busca lo que ofrece. Reclamar el perfil es gratis, y Premier lo muestra más arriba, siempre con la etiqueta Promocionado. Los invitados que nunca levantarían el teléfono reservan con el agente, que llega al lugar como una llamada normal. El bono de cada compra por adelantado le da al invitado una razón para volver, o para mandar a un amigo con un regalo.",
   },
   {

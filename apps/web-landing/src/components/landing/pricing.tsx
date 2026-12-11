@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { BUSINESS_URL, CONSUMER_URL } from "@/components/landing/urls";
 import { LANDING_WORDS, type LandingLang } from "@/components/landing/words";
 
-// 🦚 Core § 8, what Mesita costs (MESITA-4994). Rows of numbers are a table:
+// 🦚 Core § 5, Revenue Streams (MESITA-4994). Rows of numbers are a table:
 // restaurants first, then guests. Premier orders, it never hides or shows a
 // place, and it is always marked Promoted (MESITA-6389). Guest Pro is US$1 a month; Free gets 3
 // reservations a month and Pro 10 (MESITA-5135, Pato 2026-11-28; US$3 and

@@ -3,7 +3,7 @@
 // written anywhere yet (MESITA-3272 holds that for the owner talks, the
 // lawyer and the hand pilot).
 //
-// The posture (Core § 7, gate 2026-08-29): a PLATFORM, not a marketplace. The
+// The posture (Core § 8, gate 2026-08-29): a PLATFORM, not a marketplace. The
 // place is the merchant of record, pays Stripe's fees and gets the Express
 // dashboard; Stripe bears losses and collects the requirements; Mesita never
 // holds the money. Stripe allows Express with the place paying and Stripe

@@ -39,12 +39,12 @@ export const GUEST_SOLUTIONS: Solution[] = [
   },
 ];
 
-// Two, not three, since MESITA-6415 (Core § 4, MESITA-6414): New Customers and
-// Returning Customers are one result for the owner, More Customers; every
+// Two, not three (Core § 3): New Customers and
+// Returning Customers are one result for the owner, Place Discovery; every
 // voucher size is one decision, Prepaid Sales. No Welcome here (MESITA-6212).
 export const PLACE_SOLUTIONS: Solution[] = [
   {
-    name: "More Customers",
+    name: "Place Discovery",
     body: "Fill more tables, with new guests and with the ones who already came. The place is in Mesita’s catalog from the first day and appears when someone nearby is looking for what it offers. Claiming the profile is free, and Premier shows it higher, always labeled Promoted. Guests who would never pick up the phone book through the agent, which reaches the place as an ordinary call. The bonus on every prepaid purchase gives a guest a reason to return, or to send a friend with a gift.",
   },
   {
