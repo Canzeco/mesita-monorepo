@@ -79,4 +79,4 @@ Once two Fast Updates a week apart have recorded its review count, recent starts
 
 ## What it is not
 
-The card never writes, never refreshes a source and is not the order a guest sees: Home and the Map rank in SQL with the full product, the lane's Timing and the guest's distance, then weave the Inorganic lane's ads in. For a feed's live score per card, Admin › Discovery › Score overlay tags Home's photos ([The score](../discovery/the-score.md#reading-a-score)).
+The card never writes, never refreshes a source and is not the order a guest sees: Home and the Map rank in SQL with the full product, the lane's Timing and the guest's distance, then weave the Inorganic lane's ads in. For a feed's live score per card, turn on Admin › Discovery › Score overlay (off by default) and Home's photos carry the tag ([The score](../discovery/the-score.md#reading-a-score)).

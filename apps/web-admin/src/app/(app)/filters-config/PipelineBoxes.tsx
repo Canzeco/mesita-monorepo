@@ -913,7 +913,7 @@ export function SocialDiscoveryBox(seed: ConfigSeed<DiscoveryConfig>) {
 // Score overlay ────────────────────────────────────────────────────────
 // Home's temporary score numbers on each row's photo (MESITA-4449), on or
 // off (MESITA-4757, Pato: "toggle if show score data on top of images or if
-// not show it"). Display only: no rank changes. A Save moves the config
+// not show it"); off by default (MESITA-6748). Display only: no rank changes. A Save moves the config
 // stamp, so Home drops its cached order and the next load reads it.
 export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
   const editor = useDiscoveryEditor(seed, BOX_SLICES.scoreOverlay);
@@ -934,7 +934,7 @@ export function ScoreOverlayBox(seed: ConfigSeed<DiscoveryConfig>) {
           label="Show scores on photos"
           checked={cfg.general.showScores}
           pending={off}
-          hint="Lane, Proximity, Google, Foursquare, Timing, Premier and Final. Ranking does not change."
+          hint="Off by default. Lane, Proximity, Google, Foursquare, Timing, Premier and Final on the phone's Home photos. Ranking does not change."
           onCheckedChange={(showScores) => {
             setOk(false);
             setCfg((c) => ({ ...c, general: { ...c.general, showScores } }));
