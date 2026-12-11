@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Gift, Sparkles, Store, UserRound, type LucideIcon } from "lucide-react";
+import { Compass, Gift, Smartphone, Sparkles, Store, UserRound, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -115,7 +115,7 @@ export function TopBar() {
         className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#141414] text-base font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
         data-menu-get-app
       >
-        <Download className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+        <Smartphone className="h-5 w-5" strokeWidth={2.2} aria-hidden />
         {t("guest.nav.getApp")}
       </button>
     </aside>

@@ -341,31 +341,44 @@ export function CityChips({
           className="bg-card shadow-float absolute top-full left-1 z-40 max-h-[min(440px,60vh)] w-[300px] overflow-y-auto rounded-[16px] p-1.5"
           data-cities-menu
         >
-          {all.map(({ c, country }) => {
-            const on = activeId === c.id;
-            return (
-              <li key={c.id} role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  aria-current={on || undefined}
-                  onClick={() => {
-                    onPick(c);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "hover:bg-muted focus-visible:bg-muted text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2.5 text-left transition outline-none",
-                    on && "bg-soft",
-                  )}
-                >
-                  <CityIcon country={country} size={30} />
-                  <span className={cn("min-w-0 flex-1 truncate text-[15px]", on ? "font-bold" : "font-medium")}>{c.name}</span>
-                  <span className="text-muted-foreground shrink-0 text-[13px]">{t(country.labelKey)}</span>
-                  {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
-                </button>
-              </li>
-            );
-          })}
+          {/* A heading per continent (MESITA-6746, Pato: "the modal must
+              separate by continents"). */}
+          {CONTINENTS.map((continent) => (
+            <li key={continent.id} role="none">
+              <p className="text-muted-foreground px-2.5 pt-3 pb-1 text-[12px] font-bold tracking-[0.06em] uppercase">
+                {t(continent.labelKey)}
+              </p>
+              <ul role="none">
+                {continent.countries.flatMap((country) =>
+                  country.cities.map((c) => {
+                const on = activeId === c.id;
+                return (
+                  <li key={c.id} role="none">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      aria-current={on || undefined}
+                      onClick={() => {
+                        onPick(c);
+                        setOpen(false);
+                      }}
+                      className={cn(
+                        "hover:bg-muted focus-visible:bg-muted text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2.5 text-left transition outline-none",
+                        on && "bg-soft",
+                      )}
+                    >
+                      <CityIcon country={country} size={30} />
+                      <span className={cn("min-w-0 flex-1 truncate text-[15px]", on ? "font-bold" : "font-medium")}>{c.name}</span>
+                      <span className="text-muted-foreground shrink-0 text-[13px]">{t(country.labelKey)}</span>
+                      {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+                    </button>
+                  </li>
+                );
+                  }),
+                )}
+              </ul>
+            </li>
+          ))}
         </ul>
       ) : null}
     </div>
