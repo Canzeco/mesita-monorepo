@@ -1,13 +1,14 @@
 // business-place-create's tier step (MESITA-6478): Business › Add and
-// claim's Standard / Pro / Max before payment, behind premier_subscriptions,
-// through the consumer door's paid-add code with door "business". The
+// claim's "Add place" (US$1) / "Add place with Premier" before payment,
+// through the consumer door's paid-add code with door "business". Since
+// MESITA-6697 (Pato, 2026-12-11) it no longer waits on premier_subscriptions:
+// adding is paid wherever Configurations › Creation charges. The
 // actions and their answers are documented in business-place-create/index.ts
 // and docs/premier/at-add.md#the-business-door.
 
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";
 import { runInBackground } from "../core/background.ts";
-import { flagOn } from "../core/flags.ts";
 import { ensureConsumer } from "./business-request.ts";
 import { isUuid, parseGooglePlaceId } from "../places/place-id.ts";
 import { boostLivemode, boostStripeKey, isAllowedReturnUrl, stripeClient } from "../integrations/stripe/stripe.ts";
@@ -19,15 +20,12 @@ const NOT_FOUND = { ok: false, code: "not_found", error: "We couldn't find that 
 /** The paid add at the Business door (MESITA-6478). */
 export async function businessAddTierStep(ctx: UserRequest, headers: Headers, body: Record<string, unknown>): Promise<Response> {
   const { admin, user } = ctx;
-  const on = await flagOn(admin, "premier_subscriptions");
 
   if (body.action === "pricing") {
-    if (!on) return json({ ok: true, tiers: false });
     const pricing = await placeCreatePricing(admin, { userId: user.id, sentFlowId: body.flow_id, startFlow: true, door: "business" });
     return json({ ...pricing, tiers: pricing.paid === true && Array.isArray(pricing.options) });
   }
 
-  if (!on) return json({ ok: false, code: "tiers_off", error: "Adding a place has no tiers right now." }, 409);
   // A payment row is a guest's: the owner's consumers row first.
   const consumer = await ensureConsumer(admin, user);
   if (!consumer.ok) return json({ ok: false, code: consumer.code, error: consumer.error }, consumer.status);

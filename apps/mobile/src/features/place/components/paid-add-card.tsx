@@ -25,7 +25,8 @@ import { PartnerCodeField } from "./partner-code-field";
 
 // THE PAID ADD (MESITA-6289, the web's GeneratePlaceDialog paid card,
 // MESITA-5180/5745/5761). "Add {name} to Mesita", the price (or the three
-// products to pick from, Pro recommended), the optional partner code, then
+// products to pick from: "Add place" US$1 and "Add place with Premier",
+// MESITA-6697), the partner code under the Premier option only, then
 // "Pay {price} · Add to Mesita". With Premier as a subscription (MESITA-6466)
 // Standard is picked first, Pro and Max say when and at what they renew, and
 // the partner code field is gone (referral discounts do not apply). Only the start's Checkout answer opens
@@ -85,11 +86,16 @@ function Card({
   const picked = options ? (options.find((o) => o.plan === (plan ?? defaultPlan(options))) ?? null) : null;
   const placeCents = pricing?.paid ? pricing.price_cents : priceCents;
   const listCents = picked ? picked.total_cents : placeCents;
-  // MESITA-6466: referral codes do not apply when the server says so.
-  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: [...(placeCents ? [placeCents] : []), ...(options ?? []).map((o) => o.total_cents)] });
+  // MESITA-6697: a referral code goes with "Add place with Premier" only and
+  // takes its 10% off the Premier part, never the place's US$1. The server
+  // quotes the Premier part; the option's total is the place plus that charge.
+  const codeOn = pricing?.partnerCodes !== false && !!picked && picked.plan > 0;
+  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: (options ?? []).filter((o) => o.plan > 0).map((o) => o.plan_cents) });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
-  const price = listCents ? placeCreatePrice(partner.charge(listCents)) : null;
+  const optionCharge = (o: { plan: number; place_cents: number; plan_cents: number; total_cents: number }) =>
+    o.plan > 0 && codeOn ? o.place_cents + partner.charge(o.plan_cents) : o.total_cents;
+  const price = picked ? placeCreatePrice(optionCharge(picked)) : listCents ? placeCreatePrice(listCents) : null;
 
   const pay = async () => {
     if (busy) return;
@@ -100,7 +106,7 @@ function Card({
       name: target.name,
       returnUrl: webReturnUrl(ADD_DONE_PATH),
       plan: picked ? picked.plan : null,
-      partnerCode: partner.applied?.code ?? null,
+      partnerCode: codeOn ? (partner.applied?.code ?? null) : null,
     });
     if (answer.kind === "checkout") {
       const end = await openCheckout(answer.url, ADD_DONE_PATH);
@@ -159,7 +165,7 @@ function Card({
             <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={t("search.paid.options")}>
               {options.map((o) => {
                 const on = o.plan === picked.plan;
-                const total = placeCreatePrice(partner.charge(o.total_cents));
+                const total = placeCreatePrice(o.plan === picked.plan ? optionCharge(o) : o.total_cents);
                 const list = placeCreatePrice(o.total_cents);
                 return (
                   <Pressable
@@ -190,14 +196,14 @@ function Card({
               })}
             </View>
           ) : null}
-          {pricing?.partnerCodes !== false ? <PartnerCodeField state={partner} disabled={busy} /> : null}
+          {codeOn ? <PartnerCodeField state={partner} disabled={busy} /> : null}
           <View style={styles.stack}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: busy || !price || partner.blocking || (error !== null && !error.retry) }}
-              disabled={busy || !price || partner.blocking || (error !== null && !error.retry)}
+              accessibilityState={{ disabled: busy || !price || (codeOn && partner.blocking) || (error !== null && !error.retry) }}
+              disabled={busy || !price || (codeOn && partner.blocking) || (error !== null && !error.retry)}
               onPress={() => void pay()}
-              style={({ pressed }) => [styles.go, (!price || partner.blocking || (error !== null && !error.retry)) && styles.off, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.go, (!price || (codeOn && partner.blocking) || (error !== null && !error.retry)) && styles.off, pressed && pressedStyle]}
             >
               {busy ? <Spinner onInk /> : <Text role="strong" tone="onInk">{error?.retry ? t("search.paid.tryAgain") : t("search.paid.pay", { price: price ?? "" })}</Text>}
             </Pressable>

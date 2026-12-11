@@ -171,6 +171,7 @@ const REFUSED = new Set([
   "plans_off",
   "partner_code_unavailable",
   "partner_codes_off",
+  "code_needs_premier",
 ]);
 const RETRYABLE = new Set(["invalid", "stripe_unavailable", "network", "slow_down", "partner_code_unavailable"]);
 

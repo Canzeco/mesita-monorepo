@@ -7,8 +7,7 @@
     "pickOne": "Elige una opción. Agregarlo es un solo pago.",
     "plan": {
       "0": "Su perfil en Mesita, creado por IA a partir de su ficha en Google Maps",
-      "1": "Su perfil, y aparece más arriba en Mesita",
-      "2": "Su perfil, y aparece hasta arriba en Mesita"
+      "1": "Su perfil, y por un año aparece más arriba en Mesita"
     },
     "renews": "Se renueva el {{date}} por {{price}} al año, hasta que apagues la renovación",
     "recommended": "Recomendado",
@@ -18,6 +17,10 @@
     "notFinished": "El pago no se completó. No se cobró nada.",
     "refunded": "No pudimos agregar este lugar, así que reembolsamos el pago.",
     "review": "Este pago está en revisión. Te contactaremos.",
-    "slow": "Tu pago se hizo; el lugar todavía se está agregando. Búscalo de nuevo en un minuto."
+    "slow": "Tu pago se hizo; el lugar todavía se está agregando. Búscalo de nuevo en un minuto.",
+    "name": {
+      "0": "Agregar lugar",
+      "1": "Agregar lugar con Premier"
+    }
   }
 }

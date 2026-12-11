@@ -1154,11 +1154,11 @@
       "tryAgain": "Try again",
       "plan": {
         "0": {
-          "title": "The place",
+          "title": "Add place",
           "line": "An AI builds its profile; everyone on Mesita sees it"
         },
         "1": {
-          "title": "The place + Premier",
+          "title": "Add place with Premier",
           "line": "Its profile, and for a year it shows up higher"
         },
         "2": {
@@ -1178,7 +1178,8 @@
         "network": "Couldn't reach Mesita. Check your connection and try again.",
         "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
         "partner_code_unavailable": "The code could not be checked. Try again.",
-        "partner_codes_off": "Partner codes don't apply to adding a place."
+        "partner_codes_off": "Partner codes don't apply to adding a place.",
+        "code_needs_premier": "A referral code works with Premier only."
       }
     }
   },

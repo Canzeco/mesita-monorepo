@@ -131,7 +131,7 @@ export async function createPlace(googlePlaceId: string): Promise<Result<{ place
 }
 
 // ── Add and claim's tier step (MESITA-6478) ─────────────────────────────────
-// Behind premier_subscriptions: Standard / Pro / Max before payment, the same
+// "Add place" (US$1) / "Add place with Premier" before payment (MESITA-6697), the same
 // paid add as the phone's consumer door (business-place-create's `action`s).
 // Every amount is the server's; nothing here computes money.
 
@@ -165,7 +165,8 @@ export async function getAddTiers(): Promise<Result<AddTiers | null>> {
           : null,
     });
   }
-  if (options.length !== 3) return { ok: true, data: null };
+  // MESITA-6697: two options, "Add place" and "Add place with Premier".
+  if (options.length !== 2) return { ok: true, data: null };
   options.sort((a, b) => a.plan - b.plan);
   const nr = r.data.no_refund as { en?: unknown; es?: unknown } | null | undefined;
   const noRefund = nr && typeof nr.en === "string" && typeof nr.es === "string" ? { en: nr.en, es: nr.es } : null;
