@@ -49,11 +49,12 @@ import { usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 // sizes, the bid amounts and bonus fall, and the countries from
 // lib/credit-terms.ts. Both are twins of the server's, pinned by tests.
 
-/** Bids are drawn only while the `bids` flag is on in production
- *  (MESITA-6574). The landing is anonymous and no `consumer-*` read answers
- *  the flag, so, like /pricing's PREMIER_RENEWS, the PR that turns `bids` on
- *  flips this. Off, the Bids card, chip, module and pricing words are gone. */
-export const BIDS_ON = false;
+/** Bids are drawn only while the `bids` flag is on in production: on since
+ *  MESITA-6574 (2026-12-10), so this is true (MESITA-6633). The landing is
+ *  anonymous and no `consumer-*` read answers the flag, so, like /pricing's
+ *  PREMIER_RENEWS, the PR that turns `bids` off flips this back. Off, the
+ *  Bids card, chip, module and pricing words are gone. */
+export const BIDS_ON = true;
 
 /* The stores the guest app is live in come from lib/app-stores.ts
  * (MESITA-6620): empty until Pato sets a store address on launch day
