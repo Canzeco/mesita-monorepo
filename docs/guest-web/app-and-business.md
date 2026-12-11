@@ -1,22 +1,28 @@
-# The App page, Mesita Business and the legal pages
+# The Consumers and Referrals pages, Mesita Business and the legal pages
 
-Besides Discover and the place, mesita.ai has three kinds of fixed pages: `/app`, the list of every Mesita app and the address the QR codes point at; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
+Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages: `/app`, the Consumers page and the address the QR codes point at; `/referrals`, the deal for bringing restaurants; `/business`, the pitch to restaurants; and the pricing and legal pages. This page also records the older marketing landing that still sits in the code. Every number on these pages comes from config twins pinned by tests, never typed into the words.
 
 ## `/app`
 
-`src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
+`src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
 
-Top to bottom:
+One white column, top to bottom:
 
 - below `md` the phone header (`BrandHeader`: the word Mesita with its Beta tag);
-- a plum band (`--brand-pink-950`) with the title, one line, and **Mesita for iPhone** and **Mesita for Android** as two boxes (`StoreBoxes`);
-- **For places**: two tiles side by side, **Mesita Business** (ink, to `business.mesita.ai`) and **Add your place** (hot pink, opens the Add a place modal, [Add a place](add-a-place.md)), then **Mesita Service** (`service.mesita.ai`, the waiter page) as one grey row;
-- three small underlined links: For business (`/business`), Terms, Privacy;
-- from `md`, a QR to `/app` beside the places, for a phone to scan.
+- the title "The app for going out.", one line, and **Mesita for iPhone** and **Mesita for Android** as two white boxes with a hairline (`StoreBoxes`, `light`);
+- four value propositions as grey tiles, each a coloured icon square, a name and one line: **Global Discovery**, **Reservations Agent**, **Visit Discounts**, **Send Gifts**;
+- from `md`, the QR to `/app` with "On a computer? Scan this with your phone.";
+- two small links, Terms and Privacy.
 
-**The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box wears a white **Soon** pill, is inert (`aria-disabled`, no link) and `/app` is the page above. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the list. Both values are inlined at build time.
+Nothing for places and no Referrals sit on this page.
+
+**The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box wears a black **Soon** pill, is inert (`aria-disabled`, no link) and `/app` is the page above. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the page. Both values are inlined at build time.
 
 `/sign` answers 307 to `/app`: the web never signs anyone in.
+
+## `/referrals`
+
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. In the Consumers page's look: a pink **Referrals** pill, the title "Earn 50%", the deal (restaurants brought with your code pay 10% less and you get 50% of what they pay), "Your code lives in the Mesita app, under Referrals.", the two store boxes, then from `md` the QR. The web has no referral code of its own ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
 
 ## `/business`
 

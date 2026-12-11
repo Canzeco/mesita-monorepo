@@ -1,13 +1,13 @@
 # What the guest web is and how it is wired
 
-`apps/web-landing` is one Vercel project (`mesita-web-landing`) that answers `mesita.ai` and `landing.mesita.ai`. It holds the browse-only guest web, Mesita Business's pitch page, the pricing and legal pages, and the pages shared links land on. It keeps no session and holds no server secret: it reads through Edge Functions with the publishable key, asks a shared table before every call, and sends anything a visitor cannot do to the phone app. This page covers the switch, the addresses, the calls, and the language rules.
+`apps/web-landing` is one Vercel project (`mesita-web-landing`) that answers `mesita.ai` and `landing.mesita.ai`. It holds the browse-only guest web, the Create, Consumers and Referrals pages, Mesita Business's pitch page, the pricing and legal pages, and the pages shared links land on. It keeps no session and holds no server secret: it reads through Edge Functions with the publishable key, asks a shared table before every call, and sends anything a visitor cannot do to the phone app. This page covers the switch, the addresses, the calls, and the language rules.
 
 ## The switch, `GUEST_WEB`
 
 `GUEST_WEB` is a server-only env value read in one place, `src/lib/guest-web.ts`. `on` shows the guest web; anything else, unset included, hides it. It is `on` in production. The browser never learns it.
 
 - **On.** `src/proxy.ts` rewrites `/` to the Discover page (`app/(guest)/search/page.tsx`), so `/` draws inside the guest layout and a place can open as a modal over the map. `/search`, `/home` and `/home/*` answer 308 to `/`, keeping `?q=`.
-- **Off.** The `(guest)` layout calls `notFound()`, and the proxy answers every guest root (`g`, `r`, `place`, `pay`, `wallet`, `me`, `home`, `search`, `reserve`, `reservation`, `reservations`, `saved`, `sign`, from `GUEST_ROOTS` in `lib/app-return.ts`) with the plain "Open Mesita" page: one line, "This link opens in the Mesita app.", a button to the same path as a `mesita://` link, `no-store` and `no-referrer`. `/` itself is in the proxy's matcher but is no guest root, so with the switch off the proxy answers `/` with a plain-text 404. The older landing in `app/page.tsx` is therefore unreachable in both states ([The App page, Mesita Business and the legal pages](app-and-business.md#the-older-landing)).
+- **Off.** The `(guest)` layout calls `notFound()`, and the proxy answers every guest root (`g`, `r`, `place`, `pay`, `wallet`, `me`, `home`, `search`, `reserve`, `reservation`, `reservations`, `saved`, `sign`, from `GUEST_ROOTS` in `lib/app-return.ts`) with the plain "Open Mesita" page: one line, "This link opens in the Mesita app.", a button to the same path as a `mesita://` link, `no-store` and `no-referrer`. `/` itself is in the proxy's matcher but is no guest root, so with the switch off the proxy answers `/` with a plain-text 404. The older landing in `app/page.tsx` is therefore unreachable in both states ([The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md#the-older-landing)).
 
 **Switching it.** Vercel binds env values to a deployment, so a changed `GUEST_WEB` needs a new deployment. `vercel redeploy` alone does not make one: the build runs `vercel.json`'s `ignoreCommand`, finds `apps/web-landing` and `packages/place-profile` unchanged since the last deployed commit, and cancels. Two ways work: deploy the same commit with `vercel deploy --prod` from a tarball of it (`git archive`), so the build has no previous commit to compare; or `vercel rollback` to the deployment built before the change, the fastest way back.
 
@@ -17,7 +17,9 @@
 | --- | --- |
 | `/` | Discover: the map, the search field, the places ([Discover](discover.md)) |
 | `/place/<slug>`, `/place/<slug>/contact`, `/place/<slug>/menu/<n>` | A place and its sub-pages ([A place on the web](place.md)) |
-| `/app` | Every Mesita app; the address the QR points at |
+| `/create` | Add a place: find a place and pay to add it ([Add a place](add-a-place.md)) |
+| `/app` | The Consumers page: the phone app and what it does; the address the QR points at |
+| `/referrals` | The Referrals page: the deal, and where the code lives |
 | `/business` | Mesita Business, the pitch to restaurants; `/about` is a 308 to it |
 | `/g/<token>`, `/r/<CODE>`, `/pay/…`, `/wallet/…`, `/me/…`, `/reserve`, `/reservation/…`, `/reservations`, `/saved`, `/sign` | Shared links and app-only addresses ([Shared links](links.md)) |
 | `/pricing` | [Plans and prices](../pricing/plans-and-prices-page.md) |
@@ -48,4 +50,4 @@ The web speaks the device's language and saves nothing: there is no picker. `src
 - `<html lang>`, the default title and description, and each guest page's `<title>` follow the request (`lib/request-language.ts`, the `guest.title.*` keys); the tab on Discover reads "Discover · Mesita". The root layout reads the request only with the switch on.
 - The share card (`openGraph`) stays English, for crawlers. `/terms` and `/privacy` say `lang="en"` on their own wrapper: they have no translation.
 - The words the phone keeps English stay English here: Reserve, the card's Open and Closed, the place tabs Overview · Reviews · Social · Menu, "per person", the Call and Website rows, gift status words. The place screen's open state and loading line come from `@mesita/place-profile`'s own catalog.
-- `/business` translates its sentences but keeps product, plan and module names English ([The App page, Mesita Business and the legal pages](app-and-business.md)).
+- `/business` translates its sentences but keeps product, plan and module names English ([The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)).

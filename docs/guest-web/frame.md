@@ -7,22 +7,24 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 `components/guest/shell/TopBar.tsx` (the file keeps an older name) draws a 244px white column down the window's left, sticky and the window's height, with a `#ebebeb` hairline at its right. It is the same on every guest route, `/business` included. It is meant to feel like Instagram's side menu.
 
 - **At the top**, the black Mesita mark and the word "Mesita", a link to `/`.
-- **In the middle**, four rows, each a 26px thin line icon and a word:
+- **In the middle**, five rows in two groups split by a gap, each a 26px thin line icon and a word:
+  - **Create** (AI sparkles), a link to `/create` ([Add a place](add-a-place.md));
   - **Discover** (a compass), a link to `/`;
-  - **Business** (a shop), a link to `/business`;
-  - **Referrals** (a gift), opens the Referrals modal;
-  - **Get the app** (a download arrow), opens the Get the app modal.
-- **The page you are on** is bold, with a thicker icon; there is no filled pill. Discover is lit on Discover and on a place; Business on `/business`. `use-lit-tab.ts` decides, reading `routes.ts`.
+  - **Consumers** (a person), a link to `/app`;
+  - **Businesses** (a shop), a link to `/business`;
+  - **Referrals** (a gift), a link to `/referrals`.
+- **At the foot**, a black **Get App** button with a download arrow, which opens the Get the app modal.
+- **The page you are on** is bold, with a thicker icon; there is no filled pill. Create, Consumers, Businesses and Referrals are lit on their own addresses; Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
 
-Add a place is not in the menu; it is on `/business` and `/app`. A page that fills the window (Discover, the card grid behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`).
+The Add a place modal is not in the menu; it opens from `/business` and Discover. A page that fills the window (Discover, the card grid behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`).
 
 ## Below `md`: the phone frame
 
-One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has two items, **Discover** (`/`) and **App** (`/app`); the lit one is an ink circle with a white icon and a short bar above it. It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen) and on `/business`, which has its own header.
+One column that copies the phone app. Each page draws its own header (Discover's map has none: its search field floats over the map). The **bottom bar** (`BottomBar.tsx`, items in `nav-items.ts`) has two items, **Discover** (`/`) and **App** (`/app`); the lit one is an ink circle with a white icon and a short bar above it. It navigates on finger-down, not on click, so a tap feels instant. It hides wherever `routes.ts` says `bar: false`: on a place and its sub-pages (the place owns the whole screen) on `/business`, which has its own header; and on `/create` and `/referrals`.
 
 ## White bands
 
-Every guest header band, the phone header and the bottom bar wear the `.guest-dark` class from `src/app/globals.css`. Despite its name it makes a band white with ink words, grey muted words and a hairline edge. The guest layout sets the browser's `theme-color` to white (`GUEST_PINK` in `chrome.ts`), so a phone browser's chrome and an installed app's title bar run into the white bands. The one coloured header left is `/business`'s phone header, wine `#940543` ([The App page, Mesita Business and the legal pages](app-and-business.md)).
+Every guest header band, the phone header and the bottom bar wear the `.guest-dark` class from `src/app/globals.css`. Despite its name it makes a band white with ink words, grey muted words and a hairline edge. The guest layout sets the browser's `theme-color` to white (`GUEST_PINK` in `chrome.ts`), so a phone browser's chrome and an installed app's title bar run into the white bands. The one coloured header left is `/business`'s phone header, wine `#940543` ([The Consumers and Referrals pages, Mesita Business and the legal pages](app-and-business.md)).
 
 ## The app modals
 
@@ -30,12 +32,12 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
-| `app` | Get the app in the menu; a card's Like | "Get the Mesita app" | The QR to `mesita.ai/app` and "scan" line, from `md` only |
-| `referrals` | Referrals in the menu | "Earn 50%": restaurants brought with your code pay 10% less and you get 50% of what they pay | "Your code lives in the Mesita app, under Referrals." |
+| `app` | Get App in the menu | "Get the Mesita app" | The QR to `mesita.ai/app` and "scan" line, from `md` only |
+| `referrals` | The **Earn 50%** tile in the card grid behind a pasted place | "Earn 50%": restaurants brought with your code pay 10% less and you get 50% of what they pay | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |
 
-Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
+Until a store address is set, each store box wears a white "Soon" pill and links nothing ([The App page](app-and-business.md#app)). The side menu's Referrals opens the `/referrals` page, not this modal. The web has no referral code of its own: Referrals live in the phone app ([Referrals](../referrals/README.md)).
 
 The place screen's own app buttons (Like, Reserve, Buy Credits, Bid Credits) do not use these modals: they open the `/app` page with a full load ([A place on the web](place.md)).
 
@@ -45,4 +47,4 @@ A place opened from a card, or a pasted `/place/<slug>`, is from `md` a white pa
 
 ## Add a place
 
-`components/guest/add/AddPlaceDialog.tsx` is the frame's other modal, opened by `openAddPlace()` (`add/open-add-place.ts`) from `/business`, `/app` and Discover's empty-area card. Its flow is [Add a place on the web](add-a-place.md).
+`components/guest/add/AddPlaceDialog.tsx` is the frame's other modal, opened by `openAddPlace()` (`add/open-add-place.ts`) from `/business`, Discover's empty-area card and the card grid's Your place tile. It also takes the way back from Stripe on any guest page, `/create` included. Its flow is [Add a place on the web](add-a-place.md).

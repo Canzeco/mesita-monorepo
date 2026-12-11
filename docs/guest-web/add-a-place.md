@@ -1,19 +1,32 @@
 # Add a place on the web
 
-Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It is a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, and its calls are `src/lib/api/add-place.ts`.
+Add a place is the one thing a visitor can finish on mesita.ai without the app: a restaurant, café or bar that is not on Mesita yet can be found, paid for on Stripe Checkout and added, with no account. The place is made with no owner and claimed later from Mesita Business. The server prices everything; the web never sends an amount. It has two faces: the `/create` page, the side menu's Create, which finds and pays on the page itself; and a modal of the guest frame, `components/guest/add/AddPlaceDialog.tsx`, opened from other pages. Both use the calls in `src/lib/api/add-place.ts`.
 
-## Where it opens
+## The Create page, `/create`
+
+`src/app/(guest)/create/page.tsx` draws `components/guest/create/CreatePage.tsx`. The tab reads "Add a place" and the canonical is `/create`. One white centred column, with no phone header and no bottom bar:
+
+- a purple **Built by AI** pill, the title "Add a place" and the line "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.";
+- one big rounded field ("Restaurant, café or bar name"), focused on load, with a black **Create** button;
+- under it, until the visitor types, six grey pills of what the AI gathers: Photos, Hours, Location, Reviews, Prices, Contact;
+- three reasons as grey tiles: **Built by AI**, **Seen by everyone, instantly**, **The owner takes it from there**.
+
+From two letters, 250ms after the last key, the field asks `consumer-places-suggest` for Google places (places only, no addresses); only the newest answer lands. The rows list right under the field, in a white card, with no modal:
+
+- a place Mesita has wears a green **On Mesita** and opens its page;
+- a new place wears a black **Add** and turns the card into the pay step: the name, Back, the Stripe line, and **Continue · US$X**, the price read from `consumer-place-create-anonymous-get`. Continue calls `consumer-place-create-anonymous-start` and opens Checkout in the same tab, returning to `/create`.
+
+Enter picks the first row, or pays for the chosen one. "Searching…" shows while the first answer is out, and "No place by that name. Try another spelling or add the city." when none comes. The refusals below apply here too, a refusal's message showing in the card. Back from Stripe, the shell's dialog takes over at step 4.
+
+## Where the modal opens
 
 `openAddPlace()` (`add/open-add-place.ts`) fires a window event the one dialog in the shell listens to. It is opened from:
 
 - `/business`: the hero's **Add your place** button;
-- `/app`: the hot-pink **Add your place** tile;
 - Discover on a phone: the carousel's Add card in an area with no places;
 - the card grid behind a pasted place: the **Your place** tile.
 
-It is not in the side menu.
-
-## The steps
+## The modal's steps
 
 1. **Find.** "Add a place to Mesita", the line "Find it, pay once, and an AI builds its profile from the web.", and a field for the place's name. From two letters, 250ms after the last key, it asks `consumer-places-suggest` for Google places matching the words (cities left out); only the newest answer lands. A row Mesita already has is marked **On Mesita**.
 2. **Already on Mesita.** Picking a marked row shows "{name} is on Mesita" with **Open its page** (the place) and Back.
