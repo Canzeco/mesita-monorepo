@@ -1,6 +1,6 @@
 # Premier at add
 
-How the add-a-place checkout sells Standard, Premier Pro or Premier Max. **Behind the `premier_subscriptions` flag, off in production**: off, the add is the one of [Opens from Google](../creation/opens-from-google.md) (the place only, or with `genesis_premier_plans` on the place + a one-time year of [Premier purchases](purchases.md)), and nothing on this page runs.
+How the add-a-place checkout would sell Standard or Premier as a subscription. **Behind the `premier_subscriptions` flag, off in production and never to be turned on**: Premier is a one-time year since 2026-12-11 (MESITA-6696), and Max is no longer offered (the options are Standard and Premier, `PLAN_TIERS`); this page describes dark code kept until its removal: off, the add is the one of [Opens from Google](../creation/opens-from-google.md) (the place only, or with `genesis_premier_plans` on the place + a one-time year of [Premier purchases](purchases.md)), and nothing on this page runs.
 
 ## The tier step
 

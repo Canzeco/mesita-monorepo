@@ -90,7 +90,7 @@ import { CTA_BUTTON_CLASS, ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** The level's name, index = Premier level. A product name: English always. */
-const LEVEL_NAME = ["No Premier", "Pro", "Max"] as const;
+const LEVEL_NAME = ["No Premier", "Premier", "Max"] as const;
 
 const levelOf = (n: number) => (n === 1 || n === 2 ? n : 0);
 
@@ -597,7 +597,7 @@ function PlanTiers({
         </div>
       ) : null}
 
-      <ul className="grid items-stretch gap-4 lg:grid-cols-3">
+      <ul className="grid items-stretch gap-4 lg:grid-cols-2">
         <Tier
           name={t("premier.free")}
           blurb={visibility(t, 0)}
@@ -607,7 +607,8 @@ function PlanTiers({
           features={FEATURES.free}
           cta={level === 0 ? <CurrentMark /> : null}
         />
-        {([1, 2] as const).map((tier) => {
+        {/* MESITA-6696: Premier is one plan; Max is no longer sold or shown. */}
+        {([1] as const).map((tier) => {
           const p = price(tier);
           return (
             <Tier

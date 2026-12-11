@@ -1,6 +1,6 @@
 # Premier
 
-Premier, the one paid mark a place can carry (Pro shows up higher, Max highest, marked Promoted): what it buys, who may buy it, purchases, subscriptions and renewals, the Upgrade page and the operator actions.
+Premier, the one paid plan a place can carry (US$120 a year, one time; shows up higher, marked Promoted): what it buys, who may buy it, purchases, subscriptions and renewals, the Upgrade page and the operator actions.
 
 ## Topics
 

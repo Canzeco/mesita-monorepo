@@ -10,7 +10,8 @@
 
 /** The plan behind each `boost_tier`. */
 export const PREMIER_LEVELS: Readonly<Record<1 | 2, string>> = {
-  1: "Pro",
+  // MESITA-6696: Premier is one plan; 2 (Max) is only old days running out.
+  1: "Premier",
   2: "Max",
 };
 
@@ -31,9 +32,9 @@ export function premierLevel(tier: number | null | undefined): string | null {
   return tier === 1 || tier === 2 ? PREMIER_LEVELS[tier] : null;
 }
 
-/** The plan's full name, Premier Pro · Premier Max. */
+/** The plan's full name: Premier (MESITA-6696); Premier Max only on old Max days. */
 export const PREMIER_PLANS: Readonly<Record<1 | 2, string>> = {
-  1: "Premier Pro",
+  1: "Premier",
   2: "Premier Max",
 };
 
