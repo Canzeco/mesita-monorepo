@@ -37,7 +37,7 @@ Deno.test("PLACE_PROFILE_PATCH_KEYS and PLACE_PATCH_KEYS never collide", () => {
   assertEquals(overlap, [], "a key claimed by both tables would be ambiguous for validateProfilePatch");
 });
 
-Deno.test("validatePlaceProfilePatch: accepts `name` — the stored Mesita name (MESITA-2828)", () => {
+Deno.test("validatePlaceProfilePatch: accepts `name` — Create seeds it (MESITA-6669)", () => {
   assert(validatePlaceProfilePatch({ name: "Café Central" }).ok);
   assert(!validatePlaceProfilePatch({ name: 12 }).ok);
 });
@@ -223,7 +223,7 @@ Deno.test("validatePlaceProfilePatch: rejects an enrichment patch smuggling the 
   assert(!res.ok);
 });
 
-Deno.test("validatePlaceProfilePatch: accepts the Mesita name alone (google_name untouched) — MESITA-2828", () => {
+Deno.test("validatePlaceProfilePatch: accepts `name` alone (google_name untouched)", () => {
   assert(validatePlaceProfilePatch({ name: "El Nuevo Nombre" }).ok);
 });
 

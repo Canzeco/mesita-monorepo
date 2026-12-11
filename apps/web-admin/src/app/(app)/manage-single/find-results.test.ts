@@ -84,7 +84,7 @@ describe("mergeFindResults", () => {
     ]);
   });
 
-  it("names a held place by its Mesita name and anything else by Google's (D16)", () => {
+  it("names a held place by its stored name and anything else by Google's (D16)", () => {
     const { rows } = mergeFindResults(inputs());
     expect(rows[0]).toMatchObject({ held: true, mesitaId: "mesita-a", name: "Café Nin" });
     expect(rows[1]).toMatchObject({ held: false, mesitaId: null, name: "Brunch Dos" });

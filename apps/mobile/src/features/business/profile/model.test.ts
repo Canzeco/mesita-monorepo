@@ -30,10 +30,10 @@ describe("buildPatch", () => {
     expect(r).toEqual({ kind: "patch", patch: { id: "p1", description: "Tacos al pastor" } });
   });
 
-  it("trims to the limits and sends a blank name as null", () => {
+  it("trims to the limits and never sends the name (Google's, MESITA-6669)", () => {
     const saved = placeToForm(place);
-    const r = buildPatch("p1", { ...saved, name: "   ", family_keys: ["a", "b", "c", "d", "e", "f", "g", "h"] }, saved, limits);
-    expect(r.kind === "patch" && r.patch).toEqual({ id: "p1", name: null, family_keys: ["a", "b", "c", "d", "e", "f", "g"] });
+    const r = buildPatch("p1", { ...saved, family_keys: ["a", "b", "c", "d", "e", "f", "g", "h"] }, saved, limits);
+    expect(r.kind === "patch" && r.patch).toEqual({ id: "p1", family_keys: ["a", "b", "c", "d", "e", "f", "g"] });
   });
 
   it("refuses a day with half a shift", () => {

@@ -54,7 +54,7 @@ function placeProfileInsertPatch(
 
 // The place_profiles-shaped profile from fetchGoogleBasics. Required spine:
 // google_place_id + google_name (the same fields fetchGoogleBasics guarantees).
-// `name` (the Mesita name, MESITA-2828) is seeded here from google_name; a
+// `name` (Google's name, MESITA-6669) is seeded here from google_name; a
 // caller-supplied `name` is ignored.
 export type PlacePayload = Record<string, unknown> & {
   google_place_id?: string;
@@ -94,7 +94,7 @@ export async function savePlaceData(
   const googleName = (place.google_name ?? "").toString().trim();
   if (!googlePlaceId) return fail(400, { error: "place.google_place_id is required" });
   if (!googleName) return fail(400, { error: "place.google_name is required" });
-  // Slug + response label use the Mesita name (same string as google on create).
+  // Slug + response label use the name, which is Google's.
   const name = googleName;
   // decision: Pato (MESITA-468) — Maps URL is part of the native spine; create
   // must never persist a place without it (fetchGoogleBasics always supplies one).
@@ -122,10 +122,8 @@ export async function savePlaceData(
   // ── One insert: the place and its 1:1 rows (MESITA-5494). Caller-supplied
   // id/timestamps are stripped so the DB owns them; the category-label
   // trigger fills category_label from category. ──
-  // Names (MESITA-2828): Create seeds BOTH — google_name is Google's own
-  // label (refreshed by Google, Search's alias) and `name` is the Mesita name
-  // the guest sees (the Description step refines it through the name door,
-  // the operator edits it).
+  // Names (MESITA-6669): Create seeds BOTH with Google's name. From then on
+  // a trigger copies every new google_name into `name`; nobody edits it.
   // decision: whitelist PLACE_PROFILE_PATCH_KEYS (MESITA-2751) — extras and
   // `undefined` drop here so writePlace stays the closed door, not a create 400.
   const placeInsert = placeProfileInsertPatch(place, {

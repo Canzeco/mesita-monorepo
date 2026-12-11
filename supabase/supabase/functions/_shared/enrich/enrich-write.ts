@@ -9,7 +9,6 @@ import { mirrorPlacePhotos, saveGalleryAnalyses } from "../places/store-place-im
 import { pairedAnalyses } from "./photo-analysis.ts";
 import { activeFieldPins, readFieldPins, stripPinnedColumns } from "./enrich-corrections.ts";
 import { readOperatorFields, stripOperatorFields } from "../places/operator-fields.ts";
-import { applyInferredPlaceName } from "../places/place-name-door.ts";
 import { reportCrenupSteps, stepFailed } from "./crenup-report.ts";
 import { enrichmentCommit, enrichmentConflicts } from "./commit.ts";
 import { fillAtlasProfile } from "./synthesize-profile.ts";
@@ -189,14 +188,6 @@ export async function writeEnrichment(
       picked: filled.families ?? [],
       outcome: familiesOwned ? "kept" : fam.ok ? (filled.families ? "written" : "cleared") : "failed",
     }));
-  }
-  // After the profile, so the door sees this run's google_name. It writes
-  // only over a name the machine owns; an operator's name stays.
-  if (filled.mesitaName && !owned.includes("name")) {
-    const named = await applyInferredPlaceName(admin, commit.placeId, filled.mesitaName);
-    if (!["written", "unchanged", "operator"].includes(named.reason)) {
-      console.error(JSON.stringify({ fn: "enrich-write", step: "name_door", placeId: commit.placeId, reason: named.reason, error: named.error ?? null }));
-    }
   }
   // Last, so the vector reads the profile as it is stored (MESITA-6149).
   const embedded = await embedStoredPresentation(

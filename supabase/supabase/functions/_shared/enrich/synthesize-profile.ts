@@ -1,7 +1,6 @@
 // The one enrichment commit fills the Presentation and the Mesita tags
-// (MESITA-2836: the Description step writes only Mesita fields), and hands back the Mesita Name the same synthesis inferred,
-// which lands only through _shared/places/place-name-door.ts (MESITA-2790: every
-// Mesita field is inferred on every Enrich). The classifiers live in _shared.
+// (MESITA-2836: the Description step writes only Mesita fields; MESITA-2790: every
+// Mesita field is inferred on every Enrich). The place name is Google's (MESITA-6669). The classifiers live in _shared.
 // This module only decides which of those results may land, then the write
 // commits them with the rest. The Scout's read, when the run bought one, is the
 // SERP slot; Google's own summary is the fallback.
@@ -110,8 +109,6 @@ export function branchAnchor(patch: Record<string, unknown>): { zone: string | n
 
 export type FilledProfile = {
   patch: Record<string, unknown>;
-  /** The synthesis's clean display name, for the Mesita Name door. */
-  mesitaName: string | null;
   /**
    * Mesita Families to store on place_profiles (MESITA-2891): up to enrichFamiliesMax (1–7) slugs, null
    * for a not-enabled main Google category, undefined to keep the stored list.
@@ -120,7 +117,7 @@ export type FilledProfile = {
 };
 
 /**
- * Asks the synthesis for a Presentation, the Mesita name and the Mesita tags
+ * Asks the synthesis for a Presentation and the Mesita tags
  * (MESITA-2836: the Description step writes the three Mesita fields and
  * nothing of Google's).
  * A model failure leaves the patch unchanged. The caller still commits once.
@@ -137,7 +134,7 @@ export async function fillAtlasProfile(
   } catch (err) {
     const why = errorMessage(err);
     console.error(`[enrich] profile synthesis skipped: ${why}`);
-    return { patch, mesitaName: null, families: undefined };
+    return { patch, families: undefined };
   }
 }
 
@@ -149,7 +146,7 @@ async function fillAtlasProfileInner(
   saved: SavedSignals,
 ): Promise<FilledProfile> {
   const openaiKey = Deno.env.get("OPENAI_KEY")?.trim() ?? "";
-  if (!openaiKey) return { patch, mesitaName: null, families: undefined };
+  if (!openaiKey) return { patch, families: undefined };
 
   const [tagVocabulary, cfg, limitsCfg, familyVocabulary, enabled] = await Promise.all([
     fetchPlaceTags(admin),
@@ -174,7 +171,6 @@ async function fillAtlasProfileInner(
   const limits = stageFieldLimits(limitsCfg, "enrich");
 
   let presentation: string | null = null;
-  let mesitaName: string | null = null;
   let tags: string[] | null = null;
   let pickedFamilies: string[] | null = null;
   let zone: string | null = null;
@@ -202,7 +198,6 @@ async function fillAtlasProfileInner(
       const drafted: Record<string, unknown> = {};
       applyProfileToUpdate(drafted, parsed, limits.presentation);
       presentation = textField(drafted.description) || null;
-      mesitaName = textField(parsed.mesita_name) || null;
       tags = pickVocabularyTags(parsed.tags, tagSlugs, limits.tags);
       pickedFamilies = settleRestaurants(
         pickFamilies(parsed.families, familyVocabulary, limits.families),
@@ -228,7 +223,6 @@ async function fillAtlasProfileInner(
       tags,
       zone,
     }),
-    mesitaName,
     families,
   };
 }

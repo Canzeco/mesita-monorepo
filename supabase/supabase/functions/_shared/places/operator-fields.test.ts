@@ -1,5 +1,5 @@
-// Operator-owned fields (MESITA-2829): the mark that keeps an operator's name,
-// Presentation or tags through every Enrich. Guards against the one failure
+// Operator-owned fields (MESITA-2829): the mark that keeps an operator's
+// Presentation, tags, families or gallery through every Enrich. Guards against the one failure
 // that matters — a run quietly writing over what a person typed.
 
 import { assertEquals } from "jsr:@std/assert@1";
@@ -10,8 +10,9 @@ import {
   withOperatorFields,
 } from "./operator-fields.ts";
 
-Deno.test("readOperatorFields: only the four Basics fields, and junk reads as none", () => {
-  assertEquals(readOperatorFields({ operator_fields: ["name", "hours", "tags"] }), ["name", "tags"]);
+Deno.test("readOperatorFields: only the Basics fields, and junk reads as none", () => {
+  // "name" left with MESITA-6669: a stored mark of it reads as none.
+  assertEquals(readOperatorFields({ operator_fields: ["name", "hours", "tags"] }), ["tags"]);
   assertEquals(readOperatorFields({ operator_fields: ["family_keys"] }), ["family_keys"]);
   assertEquals(readOperatorFields({ operator_fields: "name" }), []);
   assertEquals(readOperatorFields(null), []);
@@ -21,7 +22,7 @@ Deno.test("readOperatorFields: only the four Basics fields, and junk reads as no
 Deno.test("operatorFieldsInPatch: a typed value is owned, a clearing is not", () => {
   assertEquals(
     operatorFieldsInPatch({ name: "La Cocina", description: "  ", tags: [], hours: {} }),
-    ["name", "description"],
+    ["description"],
   );
   assertEquals(operatorFieldsInPatch({ name: null, tags: ["cozy"] }), ["tags"]);
   // MESITA-6184: an owner who clears the Presentation or the gallery keeps it cleared.
@@ -38,20 +39,20 @@ Deno.test("operatorFieldsInPatch: a typed value is owned, a clearing is not", ()
 
 Deno.test("stripOperatorFields: an Enrich write skips the owned columns and reports them", () => {
   const { update, skipped } = stripOperatorFields(
-    { name: "Machine Name", description: "Machine prose", tags: ["a"], address: "X" },
-    ["name", "tags"],
+    { description: "Machine prose", tags: ["a"], address: "X" },
+    ["description", "tags"],
   );
-  assertEquals(update, { description: "Machine prose", address: "X" });
-  assertEquals(skipped, ["name", "tags"]);
+  assertEquals(update, { address: "X" });
+  assertEquals(skipped, ["description", "tags"]);
   // A column the run does not carry is not skipped.
-  assertEquals(stripOperatorFields({ address: "X" }, ["name"]).skipped, []);
+  assertEquals(stripOperatorFields({ address: "X" }, ["tags"]).skipped, []);
 });
 
 Deno.test("withOperatorFields: carried through a rebuilt bag; none ⇒ no key", () => {
-  const rebuilt = { synthesis: { ok: true }, operator_fields: ["name"] };
-  assertEquals(withOperatorFields(rebuilt, ["description", "name"]), {
+  const rebuilt = { synthesis: { ok: true }, operator_fields: ["tags"] };
+  assertEquals(withOperatorFields(rebuilt, ["tags", "description"]), {
     synthesis: { ok: true },
-    operator_fields: ["name", "description"],
+    operator_fields: ["description", "tags"],
   });
   assertEquals(withOperatorFields(rebuilt, []), { synthesis: { ok: true } });
 });

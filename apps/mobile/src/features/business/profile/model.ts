@@ -20,7 +20,7 @@ export function weekdayName(day: Day, lng: string): string {
 }
 
 /** The fields an operator may own; Reset hands one back to Enrich. */
-export type OperatorField = "name" | "description" | "tags" | "family_keys" | "photos";
+export type OperatorField = "description" | "tags" | "family_keys" | "photos";
 
 export type ChannelKey =
   | "website_url"
@@ -86,7 +86,6 @@ export function verifiedAction(key: ChannelKey, value: string): string | null {
 export type Range = { open: string; close: string };
 export type DayHours = { closed: boolean; open: string; close: string; more: Range[] };
 export type Form = {
-  name: string;
   description: string;
   tags: string[];
   family_keys: string[];
@@ -113,7 +112,6 @@ export function placeToForm(v: ProfilePlace): Form {
   const channels = {} as Record<ChannelKey, string>;
   for (const c of CHANNELS) channels[c.key] = v[c.key] ?? "";
   return {
-    name: v.name ?? "",
     description: v.description ?? "",
     tags: strings(v.tags),
     family_keys: strings(v.family_keys),
@@ -130,7 +128,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** Which of the page's boxes hold unsaved edits. */
 export function dirtyBoxes(form: Form, saved: Form): { basics: boolean; time: boolean; channels: boolean; photos: boolean; picture: boolean } {
   return {
-    basics: !same([form.name, form.description, form.tags, form.family_keys], [saved.name, saved.description, saved.tags, saved.family_keys]),
+    basics: !same([form.description, form.tags, form.family_keys], [saved.description, saved.tags, saved.family_keys]),
     time: !same(form.hours, saved.hours),
     channels: !same([form.channels, form.phone], [saved.channels, saved.phone]),
     photos: !same(form.photos, saved.photos),
@@ -166,10 +164,6 @@ export function buildPatch(id: string, form: Form, saved: Form, limits: FieldLim
     patch.hours = hours;
   }
   if (dirty.basics) {
-    if (!same(form.name, saved.name)) {
-      const name = form.name.trim().slice(0, limits.placeNameMax);
-      patch.name = name.length > 0 ? name : null;
-    }
     if (!same(form.description, saved.description)) patch.description = nz(form.description.slice(0, limits.descriptionMax));
     if (!same(form.tags, saved.tags)) patch.tags = form.tags.slice(0, limits.tagsPerPlaceMax);
     if (!same(form.family_keys, saved.family_keys)) patch.family_keys = form.family_keys.slice(0, limits.familiesPerPlaceMax);
