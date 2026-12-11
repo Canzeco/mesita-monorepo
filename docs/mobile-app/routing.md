@@ -5,8 +5,8 @@ The file tree under `src/app` is the route table. Typed routes make every `href`
 ## Rules
 
 1. **A tab's stack holds what stays under the tab bar.** The tab's own screen and the pages a guest browses with the bar showing (all of Me's pages). A tap on a tab whose stack has pages pushed pops it back to the tab's first page, from that tab or another one: Me opens Me, never the Referrals page left open (`Bar` in `app/(tabs)/_layout.tsx`).
-2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts, refunds) and the cards are browsing and stay under Me. They are children of the root stack, so the bar is covered, Back is the header's square and swipe-back is the system's, and a link can open them from anywhere.
-3. **A task opens as a modal.** A one-screen task is one file (Reserve, which draws its own step header). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, with a system alert, whether by ✕, swipe or Android Back.
+2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts, refunds) and the cards are browsing and stay under Me. They are children of the root stack, so the bar is covered, Back is the header's square and swipe-back is the system's. A tab's first page has no Back (MESITA-6689), and a link can open them from anywhere.
+3. **A task opens as a modal.** A one-screen task is one file in a folder with a bare `_layout.tsx`, so the root Stack's screen name exists and its modal and guard apply (Reserve, which draws its own step header; MESITA-6689). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, with a system alert, whether by ✕, swipe or Android Back.
 4. **A transient choice is a window or a sheet.** Categories, Location and Welcome are root routes drawn as a `Window` (a `transparentModal` that fades in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: `location` writes to `discovery`'s.
 5. **A chip is a search param, never a route.** Home's lens and family chips (Nearby · Popular · Social over the families row), Bookings' Calendar | Upcoming | Past, the ticket kinds. `router.setParams`, so it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
@@ -83,7 +83,9 @@ src/app/
       contact.tsx
       offers.tsx
       upgrade.tsx
-  reserve/[placeId].tsx               modal task, one screen
+  reserve/                            modal task, members only
+    _layout.tsx                       makes the folder the root Stack's "reserve" screen (MESITA-6689)
+    [placeId].tsx                     one screen
 
   reservations/
     _layout.tsx
