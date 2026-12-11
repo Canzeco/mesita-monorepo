@@ -42,7 +42,7 @@ Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` c
 
 ## `/app`
 
-`AppDownload.tsx` lists every Mesita app in three groups of rows. For guests: Mesita for iPhone and for Android, both "Soon" and inert (`aria-disabled`, no link) until the app is in a store. For places: Mesita Business (`business.mesita.ai`), Mesita Service (`service.mesita.ai`) and Add your place (Business). Then For business (`/business`), Terms and Privacy. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the list.
+`AppDownload.tsx` shows every Mesita app (MESITA-6659). A plum band (`brand-pink-950`) under the header holds the title, one line, and Mesita for iPhone and for Android as two boxes with a white hairline, each with a white "Soon" pill and inert (`aria-disabled`, no link) until the app is in a store. For places: Mesita Business (ink) and Add your place (hot pink) as two tiles side by side, Home's banner tiles, both to `business.mesita.ai`, then Mesita Service (`service.mesita.ai`) as one grey row. Then For business (`/business`), Terms and Privacy as three small underlined links. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the places.
 
 **The stores** (`src/lib/app-stores.ts`, MESITA-6620) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, each unset unless `https` on its store's host. Unset, `/app` is the page above. Set, that row links its store in plain text (badge files come on launch day) and `/app` sends a phone of that OS to it with a 307 (server-side `User-Agent`); `/app?all` keeps the list.
 
