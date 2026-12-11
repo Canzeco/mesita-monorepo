@@ -15,7 +15,7 @@ export function AppQr({ size = 168, className }: { size?: number; className?: st
   const t = useT();
   return (
     <div
-      className={cn("border-border bg-paper inline-flex rounded-2xl border p-3", className)}
+      className={cn("border-border bg-paper inline-flex rounded-xl border p-3", className)}
       data-app-qr
     >
       <QRCodeSVG

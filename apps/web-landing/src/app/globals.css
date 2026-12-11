@@ -275,6 +275,17 @@
    and each guest page's centre wear `.guest-web`; the shell root does not,
    so About (the landing at /about) keeps its pink tokens. */
 .guest-web {
+  /* LESS ROUNDED (MESITA-6672, Pato: "borders less rounded across the whole
+     app"): an 8px base on the guest web, so lg 8, xl 12, 2xl 16, 3xl 20,
+     panel 12. Redeclared here: a scale computed on :root would not follow. */
+  --radius: 0.5rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-panel: 12px;
   --ink: #171717;
   --paper: #ffffff;
   --page: #f2f2f2;

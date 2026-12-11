@@ -36,7 +36,7 @@ export function AddPlaceButton({
       type="button"
       onClick={() => openAddPlace()}
       className={cn(
-        "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex h-full min-h-0 w-full flex-col items-center justify-center gap-1 rounded-[22px] px-5 py-3 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        "group bg-foreground text-paper shadow-elev focus-visible:ring-primary flex h-full min-h-0 w-full flex-col items-center justify-center gap-1 rounded-[12px] px-5 py-3 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
       )}
       data-search-add-button
     >

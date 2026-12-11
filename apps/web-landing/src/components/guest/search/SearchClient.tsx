@@ -739,7 +739,7 @@ export function SearchClient({
           }
         >
           {querying && (
-            <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-2xl border backdrop-blur-xl">
+            <div className="border-border bg-card/95 shadow-elev flex max-h-[55dvh] min-h-0 flex-col overflow-hidden rounded-xl border backdrop-blur-xl">
               <SearchResultsPanel
                 matches={matches}
                 onSelect={handlePickResult}

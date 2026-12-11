@@ -118,7 +118,7 @@ export function SlideOverShell({ children }: { children: ReactNode }) {
         tabIndex={tablet ? -1 : undefined}
         data-overlay-panel={tablet ? "" : undefined}
         className={cn(
-          "contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:rounded-[28px] md:bg-white md:shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:outline-none",
+          "contents md:absolute md:top-1/2 md:left-1/2 md:flex md:h-[min(880px,calc(100dvh-3rem))] md:w-[calc(100vw-2rem)] md:max-w-[440px] md:-translate-x-1/2 md:flex-col md:overflow-hidden md:rounded-[12px] md:bg-white md:shadow-[0_24px_80px_rgba(0,0,0,0.45)] md:outline-none",
           "md:transition md:duration-300 motion-reduce:transition-none",
           OVERLAY_EASE,
           open ? "md:-translate-y-1/2 md:scale-100 md:opacity-100" : "md:-translate-y-[46%] md:scale-[0.97] md:opacity-0",

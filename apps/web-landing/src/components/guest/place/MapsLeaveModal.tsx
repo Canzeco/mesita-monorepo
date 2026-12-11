@@ -52,7 +52,7 @@ export function MapsLeaveModal({
       <div className="flex flex-col gap-2 px-4 pb-4">
         <button
           type="button"
-          className="bg-foreground text-background h-12 rounded-2xl text-base font-semibold"
+          className="bg-foreground text-background h-12 rounded-xl text-base font-semibold"
           onClick={() => {
             if (url) window.open(url, "_blank", "noopener,noreferrer");
             onClose();

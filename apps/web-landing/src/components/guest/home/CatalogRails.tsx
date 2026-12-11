@@ -161,7 +161,7 @@ export function homeLensPath(lens: HomeLens): string {
 // stands 18px under the dark header, the same air as under it to the
 // family circles (8px here + the circles' 10px; MESITA-6608).
 const SEGMENT =
-  "focus-visible:ring-white md:focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
+  "focus-visible:ring-white md:focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
 const SEGMENT_ON =
   "border-white bg-white text-[var(--brand-pink-950)] md:bg-card md:text-foreground md:shadow-sm lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]";
 const SEGMENT_OFF =
@@ -175,7 +175,7 @@ export function HomeLensBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (ke
   return (
     <nav
       aria-label={t("home.lens.label")}
-      className="flex w-full gap-1 px-2 pt-[18px] pb-2 md:w-auto md:rounded-[14px] md:bg-muted md:p-1 lg:rounded-[13px] lg:bg-soft"
+      className="flex w-full gap-1 px-2 pt-[18px] pb-2 md:w-auto md:rounded-[10px] md:bg-muted md:p-1 lg:rounded-[10px] lg:bg-soft"
       data-home-lenses
     >
       {LENSES.map((l) => {

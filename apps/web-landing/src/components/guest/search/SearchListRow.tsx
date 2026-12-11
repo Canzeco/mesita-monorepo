@@ -54,7 +54,7 @@ export function SearchListRow({
       data-place-id={place.id}
       data-selected={selected || undefined}
       className={cn(
-        "flex flex-col gap-2.5 rounded-[14px] p-2.5 transition-colors",
+        "flex flex-col gap-2.5 rounded-[10px] p-2.5 transition-colors",
         selected ? "bg-soft" : "hover:bg-soft/60",
       )}
     >

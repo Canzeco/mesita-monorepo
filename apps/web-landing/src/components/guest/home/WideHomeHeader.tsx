@@ -52,7 +52,7 @@ const sections = (): readonly {
 ];
 
 const SECTION =
-  "flex h-15 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-[17px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-950)] active:scale-[0.98]";
+  "flex h-15 min-w-0 items-center justify-center gap-2 rounded-xl px-3 text-[17px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-950)] active:scale-[0.98]";
 const SECTION_ON = "bg-white text-[var(--brand-pink-950)]";
 const SECTION_OFF = "border border-white/45 text-white hover:border-white";
 
@@ -76,7 +76,7 @@ function WideSearchField() {
         e.preventDefault();
         go(new FormData(e.currentTarget).get("q")?.toString() ?? "");
       }}
-      className="flex h-15 min-w-0 flex-1 items-center gap-3 rounded-full bg-white/[0.12] px-[22px] text-white/85 focus-within:ring-2 focus-within:ring-white"
+      className="flex h-15 min-w-0 flex-1 items-center gap-3 rounded-xl bg-white/[0.12] px-[22px] text-white/85 focus-within:ring-2 focus-within:ring-white"
       data-home-search
     >
       <Search

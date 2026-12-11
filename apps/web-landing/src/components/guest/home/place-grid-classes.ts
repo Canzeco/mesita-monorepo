@@ -35,12 +35,12 @@ export const ROW_SCROLLER = "@container";
 /** A card's photo (MESITA-6611's canvas): 4:3, 18px corners, on top of its
  *  facts. PlaceRowCard and its loading silhouette read it, so both move
  *  together. */
-export const CARD_PHOTO = "bg-muted relative block aspect-[4/3] w-full overflow-hidden rounded-[18px]";
+export const CARD_PHOTO = "bg-muted relative block aspect-[4/3] w-full overflow-hidden rounded-[10px]";
 
 /** The grid card's buttons (MESITA-6611's canvas): 44px round pills. Reserve
  *  · Discounts and Like · Share read it, and so do their silhouettes. The
  *  phone row and Search keep CARD_BUTTON_BOX. */
-export const GRID_BUTTON_BOX = "h-11 rounded-full";
+export const GRID_BUTTON_BOX = "h-11 rounded-[10px]";
 
 /** SEARCH'S RAIL CARD keeps the phone's row (below): the two squares side
  *  by side, touching: one card (Pato, MESITA-3664:
@@ -52,7 +52,7 @@ export const ROW_PAIR = "grid grid-cols-2";
  *  only, stretched to the info box's height (a square, or taller when the
  *  facts need it, MESITA-3665). */
 export const ROW_PHOTO =
-  "bg-muted relative min-h-full overflow-hidden rounded-l-[22px]";
+  "bg-muted relative min-h-full overflow-hidden rounded-l-[12px]";
 
 /** the info box: a soft fill, 8px inside, 16px corners on the outer side
  *  only, the buttons pinned to its bottom so every row's buttons line up.
@@ -68,7 +68,7 @@ export const ROW_PHOTO =
 // only white. white background for items with borders"): no grey fill; a
 // hairline on the three outer sides, none where it meets the photo.
 export const ROW_INFO =
-  "bg-card border-border relative flex min-w-0 flex-col gap-2 rounded-r-[22px] border border-l-0 p-2";
+  "bg-card border-border relative flex min-w-0 flex-col gap-2 rounded-r-[12px] border border-l-0 p-2";
 
 /** Save · Share side by side, 8px apart. CardActions and the cards'
  *  loading silhouettes read this one string (MESITA-2701). */
@@ -77,7 +77,7 @@ export const CARD_ACTIONS_ROW = "grid grid-cols-2 gap-2";
 /** A card button's box: 32px tall to the eye (MESITA-2652, MESITA-2661),
  *  the phone's corner 14 (radius lg). The buttons and their loading blocks read this one string
  *  (MESITA-2701). */
-export const CARD_BUTTON_BOX = "h-8 rounded-[14px]";
+export const CARD_BUTTON_BOX = "h-8 rounded-[10px]";
 
 /** The map's places beside the map (MESITA-6494, MESITA-6496): one column of the phone's
  *  rows at every width. */

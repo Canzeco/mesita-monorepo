@@ -80,7 +80,7 @@ function Tile(props: {
   href?: string;
 }) {
   const box = cn(
-    "focus-visible:ring-primary flex min-w-0 flex-col justify-between overflow-hidden rounded-[22px] p-4 text-left text-white transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.97]",
+    "focus-visible:ring-primary flex min-w-0 flex-col justify-between overflow-hidden rounded-[12px] p-4 text-left text-white transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.97]",
     props.big &&
       "md:min-h-[180px] md:flex-row md:items-end md:justify-between md:gap-4 md:p-7 md:active:scale-[0.99]",
     props.className,
