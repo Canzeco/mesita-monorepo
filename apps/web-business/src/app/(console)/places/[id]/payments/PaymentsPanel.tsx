@@ -44,6 +44,7 @@ import { Card } from "@/components/shell/Page";
 import { StatusBox, TagBox } from "@/components/place-manage/VoucherBadge";
 import { ACTION, QUIET, TEXT, VOUCHER_ON, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
+import { MesitaFeeRow } from "./MesitaFeeRow";
 import { VoucherSplit } from "./VoucherSplit";
 import { CreditsPanel } from "./CreditsPanel";
 import { BidsCard } from "./BidsCard";
@@ -112,12 +113,15 @@ export function PaymentsPanel({
   initial,
   back,
   bids = false,
+  feeCardBack = false,
 }: {
   placeId: string;
   initial: PlacePayments;
   back: "return" | "refresh" | null;
   /** The `bids` flag (MESITA-6544): the Bids card after Pay Bill. */
   bids?: boolean;
+  /** MESITA-6648: back from the Mesita fee card page (`?fee_card=saved`). */
+  feeCardBack?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -278,6 +282,16 @@ export function PaymentsPanel({
           <StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />
         </Card>
       </div>
+
+      {/* MESITA FEE (MESITA-6648): Mesita's 10% on bids, charged to the
+          place's card monthly; only with the bid_fee_charge flag on. */}
+      {initial.bid_fee ? (
+        <div id="mesita-fee" className="min-w-0 scroll-mt-24">
+          <Card className={SECTION}>
+            <MesitaFeeRow placeId={placeId} initial={initial.bid_fee} canEdit={canEdit} cardBack={feeCardBack} onError={setError} />
+          </Card>
+        </div>
+      ) : null}
 
       {/* CREDIT (MESITA-6275; a disclosure since MESITA-6298): the Agreement
           and the credit lines, between Stripe and the offers they unlock. A

@@ -12,6 +12,16 @@
  *  they all share one left and one right edge. */
 export const WIDE_COLUMN = "mx-auto w-full max-w-[1360px] px-6 lg:px-10";
 
+/** HOME'S WIDE HEADER BAND (MESITA-6655, Pato 2026-12-10: "the home must be
+ *  dark… everything white is shit", then "ship Plum"): from md the search
+ *  field, the section pills and the family circles sit on one full-width
+ *  plum band (brand-pink-950, #47071f) under the wine top bar; the cards
+ *  stay on white. WideHomeHeader and its loading silhouette read it. */
+export const WIDE_HEADER_BAND = "hidden shrink-0 bg-[var(--brand-pink-950)] md:block";
+/** The band's column: WIDE_COLUMN, 32px over the field and 28px under the
+ *  last row. */
+export const WIDE_HEADER_COLUMN = `${WIDE_COLUMN} pt-8 pb-7`;
+
 /** HOME'S GRID (MESITA-6480; MESITA-6611's canvas). Below md one column of
  *  phone rows, 8px apart. From md, in WIDE_COLUMN, as many columns of 260px
  *  or more as it holds (four at a 1440px window), 24px between columns and

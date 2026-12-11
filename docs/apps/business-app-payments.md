@@ -26,6 +26,8 @@ The management view's first card, web (`payments/FeeLedger.tsx`) and phone (`fea
 
 The place's **Stripe account** (Connect, Express dashboard; the place is the merchant of record and pays Stripe's fees, Stripe bears losses and collects the requirements, Mesita never holds the money; the Stripe mode is the `STRIPE_MODE` switch only Pato flips): Connect Stripe opens Stripe's hosted onboarding through business-payment-onboarding-start, Continue or Finish setup while the account is onboarding or restricted, Open Stripe (an Express login link, business-payment-dashboard-open) once it can charge, where the card reads "Stripe connected" with three checks.
 
+**Mesita fee** (`#mesita-fee`, `MesitaFeeRow.tsx`, phone `mesita-fee-row.tsx`): under Stripe with `bid_fee_charge` on. Docs › Credits, §7.
+
 **Back from Stripe setup**: the state is re-read after the return from Stripe. In either view, when the fresh account charges and the stored state still says not ready, `business-place-get` is asked once more on the same load (one helper, `stripeViewAfterRefresh`), and the menu's Connect Stripe dot goes on that load. While Stripe is still checking, both views show the same grey line, "Stripe is still checking your details. Reload this page in a moment."; nothing polls. The steps' step 1 has one heading, "Connect Stripe"; the Stripe row under it is a plain row.
 
 ## Credit

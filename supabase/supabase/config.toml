@@ -548,6 +548,10 @@ verify_jwt = true
 [functions.cron-bills-sweep]
 verify_jwt = true
 
+# MESITA-6648: Mesita's 10% on bids, charged to each place's card monthly.
+[functions.cron-bid-fee-charge]
+verify_jwt = true
+
 # MESITA-6545: a place's team hears about a bid (new, at 60%, last 10
 # minutes), every minute while the bids flag is on and a bid is live.
 # Kill switch: the bid_team notification switch, or a forward migration with
@@ -1025,6 +1029,13 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.business-payment-dashboard-open]
+verify_jwt = true
+
+# MESITA-6648: the card a place keeps with Mesita for its 10% fee on bids.
+[functions.business-fee-card-setup]
+verify_jwt = true
+
+[functions.business-fee-card-sync]
 verify_jwt = true
 
 # MESITA-3206: Business Views, and the share it counts.
