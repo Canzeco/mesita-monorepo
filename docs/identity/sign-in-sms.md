@@ -33,7 +33,7 @@ Before any slot is taken, `deliverSignInCode` checks the number with `signInDest
 
 ## A limit of codes per number an hour
 
-Before Twilio is called, `webhook-auth-sms-send` takes one slot of `sign_in_codes_per_phone_hour` (its size is set on **Admin › Limits**, table `app_limits`) through `limit_take`. Every code counts: sign-in and `phone_change` alike, and a `phone_change` code counts against the new number. The subject is a keyed hash of the E.164 number (`limitSubjectHash`), never the number.
+Before Twilio is called, `webhook-auth-sms-send` takes one slot of `sign_in_codes_per_phone_hour` (its size is set on **Admin › Limits**, table `app_limits`) through `limit_take`. Every code counts: sign-in and `phone_change` alike, and a `phone_change` code counts against the new number. The subject is a keyed hash of the E.164 number (`limitSubjectHash`), never the number. The hash is keyed on the Edge Function secret `PHONE_HASH_KEY`, never the service-role key, so rotating that key resets no count. With `PHONE_HASH_KEY` unset the hook fails closed: no slot is taken, no SMS is sent, and it answers 500 (`hash_key_missing` in the log).
 
 - **Refused:** no SMS goes out, the refusal writes one row in `app_limit_hits`, and the hook answers its 200-with-error shape with `http_code` 429 and "Too many codes for this number. Try again in N minutes." (N = whole minutes until the window frees, at least 1).
 - **A broken counter never locks sign-in:** if `limit_take` fails or throws, the code is sent and `limit_take_failed` is logged. Log lines never carry the number or the code.

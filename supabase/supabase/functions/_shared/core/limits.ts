@@ -16,7 +16,8 @@
 //
 // The subject is an id or a hash, never a phone number or a name in clear:
 // LimitSubject is only made by limitSubjectId (a uuid) and limitSubjectHash
-// (a keyed hash of anything else), and the tables refuse any other shape.
+// (a hash of anything else keyed on the PHONE_HASH_KEY secret, never the
+// service-role key; MESITA-5905), and the tables refuse any other shape.
 //
 // Adding a limit: a row in app_limits by migration and one entry in LIMITS.
 // Removing one: delete its row by migration and its entry here.
@@ -74,13 +75,37 @@ export function limitSubjectId(id: string): LimitSubject {
   return subject as LimitSubject;
 }
 
+/** The Edge Function secret that keys every hashed subject (MESITA-5905).
+ *  Its own secret, never the service-role key: rotating that key (or moving
+ *  to `sb_secret` keys) must not reset every hashed count. */
+export const PHONE_HASH_KEY_ENV = "PHONE_HASH_KEY";
+
+/** Thrown when PHONE_HASH_KEY is not set. A door that meets it fails closed:
+ *  it never hashes with another key, and never lets the guarded act through
+ *  untaken. */
+export class MissingHashKeyError extends Error {
+  constructor() {
+    super(`limitSubjectHash: the ${PHONE_HASH_KEY_ENV} secret is not set`);
+    this.name = "MissingHashKeyError";
+  }
+}
+
+/** The hash key, read from PHONE_HASH_KEY. Missing or blank throws
+ *  MissingHashKeyError. The one reader of the secret. */
+export function limitHashKey(): string {
+  const key = Deno.env.get(PHONE_HASH_KEY_ENV)?.trim();
+  if (!key) throw new MissingHashKeyError();
+  return key;
+}
+
 /** A keyed hash of a value that must not be stored in clear (a phone number,
  *  a session token): the same value always gives the same subject, and the
- *  table alone cannot give the value back. */
-export async function limitSubjectHash(serviceKey: string, value: string): Promise<LimitSubject> {
-  if (!serviceKey) throw new Error("limitSubjectHash: the service key is required");
+ *  table alone cannot give the value back. `hashKey` is limitHashKey()'s
+ *  answer (PHONE_HASH_KEY); an empty one throws MissingHashKeyError. */
+export async function limitSubjectHash(hashKey: string, value: string): Promise<LimitSubject> {
+  if (!hashKey) throw new MissingHashKeyError();
   const enc = new TextEncoder();
-  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`limit-subject:${serviceKey}`)));
+  const keyBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(`limit-subject:${hashKey}`)));
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(value)));
   return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("") as LimitSubject;
@@ -178,7 +203,8 @@ export async function limitGiveBack(
  *  the door already knows it; otherwise the bearer is read here (a project
  *  key or an anon-role JWT is no person; a session that does not verify
  *  counts by address). Null when neither an id nor an address is known: the
- *  door then takes nothing. */
+ *  door then takes nothing. An address with PHONE_HASH_KEY unset throws
+ *  MissingHashKeyError: the door answers 500 and does nothing (fails closed). */
 export async function callerLimitSubject(
   req: Request,
   env: EFEnv,
@@ -197,7 +223,7 @@ export async function callerLimitSubject(
   // which core may not import.
   const address = callerAddress(req);
   if (!address) return null;
-  return await limitSubjectHash(env.serviceKey, `address:${address}`);
+  return await limitSubjectHash(limitHashKey(), `address:${address}`);
 }
 
 /** The address the platform's edge saw (cf-connecting-ip, then x-real-ip;
