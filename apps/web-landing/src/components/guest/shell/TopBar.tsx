@@ -85,11 +85,12 @@ export function TopBar() {
     >
       <Link
         href={routeHref("home")}
-        aria-label="Mesita"
-        className="flex w-fit items-center rounded-lg p-1.5 outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
+        className="flex w-fit items-center gap-2.5 rounded-lg p-1.5 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
         data-home-wordmark
       >
         <Image src="/brand/mark-black.svg" alt="" width={30} height={30} className="size-[30px]" />
+        {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
+        <span className="font-extrabold">Mesita</span>
       </Link>
       {/* The rows sit in the menu's middle, one group, 6px apart. */}
       <nav aria-label={t("guest.nav.label")} className="flex flex-1 flex-col justify-center gap-1.5">
