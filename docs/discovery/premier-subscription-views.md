@@ -1,13 +1,13 @@
 # Premier subscription views
 
-How the owner and the payer see and steer a [Premier subscription](premier-subscriptions.md) (pricing plan step 11, MESITA-6473). Everything here is **behind the `premier_subscriptions` flag, which is off**: off, the reads add nothing and every door below answers 404 `not_available` (or, for the list, `enabled: false`), so Business › Premier and Me › Plan read exactly as before and the one-time years of [Premier purchases](premier-purchases.md) are still what the pages sell. The views and the Portal are `_shared/premier/subscription-manage.ts`, which writes nothing. The renewal toggle on both pages is [Premier renewal control](premier-renewal-control.md)'s doors, `business-premier-renewal` and `consumer-premier-renewal` (MESITA-6468): this page owns no toggle of its own.
+How the owner and the payer see and steer a [Premier subscription](premier-subscriptions.md). Everything here is **behind the `premier_subscriptions` flag, off in production**: off, the reads add nothing and every door below answers 404 `not_available` (or, for the list, `enabled: false`), so Business › Premier and Me › Plan show no subscription and the one-time years of [Premier purchases](premier-purchases.md) are still what the pages sell. The views and the Portal are `_shared/premier/subscription-manage.ts`, which writes nothing. The renewal toggle on both pages is [Premier renewal control](premier-renewal-control.md)'s doors, `business-premier-renewal` and `consumer-premier-renewal`: this page owns no toggle of its own.
 
 ## Who steers renewal
 
 The views say who may press the toggle by the rule the doors enforce ([Premier renewal control](premier-renewal-control.md#who-controls-renewal)), read from the place's live owner seat each time (no row changes when a claim lands or is revoked):
 
 - **Nobody owns the place:** the payer, from Me › Plan.
-- **Someone owns it:** the owner, from Business › Premier. The payer reads "Managed by the owner" and can still turn renewal off while it renews, never back on (403 `place_managed_by_owner`, MESITA-6482: the cardholder can always stop their card). A payer who is also the owner keeps the toggle.
+- **Someone owns it:** the owner, from Business › Premier. The payer reads "Managed by the owner" and can still turn renewal off while it renews, never back on (403 `place_managed_by_owner`: the cardholder can always stop their card). A payer who is also the owner keeps the toggle.
 - **The owner turns renewal off on any live subscription of the place, but back on only when the owner pays it** (403 `not_payer`): Mesita never re-arms a guest's card on someone else's word. The owner takes billing over from the period end instead (`take_over`).
 - **A revoked claim** hands control back to the payer at the next read.
 
@@ -33,7 +33,7 @@ The Business Console (`/places/<id>/premier`, `PremierPanel`) then shows, under 
 - **Upgrade to Max** calls `business-premier-start` with tier 2: the door's prorated swap ([Premier subscriptions](premier-subscriptions.md#the-doors), `always_invoice`, `pending_if_incomplete`). It answers at once ("Moving to Max…", the tier lands when Stripe confirms) or with the invoice to pay, which the page opens. `past_due` reads "update the card before moving to Max" (409 `upgrade_blocked_past_due`). No downgrade control: Max to Pro is renewal off, then Pro once it ends.
 - **The plan cards** stop selling packs: with no subscription the owner reads **Subscribe to Pro** / **Subscribe to Max** (the same `business-premier-start`, which with the flag on opens a subscription Checkout), priced from the catalog, "Renews every year until you turn renewal off."; an editor reads "Only the owner manages the plan."; with a subscription the running tier reads Current plan. Back from Checkout before the cron net or the webhook lands the row, the page says the subscription shows within a few minutes.
 
-**The phone's Business side** (`features/business/screens/premier-screen.tsx`) shows the same card (tier, date, price, who pays) with **Turn off renewal** for the owner (`business-premier-renewal`, `renewal_off` only), and nothing that buys or points to a payment: no renewal-on, no Upgrade to Max, no card and invoices; the plan cards' Subscribe reads the web's "not available here" line ([Store rules](../apps/mobile-app-store-rules.md), MESITA-6372).
+**The phone's Business side** (`features/business/screens/premier-screen.tsx`) shows the same card (tier, date, price, who pays) with **Turn off renewal** for the owner (`business-premier-renewal`, `renewal_off` only), and nothing that buys or points to a payment: no renewal-on, no Upgrade to Max, no card and invoices; the plan cards' Subscribe reads the web's "not available here" line ([Store rules](../apps/mobile-app-store-rules.md)).
 
 ## Me › Plan (the payer)
 
@@ -50,7 +50,7 @@ The phone's Me › Plan (`plan-screen.tsx`) draws a **Premier you pay for** card
 
 The toggles call `business-premier-renewal` and `consumer-premier-renewal`: body `{place_id, action}`, answer `{ok, renews, status, current_period_end}`, refusals in [Premier renewal control](premier-renewal-control.md#the-doors). The pages read `renews` and reload the view.
 
-**The Customer Portal.** `business-premier-portal-start` opens a Portal session for the caller's **own** Stripe customer, read from `consumer_stripe_customers` by the caller's id and `STRIPE_MODE`; the body never names a customer, so no caller can open another's. The Portal is for card changes and invoices: its configuration (a Stripe dashboard setting, test mode now, on the go-live checklist, MESITA-6475) has **cancellation and plan changes off**. The customer is the guest's one customer, shared with Mesita One and saved cards. There is no guest Portal door: the phone may not point to a payment page.
+**The Customer Portal.** `business-premier-portal-start` opens a Portal session for the caller's **own** Stripe customer, read from `consumer_stripe_customers` by the caller's id and `STRIPE_MODE`; the body never names a customer, so no caller can open another's. The Portal is for card changes and invoices: its configuration (a Stripe dashboard setting, set in test mode; the live account needs the same before the flag goes on) has **cancellation and plan changes off**. The customer is the guest's one customer, shared with Mesita One and saved cards. There is no guest Portal door: the phone may not point to a payment page.
 
 ## Tests
 

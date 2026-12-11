@@ -9,5 +9,3 @@
 **Sizes.** Every stored original gets three WebP sizes beside it (`@160.webp`, `@640.webp`, `@1280.webp`, `_shared/places/photo-sizes.ts`). `photos` keeps the original URL; screens ask `photoUrl` / `SizedImage` / `SizedImg` (`@mesita/place-profile`) for a size and fall back to the original.
 
 **The profile picture** is `places.profile_photo`, the place's own pick, null until it chooses. The place reader answers `profile_photo` = coalesce(pick, `photos[1]`), so a new place's picture is its cover with no backfill and follows the cover until a pick. Create, Enrich and Google Update never write it, so a pick sticks through all of them and through reordering; "Use the cover" writes null. Owners and staff save it through `business-place-update` with the same guard as `photos` (a gallery photo or the place's own upload, else `photo_not_ours`). The place read also returns `profile_photo_pick`, the raw pick, for the Profile picture card.
-
-**History.** A split into `google_photos` and `mesita_photos` (2026-10-23) was undone the next day; both columns are dropped.

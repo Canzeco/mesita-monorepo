@@ -1,62 +1,71 @@
 # C. The landing
 
-`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). No sign-in, ever, and no writes but the two anonymous counters a place sends (a view and a share open, [C1](landing-place.md), MESITA-6454).
+`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). It is the guest web: Home, Search, a place, the App page and Mesita Business, in the phone app's look. It is browse-only. A visitor never signs in, and the only writes are two anonymous counters a place sends, a view and a share open ([C1](landing-place.md)). Every action (like, reserve, buy, pay, gift) opens the app.
 
-**After wave J (MESITA-6431, Pato 2026-12-08)** it is also the guest web, browse-only but for Add a place: `/` is Home, Search, a place (`/place/<id>`), App and For business (`/business`, Mesita Business; `/about` until MESITA-6614, now a 308 to it); the menu is Home · Search · App since MESITA-6485 (Pato 2026-12-09: "not sign in, but app"), and For business is opened from App and the side menu. The landing described below moves to `/about`. `/app` lists every Mesita app and is the page the QR points at; a gift link `mesita.ai/g/<token>` shows a read-only card (`consumer-gift-preview-get`). It reads guest data only through `consumer-*` read functions with the publishable key; every action (like, reserve, buy, pay, gift) opens the app. Add a place signs nobody in (MESITA-6612; it replaced MESITA-6500's SMS code): find the place, open it when Mesita has it, else pay on Stripe Checkout through two anonymous doors; back from Stripe the place exists with no owner and is claimed later (Reads below). The look is the phone app's. Every guest-web page sits behind `GUEST_WEB`, off in production until J10 (MESITA-6442) turns it on; switching it off is the rollback. J3 (MESITA-6435) built the frame, `/about` and `/app`, J4 (MESITA-6436) Home, and J10 the tablet.
+## The switch
 
-The landing is written to 🦚 Core (MESITA-3106): a badge says it is launching in Monterrey, "Open Mesita" links `mesita.ai` and "Claim your place" links `business.mesita.ai`.
+`GUEST_WEB` is a server-only env value read in `src/lib/guest-web.ts`: `on` shows the guest web, anything else shows the older landing page at `/` and answers every guest address with an "Open Mesita" page. It is `on` in production; switching it off is the rollback ([C1.6](landing-polish.md)).
 
-- **Home** (`/`; `/about` after wave J) — one page, top to bottom: it says what 🦚 Core says, section by section, and nothing on it says Soon (MESITA-4994, Pato 2026-11-26: "landing page must say the shit notion says. don't mention soon for anything."; design review that day, seven decisions). Core's own sentences, trimmed of what only matters inside Mesita; only Core's pitch sections are public (§2, §3, §4, §5, §7, §8), never §1, §6, §9–§18 or a "Not decided" line. Top to bottom: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), a quiet Open Mesita and a filled **Claim your place**, which leads everywhere; the hero, Core §2: "The app for going out.", Core's two-sides sentence, then the catalog paragraph (listed before it signs up, claim free, Premier shows it higher, Promoted label), with a place card drawn in code and a floating Premier chip that reads Max · Promoted · Shows up highest (MESITA-6389, was 5X · marked Ad; Premier's solution row says Pro shows up higher and Max highest, no multiplier); **Consumer Solutions** (§3), three rows: Global Discovery · Reservations Agent · Discount Credits (MESITA-6561); **Restaurant Solutions** (§4, `#restaurants`), one card of two rows, More Customers and Prepaid Sales (MESITA-6415), opening with the one-line restaurant pitch (MESITA-4604); **Restaurant Modules** (§5, `#modules`), the eight modules as one card of rows in two columns on desktop, one on a phone, never a tile grid; **Voucher Offers** (§7, `#offers`), a table of Small, Medium and Big, no Welcome (MESITA-6212) (who, pay, ready now, bonus in 3 hours) and three rules; **Pricing** (§8), one table: restaurants Free, Pro US\$100 a year, Max US\$1,000 a year, the 5% Payments fee; guests Free (3 requests a month) and Mesita One US\$1 a month (10); a closing door per side, the restaurant door first; and a footer. One row follows a newer decision instead of Core: Checkout is led by the waiter (2026-11-24): the waiter's scan of the guest's QR opens the bill, and no code is named, in English or Spanish, nor in the Terms (MESITA-6523). VIP Customers left the landing with VIP (MESITA-5446). One font family, Inter, headings included; the Fraunces serif is gone. On a phone every table folds its third column under the row's name (MESITA-4992). The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. A test fails if `/`, `/terms` or `/privacy` names a retired product (Wallet, Diamond, membership, cashback, tickets, tips) or links a deleted staff host. The share card, "The app for going out.", is `opengraph-image.tsx`, drawn at build time.
-- `/pricing`: [C1.7](landing-pricing.md).
-- **Terms** (`/terms`) and **Privacy** (`/privacy`) — the legal pages Settings › Support links to. Both open on a banner saying they are an unreviewed draft, not a contract. They cover sign-in, the profile, location and what a booking tells the place, paying ahead and credits, and Premier: Terms says a Premier place is always marked "Promoted", which means it is a paid placement (MESITA-6423; it said "marked as an ad" before MESITA-6389 renamed the label).
-- `sitemap.ts` and `robots.ts` describe the site; every public URL is the bare `mesita.ai`, never `www`.
+## The pages
 
-## The guest web's plumbing (MESITA-6434)
+| Address | What it is |
+| --- | --- |
+| `/`, `/home/nearby`, `/home/popular`, `/home/social` | Home and its three lenses ([C1.1](landing-home.md), [C1.4](landing-social.md)) |
+| `/search` | The map and its list ([C1.2](landing-search.md)) |
+| `/place/<slug>` | A place ([C1](landing-place.md)) |
+| `/app` | Every Mesita app; the page a QR points at |
+| `/business` | Mesita Business, the pitch to places; `/about` is a 308 to it |
+| `/g/<token>`, `/r/<CODE>`, app-only addresses | Shared links ([C1.3](landing-links.md)) |
+| `/pricing` | Plans and prices ([C1.7](landing-pricing.md)) |
+| `/terms`, `/privacy` | The legal pages |
 
-Wave J (MESITA-6431) brings the guest web into this app; J2 laid the pipes and changed nothing a visitor sees.
+`/pricing`, `/terms`, `/privacy` and `/app/return` sit outside the `(guest)` route group, so they answer whatever the switch says.
 
-- **Reads.** `src/lib/supabase/` makes a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (set on the Vercel project, every environment) and never keeps, reads or refreshes a session. Add a place keeps no session either (MESITA-6612): `src/lib/api/add-place.ts` finds the place with `consumer-places-suggest` (open in the gate) and sends the publishable key alone, through `invokeAddEF`, to `consumer-place-create-anonymous-get` (the price; the payment back from Stripe, `?place_create=<row>`, polled until the place exists, or cancelled) and `consumer-place-create-anonymous-start` (Stripe Checkout for the place only, the signed start's price; `ef-caller-acl.test.ts` lists the two as `WEB_ANONYMOUS_ADD`). With charging off the add is free only in the app, so the dialog opens `/app`. `src/lib/api/_invoke.ts` is the one caller (`invokeAddEF` aside): it asks `@mesita/place-profile/lib/anonymous-gate` first, as an anonymous viewer with no session, so an open read goes out, a quiet one is answered without a call, and an action opens `/app` (`src/lib/anonymous.ts`), never a sign-in card. The CSP's `connect-src` names the Supabase project origin and nothing wider.
-- **Who may be called.** `consumer-*` functions have two callers, `mobile` and `web-landing` (`ef-caller-acl.test.ts`), and the landing may name only the functions the gate marks open or quiet; anything else fails that test.
-- **The switch.** `GUEST_WEB` (server only, read in `src/lib/guest-web.ts`): `on` shows the guest web, anything else keeps `/` the landing and every old guest address the "Open Mesita" page.
-- **One host.** `metadataBase`, `sitemap.ts` and `robots.ts` say `https://mesita.ai`; `landing.mesita.ai` keeps answering, because Stripe returns and the phone's terms links use it.
+## The plumbing
+
+- **Reads.** `src/lib/supabase/` makes a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` is the one caller. It asks `@mesita/place-profile/lib/anonymous-gate` first, as an anonymous viewer: an open read goes out, a quiet one is answered without a call, and an action opens `/app` (`src/lib/anonymous.ts`), never a sign-in card.
+- **Add a place keeps no session either.** `src/lib/api/add-place.ts` finds the place with `consumer-places-suggest` (open in the gate) and sends the publishable key alone, through `invokeAddEF`, to `consumer-place-create-anonymous-get` (the price, and the payment back from Stripe, `?place_create=<row>`, polled until the place exists or is cancelled) and `consumer-place-create-anonymous-start` (Stripe Checkout for the place only, at the signed start's price). The place is claimed later, from Mesita Business.
+- **Who may be called.** The landing may name only the `consumer-*` functions the gate marks open or quiet, plus the two anonymous add-place calls (`WEB_ANONYMOUS_ADD`). `ef-caller-acl.test.ts` fails on anything else.
+- **One host.** `metadataBase`, `sitemap.ts` and `robots.ts` say `https://mesita.ai`, never `www`. `landing.mesita.ai` keeps answering, because Stripe returns and the phone's terms links use it.
 - **Builds.** The Vercel `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`.
+- **Headers.** The CSP names the Supabase project origin and the Google origins the map and menus need ([C2](security-headers.md)).
 
-## The guest web's frame (MESITA-6435)
+## The frame
 
-J3 built the empty frame every guest page fills, all of it behind `GUEST_WEB`.
+Every guest page lives in the route group `src/app/(guest)/`. Its `layout.tsx` calls `notFound()` while the switch is off and draws `GuestShell` while it is on. The layout reads the request's `Accept-Language`, so every guest page renders per request. `/` is drawn by `app/page.tsx`, outside the group, because it is also the older landing's address.
 
-- **Where.** The route group `src/app/(guest)/`: its `layout.tsx` calls `notFound()` while the switch is off, so `/business` and `/app` answer 404 exactly as before, and draws `GuestShell` while it is on. The layout reads the request's `Accept-Language`, so every guest page renders per request; Vercel binds env vars to a deployment, so switching `GUEST_WEB` on or off takes a redeploy.
-- **The frame.** `src/components/guest/`: from `md` (768px) up, a dark side menu down the window's left (`shell/SideNav.tsx`, 96px of `#171717`, MESITA-6563 and MESITA-6573, Round 4 of the design canvas, Pato 2026-12-10: "BUILD THE DESIGN"; it replaced MESITA-6480's top band): the white Mesita mark, then Home, Search, Add (the one Add a place dialog; Pato: "just use word add") and For business (`/business`; "For business", es-MX "Para negocios", pt-BR "Para negócios", so it is never confused with the console at business.mesita.ai, MESITA-6614), each an 80px box, an icon over its word, the lit one white; Get the app (to `/app`) green at its foot. The `.guest-dark` class in `globals.css` turns the guest tokens inside it to ink and paper; the phone's header row wears it too. The guest layout sets `theme-color` to the same ink (`GUEST_INK`). Beside it the page at full height. Below `md`, one column copying the phone app (MESITA-6485): the page draws its own header and the bottom bar Home · Search · App. Phone or wide is CSS breakpoints alone, never a script.
-- **A place** opened from a card, or a pasted `/place/<id>`, is from `md` a white panel centred over a dark scrim (`overlay/SlideOverShell.tsx`, MESITA-6563; Pato: "a modal centered … dark in order to not move the map", "Keep it white"): 440px wide, up to 880px tall, rounded, over Home's grid or Search's map, which never move; the scrim, Escape or the place's Back closes it. `RightColumn` draws no box any more (MESITA-6504's floating panel and MESITA-6442's tablet slide-over are gone).
-- **`/app`** (the App tab, `AppDownload.tsx`, MESITA-6485) lists every Mesita app in three groups of rows: for guests, Mesita for iPhone and for Android, both "Soon" and inert (`aria-disabled`, no link) until J11 (MESITA-6443); for places, Mesita Business (`business.mesita.ai`), Mesita Service (`service.mesita.ai`) and Add your place (Business); then For business (`/business`), Terms and Privacy. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the list. **`/business`** is **Mesita Business** (MESITA-6614, the canvas's Business artboard; `/about` is a 308 to it): `components/guest/business/BusinessPage.tsx`, minimal, its words `guest.business.*` in three languages. It sells liquidity, never "instant". Full-width bands, content in a 1360px column: a dark bar (Mesita Business · Claim your place); the hero (white): "Liquidity that comes with future customers.", the lede, **No bank, no loan, no equity.**, pills Restaurants · Cafés · Bars, Claim, and `public/business/hero.webp` (4:5, empty alt); **Value Propositions** (`#what`, grey): Place Discovery (Profile · Premier), Credit Vouchers (Small · Medium · Big voucher, no amounts) and Credit Bids, drawn only while `BIDS_ON`; **Pricing** (white): Business Free (US\$0, 5% per voucher sold, a checklist whose console line copies the console's Monitor rows) and Business Premier (Pro's price; Pro and Max are never named); **Get Mesita on your phone** (grey): a pink box with the QR to `/app` and the official badges of `LIVE_STORES`, empty until the app is in a store (J11, MESITA-6443); "Get cash before the meal." and Claim. Premier's price is `usd("premier_pro_cents")`; 5% and 95% come from `VOUCHER_FEE_BPS` ([C1.7](landing-pricing.md#the-prices)). `BIDS_ON` is false: no anonymous read answers the `bids` flag, so the PR that turns bids on (MESITA-6574) flips it. With the switch on, `/` is Home (below); off, it is still the landing.
-- **`/sign`.** With the switch on, `sign` leaves the guest roots (`lib/app-return.ts`) and the `(guest)/[...path]` page answers `/sign` with a 307 to `/app`; off, it still offers the app.
-- **Routes and words.** `components/guest/routes.ts` is the one route table (imported from the old guest web's, open rows only); `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs of the shell's keys only (`guest.nav`, `guest.getApp.qr`, `guest.apps`). The language is the device's: `Accept-Language` on the server, then the browser's list; there is no picker and nothing is saved.
-- **`sitemap.ts`** lists `/business` and `/app` in both switch states; `legal-routes.test.ts` skips `(group)` folders when it walks `src/app`.
+- **From `md` (768px):** a dark side menu down the window's left (`components/guest/shell/SideNav.tsx`, 96px wide): the white Mesita mark, then Home, Search, Add (opens the Add a place dialog) and For business (`/business`), each an icon over its word, and a green Get the app (to `/app`) at its foot. The page fills the rest at full height. The `.guest-dark` class in `globals.css` turns the guest tokens inside it to ink and paper. The guest layout sets `theme-color` to the same ink (`GUEST_INK`).
+- **Below `md`:** one column that copies the phone app. The page draws its own header, and the bottom bar is Home · Search · App (`BottomBar`, `nav-items.ts`).
+- **Phone or wide is CSS breakpoints alone**, never a script, so the server's first paint is already the right frame.
+- **A place** opened from a card, or a pasted `/place/<slug>`, is from `md` a white panel centred over a dark scrim (`overlay/SlideOverShell.tsx`): 440px wide, up to 880px tall, over Home's grid or Search's map, which do not move. The scrim, Escape or the place's Back closes it. Below `md` it is a full screen.
+- **Routes and words.** `components/guest/routes.ts` is the one route table. `src/i18n/` carries `en`, `es-MX` and `pt-BR` catalogs. The language is the device's: `Accept-Language` on the server, then the browser's list. There is no picker and nothing is saved.
 
-## Home on the web (MESITA-6436, MESITA-6480)
+## `/app`
 
-Home's screen, its grid and card, where it looks from and its calls: [C1.1 Home on the web](landing-home.md).
+`AppDownload.tsx` lists every Mesita app in three groups of rows. For guests: Mesita for iPhone and for Android, both "Soon" and inert (`aria-disabled`, no link) until the app is in a store. For places: Mesita Business (`business.mesita.ai`), Mesita Service (`service.mesita.ai`) and Add your place (Business). Then For business (`/business`), Terms and Privacy. From `md` a QR to `https://mesita.ai/app` (`qrcode.react`) sits beside the list.
 
-## A place (MESITA-6437)
+`/sign` answers with a 307 to `/app`.
 
-J5 brought a place to the guest web: [C1. A place on the web](landing-place.md).
+## `/business`
 
-## Search on the web (MESITA-6438)
+Mesita Business is `components/guest/business/BusinessPage.tsx`, with its words under `guest.business.*` in three languages. It sells liquidity and never says "instant". Top to bottom:
 
-J6 brought back `/search`, the map and its results: [C1.2 Search on the web](landing-search.md).
+- a dark bar: Mesita Business · Claim your place;
+- the hero: "Liquidity that comes with future customers.", the lede, **No bank, no loan, no equity.**, pills Restaurants · Cafés · Bars, Claim, and `public/business/hero.webp`;
+- **Value Propositions** (`#what`): Place Discovery (Profile · Premier), Credit Vouchers (Small · Medium · Big, no amounts) and Credit Bids, drawn only while `BIDS_ON`;
+- **Pricing**: Business Free (US\$0, the voucher fee, a checklist) and Business Premier (Pro's price; Pro and Max are not named);
+- **Get Mesita on your phone**: the QR to `/app` and the official badges of `LIVE_STORES`, an empty list until the app is in a store;
+- a closing line and Claim.
 
-## Shared links (MESITA-6439)
+`BIDS_ON` is a constant, false today. No anonymous read answers the `bids` flag, so the PR that turns bids on flips the constant. Premier's price and the fee percentages come from `src/lib/platform-prices.ts` ([C1.7](landing-pricing.md)).
 
-J7 answers the links the phone shares, a gift at `/g/<token>` and every app-only address: [C1.3 Shared links on the web](landing-links.md).
+## The older landing (switch off)
 
-## Home › Social (MESITA-6440)
+With `GUEST_WEB` off, `/` is one static page built from `components/landing/`: a sticky bar with five anchors (Guests · Restaurants · Modules · Offers · Pricing), Open Mesita and Claim your place; the hero, "The app for going out."; Consumer Solutions (Global Discovery · Reservations Agent · Discount Credits); Restaurant Solutions (More Customers · Prepaid Sales); the eight Restaurant Modules; Voucher Offers (Small, Medium, Big); Pricing; a closing door per side; and a footer. It says what 🦚 Core's pitch sections say and nothing on it says Soon. The lists live in `components/landing/solutions.ts`: rename a product on Core first, then there. Checkout is described as led by the waiter: the waiter scans the guest's QR, and no code is named.
 
-J8 gave Home its third lens, Social, and the place screen its Social tab: [C1.4 Home › Social on the web](landing-social.md).
+## Legal, share card, and checks
 
-## Google can find places (MESITA-6441)
-
-J9 tells search engines what the guest web is: the sitemap, one address per place, structured data, robots.txt and noindex: [C1.5 Google can find places](landing-seo.md).
-
-## The tablet, and the switch (MESITA-6442)
-
-J10 gave the guest web its tablet, the place sliding over the feed (the icon rail it added gave way to the top menu, MESITA-6480) ([C1. A place on the web](landing-place.md#the-tablet-mesita-6442)), and turns it on: `GUEST_WEB=on` in production, after a walk at 375, 834 and 1440px. Switching it, and the walk's fixes: [C1.6](landing-polish.md).
+- **Terms** (`/terms`) and **Privacy** (`/privacy`) are the pages Settings › Support links to. Both open on a banner saying they are an unreviewed draft, not a contract. Terms says a Premier place is always marked "Promoted", which means a paid placement.
+- The share card, "The app for going out.", is `opengraph-image.tsx`, drawn at build time.
+- `retired-names.test.tsx` fails if the landing, `/business`, `/app`, `/pricing`, `/terms` or `/privacy` names a retired product or links a deleted staff host. `legal-routes.test.ts` walks `src/app` and skips `(group)` folders.
+- `sitemap.ts` and `robots.ts`: [C1.5](landing-seo.md).

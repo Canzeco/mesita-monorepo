@@ -1,6 +1,6 @@
 # B2.6 Bids (Monitor › Bids)
 
-Where a place sees the bids guests send it and accepts one (MESITA-6544, Bids 3). The money rules are Docs › Credits, [Bids](../credits/bids.md); the ticket is Docs › Tickets, [Bid](../tickets/bid.md). Behind the `bids` flag, Off in production: off, the tab is not in the menu, `/places/<id>/bids` is a 404 and the phone's route goes to the place's first page.
+Where a place sees the bids guests send it and accepts one. The money rules are Docs › Credits, [Bids](../credits/bids.md); the ticket is Docs › Tickets, [Bid](../tickets/bid.md). Behind the `bids` flag: off, the tab is not in the menu, `/places/<id>/bids` is a 404 and the phone's route goes to the place's first page.
 
 **Where it sits.** A Monitor tab after Vouchers, the `HandCoinsIcon` on the web and lucide `hand-coins` on the phone. When bids are live here, the menu row wears a green "N live" box: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
 
@@ -22,7 +22,7 @@ Where a place sees the bids guests send it and accepts one (MESITA-6544, Bids 3)
 
 The press is never repeated, and the window cannot close while it is out.
 
-**The ticket.** Opened by a row or by `?open=<bidId>` (the deep link MESITA-6545's pushes use): "Bid from Ana" and its status box; The deal (the pie; Guest paid, Bonus, Credit you owe Ana in red, You receive in green); What happened, the server's `timeline` (Came in, You accepted, Bonus lands, Ended). There is no "credit used" line: a spend is tied to a payment, not to the purchase the bid made.
+**The ticket.** Opened by a row or by `?open=<bidId>` (the deep link the bid pushes use): "Bid from Ana" and its status box; The deal (the pie; Guest paid, Bonus, Credit you owe Ana in red, You receive in green); What happened, the server's `timeline` (Came in, You accepted, Bonus lands, Ended). There is no "credit used" line: a spend is tied to a payment, not to the purchase the bid made.
 
 **Every figure is the server's.** `business-bid-list` answers each bid's `place_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits`, `places_count`, `timeline` and the guest; the clients only format. Times read in `America/Mexico_City`: bids are pesos only and the list answers no timezone.
 

@@ -12,7 +12,7 @@ Home's Places: `consumer-catalog-list`, `_shared/discovery/area-pipeline.ts` (`s
 
 A rank: `POST { lat, lng, rankMode: "nearby" | "popular", familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`.
 
-- `rankMode` absent ranks as Popular; anything else, the retired `family` included, is 400 `rank_mode_invalid` before any read.
+- `rankMode` absent ranks as Popular; anything else is 400 `rank_mode_invalid` before any read.
 - A rank with no point is 400 `location_required` ("send lat/lng: every rank needs a point"): a product rule, not a data limit.
 - `shuffleSeed` is an integer 0…4,294,967,295, one per reload and mode; absent draws one, echoed as `seed`; anything else is 400 `shuffle_seed_invalid`. `seedLat`/`seedLng`, the point the seed was made at, ranks while the guest stays within 300 m of it.
 - `radiusKm`, `bounds`, `google`, `prefer`, `minReviews` are ignored.
@@ -21,7 +21,7 @@ The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, we
 
 **Fill by id.** As the guest nears the end of the list the app sends `fill`, the next weave's ids from `order` (1 to 100, with their `adIds` and `laneOf`), and gets only those cards back, read through the same gates and scored from the point the order was ranked at, never from a newer fix. A fill never adds or removes an ad. Nothing is ranked again on scroll; ids that are gone or gated are dropped. A bad fill is 400 `fill_invalid` and is never retried. A failed read is 502 `catalog_read_failed` with its `pass` (1 = the SQL rank, 2 = a card chunk) and a requestId; the PostgREST message is logged, never sent. Read-only, safe to retry.
 
-Every card, rank or fill, carries `vouchers_up_to_pct` (the best bonus, a whole percent, among the vouchers the place sells now, or null), `mesita_pay` (whether the account can charge) and `offers`; two batched reads per page, never one per card, and a failed read answers null for the page. Every Prepay preview shows ONE voucher and says the word and its bonus, never an amount ("Prepay +50% Bonus"): the first in `cashback_defaults.preview_order` the place sells to this guest (Admin › Offers › Prepay preview), skipping the retired Welcome (`RETIRED_VOUCHERS`; history: until MESITA-6212 Welcome took Small's place). `previewVoucherOf` (place-profile `lib/offers.ts`) applies it.
+Every card, rank or fill, carries `vouchers_up_to_pct` (the best bonus, a whole percent, among the vouchers the place sells now, or null), `mesita_pay` (whether the account can charge) and `offers`; two batched reads per page, never one per card, and a failed read answers null for the page. Every Prepay preview shows ONE voucher and says the word and its bonus, never an amount ("Prepay +50% Bonus"): the first in `cashback_defaults.preview_order` the place sells to this guest (Admin › Offers › Prepay preview), skipping Welcome, which is no longer sold (`RETIRED_VOUCHERS`). `previewVoucherOf` (place-profile `lib/offers.ts`) applies it.
 
 ## A new feed on every reload
 
@@ -40,5 +40,3 @@ Every card, rank or fill, carries `vouchers_up_to_pct` (the best bonus, a whole 
 ## Caching
 
 **No Google content outlives its request**; nothing caches it (Google Maps Platform terms). Every Supabase isolate shuts down when its request ends (`EarlyDrop`), so an in-memory Edge Function cache never fires.
-
-**History.** Home was one list, Proximity × Google × Premier (MESITA-3041), then Ranking v2's lanes (MESITA-4454, 2026-11-19). The fill-by-id shape dates from MESITA-3057, the SQL rank with no row cap from MESITA-3059 (`catalog_rank`, replaced by `catalog_rank_lanes`). A new feed on every reload replaced the 10-minute pool cache (MESITA-5170, 2026-11-29). The web Home went with `apps/web-consumer` (MESITA-6289); the phone is the only guest app.

@@ -17,4 +17,3 @@ The house words. Left is the word, right is what it means. If a word is not on t
 - [Everything else](everything-else.md)
 - [Banned](banned.md)
 - [One trap](one-trap.md)
-- [Second Stage words — not in the product](second-stage-words.md)
