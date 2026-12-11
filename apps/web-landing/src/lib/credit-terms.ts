@@ -1,0 +1,67 @@
+// THE CREDIT NUMBERS MESITA BUSINESS STATES (MESITA-6627). TWINS of the
+// server's own: the three voucher sizes of VOUCHER_CATALOG and OFFER_PACKAGE
+// (supabase/supabase/functions/_shared/wallet/money.ts), the bid amounts and
+// bonus fall of _shared/wallet/bids.ts, and the countries a place's Stripe
+// account can live in (CONNECT_COUNTRIES, _shared/business/payments.ts). The
+// landing is anonymous and no `consumer-*` read answers them, so they live
+// here; `credit-terms.test.ts` fails when a twin and its source disagree.
+//
+// Pesos: the page shows what a place in Mexico sells, always as "MX$1,000",
+// never a bare "$".
+
+import { VOUCHER_FEE_BPS } from "@/lib/platform-prices";
+
+export type VoucherSize = "small" | "medium" | "big";
+
+/** What the guest pays and the bonus on top, per size. */
+export const VOUCHERS: Record<
+  VoucherSize,
+  { price_cents: number; bonus_bps: number }
+> = {
+  small: { price_cents: 100_00, bonus_bps: 1000 },
+  medium: { price_cents: 1_000_00, bonus_bps: 1500 },
+  big: { price_cents: 10_000_00, bonus_bps: 5000 },
+};
+
+/** The amounts a guest can bid. */
+export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
+
+/** A bid's bonus: where it starts, its floor, and its fall each minute. */
+export const BID_BONUS = {
+  start_bps: 10000,
+  floor_bps: 2000,
+  decay_bps_per_min: 200,
+} as const;
+
+/** The minutes a bid lives: the bonus's fall from its start to its floor. */
+export function bidMinutes(): number {
+  return (
+    (BID_BONUS.start_bps - BID_BONUS.floor_bps) / BID_BONUS.decay_bps_per_min
+  );
+}
+
+/** Where a place's Stripe account can live. */
+export const CONNECT_COUNTRIES = ["MX", "US", "CA"] as const;
+export type ConnectCountry = (typeof CONNECT_COUNTRIES)[number];
+
+/** "MX$1,000" (en, es-MX) or "MX$1.000" (pt-BR): whole pesos. */
+export function mxn(cents: number, locale = "en-US"): string {
+  return `MX$${Math.floor(cents / 100).toLocaleString(locale)}`;
+}
+
+/** What the guest holds after buying: the price plus the bonus. */
+export function voucherCreditCents(size: VoucherSize): number {
+  const v = VOUCHERS[size];
+  return v.price_cents + Math.floor((v.price_cents * v.bonus_bps) / 10_000);
+}
+
+/** What the place receives when the guest buys: the price less Mesita's fee. */
+export function voucherPlaceCents(size: VoucherSize): number {
+  const price = VOUCHERS[size].price_cents;
+  return price - Math.floor((price * VOUCHER_FEE_BPS) / 10_000);
+}
+
+/** "100%": basis points as a whole percent. */
+export function pct(bps: number): string {
+  return `${bps / 100}%`;
+}
