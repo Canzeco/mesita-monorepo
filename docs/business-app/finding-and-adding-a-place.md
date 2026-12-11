@@ -51,7 +51,7 @@ On **Add and claim**, `business-place-create` runs:
 
 While it runs, the buttons give way to the create steps ("Reading Google's listing…", "Writing its profile…", "Almost ready…") and the dialog cannot be closed. A deleted account is refused with `account_deleted`; any other refusal shows the server's sentence. Then the claim dialog opens for the new place with "We added (the place) to Mesita… Now prove it's yours." If that second read fails, the app goes to `/claim/<id>?added=1` instead.
 
-**Paid add.** With the `premier_subscriptions` flag on and Configurations › Creation's charging switch on, Add and claim first shows Standard / Pro / Max (`components/claim/AddTierStep.tsx`) and pays in Stripe Checkout before the place is made; Checkout returns to `/add?place_create=<row>` and the page polls until the place exists, then opens its claim. Choosing a plan grants no control. With the flag off, Add and claim is free. The rules are [Premier](../premier/README.md).
+**Paid add.** While Configurations › Creation's charging switch is on, Add and claim first shows **Add place** (US$10) and **Add place with Premier** (US$130) with a referral code field that takes 20% off either one (`components/claim/AddTierStep.tsx`, `AddCodeField.tsx`, MESITA-6759) and pays in Stripe Checkout before the place is made; Checkout returns to `/add?place_create=<row>` and the page polls until the place exists, then opens its claim. Choosing a plan grants no control. With the switch off, Add and claim is free. The rules are [Premier](../premier/README.md).
 
 ## From the guest app
 

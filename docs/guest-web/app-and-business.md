@@ -22,7 +22,7 @@ Nothing for places and no Referrals sit on this page.
 
 ## `/referrals`
 
-`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. In the Consumers page's look: a pink **Referrals** pill, the title "Earn 50%", the deal (restaurants brought with your code pay 10% less and you get 50% of what they pay), "Your code lives in the Mesita app, under Referrals.", the two store boxes, then from `md` the QR. The web has no referral code of its own ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. In the Consumers page's look: a pink **Referrals** pill, the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their Premier), "Your code lives in the Mesita app, under Referrals.", the two store boxes, then from `md` the QR. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
 
 ## `/business`
 

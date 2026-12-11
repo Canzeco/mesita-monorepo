@@ -21,7 +21,7 @@ Every purchase paid with a code owes its referrer 50% of what Stripe actually ch
 A coded purchase gets its row once, and the amount always comes from Stripe, never from a client.
 
 - **Read from the balance transaction.** `amount_paid_cents` is what the charge put in Mesita's balance, in the currency it settled in. A transfer drawn on a charge (`source_transaction`) must be in that currency, and Mesita's MX account may settle a USD charge in MXN.
-- **Fifty percent of the Premier part.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. The amount is the charge's gross, so Stripe's fee comes out of Mesita's half. On an add, the place's US$1 line never earns (MESITA-6698): `fromPlaceCreate` names it `excluded_amount`, and `factsOfCharge` takes it off before the 50%, after any refund comes off the Premier part. The send and take-back steps read it again from the payment row.
+- **Fifty percent of the Premier part.** `commission_cents` is `PARTNER_COMMISSION_PERCENT` (50) of that amount, rounded half up. The amount is the charge's gross, so Stripe's fee comes out of Mesita's half. On an add, the place's own line never earns (MESITA-6698): `fromPlaceCreate` names it `excluded_amount`, and `factsOfCharge` takes it off before the 50%, after any refund comes off the Premier part. The send and take-back steps read it again from the payment row.
 - **Subscription adds.** A Pro or Max add sold as a subscription is read through its first invoice's PaymentIntent, stored on the row once paid. So the commission is 50% of what the add charged after the coupon, and a renewal never pays one.
 
 ## When the transfer is made

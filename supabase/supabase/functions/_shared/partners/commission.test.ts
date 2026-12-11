@@ -326,24 +326,24 @@ Deno.test("commission: 50% of what was paid, rounded half up, to the cent", () =
   assertEquals(transferKey("abc"), "partner-commission-abc");
 });
 
-Deno.test("commission (money, MESITA-6698): an add with Premier earns on the Premier part only, never the place's US$1; the gross, so Stripe's fee is Mesita's", () => {
+Deno.test("commission (money, MESITA-6698): an add with Premier earns on the Premier part only, never the place's own price; the gross, so Stripe's fee is Mesita's", () => {
   const charge = (refunded = 0) => ({
     id: "ch_1",
     paid: true,
     status: "succeeded",
-    amount: 10900,
+    amount: 10400,
     amount_refunded: refunded,
-    balance_transaction: { amount: 10900, fee: 346, currency: "usd" },
+    balance_transaction: { amount: 10400, fee: 332, currency: "usd" },
   });
-  // US$1 + US$108 with a code: the referrer earns 50% of US$108.
-  const p = fromPlaceCreate({ id: "r1", partner_code: "MESA2026", livemode: false, payment_intent_id: "pi_1", stripe_charge_id: null, status: "created", place_amount_cents: 100, amount_cents: 10900 });
-  assertEquals(p.excluded_amount, 100);
+  // US$8 + US$96 with a code: the referrer earns 50% of US$96.
+  const p = fromPlaceCreate({ id: "r1", partner_code: "MESA2026", livemode: false, payment_intent_id: "pi_1", stripe_charge_id: null, status: "created", place_amount_cents: 800, amount_cents: 10400 });
+  assertEquals(p.excluded_amount, 800);
   const facts = factsOfCharge(charge(), p.excluded_amount);
-  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [10800, 5400]);
+  assertEquals([facts.amountCents, commissionCents(facts.amountCents)], [9600, 4800]);
   // The plan's part refunded: nothing earns.
-  assertEquals(factsOfCharge(charge(10800), 100).amountCents, 0);
+  assertEquals(factsOfCharge(charge(9600), 800).amountCents, 0);
   // A Premier purchase excludes nothing.
-  assertEquals(factsOfCharge(charge(), 0).amountCents, 10900);
+  assertEquals(factsOfCharge(charge(), 0).amountCents, 10400);
 });
 
 Deno.test("commission: when each purchase is due, waits or is void", () => {

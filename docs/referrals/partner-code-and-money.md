@@ -19,7 +19,7 @@ It takes `{ code, check? }` (MESITA-6740). `code` is the referrer's choice, 3 to
 
 Under a race the database is the last word. The unique `code` makes the loser draw again, and the one-live-code-per-referrer constraint answers `has_active_code`, so two creates at once leave one code.
 
-**Accepted risk.** Making a code needs no Stripe identity check, so a second account could hand its own place the 10% discount. The commission still waits for a verified Stripe account.
+**Accepted risk.** Making a code needs no Stripe identity check, so a second account could hand its own place the 20% discount. The commission still waits for a verified Stripe account.
 
 ## `consumer-partner-purchases-list`
 

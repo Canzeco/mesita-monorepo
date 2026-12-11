@@ -1,14 +1,16 @@
 # The discount at payment
 
-Three Edge Functions start a payment a place makes to Mesita, and each takes an optional `partner_code`. Each checks the code again on the server, takes 10% off what it priced, and stores the code, the list amount and the discount on the purchase row. With no code sent, amounts and rows are exactly as if the program did not exist. The shared logic is `partnerCodeForStart`, `partnerPrice` and `discountedLines` in `_shared/partners/code.ts`.
+Five Edge Functions start a payment a place makes to Mesita, and each takes an optional `partner_code`. Each checks the code again on the server, takes 20% off what it priced, and stores the code, the list amount and the discount on the purchase row. With no code sent, amounts and rows are exactly as if the program did not exist. The shared logic is `partnerCodeForStart`, `partnerPrice` and `discountedLines` in `_shared/partners/code.ts`.
 
-## The three starts
+## The starts
 
-- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-payment.ts`). It takes a code only with Premier (plan 1), whether or not `premier_subscriptions` is on; a code with plan 0 is refused `code_needs_premier` before it is checked, and the 10% comes off the Premier part only (MESITA-6697). The place does not exist yet, so only the payer can be the code's referrer.
+- `consumer-place-create-start`: adding a place from the phone app (`_shared/places/place-create-payment.ts`). It takes a code on the place alone and with Premier, and the 20% comes off the whole payment (MESITA-6759). The place does not exist yet, so only the payer can be the code's referrer.
+- `business-place-create` with `action: "start"`: the Business Console's Add and claim, on the web and on the phone; the same shared start.
+- `consumer-place-create-anonymous-start`: mesita.ai's Create page, with no sign-in. There is no payer to compare with the code's referrer, and the sender's address takes its hourly slot before the code is looked up.
 - `consumer-premier-refill-start`: a Premier pack from the phone's Upgrade page (`_shared/premier/refill-checkout.ts`).
 - `business-premier-start`: a Premier pack from the Business Console's Premier page (same file).
 
-With `premier_subscriptions` on, the two Premier starts sell a yearly subscription to a place that already exists, and they refuse any sent code with `partner_codes_off` (`_shared/premier/subscription-checkout.ts`; [Premier at add](../premier/at-add.md)). Two other doors never take a code: the anonymous web add (`consumer-place-create-anonymous-start`, which answers `sign_in`) and the Business Console's Add and claim (`business-place-create`, which never sends one).
+With `premier_subscriptions` on, the two Premier starts sell a yearly subscription to a place that already exists, and they refuse any sent code with `partner_codes_off` (`_shared/premier/subscription-checkout.ts`; [Premier at add](../premier/at-add.md)).
 
 ## What a start does with a code
 
@@ -19,9 +21,9 @@ With `premier_subscriptions` on, the two Premier starts sell a yearly subscripti
 
 ## The amount
 
-The discount is 10% of what the server priced, rounded half up to the cent: the Premier part of an add (never the place's US$1), the Premier year, the upgrade difference or the renewal. A list of 49315 takes 4932 off and charges 44383.
+The discount is 20% of what the server priced, rounded half up to the cent: the whole add, the Premier year, the upgrade difference or the renewal. A list of 13000 takes 2600 off and charges 10400.
 
-- **One-time Checkout.** A Premier start's discount is spread over its line items (`discountedLines`) so they add up to the charge exactly. An add puts the whole discount on the Premier line and leaves the place line at list. No Stripe coupon is used. An add-a-place line whose amount differs from the stored Price charges its own amount on the "Mesita Standard" Product instead ([The Stripe catalog](../pricing/stripe-catalog.md)).
+- **One-time Checkout.** The discount is spread over the line items (`discountedLines`) so they add up to the charge exactly: an add with Premier charges 800 for the place and 9600 for Premier, and the row stores those two parts. No Stripe coupon is used. An add-a-place line whose amount differs from the stored Price charges its own amount on the "Mesita Standard" Product instead ([The Stripe catalog](../pricing/stripe-catalog.md)).
 - **Subscription add** (Pro or Max with `premier_subscriptions` on). The lines stay at list. One Stripe coupon made for that row alone (`duration: once`, key `place-create-coupon-<row id>`) takes the discount off the first invoice, so the yearly price renews in full.
 - Either way the Checkout Session carries the code in its metadata.
 

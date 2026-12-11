@@ -43,5 +43,5 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 
 ## Words with two meanings
 
-- **discount** — (1) the referral discount: whoever pays Mesita with a partner code pays 10% less; (2) **Discount Credits**, the guest solution: credit bought below its face value. The bill itself is never discounted: "there are no discounts off the bill".
+- **discount** — (1) the referral discount: whoever pays Mesita with a partner code pays 20% less; (2) **Discount Credits**, the guest solution: credit bought below its face value. The bill itself is never discounted: "there are no discounts off the bill".
 - **Cashback** — gone: no bill earns credit back and no screen offers it. Leftover names keep the word (`cashback_cents`, `cashback_bps`, `cashback_defaults`).

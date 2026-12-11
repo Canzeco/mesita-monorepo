@@ -2,7 +2,7 @@
 // and business-premier-start share startRefill). Against an in-memory
 // database and a recording Stripe: 20% off the amount the server named,
 // rounded half up (a year of Premier 9900 → 7920; the upgrade quote 49315 →
-// 44383); the row stores code, list and discount; a refused code opens no
+// 39452); the row stores code, list and discount; a refused code opens no
 // row and no Checkout; flag off refuses a sent code (partner_codes_off,
 // MESITA-5894) and opens nothing; a
 // session paid at the list price for a discounted row is never settled; the
