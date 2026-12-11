@@ -46,5 +46,6 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 - [Premier](premier.md)
 - [General](general.md)
 - [Admin](admin.md)
+- [Scores](scores.md)
 - [Page notes: place and account pages](page-notes-place-and-account.md)
 - [Page notes: money and guest pages](page-notes-money-and-guests.md)

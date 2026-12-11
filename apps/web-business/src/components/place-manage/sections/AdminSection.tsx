@@ -236,7 +236,7 @@ function EmbeddingCard({ place }: { place: AdminPlace }) {
         </ReadField>
         <ReadField label="Model" boxed>
           <span className="text-muted-foreground type-label tabular-nums">
-            text-embedding-3-small{dims ? ` \u00b7 ${dims}d` : " \u00b7 1536d"} \u00b7 locked, not a knob
+            text-embedding-3-small{dims ? ` · ${dims}d` : " · 1536d"} · locked, not a knob
           </span>
         </ReadField>
       </div>

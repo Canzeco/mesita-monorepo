@@ -261,7 +261,7 @@ export function PlaceStatesCard({ place, lng }: { place: AdminPlace; lng: string
           name={rowName("cashPayments")}
           on={m.cashPayments.on}
           chip={money(m.cashPayments.chip)}
-          detail="Staff confirm a bill paid in cash or on the place's own terminal. Needs the switch and the waiter's code."
+          detail="Guests pay their bill here with Mesita. Needs the owner's switch on and Mesita not pausing it."
         />
         <StateRow
           name={rowName("mesitaPrepayments")}
