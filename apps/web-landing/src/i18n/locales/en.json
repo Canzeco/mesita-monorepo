@@ -103,7 +103,14 @@
         "in": "India",
         "kr": "South Korea",
         "ae": "United Arab Emirates",
-        "all": "All cities"
+        "all": "All cities",
+        "sa": "South America",
+        "br": "Brazil",
+        "ar": "Argentina",
+        "pe": "Peru",
+        "co": "Colombia",
+        "cl": "Chile",
+        "uy": "Uruguay"
       },
       "listLabel": "Places on the map"
     },

@@ -1,23 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Building2,
-  Castle,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Church,
-  Landmark,
-  MapPin,
-  Mountain,
-  Palmtree,
-  Sun,
-  Waves,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, ChevronDown, ChevronRight, MapPin } from "lucide-react";
 
-import { CONTINENTS, type City, type CityIcon } from "@/lib/cities";
+import { CONTINENTS, flagEmoji, type City } from "@/lib/cities";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 
@@ -30,16 +16,34 @@ import { useT } from "@/i18n/useT";
 // over its city names (MESITA-6562); picking one flies the map there and
 // closes the panel. The box then names the city until the guest moves the
 // map away. Names only, no counts (lib/cities.ts).
-export const CITY_ICONS: Record<CityIcon, LucideIcon> = {
-  mountain: Mountain,
-  landmark: Landmark,
-  church: Church,
-  waves: Waves,
-  palm: Palmtree,
-  building: Building2,
-  castle: Castle,
-  sun: Sun,
-};
+/** A CITY'S MARK IS ITS COUNTRY'S FLAG (MESITA-6705, Pato: "don't use an
+ *  icon … with the flag as background"): a circle the flag fills, a thin
+ *  ring so a white flag still has an edge. The flag is the system's flag
+ *  emoji, drawn larger than the circle and clipped. */
+export function CityFlag({
+  countryId,
+  size = 36,
+  className,
+}: {
+  countryId: string;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f2f2f2] ring-1 ring-black/10",
+        className,
+      )}
+      style={{ width: size, height: size }}
+    >
+      <span className="leading-none select-none" style={{ fontSize: Math.round(size * 1.45) }}>
+        {flagEmoji(countryId)}
+      </span>
+    </span>
+  );
+}
 
 export function SearchCities({
   city,
@@ -122,7 +126,7 @@ export function CitiesModal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -135,7 +139,8 @@ export function CitiesModal({
 
 /** THE CITIES LIST (MESITA-6562), one panel for Search's Cities pill and
  *  Home's city box (MESITA-6564): a tab per continent, each country a small
- *  heading in its colour over its cities. */
+ *  heading in its colour over its cities (MESITA-6705: one grid, each city
+ *  wearing its country's flag). */
 export function CitiesPanel({
   cityId,
   onPick,
@@ -163,9 +168,9 @@ export function CitiesPanel({
     <section
       role="dialog"
       aria-label={t("guest.search.cities.title")}
-      className={cn("border-border bg-card flex w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border p-4 shadow-[0_12px_40px_rgba(0,0,0,0.2)]", className)}
+      className={cn("border-border bg-card flex max-h-full min-h-0 w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border p-4 shadow-[0_12px_40px_rgba(0,0,0,0.2)]", className)}
     >
-      <div role="tablist" className="border-border flex gap-5 border-b px-2">
+      <div role="tablist" className="border-border flex shrink-0 gap-5 overflow-x-auto border-b px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {CONTINENTS.map((c) => {
           const on = c.id === continent.id;
           return (
@@ -176,7 +181,7 @@ export function CitiesPanel({
               aria-selected={on}
               onClick={() => setContinentId(c.id)}
               className={cn(
-                "focus-visible:ring-primary -mb-px h-11 border-b-2 text-[15px] font-semibold transition outline-none focus-visible:ring-2",
+                "focus-visible:ring-primary -mb-px h-11 shrink-0 border-b-2 text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2",
                 on ? "border-foreground text-foreground" : "text-muted-foreground hover:text-foreground border-transparent",
               )}
             >
@@ -185,64 +190,64 @@ export function CitiesPanel({
           );
         })}
       </div>
-      <div className={cn("-mx-1 flex max-h-[min(60vh,460px)] flex-col gap-3 overflow-y-auto px-1", wide && "max-h-[min(70vh,640px)]")}>
-        {continent.countries.map((country) => (
-          <section key={country.id} className="flex flex-col gap-0.5">
-            <h3 className="text-muted-foreground flex items-center gap-2 px-2 text-[12px] font-semibold tracking-[0.04em] uppercase">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: country.color }} aria-hidden />
-              {t(country.labelKey)}
-            </h3>
-            <ul role="list" className={cn("grid grid-cols-2 gap-x-1", wide && "sm:grid-cols-3")}>
-              {country.cities.map((c) => {
-                const on = cityId === c.id;
-                const Icon = CITY_ICONS[c.icon];
-                return (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      aria-current={on || undefined}
-                      onClick={() => onPick(c)}
-                      className={cn(
-                        "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
-                        on ? "font-bold" : "font-medium",
-                      )}
-                    >
-                      <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                        style={{ background: country.color }}
-                        aria-hidden
-                      >
-                        <Icon className="h-5 w-5 text-white" strokeWidth={1.7} />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                      {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+      {/* NOT ENOUGH ROOM (MESITA-6705, Pato: "make scrollbar always visible"):
+          the list takes what the panel leaves and scrolls, its scrollbar
+          drawn always (no overlay that hides). */}
+      <div
+        className={cn(
+          "-mr-2 flex min-h-0 flex-1 flex-col overflow-y-scroll pr-1",
+          "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#c8c8c8] [&::-webkit-scrollbar-track]:bg-transparent",
+          wide ? "max-h-[min(70vh,640px)]" : "max-h-[min(60vh,460px)]",
+        )}
+        data-cities-list
+      >
+        {/* ONE GRID PER CONTINENT (MESITA-6705, Pato: "don't divide by
+            countries"): the flag says the country. */}
+        <ul role="list" className={cn("grid grid-cols-2 gap-x-1", wide && "sm:grid-cols-3")}>
+          {continent.countries.flatMap((country) =>
+            country.cities.map((c) => {
+              const on = cityId === c.id;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    aria-current={on || undefined}
+                    onClick={() => onPick(c)}
+                    title={t(country.labelKey)}
+                    className={cn(
+                      "hover:bg-muted focus-visible:ring-primary text-foreground flex h-12 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] transition outline-none focus-visible:ring-2",
+                      on ? "font-bold" : "font-medium",
+                    )}
+                  >
+                    <CityFlag countryId={country.id} />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    {on ? <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden /> : null}
+                  </button>
+                </li>
+              );
+            }),
+          )}
+        </ul>
       </div>
     </section>
   );
 }
 
 /** Every city in one row, Mexico's first, Monterrey leading. */
-const CHIP_CITIES: { city: City; color: string }[] = (() => {
+const CHIP_CITIES: { city: City; countryId: string }[] = (() => {
   const all = CONTINENTS.flatMap((ct) =>
     ct.countries.flatMap((country) =>
-      country.cities.map((city) => ({ city, color: country.color, mx: country.id === "mx" })),
+      country.cities.map((city) => ({ city, countryId: country.id, mx: country.id === "mx" })),
     ),
   );
   const rank = (x: { city: City; mx: boolean }) =>
     x.city.id === "monterrey" ? 0 : x.mx ? 1 : 2;
-  return [...all].sort((a, b) => rank(a) - rank(b)).map(({ city, color }) => ({ city, color }));
+  return [...all].sort((a, b) => rank(a) - rank(b)).map(({ city, countryId }) => ({ city, countryId }));
 })();
 
 /** THE CITY CHIPS, FROM md (MESITA-6690, Pato 2026-12-11: "put the cities
  *  below as if those were categories"): under the search bar, a row of white
- *  pills that scrolls sideways, each a city's mark in its country's colour
+ *  pills that scrolls sideways, each its country's flag (MESITA-6705)
  *  and its name; the city the map is in is ink. A tap flies the map there
  *  (as the city modal's pick). The last pill, All cities, opens the modal.
  *  Below md the dark city button stays. */
@@ -264,9 +269,8 @@ export function CityChips({
       className="scrollbar-hide flex min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain py-1"
       data-search-city-chips
     >
-      {CHIP_CITIES.map(({ city, color }) => {
+      {CHIP_CITIES.map(({ city, countryId }) => {
         const on = city.id === activeId;
-        const Icon = CITY_ICONS[city.icon];
         return (
           <button
             key={city.id}
@@ -278,13 +282,7 @@ export function CityChips({
               on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft",
             )}
           >
-            <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-              style={{ background: color }}
-              aria-hidden
-            >
-              <Icon className="h-4 w-4 text-white" strokeWidth={1.8} />
-            </span>
+            <CityFlag countryId={countryId} size={28} />
             {city.name}
           </button>
         );

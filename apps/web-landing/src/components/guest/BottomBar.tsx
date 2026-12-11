@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, type MouseEvent, type PointerEvent } from "react";
@@ -84,7 +85,17 @@ export function BottomBar() {
                   active && "bg-primary text-primary-foreground",
                 )}
               >
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+                {item.mark ? (
+                  <Image
+                    src={active ? "/brand/mark-white.svg" : "/brand/mark-black.svg"}
+                    alt=""
+                    width={18}
+                    height={18}
+                    className={cn("size-[18px]", !active && "opacity-60")}
+                  />
+                ) : (
+                  <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+                )}
               </span>
               <span className="w-full truncate text-center">{label}</span>
             </Link>
