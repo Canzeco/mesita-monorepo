@@ -360,8 +360,8 @@
     "testMode": "Test mode: these are Stripe test payments, not real money.",
     "earned": "Earned",
     "paid": "Place paid {{amount}}",
-    "boughtPlace": "Place added",
-    "boughtPlaceWith": "Place added with {{plan}}",
+    "boughtPlace": "Place created",
+    "boughtPlaceWith": "Place created with {{plan}}",
     "boughtUpgrade": "Upgrade to Max",
     "boughtRenewal": "Renewal",
     "boughtRenewalOf": "Renewal of {{plan}}",
@@ -494,21 +494,21 @@
       "blockFailed": "Couldn't block this person"
     },
     "addPlace": {
-      "aiBuilds": "Add it, and an AI builds its profile",
+      "aiBuilds": "Create it, and an AI builds its profile",
       "notYet": "Not on Mesita yet?",
-      "cta": "Add a place"
+      "cta": "Create a place"
     },
     "upgradeFind": {
       "title": "Find your place",
       "line": "Look it up on Mesita. You claim it first, then choose how high it shows up.",
       "placeholder": "Your place's name",
-      "none": "Not on Mesita yet? Add it first.",
+      "none": "Not on Mesita yet? Create it first.",
       "failed": "The search didn't load. Try again.",
       "openFailed": "Couldn't open this place's upgrade. Try again."
     },
     "banner": {
       "placeEyebrow": "Run a restaurant or bar?",
-      "placeTitle": "Add your place",
+      "placeTitle": "Create your place",
       "refTitle": "Earn 50%",
       "refLine": "Know restaurants not on Mesita?"
     }
@@ -1059,13 +1059,13 @@
   },
   "search": {
     "generate": {
-      "closedLine": "Adding places isn't available in the app.",
+      "closedLine": "Creating places isn't available in the app.",
       "notYetTitle": "Not on Mesita yet",
-      "signInToAdd": "Sign in to add a place.",
-      "addFailed": "Could not add that place.",
-      "addThis": "Add this place?",
-      "adding": "Adding…",
-      "failedTitle": "Couldn't add this place",
+      "signInToAdd": "Sign in to create a place.",
+      "addFailed": "Could not create that place.",
+      "addThis": "Create this place?",
+      "adding": "Creating…",
+      "failedTitle": "Couldn't create this place",
       "fromGoogle": "An AI builds its profile from the web.",
       "openingProfile": "Opening profile…",
       "perkAiLine": "It searches the web for the place's details",
@@ -1074,30 +1074,30 @@
       "perkPhotosTitle": "Photos, hours and more",
       "perkSeenLine": "On Home, Search and the map, for every guest",
       "perkSeenTitle": "Seen by everyone on Mesita",
-      "refusedTitle": "Can't add this place",
+      "refusedTitle": "Can't create this place",
       "openingCheckout": "Opening checkout…",
-      "addNamed": "Add {{name}} to Mesita",
+      "addNamed": "Create {{name}} on Mesita",
       "onePayment": "One payment of {{price}}",
       "verdict": {
-        "sign_in": "Sign in to add places to Mesita.",
+        "sign_in": "Sign in to create places on Mesita.",
         "below_min_reviews": "Mesita adds places with at least {{min}} Google reviews.",
         "category_not_on_mesita": "This kind of place isn't on Mesita.",
         "family_not_eligible": "This kind of place isn't one of Mesita's place types.",
         "below_min_rating": "This place doesn't meet Mesita's minimum Google rating ({{min}}★).",
         "below_min_popularity": "This place doesn't meet Mesita's minimum popularity ({{min}}).",
-        "paid": "Adding a place to Mesita costs {{price}}.",
-        "free": "Adding this place to Mesita is free."
+        "paid": "Creating a place on Mesita costs {{price}}.",
+        "free": "Creating this place on Mesita is free."
       },
       "photoBy": "Photo: {{author}} · Google"
     },
     "add": {
       "placeholder": "Search a restaurant, café, bar…",
-      "findLine": "Not on Mesita yet? Add it.",
+      "findLine": "Not on Mesita yet? Create it.",
       "findTitle": "Find any place on Google",
       "notYet": "Not on Mesita yet? Takes under 10 seconds.",
       "nothing": "Nothing here yet. Takes under 10 seconds.",
       "nothingFor": "Nothing here for {{family}} yet. Takes under 10 seconds.",
-      "headline": "Add a new place to Mesita"
+      "headline": "Create a new place on Mesita"
     },
     "locationOffTitle": "Location is off for Mesita",
     "locationOffLine": "Allow location for Mesita in Settings, then tap again.",
@@ -1121,36 +1121,36 @@
       "confirming": "Confirming your payment",
       "confirmingNow": "Confirming your payment…",
       "fewSeconds": "This takes a few seconds.",
-      "refundedTitle": "Couldn't add this place",
-      "refundedLine": "We couldn't add {{name}}. Your {{price}} is on its way back.",
-      "refundedLineThis": "We couldn't add this place. Your {{price}} is on its way back.",
+      "refundedTitle": "Couldn't create this place",
+      "refundedLine": "We couldn't create {{name}}. Your {{price}} is on its way back.",
+      "refundedLineThis": "We couldn't create this place. Your {{price}} is on its way back.",
       "notFinishedTitle": "Payment not finished",
       "notFinishedLine": "Your payment didn't finish. Nothing was charged.",
       "reviewTitle": "Payment under review",
       "reviewLine": "This payment is under review.",
-      "addingTitle": "Adding your place",
-      "addingLine": "We're adding {{name}}. It'll be on Mesita in a few minutes.",
-      "addingLineThis": "We're adding this place. It'll be on Mesita in a few minutes.",
+      "addingTitle": "Creating your place",
+      "addingLine": "We're creating {{name}}. It'll be on Mesita in a few minutes.",
+      "addingLineThis": "We're creating this place. It'll be on Mesita in a few minutes.",
       "backToSearch": "Back to Search"
     },
     "placeholder": "Search places…",
     "askAiSoonTitle": "Ask AI is coming soon",
     "paid": {
-      "addPrice": "Add · {{price}}",
+      "addPrice": "Create · {{price}}",
       "pickOne": "Pick one. One payment.",
       "options": "What to buy",
       "recommended": "Recommended",
       "renews": "Renews {{date}} at {{price}} a year, until you turn renewal off",
-      "pay": "Pay {{price}} · Add to Mesita",
+      "pay": "Pay {{price}} · Create on Mesita",
       "cancel": "Cancel",
       "tryAgain": "Try again",
       "plan": {
         "0": {
-          "title": "Add place",
+          "title": "Create place",
           "line": "An AI builds its profile; everyone on Mesita sees it"
         },
         "1": {
-          "title": "Add place with Premier",
+          "title": "Create place with Premier",
           "line": "Its profile, and for a year it shows up higher"
         },
         "2": {
@@ -1159,9 +1159,9 @@
         }
       },
       "refused": {
-        "sign_in": "Sign in to add a place to Mesita.",
-        "create_off": "Adding places is paused right now. Try again later.",
-        "verdict": "This place can't be added to Mesita.",
+        "sign_in": "Sign in to create a place on Mesita.",
+        "create_off": "Creating places is paused right now. Try again later.",
+        "verdict": "This place can't be created on Mesita.",
         "too_many_open": "You have a few payments still open. Finish one, or wait 30 minutes, then try again.",
         "slow_down": "Too many tries from this network. Try again in an hour.",
         "create_quota_exceeded": "You've looked at the most new places allowed today. Try again tomorrow.",
@@ -1170,7 +1170,7 @@
         "network": "Couldn't reach Mesita. Check your connection and try again.",
         "plans_off": "Plans aren't on sale with a new place right now. Close this and try again.",
         "partner_code_unavailable": "The code could not be checked. Try again.",
-        "partner_codes_off": "Partner codes don't apply to adding a place.",
+        "partner_codes_off": "Partner codes don't apply to creating a place.",
         "code_needs_premier": "A referral code works with Premier only."
       }
     }

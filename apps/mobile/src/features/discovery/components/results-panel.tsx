@@ -138,13 +138,13 @@ function Line({ row, first, onPick, onAction }: { row: Suggestion; first: boolea
       {location ? null : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={row.onMesita ? `Open ${row.mainText}` : `Add ${row.mainText} to Mesita`}
+          accessibilityLabel={row.onMesita ? `Open ${row.mainText}` : `Create ${row.mainText} on Mesita`}
           onPress={onAction}
           style={({ pressed }) => [styles.action, row.onMesita ? styles.open : styles.generate, pressed && styles.actionPressed]}
         >
           {row.onMesita ? null : <Icon strokeWidth={2.25} name="sparkles" size={14} color={colors.paper} />}
           <Text role="button" tone={row.onMesita ? "ink" : "paper"}>
-            {row.onMesita ? "Open" : "Add"}
+            {row.onMesita ? "Open" : "Create"}
           </Text>
         </Pressable>
       )}

@@ -156,7 +156,7 @@ export function GenerateSheet({
                   onPress={() => { if (target) create.mutate(target.gid); }}
                   style={[styles.go, refused && styles.off]}
                 >
-                  <Text role="strong" tone="onInk">{failed ? "Try again" : "Add"}</Text>
+                  <Text role="strong" tone="onInk">{failed ? "Try again" : "Create"}</Text>
                 </Pressable>
               )}
               {/* One strong button, Cancel a quiet word under it (MESITA-5258). */}

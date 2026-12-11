@@ -360,8 +360,8 @@
     "testMode": "Modo de teste: são pagamentos de teste do Stripe, não dinheiro real.",
     "earned": "Ganho",
     "paid": "O lugar pagou {{amount}}",
-    "boughtPlace": "Lugar adicionado",
-    "boughtPlaceWith": "Lugar adicionado com {{plan}}",
+    "boughtPlace": "Lugar criado",
+    "boughtPlaceWith": "Lugar criado com {{plan}}",
     "boughtUpgrade": "Upgrade para Max",
     "boughtRenewal": "Renovação",
     "boughtRenewalOf": "Renovação do {{plan}}",
@@ -496,21 +496,21 @@
       "blockFailed": "Não foi possível bloquear esta pessoa"
     },
     "addPlace": {
-      "aiBuilds": "Adicione e uma IA monta o perfil",
+      "aiBuilds": "Crie e uma IA monta o perfil",
       "notYet": "Ainda não está no Mesita?",
-      "cta": "Adicionar um lugar"
+      "cta": "Criar um lugar"
     },
     "upgradeFind": {
       "title": "Encontre seu lugar",
       "line": "Procure no Mesita. Primeiro você faz o Claim, depois escolhe o quanto ele aparece no alto.",
       "placeholder": "O nome do seu lugar",
-      "none": "Ainda não está no Mesita? Adicione primeiro.",
+      "none": "Ainda não está no Mesita? Crie primeiro.",
       "failed": "A busca não carregou. Tente de novo.",
       "openFailed": "Não foi possível abrir a melhoria deste lugar. Tente de novo."
     },
     "banner": {
       "placeEyebrow": "Tem um restaurante ou bar?",
-      "placeTitle": "Adicione seu lugar",
+      "placeTitle": "Crie seu lugar",
       "refTitle": "Ganhe 50%",
       "refLine": "Conhece restaurantes fora do Mesita?"
     }
@@ -1068,13 +1068,13 @@
   },
   "search": {
     "generate": {
-      "closedLine": "Adicionar lugares não está disponível no app.",
+      "closedLine": "Criar lugares não está disponível no app.",
       "notYetTitle": "Ainda não está no Mesita",
-      "signInToAdd": "Entre para adicionar um lugar.",
-      "addFailed": "Não foi possível adicionar esse lugar.",
-      "addThis": "Adicionar este lugar?",
-      "adding": "Adicionando…",
-      "failedTitle": "Não foi possível adicionar este lugar",
+      "signInToAdd": "Entre para criar um lugar.",
+      "addFailed": "Não foi possível criar esse lugar.",
+      "addThis": "Criar este lugar?",
+      "adding": "Criando…",
+      "failedTitle": "Não foi possível criar este lugar",
       "fromGoogle": "Uma IA monta o perfil com informações da web.",
       "openingProfile": "Abrindo o perfil…",
       "perkAiLine": "Ela busca na web os dados do lugar",
@@ -1083,30 +1083,30 @@
       "perkPhotosTitle": "Fotos, horários e mais",
       "perkSeenLine": "Na Home, no Search e no mapa, para todos",
       "perkSeenTitle": "Visto por todos no Mesita",
-      "refusedTitle": "Não é possível adicionar este lugar",
+      "refusedTitle": "Não é possível criar este lugar",
       "openingCheckout": "Abrindo o pagamento…",
-      "addNamed": "Adicionar {{name}} ao Mesita?",
+      "addNamed": "Criar {{name}} no Mesita?",
       "onePayment": "Um único pagamento de {{price}}",
       "verdict": {
-        "sign_in": "Entre para adicionar lugares ao Mesita.",
+        "sign_in": "Entre para criar lugares no Mesita.",
         "below_min_reviews": "O Mesita adiciona lugares com pelo menos {{min}} avaliações no Google.",
         "category_not_on_mesita": "Este tipo de lugar não está no Mesita.",
         "family_not_eligible": "Este tipo de lugar não é um dos tipos do Mesita.",
         "below_min_rating": "Este lugar não atinge a nota mínima do Google do Mesita ({{min}}★).",
         "below_min_popularity": "Este lugar não atinge a popularidade mínima do Mesita ({{min}}).",
-        "paid": "Adicionar um lugar ao Mesita custa {{price}}.",
-        "free": "Adicionar este lugar ao Mesita é grátis."
+        "paid": "Criar um lugar no Mesita custa {{price}}.",
+        "free": "Criar este lugar no Mesita é grátis."
       },
       "photoBy": "Foto: {{author}} · Google"
     },
     "add": {
       "placeholder": "Busque um restaurante, café, bar…",
-      "findLine": "Ainda não está no Mesita? Adicione.",
+      "findLine": "Ainda não está no Mesita? Crie.",
       "findTitle": "Encontre qualquer lugar no Google",
       "notYet": "Ainda não está no Mesita? Leva menos de 10 segundos.",
       "nothing": "Nada aqui ainda. Leva menos de 10 segundos.",
       "nothingFor": "Nada de {{family}} aqui ainda. Leva menos de 10 segundos.",
-      "headline": "Adicione um novo lugar ao Mesita"
+      "headline": "Crie um lugar novo no Mesita"
     },
     "locationOffTitle": "A localização está desligada para o Mesita",
     "locationOffLine": "Permita a localização para o Mesita nos Ajustes e toque de novo.",
@@ -1130,36 +1130,36 @@
       "confirming": "Confirmando seu pagamento",
       "confirmingNow": "Confirmando seu pagamento…",
       "fewSeconds": "Isso leva alguns segundos.",
-      "refundedTitle": "Não foi possível adicionar este lugar",
-      "refundedLine": "Não foi possível adicionar {{name}}. Seus {{price}} estão voltando.",
-      "refundedLineThis": "Não foi possível adicionar este lugar. Seus {{price}} estão voltando.",
+      "refundedTitle": "Não foi possível criar este lugar",
+      "refundedLine": "Não foi possível criar {{name}}. Seus {{price}} estão voltando.",
+      "refundedLineThis": "Não foi possível criar este lugar. Seus {{price}} estão voltando.",
       "notFinishedTitle": "Pagamento não concluído",
       "notFinishedLine": "Seu pagamento não foi concluído. Nada foi cobrado.",
       "reviewTitle": "Pagamento em análise",
       "reviewLine": "Este pagamento está em análise.",
-      "addingTitle": "Adicionando seu lugar",
-      "addingLine": "Estamos adicionando {{name}}. Estará no Mesita em alguns minutos.",
-      "addingLineThis": "Estamos adicionando este lugar. Estará no Mesita em alguns minutos.",
+      "addingTitle": "Criando seu lugar",
+      "addingLine": "Estamos criando {{name}}. Estará no Mesita em alguns minutos.",
+      "addingLineThis": "Estamos criando este lugar. Estará no Mesita em alguns minutos.",
       "backToSearch": "Voltar para Search"
     },
     "placeholder": "Buscar lugares…",
     "askAiSoonTitle": "Ask AI chega em breve",
     "paid": {
-      "addPrice": "Adicionar · {{price}}",
+      "addPrice": "Criar · {{price}}",
       "pickOne": "Escolha uma opção. Um só pagamento.",
       "options": "O que comprar",
       "recommended": "Recomendado",
       "renews": "Renova em {{date}} por {{price}} por ano, até você desligar a renovação",
-      "pay": "Pague {{price}} · Adicionar ao Mesita",
+      "pay": "Pague {{price}} · Criar no Mesita",
       "cancel": "Cancelar",
       "tryAgain": "Tentar de novo",
       "plan": {
         "0": {
-          "title": "Adicionar lugar",
+          "title": "Criar lugar",
           "line": "Uma IA cria o perfil e todos no Mesita o veem"
         },
         "1": {
-          "title": "Adicionar lugar com Premier",
+          "title": "Criar lugar com Premier",
           "line": "O perfil, e por um ano aparece mais acima"
         },
         "2": {
@@ -1168,9 +1168,9 @@
         }
       },
       "refused": {
-        "sign_in": "Entre para adicionar um lugar ao Mesita.",
-        "create_off": "Adicionar lugares está pausado agora. Tente mais tarde.",
-        "verdict": "Este lugar não pode ser adicionado ao Mesita.",
+        "sign_in": "Entre para criar um lugar no Mesita.",
+        "create_off": "Criar lugares está pausado agora. Tente mais tarde.",
+        "verdict": "Este lugar não pode ser criado no Mesita.",
         "too_many_open": "Você tem alguns pagamentos em aberto. Conclua um, ou espere 30 minutos, e tente de novo.",
         "slow_down": "Muitas tentativas desta rede. Tente de novo em uma hora.",
         "create_quota_exceeded": "Você já viu o máximo de lugares novos permitido hoje. Tente amanhã.",
@@ -1179,7 +1179,7 @@
         "network": "Não foi possível falar com o Mesita. Verifique sua conexão e tente de novo.",
         "plans_off": "Os planos não estão à venda com um lugar novo agora. Feche isto e tente de novo.",
         "partner_code_unavailable": "Não foi possível verificar o código. Tente de novo.",
-        "partner_codes_off": "Códigos de parceiro não valem para adicionar um lugar.",
+        "partner_codes_off": "Códigos de parceiro não valem para criar um lugar.",
         "code_needs_premier": "O código de indicação só vale com o Premier."
       }
     }

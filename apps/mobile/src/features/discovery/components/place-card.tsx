@@ -81,7 +81,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
     <View style={[styles.card, map && styles.flex]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={google ? `Add ${place.name} to Mesita` : i18n.t("place.spoken.open", { place: place.name })}
+        accessibilityLabel={google ? `Create ${place.name} on Mesita` : i18n.t("place.spoken.open", { place: place.name })}
         accessibilityState={{ disabled: google && !onGenerate }}
         disabled={google && !onGenerate}
         onPress={open}
@@ -208,7 +208,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           ) : null}
           {onGenerate && google ? (
             <View style={styles.actions}>
-              <CardButton icon="sparkles" label="Add" spoken={`Add ${place.name} to Mesita`} onPress={onGenerate} />
+              <CardButton icon="sparkles" label="Create" spoken={`Create ${place.name} on Mesita`} onPress={onGenerate} />
             </View>
           ) : (
             <View style={styles.actions}>
