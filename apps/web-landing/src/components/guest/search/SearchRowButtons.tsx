@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgePercent, CalendarCheck } from "lucide-react";
 import type { OfferInput } from "@mesita/place-profile";
 import { VOUCHER_TONE } from "@mesita/place-profile/lib/offers";
 import type { Place } from "@/lib/api/places";
@@ -18,8 +19,14 @@ import { Skeleton } from "../home/Skeleton";
 //   the app modal naming the place (AppDialogs, kinds reserve · discounts).
 // - Never locked since MESITA-6738: a place that takes no reservations or
 //   sells no credits still shows both in colour; the app says the rest.
+// - EACH WEARS ITS ICON (MESITA-6749, Pato 2026-12-11: "both discounts and
+//   reserve must have icons"): Reserve a calendar check, Discounts the
+//   percent badge (the phone's and the app download page's marks).
+// - ONE STEP (MESITA-6749: "vertical and horizontal must be the same"): the
+//   gap between the two is the card's own padding, 8px on the map card
+//   (ROW_INFO p-2), 12px in the places column (SearchListRow's STEP).
 
-/** One cell: 36px, a word, centred, never wrapped. */
+/** One cell: 36px, an icon and a word, centred, never wrapped. */
 const CELL =
   "flex h-9 min-w-0 items-center justify-center gap-1 rounded-[10px] px-1.5 text-[12px] font-semibold whitespace-nowrap outline-none";
 const LIVE =
@@ -45,7 +52,13 @@ export function searchRowOffers(place: Place): {
 }
 
 /** The places column's size (MESITA-6711). */
-const BIG = "h-11 rounded-[12px] text-sm";
+const BIG = "h-11 gap-1.5 rounded-[12px] text-sm";
+/** The gap between the two: the card's padding (MESITA-6749). */
+const GAP = "gap-2";
+const BIG_GAP = "gap-3";
+/** The icon: 14px, 16 in the places column. */
+const ICON = "size-3.5 shrink-0";
+const BIG_ICON = "size-4";
 
 /** Reserve · Discounts: always in colour, never locked (MESITA-6738, Pato
  *  2026-12-11: "don't block them. display with color, but when clicked, use
@@ -66,7 +79,7 @@ export function SearchRowButtons({
   const discounts = t("home.card.discounts");
   const words = big && creditsPct !== null ? `${discounts} +${creditsPct}%` : discounts;
   return (
-    <div className={cn("grid grid-cols-2 gap-1.5", className)} data-row-buttons>
+    <div className={cn("grid grid-cols-2", big ? BIG_GAP : GAP, className)} data-row-buttons>
       <button
         type="button"
         onClick={() => openAppDialog("reserve", place.name)}
@@ -74,7 +87,8 @@ export function SearchRowButtons({
         className={cn(CELL, LIVE, "bg-reserve text-reserve-foreground", big && BIG)}
         data-tile-reserve
       >
-        Reserve
+        <CalendarCheck aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
+        <span className="truncate">Reserve</span>
       </button>
       <button
         type="button"
@@ -83,6 +97,7 @@ export function SearchRowButtons({
         className={cn(CELL, LIVE, VOUCHER_TONE.voucher_1000, big && BIG)}
         data-tile-bonus
       >
+        <BadgePercent aria-hidden strokeWidth={2.25} className={cn(ICON, big && BIG_ICON)} />
         <span className="truncate">{words}</span>
       </button>
     </div>
@@ -92,13 +107,15 @@ export function SearchRowButtons({
 /** The two buttons while the catalog loads. */
 export function SearchRowButtonsSkeleton({
   className,
+  big = false,
 }: {
   className?: string;
+  big?: boolean;
 }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-1.5", className)} aria-hidden>
+    <div className={cn("grid grid-cols-2", big ? BIG_GAP : GAP, className)} aria-hidden>
       {[0, 1].map((i) => (
-        <Skeleton key={i} className="h-9 rounded-[10px]" />
+        <Skeleton key={i} className={big ? "h-11 rounded-[12px]" : "h-9 rounded-[10px]"} />
       ))}
     </div>
   );

@@ -15,9 +15,9 @@ Over the map's top float:
 - **The search field**, white, 48px tall, reading "Search places in {city}".
 - **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city. **Menu** which drops a list of every city with its country (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`), top to bottom:
+**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). The card keeps one 12px step every way: around its edge, between the photos, between each block below, and between the two buttons. Top to bottom:
 
-- up to three photos side by side, 180px tall, the first twice as wide; a place with no photo shows its family emoji or initials;
+- up to three photos side by side, 180px tall, the first twice as wide, each with its own rounded corners inside the card's margin; a place with no photo shows its family emoji or initials;
 - the name (bold, one line), then a grey line `kind · $ · ★ 4.7 (8.9K)` with no distance (the map already says where);
 - the area and the price range ("Distrito Tec · MX$200–300");
 - **Open** in green or **Closed** in red with the hour;
@@ -36,11 +36,11 @@ The map is the whole page above the bottom bar. Over its top floats one row (`Se
 
 ## The two buttons
 
-`SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side. There is no Like or Share on a card.
+`SearchRowButtons.tsx`, the same on every card at every width: Reserve · Discounts side by side, each with its icon (a calendar check on Reserve, a percent badge on Discounts). The gap between them is the card's own padding: 12px in the places column, 8px on the carousel card. There is no Like or Share on a card.
 
 - **Reserve** is red when the place takes reservations: `reservations_enabled` is true and it has a phone number (`listCardReservable`). It opens the Reserve modal naming the place.
 - **Discounts** is green while the place sells a voucher with a bonus (`cardOfferBoxes`, the phone's rule). It opens the Discounts modal naming the place. Its word is the visitor's language (Discounts, Descuentos, Descontos); Reserve stays English.
-- A place that does not offer one shows that button grey with a lock, not clickable, never hidden, so the two always sit in the same place. A Google-only place offers neither.
+- Neither is ever locked: a place that takes no reservations or sells no credits still shows both in colour, and the modal says the rest.
 
 The modals are described in [The frame](frame.md#the-app-modals). Buying credits happens only in the phone app ([Vouchers](../vouchers/README.md)).
 
