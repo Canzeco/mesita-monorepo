@@ -1,0 +1,366 @@
+// Pay Bill by card through Mesita (MESITA-6653), DORMANT behind the place's
+// pay_cards switch (Mesita Payments), Off for every place until it turns it on.
+//
+// The guest's Pay on consumer-bill-answer { action: accept, tender: card,
+// card_pm_id }. A card bill is a direct charge on the place's connected
+// account, the voucher's machinery (voucher-card.ts): the restaurant is
+// merchant of record and pays only Stripe's fee. Mesita's fee is 0: the
+// PaymentIntent carries NO application_fee_amount.
+//
+//   1. billCardGate: pay_cards On, Mesita has not paused Pay Bill, Accept
+//      Stripe Payments On, and the place's account charges in this universe;
+//      the card is on the guest's own platform customer (ownCard);
+//   2. pay_bill_accept_card holds the credit on ONE card row and sets
+//      charging_at: the ticket reads confirming, so nothing ends it while
+//      Stripe works (the guest's ✕, the timer, the silent sweep);
+//   3. the card is cloned to the place's account, the PaymentIntent created
+//      there UNCONFIRMED and named on the row (only a row that names it can
+//      ever be paid by it), then confirmed with use_stripe_sdk;
+//   4. succeeded → settlePaidPayment (wallet_settle_payment routes the row to
+//      pay_bill_card_paid); requires_action → the client_secret for 3-D
+//      Secure; a decline → cancelled, then pay_bill_card_failed: the credit
+//      is free and the bill is back at version + 1 (another card, or Pay at
+//      the table).
+//
+// DOUBLE CHARGE: every Stripe call carries a key named after the bill's
+// version or its row (billcard-clone:<payment>, billcard-pi:<bill>:<version>,
+// billcard-confirm:<payment>); the same Pay again replays the same row, so
+// the same keys reach the same PaymentIntent. A failed card bumps the version,
+// so a new try is a new key and a new row. A twin request still talking to
+// Stripe (key_in_use, key_mismatch) answers in_progress and changes nothing.
+//
+// A 3-D Secure the guest leaves is the settle cron's (settle-payment.ts): ten
+// minutes unfinished, the PaymentIntent is cancelled first and the row
+// released only once Stripe says canceled. The bill outlives its ten-minute
+// clock while it charges; a release past the clock ends it as the timer's.
+
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { toStripeAmount } from "../wallet/money.ts";
+import { inFlight } from "../wallet/voucher-card.ts";
+import type { AccountRow, PaymentSettings } from "../business/payments.ts";
+import type { CardStep } from "./tab-card.ts";
+import { type PaymentSettleOutcome, settlePaidPayment, settlePayment } from "./settle-payment.ts";
+import type { BillRow } from "./pay-bill.ts";
+import { attachBillCardIntent } from "./pay.ts";
+
+/** Stripe's smallest charge in pesos (MX$10), in hundredths; SQL refuses below it too. */
+export const BILL_CARD_MIN_CENTS = 1000;
+
+export type BillCardRefusal = { ok: false; status: number; code: string; error: string; detail?: Record<string, unknown> };
+export type BillCardOk = {
+  ok: true;
+  outcome: "accepted" | "replayed";
+  attempt_id: string;
+  /** closed: paid now; charging: Stripe is still working (3-D Secure, processing). */
+  status: "closed" | "charging";
+  payment_id: string | null;
+  card: CardStep | null;
+};
+
+function refuse(status: number, code: string, error: string, detail?: Record<string, unknown>): BillCardRefusal {
+  return { ok: false, status, code, error, ...(detail ? { detail } : {}) };
+}
+
+/** THE SWITCH, read the way moneyState reads `pay` = card: Mesita Payments
+ *  On, Accept Stripe Payments On, Pay Bill not paused by Mesita, and the
+ *  place's account charging in this universe. Pure. */
+export function billCardGate(
+  settings: Pick<PaymentSettings, "pay_cards" | "stripe_payments"> & { admin_pay_off?: boolean },
+  account: Pick<AccountRow, "stripe_account_id" | "charges_enabled" | "livemode"> | null,
+  livemode: boolean,
+): { ok: true; account: string } | BillCardRefusal {
+  if (settings.pay_cards !== true || settings.stripe_payments === false || settings.admin_pay_off === true) {
+    return refuse(409, "card_off", "This place takes the bill at the table. Pay there.");
+  }
+  if (!account || account.charges_enabled !== true || account.livemode !== livemode) {
+    return refuse(409, "no_account", "This place can't take cards yet. Pay at the table.");
+  }
+  return { ok: true, account: account.stripe_account_id };
+}
+
+/** What pay_bill_accept_card's refusals tell the guest. */
+const ACCEPT_REFUSALS: Record<string, [number, string]> = {
+  card_off: [409, "This place takes the bill at the table. Pay there."],
+  no_account: [409, "This place can't take cards yet. Pay at the table."],
+  card_minimum: [409, "Cards start at MX$10 here. Pay the rest at the table."],
+  received: [409, "The waiter already took this bill. Nothing to pay by card."],
+  nothing_to_charge: [409, "Your credit covers this bill. Pay with credit."],
+  quote_changed: [409, "The bill changed. Check it again."],
+  too_many_open: [409, "You have another bill open. Finish it first."],
+  already_final: [409, "This bill is no longer open"],
+  ended: [409, "This ticket ended"],
+  gone: [404, "This bill is gone"],
+  bad_request: [400, "That is not an answer to a bill"],
+};
+
+/** The rows and RPCs, behind one seam so the money tests use fakes. */
+export type BillCardStore = {
+  /** pay_bill_accept_card's answer. */
+  accept(args: { billId: string; consumerId: string; version: number; tokenHash: string; account: string }): Promise<Record<string, unknown>>;
+  /** Names `pi` on the open row (guarded: only while it names none, or
+   *  already this one); true when the row names `pi` afterwards. */
+  attachPi(paymentId: string, pi: string): Promise<boolean>;
+  /** Stripe said succeeded: wallet_settle_payment → pay_bill_card_paid. */
+  paid(paymentId: string, pi: string): Promise<PaymentSettleOutcome>;
+  /** Stripe said no: pay_bill_card_failed's answer. */
+  failed(billId: string, paymentId: string, code: string): Promise<Record<string, unknown>>;
+};
+
+export function billCardStore(admin: SupabaseClient): BillCardStore {
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    const { data, error } = await admin.rpc(fn, args);
+    if (error) throw new Error(`${fn}: ${error.message}`);
+    return (data ?? {}) as Record<string, unknown>;
+  };
+  return {
+    accept: (a) =>
+      rpc("pay_bill_accept_card", {
+        p_bill_id: a.billId,
+        p_consumer_id: a.consumerId,
+        p_version: a.version,
+        p_token_hash: a.tokenHash,
+        p_stripe_account: a.account,
+      }),
+    async attachPi(paymentId, pi) {
+      const { error } = await attachBillCardIntent(admin, paymentId, pi);
+      if (error) {
+        console.error("[bill-card] attach_pi", JSON.stringify({ payment_id: paymentId, error: error.message }));
+        return false;
+      }
+      const { data, error: readErr } = await admin.from("wallet_payments").select("stripe_payment_intent_id").eq("id", paymentId).maybeSingle();
+      if (readErr) throw new Error(`payment_read: ${readErr.message}`);
+      return (data as { stripe_payment_intent_id: string | null } | null)?.stripe_payment_intent_id === pi;
+    },
+    paid: (paymentId, pi) => settlePaidPayment(admin, paymentId, pi),
+    failed: (billId, paymentId, code) =>
+      rpc("pay_bill_card_failed", { p_bill_id: billId, p_payment_id: paymentId, p_error: code.slice(0, 120) }),
+  };
+}
+
+function stripeCode(err: unknown): string {
+  if (err instanceof StripeError) return (err.code || err.type || "stripe_error").slice(0, 64);
+  return "stripe_unreachable";
+}
+
+async function cancelQuietly(stripe: StripeCall, account: string, piId: string, paymentId: string): Promise<void> {
+  try {
+    await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/cancel`, {}, {
+      stripeAccount: account,
+      idempotencyKey: `billcard-cancel:${paymentId}:${piId}`,
+    });
+  } catch (err) {
+    console.error("[bill-card] cancel_failed", JSON.stringify({ payment_id: paymentId, code: stripeCode(err) }));
+  }
+}
+
+export type BillCardArgs = {
+  billId: string;
+  consumerId: string;
+  version: number;
+  tokenHash: string;
+  account: string;
+  /** The guest's platform customer and the saved card on it (ownCard checked). */
+  customer: string;
+  platformPm: string;
+  publishableKey: string | null;
+  placeName: string | null;
+};
+
+/** The guest's Pay by card, from the accept to Stripe's first answer. A
+ *  thrown error is the door's 5xx: a row that names no PaymentIntent is
+ *  released by the cron after 15 minutes; one that names it, by its PI. */
+export async function runBillCard(store: BillCardStore, stripe: StripeCall, args: BillCardArgs): Promise<BillCardOk | BillCardRefusal> {
+  const a = await store.accept({ billId: args.billId, consumerId: args.consumerId, version: args.version, tokenHash: args.tokenHash, account: args.account });
+  if (a.ok !== true) {
+    const code = typeof a.code === "string" ? a.code : "refused";
+    const [status, error] = ACCEPT_REFUSALS[code] ?? [409, "That did not go through. Try again."];
+    const { ok: _ok, code: _c, ...detail } = a;
+    return refuse(status, code, error, Object.keys(detail).length ? detail : undefined);
+  }
+  const outcome = a.outcome === "replayed" ? "replayed" : "accepted";
+  if (a.status === "closed") return { ok: true, outcome, attempt_id: args.billId, status: "closed", payment_id: null, card: null };
+  const paymentId = String(a.payment_id);
+  const account = String(a.stripe_account);
+  const currency = String(a.currency);
+  const charge = Number(a.charge_cents);
+  if (!Number.isInteger(charge) || charge <= 0) throw new Error(`bill_card_charge: ${String(a.charge_cents)}`);
+  const done = (status: "closed" | "charging", card: CardStep | null): BillCardOk => ({
+    ok: true,
+    outcome,
+    attempt_id: args.billId,
+    status,
+    payment_id: paymentId,
+    card,
+  });
+  if (a.payment_status === "paid") return done("closed", null);
+  if (a.payment_status !== "open" && a.payment_status !== "opening") {
+    return refuse(409, "confirming", "We're checking this payment. Wait a moment.");
+  }
+
+  const fail = async (code: string, piId: string | null) => {
+    if (piId) await cancelQuietly(stripe, account, piId, paymentId);
+    const r = await store.failed(args.billId, paymentId, code);
+    return { version: r.version ?? null, bill: r.outcome ?? null };
+  };
+
+  /** Where a PaymentIntent stands, as the guest's next step. */
+  const stepOf = async (pi: Record<string, unknown>): Promise<BillCardOk | BillCardRefusal> => {
+    const piId = String(pi.id);
+    switch (pi.status) {
+      case "succeeded": {
+        const settled = await store.paid(paymentId, piId);
+        if (settled === "paid" || settled === "already_paid") return done("closed", { status: "succeeded", payment_intent_id: piId });
+        console.error("[bill-card] paid_unsettled", JSON.stringify({ bill_id: args.billId, payment_id: paymentId, settled }));
+        return refuse(409, "confirming", "We're checking this payment. Wait a moment.");
+      }
+      case "processing":
+        return done("charging", { status: "processing", payment_intent_id: piId });
+      case "requires_action":
+      case "requires_confirmation": {
+        const secret = typeof pi.client_secret === "string" ? pi.client_secret : null;
+        if (!args.publishableKey || !secret) {
+          const f = await fail("needs_auth_unavailable", piId);
+          return refuse(409, "card_needs_auth", "This card needs a bank check we can't show. Try another card or pay at the table.", f);
+        }
+        return done("charging", {
+          status: "requires_action",
+          payment_intent_id: piId,
+          client_secret: secret,
+          stripe_account: account,
+          publishable_key: args.publishableKey,
+        });
+      }
+      case "canceled": {
+        const f = await fail("pi_canceled", null);
+        return refuse(409, "card_declined", "Card declined, try another card or pay at the table.", f);
+      }
+      default: {
+        // requires_payment_method: declined, or a failed 3-D Secure.
+        const last = (pi.last_payment_error ?? {}) as Record<string, unknown>;
+        const decline = String(last.decline_code ?? last.code ?? "declined").slice(0, 64);
+        const f = await fail(`card_declined:${decline}`, piId);
+        return refuse(409, "card_declined", "Card declined, try another card or pay at the table.", { ...f, decline_code: decline });
+      }
+    }
+  };
+
+  // The same Pay again, its PaymentIntent already named: read where it stands.
+  if (typeof a.payment_intent_id === "string" && a.payment_intent_id) {
+    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(a.payment_intent_id)}`, undefined, { stripeAccount: account });
+    return await stepOf(pi);
+  }
+
+  let pi: Record<string, unknown>;
+  try {
+    const cloned = await stripe("POST", "payment_methods", { customer: args.customer, payment_method: args.platformPm }, {
+      stripeAccount: account,
+      idempotencyKey: `billcard-clone:${paymentId}`,
+    });
+    pi = await stripe("POST", "payment_intents", billCardIntentParams({
+      chargeCents: charge,
+      currency,
+      paymentMethod: String(cloned.id),
+      billId: args.billId,
+      paymentId,
+      consumerId: args.consumerId,
+      placeName: args.placeName,
+    }), { stripeAccount: account, idempotencyKey: `billcard-pi:${args.billId}:${args.version}` });
+  } catch (err) {
+    if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
+    const code = stripeCode(err);
+    console.error("[bill-card] start_failed", JSON.stringify({ bill_id: args.billId, payment_id: paymentId, code }));
+    const f = await fail(code, null);
+    return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", { ...f, stripe_code: code });
+  }
+  const piId = String(pi.id);
+  if (!(await store.attachPi(paymentId, piId))) {
+    // Nobody could settle a PaymentIntent the row does not name.
+    const f = await fail("pi_write", piId);
+    return refuse(502, "card_failed", "Couldn't start the card payment. Try again or pay at the table.", f);
+  }
+
+  let confirmed: Record<string, unknown>;
+  try {
+    confirmed = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/confirm`, { use_stripe_sdk: true }, {
+      stripeAccount: account,
+      idempotencyKey: `billcard-confirm:${paymentId}`,
+    });
+  } catch (err) {
+    if (inFlight(err)) return refuse(409, "in_progress", "Your payment is already on its way.");
+    if (err instanceof StripeError && err.type === "card_error") {
+      // A decline leaves the PI requires_payment_method: read it for the code.
+      const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`, undefined, { stripeAccount: account });
+      return await stepOf({ ...after, status: after.status === "succeeded" ? "succeeded" : "requires_payment_method" });
+    }
+    throw err;
+  }
+  return await stepOf(confirmed);
+}
+
+/** The PaymentIntent's body: card only, the bill's whole card part and tip,
+ *  and NO application_fee_amount (Mesita's fee on a bill is 0). Its metadata
+ *  is what the Connect receiver routes on (mesita_kind wallet_payment,
+ *  payment_id). Pure. */
+export function billCardIntentParams(args: {
+  chargeCents: number;
+  currency: string;
+  paymentMethod: string;
+  billId: string;
+  paymentId: string;
+  consumerId: string;
+  placeName: string | null;
+}): Record<string, unknown> {
+  return {
+    amount: toStripeAmount(args.chargeCents, args.currency),
+    currency: args.currency,
+    payment_method: args.paymentMethod,
+    payment_method_types: ["card"],
+    description: `Bill · ${args.placeName ?? "Mesita place"}`.slice(0, 250),
+    metadata: {
+      mesita_kind: "wallet_payment",
+      payment_id: args.paymentId,
+      bill_id: args.billId,
+      consumer_id: args.consumerId,
+    },
+  };
+}
+
+/** THE GUEST'S POLL AS A BACKSTOP: a card bill still confirming is read on
+ *  Stripe now (settlePayment, by its PaymentIntent), under a short budget,
+ *  so the phone that finished a 3-D Secure sees it paid without waiting for
+ *  the webhook or the cron. Best-effort: a failure is logged, never thrown. */
+export async function pollBillCard(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  bill: Pick<BillRow, "id" | "status" | "tender" | "charging_at">,
+  nowMs: number,
+  budgetMs = 3000,
+): Promise<PaymentSettleOutcome | null> {
+  if (bill.status !== "accepted" || bill.tender !== "card" || !bill.charging_at) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), budgetMs);
+  try {
+    const { data, error } = await admin.from("wallet_payments")
+      .select("id, status, stripe_payment_intent_id, stripe_account_id, created_at, expires_at")
+      .eq("bill_id", bill.id).eq("part", "card").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error(`payment_read: ${error.message}`);
+    const row = data as
+      | { id: string; status: string; stripe_payment_intent_id: string | null; stripe_account_id: string | null; created_at: string; expires_at: string | null }
+      | null;
+    if (!row || (row.status !== "open" && row.status !== "opening") || !row.stripe_payment_intent_id || !row.stripe_account_id) return null;
+    return await settlePayment(admin, stripe, {
+      id: row.id,
+      stripe_checkout_session_id: null,
+      stripe_account_id: row.stripe_account_id,
+      stripe_payment_intent_id: row.stripe_payment_intent_id,
+      created_at: row.created_at,
+      expires_at: row.expires_at,
+    }, nowMs, { signal: controller.signal });
+  } catch (err) {
+    if (!controller.signal.aborted) console.error("[bill-card] poll", JSON.stringify({ bill_id: bill.id, error: String(err).slice(0, 200) }));
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

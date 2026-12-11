@@ -11,12 +11,13 @@
 - Auto-approve of a credit line: staff decide each request by hand (§3).
 - A per-place fee: the fee is the same at every place, 0% on vouchers and 10% on bids (§7).
 - The 95% split (MESITA-6458, 2026-12-09): replaced on 2026-12-10 by the model in §7.
+- The screens of Pay Bill by card (§10): the phone's "Pay MX$X with Visa ·· 4242" and its decline line, the waiter's tender line, the `pay_cards` switch on Business › Payments (web and phone together) and the Bill row with its Stripe fee. The backend is built and dormant.
 
 ## Gone
 
 One line each, so nobody rebuilds them.
 
-- Cashback on a bill, and card bill pay inside Mesita: gone 2026-12-04. Mesita only processes prepayments.
+- Cashback on a bill: gone 2026-12-04. Card bill pay, gone the same day, came back on 2026-12-11 with no Mesita fee and dormant behind `pay_cards` (§10).
 - The Welcome voucher and its requirements: gone 2026-12-06 (§5 says what is left of the key).
 - Discount: gone 2026-11-27.
 - VIP and split bills: dropped from the schema 2026-12-02.
