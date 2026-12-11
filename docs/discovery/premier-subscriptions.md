@@ -1,12 +1,10 @@
 # Premier subscriptions
 
-How [Premier](premier.md) becomes a yearly Stripe subscription (pricing plan step 2, 2026-12-08). **What runs today:** the table, its one reader and the level (MESITA-6461, MESITA-6464), the checkout doors (MESITA-6462), the webhook handlers with their cron net (MESITA-6463) and the claim-gated upgrade ([Upgrade through the claim](premier-upgrade-via-claim.md), MESITA-6467), the renewal control (MESITA-6468), all **behind the `premier_subscriptions` flag, which is off**. Off, the doors keep selling the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level still comes from those one-time years. The handlers also wait on Mesita's webhook signing secret (MESITA-5691, needs Pato): until it is set, `webhook-stripe-platform-event` answers 503 `not_configured` to every delivery and the cron net is the only settler. The operator's hand on a row is `admin-premier-ops` (MESITA-6465, [Premier operator actions](premier-operator-actions.md)). The public pricing page (`mesita.ai/pricing`, MESITA-6470) says Premier does not renew by itself; the PR that turns the flag on also sets `PREMIER_RENEWS` in `apps/web-landing`'s `pricing-page.tsx`.
+[Premier](premier.md) as a yearly Stripe subscription, one per place, on Mesita's own Stripe account. **Behind the `premier_subscriptions` flag, off in production.** Off, the doors sell the one-time years of [Premier purchases](premier-purchases.md) and no row is written, so every place reads `premier_active` false and its level comes from those one-time years. Built behind the flag: the table, its one reader and the level, the checkout doors, the webhook handlers with their cron net ([Premier subscription events](premier-subscription-events.md)), the claim-gated upgrade ([Upgrade through the claim](premier-upgrade-via-claim.md)), the renewal control and the operator's `admin-premier-ops` ([Premier operator actions](premier-operator-actions.md)). The public pricing page (`mesita.ai/pricing`) says Premier does not renew by itself: `PREMIER_RENEWS` in `apps/web-landing`'s `pricing-page.tsx` is false, and turns true in the PR that turns the flag on.
 
-## Why not `place_backings`
+## The design
 
-The business's own Premier purchase (`place_backings` pledges and `place_premier_periods`) was deleted with the business plans in migration `20261202213700` (MESITA-5423): a place was then never billed. This design differs in three ways:
-
-- **The payer is a guest, not the place.** `payer_id` is the consumer who pays; paying never grants control of the place, only a verified claim does.
+- **The payer is a signed-in user, not the place.** `payer_id` is the consumer who pays; paying never grants control of the place, only a verified claim does.
 - **Stripe owns the period.** A row mirrors one Stripe subscription on Mesita's own account (`current_period_end`, `cancel_at_period_end`); Mesita stores no days and queues nothing.
 - **One active row per place is a database rule**, not a check in an Edge Function: a second start for the same place is refused by a unique index before any Stripe call.
 
@@ -22,13 +20,13 @@ The business's own Premier purchase (`place_backings` pledges and `place_premier
 | `status` | the table below |
 | `stripe_subscription_id`, `stripe_checkout_session_id` | Stripe's ids, each unique |
 | `flow_id` | the reservation's own id for Stripe (Checkout metadata, the search by flow after a timeout); new per reservation |
-| `funnel_flow_id` | the upgrade flow (`funnel_events`, funnel `upgrade`) this reservation belongs to, kept only when it is the payer's own on this place (MESITA-6467); its move to `active` writes `upgrade_paid` |
+| `funnel_flow_id` | the upgrade flow (`funnel_events`, funnel `upgrade`) this reservation belongs to, kept only when it is the payer's own on this place; its move to `active` writes `upgrade_paid` |
 | `expires_at` | a reservation's Checkout expiry |
 | `starts_at`, `current_period_end` | the paid period |
 | `cancel_at_period_end` | renewal off |
-| `livemode` | the Stripe mode of the row's session and subscription (MESITA-6462); admin reset counts a live row as live money |
-| `stripe_refund_id` | the refund of a duplicate payment (`refunded_duplicate`, MESITA-6463) |
-| `tier_override`, `tier_override_until` | an operator's tier for a live row, counted until the date (MESITA-6465, [Premier operator actions](premier-operator-actions.md)); both set or both null |
+| `livemode` | the Stripe mode of the row's session and subscription; admin reset counts a live row as live money |
+| `stripe_refund_id` | the refund of a duplicate payment (`refunded_duplicate`) |
+| `tier_override`, `tier_override_until` | an operator's tier for a live row, counted until the date ([Premier operator actions](premier-operator-actions.md)); both set or both null |
 
 Indexes: `premier_subscriptions_one_active` (one active row per place), `premier_subscriptions_one_pending_scheduled` (one `pending_scheduled` per place), and (`status`, `current_period_end`) for the daily renewal and settle crons. The one writer is `_shared/premier/premier-subscriptions.ts` (ONE WRITER guard, `write-surface.test.ts`): the doors, the webhook handlers, the cron net and `admin-premier-ops` write through it.
 
@@ -49,31 +47,31 @@ Indexes: `premier_subscriptions_one_active` (one active row per place), `premier
 
 ## The doors
 
-`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app; Google sign-in, owner seat, `genesis_premier_plans`) both run `startRefill`; with `premier_subscriptions` on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-checkout.ts`). Turning the flag on stops the 365-day packs, the `renew` and `upgrade` kinds and partner codes at both doors; `business-premier-get` then shows the subscription instead ([Premier subscription views](premier-subscription-views.md), MESITA-6473); `consumer-premier-refill-get` still quotes the packs. One start, in this order, nothing written before the checks pass:
+`consumer-premier-refill-start` (the guest app's Upgrade page) and `business-premier-start` (the Business app; Google sign-in, owner seat, `genesis_premier_plans`) both run `startRefill`; with `premier_subscriptions` on it hands the start to `startPremierSubscription` (`_shared/premier/subscription-checkout.ts`). Turning the flag on stops the 365-day packs, the `renew` and `upgrade` kinds and partner codes at both doors; `business-premier-get` then shows the subscription instead ([Premier subscription views](premier-subscription-views.md)); `consumer-premier-refill-get` still quotes the packs. One start, in this order, nothing written before the checks pass:
 
 1. **The body.** `{place_id, tier, return_url, price_key?, flow_id?}`. A `price_key` other than `default` is 400 `price_key_not_default`; a partner code is refused `partner_codes_off` (referral codes do not apply to Premier).
 2. **The place**: `not_found`, `archived`, `unlisted`, as the packs.
-3. **Who may pay**: only the place's verified owner (MESITA-6467). Nobody owns it: 403 `claim_required` (the app starts the claim first, [Upgrade through the claim](premier-upgrade-via-claim.md)). An editor of the owner's place: 403 `owner_only`. Anyone else: 403 `place_managed_by_owner`, nothing to buy.
+3. **Who may pay**: only the place's verified owner. Nobody owns it: 403 `claim_required` (the app starts the claim first, [Upgrade through the claim](premier-upgrade-via-claim.md)). An editor of the owner's place: 403 `owner_only`. Anyone else: 403 `place_managed_by_owner`, nothing to buy.
 4. **Stripe's key**: missing, 503 `not_configured` with `env_var` (the pack path still answers `stripe_unavailable`).
 5. **A one-time year still running** (`place_manual_premier`): 409 `premier_pack_active`, "Your current Premier year runs until Jun 1, 2027; you can subscribe from then", with `ends_at`.
-6. **The place's active row.** `active` or `past_due`: 409 `premier_already_active`, except Max asked over Pro (below). An owner's take-over open or scheduled: 409 `take_over_scheduled`, before any Stripe call (MESITA-6601). Another payer's reservation with a live Checkout: 409 `premier_already_active` with `retry_after` (its `expires_at`). The same payer pressing again for the same tier gets their open Checkout back (`resumed: true`); for the other tier, their open Checkout is closed and this start goes on. A reservation whose Checkout expired, or sessionless for two minutes with none found by `flow_id`, is deleted and this start goes on.
+6. **The place's active row.** `active` or `past_due`: 409 `premier_already_active`, except Max asked over Pro (below). An owner's take-over open or scheduled: 409 `take_over_scheduled`, before any Stripe call. Another payer's reservation with a live Checkout: 409 `premier_already_active` with `retry_after` (its `expires_at`). The same payer pressing again for the same tier gets their open Checkout back (`resumed: true`); for the other tier, their open Checkout is closed and this start goes on. A reservation whose Checkout expired, or sessionless for two minutes with none found by `flow_id`, is deleted and this start goes on.
 7. **The price**: Admin › Pricing's, read strictly (503 `prices_unavailable`), charged as the stored yearly Price (`platform_stripe_prices`, [The Stripe catalog](stripe-catalog.md)). No stored Price never stops the sale: the line is `price_data` at the saved amount, yearly, on the stored or an inline Product, logged `catalog_price_missing`.
 8. **The reservation, then Stripe.** A `pending_checkout` row (new `flow_id`; `funnel_flow_id` = the body's `flow_id` only when `upgrade_flow_check` answers `ok`, else null and logged `flow_refused`, the sale goes on; `expires_at` 31 minutes out: Stripe's 30-minute minimum plus room for retries, which send the same `expires_at`), then `POST checkout/sessions` in mode `subscription`, card only, `Idempotency-Key` = the reservation id. Metadata on the Session and on `subscription_data.metadata`: `mesita_kind=premier_subscription`, `place_id`, `payer_id`, `flow_id`, plus `reservation_id` and `tier`. Success: the session id lands on the row, `checkout_started` is written on the upgrade flow when the row has one, the answer is `{ok: true, url, mode: "subscription", flow_id, expires_at}`; Checkout returns to `return_url?refill=<session>` (the apps' existing return).
 9. **Stripe fails.** A 4xx (except 409): the row is deleted, 502 `checkout_create_failed`, `retryable` false (true for 429), with `flow_id`. A timeout, a 5xx or a 409: the row becomes `unknown` (still active), the payer's sessions are searched by `flow_id`, and only if none is found is the call sent again with the same key, at most twice; still nothing, 502 `checkout_create_failed`, `retryable` true, and the row stays `unknown` until the next start settles it (step 6).
 
 Two starts at once both pass the read in step 6; the one-active index lets one insert through and the other answers 409 `premier_already_active`, never a second Checkout.
 
-**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` while an owner's take-over is open or scheduled. The door re-reads and records the renewal (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the tier ([Premier subscription events](premier-subscription-events.md), MESITA-6481).
+**Pro to Max** on an `active` Pro subscription: only for the place's verified owner who also pays it (otherwise 403 `owner_only`: Stripe charges only the payer's card), refused 409 `upgrade_blocked_past_due` while `past_due` and 409 `take_over_scheduled` while an owner's take-over is open or scheduled. The door re-reads and records the renewal (`renewal_before_upgrade` metadata), then swaps the item to the yearly Max Price (`always_invoice`, `pending_if_incomplete`) and answers `{ok: true, upgraded, pending, url?}` (`url`: the invoice of a pending update). The webhook writes the tier ([Premier subscription events](premier-subscription-events.md)).
 
 A reservation left behind is settled by the next start on the place (step 6) or by the cron net ([events](premier-subscription-events.md#the-cron-net)), whichever comes first.
 
 ## Other doors
 
-The add-a-place checkout sells Pro or Max as a subscription of its own, adopted here once the place exists ([Premier at add](premier-at-add.md), MESITA-6466).
+The add-a-place checkout sells Pro or Max as a subscription of its own, adopted here once the place exists ([Premier at add](premier-at-add.md)).
 
 ## The level
 
-`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)` (MESITA-6464). It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due` and under 3 days past its `current_period_end` ([why](premier-subscription-events.md#a-lost-end-event)): that row's `tier_override` while `tier_override_until` is in the future, else its own tier. Both are read until the last one-time year expires; then the pack queue goes (C21).
+`places.premier_tier` keeps one writer, `place_premier_recompute(place_id)`. It takes the higher of the running one-time year (`premier_manual_tier`, [Premier purchases](premier-purchases.md)) and the tier of the place's row in status `active` or `past_due` and under 3 days past its `current_period_end` ([why](premier-subscription-events.md#a-lost-end-event)): that row's `tier_override` while `tier_override_until` is in the future, else its own tier. Both are read while any one-time year still runs.
 
 - **Not `premier_active`.** That reader also counts `pending_checkout` and `unknown`, so a second Checkout is refused while one is open; an unpaid reservation grants no level. `pending_scheduled` and `scheduled` grant none either.
 - **`past_due` keeps the level** while Stripe retries. `canceled` and `refunded_duplicate` drop it at the next recompute.
@@ -84,15 +82,15 @@ Pinned by `tests/database/premier_tier_subscriptions.test.sql`: pack + subscript
 
 ## Stripe event → transition
 
-The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md) (MESITA-6463).
+The webhook that drives every row, its event → transition table, the duplicate-payment refund, the take-over, the payer's account close, the webhook contract and its `error_code`s on `stripe_platform_events`, and the cron net, are [Premier subscription events](premier-subscription-events.md).
 
 ## Renewal control and views
 
-Payer before a claim, owner after, the take-over: [Premier renewal control](premier-renewal-control.md) (MESITA-6468). The pages that call those doors, Upgrade to Max and the Customer Portal: [Premier subscription views](premier-subscription-views.md) (MESITA-6473). The seven-day reminder: [Premier renewal reminder](premier-renewal-reminder.md) (MESITA-6471).
+Payer before a claim, owner after, the take-over: [Premier renewal control](premier-renewal-control.md). The pages that call those doors, Upgrade to Max and the Customer Portal: [Premier subscription views](premier-subscription-views.md). The seven-day reminder: [Premier renewal reminder](premier-renewal-reminder.md).
 
 ## Operator actions
 
-`admin-premier-ops` (MESITA-6465, Admin › Pricing › Premier subscriptions): `resync`, `release_reservation` and `set_tier_override`, each audited. See [Premier operator actions](premier-operator-actions.md).
+`admin-premier-ops` (Admin › Pricing › Premier subscriptions): `resync`, `release_reservation` and `set_tier_override`, each audited. See [Premier operator actions](premier-operator-actions.md).
 
 ## Error codes
 
@@ -100,9 +98,9 @@ In the repo's EF error-body shape. `resync` ([Premier operator actions](premier-
 
 - <a id="premier_already_active"></a>`premier_already_active` 409: the place has an active row; someone may be completing payment.
 - <a id="premier_pack_active"></a>`premier_pack_active` 409: a one-time 365-day year still runs; subscribe from its end.
-- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy, and renewal can only be turned off by its payer (MESITA-6467, MESITA-6468, MESITA-6482).
-- <a id="not_payer"></a>`not_payer` 403: an owner turning a guest-paid renewal back on (MESITA-6473).
-- <a id="claim_required"></a>`claim_required` 403: nobody owns the place; only a verified owner changes its tier, so the claim comes first (the subscription start, MESITA-6467).
+- <a id="place_managed_by_owner"></a>`place_managed_by_owner` 403: the place is claimed by someone else; nothing to buy, and renewal can only be turned off by its payer.
+- <a id="not_payer"></a>`not_payer` 403: an owner turning a guest-paid renewal back on.
+- <a id="claim_required"></a>`claim_required` 403: nobody owns the place; only a verified owner changes its tier, so the claim comes first (the subscription start).
 - <a id="upgrade_blocked_past_due"></a>`upgrade_blocked_past_due` 409: Pro to Max is refused while `past_due`.
 - <a id="take_over_scheduled"></a>`take_over_scheduled` 409: a new subscription or Pro to Max during an owner's take-over; it would bill the take-over's year.
 - <a id="price_key_not_default"></a>`price_key_not_default` 400: a price key other than `default`.

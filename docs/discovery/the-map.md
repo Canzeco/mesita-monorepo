@@ -33,5 +33,3 @@ The map reloads when it comes to rest, at most once every `map.reloadIdleSec` co
 - **The search ring**: a screen-fixed dashed ring centred on the cross, its diameter 0.9 of the smaller side of the clear map (`RING_INSET`), so it always shows the area the next load searches. It pulses while a load is in flight; the map is not shaded.
 - **The header floats on the map**: one search bar with Locate at its left end and AI at its right (Ask AI, Soon); under it one chip row of families. A chip picks its family alone, sent as `familyKeys`; the bar's results cover the chip row.
 - **Colours** (the app's theme): every plain pin and dot is near-black, Premier `colors.mapPremier` (yellow-orange), all ringed white; the selected pin is purple `#7c3aed`; you-are-here is blue. Premier pins and dots are larger and stack above plain ones. Place names show from zoom 14 (`PIN_NAME_MIN_ZOOM`).
-
-**History.** The operator's `map.radiusKm` retired when the radius became the screen's (MESITA-3086). Until MESITA-6206 (2026-12-08) every Map move walked up to 10,000 rows through PostgREST and ranked them in the Edge Function. The web Map went with `apps/web-consumer` (MESITA-6289).

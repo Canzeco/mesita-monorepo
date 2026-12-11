@@ -1,13 +1,11 @@
 # 14. For the lawyer
 
-The questions Pato takes to a Mexican lawyer for MESITA-3274 (E11). They replace the 2026-11-09 list on that issue, rewritten to how Mesita works on main (MESITA-6560, after the 2026-12-08 restructure). Nothing here is legal advice; the Answers part stays empty until Pato pastes the lawyer's answers on MESITA-3274, and an agent then writes them here and into the topics they change.
-
-Dropped from the 2026-11-09 list because the model they asked about is gone: the monthly fee invoice (old Q11: there is no fee invoice, §7), a US company billing Mexican businesses (old Q12: Mesita bills no place, §7), the Story voucher (old Q14: the Story reward is gone, see Not built, and gone) and every cashback question (there is no cashback).
+The questions Pato takes to a Mexican lawyer (MESITA-3274). Nothing here is legal advice; the Answers part stays empty until Pato pastes the lawyer's answers on MESITA-3274, and an agent then writes them here and into the topics they change.
 
 ## How Mesita works today (read this to the lawyer first)
 
 - **Mesita only processes prepayments.** A guest buys credit at one place, in advance: a voucher (Small MX$100 +10%, Medium MX$1,000 +15%, Big MX$10,000 +50%, §5) or an accepted bid (§13). There is no cashback, no discount and no card bill payment inside Mesita.
-- **The word "Discounts" on a button.** On the guest web (mesita.ai), while a place has a voucher on sale, its card shows a green button that says **Discounts +N%** (MESITA-6563); the phone's button says Buy Credits. On the guest web it only opens the app's download page; in the app, buying a voucher is the only thing it leads to. The "discount" is the voucher's bonus credit, never money off the bill.
+- **The word "Discounts" on a button.** While a place has a voucher on sale, its card on Home shows a green button that says **Discounts**, on the guest web (mesita.ai) and on the phone; the place screen's button says Buy Credits. On the guest web it only opens the app's download page; in the app, buying a voucher is the only thing it leads to. The "discount" is the voucher's bonus credit, never money off the bill.
 - **The place is the seller.** Every voucher is a direct charge on the place's own Stripe account in Mexico. The guest's money lands with the place; Mesita never receives or holds it.
 - **Credit is the place's debt.** The guest's credit can only be spent at that place, at the table, through the waiter (§10). It is never cash, cannot be withdrawn and never expires. Mesita keeps the record (the ledger); the debt is the place's, and the place's owner signs the Credit Account saying so (§2).
 - **Credit can be sent.** A guest can send part of their credit at a place to a friend as a one-time link (§11). It stays spendable only at that place. In live mode sending waits on this list.

@@ -1,6 +1,6 @@
 # 4. Reservation
 
-The most complex ticket (MESITA-5282). Three AI phone agents work it (`elevenlabs/fleet.json`): **a1** calls the place (book, move, release), **a2** calls the guest (news, counter-offers, reminder), **a3** answers inbound calls to Mesita, from guests and from places (cancel, change). The server stores `reservations.status` (pending · confirmed · declined · cancelled · unreachable · unresolved) plus the call's own fields (`alternatives`, `cancelled_by`, `modification_of` on the row; the calls in `reservation_calls`, the place's proposals in `reservation_changes`; the functions still read them as one flat reservation with `attempts_state` and `change_state`); the app shows ONE status, the catalog's, from the list's `ticket_status` (MESITA-5580); the other fields only write the note under the booking (the phone's `features/reservations/notes.ts`). Code: the phone's `features/reservations/status.ts`.
+The most complex ticket. Three AI phone agents work it (`elevenlabs/fleet.json`): **a1** calls the place (book, move, release), **a2** calls the guest (news, counter-offers, reminder), **a3** answers inbound calls to Mesita, from guests and from places (cancel, change). The server stores `reservations.status` (pending · confirmed · declined · cancelled · unreachable · unresolved) plus the call's own fields (`alternatives`, `cancelled_by`, `modification_of` on the row; the calls in `reservation_calls`, the place's proposals in `reservation_changes`; the functions still read them as one flat reservation with `attempts_state` and `change_state`); the app shows ONE status, the catalog's, from the list's `ticket_status`; the other fields only write the note under the booking (the phone's `features/reservations/notes.ts`). Code: the phone's `features/reservations/status.ts`.
 
 ```mermaid
 flowchart TB
@@ -29,7 +29,7 @@ Alongside, never a status of its own: a2 may call the guest with the news (if th
 | Calling | Blue | An agent is on the phone with the place now (the booking call is running). It reads Pending again when the call ends without an answer. A table being moved reads Pending or Calling like any other; the note says the old table holds. |
 | Pending or Confirmed (no status of its own) | Amber or Green | The guest must answer: the place offered other times (pending with offers, no call running), or asked to change a confirmed table (change proposed, not expired) |
 | Confirmed | Green | The place said yes and the time is still ahead |
-| Completed | Green | 4 hours after its time (until then a confirmed table stays Confirmed and Upcoming: you're still at the table). The list row and the page say the same (MESITA-5314, MESITA-5315). |
+| Completed | Green | 4 hours after its time (until then a confirmed table stays Confirmed and Upcoming: you're still at the table). The list row and the page say the same. |
 | Cancelled | Grey | The guest cancelled (app or by phone) |
 | Cancelled (the note says the place cancelled) | Grey | The place called Mesita to cancel a confirmed table (cancelled_by = business) |
 | Declined | Red | The place declined (status declined) |
