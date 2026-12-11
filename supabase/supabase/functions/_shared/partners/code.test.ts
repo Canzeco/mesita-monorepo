@@ -148,16 +148,12 @@ Deno.test("MESITA-5784, MESITA-5934: a code less than the 25h grace past its dat
   assert(threw, "a failed rule read throws");
 });
 
-Deno.test("money: a partner checking their own code gets own_code", async () => {
-  const { client } = fakeAdmin({ table: db([codeRow()]) });
-  assertEquals(await checkPartnerCode(client, { code: "mesa2026", payerId: PARTNER_ACCOUNT, placeId: PLACE }, NOW), { status: "own_code" });
-});
-
-Deno.test("money: a code whose partner owns the place being paid for gets own_code", async () => {
-  const { client, ops } = fakeAdmin({ table: db([codeRow()], [{ place_id: PLACE, consumer_id: PARTNER_ACCOUNT }]) });
-  assertEquals(await checkPartnerCode(client, { code: "MESA2026", payerId: PAYER, placeId: PLACE }, NOW), { status: "own_code" });
-  const members = ops.find((o) => o.table === "place_members");
-  assertEquals(members?.filters, { place_id: PLACE, consumer_id: PARTNER_ACCOUNT, role: "owner", "revoked_at:is": null });
+Deno.test("money (MESITA-6698): a partner may use their own code, for a place they own too; nothing reads place_members", async () => {
+  const self = fakeAdmin({ table: db([codeRow()]) });
+  assertEquals((await checkPartnerCode(self.client, { code: "mesa2026", payerId: PARTNER_ACCOUNT, placeId: PLACE }, NOW)).status, "ok");
+  const owned = fakeAdmin({ table: db([codeRow()], [{ place_id: PLACE, consumer_id: PARTNER_ACCOUNT }]) });
+  assertEquals((await checkPartnerCode(owned.client, { code: "MESA2026", payerId: PAYER, placeId: PLACE }, NOW)).status, "ok");
+  assertEquals(owned.ops.some((o) => o.table === "place_members"), false);
 });
 
 Deno.test("money: an ended ownership and another place do not block the code", async () => {
@@ -347,7 +343,7 @@ Deno.test("a probe reads only the flag: no slot, no lookup; off, the check is 40
   assertEquals(off.rpcs, []);
 });
 
-Deno.test("start: a code is checked again on the server: ok, not_found, expired, deactivated, own code, the place's owner", async () => {
+Deno.test("start: a code is checked again on the server: ok, not_found, expired, deactivated; own code and the place's owner are ok (MESITA-6698)", async () => {
   const check = (rows: Row[], raw: unknown, payerId = PAYER, placeId: string | null = null, owners: Array<{ place_id: string; consumer_id: string }> = []) =>
     partnerCodeForStart(fakeAdmin({ table: startDb(rows, { flag: true }, owners) }).client, { raw, payerId, placeId }, NOW);
   assertEquals(await check([codeRow()], "mesa2026"), { status: "ok", code: "MESA2026" });
@@ -355,8 +351,8 @@ Deno.test("start: a code is checked again on the server: ok, not_found, expired,
   assertEquals(await check([codeRow()], 42), { status: "not_found" });
   assertEquals(await check([codeRow({ expires_at: "2026-12-01T00:00:00Z" })], "MESA2026"), { status: "expired" });
   assertEquals(await check([codeRow({ deactivated_at: "2026-12-02T00:00:00Z" })], "MESA2026"), { status: "not_found" });
-  assertEquals(await check([codeRow()], "MESA2026", PARTNER_ACCOUNT), { status: "own_code" });
-  assertEquals(await check([codeRow()], "MESA2026", PAYER, PLACE, [{ place_id: PLACE, consumer_id: PARTNER_ACCOUNT }]), { status: "own_code" });
+  assertEquals(await check([codeRow()], "MESA2026", PARTNER_ACCOUNT), { status: "ok", code: "MESA2026" });
+  assertEquals(await check([codeRow()], "MESA2026", PAYER, PLACE, [{ place_id: PLACE, consumer_id: PARTNER_ACCOUNT }]), { status: "ok", code: "MESA2026" });
 });
 
 Deno.test("the discount reaches only what a place pays Mesita: the three starts call it, no voucher path does", async () => {

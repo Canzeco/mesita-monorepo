@@ -465,6 +465,11 @@ function PlanTiers({
     // The start checks the code again: a refusal there is the field's word,
     // or the strip's when the code was the saved one.
     // The code's not-found is code_not_found (MESITA-5893); not_found is the place's.
+    // MESITA-6698: code_first_only, the place already paid for Premier.
+    if (res.code === "code_first_only") {
+      setCodeState({ kind: "bad", message: res.error });
+      return;
+    }
     if (res.code === "code_not_found" || res.code === "expired" || res.code === "own_code") {
       if (strip && savedCode) {
         setSavedCode({ code: savedCode.code, status: res.code === "code_not_found" ? "not_found" : res.code });

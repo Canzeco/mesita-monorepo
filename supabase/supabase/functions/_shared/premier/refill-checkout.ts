@@ -24,8 +24,10 @@
 // are the same for both.
 //
 // A partner code (MESITA-5752, behind genesis_partners): the body's optional
-// `partner_code` is checked here again (code.ts partnerCodeForStart, the
-// place being paid for named, so its owner's own code is refused). A refused
+// `partner_code` is checked here again (code.ts partnerCodeForStart; since
+// MESITA-6698 an owner may use their own code), and counts only on the
+// place's first Premier purchase (first-purchase.ts; a later year answers
+// `code_first_only`). A refused
 // code answers its word and opens nothing; the code's "not found" is
 // `code_not_found` here (MESITA-5893), so it never reads as the place's own
 // not_found. A valid one takes 10% off the
@@ -73,6 +75,7 @@ import { flagOn } from "../core/flags.ts";
 import { MIN_CHARGE_CENTS } from "../wallet/money.ts";
 import { partnerAnswerFields, partnerCodeForStart, partnerCodeSent, partnerPrice, type StartPartnerCode, startCodeRefusal } from "../partners/code.ts";
 import { readSavedCode, saveCode } from "../partners/saved-code.ts";
+import { placeHadPremierPurchase } from "./first-purchase.ts";
 import { startPremierSubscription, subscriptionDoorDeps } from "./subscription-checkout.ts";
 
 type Seat = Pick<ManagerRow, "consumer_id" | "role" | "revoked_at" | "expires_at">;
@@ -110,6 +113,14 @@ function envStripe(): RefillStripe {
   const key = boostStripeKey();
   return { stripe: key ? stripeClient(key) : null, livemode: boostLivemode() };
 }
+
+/** MESITA-6698: a code on a place that already paid for Premier. */
+export const CODE_FIRST_ONLY = {
+  ok: false,
+  code: "code_first_only",
+  error: "A referral code works only on a place's first Premier purchase.",
+  message: { en: "A referral code works only on a place's first Premier purchase", es: "El código de referido solo funciona en la primera compra de Premier del lugar" },
+};
 
 const refused = (code: string, status = 200) =>
   json({ ok: false, code, error: REFILL_REFUSED[code] ?? "This place can't take an Upgrade right now." }, status);
@@ -268,6 +279,24 @@ export async function startRefill(
   const codeRefused = startCodeRefusal(partner);
   // "not_found" is the place's word too: the code's is code_not_found.
   if (codeRefused) return json(codeRefused.code === "not_found" ? { ...codeRefused, code: "code_not_found" } : codeRefused);
+  // MESITA-6698: a code counts only on the place's first Premier purchase. A
+  // typed code on a later year is refused `code_first_only` and opens
+  // nothing (the screen showed a discount); a saved code is skipped.
+  if (partner.status === "ok") {
+    let had: boolean;
+    try {
+      had = await placeHadPremierPurchase(admin, start.placeId, livemode);
+    } catch (err) {
+      console.error(`[${door}] first_purchase_read_failed`, err);
+      return json({ ok: false, code: "partner_code_unavailable", error: "The code could not be checked. Try again." }, 503);
+    }
+    if (had && fromSaved) {
+      console.log(`[${door}] saved_code_skipped`, JSON.stringify({ place_id: start.placeId, status: "not_first" }));
+      partner = { status: "none" };
+    } else if (had) {
+      return json(CODE_FIRST_ONLY);
+    }
+  }
   const code = partner.status === "ok" ? partner.code : null;
   if (code && payerOwns && !fromSaved) {
     // Best effort: a failed save never stops the payment.
