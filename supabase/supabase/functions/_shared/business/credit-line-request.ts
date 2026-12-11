@@ -57,6 +57,7 @@ import {
   type CreditLineRow,
   creditQuestions,
   inCatalog,
+  NOT_IN_CATALOG_SENTENCE,
   sizeClosedSentence,
   type SizeHistoryLine,
   sizeOpening,
@@ -167,7 +168,7 @@ export async function requestCreditLine(deps: RequestDeps, req: CreditLineReques
   if (!deps.isOwner) return fail("not_owner", "Only the owner can request a credit line");
   if (!deps.stripeCharging) return fail("stripe_not_charging", "Connect Stripe first");
   if (!deps.contractSigned) return fail("needs_contract", "Sign the Credit Account first");
-  if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", "Pick US$1,000 or US$10,000");
+  if (!inCatalog(req.usd_cents)) return fail("amount_not_in_catalog", NOT_IN_CATALOG_SENTENCE);
   const size = sizeOpening(await deps.approvedLines(), req.usd_cents);
   if (!size.open) {
     return fail("size_locked", sizeClosedSentence(req.usd_cents, size.needs_usd_cents), { needs_usd_cents: size.needs_usd_cents });

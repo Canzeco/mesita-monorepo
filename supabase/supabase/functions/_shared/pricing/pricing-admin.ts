@@ -12,7 +12,7 @@
 //   4.   Mesita's fee on Buy Credits and Pay Bill: 5 %, shown, never edited.
 //   5–7. Adding a place, a year of Premier Pro, a year of Premier Max: a
 //        price per country plus one for every other country, in US$.
-//   8.   Credit line sizes: US$1,000 and US$10,000, shown (set in code).
+//   8.   Credit line sizes: US$1,000, US$10,000 and US$100,000, shown (set in code).
 //
 // THE GUARD (the one Admin › Offers had, MESITA-5634/6016): the get answers
 // one stamp per section (`voucher_stamp`, `platform_stamp`) made of that

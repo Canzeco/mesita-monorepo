@@ -28,6 +28,7 @@ By hand, a few minutes a request, from what the page already shows. The limit it
 
 - **US$1,000.** Approve when Stripe charges, the Credit Account is signed, the requester runs the place (a live `place_members` row) and the place is Pulsing (Google reports it operating).
 - **US$10,000.** Approve on the first line's record, never on answers alone: guests bought credit there and spent it, no chargebacks, no complaint of credit refused at the table, and at least a month or two on that line. Then one question to the owner by WhatsApp: what the bigger line is for. Needing cash now is a warning sign, because a short-of-cash place selling big vouchers is the likeliest to close owing its guests.
+- **US$100,000.** The same as US$10,000, on the US$10,000 line's record: months of guests buying and spending there with nothing refused at the table, and a call with the owner about what the line is for.
 - **Reject or wait** for a new place asking for US$10,000 at once, near-zero sales on the first line, or an owner who does not answer.
 
 Not used: financial statements, credit-bureau checks, deposits, personal guarantees.

@@ -16,8 +16,8 @@ The shared code is `_shared/business/credit-lines.ts` (shapes, catalog, size rul
 
 ## Sizes, in order
 
-- The catalog is US$1,000 and US$10,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Pricing shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000 or US$10,000").
-- A place asks for US$1,000 first. US$10,000 opens once the place holds an approved US$1,000 line it signed from the catalog. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
+- The catalog is US$1,000, US$10,000 and US$100,000, nothing else (`CREDIT_LINE_CATALOG_USD_CENTS`). Admin › Pricing shows the sizes; they are set in code. Any other amount answers 400 `amount_not_in_catalog` ("Pick US$1,000, US$10,000 or US$100,000").
+- A place asks for US$1,000 first. US$10,000 opens once the place holds an approved US$1,000 line it signed from the catalog, and US$100,000 once it holds an approved US$10,000 one. One function decides it, `sizeOpening`; the door refuses a closed size with 409 `size_locked` and `needs_usd_cents`.
 - An ended line still counts as held, on purpose: a place that once held a size has shown it can carry it. A carried-over (`legacy`) or granted (`manual`) line opens nothing. Several lines of one size are allowed. Lines of another size signed earlier stay as they are.
 - The catalog marks each option open or closed for the place, with a `closed_code`: `needs_smaller` (the size below must be approved first) or `lines_unread` (the place's lines could not be read; only the first size stays open). The console writes the sentence in the owner's language from the code; the server's English `closed_reason` is for the wire only.
 
