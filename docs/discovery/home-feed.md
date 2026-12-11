@@ -1,42 +1,59 @@
-# The Home feed (the Catalog pipeline)
+# The Home feed
 
-Home's Places: `consumer-catalog-list`, `_shared/discovery/area-pipeline.ts` (`selectCatalogPool`, `selectCatalogFill`) and `_shared/discovery/area-score.ts` (`areaScore`, `rankArea`, `premierFactor`). Neither calls Google and nothing here writes a row. Ties break on distance, then id. Its lanes, feeds and the weave: [Lanes and feeds](lanes-and-feeds.md); the score: [The score](the-score.md).
+Home's list of places is the **Catalog pipeline**: every ready Mesita place, ranked from one point in one of two modes, **Nearby** or **Popular**, and re-shuffled on every reload so the guest keeps seeing new places. It is served by `consumer-catalog-list` to the phone and to mesita.ai, with the logic in `_shared/discovery/catalog-list.ts`, `catalog-request.ts`, `area-pipeline.ts` (`selectCatalogPool`, `selectCatalogFill`) and `area-score.ts`. It calls no Google and writes no row. The lanes and the weave are [Lanes and feeds](lanes-and-feeds.md); the score is [The score](the-score.md). How the phone draws the cards is [Mobile app › Home, Search and the place cards](../mobile-app/home-search-cards.md).
 
 ## What is ranked
 
-- **No radius.** The whole Mesita catalog (ready, active, family-gated) is ranked in one run. Distance never cuts a place, only lowers it.
-- **Two modes**, **Nearby** · **Popular**, each a feed of its organic lane and its Inorganic lane. A chosen family narrows the mode (`familyKeys`, the Family gate pushed into the read).
-- **Every rank needs a point.** Home ranks from the device's fix or a chosen saved pin. A guest with no fix and no chosen pin ranks from a built-in default pin, Distrito Tec (25.6514, -100.2895, the campus point; not a row in `saved_locations`). An anonymous profile starts on that pin even when the phone has a fix; Current location wins only after they tap it and a fix exists. A member who already has a fix, or a chosen pin, keeps that. So the location gate stays down.
+- **No radius.** The whole Mesita catalog (ready, active, open for business, family-gated) is ranked in one run. Distance never cuts a place; it only lowers it.
+- **Two modes**, each a feed of its Organic lane and its Inorganic lane. A chosen family narrows the mode (`familyKeys`, the Family gate pushed into the read). Ties break on distance, then id.
+- **Every rank needs a point.** Home ranks from the device's location or a chosen place to look from. A guest with neither starts on a built-in pin, Distrito Tec (25.6514, −100.2895, a campus point, not a row in any table), so Home never waits on a location prompt. Where Home looks from, and how a guest changes it, is the apps' job: [Mobile app](../mobile-app/README.md) and [Guest web](../guest-web/README.md).
+- The endpoint is open: a signed-out visitor gets the same list. A session only changes Home's likes preview, which hides likers the viewer has blocked ([Social](../social/README.md)).
 
-## The request
+## A rank
 
-A rank: `POST { lat, lng, rankMode: "nearby" | "popular", familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`.
+`POST { lat, lng, rankMode, familyKeys?, shuffleSeed?, seedLat?, seedLng?, seen?, seenV? }`. Any request without `fill` is a rank.
 
-- `rankMode` absent ranks as Popular; anything else is 400 `rank_mode_invalid` before any read.
-- A rank with no point is 400 `location_required` ("send lat/lng: every rank needs a point"): a product rule, not a data limit.
-- `shuffleSeed` is an integer 0…4,294,967,295, one per reload and mode; absent draws one, echoed as `seed`; anything else is 400 `shuffle_seed_invalid`. `seedLat`/`seedLng`, the point the seed was made at, ranks while the guest stays within 300 m of it.
-- `radiusKm`, `bounds`, `google`, `prefer`, `minReviews` are ignored.
+- `rankMode` is `nearby` or `popular`; absent ranks as Popular. Anything else is 400 `rank_mode_invalid`, before any read.
+- No point is 400 `location_required`: a product rule, not a data limit.
+- `shuffleSeed` is an integer 0 to 4,294,967,295, one per reload and mode; absent draws one, echoed as `seed`. Anything else is 400 `shuffle_seed_invalid`.
+- `seedLat` and `seedLng` are the point the seed was made at; while the guest stays within 300 m of it, that point ranks, so small moves do not reshuffle the list.
+- `radiusKm`, `bounds`, `google`, `unified`, `prefer` and `minReviews` are ignored.
 
-The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, weaves, preShuffle, seed, updatedAt, showScores, places, summary }`. `order` is every ranked id (at most 1,000), each weave shuffled with its ad slots fixed; `places` are the first page's cards, each with its `area` (the full breakdown, `familyKeys`, `gates`, `signals`, `final`, only while `general.showScores` is on; otherwise `areaForWire` cuts it to `{ familyKeys, source }`) and `ad: true` on a Pro or Max place in an ad slot; `preShuffle` is `{}` unless Show Scores is on; `updatedAt` is the config row's, and a change drops the app's cached orders.
+The answer: `{ ok, location, rankMode, pageSize, total, order, adIds, laneOf, weaves, preShuffle, seed, updatedAt, showScores, places, summary }`.
 
-**Fill by id.** As the guest nears the end of the list the app sends `fill`, the next weave's ids from `order` (1 to 100, with their `adIds` and `laneOf`), and gets only those cards back, read through the same gates and scored from the point the order was ranked at, never from a newer fix. A fill never adds or removes an ad. Nothing is ranked again on scroll; ids that are gone or gated are dropped. A bad fill is 400 `fill_invalid` and is never retried. A failed read is 502 `catalog_read_failed` with its `pass` (1 = the SQL rank, 2 = a card chunk) and a requestId; the PostgREST message is logged, never sent. Read-only, safe to retry.
+- `order` is every ranked id (at most 1,000), each weave shuffled with its ad slots fixed; `adIds` are the ids in ad slots.
+- `places` are the first page's cards. Each carries `area`, its score breakdown, in full only while the score overlay is on (otherwise cut to `{ familyKeys, source }`), and `ad: true` on a Pro or Max place in an ad slot.
+- `preShuffle` maps each first-page id to its rank before the shuffle, only while the overlay is on.
+- `updatedAt` is the config row's stamp; when it changes, the apps drop their cached orders.
 
-Every card, rank or fill, carries `vouchers_up_to_pct` (the best bonus, a whole percent, among the vouchers the place sells now, or null), `mesita_pay` (whether the account can charge) and `offers`; two batched reads per page, never one per card, and a failed read answers null for the page. Every Prepay preview shows ONE voucher and says the word and its bonus, never an amount ("Prepay +20% Bonus"): the first in `cashback_defaults.preview_order` the place sells to this guest (Admin › Offers › Prepay preview), skipping Welcome and Medium, which are no longer sold (`RETIRED_VOUCHERS`). `previewVoucherOf` (place-profile `lib/offers.ts`) applies it.
+## A fill
+
+As the guest nears the end of the list, the app sends `fill`: the next weave's ids from `order` (1 to 100 ids, with their `adIds` and `laneOf`). It gets only those cards back, read through the same gates and scored from the point the order was ranked at, never from a newer location. Nothing is ranked again on scroll. A fill never adds or removes an ad. Ids that have since closed or been gated drop out.
+
+## Errors
+
+- 400 for the request codes above and for a bad fill (`fill_invalid`); a bad fill is never retried.
+- 502 `catalog_read_failed` with its `pass` (1 the SQL rank, 2 a card chunk), its page or chunk, and a `requestId`. The database message is logged, never sent.
+- Every call is read-only and safe to retry.
+
+## What each card carries
+
+Besides the place, each card carries `vouchers_up_to_pct` (the best voucher bonus the place sells now, a whole percent, or null), `mesita_pay` (whether the place's account can take payments) and `offers`. These come from two batched reads per page, never one per card; a failed read answers null for the page. The card's Prepay preview names one voucher and its bonus, never an amount, chosen by the order the operator sets in Admin › Offers (`previewVoucherOf` in place-profile's `lib/offers.ts`). See [Offers](../offers/README.md) and [Vouchers](../vouchers/README.md).
 
 ## A new feed on every reload
 
-**The server stores no feed**: every rank is computed fresh from the point and the live config.
+**The server stores no feed.** Every rank is computed fresh from the point and the live config, then shuffled with the request's seed (`shuffleWeaves`, `cutAtWeave` in `pipeline-signals.ts`):
 
-- Per rank (`shuffleWeaves`, `cutAtWeave`): cut at 1,000 on a weave boundary (weave 0 always kept) → the **first-screen pool** (`POOL_WEAVES`: Nearby 1 weave, Popular 3) puts places this guest has not been shown first, then seen ones, each group shuffled by the feed's Temperature; the Premier places rotate uniformly among the pool's ad slots → every later weave's organic places shuffle in place. **Ad slots never move.**
-- **Temperature** (`params.mix.temperature`, Nearby and Popular, 0–5, default 0.5 each): keyed Gumbel noise on rank (hash of seed and id). 0 = the merged order exactly; 0.1 keeps ranking order among unseen places; 0.5 mixes the top; 3+ ≈ random.
-- **Seen** (`packages/place-profile/src/lib/home-seen.ts`, synced to the phone): the first 5 cards of page 1 count as shown, once per reload; a rank sends `seen`, shown at least once, most recent first, at most 40, with `seenV: 2`. Kept only on the device (key `mesita.home-seen.v1`, at most 200 ids). A request without `seenV: 2` sinks ids shown 3+ times to the end of page 1 instead.
-- **Reload** on the phone (`apps/mobile/src/features/discovery/reload.ts`): a cold start, a pull-to-refresh, coming back after 30 minutes or more, or a move past 300 m. A remount, a chip switch back or an error retry keeps the order. A pull keeps the old list until the new first page arrives; a failed pull keeps it with "Couldn't refresh".
-- The phone's Home has no Saved chip (saved places live in Me › Saved). A failed next page turns the footer into "Couldn't load more — try again". Distances from 9.95 km up read as whole kilometres.
+1. Cut the order at 1,000 ids on a weave boundary (the first weave is always kept).
+2. **The first-screen pool** (`POOL_WEAVES`: Nearby 1 weave, Popular 3) puts places this guest has not been shown first, then the seen ones, each group shuffled by the feed's Temperature. The Pro and Max places rotate evenly among the pool's ad slots.
+3. Every later weave's organic places shuffle in place.
 
-## Chat's read
+**Ad slots never move.**
 
-`areaMesitaPlaces`: every ready Mesita place inside a fixed 15 km box around the guest (`NO_SCREEN_RADIUS_KM`), walked by id, ranked with the Nearby Organic row (no Premier boost, no Inorganic lane), no Google floor, cut at Deep's limit. Without a location Proximity abstains and it ranks by Google alone.
+- **Temperature** (`params.mix.temperature`, one per mode) is keyed noise on rank: each place's weight falls with its rank, and the noise is a hash of the seed and the place id, so the same seed gives the same list. 0 keeps the ranked order exactly; a small value keeps the order among unseen places; larger values mix the top; very large is close to random.
+- **Seen** (`packages/place-profile/src/lib/home-seen.ts`, shared with the phone): the first 5 cards of the first page count as shown, once per reload. A rank sends the ids shown at least once, most recent first, at most 40, with `seenV: 2`. The list is kept only on the device (key `mesita.home-seen.v1`, at most 200 ids). A request without `seenV: 2` instead sinks ids shown 3 or more times to the end of the first page.
+- **When the phone reloads** (`apps/mobile/src/features/discovery/reload.ts`): a cold start, a pull-to-refresh, coming back after 30 minutes or more, or a move past 300 m. A remount, switching a chip back or retrying after an error keeps the order. A pull keeps the old list until the new first page arrives.
 
 ## Caching
 
-**No Google content outlives its request**; nothing caches it (Google Maps Platform terms). Every Supabase isolate shuts down when its request ends (`EarlyDrop`), so an in-memory Edge Function cache never fires.
+**No Google content outlives its request**, under Google Maps Platform terms; Home calls no Google anyway. Supabase isolates shut down when their request ends (`EarlyDrop`), so an in-memory Edge Function cache almost never hits; the server keeps nothing between ranks.

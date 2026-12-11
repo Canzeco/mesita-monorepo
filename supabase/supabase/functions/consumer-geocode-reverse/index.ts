@@ -15,7 +15,7 @@
 // `formattedAddress` is "<street> <number>". Any other `precision` answers
 // `bad_precision`.
 //
-// Codes (Docs › Discovery › Reverse geocode codes): `bad_point` and
+// Codes (docs/map/saved-locations.md, Reverse geocode codes): `bad_point` and
 // `bad_precision` (the request), `sign_in_required` (a pin without a
 // session), `google_unreachable` / `google_over_query_limit` /
 // `google_unknown_error` (try again later), `google_request_denied` /

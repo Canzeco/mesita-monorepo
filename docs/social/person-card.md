@@ -1,15 +1,29 @@
 # The person card
 
-**A page, not a floating card:** a feed row's face or sentence pushes `/social/person` (`src/app/social/person.tsx`, `features/social/screens/person-screen.tsx`). It is a member's screen: a signed-out visitor is asked to sign in first. No member id reaches the app, so the page asks `consumer-person-get` for the member behind the event it was opened from (`place_id`, `kind`, `at`).
+The person card is one member's page: who they are, as far as their privacy level allows, and every place they viewed or liked, laid out like an Instagram profile grid. A guest opens it by tapping the face or sentence of any feed row. It is for members only: a signed-out visitor is asked to sign in first. The app never holds a member id, so the card asks the server for "the member behind this event" (`place_id`, `kind`, `at`) through `consumer-person-get`.
+
+The route is `/social/person` (`apps/mobile/src/app/social/person.tsx`); the screen is `features/social/screens/person-screen.tsx`. It is a full page pushed on the stack, not a floating card.
 
 ## What it shows
 
-- **Who:** a 64pt face (the photo, else the sex's colour with the age, else a grey circle; the feed's own rule) beside the first name. A Public adult with a shown Instagram adds the **@handle** and its mark, Verified ✓ or Not verified ? ([Identity › Instagram on the account](../consumers/instagram.md)); the handle is a link that opens the account on Instagram. No follower count, no Plan, never the phone.
-- **Their history, as Instagram's profile grid:** two tabs, **Views** and **Likes**, the lit one ink with a thin bar under it; the page opens on Views. Under them, three square tiles a row, 2pt apart: each tile is the place's photo (a grey tile for a Google-only place or one with no photo), its name at the foot, and a door to the place. **One tile per place per tab**, at its newest time: a place both viewed and liked shows in both tabs. Every place, not only near the guest, newest first.
-- **Paging:** the first read carries every event but only the first 12 places of each verb with a card (`first`); **Show more** asks for the next 12 cards by id (`{ fill: [place ids] }`, at most 24 a call). A place missing from the answer drops out; a failed read says so and keeps the button.
-- An empty tab reads "No views yet" or "No likes yet". A member who is gone reads a short line instead of the card.
+- **Who:** a 64pt face beside the first name. The face follows the feed's rule: the photo (only a Public adult with Instagram has one here), else the age in the sex's colour, else a grey circle. A Public adult with a shared Instagram also shows the **@handle** with its mark, Verified ✓ or Not verified ?, as a link that opens the account on Instagram ([Instagram, for Social](instagram-for-social.md)). Never a follower count, a Plan or a phone number.
+- **Their history:** two tabs, **Views** and **Likes**; the lit tab is ink with a thin bar under it, and the page opens on Views. Below, square tiles three to a row, 2pt apart. Each tile is a place: its photo (grey for a Google-only place or one without a photo), its name at the foot, and a tap opens it. There is **one tile per place per tab**, at its newest time, so a place both viewed and liked appears in both tabs. Every place counts, not only those near the guest, newest first.
+- **Empty tabs** read "No views yet" or "No likes yet".
 - **Report** and **Block** sit at the foot ([Block and report](block-and-report.md)).
 
-## Who the card names
+## Paging
 
-The card follows the same privacy rule as the feed (`consumer_social_level`, [Privacy levels](privacy-levels.md)): a Private member, a minor or a member with no birth year never answers. A view carries the handle like a like: the handle comes only through `place_shown_handle`. The server reads the member's history with `place_activity_history_by` (`_shared/social/person-card.ts`) and the proof through `withInstagramProof`.
+The first read returns every event (up to 200) but place cards only for the first 12 places of each tab (`first`). **Show more** asks for the next 12 cards by id (`{ fill: [place ids] }`, at most 24 per call). A place the server no longer lists drops out of the grid. A failed read says so and keeps the button.
+
+## When there is no card
+
+The server answers `person: null`, and the page shows a short line instead of the card, when:
+
+- the member is deleted or Private (minors and members with no year of birth included);
+- the viewer is Private, so sees nobody ([Privacy levels](privacy-levels.md));
+- a block stands between the two, either way;
+- no event matches the place, kind and time sent.
+
+## How the server finds the member
+
+The SQL reader `place_activity_history_by` matches the event: a view in `place_events`, a like in `place_activity` (never a quiet one), by place and exact time. It finds that member, checks they are not Private or deleted, and returns their every view and like, newest first; the photo, handle and follower count come back only at the `instagram` level. `_shared/social/person-card.ts` adds the viewer's standing, the block check (`isBlockedBetween`), the proof mark (`withInstagramProof`) and the place cards (guest-visible places only).

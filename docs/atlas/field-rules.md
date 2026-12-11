@@ -1,13 +1,40 @@
-# A2. Field rules — menus, presentation, reviews, the Google mark
+# Field rules: menus, Presentation, reviews, the Google mark
 
-**Menus** live under `places.products.menu` as `[{ name, url }]`, at most 20, plus an optional headline `nutrition` object `{ kcal, proteinG, carbsG, fatG }`: four whole numbers from 0 through 20000. Blank means not estimated and the guest sees no line; a partial or invalid estimate is dropped by the save door (`_shared/places/place-media-update.ts`), so the file still saves, and a zero inside a complete estimate is a real zero. Each entry is a link: a Google Drive / Docs share link or another https URL. There is no menu upload and no menu bucket. The guest app shows an image or PDF URL in-app (`detectMenuKind`, `packages/place-profile/src/lib/menu-url.ts`) and Drive through its `/preview` embed, with the nutrition line under the menu name. `business-place-update` accepts `products.menu` (and `menu_pdf_url` / `menu_pdf_name`), but no console screen edits menus. The Enricher never synthesizes menus.
+Some profile fields have rules of their own beyond who writes them: how long the Presentation may be and how guests see it, what a menu is, how Google reviews reach a guest, how follower counts are kept, and how the Google mark is drawn. This page collects them.
 
-**Mesita tags** (`tags`) cap at 20 ([taxonomy](../families/taxonomy.md)), editable on Basics, inferred on Create and every Enrich.
+## Menus
 
-**Presentation** (`description`) caps at **2000 characters** in storage (`ENRICH_FIELD_LIMITS.description`). The prompt asks for three quarters of the stage's limit, never above 1,500 characters. **Every writer cuts at the last full sentence, never mid-word:** `capPresentation()` in `_shared/discovery/presentation-cap.ts`. Guests read it in `packages/place-profile` `AboutBox`: past 400 characters it opens folded to its first six lines with **Show more**, which opens it all; the business editor and its Preview show the full text.
+A menu is a link, never an upload. Menus live in `places.products.menu` as a list of `{ name, url }`, at most 20. The link is a Google Drive or Docs share link or any other https URL; there is no menu bucket.
 
-**Follower counts and Google stars are indirect:** nobody types a number. Profile holds the links; Google Reviews holds the stars and the review count, the Instagram followers and the Facebook followers. Saving a changed Instagram or Facebook link runs Update Reviews in the background. Sync is one core (`_shared/enrich/place-sync.ts`), used by Update Reviews and by Enrich, which folds the same patch into the draft and commits the profile once; a failed Enrich leaves the previous profile. Sync refreshes the Google, Instagram and Facebook summaries and the Google review list, and sets Instagram Found and Facebook Found from the last check: an answer is true, a failure is false and keeps the last count. Google Found comes from Create and Details. The flags are states on Links Found, never profile fields.
+Each menu may carry a headline `nutrition` estimate `{ kcal, proteinG, carbsG, fatG }`: four whole numbers from 0 to 20000. Blank means "not estimated" and the guest sees no line. A partial or out-of-range estimate is dropped by the save (`_shared/places/place-media-update.ts`) while the menu itself still saves. A zero inside a complete estimate is a real zero.
 
-**The Google mark is Google's own four-colour G, bare** (blue, green, yellow, red). On the header's channel row and the reviews privacy line it sits on a white tile with a black border (`border border-foreground bg-white`; grey would read as disabled), the size and corner of the Instagram and Facebook tiles; on Location's Google Maps button it is bare (`packages/place-profile/src/components/BrandLogos.tsx`).
+The guest's place screen (`packages/place-profile`) shows an image or PDF link in the app (`detectMenuKind`, `src/lib/menu-url.ts`) and a Drive link through Drive's `/preview` embed, with the nutrition line under the menu name. `business-place-update` accepts `products.menu`, `menu_pdf_url` and `menu_pdf_name`, but no console screen edits menus today. The Enricher never writes them.
 
-**Google reviews are anonymous to guests**, to minimise legal exposure. `google_reviews` keeps the author as stored and staff still see it. `consumer-place-get` sends each review as stars · comment · date only (`_shared/places/anonymous-reviews.ts`), and `packages/place-profile`'s review type has no author or photo field. The guest's list draws yellow stars, the date and the comment in one white card, a hairline between reviews and **Show more** as the card's last row, under one line: a small Google G, "Names hidden for privacy" and a sort menu (Newest · Best · Worst, shown with two or more reviews). It sorts the stored reviews (the newest 100) on the device, ties newest first; Google's own "most relevant" order is not offered, since it would need a second scrape. Below the card, and on the empty screen, **Leave a review on Google** opens Google's own form, `search.google.com/local/writereview?placeid=<google_place_id>`; `consumer-place-get` selects `google_place_id` for it, because the stored `google_maps_url` is a `?cid=` link that cannot open the form.
+## Presentation
+
+The Presentation (`places.description`) is the place's paragraph of prose, inferred by the Description step and editable on Basics.
+
+- **Length.** Storage holds at most 2,000 characters (`ENRICH_FIELD_LIMITS.description`, `_shared/enrich/enrich-field-limits.ts`). Each stage (Create, Enrich) has its own lower limit on Configurations › Atlas › Limits. The Enrich prompt asks for about three quarters of its limit, and never above 1,500 characters.
+- **Cut at a sentence.** Every writer trims at the last full sentence, never mid-word (`capPresentation`, `_shared/discovery/presentation-cap.ts`).
+- **What a guest sees.** `AboutBox` in `packages/place-profile` folds a text longer than 400 characters to its first six lines with **Show more**, which opens it all. The business editor shows the full text.
+- **Ownership.** An edit makes the Presentation operator-owned, so Enrich keeps it until Reset ([who writes it](profile-spec.md)).
+
+## Followers and stars
+
+Nobody types a follower count or a star rating. Profile holds the links; the Google Reviews card holds the stars, the review count and the Instagram and Facebook follower counts.
+
+One core, `_shared/enrich/place-sync.ts`, refreshes them: it fetches the Google, Instagram and Facebook summaries and the Google review list. Deep Update (Update Reviews) runs it alone; Enrich folds the same patch into its draft and commits the profile once, so a failed Enrich leaves the previous profile whole. Sync sets Instagram Found and Facebook Found from its last check: an answer is true; a failure is false and keeps the last count. Google Found comes from Create and the Details step.
+
+Saving a changed Instagram or Facebook link runs Update Reviews in the background, at most once per place every ten minutes.
+
+## Google reviews are anonymous to guests
+
+Guests never see a reviewer's name or photo, to limit legal exposure. `place_google.google_reviews` keeps the author as stored, and staff can see it. `consumer-place-get` sends each review as stars, comment and date only (`_shared/places/anonymous-reviews.ts`), and the place-profile review type has no author or photo field. `business-place-get` and `business-place-update` strip them the same way.
+
+The guest's list (`packages/place-profile/src/components/place-detail/reviews.tsx`) draws the stars, date and comment in one card, with **Show more** as the last row. Above it is one line: a small Google G, "Names hidden for privacy", and a sort menu (Newest, Best, Worst) when there are two or more reviews. Sorting happens on the device over the stored reviews (the newest 100), ties newest first. Google's own "most relevant" order is not offered.
+
+Below the list, and on an empty screen, **Leave a review on Google** opens Google's form at `search.google.com/local/writereview?placeid=<google_place_id>`. It needs the Place ID, because the stored `google_maps_url` is a `?cid=` link that cannot open the form.
+
+## The Google mark
+
+The Google mark is Google's own four-colour G, never recoloured (`packages/place-profile/src/components/BrandLogos.tsx`). On the header's channel row and the reviews privacy line it sits on a white tile with a black border, the same size and corner as the Instagram and Facebook tiles; a grey tile would read as disabled. On Location's Google Maps button it is bare.

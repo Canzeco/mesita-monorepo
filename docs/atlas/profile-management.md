@@ -1,17 +1,36 @@
-# A3. Where a profile is managed
+# Where a profile is managed
 
-**One editor: the place's page in Mesita Business.** Admin's **Single Place** (`/manage-single`) finds a place by name or Google Place ID; opening it lands on that place's page in the Business console (`business.mesita.ai/places/[id]/…`), the same screens an owner uses, with the staff-only cards a super-admin sees. The page reads the profile through `business-place-get` only (the shared reader `_shared/places/place-overview.ts`): the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, `request_threshold` and `profile_stats`. It reads no `place_categories`: the Google category line shows the slug in words, so the read never fails on that table. It saves through `business-place-update` (the shared save `_shared/places/place-update-apply.ts`): a super-admin writes every editable field, an owner only the fields a guest reads.
+A place profile has one editor: the place's page in Mesita Business (`business.mesita.ai/places/[id]/…`). The place's owner and editors use it, and Mesita staff use the same screens, with staff-only cards added. The admin console finds places and works on many at once, and shows the vocabularies on Configurations › Atlas, but it has no profile editor of its own.
 
-- **Profile** holds Basics (Google name · Google price · Google category · Mesita families · Mesita presentation · Mesita tags; [the profile spec](profile-spec.md)), Location, Hours, Links, Photos, Profile picture and **Google Reviews** (`/reviews` redirects here). A save that changes the Instagram or Facebook link then runs Update Reviews in the background.
-- **Admin** (staff) holds Scores, **Profile States**, **Place States**, **Special actions** (Enrich · Fast Update · Deep Update · Enable · Disable), **Links Found**, Foursquare, the Rush table, Verification, Team, Embedding and Metadata ([the state of a place](place-states.md)). There is no Enrichment card and no step ladder; the run's stamps stay in `place_enrichment_events`.
+## The place's page in Business
 
-**Multiple Places** (`/manage-multiple`) is the bulk surface: Google Search · Mesita Search · Mesita Create · Mesita Edit (Fast Update, Deep Update, Deep Enrich, Enable, Disable) · Mesita Delete, then the Re-pick families card ([the four verbs](../creation/four-verbs.md)).
+Staff reach it from Admin › **Single Place** (`/manage-single`): one box finds a place by name or by Google Place ID, and a hit opens the place in Business. A Google Place ID that Mesita does not hold yet offers Create first, then opens the same way.
 
-**Configurations › Atlas** (`/families`, read by `admin-families-get`) has four sections:
+**Reading.** The page reads the profile only through `business-place-get`, whose shared reader is `_shared/places/place-overview.ts`. It answers the place, the stored families (`familyStored`), the family options, the tag catalog, the field limits, the view threshold for auto-enrich and `profile_stats` (how many members viewed and saved the place). It does not read `place_categories`: the Google category line shows the slug in words, so the read never fails on that table.
 
-- **Limits** — a table of three fields × Create, Enrich and Max: families per place (max 7), Presentation length in characters (min 200, max 2000) and tags per place (max 20). They are stored as `createFamiliesMax`, `enrichFamiliesMax`, `createPresentationMaxChars`, `enrichPresentationMaxChars`, `createTagsMax`, `enrichTagsMax` on `app_config.enrichment_config` and saved through the `enricher` config section. Each limit binds twice: the Description prompt asks for at most N (Create's door in `_shared/places/create-door-profile.ts`, Enrich's synthesis in `_shared/enrich/enrich-synthesis.ts`, the families re-pick as Enrich), and the save keeps at most N (`pickFamilies`, `pickVocabularyTags`, `capPresentation`). Max is `ENRICH_FIELD_LIMITS`, which the editor and the database enforce. Google Update writes none of the three, so it has no limit.
-- **Mesita Families** — the twenty-five the Description step picks from, with their emoji and meanings ([Families](../families/mesita-families.md)).
-- **Google categories** — Allowed on Mesita beside Not allowed, under one search ([Google categories](../families/google-categories.md)). There is no category ↔ family matrix and no editor. Category rows carry no emoji.
-- **Mesita Tags** — the full catalog, read-only.
+**Saving.** Every save goes through `business-place-update` and the shared save `_shared/places/place-update-apply.ts`. The owner and editors write only the fields a guest reads; a super-admin writes every editable field ([who writes each field](profile-spec.md)). A save that changes the Instagram or Facebook link then runs Update Reviews in the background.
 
-Places are not listed there, and the counts are the real row counts.
+**The Profile tab** holds:
+
+- **Basics**: Google name, Google price, Google category, Mesita families, Mesita presentation, Mesita tags.
+- **Location**: Google Place ID, Google address, Mesita Zone and a map, all read-only.
+- **Hours** and **Links**: editable; a save pins them.
+- **Photos** and **Profile picture** ([the gallery](gallery-and-photos.md)).
+- **Google Reviews**: stars, counts and the stored reviews. The old `/reviews` address redirects here.
+
+**The Admin tab** is staff only; an owner who opens it lands on Profile. It holds Verification and Team ([Managers](../managers/README.md), [Verifications](../verifications/README.md)), then Scores, **Profile States**, **Place States**, **Special actions**, **Links Found**, Foursquare, the Rush table, Embedding and Metadata. Special actions are the five writes Mesita runs on one place: Enrich (`business-place-enrich`), Fast Update (`business-place-google-update`), Deep Update (the Reviews Sync), Enable and Disable (`business-place-listed-set`; Disable asks to confirm). There is no step-by-step enrichment card; each run's stamps stay in `place_enrichment_events`. The states are explained in [the state of a place](place-states.md).
+
+## Admin › Multiple Places
+
+`/manage-multiple` works on many places at once. Its boxes are Google Search and Mesita Search (read), and Mesita Create, Mesita Edit and Mesita Delete (write). Mesita Edit runs Fast Update, Deep Update, Deep Enrich, Enable or Disable on a list of places. Below them is the **Re-pick families** card ([re-pick and the eval](../families/repick-and-eval.md)). The verbs themselves are explained in [Creation](../creation/README.md) and [Updation](../updation/README.md).
+
+## Configurations › Atlas
+
+`/families` is a read-mostly page that shows how places are described. It reads `admin-families-get` and has four sections:
+
+- **Limits.** A table of three fields (families per place, Presentation length in characters, tags per place) with a Create limit, an Enrich limit and the hard Max. The two stage limits are live settings on `app_config.enrichment_config`, saved through the `enricher` config section; a save sends back the stamp it read, so a page someone else saved under is refused rather than written over. Each limit binds twice: the Description prompt asks for no more than it (Create's door in `_shared/places/create-door-profile.ts`, Enrich in `_shared/enrich/enrich-synthesis.ts`, the families re-pick as Enrich), and the save keeps no more than it (`pickFamilies`, `pickVocabularyTags`, `capPresentation`). Max is `ENRICH_FIELD_LIMITS`, which the editor and the database enforce: 7 families, 2,000 characters, 20 tags. Fast Update writes none of the three.
+- **Google categories.** Allowed on Mesita beside Not allowed, under one search ([Google categories](../families/google-categories.md)).
+- **Mesita Families.** The twenty-five, each with its emoji and the meaning the model reads ([Mesita Families](../families/mesita-families.md)).
+- **Mesita Tags.** The full catalog grouped by facet, read-only.
+
+No places are listed there. The page never edits a vocabulary; vocabularies change by migration ([vocabularies](../families/taxonomy.md)).

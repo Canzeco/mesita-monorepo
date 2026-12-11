@@ -1,11 +1,32 @@
 # The functions
 
-One read per function. Their shared reads (place cards, the viewer's standing, `withInstagramProof`) live in `_shared/social/place-activity-read.ts`; the rules for a row, `seesHandles` included, live in `_shared/social/place-activity.ts`, and the feed itself in `_shared/social/activity-feed.ts`.
+Social is six Edge Functions, one job each, plus the Home catalog function that carries the likes preview. All live under `supabase/supabase/functions/`; their shared code is `_shared/social/`. How an Edge Function is served and deployed in general is in [Functions](../functions/README.md).
 
-- `consumer-activity-track` records `{ kind, place_id, on?, quiet?, anonymous_id? }`, `kind` being `saved` or `viewed`. `on: false` unsaves. `quiet` is only for the saved backfill. `anonymous_id` is a signed-out visitor's device session id for a view, read by Business › Views. `went` is refused, a Google-only `g:` card is refused, and `lat` / `lng` are ignored.
-- `consumer-activity-list`: the feed, one page at a time. `{ lat?, lng?, before?, place_id?, shown? }` → `{ viewer, items, next, blocked? }`. It walks back 50 events at a time, at most six walks, until it holds 20 inside the 15 km circle (`place_activity_feed`); `next` is a sealed cursor, null at the end. With `place_id` it is that place's own list, with no circle and no Latest events cap. One item per event, `{ placeId, kind, at, person, distanceKm, place }`; `distanceKm` is the guest to the place. `blocked` (`private`, `minor`, `no_birth_year`) comes with no items. Signed out, it answers through `consumerOrAnonymousRequest` with every person as "Guest" and every time rounded to the day. See [The feed](the-feed.md).
-- `consumer-person-get`: the person card. `{ place_id, kind, at, first? }` of a feed event → `{ person, items }`, its member and their every event; with `first`, only the first `first` places of each verb carry a card. `{ fill: [place ids] }`, at most 24, → `{ places }` reads the next cards. A deleted or private member, or a private viewer, gets `person: null`. See [The person card](person-card.md).
-- `consumer-person-block` and `consumer-person-report`: `{ place_id, kind, at }` (+ `reason`, `note?` for a report). See [Block and report](block-and-report.md).
-- `consumer-saved-places-list`: the guest's likes. `{}` → `{ ids, places }`, used for Me › Liked and Home's liked state.
+## The Edge Functions
 
-Home's likes preview rides `consumer-catalog-list` ([The likes preview on Home](likes-preview-on-home.md)).
+- **`consumer-activity-track`** — records an event. Body `{ kind, place_id, on?, quiet?, anonymous_id? }`, `kind` `saved` or `viewed`. `on: false` takes a like back. `quiet` is only for backfilled likes. Signed out, only `viewed` is accepted, with the device's `anonymous_id`; a signed-out like is 401 `sign_in_required`. Refuses `went` and a Google-only `g:` id (400); an unknown place is 404. Ignores `lat` / `lng`. Answers `{ ok, kind, on, enriching? }`, where `enriching` tells an open profile that this view started an Enrich. Code: `activity-record.ts`. See [The two events](the-two-events.md).
+- **`consumer-activity-list`** — one page of the feed. Body `{ lat?, lng?, before?, place_id?, shown? }` → `{ viewer, items, next, blocked? }`. `viewer` is `member` or `anonymous`. Each item is `{ placeId, kind, at, person, distanceKm, place }`, with `distanceKm` the guest's distance to the place. `next` is a sealed cursor, null at the end; send it back as `before` (a cursor that does not open is 400 for a member). With `place_id` it is that place's own list, with no circle and no cap. `blocked` (`private`, `minor`, `no_birth_year`) comes with no items. Open to signed-out callers, who get every person as "Guest" and every time rounded to its day. Code: `activity-feed.ts`, `activity-cursor.ts`. See [The feed](the-feed.md).
+- **`consumer-person-get`** — the person card, members only. Body `{ place_id, kind, at, first? }` of one feed event → `{ person, items }`: the member and their every event; with `first`, only the first `first` places of each verb carry a card (at most 24). Body `{ fill: [place ids] }`, at most 24 → `{ places }`, the next cards. A deleted, Private or blocked member, or a Private viewer, gets `person: null`. Code: `person-card.ts`. See [The person card](person-card.md).
+- **`consumer-person-block`** — members only. Body `{ place_id, kind, at }`. 404 when no event matches, 400 for yourself.
+- **`consumer-person-report`** — members only. Body `{ place_id, kind, at, reason, note? }`. Error codes `reason`, `note_required`, `note`, `yourself` (400) and `too_many_reports` (429). See [Block and report](block-and-report.md).
+- **`consumer-saved-places-list`** — the guest's likes, members only. Body `{}` → `{ ids, places, truncated }`, newest first, at most 100. Used by Me › Liked and every heart's state.
+
+**`consumer-catalog-list`**, Home's catalog, carries the likes preview as each place's `likes`, through `place_recent_likers` (`place-likers.ts`). It is open to everyone; a valid session only adds the block filter. See [The likes preview on Home](likes-preview-on-home.md).
+
+## The shared code
+
+In `supabase/supabase/functions/_shared/social/`:
+
+- `place-activity.ts` — the two kinds, the Mesita-place check, the person shape (`toPerson`, `anonymousPerson`), one event per row (`feedEvents`), the 15 km test (`nearYou`), day-rounding for visitors (`coarseAt`), and `seesHandles`.
+- `place-activity-read.ts` — the reads every Social function shares: place cards for guest-visible places (`readCards`), the viewer's standing (`readViewer`), and the Verified mark (`withInstagramProof`).
+- `social-level.ts` — the privacy rule in TypeScript ([Privacy levels](privacy-levels.md)).
+- `social-blocks.ts`, `social-subject.ts` — blocks both ways, and finding the member behind an event.
+- `activity-record.ts`, `activity-feed.ts`, `activity-cursor.ts`, `person-card.ts`, `place-likers.ts` — the bodies of the functions above.
+- `place-activity-stats.ts` — a place's Mesita Views and Mesita Likes counts, read by the place detail and Admin's place search.
+
+The `instagram-*` and `share-*` files in the same folder belong to [Consumers](../consumers/README.md) (Instagram on the account) and to place sharing.
+
+## The apps
+
+- **Phone:** `apps/mobile/src/features/social/` (`api.ts`, `new-posts.ts`, `history.ts`, screens `feed-screen.tsx`, `person-screen.tsx`, `report-screen.tsx`), routes under `src/app/social/`, the place's tab at `features/place/screens/social.tsx`, the likes bar at `features/discovery/components/likes-bar.tsx`, Me › Liked at `features/discovery/screens/saved-screen.tsx`.
+- **Guest web:** `apps/web-landing/src/lib/api/activity.ts` and `components/guest/home/Social*.tsx` ([Social on the guest web](guest-web.md)).

@@ -1,5 +1,22 @@
 # On the place profile
 
-No line above the actions says who liked the place: the Like tile alone says the guest liked it. Who viewed and liked it is in the place's **Social** tab (Overview · Reviews · Social · Menu; [The feed](the-feed.md) has the tab). There is no social block inside Reviews and no "I went".
+A place's profile carries Social in two spots: the **Like** tile, where the guest likes or unlikes the place, and the **Social** tab, which lists who viewed and liked this place. Nothing above the actions says who liked it, there is no social block inside Reviews, and there is no "I went" button. The screen is `apps/mobile/src/features/place/screens/place-screen.tsx`.
 
-The actions are one row of tiles, **Like** (Liked, a red heart, once liked) · Maps · Contact · Share · Upgrade (when the place can be upgraded), then the pinned Mesita row: a Credits row when the guest holds credit at the place, then Reserve · Buy Credits · Bid Credits, solid red, green and blue (`features/place/screens/place-screen.tsx`, `offer-row.tsx`; Bid Credits opens `/pay/bid`). A Like writes a `saved` event and unliking deletes it ([The two events](the-two-events.md)).
+## The Like tile
+
+- The profile's white band ends in four black tiles: **Like** · Maps · Contact · Share. Upgrade and Claim this business live in the top bar's dots menu, not in this row.
+- **Like** writes a `saved` event ([The two events](the-two-events.md)). Once liked the tile reads **Liked** with a red heart.
+- **Tapping Liked** asks for confirmation, then removes the like and confirms it in a toast.
+- **Signed out,** the tile asks the visitor to sign in first and finishes the like after.
+- Below the band, the pinned Mesita row (a Credits row when the guest holds credit here, then Reserve · Buy Credits · Bid Credits) and the tab strip stay on screen as the page scrolls. Those belong to [Reservations](../reservations/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+
+## The Social tab
+
+The tabs are **Overview · Reviews · Social · Menu**. Social (`features/place/screens/social.tsx`) reads `consumer-activity-list` with the place's id:
+
+- **This place's events only**, newest first, with no 15 km circle and no Latest events cap. Who is named, and how a row looks, follow [the feed](the-feed.md)'s rules: same faces, same sentence, same privacy and block filters.
+- **Live, without moving.** While the tab is on screen, each like of this place announced on `feed:all` raises "N new posts" as the first row; a tap reads the list again from the newest page. The tab never polls.
+- **A Private viewer** sees the same notice as on the feed instead of rows.
+- **Paging** works like the feed: a sealed cursor and a button for the next page.
+
+The Overview tab's Stats card shows Mesita Views and Mesita Likes, the place's own counts ([The two events](the-two-events.md#counts-a-place-shows)).

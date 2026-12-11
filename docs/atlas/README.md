@@ -1,16 +1,16 @@
 # Atlas
 
-**The place profile.** Atlas is the data foundation of the **Citywide Catalog**, Mesita's own catalog of every place in the city. A place carries **Google categories** (Google's own types, kept to the allowed list, the first one shown), up to seven of the twenty-five **Mesita Families** (inferred by the Description step's model) and **Mesita tags**. This domain is the profile spec: what a profile carries, who may write each field, the controlled vocabularies, the place states, and the data model of the whole store. The pipeline that fills and refreshes the profile is [Create · Enrich · Edit](../enrichment/README.md); who sees a place is [Discovery](../discovery/README.md).
+**Atlas is the place profile: the record Mesita keeps for every place in the city, and the rules for who may write each part of it.** All places together form the **Citywide Catalog**, Mesita's own catalog of the city's restaurants, cafés, bars and venues. Every guest screen, the Business console, the admin console, Search, the Map and the agents read places from it. A place in the catalog is findable and bookable whether or not it has been enriched; the catalog is wide on purpose, and only a fraction of it is ever fully enriched.
 
-"Atlas" is a namespace, not a product. It survives in admin-side symbols such as `getAtlasSettings` and as the label of Configurations › **Atlas** (`/families`); no atlas route or EF remains. Every app reads the vocabulary tables live, and Atlas prints the live row counts.
+**The mental model.** One place is one record split across five tables by who writes them: `places` (what Mesita, the owner or an operator says), `place_google` (what Google says), `place_foursquare` (what Foursquare says), `place_enrichment` (what the Enricher measured) and `place_settings` (the owner's switches). Every write goes through one door (`_shared/places/place-doc.ts`) and every read through one reader (`_shared/places/place-read.ts`). Each field has an owner. Google owns the facts (name, address, hours as published, price, rating, categories). The Enricher, a Render workflow, infers the Mesita words (Presentation, Mesita families, Mesita tags) and ranks the gallery. People correct between runs: an owner or operator edit either **pins** a field (hours, phone, links, address) or **marks** it operator-owned (Presentation, tags, families, gallery), and the next Enrich writes around it. A handful of fields are machine signals that nobody types.
 
-**The catalog is open at the edges.** Admin and guests can both add a missing place (admin's Find button is **Create**; the guest's is **Add to Mesita**). Adding runs Create only (Seed · Details · Description · Embedding). A full Enrich starts by itself once enough different guests have viewed the profile, or when an operator runs it. The target split is about 100 catalog places to one enriched place: the catalog is the moat. A place that is not enriched is still findable and bookable.
+**The main flow.** Create adds a place from a Google Place ID and writes a basic profile ([Creation](../creation/README.md)). Enrich fills and refreshes it ([Enrichment](../enrichment/README.md)); Fast Update and Deep Update keep it current ([Updation](../updation/README.md)). People edit it in one place: the place's page in Mesita Business, which staff reach from Admin › Single Place. Its lifecycle is a set of independent facts (Created, Pulsing, Enriching, Enriched, Premier, Disabled, Deleted) plus `content_state`, the pipeline's own flag. How places are sorted into Google categories, Mesita families and tags is [Families](../families/README.md); who sees a place is [Discovery](../discovery/README.md). "Atlas" is also the name of the admin page Configurations › Atlas (`/families`), which shows the vocabularies and the Description step's limits.
 
 ## Topics
 
-- [The profile spec — who can edit](profile-spec.md)
+- [What a profile carries and who writes it](profile-spec.md)
+- [Field rules: menus, Presentation, reviews, the Google mark](field-rules.md)
 - [The gallery and the profile picture](gallery-and-photos.md)
-- [Field rules — menus, presentation, reviews, the Google mark](field-rules.md)
 - [Where a profile is managed](profile-management.md)
 - [The state of a place](place-states.md)
-- [The data model — every aggregate, as documents](data-model.md)
+- [The data model](data-model.md)

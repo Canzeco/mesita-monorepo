@@ -1,7 +1,26 @@
-# A. What exists today — nothing guest-facing
+# What exists today
 
-- **No table, no Edge Function, no consumer type, no Events Config.** There is no events page in Admin, no place-detail action and no Home › Events pill. Home's **Social** lens is live, but it is the members' feed of likes and views, not events ([Social](../social/README.md)). Discovery declares one events source, **Mesita Social Search** (`_shared/discovery/discovery-surface.ts`), and marks it not live: no engine retrieves events. Admin Discovery's Social card (`SocialDiscoveryBox`, `s-social`) sets the feed's length and the likes ranking, not events. Do not add an Events tile on Me or a second place-screen action beside Reserve to make this feel real (📱 Apps).
-- **The word is already taken in engineering, and those uses stay.** `place_enrichment_events` is the Enricher's step beacon log. `events` in the Atlas document model is that beacon feed, top-level because admin reads it newest-first across places. Neither is the guest happening. Guest copy never calls any of those an event.
-- **The catalog already sees nightlife as places, not happenings.** `night_club`, `dance_hall` and `live_music_venue` are Google categories in the Club family (slug `night_out`). `event_venue` sits in no family, so no guest surface shows it. Those are categories of a place. An event is something that place is doing tonight.
-- **Discovery does not know that a happening is on.** Its signals score the place. When events are read, they arrive through Mesita Social Search, not as a new signal (🧭 Discovery).
-- **This page is Events only.** Experiences as their own entity and communities stay off it: each would be a second entity beside the place, which the place law forbids. A cooking class *at* a place is an event.
+Nothing guest-facing exists for events. There is no events table, no Edge Function, no guest type, no settings, no admin page, no action on the place screen and no Events pill on Home. A search of the apps, `packages/place-profile` and `supabase/` for events, RSVPs or an `event_id` on a reservation finds none. Do not add an Events tile on Me or a second place-screen action beside Reserve to make the feature look real.
+
+## Things that sound related but are not
+
+- **Home's Social chip** is live, but it is the members' feed of likes and views, not happenings at a place ([Social](../social/README.md)).
+- **Discovery's "Mesita Social Search"** source is declared in `_shared/discovery/discovery-surface.ts` (key `mesita_social`) as "Events that places host", marked `live: false`: no engine retrieves events. Admin Discovery's Social box sets the feed's length and the likes ranking, not events.
+- **Discovery's signals score the place**, not what it is doing tonight. If events are ever read, they arrive through that Mesita Social Search source, not as a new signal ([Discovery](../discovery/README.md)).
+
+## The word "event" is already used in engineering
+
+These uses stay, and none of them is a guest happening. Guest copy never calls any of them an event.
+
+- **`place_events`** — the log of every view, like and share of a place, read by Social and by Mesita Business's Views ([Where the data lives](../social/where-the-data-lives.md)).
+- **`place_enrichment_events`** — the Enricher's step log, one row per step across every place; in the place document model it is the top-level `events` feed ([Atlas](../atlas/README.md)).
+- **`consumer_analytics_events`** — screen instrumentation written by `consumer-event-track`.
+- **Stripe events** — webhook deliveries handled by `webhook-stripe-event` and `webhook-stripe-platform-event`.
+
+## Nightlife is already places
+
+The catalog sees nightlife as kinds of place, not as happenings. `night_club`, `dance_hall`, `live_music_venue`, `comedy_club` and `karaoke` (also Bar) are Google categories mapped to the Club family (slug `night_out`) in `_shared/places/catalog-families.ts`. `event_venue` maps to the leftover `undefined` family, so no guest rail shows it. Those describe what a place is; an event is something that place is doing tonight ([Families](../families/README.md)).
+
+## Scope
+
+Events only. Experiences and communities as entities of their own are out: each would be a second entity beside the place, which Mesita does not allow. A cooking class held at a place is an event of that place.

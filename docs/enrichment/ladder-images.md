@@ -1,4 +1,6 @@
-# 6 · Images
+# Images (step 6)
+
+Step 6 builds the gallery a guest sees: it gathers Google photos and Instagram posts, has a vision model describe each one, has a text model rank them, drops anything that is not a real photo of the place, and lands the best few in storage in three sizes. It runs only inside Enrich; Create mirrors one Google photo and Fast Update never touches the gallery.
 
 **Gather.** Google photos arrive best-first; Instagram posts (Apify `apify~instagram-post-scraper`) newest first, ranked by likes.
 
