@@ -6,8 +6,6 @@
   "noPlan": "Nenhum plano ativo.",
   "aboutPlans": "Pro e Max mostram este lugar mais acima na Home e na Search, marcado como Promovido.",
   "aboutGuests": "Os clientes podem comprar Pro ou Max para este lugar no app Mesita. A Mesita nunca cobra você.",
-  "shown": "Exibido como anúncio",
-  "opened": "Toques no anúncio",
   "noUpgrade": "Nenhum Pro ou Max ativo agora.",
   "noUpgradeShop": "Nenhum Pro ou Max ativo agora.",
   "perYear": "por ano",
@@ -54,8 +52,6 @@
     "owner": "Comprado pelo dono"
   },
   "catalogNote": "Os clientes compram para este lugar no app da Mesita.",
-  "yourPlan": "Seu plano",
-  "daysLeft": "Dias restantes",
   "free": "Grátis",
   "currentPlan": "Plano atual",
   "always": "sempre",

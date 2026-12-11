@@ -6,8 +6,6 @@
   "noPlan": "No plan running.",
   "aboutPlans": "Pro and Max show this place higher on Home and Search, marked Promoted.",
   "aboutGuests": "Guests can buy Pro or Max for this place in the Mesita app. Mesita never charges you.",
-  "shown": "Shown as an ad",
-  "opened": "Taps on the ad",
   "noUpgrade": "No Pro or Max running now.",
   "noUpgradeShop": "No Pro or Max running now.",
   "perYear": "per year",
@@ -54,8 +52,6 @@
     "owner": "Bought by the owner"
   },
   "catalogNote": "Guests buy it for this place in the Mesita app.",
-  "yourPlan": "Your plan",
-  "daysLeft": "Days left",
   "free": "Free",
   "currentPlan": "Current plan",
   "always": "always",

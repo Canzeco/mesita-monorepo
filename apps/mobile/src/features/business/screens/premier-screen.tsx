@@ -1,13 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyLabel } from "@/generated/shared/lib/money";
@@ -42,17 +40,6 @@ const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
   max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
-
-const DAY_MS = 86_400_000;
-
-/** Days of Premier left (web PremierPanel's daysLeft, MESITA-6553): to the
- *  latest end the read names; null on Free. Whole days, rounded up. */
-function daysLeft(level: 0 | 1 | 2, ends: (string | null | undefined)[], now: number): number | null {
-  if (level === 0) return null;
-  const times = ends.map((d) => (d ? Date.parse(d) : NaN)).filter((n) => Number.isFinite(n));
-  if (times.length === 0) return null;
-  return Math.max(0, Math.ceil((Math.max(...times) - now) / DAY_MS));
-}
 
 /** A plan's period and end, from the server's kind. */
 function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string; until: string | null } {
@@ -91,7 +78,6 @@ export function PremierScreen({ placeId }: { placeId: string }) {
       <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
       {read.isPending ? (
         <>
-          <Skeleton style={styles.boneTop} />
           <Skeleton style={styles.bone} />
           <Skeleton style={styles.bone} />
         </>
@@ -105,27 +91,12 @@ export function PremierScreen({ placeId }: { placeId: string }) {
 }
 
 function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; lng: string; placeId: string }) {
-  const level = data.level;
   // With subscriptions on the packs are not sold (MESITA-6473).
   const shop = data.subscriptions ? null : data.shop;
   const sells = shop != null || data.subscriptions;
-  const planName = level > 0 ? LEVEL_NAME[level] : t("premier.free");
-  const shown = data.ads.impressions;
-  const opened = data.ads.taps;
-  const [now] = useState(() => Date.now());
-  const left = daysLeft(level, [data.subscription?.period_end, shop?.plan?.ends_at, ...data.upgrades.map((u) => u.ends_at)], now);
   const origin = (o: string) => t(`premier.origin.${ORIGINS.has(o) ? o : "mesita"}`);
   return (
     <>
-      <StatGrid
-        stats={[
-          { label: t("premier.yourPlan"), value: planName, note: shop?.plan ? t("premier.until", { date: day(shop.plan.ends_at, "UTC", lng) }) : null },
-          { label: t("premier.daysLeft"), value: left === null ? "—" : left.toLocaleString("en-US") },
-          { label: t("premier.shown"), value: shown.toLocaleString("en-US") },
-          { label: t("premier.opened"), value: opened.toLocaleString("en-US") },
-        ]}
-      />
-
       {data.subscription ? <SubscriptionCard placeId={placeId} sub={data.subscription} t={t} lng={lng} /> : null}
 
       <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")} />
@@ -387,7 +358,6 @@ function Tier({
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
-  boneTop: { height: 140, borderRadius: radius["2xl"] },
   bone: { height: 360, borderRadius: radius["2xl"] },
   card: { gap: space.sm, padding: space.lg, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   bold: { fontWeight: "600" },
