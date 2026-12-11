@@ -90,8 +90,8 @@ export default function TermsPage() {
           When you pay a place ahead, the charge is made on that place&apos;s
           own Stripe account, so the place is the one that sells to you. You get
           what you paid as credit you can use right away, plus the bonus shown
-          before you pay, which arrives 3 hours later. At a place the app marks
-          as in test mode, card payments are tests and no real money moves.
+          before you pay, which arrives 3 hours later, or 1 hour later when a
+          place accepts your bid. At a place the app marks as in test mode, card payments are tests and no real money moves.
         </p>
         <p>
           Credit is the place&apos;s debt to you. It spends only at that place,
