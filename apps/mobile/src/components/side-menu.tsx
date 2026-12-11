@@ -12,7 +12,7 @@ import { colors, radius, space, type as roles, weight } from "@/theme";
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
 // 288pt from the left over a 40% scrim, in 200ms. Near-black for everyone
 // (MESITA-6536, Pato: "use b, but with dark background"): the word; the place
-// as a card one step lighter, with Change and Add place inside it; Monitor and Manage as monochrome
+// as a card one step lighter, with one Switch place pill inside it (MESITA-6720); Monitor and Manage as monochrome
 // rows, the open page a soft grey pill; at the foot one Account row
 // (MESITA-6720), where the switch to the guest app lives. A row, the scrim or
 // Android's Back closes it; the page behind takes no touch.
@@ -31,12 +31,11 @@ type Props = {
   onClose: () => void;
   onWordmark: () => void;
   place: MenuPlace;
-  add: MenuItem;
   groups: { label: string; rows: MenuItem[] }[];
   account: MenuItem;
 };
 
-export function SideMenu({ open, onClose, onWordmark, place, add, groups, account }: Props) {
+export function SideMenu({ open, onClose, onWordmark, place, groups, account }: Props) {
   const insets = useSafeAreaInsets();
   const [slide] = useState(() => new Animated.Value(0));
   // Mounted while open or sliding out.
@@ -92,8 +91,7 @@ export function SideMenu({ open, onClose, onWordmark, place, add, groups, accoun
               </View>
             </Pressable>
             <View style={styles.placePills}>
-              <Pill icon="arrow-left-right" label="Change" onPress={close(place.onPress)} />
-              <Pill icon="plus" label={add.label} active={add.active} onPress={close(add.onPress)} />
+              <Pill icon="arrow-left-right" label="Switch place" active={place.active} onPress={close(place.onPress)} />
             </View>
           </View>
           {groups.map((g) => (

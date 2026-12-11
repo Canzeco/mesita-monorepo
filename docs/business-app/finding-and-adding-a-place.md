@@ -1,10 +1,10 @@
 # Finding and adding a place
 
-An owner reaches their place in Mesita Business through one search, **Find your place**, on the Add a place page. A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
+An owner reaches their place in Mesita Business through one search, **Find your place**, on the **Switch place** page (`/places`; `/add` redirects there, MESITA-6720). A place Mesita already holds is claimed; a Google listing Mesita does not hold yet is added in one tap and then claimed. Adding a place never makes it yours: the claim that follows is what proves it ([Onboarding: the claim](onboarding-claim.md)). The team that runs a place afterwards is [Managers](../managers/README.md).
 
 ## Places
 
-`/places` (`src/app/(console)/places/page.tsx`, `PlacesBoard`) is the list of places you are connected to. It has a pink **Add a place** button in the header, an ink **Working on** card for the place the menu is working on (photo, name, role, Edit profile), and **Your places**, one row per place you run, asked to run, or lost. The working place's row says **Working on it**; the others say Select. Places has no search.
+`/places`, titled **Switch place** (`src/app/(console)/places/page.tsx`), is one page (Pato: "add a place and select … must be the same page"): the search (`ClaimSearch`) on top, then `PlacesBoard`, the places you are connected to: an ink **Working on** card for the place the menu is working on (photo, name, role, Edit profile), and **Your places**, one row per place you run, asked to run, or lost. The working place's row says **Working on it**; the others say Select. A new owner with no place sees only the search.
 
 Each Your places row has a state from `business-identity-get` and one next action:
 

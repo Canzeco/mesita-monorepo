@@ -23,6 +23,7 @@ import { ClaimForm } from "../components/claim-form";
 import { EnrichingTag, GenerateSteps } from "../components/generate-steps";
 import { OnboardingSteps } from "../components/onboarding-steps";
 import { PageHead } from "../components/page-head";
+import { YourPlaces } from "./places-screen";
 import { Pill } from "../components/pill";
 import {
   createPlace,
@@ -51,8 +52,10 @@ const TIER_NAME = { 0: "Add place", 1: "Add place with Premier", 2: "Premier Max
 const addPrice = (cents: number) => moneyLabel(cents, "USD");
 const firstPlan = (tiers: AddTiers): 0 | 1 | 2 => tiers.options.find((o) => o.recommended)?.plan ?? tiers.options[0]?.plan ?? 0;
 
-/** ADD A PLACE (web-business add/page.tsx + ClaimSearch): find your place on
- *  Mesita or Google Maps; Claim, or Add and claim, opens the claim.
+/** SWITCH PLACE (MESITA-6720; web-business places/page.tsx + ClaimSearch):
+ *  find any place on Mesita or Google Maps (Claim, or Add and claim, opens
+ *  the claim) over Your places. /business/places and /business/add both
+ *  draw it; Checkout comes back to /business/add.
  *  MESITA-6478: with premier_subscriptions on and adding paid, Add and claim
  *  first shows Standard / Pro / Max and pays in Stripe Checkout (the system
  *  sheet); back here, it asks until the place is created and opens its claim.
@@ -204,8 +207,7 @@ export function AddScreen() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <PageHead title={t("places.addTitle")} sub={t("places.addSub")} />
-      <OnboardingSteps current={2} t={t} />
+      <PageHead title="Switch place" sub={t("places.sub")} />
       <Box>
         <View style={styles.words}>
           <Text role="heading">{t("search.findTitle")}</Text>
@@ -305,6 +307,10 @@ export function AddScreen() {
           </View>
         ) : null}
       </Box>
+
+      {/* Your places under the search (MESITA-6720): one page to pick,
+          claim or create a place. */}
+      <YourPlaces />
 
       <Sheet open={picked !== null} onClose={() => !adding && setPicked(null)} flush>
         {picked?.google_place_id ? (

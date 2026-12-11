@@ -134,7 +134,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
         onClose={() => setOpenOn(null)}
         onWordmark={() => router.replace(PLACES as Href)}
         place={{ ...menu.switcher, onPress: () => router.replace(PLACES as Href) }}
-        add={item(menu.add)}
         groups={[
           { label: "Monitor", rows: menu.monitor.map(item) },
           { label: "Manage", rows: menu.manage.map(item) },

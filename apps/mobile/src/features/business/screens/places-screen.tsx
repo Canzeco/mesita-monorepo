@@ -1,5 +1,5 @@
-import { Redirect, useRouter, type Href } from "expo-router";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
+import { StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
@@ -8,12 +8,11 @@ import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
 import { colors, radius, space } from "@/theme";
 
-import { ADD_PLACE, claimHref, placeHref } from "../access/menu";
+import { claimHref, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { rememberPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { Box } from "../components/box";
-import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
 import { draftIds } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
@@ -25,38 +24,22 @@ const STATE_KEY: Record<string, string> = {
   rejected: "places.stateRejected",
 };
 
-/** PLACES (web-business places/page.tsx + PlacesBoard): Selected, the place
- *  the menu works on, over Yours, the places you run or asked to run. A new
- *  owner with nothing goes to Add a place; staff keep the board. */
-export function PlacesScreen() {
+/** YOUR PLACES, the lower half of Switch place (MESITA-6720; web-business
+ *  places/page.tsx + PlacesBoard): Selected, the place the menu works on,
+ *  over Yours, the places you run or asked to run. The search above it is
+ *  the Add screen's (./add-screen), which draws this. A new owner with
+ *  nothing sees only the search. */
+export function YourPlaces() {
   const router = useRouter();
   const identity = useBusinessIdentity();
   const t = useBusinessT(identity.data?.flags.business_language === true);
   const last = useLastPlace();
 
-  const refresh = <RefreshControl refreshing={identity.isRefetching} onRefresh={() => void identity.refetch()} />;
-  const head = <PageHead title="Places" sub={t("places.sub")} />;
-
-  if (identity.isPending) {
-    return (
-      <ScrollView style={styles.page} contentContainerStyle={styles.body}>
-        {head}
-        <Skeleton style={styles.bone} />
-        <Skeleton style={styles.boneTall} />
-      </ScrollView>
-    );
-  }
-  if (identity.isError) {
-    return (
-      <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={refresh}>
-        {head}
-        <ErrorState title={t("places.loadError")} message={identity.error.message} onRetry={() => void identity.refetch()} />
-      </ScrollView>
-    );
-  }
+  if (identity.isPending) return <Skeleton style={styles.boneTall} />;
+  if (identity.isError) return <ErrorState title={t("places.loadError")} message={identity.error.message} onRetry={() => void identity.refetch()} />;
 
   const { places, isSuperAdmin } = identity.data;
-  if (places.length === 0 && !isSuperAdmin) return <Redirect href={ADD_PLACE as Href} />;
+  if (places.length === 0 && !isSuperAdmin) return null;
 
   const run = places.filter((p) => p.state === "owner");
   // The side menu's choice: your pick while you still run it (staff: any
@@ -74,8 +57,7 @@ export function PlacesScreen() {
   const away = (id: string, then: () => void) => guardLeave(t, then, draftIds().filter((d) => d !== id));
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={refresh}>
-      {head}
+    <>
       {selected ? (
         <Box>
           <BoxTitle title="Selected" sub={t("places.selectedSub")} />
@@ -145,11 +127,11 @@ export function PlacesScreen() {
             <Text role="small" tone="muted" style={styles.center}>
               {t("places.subNew")}
             </Text>
-            <Pill primary label="Add a place" onPress={() => go(ADD_PLACE)} />
+
           </View>
         )}
       </Box>
-    </ScrollView>
+    </>
   );
 }
 
@@ -167,9 +149,6 @@ function BoxTitle({ title, sub }: { title: string; sub: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.page },
-  body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.xl },
-  bone: { height: 140, borderRadius: radius["2xl"] },
   boneTall: { height: 240, borderRadius: radius["2xl"] },
   boxTitle: { gap: space.xs },
   selected: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius["2xl"], backgroundColor: colors.fillSoft },
