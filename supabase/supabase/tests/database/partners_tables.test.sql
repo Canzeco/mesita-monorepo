@@ -1,5 +1,5 @@
 -- MESITA-5685 — the Partners program's tables: EF-only, one live code per
--- partner, a code is 4 to 15 capital letters and digits, and one commission
+-- partner, a code is 3 to 15 (MESITA-6740) capital letters and digits, and one commission
 -- per purchase.
 
 begin;

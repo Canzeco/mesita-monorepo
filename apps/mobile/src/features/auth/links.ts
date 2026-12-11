@@ -65,10 +65,10 @@ function segment(raw: string): string {
 /** A Referrals code as the server stores it, or null (the rules of
  *  supabase/functions/_shared/partners/code.ts normalizePartnerCode: spaces,
  *  dashes and zero-width characters dropped, ASCII letters and digits only,
- *  4 to 15, upper-cased). The checkout checks it again with the server. */
+ *  3 to 15, upper-cased). The checkout checks it again with the server. */
 export function referralCodeOf(raw: string): string | null {
   const typed = raw.replace(/[\s ‐-―​-‍﻿-]/g, "");
-  return /^[A-Za-z0-9]{4,15}$/.test(typed) ? typed.toUpperCase() : null;
+  return /^[A-Za-z0-9]{3,15}$/.test(typed) ? typed.toUpperCase() : null;
 }
 
 /** A Mesita row id:the only thing a bare /pay/<x> or /wallet/<x> takes for

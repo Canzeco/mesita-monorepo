@@ -2,14 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { SegmentedBar } from "@/components/segmented-bar";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
 import {
-  firstTab,
   listPartnerPayouts,
   listPartnerPurchases,
   PARTNER_PAYOUTS_KEY,
@@ -19,19 +17,19 @@ import {
   type PartnerAnswer,
   type PartnerPayouts,
   type PartnerPurchases,
-  type PartnerTab,
 } from "../partners";
 
-import { ExplainTab } from "./partners-explain";
-import { parts, TabScroll, type TabMode } from "./partners-parts";
+import { TabScroll, type TabMode } from "./partners-parts";
 import { PayoutsTab, type ListRead } from "./partners-payouts";
-import { SetupTab } from "./partners-setup";
+import { CodeCard, SetupTab, StripeCard } from "./partners-setup";
 
-// ME › REFERRALS (MESITA-6341): three tabs that never move.
+// ME › REFERRALS (MESITA-6341; one page since MESITA-6740, Pato
+// 2026-12-11: "too complex … no one will onboard"). No tabs:
 //
-//   [ Explanation ][ Setup ][ Payouts ]
-//   what it is      ① code   what you earned
-//                   ② Stripe each purchase, each payout
+//   how it works, in one line, saying it works best for influencers
+//   your code: the guest types their own, 3 to 6 letters; Copy, Share
+//   Get paid (Stripe): only once a place paid with the code, or once started
+//   what you earned and each payout: only once there is something
 //
 // Only what a tab holds follows the guest. While genesis_partners is off (or
 // turns off mid-session, a 404 not_available on a tap or a list) every tab
@@ -112,17 +110,13 @@ export function PartnersView({
   const loading = !isOff && !standing && !standingFailed;
   const mode: TabMode = isOff ? "off" : live ? "on" : "error";
 
-  // The tab is a latch: the first answer that is on picks it, then only taps
-  // move it (set during render, never in an effect). Off or failed show
-  // Explanation without using the latch up.
-  const [picked, setPicked] = useState<PartnerTab | null>(null);
-  if (picked === null && live) setPicked(firstTab(live));
-  const tab: PartnerTab | null = picked ?? (live ? firstTab(live) : loading ? null : "explain");
-
   const testMode =
     !isOff && ((purchases.data?.kind === "ready" && purchases.data.data.testMode) || (payouts.data?.kind === "ready" && payouts.data.data.testMode));
   const bought = purchases.data?.kind === "ready" ? purchases.data.data.purchases : null;
-  const scroll = { refreshing, onRefresh };
+  // MESITA-6740: payout setup shows only once there is money to pay, or once
+  // the influencer already started it.
+  const earned = (bought ?? []).length > 0;
+  const askStripe = !!live && !live.deactivated && (earned || live.stripeStatus !== "none");
 
   return (
     <View style={styles.page}>
@@ -131,49 +125,24 @@ export function PartnersView({
           <Text role="status" tone="testBannerInk">{t("mePartners.testMode")}</Text>
         </View>
       ) : null}
-      <SegmentedBar
-        segments={[
-          { key: "explain", label: t("mePartners.tabExplain") },
-          { key: "setup", label: t("mePartners.tabSetup") },
-          { key: "payouts", label: t("mePartners.tabPayouts") },
-        ]}
-        value={tab}
-        onPick={setPicked}
-      />
-      {tab === null ? (
-        <View style={parts.content} testID="partners-loading">
-          <Skeleton style={styles.bone} />
-          <Skeleton style={styles.bone} />
-        </View>
-      ) : (
-        <>
-          <TabScroll shown={tab === "explain"} testID="partners-tab-explain" {...scroll}>
-            <ExplainTab mode={mode} standing={live} onRetry={onRefresh} onSetup={() => setPicked("setup")} />
-          </TabScroll>
-          <TabScroll shown={tab === "setup"} testID="partners-tab-setup" {...scroll}>
-            <SetupTab
-              mode={mode}
-              standing={live}
-              purchases={bought}
-              onRetry={onRefresh}
-              onReload={onReload}
-              onOff={onOff}
-              onPayouts={() => setPicked("payouts")}
-            />
-          </TabScroll>
-          <TabScroll shown={tab === "payouts"} testID="partners-tab-payouts" {...scroll}>
-            <PayoutsTab
-              mode={mode}
-              standing={live}
-              purchases={purchases}
-              payouts={payouts}
-              onRetry={onRefresh}
-              onReload={onReload}
-              onSetup={() => setPicked("setup")}
-            />
-          </TabScroll>
-        </>
-      )}
+      <TabScroll shown refreshing={refreshing} onRefresh={onRefresh} testID="partners-page">
+        <Text role="small" tone="muted">{t("mePartners.intro")}</Text>
+        {loading ? (
+          <View testID="partners-loading">
+            <Skeleton style={styles.bone} />
+          </View>
+        ) : mode === "on" && live && !live.deactivated ? (
+          <>
+            <CodeCard code={live.code} onChanged={onReload} onOff={onOff} />
+            {askStripe ? <StripeCard status={live.stripeStatus} purchases={bought} onReturn={onReload} onOff={onOff} /> : null}
+            {earned ? (
+              <PayoutsTab mode={mode} standing={live} purchases={purchases} payouts={payouts} onRetry={onRefresh} onReload={onReload} onSetup={() => undefined} embedded />
+            ) : null}
+          </>
+        ) : (
+          <SetupTab mode={mode} standing={live} purchases={bought} onRetry={onRefresh} onReload={onReload} onOff={onOff} onPayouts={() => undefined} />
+        )}
+      </TabScroll>
     </View>
   );
 }

@@ -22,7 +22,7 @@ The status words stay English; the other lines are `guest.gift.*`. Nothing can b
 
 ## A referral link, `/r/<CODE>`
 
-`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous, with no read and no write. It shows the code (normalised by `lib/referral-code.ts` on the server's rules; a drawn code shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), the `mesita://r/<CODE>` hand-off, and the `/app` page below. A string that could never be a code shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
+`app/(guest)/r/[code]/page.tsx` and `components/referral/ReferralCodeView.tsx`: what the phone's Me › Referrals shares. It is anonymous, with no read and no write. It shows the code (normalised by `lib/referral-code.ts` on the server's rules, 3 to 15 letters and digits; an 8-symbol code drawn before MESITA-6740 shows as XXXX-XXXX), one line, **Copy code** (copies it without the hyphen), the `mesita://r/<CODE>` hand-off, and the `/app` page below. A string that could never be a code shows the `/app` page alone. It is `noindex` in metadata and header, and disallowed in robots.txt. How codes work is [Referrals](../referrals/README.md).
 
 ## Every other app-only address
 

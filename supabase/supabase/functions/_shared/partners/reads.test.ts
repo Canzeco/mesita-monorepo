@@ -20,6 +20,7 @@ import { fakeAdmin, type FakeOp, type FakeResult } from "../testing/fake-admin.t
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import {
   CREATE_TRIES,
+  chosenPartnerCode,
   createPartnerCode,
   generatePartnerCode,
   normalizePartnerCode,
@@ -157,30 +158,42 @@ const gen = (...words: string[]) => {
 };
 const inserts = (fake: { ops: FakeOp[] }) => fake.ops.filter((o) => o.table === "partner_codes" && o.kind === "insert").length;
 
-Deno.test("typed code: spaces, dashes of every kind and zero-width marks drop, then upper-cased; ASCII letters and digits, 4 to 15", () => {
+Deno.test("typed code: spaces, dashes of every kind and zero-width marks drop, then upper-cased; ASCII letters and digits, 3 to 15", () => {
   assertEquals(normalizePartnerCode(" mesa2026 "), "MESA2026");
   assertEquals(normalizePartnerCode("BCDF-GH23"), "BCDFGH23");
   assertEquals(normalizePartnerCode("bcdf–gh23"), "BCDFGH23"); // iOS turns "-" into an en dash
   assertEquals(normalizePartnerCode("BCDF GH23"), "BCDFGH23");
   assertEquals(normalizePartnerCode("BCDF​GH23"), "BCDFGH23");
   assertEquals(normalizePartnerCode("A".repeat(15)), "A".repeat(15));
+  assertEquals(normalizePartnerCode("pat"), "PAT");
   // Characters before upper-casing: "straße".toUpperCase() is "STRASSE".
   for (const bad of ["straße", "CAFÉ2026", "ab", "A".repeat(16), "MESA_2026", 42, null]) {
     assertEquals(normalizePartnerCode(bad), null, String(bad));
   }
 });
 
-Deno.test("generator: eight symbols of the 28, bytes at or past 252 dropped so each symbol is equally likely", () => {
-  assertEquals(PARTNER_CODE_ALPHABET.length, 28);
-  assertEquals(PARTNER_CODE_BYTE_BOUND, 252);
-  assert(!/[AEIOU01L]/.test(PARTNER_CODE_ALPHABET), "no vowels, no 0 O 1 I L");
-  const fixed = () => new Uint8Array([252, 255, 0, 1, 2, 3, 4, 5, 6, 27, 0, 0, 0, 0, 0, 0]);
-  assertEquals(generatePartnerCode(fixed), "BCDFGHJ9");
+Deno.test("generator: six letters of the 20 consonants, bytes at or past 240 dropped so each letter is equally likely", () => {
+  assertEquals(PARTNER_CODE_ALPHABET.length, 20);
+  assertEquals(PARTNER_CODE_BYTE_BOUND, 240);
+  assert(/^[A-Z]+$/.test(PARTNER_CODE_ALPHABET) && !/[AEIOUL]/.test(PARTNER_CODE_ALPHABET), "letters only, no vowels, no L");
+  const fixed = () => new Uint8Array([240, 255, 0, 1, 2, 3, 19, 0, 0, 0, 0, 0]);
+  assertEquals(generatePartnerCode(fixed), "BCDFZB");
   const shape = new RegExp(`^[${PARTNER_CODE_ALPHABET}]{${PARTNER_CODE_LENGTH}}$`);
   for (let i = 0; i < 200; i++) assert(shape.test(generatePartnerCode()));
   // Every generated code reads back through the typed-code path unchanged.
   const c = generatePartnerCode();
-  assertEquals(normalizePartnerCode(`${c.slice(0, 4)}-${c.slice(4).toLowerCase()}`), c);
+  assertEquals(normalizePartnerCode(`${c.slice(0, 3)}-${c.slice(3).toLowerCase()}`), c);
+  assertEquals(chosenPartnerCode(c), c, "a drawn code has a chosen code's shape");
+});
+
+Deno.test("chosen code: 3 to 6 ASCII letters, separators dropped, stored in capitals", () => {
+  assertEquals(chosenPartnerCode("pato"), "PATO");
+  assertEquals(chosenPartnerCode(" Pa-to "), "PATO");
+  assertEquals(chosenPartnerCode("abc"), "ABC");
+  assertEquals(chosenPartnerCode("abcdef"), "ABCDEF");
+  for (const bad of ["ab", "abcdefg", "pato1", "pató", "pa_to", "", 42, null]) {
+    assertEquals(chosenPartnerCode(bad), null, String(bad));
+  }
 });
 
 Deno.test("expiry: 12 calendar months from now", () => {
@@ -189,15 +202,47 @@ Deno.test("expiry: 12 calendar months from now", () => {
 
 // ── Create ─────────────────────────────────────────────────────────────────
 
-Deno.test("create: a guest who never joined becomes a partner and gets a drawn code expiring 12 months out, no Stripe needed", async () => {
+Deno.test("create: a guest who never joined becomes a partner and gets the code they typed, in capitals, expiring 12 months out, no Stripe needed", async () => {
   const { codes, partners, fake } = db({ partners: [] });
-  const res = await createPartnerCode(fake.client, user(ANA), { code: "ELEGIDO" }, NOW);
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "pato" }, NOW);
   assertEquals(res.status, 200);
   const body = await res.json();
   assertEquals(partners.map((p) => [p.consumer_id, p.stripe_account_id]), [[ANA, null]]);
-  assertEquals(codes.map((c) => [c.code, c.partner_id]), [[body.partner_code.code, partners[0].id]]);
-  assert(new RegExp(`^[${PARTNER_CODE_ALPHABET}]{8}$`).test(body.partner_code.code), "drawn, never the word sent");
+  assertEquals(codes.map((c) => [c.code, c.partner_id]), [["PATO", partners[0].id]]);
+  assertEquals(body.partner_code.code, "PATO");
   assertEquals([body.partner_code.status, body.partner_code.expires_at], ["active", "2027-12-05T12:00:00.000Z"]);
+});
+
+Deno.test("create: a typed code that is not 3 to 6 letters answers 400 bad_code and writes nothing", async () => {
+  const { codes, partners, fake } = db({ partners: [] });
+  for (const bad of ["ab", "pato12", "ELEGIDOS", "pató"]) {
+    const res = await createPartnerCode(fake.client, user(ANA), { code: bad }, NOW);
+    assertEquals(res.status, 400, bad);
+    assertEquals((await res.json()).code, "bad_code");
+  }
+  assertEquals([codes.length, partners.length], [0, 0]);
+});
+
+Deno.test("create: a typed code someone holds or ever held answers 409 code_taken, whatever its case, and is never drawn around", async () => {
+  const held: Code = { code: "PATO", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
+  const { codes, fake } = db({ partners: [partner(P_ANA, ANA), partner(P_BEN, BEN)], codes: [held] });
+  const res = await createPartnerCode(fake.client, user(ANA), { code: "Pato" }, NOW);
+  assertEquals(res.status, 409);
+  assertEquals((await res.json()).code, "code_taken");
+  assertEquals(codes.length, 1);
+  assertEquals(inserts(fake), 1);
+});
+
+Deno.test("create: check answers whether a typed code is free and writes nothing", async () => {
+  const held: Code = { code: "PATO", partner_id: P_BEN, created_at: "2025-01-01T00:00:00Z", expires_at: "2026-01-01T00:00:00Z", deactivated_at: null };
+  const { codes, partners, fake } = db({ partners: [partner(P_BEN, BEN)], codes: [held] });
+  const taken = await createPartnerCode(fake.client, user(ANA), { code: "pato", check: true }, NOW);
+  assertEquals(await taken.json(), { ok: true, code: "PATO", available: false });
+  const free = await createPartnerCode(fake.client, user(ANA), { code: "luna", check: true }, NOW);
+  assertEquals(await free.json(), { ok: true, code: "LUNA", available: true });
+  const bad = await createPartnerCode(fake.client, user(ANA), { code: "lu", check: true }, NOW);
+  assertEquals(bad.status, 400);
+  assertEquals([codes.length, partners.length, inserts(fake)], [1, 1, 0]);
 });
 
 Deno.test("create: a drawn code someone holds or ever held is drawn again", async () => {

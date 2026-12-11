@@ -394,7 +394,7 @@
     "codeActive": "Active",
     "codeExpired": "Ended",
     "codeOff": "Turned off",
-    "codeSoon": "A code will be drawn for you here.",
+    "codeSoon": "You'll choose your own code here.",
     "stripeTitle": "Stripe account",
     "stripeAskName": "Your legal name",
     "stripeAskSite": "A website or social profile",
@@ -417,7 +417,13 @@
     "statusWaiting": "Waiting for Stripe",
     "statusPendingLeft": "Unpaid",
     "transfersEmpty": "No payouts yet.",
-    "heroEyebrow": "Bring a restaurant to Mesita"
+    "heroEyebrow": "Bring a restaurant to Mesita",
+    "intro": "How it works: share your code. A place that uses it on its first Premier purchase pays 10% less, and you earn 50% of the Premier part. Works best for influencers.",
+    "chooseCode": "Choose your code",
+    "createCode": "Create my code",
+    "codeFree": "{{code}} is free",
+    "codeTaken": "That code is taken. Try another.",
+    "codeBad": "3 to 6 letters, no numbers or spaces."
   },
   "home": {
     "likes": {

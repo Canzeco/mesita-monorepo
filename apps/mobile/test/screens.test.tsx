@@ -67,8 +67,9 @@ test.each(me)("Me: $kind", async (state) => {
   expect(view.toJSON()).not.toBeNull();
 });
 
-// Referrals (MESITA-6341): with the program off, or for a guest who left,
-// no tab offers Generate or Connect. Hidden tabs are mounted, so they count.
+// Referrals (MESITA-6341; one page since MESITA-6740): with the program off,
+// or for a guest who left, nothing offers Create or Connect. On, Create shows;
+// Connect only once Stripe was started or a place paid with the code.
 const referrer = { partner: true, deactivated: false, stripeStatus: "none" as const, code: null };
 const unread = { data: undefined, failed: false };
 const ready = { data: { kind: "ready" as const, data: { testMode: false, purchases: [] } }, failed: false };
@@ -77,9 +78,10 @@ const referrals = [
   { name: "off by the standing", standing: { on: false as const }, off: false, purchases: unread, taps: false },
   { name: "off by a list", standing: { on: true as const, standing: referrer }, off: true, purchases: ready, taps: false },
   { name: "left", standing: { on: true as const, standing: { ...referrer, deactivated: true } }, off: false, purchases: ready, taps: false },
-  { name: "on", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true },
+  { name: "on", standing: { on: true as const, standing: referrer }, off: false, purchases: ready, taps: true, stripe: false },
+  { name: "on, Stripe started", standing: { on: true as const, standing: { ...referrer, stripeStatus: "onboarding" as const } }, off: false, purchases: ready, taps: true, stripe: true },
 ];
-test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps }) => {
+test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps, stripe = taps }) => {
   const view = await render(
     <QueryClientProvider client={queryClient}>
       <PartnersView standing={standing} standingFailed={false} purchases={purchases} payouts={moved} off={off}
@@ -87,8 +89,8 @@ test.each(referrals)("Referrals: $name", async ({ standing, off, purchases, taps
     </QueryClientProvider>,
   );
   const shown = (id: string) => view.queryAllByTestId(id, { includeHiddenElements: true }).length > 0;
-  expect(shown("partners-tab-setup") && shown("partners-tab-payouts")).toBe(true);
-  expect([shown("partners-generate"), shown("partners-connect")]).toEqual([taps, taps]);
+  expect(shown("partners-page")).toBe(true);
+  expect([shown("partners-generate"), shown("partners-connect")]).toEqual([taps, stripe]);
 });
 
 test.each(["downloading", "failed", "store"] as const)("Update: %s", async (state) => {
