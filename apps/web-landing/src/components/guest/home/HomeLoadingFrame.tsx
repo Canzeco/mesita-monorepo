@@ -2,7 +2,7 @@ import { FamilyMark } from "@/lib/family-icons";
 import { FILTERABLE_PLACE_FAMILIES } from "@/lib/place-families";
 import { Wordmark } from "../BrandHeader";
 import { RowFallback } from "./DiscoverFallback";
-import { Skeleton, SkeletonLine } from "./Skeleton";
+import { Skeleton } from "./Skeleton";
 import { WIDE_HEADER_BAND, WIDE_HEADER_COLUMN } from "./place-grid-classes";
 
 // HOME'S LOADING FRAME (MESITA-5317: the real frame, only data grey):
@@ -28,13 +28,13 @@ export function HomeLoadingFrame() {
           <Wordmark />
           <Skeleton className="ml-auto h-10 w-36 rounded-[18px]" />
         </div>
-        <div className="flex gap-1 px-2 pt-[18px] pb-2">
+        <div className="flex gap-1 bg-[var(--brand-pink-950)] px-2 pt-[18px] pb-2">
           {LENS_WORDS.map((label, i) => (
             <span
               key={label}
               className={
                 "flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold " +
-                (i === 0 ? "bg-foreground text-card border-foreground" : "bg-card border-border text-muted-foreground")
+                (i === 0 ? "border-white bg-white text-[var(--brand-pink-950)]" : "border-white/45 text-white")
               }
             >
               <FamilyMark name={LENS_KEYS[i]} size={18} className="shrink-0" />
@@ -43,11 +43,11 @@ export function HomeLoadingFrame() {
           ))}
         </div>
       </div>
-      <div className="bg-card border-border flex h-21 shrink-0 items-center gap-0.5 overflow-hidden border-b px-2 md:hidden">
+      <div className="flex h-21 shrink-0 items-center gap-0.5 overflow-hidden bg-[var(--brand-pink-950)] px-2 md:hidden">
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <div key={i} className="type-meta flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1">
-            <span className="bg-card border-border flex h-11 w-11 rounded-full border" />
-            <SkeletonLine className="w-full" bar="mx-auto right-0 w-8" />
+            <span className="flex h-11 w-11 rounded-full border border-white/20 bg-white/10" />
+            <span className="mx-auto mt-1 h-2.5 w-8 rounded bg-white/15" />
           </div>
         ))}
       </div>

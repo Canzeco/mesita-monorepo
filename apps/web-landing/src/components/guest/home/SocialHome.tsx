@@ -19,7 +19,7 @@ export function SocialHome() {
     <div className={HOME_FRAME} data-home-social>
       {/* Below md the phone's top bar; from md the wide header scrolls with
         the feed (MESITA-6611), its pills linking each lens. */}
-      <div className="border-border border-b md:hidden">
+      <div className="bg-[var(--brand-pink-950)] pb-2 md:hidden">
         <HomeTopBar lens={SOCIAL_LENS} />
       </div>
       <div
