@@ -23,7 +23,7 @@ export type GiftLinkData = {
   appLink: string | null;
 };
 
-/** The ticket catalog's colours (docs/tickets/gift.md): Sent amber,
+/** The ticket catalog's colours (docs/gifts/ticket.md): Sent amber,
  *  Received green, Taken back grey. The words stay English in every
  *  language. */
 const PILL: Record<"Sent" | "Received" | "Taken back", string> = {

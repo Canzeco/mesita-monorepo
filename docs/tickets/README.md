@@ -5,13 +5,8 @@ Every ticket stands on exactly one step of its flow and shows that step as **one
 ## Topics
 
 - [The catalog](the-catalog.md)
-- [Visit cancel reasons](visit-cancel-reasons.md)
 - [Monitor and admin tickets](monitor-tickets.md)
 - [The five colours](the-five-colours.md)
 - [What the screens show](what-the-screens-show.md)
-- [1. Visit (paying a bill)](visit.md)
-- [2. Voucher (buying credits)](voucher.md)
-- [3. Gift (sending credits to a friend)](gift.md)
-- [4. Reservation](reservation.md)
-- [5. Bid (a guest bids for credits)](bid.md)
 - [Rules](rules.md)
+- [Ticket steps: how each ticket shows where it stands](ticket-steps.md)

@@ -1,21 +1,64 @@
 # Docs
 
-**The knowledge layer — how Mesita works.** One folder per domain, one file per topic, descriptive and current: what each subsystem is, how it behaves, its states, flows and machinery. Docs EXPLAIN. The binding law — how to behave — lives in 📜 [**Rules**](../rules/README.md) (§0 boot · §1 protocol · §2 constraints · §4 map, with the lifecycles and the markdown list beside it), and **on any conflict, Rules win**. **Pato owns every doc.** Agents rewrite the matching doc in the same PR as every shipped change — a doc that lags the code is drift to fix, never a reason to code against; authority is Rules §0's: Pato live > the Linear issue > Rules > Docs > memory. Where a Doc and shipped code disagree, the code is the fact and the Doc is rewritten (KADLC Discover); where code and Rules §2 disagree, the code is the bug. The tree stays two levels: `docs/<domain>/<topic>.md`, each domain's `README.md` its index. Live tunables are never mirrored here: a console-configured surface is documented by the console itself (Rules §2).
+**How Mesita works, one folder per system.** Each folder explains one system a person would name: what it is, how it behaves, its states and flows, and where its code lives. Docs explain; the binding law is 📜 [Rules](../rules/README.md), and **on any conflict Rules win**. Where a Doc and shipped code disagree, the code is the fact and the Doc is rewritten (KADLC in `rules/lifecycle.md`); where code and Rules §2 disagree, the code is the bug. Agents rewrite the Docs a change touches in the same PR. The tree stays two levels, `docs/<folder>/<topic>.md`, each folder's `README.md` its index, every file under 2,000 words. Live tunables are never copied here: a console-configured value is documented by the console. The list of folders is `DOCS_DOMAINS` in `scripts/sync-rules.ts`; Pato owns it and it grows when a new system appears.
 
-**The domains:**
+## People and apps
 
-- 📱 [**Apps**](apps/README.md) — the surfaces: the five app packages and every page, really generally — the guest phone app's five tabs (Home · Search · Pay · Bookings · Me) · the admin console · the Business console · the landing and guest web · the waiter's page.
-- 🗺️ [**Atlas**](atlas/README.md) — the place profile: the catalog, the six place facts · who can edit each field · controlled vocabularies.
-- ✨ [**Create · Enrich · Edit**](create-enrich-edit/README.md) — the pipeline that fills profiles: one ladder of nine steps (0–8) run by Create and Enrich, the Edit box (Enable · Disable · Delete), sources and models. The Enricher is the agent. Search eligibility lives in Discovery, not here.
-- 🧭 [**Discovery**](discovery/README.md) — how a guest finds a place: four sources · four pipelines (Name · Map · Catalog · Deep) · three signals · two gates · one factor, Premier, the place's paid mark (marked Promoted; Pro shows up higher, Max highest) · Premier plans: Pro and Max a year at a time, new · upgrade for the difference · renew, who may buy before and after a claim.
-- 🪪 [**Identity**](identity/README.md) — who the guest is: the account · the member number · Instagram · an owner's claim on a place: the call switch, the hand check and Admin › Verifications.
-- 👥 [**Social**](social/README.md) — activity, not reviews: two events (saved · viewed; `went` was dropped, MESITA-2567) · who appears · the feed · the line on the place profile.
-- 📞 [**Reservations**](reservations/README.md) — the Reservationist: fleet & lines · the legs lifecycle protocol · endpoint seeding.
-- 👛 [**Credits**](credits/README.md) — the money: how a place connects to Stripe · the Credit Account and credit lines · offers (Buy Credits, a voucher with a bonus) · Pay, the waiter-led bill · sending credit to a friend · refunds and disputes · Mesita's fee.
-- 🤝 [**Referrals**](referrals/README.md) — the referral program (internally `partners`): the deal (10% off for the payer, 50% for the referrer, on what a place pays Mesita, never vouchers) · one code per referrer, 12 months · the instant check and its answers · the discount at payment · the commission and its transfer · the referrer's Stripe account · Me › Referrals in the phone app · what Admin sees and switches off · the accountant's open question.
-- 🎟️ [**Tickets**](tickets/README.md) — one status per ticket: five ticket types (Reservations · Visits · Vouchers · Gifts · Bids) · the status catalog · the five colours · what each screen shows.
-- 🪩 [**Events**](events/README.md) — happenings at a place, DESIGNED NOT BUILT: not a second entity, not a new ticket · RSVP is a reservation, a walk-in needs no ticket.
-- 🔤 [**Vocabulary**](vocabulary/README.md) — the house words: products · people · the place · Discovery · state · agents · the banned list · the Second Stage words. If a word is not there it is not a Mesita word.
-- 🎨 [**Design**](design/README.md) — how it all looks: the theme law · the brand system · the web-admin and web-landing design maps.
-- ⚡ [**Functions**](functions/README.md) — the API surface, with no inventory: each Edge Function's own header comment is its description, and a copy here would only drift. It keeps the caller registry and how a function serves, opens and deploys.
-- 🪦 **Second Stage (cut)** — not in the MVP, cut 2026-10-10; it has no Docs here, and its full text before the cut is in the retired Notion pages' history (the last tree with it is commit `1305c4b2`). Where each one's subject lives now: 🎁 Rewards — the visit-rewards ladder and the yearly Partner Membership are cut; what a guest earns today (a voucher's bonus) is in [Credits](credits/README.md), the guest's paid Plan (Free or Mesita One) in [Identity](identity/README.md), a place's paid plan (Pro shows up higher, Max highest, marked Promoted) in [Discovery](discovery/README.md) · 🪑 Visits — the seven-step journey and Mesita Validate are cut; a visit today is a bill at the table that ends Completed (paid) or Cancelled (ended without payment), its flow in [Credits](credits/README.md) and its status in [Tickets](tickets/README.md) · 🛒 Orders — designed, never built; no live doc holds it · 🧾 Checkout — the settlement layer and the money rules are live in [Credits](credits/README.md).
+- [Consumers](consumers/README.md): the guest account, member number, Plan, Me, Instagram, data and privacy.
+- [Sign-in](sign-in/README.md): Apple, Google or a phone code, onboarding, the text message.
+- [Managers](managers/README.md): the owner and editors who run a place, invites, handing it over.
+- [Verifications](verifications/README.md): how an owner proves a place is theirs; Admin › Verifications.
+- [Admins](admins/README.md): the admin console, page by page.
+- [Business app](business-app/README.md): Mesita Business, how an owner finds, adds and runs a place.
+- [Mobile app](mobile-app/README.md): how the phone app is built: stack, routing, data, builds, stores.
+- [Guest web](guest-web/README.md): mesita.ai, the landing and the browse-only guest web.
+- [Languages](languages/README.md): English and Spanish, the glossary.
+
+## Places
+
+- [Atlas](atlas/README.md): the place profile, who edits each field, place states, the data model.
+- [Families](families/README.md): Google categories, the twenty-five Mesita Families, the vocabularies.
+- [Creation](creation/README.md): how a place enters Mesita.
+- [Enrichment](enrichment/README.md): the ladder that fills a profile, its machine, sources and models.
+- [Updation](updation/README.md): how a place stays current: Fast Update and Deep Update.
+
+## Finding a place
+
+- [Discovery](discovery/README.md): the model, signals, lanes, the score, the Home feed, Admin Discovery.
+- [Search](search/README.md): the Name pipeline.
+- [Map](map/README.md): the Map and saved locations.
+- [Chat agent](chat-agent/README.md): the Deep pipeline and the Chat Agent.
+- [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
+- [Social](social/README.md): likes and views, the feed, privacy levels.
+- [Events](events/README.md): designed, not built.
+
+## Reservations
+
+- [Reservations](reservations/README.md): the guest's side, the Reserve page, the cap, the place's switch, the paths end to end.
+- [Voice agent](voice-agent/README.md): the agents that phone places and guests.
+- [Notifications](notifications/README.md): Me › Notifications and push.
+
+## Money
+
+- [Credits](credits/README.md): the ledger and its words, what the place sees, the open legal questions.
+- [Vouchers](vouchers/README.md): Buy Credits.
+- [Offers](offers/README.md): what a place puts on sale.
+- [Bids](bids/README.md): Bid Credits.
+- [Pay bill](pay-bill/README.md): paying the bill at the table, waiter-led.
+- [Gifts](gifts/README.md): sending credit to a friend.
+- [Credit lines](credit-lines/README.md): the Credit Account, credit lines, capacity.
+- [Stripe Connect](stripe-connect/README.md): how a place connects to Stripe.
+- [Disputes and refunds](disputes-and-refunds/README.md).
+- [Closure](closure/README.md): how a place stops and settles.
+- [Pricing](pricing/README.md): Mesita's fee, plans and prices, the Stripe catalog.
+- [Referrals](referrals/README.md): the referral program (internally `partners`).
+- [Tickets](tickets/README.md): one status per ticket, the catalog, the colours.
+
+## Underneath
+
+- [Functions](functions/README.md): Edge Functions: callers, how one serves, opens and deploys.
+- [Realtime](realtime/README.md): live updates in every app.
+- [Operations](operations/README.md): environments, rollback, security headers, vendors and secrets, what is gone.
+- [Brand](brand/README.md): the theme law, colour, type and voice.
+- [Design](design/README.md): the design maps and console kits.
+- [Vocabulary](vocabulary/README.md): the house words. If a word is not there it is not a Mesita word.

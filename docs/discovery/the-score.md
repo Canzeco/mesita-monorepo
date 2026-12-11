@@ -27,7 +27,7 @@ Rush is read with an average hour of the week as 1. **Timing = Rush now^the lane
 
 Growth lives inside the Google mix (`_shared/discovery/review-growth.ts`; SQL `discovery_growth_bases`, `discovery_growth_weight`).
 
-- Snapshots come only from a successful fresh Fast Update ([Create · Enrich · Edit](../create-enrich-edit/README.md)). At score time the earliest and the latest snapshot for the place's current Google listing inside 90 days give reviews per day = (latest count − earliest count) ÷ the days elapsed.
+- Snapshots come only from a successful fresh Fast Update ([Create · Enrich · Edit](../enrichment/README.md)). At score time the earliest and the latest snapshot for the place's current Google listing inside 90 days give reviews per day = (latest count − earliest count) ÷ the days elapsed.
 - Two snapshots at least 7 days apart are required. One snapshot, a shorter span, a changed listing, or history older than 90 days leaves w at 0 (missing history). A watched place that gained nothing, or lost reviews, has a growth input of 0, so Google is ((1 − w) × stars × reviews)^Google exponent: a flat place keeps 20% of its base at 30 days.
 - **w = 0.20 + 0.60 × min(observed days ÷ 30, 1)**: 34% at 7 days, 80% at 30 days, never above. A stored `params.mix.growthWeightCap` loads and is ignored.
 - Positive velocity is a percentile among peers in the same city and first known family who also have rising reviews, then the matching quantile of stars × reviews in that cohort, so growth is in the same units. Fewer than 8 such peers in the family uses the whole city when it has 8; otherwise the place scores on its base alone. The cohort is computed once per rank. Neither the final score nor Foursquare is turned into a percentile.

@@ -1,0 +1,43 @@
+# B2.2 Monitor
+
+The place's records in Mesita Business: who came, what they paid, what they bought and gave, and what reached the bank. Monitor shows four numbers and one table per page, never charts. The rest of the app is [B2. The Business app](overview.md).
+
+## The pages
+
+The menu's Monitor group is **Customers · Views · Visits · Vouchers · Gifts · Payouts**; with the `bids` flag on, **Bids** sits after Vouchers ([B2.6 Bids](../bids/business-app.md)). **Card payments** (`/places/<id>/money`, card charges only) has no menu row; links reach it, and it is named so no two pages share a name. Every Monitor page is full width. Data: `place_monitor_list`, `place_customers` and `place_views_log(…, p_customer)` through `business-place-monitor-list`, `business-place-customers-list`, `business-place-views-get` and `business-place-payouts-get`, owner and Mesita staff only (an editor is told). Guests reach the pages as per-place keys (`place_customer_key`), never member ids.
+
+- **Customers**: a guest is your customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked your place, even before a visit; quiet likes and closed accounts don't count, and signed-out visitors never do.
+- **Views** is the log of every open of the place, every like and every share, from `place_events` through `place_views_events`: every open is a view, a reload included, while Likes and Shares count guests. `place_events` is written by triggers on `place_activity` and `place_shares` and never overwritten. A signed-out open is an **Anonymous user** row, with no face, handle, link or customer key, so `?customer=` never matches it; it carries the visitor's session id (`place_events.anonymous_id`, sent by the phone per launch as `anonymous_id`), the row reads **Anonymous user · 4F2A91**, and a reopen by the same id inside 30 minutes is one view, as for a member. Who is named is Social's rule, in SQL (`place_views_log`): the first name and the photo always, the handle only for a verified Instagram whose owner opted in to show it (`place_shown_handle`; the Views CSV too). The owner sees that handle in full, because masking is a rule between guests. An unlike removes that guest's likes of the place from the log.
+- **Visits** are bills, linked to the payments that paid them; one SQL rule (`place_visit_rows`) decides which bills are Visits. Its table reads When · Bill (Cash · Credit) · Tip · Total · ID · Status: no Card column, since card pays vouchers only; a payment is paid in one or two of the three ways, never Card and Cash together (the database refuses it), and a visit row sums its paid payments. Split bills are gone, so a visit's split flag is always off.
+- **Vouchers** link to the credit they added. **Gifts** lists every gift link at the place: the sender (From), the friend (To, "Not taken yet" while open), the amount and its status (Received, Waiting, Taken back).
+- **Payouts** lists the payouts to the bank, read live from Stripe on the place's account (Bank ••last4 · Started in the place's time · Arrives, Stripe's date in UTC · Amount · Status; the failure message in the modal), with Export and Open Stripe in Stripe purple in the header when an account is connected.
+- **Card payments** lists Stripe card charges only (When · Amount · Status · Visit); cash and credit live on Visits. A payment's Amount is the card part plus the tip (`paymentCents`), and its modal and the CSV say that same figure.
+
+## One pattern on every page
+
+Every Monitor page is the same three things, top to bottom:
+
+1. **The page header**: the title, one grey line, and Export at the right; Payouts adds Open Stripe.
+2. **One row of exactly four numbers** (`AnalyticsCard`, typed as four): label over number, four across from lg, a 2×2 block in the same card below it; one quiet line may sit under a number. The server computes every number from the raw rows on the first, unfiltered load and stores none; filtered pages show none.
+   - Customers: Customers · Visits · Spent · You owe (the credit guests hold here).
+   - Views: Views · Guests who viewed · Likes · Shares.
+   - Visits: Visits · Bills (the billed total) · Paid in credit · Tips.
+   - Vouchers: Vouchers sold · Guests paid, with "you got …" under it (the price less Mesita's recorded share, `place_cents`; a purchase stored before fees were recorded counts whole) · Bonus given · Refunded.
+   - Gifts: Gifts sent · Received · Waiting · Taken back.
+   - Payouts: Available · Pending · On the way · Paid out, live from Stripe in each currency the account holds; a Stripe failure drops the numbers, never the list.
+   Card payments has no numbers. A figure an older server does not send yet reads "—".
+3. **One table** in a white card (`MonitorTable`): the title and the count at the top; the guest column on the left (face, name, and the guest's #code under it; a bank on Payouts), fixed while the table scrolls sideways with a thin scrollbar; amounts right-aligned; **one status box at the right**, in the ticket colours (Views' Action: Viewed grey, Liked red, Shared blue; card payments say their status as a word, since a card payment is not a ticket); "Showing N of M" and **Older** at the bottom, 50 rows at a time. M is the server's count (Customers' `count`, the Visits, Vouchers and Gifts numbers, and Payouts' `listed`, every payout Stripe lists in any status, since its `payouts` number counts the paid ones only) when it is not below what is loaded, else what is loaded once nothing older is left; the Views log has no server count, so it reads "Showing N" until the end.
+
+The columns are `lib/monitor-columns.ts`, one definition per table for the screen and the CSV, so the two never drift; a `csvOnly` column (Visits' Cashback and Ticket) is in the file only. Filters: `?id=` one row and `?customer=` one guest, with a banner and a filled Show all button. Every time prints in the place's timezone, day before month in English, 24-hour in every language.
+
+## At phone width
+
+Below lg the header's buttons wrap under the title, the four numbers are a 2×2 block, and `MonitorTable` draws **one card of rows** instead of the table, so nothing scrolls sideways. A row: the face and name on the left with one grey sub-line (the #code and the When, joined), the main amount and its status box on the right, and every other column as a label-and-value line under it, indented to the name; a line that says "—" is left out, since the modal says every field. Names and sub-lines wrap, never cut. A column's `phone` key places it (`main`, `sub`, `hide`); without one the amount is the last numeric column. Gifts read "Ana to Luis Mora" with both faces (an open link: a dashed empty face and "not taken yet"); Payouts read the bank, "Started 9 Dec · arrives 11 Dec", the amount and the status. Customers is the same row (last seen on the line, the credit they hold on the right). The whole row opens its modal.
+
+## The row modal and Export
+
+- **A click on any row opens a modal**: `RowModal`, a native `dialog`, centred on a computer and a sheet from the bottom on a phone; Esc, ✕, the backdrop and Back close it, and the open row is `?open=<id>`. A `?id=` deep link opens that row's modal. Rows carry no links: names, chips and linked cells are the modal's buttons (Customer card, All their …, the related Visit, Payment and Voucher, the other guest on a gift). Visits shows the bill's breakdown; Customers the guest's figures with buttons to their Visits, Vouchers, Views, Gifts and Payments; Views the event and the guest's totals from one Customers read; Payouts its status, start, arrival and failure reason.
+- **Export** (top right of every Monitor page): a CSV that Excel opens, every page with the screen's filters, up to 5,000 rows. Payouts' file has no guest columns: Bank · Started · Arrives · Amount (minor unit) · Currency · Status · Why it failed · Payout ID. Every other export starts with Guest name then Customer no. and writes every date as ISO-8601 in the place's own time with its offset (2026-11-21T14:32:05-06:00); it asks the list function with `no_analytics: true`, so the analytics reads are skipped.
+- **A row** shows the guest's photo (no photo for a guest who appears anonymous, `place_guest_face`), the name and #code, the row's figures and its status. No Refund on any row. A closed account reads "Deleted guest": closing an account keeps its bookings, bills, credits, gifts and payments as history and clears the name, phone, photo, birth year, sex, Instagram, saved locations, calendar feed and notifications.
+
+Gone, do not rebuild: Stories, the Credits ledger page and the VIP marks. `/credits` opens Payments' Credit card.

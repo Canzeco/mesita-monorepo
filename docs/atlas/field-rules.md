@@ -2,7 +2,7 @@
 
 **Menus** live under `places.products.menu` as `[{ name, url }]`, at most 20, plus an optional headline `nutrition` object `{ kcal, proteinG, carbsG, fatG }`: four whole numbers from 0 through 20000. Blank means not estimated and the guest sees no line; a partial or invalid estimate is dropped by the save door (`_shared/places/place-media-update.ts`), so the file still saves, and a zero inside a complete estimate is a real zero. Each entry is a link: a Google Drive / Docs share link or another https URL. There is no menu upload and no menu bucket. The guest app shows an image or PDF URL in-app (`detectMenuKind`, `packages/place-profile/src/lib/menu-url.ts`) and Drive through its `/preview` embed, with the nutrition line under the menu name. `business-place-update` accepts `products.menu` (and `menu_pdf_url` / `menu_pdf_name`), but no console screen edits menus. The Enricher never synthesizes menus.
 
-**Mesita tags** (`tags`) cap at 20 ([taxonomy](taxonomy.md)), editable on Basics, inferred on Create and every Enrich.
+**Mesita tags** (`tags`) cap at 20 ([taxonomy](../families/taxonomy.md)), editable on Basics, inferred on Create and every Enrich.
 
 **Presentation** (`description`) caps at **2000 characters** in storage (`ENRICH_FIELD_LIMITS.description`). The prompt asks for three quarters of the stage's limit, never above 1,500 characters. **Every writer cuts at the last full sentence, never mid-word:** `capPresentation()` in `_shared/discovery/presentation-cap.ts`. Guests read it in `packages/place-profile` `AboutBox`: past 400 characters it opens folded to its first six lines with **Show more**, which opens it all; the business editor and its Preview show the full text.
 

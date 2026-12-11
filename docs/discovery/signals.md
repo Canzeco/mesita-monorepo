@@ -32,4 +32,4 @@ The internal key is `popularity` (`signals.popularity`, `params.popularity`, `na
 - Organic lanes lock it at 0, so Premier never buys a higher organic rank. Every Inorganic lane seeds 2: Google × Foursquare in an Inorganic lane spreads about 2.4× from the 10th to the 90th percentile (291 live places, 2026-11-28), so ×4 / ×9 makes a paid place win an ad slot at equal distance while distance still decides.
 - It never saves a place from the Google floor. Name and Deep do not read it, and nothing reorders after the score.
 - The wire readout key is `selectedFactor` (`area.selectedFactor` on Home, `score.selectedFactor` on the Map) and holds the Premier factor.
-- What owners buy and what guests read: [E. Premier](premier.md).
+- What owners buy and what guests read: [E. Premier](../premier/overview.md).

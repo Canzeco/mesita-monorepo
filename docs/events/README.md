@@ -6,5 +6,5 @@ An **event** is a happening a place hosts (DJ night, live set, tasting, brunch, 
 
 ## Topics
 
-- [A. What exists today — nothing guest-facing](what-exists-today.md)
-- [B. Design commitments](design-commitments.md)
+- [What exists today — nothing guest-facing](what-exists-today.md)
+- [Design commitments](design-commitments.md)

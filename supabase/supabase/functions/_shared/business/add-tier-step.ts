@@ -2,7 +2,7 @@
 // claim's Standard / Pro / Max before payment, behind premier_subscriptions,
 // through the consumer door's paid-add code with door "business". The
 // actions and their answers are documented in business-place-create/index.ts
-// and docs/discovery/premier-at-add.md#the-business-door.
+// and docs/premier/at-add.md#the-business-door.
 
 import { json } from "../core/http.ts";
 import type { UserRequest } from "../core/request.ts";

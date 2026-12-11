@@ -1,6 +1,6 @@
 # The catalog
 
-A status is a key, an English label (the same word in every language), a colour, whether it is final, and the statuses it may move to. Final means nothing leaves it: `canMove` refuses every move out of a final status. A voucher's Completed is not final, because a refund or the cardholder's bank can still reach it. Why a visit was cancelled, and how a bill read says it: [Visit cancel reasons](visit-cancel-reasons.md). What Business › Monitor and Admin › Offers read: [Monitor and admin tickets](monitor-tickets.md).
+A status is a key, an English label (the same word in every language), a colour, whether it is final, and the statuses it may move to. Final means nothing leaves it: `canMove` refuses every move out of a final status. A voucher's Completed is not final, because a refund or the cardholder's bank can still reach it. Why a visit was cancelled, and how a bill read says it: [Visit cancel reasons](../pay-bill/visit-cancel-reasons.md). What Business › Monitor and Admin › Offers read: [Monitor and admin tickets](monitor-tickets.md).
 
 | Ticket | Status | Colour | Final | Moves to | Stored value it reads |
 | --- | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ The database stores its own words. Five pure mappers in the catalog read a store
 
 ## Reservations
 
-The reservation lists answer the catalog status: `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, read by `reservationTicketStatus` on each request and never stored, beside `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line and Pending again when the call ends. The guest's Bookings read the field, and so does the admin console's Places › Reservations. How each status is reached: Docs › Reservations, [The statuses](../reservations/reservation-calls.md).
+The reservation lists answer the catalog status: `consumer-reservations-list` and `admin-reservations-list` return `ticket_status` on every row, read by `reservationTicketStatus` on each request and never stored, beside `state` and `attempts_state`. A pending ticket reads Calling while its booking call is on the line and Pending again when the call ends. The guest's Bookings read the field, and so does the admin console's Places › Reservations. How each status is reached: Docs › Reservations, [The statuses](../voice-agent/reservation-calls.md).
 
 ## Vouchers and gifts in the wallet
 

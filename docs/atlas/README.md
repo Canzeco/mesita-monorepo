@@ -1,6 +1,6 @@
 # Atlas
 
-**The place profile.** Atlas is the data foundation of the **Citywide Catalog**, Mesita's own catalog of every place in the city. A place carries **Google categories** (Google's own types, kept to the allowed list, the first one shown), up to seven of the twenty-five **Mesita Families** (inferred by the Description step's model) and **Mesita tags**. This domain is the profile spec: what a profile carries, who may write each field, the controlled vocabularies, the place states, and the data model of the whole store. The pipeline that fills and refreshes the profile is [Create · Enrich · Edit](../create-enrich-edit/README.md); who sees a place is [Discovery](../discovery/README.md).
+**The place profile.** Atlas is the data foundation of the **Citywide Catalog**, Mesita's own catalog of every place in the city. A place carries **Google categories** (Google's own types, kept to the allowed list, the first one shown), up to seven of the twenty-five **Mesita Families** (inferred by the Description step's model) and **Mesita tags**. This domain is the profile spec: what a profile carries, who may write each field, the controlled vocabularies, the place states, and the data model of the whole store. The pipeline that fills and refreshes the profile is [Create · Enrich · Edit](../enrichment/README.md); who sees a place is [Discovery](../discovery/README.md).
 
 "Atlas" is a namespace, not a product. It survives in admin-side symbols such as `getAtlasSettings` and as the label of Configurations › **Atlas** (`/families`); no atlas route or EF remains. Every app reads the vocabulary tables live, and Atlas prints the live row counts.
 
@@ -8,12 +8,9 @@
 
 ## Topics
 
-- [A. The profile spec — who can edit](profile-spec.md)
-- [A1. The gallery and the profile picture](gallery-and-photos.md)
-- [A2. Field rules — menus, presentation, reviews, the Google mark](field-rules.md)
-- [A3. Where a profile is managed](profile-management.md)
-- [A4. The state of a place](place-states.md)
-- [B. Taxonomy — controlled vocabularies, never TS enums](taxonomy.md)
-- [B1. Google categories and the category gate](google-categories.md)
-- [B2. Mesita Families](families.md)
-- [C. The data model — every aggregate, as documents](data-model.md)
+- [The profile spec — who can edit](profile-spec.md)
+- [The gallery and the profile picture](gallery-and-photos.md)
+- [Field rules — menus, presentation, reviews, the Google mark](field-rules.md)
+- [Where a profile is managed](profile-management.md)
+- [The state of a place](place-states.md)
+- [The data model — every aggregate, as documents](data-model.md)

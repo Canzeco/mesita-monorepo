@@ -1,5 +1,5 @@
 // CRENUP — the enrichment ladder, as TWO FLOWS over ONE SEQUENCE
-// (docs/create-enrich-edit/ladder.md, MESITA-2027). One sequence, not two:
+// (docs/enrichment/ladder.md, MESITA-2027). One sequence, not two:
 //
 //   0 seed → 1 details → 2 serp → 3 links → 4 social
 //     → 5 reviews → 6 images → 7 description → 8 embedding

@@ -4,7 +4,7 @@
 
 ## What it shows
 
-- **Who:** a 64pt face (the photo, else the sex's colour with the age, else a grey circle; the feed's own rule) beside the first name. A Public adult with a shown Instagram adds the **@handle** and its mark, Verified ✓ or Not verified ? ([Identity › Instagram on the account](../identity/instagram.md)); the handle is a link that opens the account on Instagram. No follower count, no Plan, never the phone.
+- **Who:** a 64pt face (the photo, else the sex's colour with the age, else a grey circle; the feed's own rule) beside the first name. A Public adult with a shown Instagram adds the **@handle** and its mark, Verified ✓ or Not verified ? ([Identity › Instagram on the account](../consumers/instagram.md)); the handle is a link that opens the account on Instagram. No follower count, no Plan, never the phone.
 - **Their history, as Instagram's profile grid:** two tabs, **Views** and **Likes**, the lit one ink with a thin bar under it; the page opens on Views. Under them, three square tiles a row, 2pt apart: each tile is the place's photo (a grey tile for a Google-only place or one with no photo), its name at the foot, and a door to the place. **One tile per place per tab**, at its newest time: a place both viewed and liked shows in both tabs. Every place, not only near the guest, newest first.
 - **Paging:** the first read carries every event but only the first 12 places of each verb with a card (`first`); **Show more** asks for the next 12 cards by id (`{ fill: [place ids] }`, at most 24 a call). A place missing from the answer drops out; a failed read says so and keeps the button.
 - An empty tab reads "No views yet" or "No likes yet". A member who is gone reads a short line instead of the card.

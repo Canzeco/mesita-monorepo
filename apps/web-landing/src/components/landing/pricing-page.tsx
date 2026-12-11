@@ -29,7 +29,7 @@ export const UPGRADE_NEEDS_CLAIM = false;
 
 /** The Discovery Docs line Premier's ordering rests on (the repo is public). */
 export const QUALITY_FLOORS_DOC =
-  "https://github.com/Canzeco/mesita-monorepo/blob/main/docs/discovery/premier.md#what-it-buys";
+  "https://github.com/Canzeco/mesita-monorepo/blob/main/docs/premier/overview.md#what-it-buys";
 
 type Plan = { key: PlatformPriceKey; name: string; per: string; what: string };
 

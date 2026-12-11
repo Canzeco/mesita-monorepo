@@ -5,7 +5,7 @@ The phone (`apps/mobile`) is the only guest app. This page is what the guest see
 - [The Reserve page](reserve-page.md): the steps, what a request carries, which days and hours, the done screen.
 - [The monthly cap and cancels](reservation-cap.md): Free and Mesita One, and when a cancel or a move lands.
 - [The calendar feed](calendar-feed.md): Bookings' Calendar and Keep in your calendar.
-- [Notifications and push](guest-notifications.md): the Me › Notifications rows and their pushes.
+- [Notifications and push](../notifications/notifications-and-push.md): the Me › Notifications rows and their pushes.
 
 ## The place screen
 
@@ -20,11 +20,11 @@ The phone (`apps/mobile`) is the only guest app. This page is what the guest see
 
 ## What the guest sees
 
-The reservation's one status from the ticket catalog, Pending · Calling · Confirmed · Declined · Cancelled · Expired · Completed ([The statuses](reservation-calls.md)), on the row and on the reservation page. What a status does not say (the place offered other times, a table is being moved, a retry is parked until a time, who cancelled) is the note under it (`features/reservations/notes.ts`).
+The reservation's one status from the ticket catalog, Pending · Calling · Confirmed · Declined · Cancelled · Expired · Completed ([The statuses](../voice-agent/reservation-calls.md)), on the row and on the reservation page. What a status does not say (the place offered other times, a table is being moved, a retry is parked until a time, who cancelled) is the note under it (`features/reservations/notes.ts`).
 
 **The screen follows it live.** Every write through the write door that lands and touches the status, the booking call starting or ending, the time, the place's offer or a change the place asked for tells the guest's Realtime topic `{ kind: "reservation", id }`, and Bookings, Home's badges and an open reservation page re-read `consumer-reservations-list` at once, so a call shorter than a minute still shows Calling and then Pending or its final status (Docs › Apps, Realtime). A new booking tells the guest the same way (the capped insert, `insertCapped` in `_shared/reservations/reservation-book.ts`); a repeated request, a live table already held or a full month tells no one. The nudge runs in the background (`tellGuestSoon` in `reservation-doc.ts`, kept alive by `EdgeRuntime.waitUntil`), so a write's answer never waits on it. The event carries only the kind and the id; the status is the server's answer on the re-read. A pending table whose time has passed reads Expired with no write, so no event announces it; an open screen shows it on its next read. While no live channel is open, the Reserve page and the reservation page read again every 10 seconds while the place has not answered (Pending or Calling; `BOOKING_POLL_MS` in `features/reservations/queries.ts`).
 
-**A confirmed table** shows the time the place booked, which may differ from the one asked: when a1 takes another time inside the guest's window, the confirmed outcome moves `reserved_at` to it ([The three agents](three-agents.md)), and every surface reads `reserved_at`; the asked time is not kept, so the app does not say it moved. When a1 accepted terms for the guest (a table time limit, a tolerance), the confirmed note reads "The place's terms: …" in the place's words as a1 recorded them (usually Spanish), on the reservation page and the reservation cards; with no terms a confirmed table has no note. `consumer-reservations-list` returns `confirmed_terms`.
+**A confirmed table** shows the time the place booked, which may differ from the one asked: when a1 takes another time inside the guest's window, the confirmed outcome moves `reserved_at` to it ([The three agents](../voice-agent/three-agents.md)), and every surface reads `reserved_at`; the asked time is not kept, so the app does not say it moved. When a1 accepted terms for the guest (a table time limit, a tolerance), the confirmed note reads "The place's terms: …" in the place's words as a1 recorded them (usually Spanish), on the reservation page and the reservation cards; with no terms a confirmed table has no note. `consumer-reservations-list` returns `confirmed_terms`.
 
 **No MCP connector.** MCP is a Soon line on the Mesita One card (Me › Plan and the reserve flow's Mesita One step) and a Soon row on Me › Settings › Integrations; no connector, server or link table exists.
 

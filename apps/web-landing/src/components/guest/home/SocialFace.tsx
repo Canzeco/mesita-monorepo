@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 // web's SexFace.tsx, with the phone's colours (apps/mobile theme.ts
 // faceFemale, faceMale, faceOther): the sex's colour with the age in it; with
 // no age, a grey disc. Never a photo: the web draws no picture of a person,
-// whatever the server sends (docs/identity).
+// whatever the server sends (docs/consumers).
 
 const SEX_COLOUR = {
   female: "#db2777",
