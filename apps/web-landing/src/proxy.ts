@@ -25,7 +25,7 @@ const HEADERS = {
 };
 
 export function proxy(request: NextRequest): NextResponse {
-  if (guestWebOn()) return NextResponse.next();
+  if (guestWebOn()) return discover(request);
   const url = request.nextUrl;
   const link = guestAppLink(url.pathname, url.searchParams);
   if (!link) {
@@ -34,14 +34,37 @@ export function proxy(request: NextRequest): NextResponse {
   return new NextResponse(openInAppPage(link), { status: 200, headers: HEADERS });
 }
 
+// DISCOVER (MESITA-6683, Pato 2026-12-11: "fuck home view. lets just use
+// merge of home and search. call it Discover. it shows the map and
+// searchbar"). `/` draws Search's screen (app/(guest)/search/page.tsx) under
+// its own address, inside the guest layout so a place still opens as the
+// panel over the map; `/search` and the old Home addresses (`/home/*`) send
+// to `/`, keeping `?q=`.
+function discover(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+  if (url.pathname === "/") {
+    url.pathname = "/search";
+    return NextResponse.rewrite(url);
+  }
+  if (url.pathname === "/search" || url.pathname === "/home" || url.pathname.startsWith("/home/")) {
+    const to = new URL("/", url);
+    const q = url.searchParams.get("q");
+    if (q) to.searchParams.set("q", q);
+    return NextResponse.redirect(to, 308);
+  }
+  return NextResponse.next();
+}
+
 export const config = {
   matcher: [
+    "/",
     "/g/:path*",
     "/r/:path*",
     "/place/:path*",
     "/pay/:path*",
     "/wallet/:path*",
     "/me/:path*",
+    "/home",
     "/home/:path*",
     "/search",
     "/search/:path*",

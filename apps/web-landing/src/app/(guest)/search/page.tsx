@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 // The title in the request's language (MESITA-6456).
 export const generateMetadata = titledMetadata("search", {
-  alternates: { canonical: "/search" },
+  alternates: { canonical: "/" },
 });
 
 type Props = {

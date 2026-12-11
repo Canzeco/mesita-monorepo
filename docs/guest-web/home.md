@@ -1,5 +1,7 @@
 # C1.1 Home on the web
 
+**Off since MESITA-6683.** Home and Search merged into Discover, which is Search's screen at `/` ([C1.2](search.md)); `/home/*` sends there. What follows describes the Home components still in the repo, unused, until a sweep removes them.
+
 Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `GUEST_WEB` like every guest page ([C. The landing](overview.md)).
 
 ## Addresses
