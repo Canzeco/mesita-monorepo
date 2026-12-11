@@ -8,16 +8,20 @@
 //     before the 1st of this month in Mexico City that no charge has stated
 //     yet. Under MX$10 it waits and carries forward. One unpaid per place.
 //   - The charge: one off-session PaymentIntent against the card the owner
-//     added (place_fee_cards), idempotency key per charge and attempt.
+//     added (place_fee_cards), created unconfirmed under a key per charge
+//     and attempt, named on the row, then confirmed (MESITA-6666: never two
+//     charges for one statement; see chargeStatement).
 //   - Unpaid (failed, or no card): wallet_bid_open refuses the place and the
 //     place screen hides Bid Credits, until a charge succeeds. Adding a card
-//     retries at once (business-fee-card-sync); the cron retries daily.
+//     retries a failed or no_card charge at once (business-fee-card-sync);
+//     the cron retries daily.
 //
 // Behind the `bid_fee_charge` flag: off, the cron states and charges nothing
 // and the Payments page shows no Mesita fee row. Docs › Credits › Mesita's fee.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
+import { inFlight } from "./voucher-card.ts";
 
 /** Stripe's smallest MXN charge is MX$10.00; less waits for next month. */
 export const BID_FEE_MIN_CENTS = 10_00;
@@ -44,19 +48,24 @@ export function cutBefore(now: Date): Date {
 }
 
 /** One key per charge and attempt: a retry after a decline is a new
- *  PaymentIntent, a network retry of the same attempt is the same one. */
+ *  PaymentIntent; any retry of the same attempt (a lost answer, a 5xx, a
+ *  killed run) is the same one. */
 export function chargeKey(chargeId: string, attempt: number): string {
   return `bid-fee:${chargeId}:${attempt}`;
 }
 
-/** A PaymentIntent's status as the charge's next status. `processing` and an
- *  unknown status stay pending, read again on the next run. */
+/** The confirm's own key: a confirm replayed answers its first result. */
+export function confirmKey(chargeId: string, attempt: number): string {
+  return `bid-fee-confirm:${chargeId}:${attempt}`;
+}
+
+/** A PaymentIntent's status as the charge's next status. `processing`,
+ *  `requires_confirmation` (created, never confirmed: the run confirms it)
+ *  and an unknown status stay pending. */
 export function statusOfIntent(pi: Record<string, unknown>): "paid" | "failed" | "pending" {
   const s = String(pi.status ?? "");
   if (s === "succeeded") return "paid";
-  if (s === "requires_payment_method" || s === "requires_action" || s === "canceled" || s === "requires_confirmation") {
-    return "failed";
-  }
+  if (s === "requires_payment_method" || s === "requires_action" || s === "canceled") return "failed";
   return "pending";
 }
 
@@ -78,9 +87,19 @@ async function readCard(admin: SupabaseClient, placeId: string, livemode: boolea
   return (data as FeeCard | null) ?? null;
 }
 
-async function writeCharge(admin: SupabaseClient, id: string, patch: Record<string, unknown>): Promise<void> {
-  const { error } = await admin.from("place_bid_fee_charges").update(patch).eq("id", id);
+/** What a write expects the row to hold; a row that moved is left alone. */
+type Guard = { status: BidFeeCharge["status"][]; attempts?: number; pi?: string | null };
+
+/** THE LOCK: an update that lands only on the row as the caller read it, so
+ *  the cron and a card sync racing on one charge cannot both start the same
+ *  attempt, name two PaymentIntents, or undo each other. True when it landed. */
+async function writeCharge(admin: SupabaseClient, id: string, guard: Guard, patch: Record<string, unknown>): Promise<boolean> {
+  let q = admin.from("place_bid_fee_charges").update(patch).eq("id", id).in("status", guard.status);
+  if (guard.attempts !== undefined) q = q.eq("attempts", guard.attempts);
+  if (guard.pi !== undefined) q = guard.pi === null ? q.is("stripe_payment_intent_id", null) : q.eq("stripe_payment_intent_id", guard.pi);
+  const { data, error } = await q.select("id");
   if (error) throw new Error(`place_bid_fee_charges: ${error.message}`);
+  return ((data ?? []) as unknown[]).length > 0;
 }
 
 /** The place's unpaid charge, cut now when its unstated rows reach the
@@ -97,60 +116,153 @@ export async function openStatement(deps: BidFeeDeps, placeId: string): Promise<
   return charge;
 }
 
-/** Charges one unpaid statement once: no card → no_card; a decline → failed;
- *  success → paid. A charge whose last attempt is still processing is read
- *  back from Stripe instead of charged again. */
+/** Every PaymentIntent Stripe holds for this charge (any attempt), by its
+ *  metadata. Search lags writes by up to a minute; the daily cron is far
+ *  behind any attempt it looks for. */
+async function intentsOf(stripe: StripeCall, chargeId: string): Promise<Record<string, unknown>[]> {
+  const res = await stripe("GET", "payment_intents/search", { query: `metadata['bid_fee_charge_id']:'${chargeId}'`, limit: 20 });
+  return (res.data ?? []) as Record<string, unknown>[];
+}
+
+/** The one PaymentIntent of attempt N to carry on with: a succeeded one
+ *  first, then one still moving (processing, never confirmed). None when
+ *  every one is over (declined, canceled) or Stripe has none. */
+function liveIntent(found: Record<string, unknown>[], attempt: number): Record<string, unknown> | null {
+  const mine = found.filter((pi) => {
+    const m = (pi.metadata ?? {}) as Record<string, unknown>;
+    return m.attempt === undefined || String(m.attempt) === String(attempt);
+  });
+  const paid = found.find((pi) => pi.status === "succeeded");
+  if (paid) return paid;
+  return mine.find((pi) => pi.status === "processing") ?? mine.find((pi) => pi.status === "requires_confirmation") ?? null;
+}
+
+/** Charges one unpaid statement at most once (MESITA-6666):
+ *
+ *   1. a row that names a PaymentIntent is read back (and confirmed, if it
+ *      never was), never charged again;
+ *   2. a pending row with attempts > 0 and no PaymentIntent first asks Stripe
+ *      by metadata whether attempt N made one; if not, attempt N runs again
+ *      under its own key N, never a new key;
+ *   3. otherwise (a new charge, a decline, no card) attempt N+1 starts with a
+ *      guarded write: the loser of a race with a twin run touches nothing;
+ *   4. the PaymentIntent is created UNCONFIRMED under the attempt's key,
+ *      named on the row (guarded), and only then confirmed. A PaymentIntent
+ *      the row does not name is never confirmed by anyone.
+ *
+ *  No card → no_card; a decline → failed; success → paid; anything still
+ *  moving (processing, Stripe down, a lost answer) → pending, read next run. */
 export async function chargeStatement(deps: BidFeeDeps, charge: BidFeeCharge): Promise<BidFeeCharge["status"]> {
   const { admin, stripe } = deps;
   const now = deps.now().toISOString();
   if (charge.status === "paid") return "paid";
   if (!stripe) throw new Error("stripe_off");
 
-  if (charge.status === "pending" && charge.stripe_payment_intent_id) {
-    const pi = await stripe("GET", `payment_intents/${charge.stripe_payment_intent_id}`);
+  const pending = { status: ["pending"] as BidFeeCharge["status"][] };
+
+  /** Where a named PaymentIntent stands, as the charge's status. */
+  const step = async (attempt: number, pi: Record<string, unknown>, mayConfirm: boolean): Promise<BidFeeCharge["status"]> => {
+    const piId = String(pi.id);
+    if (pi.status === "requires_confirmation") return mayConfirm ? await confirm(attempt, piId) : "pending";
     const next = statusOfIntent(pi);
-    if (next === "paid") await writeCharge(admin, charge.id, { status: "paid", paid_at: now, last_error: null });
-    if (next === "failed") await writeCharge(admin, charge.id, { status: "failed", last_error: lastError(pi) });
-    if (next !== "pending") return next;
-    return "pending";
+    if (next === "paid") {
+      await writeCharge(admin, charge.id, { ...pending, pi: piId }, { status: "paid", paid_at: now, last_error: null });
+    }
+    if (next === "failed") {
+      await writeCharge(admin, charge.id, { ...pending, pi: piId }, { status: "failed", last_error: lastError(pi) });
+    }
+    return next;
+  };
+
+  /** Confirms the named PaymentIntent under the attempt's one confirm key. A
+   *  card_error is stepped on the PaymentIntent's real status, read again. */
+  const confirm = async (attempt: number, piId: string): Promise<BidFeeCharge["status"]> => {
+    let pi: Record<string, unknown>;
+    try {
+      pi = await stripe("POST", `payment_intents/${encodeURIComponent(piId)}/confirm`, { off_session: true }, {
+        idempotencyKey: confirmKey(charge.id, attempt),
+      });
+    } catch (err) {
+      if (inFlight(err)) return "pending";
+      if (err instanceof StripeError && (err.type === "card_error" || err.httpStatus === 402)) {
+        const after = await stripe("GET", `payment_intents/${encodeURIComponent(piId)}`);
+        return await step(attempt, after, false);
+      }
+      // Stripe down or the answer lost: the row names the PaymentIntent, so
+      // the next run reads it and never charges again.
+      throw err;
+    }
+    return await step(attempt, pi, false);
+  };
+
+  // 1. A pending row that names its PaymentIntent: read it.
+  if (charge.status === "pending" && charge.stripe_payment_intent_id) {
+    const pi = await stripe("GET", `payment_intents/${encodeURIComponent(charge.stripe_payment_intent_id)}`);
+    return await step(charge.attempts, pi, true);
+  }
+
+  let attempt = charge.attempts;
+  const resume = charge.status === "pending" && attempt > 0;
+  if (resume) {
+    // 2. Attempt N started and its PaymentIntent was never named: ask Stripe.
+    const found = liveIntent(await intentsOf(stripe, charge.id), attempt);
+    if (found) {
+      const piId = String(found.id);
+      if (!(await writeCharge(admin, charge.id, { ...pending, attempts: attempt, pi: null }, { stripe_payment_intent_id: piId, tried_at: now }))) {
+        return "pending";
+      }
+      return await step(attempt, found, true);
+    }
   }
 
   const card = await readCard(admin, charge.place_id, charge.livemode);
   if (!card?.payment_method) {
-    await writeCharge(admin, charge.id, { status: "no_card", tried_at: now, last_error: "no_card" });
+    await writeCharge(admin, charge.id, { status: [charge.status], attempts: attempt, pi: charge.stripe_payment_intent_id }, {
+      status: "no_card",
+      stripe_payment_intent_id: null,
+      tried_at: now,
+      last_error: "no_card",
+    });
     return "no_card";
   }
 
-  const attempt = charge.attempts + 1;
-  await writeCharge(admin, charge.id, { attempts: attempt, tried_at: now });
+  if (!resume) {
+    // 3. A new attempt, taken by exactly one run.
+    const took = await writeCharge(admin, charge.id, { status: [charge.status], attempts: attempt, pi: charge.stripe_payment_intent_id }, {
+      status: "pending",
+      attempts: attempt + 1,
+      stripe_payment_intent_id: null,
+      tried_at: now,
+    });
+    if (!took) return "pending";
+    attempt += 1;
+  }
+
+  // 4. Create unconfirmed, name it, then confirm.
+  let pi: Record<string, unknown>;
   try {
-    const pi = await stripe("POST", "payment_intents", {
+    pi = await stripe("POST", "payment_intents", {
       amount: charge.amount_cents,
       currency: charge.currency,
       customer: card.stripe_customer,
       payment_method: card.payment_method,
-      off_session: true,
-      confirm: true,
+      payment_method_types: ["card"],
       description: "Mesita fee on bids",
-      metadata: { place_id: charge.place_id, bid_fee_charge_id: charge.id, kind: "bid_fee" },
+      metadata: { place_id: charge.place_id, bid_fee_charge_id: charge.id, attempt: String(attempt), kind: "bid_fee" },
     }, { idempotencyKey: chargeKey(charge.id, attempt) });
-    const next = statusOfIntent(pi);
-    await writeCharge(admin, charge.id, {
-      stripe_payment_intent_id: String(pi.id ?? "") || null,
-      status: next,
-      paid_at: next === "paid" ? now : null,
-      last_error: next === "failed" ? lastError(pi) : null,
-    });
-    return next;
   } catch (err) {
-    // A card error is a decline: the place is paused until it pays. Anything
-    // else (Stripe down, a network cut) leaves it pending for the next run.
-    if (err instanceof StripeError && (err.type === "card_error" || err.httpStatus === 402)) {
-      await writeCharge(admin, charge.id, { status: "failed", last_error: err.code || err.message });
-      return "failed";
-    }
+    // A twin holds the key, or key N already made a PaymentIntent with other
+    // terms (a new card) that search has not shown yet: the next run finds it.
+    if (inFlight(err)) return "pending";
     throw err;
   }
+  const piId = String(pi.id ?? "");
+  if (!piId) throw new Error("payment_intent_create: no id");
+  if (!(await writeCharge(admin, charge.id, { ...pending, attempts: attempt, pi: null }, { stripe_payment_intent_id: piId }))) {
+    // The row moved (a twin named its own) or names this one already.
+    return "pending";
+  }
+  return await step(attempt, pi, true);
 }
 
 function lastError(pi: Record<string, unknown>): string {
@@ -191,8 +303,11 @@ export async function runBidFeeCharges(deps: BidFeeDeps): Promise<BidFeeRunRepor
   return report;
 }
 
-/** After the owner adds a card: an unpaid charge is tried again at once, so a
- *  paused place takes bids as soon as it pays. */
+/** After the owner is back from the card page (saved or cancelled): a failed
+ *  or no_card charge is tried again at once, so a paused place takes bids as
+ *  soon as it pays. A pending charge is the cron's (it may be processing at
+ *  Stripe): it is never touched here. The new attempt is taken by the guarded
+ *  attempts write, so a card sync racing the cron starts it at most once. */
 export async function retryAfterCard(deps: BidFeeDeps, placeId: string): Promise<BidFeeCharge["status"] | null> {
   const { data, error } = await deps.admin
     .from("place_bid_fee_charges")
@@ -204,9 +319,8 @@ export async function retryAfterCard(deps: BidFeeDeps, placeId: string): Promise
   if (error) throw new Error(`place_bid_fee_charges: ${error.message}`);
   const charge = data as BidFeeCharge | null;
   if (!charge) return null;
-  const fresh: BidFeeCharge = { ...charge, status: "pending", stripe_payment_intent_id: null };
-  await writeCharge(deps.admin, charge.id, { status: "pending", stripe_payment_intent_id: null });
-  return await chargeStatement(deps, fresh);
+  if (charge.status !== "failed" && charge.status !== "no_card") return charge.status;
+  return await chargeStatement(deps, charge);
 }
 
 // ── The card the place keeps with Mesita ────────────────────────────────────

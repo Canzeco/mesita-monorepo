@@ -3,8 +3,11 @@
 // MESITA-6648: the owner is back from the card page (business-fee-card-setup):
 // web lands on Payments with fee_card=saved, the phone's browser closes.
 // Stores the newest card on the place's customer as its card for Mesita's
-// fee on bids, and tries an unpaid fee charge again at once, so a
-// paused place takes bids as soon as it pays. The owner and Mesita staff only.
+// fee on bids, and tries a failed or no_card fee charge again at once, so a
+// paused place takes bids as soon as it pays. A pending charge is the cron's
+// (it may be processing at Stripe) and is never touched here; the new
+// attempt is taken by a guarded attempts write, so racing the cron charges
+// at most once (MESITA-6666). The owner and Mesita staff only.
 //
 // Body: { place_id: uuid }
 // Response: { ok: true, charge: "paid" | "failed" | "no_card" | "pending" | null, bid_fee: BidFeeView }
