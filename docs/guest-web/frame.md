@@ -4,7 +4,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
 
 ## From `md`: the side menu
 
-`components/guest/shell/TopBar.tsx` (the file keeps an older name) draws a 244px white column down the window's left, sticky and the window's height, with a `#ebebeb` hairline at its right. It is the same on every guest route, `/business` included. It is meant to feel like Instagram's side menu.
+`components/guest/shell/TopBar.tsx` (the file keeps an older name) draws a 244px white column down the window's left, sticky and the window's height, with a `#ebebeb` hairline at its right. It is the same on every guest route, `/business` included. It is meant to feel like Instagram's side menu. On top sits the white M on a rounded wine `#940543` tile, the guest app icon's tile, with the word Mesita beside it.
 
 - **At the top**, the black Mesita mark and the word "Mesita", a link to `/`.
 - **In the middle**, five rows in one group, each a 26px thin line icon and a word:

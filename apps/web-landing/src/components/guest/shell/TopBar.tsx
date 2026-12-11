@@ -94,7 +94,11 @@ export function TopBar() {
         className="flex w-fit items-center gap-2.5 rounded-lg p-1.5 text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-[#141414]"
         data-home-wordmark
       >
-        <Image src="/brand/mark-black.svg" alt="" width={30} height={30} className="size-[30px]" />
+        {/* The white M on the guest app's wine tile, the same tile as its app
+            icon (MESITA-6755, Pato: "put mesita M logo inside a background"). */}
+        <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#940543]">
+          <Image src="/brand/mark-white.svg" alt="" width={24} height={24} className="size-6" />
+        </span>
         {/* The word stays (MESITA-6704, Pato: "keep the word mesita on top"). */}
         <span className="font-extrabold">Mesita</span>
       </Link>
