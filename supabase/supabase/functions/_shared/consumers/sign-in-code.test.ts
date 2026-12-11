@@ -18,7 +18,7 @@ import {
   type TwilioSendDeps,
   verifyHookSignature,
 } from "./sign-in-code.ts";
-import { type LimitTake, limitSubjectHash, readLimitTake } from "../core/limits.ts";
+import { type LimitTake, limitSubjectHash, MissingHashKeyError, readLimitTake } from "../core/limits.ts";
 import { callTwiml } from "../business/place-call-code.ts";
 
 const KEY = btoa("a-thirty-two-byte-test-key-12345");
@@ -89,7 +89,7 @@ function fakeLimits(max = 5, windowMs = 3_600_000) {
     now: () => now,
     advance: (ms: number) => (now += ms),
     async take(phone: string): Promise<LimitTake> {
-      const subject = await limitSubjectHash("test-service-key", phone);
+      const subject = await limitSubjectHash("test-phone-hash-key", phone);
       subjects.push(subject);
       const live = (takes.get(subject) ?? []).filter((t) => t > now - windowMs);
       if (live.length < max) {
@@ -211,6 +211,26 @@ Deno.test("a failed take sends the code and logs the failure", async () => {
   assertEquals([failed.ok, thrown.ok], [true, true]);
   assertEquals(sent.length, 2);
   assertEquals(logs.filter((l) => l.includes("limit_take_failed")).length, 2);
+});
+
+Deno.test("MESITA-5905: no PHONE_HASH_KEY sends no code: either count's take fails closed with a 500 (auth)", async () => {
+  const sent: string[] = [];
+  const logs: string[] = [];
+  const send = (phone: string): Promise<SmsResult> => {
+    sent.push(phone);
+    return Promise.resolve({ ok: true, sid: "SM1" });
+  };
+  const log = (line: Record<string, unknown>) => logs.push(JSON.stringify(line));
+  const missing = () => Promise.reject(new MissingHashKeyError());
+  const allowed = () => Promise.resolve(readLimitTake({ ok: true }));
+  const perNumber = await deliverSignInCode(PHONE, "123456", { take: missing, takeDaily: allowed, send, log });
+  const daily = await deliverSignInCode(PHONE, "123456", { take: allowed, takeDaily: missing, send, log });
+  for (const outcome of [perNumber, daily]) {
+    assertEquals(outcome.ok, false);
+    if (!outcome.ok) assertEquals(outcome.status, 500);
+  }
+  assertEquals(sent.length, 0);
+  assertEquals(logs.filter((l) => l.includes("hash_key_missing")).length, 2);
 });
 
 Deno.test("the refusal sentence: whole minutes, at least one, an hour when the time is unknown", () => {
