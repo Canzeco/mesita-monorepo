@@ -512,9 +512,7 @@
     },
     "banner": {
       "placeEyebrow": "¿Tienes un restaurante o bar?",
-      "placeTitle": "Tu lugar",
-      "placeLine": "Agrégalo o haz Upgrade",
-      "refEyebrow": "Referrals",
+      "placeTitle": "Agrega tu lugar",
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes que no están en Mesita?"
     }
