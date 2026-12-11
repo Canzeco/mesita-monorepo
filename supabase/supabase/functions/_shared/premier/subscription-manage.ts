@@ -33,7 +33,7 @@
 // Pro → Max stays at the start door (subscription-checkout.ts upgradeToMax);
 // this module only says whether the owner is offered it.
 //
-// Docs › Discovery › Premier subscription views.
+// Docs: docs/premier/subscription-views.md.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { json } from "../core/http.ts";

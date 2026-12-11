@@ -1,5 +1,5 @@
 // Run discipline for the Reservationist engine — the pure decisions behind
-// Docs › Reservations §B's "platform failures never burn attempts" and the
+// docs/voice-agent/retry-protocol.md's "platform failures never burn attempts" and the
 // per-leg notice cap. No clock, no DB, no fetch — testable like the ladder.
 //
 // WHY the platform/target split exists: a call reads status=failed both when
@@ -73,8 +73,8 @@ export function outageRetryAt(
 }
 
 /**
- * When the next cancel-notice call may fire (Docs › Reservations §B legs
- * 5/6) — the place side retries in five minutes, open or closed
+ * When the next cancel-notice call may fire (docs/voice-agent/reservation-calls.md
+ * steps 5/6) — the place side retries in five minutes, open or closed
  * (MESITA-5009), up to its cap; the guest side rides the guest ladder.
  * Extracted from the engine so the one decision that dials real places is
  * provable without a phone.

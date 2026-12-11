@@ -1,0 +1,37 @@
+# Me › Notifications
+
+Me › Notifications is the list of everything Mesita told a person, newest first, on the phone app (`/me/notifications`, `apps/mobile/src/features/notifications/`). Each line is one `consumer_notifications` row: the place's photo and name, a sentence, and how long ago. Tapping a line opens what it is about. A red bubble on the bar counts what this phone has not shown yet. The guest web (mesita.ai) is browse-only and has no notifications ([Guest web](../guest-web/README.md)).
+
+## Reading the list
+
+The screen calls `consumer-notifications-list` with `limit: 40` (the function cuts any limit to 1–100 and defaults to 100). It answers the caller's own rows of the kinds Me › Notifications renders (`CONSUMER_NOTIFICATION_KINDS` in `_shared/reservations/reservation-notification.ts`), newest first. The app keeps only the kinds it knows how to draw, so a kind the server adds before the app learns it is skipped.
+
+**The words are the app's.** A row stores facts (`kind` and a `payload`: the place's name and photo, an outcome, an amount in cents and its currency, ids), never a sentence. The phone writes the sentence when it draws the row (`noticeSentence` in `copy.ts`), from its own catalogue in the app's language, so switching language in Settings rewrites every row without a reload. The push carries its own copy of the sentence, from the server's catalogue ([Notifications and push](notifications-and-push.md)).
+
+## Where a tap goes
+
+| Kind | Opens |
+| --- | --- |
+| A reservation row | The reservation's page |
+| `credit_arrived`, `credit_ready` | The place's balance in Wallet |
+| `bill_paid` | The visit's ticket; without a visit id, Tickets › Visits |
+| `ticket_ended` | Pay's QR code |
+| `premier_renewal` | The renewal toggle: Business › the place's Premier page for an owner, Me › Plan for a payer |
+| `premier_renewal_failed`, `premier_ended` | The place's profile |
+| `premier_take_over` | Business › Premier on business.mesita.ai, in the in-app web sheet, where the subscription checkout starts |
+
+A tapped push opens Me › Notifications, from a running app or a cold start (`useOpenTappedPush`); a bid push to a place's team opens Business › Bids on that bid instead (`tappedPushPath`).
+
+## Read and unread
+
+There is no read flag on the server. Each phone keeps one mark per signed-in person: the time of the newest row Notifications last showed (`mesita.notifications-seen-at:<guest id>`, `seen.ts`). The bubble counts rows newer than the mark; with no mark yet, every row counts. Opening Notifications moves the mark forward, never back. The next account on the same phone starts its own mark, and a second phone has its own.
+
+**The bubble is live.** An `AFTER INSERT` trigger on `consumer_notifications` (`internal.realtime_announce_notification`) tells the person's Realtime channel `{ kind: "notification", id }`, and the app re-reads the list once per burst of events (300 ms). This needs the `realtime` flag on; with it off, or the socket away, the count updates on the next read ([Realtime](../realtime/README.md)).
+
+## Asking for permission
+
+The phone's system prompt has one place: the **Allow notifications** button on Notifications (`askForPush`). Nothing else ever shows it, so a person who said no is not asked on every launch. Once the phone can no longer ask, the button becomes a line and a button to the phone's Settings. When notifications are on, the app registers this phone's token without a tap ([Notifications and push](notifications-and-push.md)).
+
+## How long rows last
+
+Rows have no expiry: they stay until the account is deleted, when `consumer_notifications`, `consumer_push_tokens` and the rest of the person's personal rows go with it (`_shared/consumers/delete-history-free.ts`; [Consumers](../consumers/README.md)). A row's push record (`consumer_push_sends`) is deleted with its row. The list shows the newest 40.

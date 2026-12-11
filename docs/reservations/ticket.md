@@ -1,37 +1,60 @@
-# 4. Reservation
+# The reservation ticket
 
-The most complex ticket. Three AI phone agents work it (`elevenlabs/fleet.json`): **a1** calls the place (book, move, release), **a2** calls the guest (news, counter-offers, reminder), **a3** answers inbound calls to Mesita, from guests and from places (cancel, change). The server stores `reservations.status` (pending · confirmed · declined · cancelled · unreachable · unresolved) plus the call's own fields (`alternatives`, `cancelled_by`, `modification_of` on the row; the calls in `reservation_calls`, the place's proposals in `reservation_changes`; the functions still read them as one flat reservation with `attempts_state` and `change_state`); the app shows ONE status, the catalog's, from the list's `ticket_status`; the other fields only write the note under the booking (the phone's `features/reservations/notes.ts`). Code: the phone's `features/reservations/status.ts`.
+A reservation is Mesita's most complex ticket: one booking with one status the guest reads, worked by three AI phone agents across up to four calls. This page is the status model (what each status means and how a ticket moves between them) and where a ticket is stored. How every ticket type shares one status catalog and one set of colours: [Tickets](../tickets/README.md).
+
+## Who works it
+
+Three voice agents (`elevenlabs/fleet.json`), all introducing themselves as "Mesita":
+
+- **a1** calls the place: book a table, move it, release it or tell the place about a cancel.
+- **a2** calls the guest: the news when the guest asked for a call, the place's counter-offer, an optional reminder.
+- **a3** answers calls to Mesita's line, from guests and from places: cancel, change, ask about a booking.
+
+The agents, their prompts and tools, the retry protocol and the post-call webhook are [Voice agent](../voice-agent/README.md).
+
+## The seven statuses
+
+The server stores `reservations.status` as one of six values: `pending`, `confirmed`, `declined`, `cancelled`, `unreachable`, `unresolved`. The guest never reads those. The app shows ONE status from the shared ticket catalog (`_shared/tickets/catalog.ts`), which `consumer-reservations-list` sends as `ticket_status` and the phone reads in `features/reservations/status.ts`:
+
+| Status | Colour | Final | When |
+| --- | --- | --- | --- |
+| Pending | Amber | no | Requested, no call on the line. Mesita calls at the next try; the note says when. Also while the guest is choosing among times the place offered. |
+| Calling | Blue | no | a1 is on the phone with the place now. It reads Pending again if the call ends without an answer. |
+| Confirmed | Green | no | The place said yes and the time is still ahead (or less than four hours past). |
+| Completed | Green | yes | Four hours after a confirmed table's time. |
+| Declined | Red | yes | The place said no (`declined`). |
+| Cancelled | Grey | yes | The guest cancelled (app or by phone), or the place called to cancel (`cancelled_by = business`; the note says so). |
+| Expired | Grey | yes | Every other end: every try rang out (`unreachable`, the note says the place did not answer); an unclear call, a wrong number, an outage, offers nobody picked, a failed move (`unresolved`); or a pending table whose time came. |
+
+Two moves come from the clock alone: a pending ticket past its time (or past an open counter-offer's deadline, when that is later) reads Expired, and a confirmed one reads Completed four hours after its time (`PASSED_GRACE_MS`). Neither needs a write. "Needs an answer" is never a status of its own: a counter-offer keeps the ticket Pending and a place's proposed change keeps it Confirmed, and the note under the status asks the guest.
 
 ```mermaid
 flowchart TB
-  RESERVE["Guest taps Reserve"] --> PENDING["PENDING: requested, no call on the line"]
-  PENDING -->|"a1 calls the place, now or at the next try"| CALLING["CALLING: an agent is on the phone with the place"]
-  CALLING -->|"no answer: retry; 6 tries by default (now, 5 min later, then four half-hourly while open; Admin sets 1 to 20)"| PENDING
-  CALLING -->|"place offers other times: the guest picks, said in the note"| PENDING
+  RESERVE["Guest taps Reserve"] --> PENDING["PENDING"]
+  PENDING -->|"a1 dials the place"| CALLING["CALLING"]
+  CALLING -->|"no answer: a later try"| PENDING
+  CALLING -->|"place offers other times"| PENDING
   CALLING -->|"place says yes"| CONFIRMED["CONFIRMED"]
-  PENDING -->|"guest picks one offered time"| CONFIRMED
+  PENDING -->|"guest picks an offered time"| CONFIRMED
   CALLING -->|"place says no"| DECLINED["DECLINED"]
-  CALLING -->|"every try rang out, an unclear call, a wrong number, an outage, a failed move"| EXPIRED["EXPIRED"]
+  CALLING -->|"tries run out, unclear call, wrong number, outage, failed move"| EXPIRED["EXPIRED"]
   PENDING -->|"nobody picks in time, or its time came"| EXPIRED
-  CONFIRMED -->|"guest reschedules: the old table holds until the place says yes"| PENDING
-  CONFIRMED -->|"place asks to change it: accept or keep, said in the note"| CONFIRMED
+  CONFIRMED -->|"guest reschedules: the old table holds until the place agrees"| PENDING
+  CONFIRMED -->|"place asks a change: accept or keep"| CONFIRMED
   CONFIRMED -->|"4 h after its time"| COMPLETED["COMPLETED"]
   PENDING -->|"guest cancels"| CANCELLED["CANCELLED"]
   CALLING -->|"guest cancels"| CANCELLED
   CONFIRMED -->|"guest cancels, or the place calls to cancel"| CANCELLED
 ```
 
-Alongside, never a status of its own: a2 may call the guest with the news (if they chose calls), and an optional reminder call about 3 h before the table (off by default). Notice calls back to the place (releasing a cancelled table or unpicked offers) change nothing the guest sees.
+Beside the status, never a status of its own: a2 may call the guest with the news, an optional reminder call rings about three hours before the table (off unless switched on in the console), and notice calls to the place (a release or a cancel) change nothing the guest sees. Every way through this diagram: [The paths, end to end](paths-end-to-end.md).
 
-| Status | Colour | When |
-| --- | --- | --- |
-| Pending | Amber | Requested, and no call is on the line: Mesita will call at the next try (5 min after no answer; later after an outage or the place's daily call cap). The note says when. |
-| Calling | Blue | An agent is on the phone with the place now (the booking call is running). It reads Pending again when the call ends without an answer. A table being moved reads Pending or Calling like any other; the note says the old table holds. |
-| Pending or Confirmed (no status of its own) | Amber or Green | The guest must answer: the place offered other times (pending with offers, no call running), or asked to change a confirmed table (change proposed, not expired) |
-| Confirmed | Green | The place said yes and the time is still ahead |
-| Completed | Green | 4 hours after its time (until then a confirmed table stays Confirmed and Upcoming: you're still at the table). The list row and the page say the same. |
-| Cancelled | Grey | The guest cancelled (app or by phone) |
-| Cancelled (the note says the place cancelled) | Grey | The place called Mesita to cancel a confirmed table (cancelled_by = business) |
-| Declined | Red | The place declined (status declined) |
-| Expired (the note says the place did not answer) | Grey | Every try rang out (status unreachable) |
-| Expired | Grey | Any other ending: an unclear call, a wrong number, an outage, offers nobody picked, a failed move, or its time came before the place confirmed (status unresolved, or still pending past its time) |
+## Where a ticket lives
+
+Three tables, all Edge-Function-only (row-level security on, no policy):
+
+- **`reservations`**, the booking: the guest (`consumer_id`), the place (`place_id`), the time (`reserved_at`), the party (`party_size`), the name it is under (`guest_first_name`, `guest_last_name`), `notes`, `status`, the 8-digit `reference_code` (speakable on the phone, `reservation-code.ts`), the numbers dialled (`place_phone`, `consumer_phone`), the guest's choices (`time_window_minutes`, `confirm_notify`, `consumer_notify`, `seating`), the outcome (`reported_verdict`, `reported_time`, `confirmed_terms`, `alternatives`, `outcome_note`, `cancelled_by`, `modification_of` for a move), the run token (`run_id`, `claimed_at`) and `is_test`.
+- **`reservation_calls`**, always four rows per reservation, one per kind, made with it: `attempt` (the booking call to the place), `callback` (the call to the guest), `notice` (to the place; `subkind` `place_cancel` · `guest_cancel` · `change_declined` · `offer_taken`) and `reminder`. Each row has its own `status`, `attempts`, `next_at` (when it is due), `conversation_id`, a `log` with one entry per call placed (newest 30 kept, `LOG_CAP`) and a `note` (what happened last). The log rules are `_shared/reservations/call-log.ts`; the full call log is shown on Admin › Places › Reservations ([Admin and testing](admin-and-testing.md)).
+- **`reservation_changes`**, a place's proposed changes to a confirmed table: new time and/or party, a note, and `status` `proposed` · `accepted` · `declined` · `expired` · `replaced`.
+
+**One door.** Every write goes through `_shared/reservations/reservation-doc.ts`, which hands the SQL function `reservation_write` one write across the three tables with its guards (the run token, the call's state, the call id), checked under the reservation's row lock. A late or repeated report therefore changes nothing. A new booking is the one exception: `reservation_insert_capped` inserts it with its booking call due now, inside the cap's lock. The functions still speak one flat reservation (`state`, `attempts_state`, `change_state`…); `reservation-split.ts` maps that onto the three tables, so the apps' JSON keeps the flat shape.

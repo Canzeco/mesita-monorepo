@@ -96,7 +96,7 @@ export function servingFunction(req: Request): string | undefined {
   return servedBy.get(req);
 }
 
-// ─── Keep-warm ping (MESITA-5468, docs/functions/README.md) ───
+// ─── Keep-warm ping (MESITA-5468, docs/functions/serving.md) ───
 //
 // Supabase drops an isolate ~200 s after it boots, and a call that finds none
 // waits ~0.5 s for a new one, plus a slower first handler run while its

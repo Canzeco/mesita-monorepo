@@ -46,7 +46,7 @@ serveJson("agent-confirmer-reservation-cancel", async (req) => {
   if (stale) return stale;
 
   // A CONFIRMED table is being walked away from — the place is holding it and
-  // must hear (Docs › Reservations §B leg 5), as does an open counter-offer
+  // must hear (docs/reservations/paths-end-to-end.md), as does an open counter-offer
   // (MESITA-3630). Other pending tickets owe nothing.
   const res = await cancelAsGuest(
     admin,

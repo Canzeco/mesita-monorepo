@@ -1,11 +1,10 @@
 # Agents
 
-Three product agents — **Enricher · Memo · Reservationist**.
+Mesita has three product agents, **Enricher · Memo · Reservationist**, and to a guest or a place they all have one name: **Mesita**. The code names stay in code.
 
-- **Enricher** — gathers what the world knows about a place (routes `/enricher-config`, `admin-config-get` / `admin-config-update`). Two named agents run inside it:
-  - **Scout** — step 2 (Serp). A Perplexity agent that writes the SERP Summary: identity, vibe, reputation, signature dishes, press. SOFT context only — never a fact, a rating or a price, and never shown to a guest; the Resolver and the Presentation read it
-  - **Resolver** — step 3 (Links). A Perplexity agent that resolves the ONE official channel URL per field from the Firecrawl candidates, or null. Lenient, but never a review site, ranking, guide, directory or aggregator
-- **Memo** — the code name of the Chat agent, whom guests know as **Mesita** (Chat). PASSIVE: it advises and never writes
-- **Reservationist** — phones places to book tables. On the phone and on screen it is **Mesita**
-- **Mesita** (the AI) — the one name a guest or a place hears or reads for the agent, in the chat, on the Reserve page and on every call: «¡Hola! Soy Mesita». It has no name of its own; say "Mesita's AI agent" where it must be told apart from the company. The code names Memo and Reservationist stay in code
-- **MCP agent** and **Ojo** — not built; no agent writes for a consumer outside the app
+- **Mesita** (the AI) — the one name a guest or a place hears or reads for an agent: in the chat, on the Reserve page and on every call («¡Hola! Soy Mesita»). It has no name of its own; say "Mesita's AI agent" where it must be told apart from the company.
+- **Enricher** — gathers what the world knows about a place and writes its profile. It runs on Render (`render/`) and is configured on the admin console's Enricher page. [Enrichment](../enrichment/README.md). Two named agents run inside it:
+  - **Scout** — step 2 (Serp): a Perplexity agent that writes a summary of what the web says about the place (identity, vibe, reputation, signature dishes, press). Soft context only: never a fact, a rating or a price, and never shown to a guest (`render/src/scout.ts`).
+  - **Resolver** — step 3 (Links): a Perplexity agent that picks the one official channel URL per field from the candidates, or none. Never a review site, ranking, guide, directory or aggregator (`render/src/links.ts`).
+- **Memo** — the code name of the Chat agent (`consumer-memo-ask`, `_shared/discovery/memo-*.ts`). It advises and never writes. [Chat agent](../chat-agent/README.md).
+- **Reservationist** — the code name of the ElevenLabs voice agent that phones a place to book a table; its tools are the `agent-*` functions. [Voice agent](../voice-agent/README.md).

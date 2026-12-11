@@ -1,4 +1,4 @@
-// Docs › Vocabulary ratchet — banned tokens in human-facing strings and cards.
+// Vocabulary ratchet (docs/vocabulary/banned.md) — banned tokens in human-facing strings and cards.
 // Run via deno task test:rules (vocabulary-ratchet.test.ts).
 //
 // The Edge Functions are scanned like the apps (MESITA-2414): their strings
@@ -291,7 +291,7 @@ function scanStrings(
     pushIf("guest account", /guest account/i, text, index);
     pushIf("member code", /member code/i, text, index);
     pushIf("ambiance", /\bambiance\b/i, text, index);
-    // Second Stage words (Docs › Vocabulary): a family's members are the one allowed membership.
+    // Second Stage words (docs/vocabulary/banned.md): a family's members are the one allowed membership.
     // "promo" left the list with MESITA-3323 (Pato, 2026-11-06: the place
     // screen's fourth tab is Promos, "maybe Promos is the best"); it had
     // been banned with the discount product (MESITA-3299).

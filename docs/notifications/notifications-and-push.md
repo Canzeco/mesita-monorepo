@@ -1,17 +1,52 @@
 # Notifications and push
 
-## Me › Notifications
+A push is the phone's copy of one Me › Notifications row. Every push to a person about their own row goes through one sender, `_shared/notifications/push.ts`, which checks the event's switch, writes the text in the reader's language, sends it through Expo to each of their phones, and guarantees one push per row. This page covers how a phone registers, how a push is sent and retried, the catch-up for a phone that registers late, and the team pushes that have no row.
 
-One row for every outcome the guest has to know about or act on: the place confirmed, offered other times, declined, nobody who books was reached (`unreachable`), the booking ended with no table for another reason (`unresolved`, [Always moves](../reservations/always-moves.md)), the place cancelled the table, or the place asked to change it ([Place calls in](../voice-agent/place-calls-in.md)). A new booking writes one too ("{place} is being asked for your table."). A guest's own cancel writes none. The row is a copy of what the reservation already holds: a failed write is logged and never fails the run that recorded the outcome.
+## A phone registers
 
-## Push
+The phone app (`apps/mobile/src/features/notifications/push.ts`) sends this install's Expo push token to `consumer-push-register` whenever the phone already allows notifications, without a tap: when the app starts or a member signs in, when it comes back to the front (someone who just turned notifications on in Settings), when the phone's languages change, and when Expo rolls the token. The same token and languages are sent once per run. Only a member registers: an account still in onboarding is anonymous to the server. A failed registration is reported to Sentry as `push_register` with its reason.
 
-A push is the phone's copy of one Me › Notifications row about a reservation, sent whatever the guest chose on Reserve (app or call); a row that could not be written is not pushed. The title is the place's name and the body is the row's sentence ("Confirmed your table."); the state word travels in the push data, never in the text, and no amount, token or link is sent. The text is in the guest's language (en, es-MX or pt-BR, per device: `PUSH_LOCALES` in `_shared/notifications/push-text.ts`; `_shared/reservations/push.ts` builds each device's message with `reservationPushMessage`).
+`consumer-push-register` (body `{ install_id, token, locale? }`) is the only way in, through `_shared/consumers/push-tokens.ts`, the one writer of `consumer_push_tokens`:
 
-- **Eight outcomes, three switches** (Docs › Apps, the Notifications switches): `made` (written and pushed in the background when `reservation-book.ts` accepts a new reservation; a replay writes nothing) under `reservation_made`; confirmed, declined, unreachable, unresolved and place_cancelled under `reservation_finished`; counter_offer and change_proposed under `reservation_needs_answer` (`reservationEventType`). The sender asks `pushAllowed` before anything else: a switch that is off sends nothing, reads no device and takes no try, and the Me › Notifications row is written either way.
-- **One sender.** Every push goes through `_shared/notifications/push.ts`, the only writer of `consumer_push_sends`; the reservation side (`_shared/reservations/push.ts`) keeps the sentences, the switch map and its catch-up rules.
-- **Each row is pushed once.** The send is keyed by the row (`consumer_push_sends.notification_id`, a foreign key to `consumer_notifications`, so a send is deleted with its row; it also carries the general key `event_type` and `subject_id`, the reservation), so a second counter-offer on one reservation is its own push. A try is taken by one atomic claim (`consumer_push_event_claim(notification_id, event_type, subject_id)`, held two minutes at most; Expo gets 10 seconds per request; the older `consumer_push_send_claim` still answers and writes the same row), so two senders at the same moment deliver one push; a row that does not exist takes no try.
-- **Tries.** A row gets three tries, and a guest with no device uses up none. A send counts as sent only when Expo took it for at least one device: when every ticket is an error the claim is given back and the try is counted, and a `DeviceNotRegistered` ticket deletes that token from `consumer_push_tokens`.
-- **Catch-up.** When a device registers (`consumer-push-register`), the guest's reservation rows of the last 24 hours are offered again through the same switch and the same claim (`offerUnsentPushes`, fed by the reservation catch-up source); a row whose switch is off is skipped: the newest row of each reservation, five reservations at most, oldest first, and never a row that already reached one of the guest's devices. The catch-up reads the reservation as it is now and skips a table that no longer stands (its time has passed, it is cancelled, or it or its calls and changes cannot be read), except the news that the place cancelled a table still to come. A counter-offer or a proposed change is pushed only while the guest still owes the answer (the same rules as the reservation page: `offerOpen`, `changeIsOpen`); one already taken, refused or expired is skipped, since answering in the app writes no new row.
+- One row per person and install, with the token and the phone's language stored as `en`, `es-MX` or `pt-BR` (null when it is none of them).
+- **A phone belongs to whoever is signed in on it.** Any other person's row with this install or this token is deleted first, so someone who signed out before their unregister reached the server stops getting pushes the moment someone else signs in.
+- A person keeps their newest 10 installs; older ones are dropped.
+- A token over 200 characters is a 400. An empty token, or the test guest, writes nothing.
+- After saving, it runs the catch-up (below) in the background.
 
-Known limit: a sender killed after Expo accepted the push and before `sent_at` was written can cause one repeat if a device registers again inside 24 hours.
+Sign-out calls `consumer-push-unregister` (`{ install_id }`), which deletes that install's row. Expo saying a token belongs to no device (`DeviceNotRegistered`) deletes it too.
+
+## Sending one push
+
+The code that wrote a row calls `sendPush` with the row's id, its event type, its subject (the reservation, the purchase, the bill…) and a message builder:
+
+1. **The switch.** `pushAllowed(eventType)` reads the admin console's switch for that type, uncached ([The switches](switches.md)). Off: nothing is sent, no phone is read, no try is used. The row stays in the list either way.
+2. **The devices.** No registered phone: nothing is sent and no try is used.
+3. **The claim.** One atomic SQL call, `consumer_push_event_claim(notification_id, event_type, subject_id)`, takes a try on the row's `consumer_push_sends` record. A claim is held two minutes at most, so of two senders arriving together one sends and the other does nothing. A row that does not exist takes no try. Each row gets three tries.
+4. **The text.** Each phone gets its own message in a language picked in order: the person's saved language (`consumers.locale`), else the language that phone registered with, else English. While the `guest_language` flag is off, every push is English, as the app is ([Languages](../languages/README.md)). Title: the place's name; body: the sentence from `push-text.ts`.
+5. **Expo.** One request to Expo's push API, 10 seconds at most. Expo answers one ticket per token. The push counts as sent only when at least one ticket is `ok`, and then `sent_at` is written. When every ticket is an error, the claim is given back and the try counted.
+
+The `data` of a push carries short words for the app (the kind, the state, a role), never an amount, a token or a link. A failed send never throws into the work that already committed.
+
+## The catch-up
+
+When a phone registers, the person's rows of the last 24 hours that were never pushed are offered again through the same switch and the same claim (`offerUnsentPushes`), oldest first, so they stack on the lock screen in the order they happened. Each domain says which of its rows are still news, at most five per source:
+
+- **Reservations** (`_shared/reservations/push.ts`): the newest row of each reservation, skipping a table that no longer stands (its time passed, it was cancelled, or it cannot be read), except the news that the place cancelled a table still to come. A counter-offer or proposed change is pushed only while the guest still owes the answer.
+- **Credits, paid bills, Premier reminders and notices** each offer their own recent rows.
+
+A row whose switch is off is skipped, and a row that already reached one of the person's phones is never sent again to a second phone.
+
+Known limit: a sender killed after Expo accepted the push and before `sent_at` was written can cause one repeat if a phone registers again within 24 hours.
+
+## Team pushes
+
+A place's team hears about bids through `sendToMembers`, not `sendPush` ([What Mesita sends](what-mesita-sends.md)). These pushes are keyed by their own claim (`wallet_bid_team_push_claim`, one per bid, place and stage), not by a row, so they never show in Me › Notifications and have no catch-up. Every member's devices and saved languages are read in one query each before the claim, so a team with no device uses no try. Each member's own **New bid** switch and the admin switch `bid_team` both have to be on.
+
+## Where the code lives
+
+- `_shared/notifications/push.ts`: the sender, the claim, Expo, the catch-up loop, team sends.
+- `_shared/notifications/push-text.ts`: every push sentence in `en`, `es-MX` and `pt-BR` (`PUSH_LOCALES`).
+- `_shared/notifications/policy.ts`: the switches.
+- Per domain, the words, the switch and the catch-up rule: `_shared/reservations/push.ts`, `_shared/wallet/credit-push.ts`, `_shared/bills/bill-paid-push.ts`, `_shared/premier/renewal-reminder.ts`, `_shared/premier/subscription-notices.ts`, `_shared/wallet/bid-team-push.ts`.
+- Tables: `consumer_notifications`, `consumer_push_tokens`, `consumer_push_sends`.

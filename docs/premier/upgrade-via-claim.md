@@ -1,10 +1,10 @@
 # Upgrade through the claim
 
-After a place exists, changing its tier requires claiming it. Behind the `premier_subscriptions` flag, off in production: off, an unclaimed place's Upgrade still sells a one-time year to any signed-in guest, and only Home's door goes through the claim. Upgrade on an unclaimed place starts the claim and, once it is verified, continues into tier selection and payment on one flow; Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Renewal control: the payer before a claim, the owner after ([Premier renewal control](renewal-control.md)).
+With subscriptions, only a place's verified owner changes its tier, so Upgrade on an unclaimed place starts the claim and, once it is verified, continues into plan choice and payment on one tracked **flow**. Upgrade on a place someone else owns says it is managed by its owner and offers nothing to buy. Each step of the flow is counted in the `upgrade` funnel, which Admin › Pricing reads. **Behind the `premier_subscriptions` flag, off in production**: off, an unclaimed place's Upgrade still sells a one-time year to any signed-in guest, and only Home's Upgrade your place goes through the claim. The claim itself is [Verifications](../verifications/README.md).
 
 ## The press
 
-**`consumer-premier-upgrade-start`** (`_shared/premier/upgrade-start.ts`), body `{place_id}`, is the Upgrade press. It answers `{ok: true, next, flow_id}`: `next` `tier` when the caller owns the place, `claim` when nobody does; 403 `place_managed_by_owner` (no flow) when someone else does, an editor of that owner's place included. With the `premier_subscriptions` flag off, an unclaimed place answers `tier`: the one-time years are still sold to any signed-in sponsor ([Premier purchases](purchases.md)), so the claim is not required there. The flow is minted with `upgrade_started`; a write that fails answers `flow_id: null` and the upgrade goes on untracked.
+**`consumer-premier-upgrade-start`** (`_shared/premier/upgrade-start.ts`), body `{place_id}`, is the Upgrade press. It answers `{ok: true, next, flow_id}`: `next` `tier` when the caller owns the place, `claim` when nobody does; 403 `place_managed_by_owner` (no flow) when someone else does, an editor of that owner's place included. With the `premier_subscriptions` flag off, an unclaimed place answers `tier`: the one-time years are still sold to any signed-in sponsor ([One-time purchases](purchases.md)). The flow is minted with `upgrade_started`; a write that fails answers `flow_id: null` and the upgrade goes on untracked.
 
 ## The way through
 
@@ -14,7 +14,7 @@ From Home: the Add a place card's **Upgrade your place** opens Find your place (
 
 ## The funnel
 
-`funnel_events`, funnel `upgrade`, ([The add funnel](../creation/add-funnel.md) has the table and its one writer). One row per flow per step:
+`funnel_events`, funnel `upgrade` ([The add funnel](../creation/add-funnel.md) has the table and its one writer). One row per flow per step:
 
 | Step | Written by | When |
 |---|---|---|
@@ -32,7 +32,7 @@ Admin › Pricing › **Add and upgrade funnels** reads this funnel and the add 
 
 - **By flow, 30 days.** Of the flows whose first step (`add_started`, `upgrade_started`) is in the last 30 days, how many reached each step, and that as a share of those started. A flow started earlier is left out, its later steps too. Paged by id past PostgREST's 1,000 rows; past 50,000 the counts are a floor (`capped`).
 - **Waiting at the claim.** Those upgrade flows with `claim_started` and no `claim_verified`, longest waiting first (at most 100 listed, all counted): the place (opening in the Business app), when the claim started and how long it has waited.
-- **Failed webhook events.** `stripe_platform_events` rows with an `error_code` received in the same 30 days, newest first (at most 100 listed, all counted), with their ids from `error_detail`. A row whose detail names a `row_id` offers **Resync row**, the fix line ([Premier operator actions](operator-actions.md)), audited like every `admin-premier-ops` action.
+- **Failed webhook events.** `stripe_platform_events` rows with an `error_code` received in the same 30 days, newest first (at most 100 listed, all counted), with their ids from `error_detail`. A row whose detail names a `row_id` offers **Resync row**, the fix line ([Operator actions](operator-actions.md)), audited like every `admin-premier-ops` action.
 
 Each of the two halves fails alone: a failed read answers `null` and the card says so while the other half still shows. With the `premier_subscriptions` flag off, the upgrade rows and the error-coded events are simply few or none.
 

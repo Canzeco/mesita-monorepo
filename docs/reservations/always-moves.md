@@ -1,8 +1,56 @@
-# E. Always moves
+# Always moves
 
-- **Every dead end ends the reservation and tells the guest** (`_shared/reservations/reservation-dead-end.ts`). What ends a booking at once: no number to dial, Reservations switched off for the place, a missing calling key, a crash, a wrong number, the table's time reached with no table, and the guest never picking one of the place's times. What retries first and ends only when it runs out: a call that rang out, a call the provider refused to place, a call answered by nobody who books and a call Mesita could not read ([the retry protocol](../voice-agent/retry-protocol.md)), and our line or ElevenLabs being down (the outage clock below). The stored state is `unreachable` when the last call rang out or reached nobody who books and `unresolved` for the rest; both read Expired. Each writes one Me › Notifications row and its push, only when the end actually landed. a2 rings a guest who asked for a call (step 3) on every one of these ends except a missing calling key: a booking call's result, the minute sweep's ends (the give-up line, an offer nobody picked) and the launch's dead ends all schedule `not_booked` through `notBookedCall`. The sweep writes its ends in one bulk patch, then `sweptEndCall` reads `consumer_notify` and schedules the call on each ticket it ended, only while the ticket is still `unresolved` with `callback_state = skipped`; the call is due at the sweep's minute and the sweep's own wake step places it. A sweep that crashes between those two writes leaves that guest with the app notice only.
-- **Old calls can't overwrite new ones.** Each claim, reschedule and cancel changes the reservation's run token, and every result is accepted only for the current token, leg and call. A late report from an older call is ignored.
-- **Our outage is not the place's fault.** An ElevenLabs quota kill or server error, or our calling line failing to resolve, waits on its own clock (15 min doubling to 4 h, 8 times) without using up one of the place's tries. The reservation ends when that clock is spent, or when the table's time would pass before the next wait is over. Every notice is armed with a fresh clock: a cancel or release (`owedNotice` in `reservation-doc.ts`), a kept table (`change_declined`, `keepOriginalPatch` in `reservation-change.ts`) and a pick (`offer_taken`, `offerTakenNoticePatch` in `reservation-confirm.ts`). What the booking run or a kept-table call spent is not the notice's. A notice already owed that a new one leaves in place keeps its own clock.
-- **A change always reaches the place.** A reschedule from the app and a new time asked by phone are queued like a new reservation (`scheduled`, due now), so the cron places the call if the start signal is lost. A confirmed table moved by phone carries its old slot (`modification_of`), so a1 asks for a move and a failed try releases the old table. If the guest cancels or reschedules while a1 is on the phone and the place says yes or offers times, a1's report comes back `release_now` and a1 tells the place, on that same call, not to hold anything.
-- **Stuck work heals.** A claim older than 10 minutes whose call was never placed goes back to the queue, and so does an unplaced call with no claim time at all. A finished call releases the ticket's claim (`claimed_at`) unless another call of the same ticket is still dialing or on the line; the one exception is a booking call Mesita could not read, or one answered with no verdict, that still has a try left (`retryUnread`): it clears the claim even while another call is in flight. Each minute sweep releases, in one statement (`reservation_release_idle_claims`), at most its batch of claims that have no call in flight, oldest claim first, without stamping `updated_at`. The sweep's out-of-time expiry writes only while `next_attempt_at` is still the instant it read (guard op `at`), so a ticket re-parked meanwhile is left alone. The 4-hour expiry also ends a ticket whose attempt is still running. The cron buries dead work before waking live work, so a recovery never phones about a table that already passed.
-- **Cost guards** (`reservations_config.limits`; only the kill switch has an admin control, the Calls card's switch): reschedules per reservation per day (the count and its day join the move's compare-and-swap, so two reschedules at once cannot pass the cap: the loser gets 429), calls per place per day (counted in the place's own day; booking calls and place notices share it), and a kill switch that holds all outbound calls 30 minutes at a time. A new booking the kill switch holds has rung no try, so the give-up line does not end it: it reads Pending until its time, then Expired, and the backstop ends it four hours later. A booking call over the place's daily count is not placed and uses no try: it waits six hours, or until 30 minutes after the next opening when the place is closed by then. No try is parked past the give-up line, whether by a no-answer, that cap, the outage clock or a platform kill: a try that would land past it ends the reservation at once as Expired (state `unresolved`), with the note `<cause> — <the late-try note>`, and the held or killed call is not charged. A platform-kill park that still leaves the ticket Pending does not notify the guest; only the end does.
+The one promise of reservations: **no ticket is left hanging and nobody cancels silently.** Every reservation ends Confirmed (then Completed), Declined, Cancelled or Expired, and the guest is told. This page is the set of rules that keep that promise when things go wrong: dead ends, late or lost call reports, our own outages, stuck work and cost runaways. The calls themselves (retries, the post-call webhook) are [Voice agent](../voice-agent/README.md).
+
+## Every dead end ends the ticket and tells the guest
+
+`_shared/reservations/reservation-dead-end.ts` gives every dead end one patch, so "ended" means the same everywhere: a final state, nothing left scheduled for the place.
+
+| Ends at once | Retries first, ends when the tries run out |
+| --- | --- |
+| no number to dial | a call that rang out |
+| Reservations switched off for the place | a call the phone provider refused to place |
+| the calling key is missing | a call answered by nobody who books (a machine, a menu) |
+| the run crashed | a call Mesita could not read (no verdict) |
+| a wrong number | our line or ElevenLabs down (the outage clock below) |
+| the table's time reached while still booking | |
+| the guest never picked one of the place's offered times | |
+
+The stored state is `unreachable` when the last call rang out or reached nobody who books, and `unresolved` for the rest; both read **Expired**. Each end writes one Me › Notifications row and its push, only when the end actually landed (a ticket the guest moved or cancelled meanwhile is not notified about). A guest who chose "Reservation not possible · App + call" is also owed a2's `not_booked` call on every end without a table (declined, unreachable, unresolved), except a missing calling key; a2 rings only inside the guest's daytime hours and never at or after the table's time.
+
+## The give-up line
+
+A ticket still unconfirmed a set time before the table ends Expired and the guest is told. The lead is a live tunable on Admin › Configurations › Reservations › Retries (`retry.expireBeforeMinutes`). No try is parked past it, whatever parked it (a no-answer, the place's daily call cap, the outage clock, a platform kill): a try that would land past the line ends the ticket at once (`unresolved`, with the cause in the note), and that held call is not charged. As a backstop, the minute cron ends any pending ticket four hours past its time.
+
+## Old calls can't overwrite new ones
+
+Each claim, reschedule and cancel changes the reservation's run token (`run_id`). A call's result is accepted only for the current token, call kind and conversation id, checked under the reservation's row lock (`reservation_write`, [The reservation ticket](ticket.md)). A late report from an older call is ignored; a second delivery of the same result adds nothing.
+
+## Our outage is not the place's fault
+
+An ElevenLabs quota stop or server error, or our calling line failing, waits on its own clock: 15 minutes, doubling to a 4-hour ceiling, at most 8 times (`outageRetryAt` in `_shared/reservations/reservation-run.ts`). It never uses up one of the place's tries. The ticket ends when that clock is spent, or when the table's time would pass before the next wait is over. Every new notice to the place starts with a fresh outage clock (a cancel or release, a kept table, a picked offer); what the booking call spent is not the notice's.
+
+## A change always reaches the place
+
+A reschedule from the app and a new time asked by phone are queued like a new booking: due now, so the minute cron places the call even if the immediate start is lost. A confirmed table being moved carries its old slot (`modification_of`), so a1 asks the place to move it and a failed move releases the old table. If the guest cancels or reschedules while a1 is on the phone and the place says yes or offers times, a1's report comes back `release_now`, and a1 tells the place on that same call not to hold anything.
+
+## Stuck work heals
+
+The minute cron (`cron-reservations-retry`) first asks whether anything is live at all and stops there when nothing is. Otherwise it buries dead work before waking live work, so a recovery after an outage never phones about a table that already passed:
+
+1. Offers nobody picked by their deadline end the ticket and owe the place a release.
+2. A place's proposed change nobody answered expires: the original table stands and a1 tells the place.
+3. Pending tickets four hours past their time end Expired; owed notices about a table four hours gone are skipped.
+4. A claim older than 10 minutes whose call was never placed goes back to the queue (`STALE_CLAIM_MS`), as does an unplaced call with no claim time.
+5. A call that was placed is never re-dialled: the cron reads its conversation once per sweep and applies the result through the same door as the webhook. Still not final after 30 minutes (`GIVE_UP_AFTER_MS`), it counts as one used, unread try.
+6. Finished calls release their claims (`reservation_release_idle_claims`, one statement, oldest first), then the due calls are woken, soonest first.
+
+## Cost guards
+
+Each guard is a live tunable in `reservations_config.limits`; only the kill switch has a control in the console (the Calls card):
+
+- **Reschedules per reservation per day.** The count joins the move's compare-and-swap, so two reschedules at once cannot both pass; the loser gets 429.
+- **Calls per place per day**, counted in the place's own day; booking calls and place notices share it. A booking call over it is not placed and uses no try: it waits six hours, or until 30 minutes after the next opening when the place is closed by then.
+- **The kill switch** (**Stop outbound reservation calls**) holds every outbound call 30 minutes at a time and parks nothing that is already finished or running. A new booking held this way has rung no try, so it reads Pending until its time, then Expired. Turning the switch off sends every waiting call within a minute. Inbound calls still reach a3.
+
+The guest-side limits (the monthly cap and the daily create limit) are [The monthly cap and cancels](reservation-cap.md).
