@@ -245,6 +245,12 @@ export const colors = {
   referralsBand: "#fef2f4",
   referralsBandInk: "#940543",
   referralsBandFigure: "#bb0056",
+  /** Payments › How it works (MESITA-6668): the plum card, brand-pink-950
+   *  (assets/brand/brand.json color.pink), white words. */
+  howPlum: "#47071f",
+  onHowPlum: "#ffffff",
+  onHowPlumSoft: "rgba(255, 255, 255, 0.85)",
+  howTileMuted: "#5f5557",
 
   /** A ticket's ONE status box (MESITA-5279), the web's lib/ticket-status.ts:
    *  the ticket catalog's five colours (MESITA-5580): green it worked, amber

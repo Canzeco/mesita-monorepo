@@ -35,30 +35,22 @@
   "ownerOnly": "Só o dono pode conectar o Stripe, assinar ou pedir crédito. Você pode ver em que passo seu lugar está.",
   "how": {
     "eyebrow": "Buy Credits",
-    "title": "Os clientes pagam antes de vir, e voltam para gastar",
-    "lead": "Três passos e seu lugar vende crédito pré-pago no Mesita. Até lá os clientes veem \"Sem ofertas\" aqui e o bônus não existe no seu lugar.",
-    "buy": {
-      "title": "Os clientes pré-pagam e ganham um bônus",
-      "body": "Um cliente compra crédito para o seu lugar no app Mesita e recebe mais do que pagou. O dinheiro chega à sua conta Stripe na venda; o cliente gasta o crédito numa visita, pessoalmente."
-    },
+    "title": "Seus clientes pagam antes de vir",
+    "lead": "Eles compram crédito no app do Mesita e ganham um bônus. O dinheiro chega à sua conta Stripe na hora da venda.",
     "vouchers": {
-      "title": "Três vouchers, iguais em todo lugar",
-      "body": "O Mesita define os preços e os bônus. Você só liga ou desliga cada voucher.",
-      "line": "O cliente paga {{pays}} · recebe {{gets}}"
+      "pays": "O cliente paga {{pays}}",
+      "gets": "e recebe {{gets}}"
     },
     "wait": {
       "title_one": "O bônus chega {{count}} hora depois",
       "title_other": "O bônus chega {{count}} horas depois",
-      "titleLater": "O bônus chega depois",
-      "body": "O que o cliente pagou fica pronto na hora; o bônus vem depois. Quem pré-paga antes de vir chega com o bônus. Quem compra na mesa paga essa conta com o que pagou e fica com o bônus: um motivo para voltar."
+      "titleLater": "O bônus chega depois"
     },
     "fee": {
-      "title": "Taxa do Mesita: {{pct}}",
-      "body": "Sobre o preço de cada voucher, nunca sobre o bônus. O processamento do cartão é da Stripe, à parte."
+      "title": "Taxa do Mesita: {{pct}}"
     },
     "refund": {
-      "title": "Os Credits não são reembolsáveis",
-      "body": "O crédito de um cliente é gasto no seu lugar, nunca devolvido em dinheiro. O crédito nunca expira."
+      "title": "O crédito não é reembolsável e nunca expira"
     }
   }
 }

@@ -35,30 +35,22 @@
   "ownerOnly": "Only the owner can connect Stripe, sign or request credit. You can see where your place stands.",
   "how": {
     "eyebrow": "Buy Credits",
-    "title": "Guests pay you before they come, and come back to spend it",
-    "lead": "Three steps and your place sells prepaid credit on Mesita. Until then guests see \"No offers\" here and the bonus doesn't exist at your place.",
-    "buy": {
-      "title": "Guests prepay and get a bonus",
-      "body": "A guest buys credit for your place in the Mesita app and gets more than they paid. The money reaches your Stripe account at the sale; the guest spends the credit on a visit, in person."
-    },
+    "title": "Guests pay you before they come",
+    "lead": "They buy credit in the Mesita app and get a bonus. The money reaches your Stripe account at the sale.",
     "vouchers": {
-      "title": "Three vouchers, the same at every place",
-      "body": "Mesita sets the prices and the bonuses. You only switch each voucher on or off.",
-      "line": "Guest pays {{pays}} · gets {{gets}}"
+      "pays": "Guest pays {{pays}}",
+      "gets": "and gets {{gets}}"
     },
     "wait": {
       "title_one": "The bonus lands {{count}} hour later",
       "title_other": "The bonus lands {{count}} hours later",
-      "titleLater": "The bonus lands later",
-      "body": "What the guest paid is ready at once; the bonus comes later. A guest who prepays before coming arrives with the bonus. A guest who buys at the table pays that bill with what they paid, and keeps the bonus: a reason to come back."
+      "titleLater": "The bonus lands later"
     },
     "fee": {
-      "title": "Mesita's fee: {{pct}}",
-      "body": "On the price of each voucher, never on the bonus. Card processing is Stripe's, separate."
+      "title": "Mesita's fee: {{pct}}"
     },
     "refund": {
-      "title": "Credits are not refundable",
-      "body": "A guest's credit is spent at your place, never paid back in cash. Credit never expires."
+      "title": "Credit is not refundable and never expires"
     }
   }
 }

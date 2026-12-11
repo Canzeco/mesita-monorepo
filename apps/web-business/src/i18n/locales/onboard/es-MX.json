@@ -35,30 +35,22 @@
   "ownerOnly": "Solo el dueño puede conectar Stripe, firmar o solicitar crédito. Puedes ver en qué paso va tu lugar.",
   "how": {
     "eyebrow": "Buy Credits",
-    "title": "Tus clientes te pagan antes de venir, y regresan a gastarlo",
-    "lead": "Tres pasos y tu lugar vende crédito prepagado en Mesita. Mientras tanto los clientes ven \"Sin ofertas\" aquí y el bono no existe en tu lugar.",
-    "buy": {
-      "title": "Los clientes prepagan y reciben un bono",
-      "body": "Un cliente compra crédito para tu lugar en la app de Mesita y recibe más de lo que pagó. El dinero llega a tu cuenta de Stripe en la venta; el cliente gasta el crédito en una visita, en persona."
-    },
+    "title": "Tus clientes te pagan antes de venir",
+    "lead": "Compran crédito en la app de Mesita y reciben un bono. El dinero llega a tu cuenta de Stripe al momento de la venta.",
     "vouchers": {
-      "title": "Tres vouchers, iguales en todos los lugares",
-      "body": "Mesita fija los precios y los bonos. Tú solo activas o desactivas cada voucher.",
-      "line": "El cliente paga {{pays}} · recibe {{gets}}"
+      "pays": "El cliente paga {{pays}}",
+      "gets": "y recibe {{gets}}"
     },
     "wait": {
       "title_one": "El bono llega {{count}} hora después",
       "title_other": "El bono llega {{count}} horas después",
-      "titleLater": "El bono llega después",
-      "body": "Lo que el cliente pagó está listo al instante; el bono llega después. Quien prepaga antes de venir llega con el bono. Quien compra en la mesa paga esa cuenta con lo que pagó y se queda con el bono: una razón para regresar."
+      "titleLater": "El bono llega después"
     },
     "fee": {
-      "title": "Comisión de Mesita: {{pct}}",
-      "body": "Sobre el precio de cada voucher, nunca sobre el bono. El procesamiento de tarjeta es de Stripe, aparte."
+      "title": "Comisión de Mesita: {{pct}}"
     },
     "refund": {
-      "title": "Los Credits no son reembolsables",
-      "body": "El crédito de un cliente se gasta en tu lugar, nunca se devuelve en efectivo. El crédito nunca vence."
+      "title": "El crédito no es reembolsable y nunca vence"
     }
   }
 }
