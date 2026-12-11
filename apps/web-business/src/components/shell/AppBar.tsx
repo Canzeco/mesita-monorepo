@@ -2,7 +2,9 @@
 
 // The phone app's bar (MESITA-6641, Pato 2026-12-11: "always keep a header
 // in business app with a link or button to download app for to manage
-// place"). One thin brand-pink strip on top of every page, signed in or out:
+// place"). One thin blue strip on top of every page, signed in or out
+// (#2563eb, MESITA-6691, Pato: "make this alert blue, not pink"; it was the
+// brand pink):
 // a short line, in the console's language (appbar.line), and a white
 // "Get the app" pill to mesita.ai/app, which sends each phone to its store
 // (MESITA-6620), so nothing here changes when the store links land.
@@ -24,7 +26,7 @@ export const APP_URL = "https://mesita.ai/app";
 export function AppBar({ className }: { className?: string }) {
   const t = useT();
   return (
-    <div role="region" aria-label="Mesita app" className={cn("bg-primary text-primary-foreground", className)}>
+    <div role="region" aria-label="Mesita app" className={cn("bg-[#2563eb] text-white", className)}>
       <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-6 lg:px-8">
         <DeviceMobileIcon size={18} className="hidden shrink-0 sm:block" aria-hidden />
         <p className="min-w-0 flex-1 text-xs leading-snug font-medium sm:text-sm">{t("appbar.line")}</p>

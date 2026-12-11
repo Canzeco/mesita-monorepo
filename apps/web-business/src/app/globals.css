@@ -359,22 +359,22 @@
 }
 
 /* The menu everyone sees (MESITA-6555, the phone's menu from MESITA-6536).
-   Plum #47071f (brand-pink-950; MESITA-6661, Pato: "make lateral menu dark";
-   wine MESITA-6651, hot pink MESITA-6644, ink before), the guest Home band's
-   dark: white words, the open page a white-20% pill. Only the tokens the rail
-   draws with change, and only inside it. The place card is one step lighter
-   (brand-pink-900), and the Mesita app tile turns white with plum words, so
-   it still stands out on the dark. */
+   Dark grey #18181b (MESITA-6691, Pato 2026-12-11: "that wine is repulsive
+   … not black but dark"; plum #47071f MESITA-6661, wine MESITA-6651, hot
+   pink MESITA-6644, ink before): white words, the open page a white-20%
+   pill. Only the tokens the rail draws with change, and only inside it. The
+   place card is one step lighter (#27272a), and the Mesita app tile turns
+   white with dark words, so it still stands out on the dark. */
 .business-rail {
-  --card: var(--brand-pink-950);
+  --card: #18181b;
   --foreground: #ffffff;
   --muted: rgb(255 255 255 / 0.2);
   --muted-foreground: rgb(255 255 255 / 0.85);
   --border: rgb(255 255 255 / 0.4);
-  --rail-card: var(--brand-pink-900);
+  --rail-card: #27272a;
   --rail-mesita: #ffffff;
   --rail-mesita-hover: rgb(255 255 255 / 0.9);
-  --rail-mesita-foreground: var(--brand-pink-950);
+  --rail-mesita-foreground: #18181b;
   color-scheme: dark;
 }
 

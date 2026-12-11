@@ -20,11 +20,11 @@
 //            to /account (email, sign-out live there), and the white Mesita
 //            app tile to the guest app (MESITA-6330), in the same tab
 //
-// The menu is plum (#47071f, MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
+// The menu is dark grey (#18181b, MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
 // MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
 // Manage, white rows, the open page a white-20% pill, and the Mesita Guest
-// tile white with plum words. There is no tab row
+// tile white with dark words. There is no tab row
 // on the page: the menu is the only navigation ("don't make the horizontal
 // menu, it's redundant"); Preview is a button on Profile.
 //
