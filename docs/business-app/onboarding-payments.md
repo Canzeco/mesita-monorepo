@@ -6,9 +6,9 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: connect Str
 
 Until the place is onboarded (it has held an approved credit line), `/places/<id>/payments` shows only `payments/OnboardingView.tsx`:
 
-- **How it works**: one plum card (`--brand-pink-950` `#47071f`, white words, 22px corners), the same on the phone app's Payments (`features/business/payments/onboarding-view.tsx`). The eyebrow Buy Credits, a title and one line saying what Buy Credits is; the vouchers from the server's catalog (bonus, price, credit) as white tiles with 18px corners; then one closing line: Mesita's fee in bold, why the bonus waits, and that credits are not refundable. Every number is read from the server; a number it did not send is not said.
-- **A progress strip** that names the one next action.
+- **The title**: "Three steps, then your payments switch on."
 - **Step 1 Connect Stripe** (`#onboard-step-1`), **step 2 Open the Credit Account** (`#onboard-step-2`) and **step 3 Request your first credit line** (`#onboard-step-3`). They are the same row components the management view draws. The step that wants something now wears an ink border; a locked step is one quiet line saying what opens it.
+- **Your payments switch on**: the management view's Switches table (Bill, Voucher - Small, Voucher - Big, and Bid with the `bids` flag; their explanations and Mesita's fee from the server), every switch shown locked under "Locked until step 3 is approved", then one line: credit never expires and is not refundable, and Stripe charges its own card fee.
 
 Every lock is the server's: a step's state comes from `onboarding` in `business-place-get`, and the server repeats each lock when the step is tried. A step the server could not read offers nothing. After each action the page asks the server again; it never opens the next step on its own guess. In the Stripe sandbox a test band heads the page. Only the owner acts; an editor sees the steps with "Only the owner can sign or request credit."
 
@@ -40,10 +40,10 @@ A credit line is how much guest credit Mesita lets the place carry. The row (`pa
 
 ## 10. Turn the vouchers on
 
-Now the management view shows **Buy Credits** (`#prepaid-vouchers`): Small and Big as two tiles, each "Guest pays X, gets Y (+N%)", a switch and a **?** that opens how one sale divides (`VoucherSplit.tsx`): guest pays, you receive, Mesita's fee, the credits issued now and after the bonus wait, and the credit line used, all from the server. The rates are Mesita's and the same at every place.
+Now the management view shows **Switches** (`#prepaid-vouchers`): Voucher - Small and Voucher - Big are rows of the table, each "The guest pays X now. You owe them Y to spend at your place. The credit never expires.", the bonus as a green chip by its name, Mesita's fee and a switch. The rates are Mesita's and the same at every place.
 
 - **Function:** `business-payment-set` (one key a call), then `business-payments-get`.
 - **The owner does:** turns on the vouchers to sell. A switch saves at once; Off asks first.
-- **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link; On but not selling, with a banner saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold credit up to the line).
+- **States:** locked until Stripe takes payments and the agreement is signed, with the missing step as a link above the table; On but not selling, with the same strip saying why (Stripe stopped accepting charges, Mesita paused sales, or guests hold credit up to the line).
 
-**Done:** guests see the vouchers on the place and buy. The same page also holds Pay Bill and, with the `bids` flag, Bids; neither is part of onboarding.
+**Done:** guests see the vouchers on the place and buy. The same table also holds Bill and, with the `bids` flag, Bid; neither is part of onboarding.

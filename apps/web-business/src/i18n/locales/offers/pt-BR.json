@@ -82,5 +82,20 @@
   "feeFailed": "Não conseguimos cobrar {{amount}}. Os bids estão pausados até o pagamento.",
   "feeNoCard": "Adicione um cartão para pagar {{amount}}. Os bids estão pausados até o pagamento.",
   "feeLastPaid": "Último pagamento de {{amount}} em {{date}}.",
-  "feeSaving": "Salvando seu cartão…"
+  "feeSaving": "Salvando seu cartão…",
+  "switchesTitle": "Interruptores",
+  "analyticsTitle": "Análises",
+  "accountsTitle": "Contas",
+  "colPayment": "Pagamento",
+  "colExplanation": "Explicação",
+  "colFee": "Taxa da Mesita",
+  "colOn": "Ativo",
+  "explainBill": "O cliente paga a conta com cartão, no app. O dinheiro vai para a sua conta Stripe.",
+  "explainVoucher": "O cliente paga {{pays}} agora. Você deve a ele {{gets}} para gastar no seu lugar. O crédito nunca expira.",
+  "explainBid": "O cliente dá um lance por uma mesa. Ele paga adiantado, antes de chegar.",
+  "feeFree": "Grátis",
+  "lockedUntil": "Bloqueado até a aprovação do passo 3",
+  "setupTitle": "Três passos e seus pagamentos são ativados.",
+  "setupFinal": "Seus pagamentos são ativados",
+  "setupFine": "O crédito nunca expira e não é reembolsável. A Stripe cobra a própria taxa de cartão em cada pagamento."
 }

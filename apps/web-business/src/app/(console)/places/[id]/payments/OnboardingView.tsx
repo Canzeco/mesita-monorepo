@@ -4,11 +4,12 @@
 // sequence of steps built to get the owner through onboarding"): what a place
 // that is not onboarded sees on Payments, and nothing else. It replaced the
 // Onboard page (MESITA-5597), whose three steps it keeps.
-//   How it works   what Buy Credits is, the three vouchers (the server's
-//                  catalog: price, bonus, credit), why the bonus waits
-//                  (`bonus_after_sec`), Mesita's fee (`fee_bps`, else today's
-//                  fee from the request catalog) and that credits are not
-//                  refundable. Every number is read, never typed here.
+// THE LOOK (MESITA-6713, board V5-Setup, Pato 2026-12-11): a title, "Three
+// steps, then your payments switch on.", the three steps, then "Your payments
+// switch on": the onboarded view's Switches table (./SwitchesTable) with
+// every switch locked until step 3 is approved. Its prices and fees are the
+// server's, never typed here. The plum How-it-works card and the progress
+// strip are gone.
 //   1 Connect Stripe            ./StripeRow
 //   2 Open the Credit Account   ./AgreementRow and its Sign dialog
 //   3 Request a credit line     ./CreditLineRow and ./CreditLineRequestDialog
@@ -24,10 +25,8 @@
 // the tab and once a minute while it is in view; when a line is approved it
 // calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
-//
-// THE LOOK (MESITA-5770): one path. A progress strip shows the three steps
-// and says the one next action; the step that asks for something now wears
-// an ink border; a locked step is one quiet line saying what opens it.
+// The step that asks for something now wears an ink border; a locked step
+// is one quiet line saying what opens it (MESITA-5770).
 // Explanations read in the owner's language (the `onboard` catalog keys);
 // product names, status words and buttons stay English (MESITA-5825).
 
@@ -35,7 +34,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { CheckIcon, InfoIcon, LockIcon } from "@phosphor-icons/react/dist/ssr";
+import { CheckIcon, InfoIcon, LockIcon, LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/shell/Page";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { openStripe, StripeRow } from "./StripeRow";
@@ -43,14 +42,15 @@ import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
 import { MARK, ROWS } from "./rows";
 import { AgreementDialog, AgreementRow, useAgreement } from "./AgreementRow";
-import { bpsPct, creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
+import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
+import { voucherSwitchRows } from "./PaymentsPanel";
+import { creditLineCase, headline, type CreditLineCatalog, type CreditLineView } from "@/lib/credit-lines";
 import { onboardSteps, type OnboardingState, type OnboardSteps, type StepStatus } from "@/lib/onboarding";
 import { ERROR_BOX_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type PlacePayments } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
-import { moneyLabel } from "@mesita/place-profile/lib/money";
 import { useLanguage, useT } from "@/i18n/useT";
 
 const SECTION = "flex scroll-mt-24 flex-col overflow-hidden p-0 sm:p-0";
@@ -76,16 +76,6 @@ const STATUS_COLOR: Record<StepStatus, StatusColor> = {
   rejected: "red",
 };
 
-/** The progress strip's bar for each state: the same five colours, solid. */
-const BAR: Record<StepStatus, string> = {
-  done: "bg-status-green-foreground",
-  open: "bg-status-blue-foreground",
-  locked: "bg-status-grey",
-  unknown: "bg-status-grey-foreground",
-  review: "bg-status-amber-foreground",
-  rejected: "bg-status-red-foreground",
-};
-
 const STEPS = [
   { n: 1, key: "stripe", short: "Stripe", title: "Connect Stripe" },
   { n: 2, key: "account", short: "Credit Account", title: "Open the Credit Account" },
@@ -103,52 +93,6 @@ function currentStep(steps: OnboardSteps): StepKey | null {
     return status === "open" || status === "review" || status === "rejected" ? s.key : null;
   }
   return null;
-}
-
-/** The three steps as one path: a bar and a name per step, its state under
- *  it, and the one next action in a sentence. Each step links to its card. */
-function Progress({ steps, current }: { steps: OnboardSteps; current: StepKey | null }) {
-  const t = useT();
-  const done = STEPS.filter((s) => steps[s.key] === "done").length;
-  const at = STEPS.find((s) => s.key === current);
-  const next = steps.complete
-    ? t("onboard.next.done")
-    : current === "line" && steps.line === "review"
-      ? t("onboard.next.review")
-      : current === "line" && steps.line === "rejected"
-        ? t("onboard.next.rejected")
-        : current
-          ? t(`onboard.next.${current}`)
-          : t("onboard.next.unknown");
-  return (
-    <Card className="flex flex-col gap-4">
-      <div className="min-w-0 text-sm" data-onboard-progress>
-        <p className="type-eyebrow text-muted-foreground">
-          {steps.complete ? t("onboard.progressDone") : t("onboard.progress", { n: at?.n ?? Math.min(done + 1, 3) })}
-        </p>
-        <p className="mt-1 text-base font-semibold text-pretty">{next}</p>
-      </div>
-      <ol className="grid grid-cols-3 gap-2 sm:gap-3">
-        {STEPS.map((s) => {
-          const status = steps[s.key];
-          return (
-            <li key={s.key} className="min-w-0">
-              <a href={`#onboard-step-${s.n}`} className="flex flex-col gap-1.5 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-                <span className={cn("h-1.5 rounded-full", BAR[status])} aria-hidden />
-                <span className={cn("text-xs leading-snug font-semibold break-words", s.key === current ? "text-foreground" : "text-muted-foreground")}>
-                  {s.n} · {s.short}
-                </span>
-                <span className="text-muted-foreground text-xs leading-snug">
-                  <span className="sr-only">: </span>
-                  {STATUS_LABEL[status]}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
-    </Card>
-  );
 }
 
 /** A step's header: its number (a tick when done, a lock when locked), its
@@ -183,73 +127,6 @@ function StepHead({ n, title, line, status }: { n: number; title: string; line: 
   );
 }
 
-/** The three vouchers (MESITA-5134), as the server's catalog prices them in
- *  the place's currency. A voucher the catalog lacks is left out. */
-const VOUCHERS = [
-  { key: "voucher_200", name: "Small" },
-  { key: "voucher_5000", name: "Big" },
-] as const;
-
-/** HOW IT WORKS (MESITA-6353): why a place wants this, before what it asks.
- *  Every number is the server's: the catalog lines, their bonus wait and the
- *  fee. A number the server did not send is not said. */
-function HowItWorks({ initial }: { initial: PlacePayments }) {
-  const t = useT();
-  const currency = initial.currency ?? "MXN";
-  const lines = VOUCHERS.flatMap((v) => {
-    const line = initial.catalog[v.key];
-    return line && line.price_cents > 0 ? [{ ...v, line, bps: Math.round((line.bonus_cents * 10000) / line.price_cents) }] : [];
-  });
-  const waitSec = lines.find((l) => l.line.bonus_after_sec != null)?.line.bonus_after_sec ?? null;
-  const hours = waitSec != null ? Math.max(1, Math.round(waitSec / 3600)) : null;
-  const feeBps = initial.fee_bps ?? initial.credit_line_catalog?.fee.fee_bps ?? null;
-  const facts = [
-    feeBps != null ? t("onboard.how.fee.title", { pct: bpsPct(feeBps) }) : null,
-    hours != null ? t("onboard.how.wait.title", { count: hours }) : t("onboard.how.wait.titleLater"),
-    t("onboard.how.refund.title"),
-  ];
-  // THE PLUM CARD (MESITA-6668, Pato on the canvas: "ship B"): one plum
-  // card, white words. The eyebrow, the title and one line; the three
-  // vouchers as white tiles; one closing line, the fee in bold.
-  return (
-    <section
-      className="flex scroll-mt-24 flex-col gap-5 rounded-[22px] bg-[var(--brand-pink-950)] p-5 text-white sm:p-7"
-      data-onboard-how
-    >
-      <header className="flex flex-col gap-1.5">
-        <p className="type-eyebrow text-white/85">{t("onboard.how.eyebrow")}</p>
-        <h2 className="font-sans text-2xl leading-tight font-extrabold tracking-[-0.02em] text-pretty sm:text-3xl">{t("onboard.how.title")}</h2>
-        <p className="max-w-[620px] text-base leading-snug text-pretty text-white/85">{t("onboard.how.lead")}</p>
-      </header>
-      {lines.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-onboard-vouchers>
-          {lines.map((l) => (
-            <li key={l.key} className="flex min-w-0 flex-col gap-2.5 rounded-[18px] bg-white px-5 py-[18px] text-foreground">
-              <span className="text-sm font-semibold text-muted-foreground">{l.name}</span>
-              <span className="text-4xl leading-none font-extrabold tracking-[-0.03em] tabular-nums">+{bpsPct(l.bps)}</span>
-              <span className="text-sm leading-snug text-muted-foreground tabular-nums">
-                {t("onboard.how.vouchers.pays", { pays: moneyLabel(l.line.price_cents, currency) })}
-                <br />
-                {t("onboard.how.vouchers.gets", { gets: moneyLabel(l.line.credit_cents, currency) })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="text-sm leading-normal sm:text-base text-white/90">
-        {facts.map((f, i) =>
-          f == null ? null : (
-            <span key={i}>
-              {i > 0 && facts.slice(0, i).some((x) => x != null) ? " · " : null}
-              {i === 0 ? <b className="font-bold text-white">{f}</b> : f}
-            </span>
-          ),
-        )}
-      </p>
-    </section>
-  );
-}
-
 /** While a request waits on Mesita, ask again when the owner comes back to
  *  the tab, and once a minute while it is in view (MESITA-6353). */
 const WATCH_MS = 60_000;
@@ -259,8 +136,11 @@ export function OnboardingView({
   onboarding,
   initial,
   back,
+  bids = false,
 }: {
   placeId: string;
+  /** The `bids` flag: the Bid row in the locked Switches table. */
+  bids?: boolean;
   /** The server's onboarding state; fresh after each router.refresh(). */
   onboarding: OnboardingState;
   initial: PlacePayments;
@@ -375,6 +255,13 @@ export function OnboardingView({
       ? t(stripeReady ? "onboard.line.locked" : "onboard.line.lockedBoth")
       : t(`onboard.line.${steps.line}`);
 
+  const rates = initial.fee_rates;
+  const previewRows: SwitchRow[] = [
+    { key: "pay_cards", kind: "bill", name: PAYMENT_NAMES.bill, explanation: t("offers.explainBill"), feeBps: rates?.bill_bps ?? null, on: false, locked: true },
+    ...voucherSwitchRows(initial, t).map((v): SwitchRow => ({ ...v, kind: "voucher", feeBps: rates?.voucher_bps ?? initial.fee_bps ?? null, on: false, locked: true })),
+    ...(bids ? [{ key: "bids", kind: "bid" as const, name: PAYMENT_NAMES.bid, explanation: t("offers.explainBid"), feeBps: rates?.bid_bps ?? null, on: false, locked: true }] : []),
+  ];
+
   /** A step's card: an ink border while it is the one asking for something. */
   const section = (key: StepKey) => cn(SECTION, key === current && "border-foreground");
 
@@ -388,9 +275,9 @@ export function OnboardingView({
         </p>
       ) : null}
 
-      <HowItWorks initial={initial} />
-
-      <Progress steps={steps} current={current} />
+      <header className="px-1" data-onboard-title>
+        <h2 className="font-sans text-2xl leading-tight font-bold tracking-[-0.02em] text-pretty">{t("offers.setupTitle")}</h2>
+      </header>
 
       <Card className={section("stripe")}>
         <div id="onboard-step-1" className="scroll-mt-24">
@@ -432,6 +319,21 @@ export function OnboardingView({
             {steps.rejection ? t("credit.decisionReason", { reason: steps.rejection }) : t("credit.decisionNoReason")}
           </p>
         ) : null}
+      </Card>
+
+      {/* YOUR PAYMENTS SWITCH ON: the Switches table, locked until step 3 is approved. */}
+      <Card className={SECTION} data-onboard-switches>
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-5 py-4 sm:px-6">
+          <h2 className="font-sans text-base font-semibold">{t("offers.setupFinal")}</h2>
+          <span className="text-muted-foreground flex items-center gap-1.5 text-sm font-semibold">
+            <LockSimpleIcon size={14} weight="bold" aria-hidden />
+            {t("offers.lockedUntil")}
+          </span>
+        </header>
+        <div className="border-border border-t">
+          <SwitchesTable rows={previewRows} preview />
+        </div>
+        <p className={cn(NOTE, "text-muted-foreground text-xs")}>{t("offers.setupFine")}</p>
       </Card>
 
       <AgreementDialog contract={contract} currency={currency} flow={agreement} />

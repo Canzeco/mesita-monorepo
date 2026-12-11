@@ -674,6 +674,16 @@ export type PaymentAccount = {
   details_submitted: boolean;
   requirements_due: number;
 };
+/** Mesita's fee on each payment, in basis points (business-payments-get). */
+export type FeeRates = { bill_bps: number; voucher_bps: number; bid_bps: number };
+
+function readFeeRates(raw: unknown): FeeRates | null {
+  const o = (raw ?? null) as Record<string, unknown> | null;
+  if (!o) return null;
+  const ok = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0;
+  return ok(o.bill_bps) && ok(o.voucher_bps) && ok(o.bid_bps) ? { bill_bps: o.bill_bps as number, voucher_bps: o.voucher_bps as number, bid_bps: o.bid_bps as number } : null;
+}
+
 export type PlacePayments = {
   can_edit: boolean;
   test_mode: boolean;
@@ -706,6 +716,9 @@ export type PlacePayments = {
   /** MESITA-5695: the place's own fee in basis points, the one the buy
    *  charges; null when the server could not read it (or an older server). */
   fee_bps: number | null;
+  /** MESITA-6713: the Mesita fee each payment carries (basis points), for
+   *  Payments › Switches; null from an older server. */
+  fee_rates: FeeRates | null;
   /** MESITA-5134: the one Prepay flag and why not (the paused banner);
    *  absent from an older server. */
   vouchers_on_sale?: boolean;
@@ -836,6 +849,7 @@ export async function getPlacePayments(placeId: string, lang?: ConsoleLanguage):
       package: readPackage((r.data as { cashback?: unknown }).cashback),
       catalog: readCatalog((r.data as { catalog?: unknown }).catalog),
       fee_bps: num((r.data as { fee_bps?: unknown }).fee_bps),
+      fee_rates: readFeeRates((r.data as { fee_rates?: unknown }).fee_rates),
       ...(typeof r.data.vouchers_on_sale === "boolean" ? { vouchers_on_sale: r.data.vouchers_on_sale } : {}),
       ...(["off", "stripe", "paused", "no_line", "limit", null].includes(r.data.vouchers_paused as string | null) ? { vouchers_paused: r.data.vouchers_paused } : {}),
       credit_limit: readCreditLimit(r.data.credit_limit),

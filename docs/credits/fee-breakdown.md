@@ -1,8 +1,14 @@
 # The fee breakdown
 
-What the place sees of the money model: one card in Business › Payments that shows, for every payment a Mesita guest made there, what the guest paid, what Stripe took, what Mesita took and what the place kept. It is the first card of the management view, on the web (`payments/FeeLedger.tsx` in `apps/web-business`) and on the phone's Business side (`features/business/payments/ledger-box.tsx`), with its words in the `ledger` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
+What the place sees of the money model: one card in Business › Payments that shows, for every payment a Mesita guest made there, what the guest paid, what Stripe took, what Mesita took and what the place kept. On the web it is the **Analytics** section of the management view (`payments/Analytics.tsx` in `apps/web-business`, MESITA-6713); the phone's Business side still draws the older card below (`features/business/payments/ledger-box.tsx`). Its words are in the `ledger` and `offers` catalogs. The rest of the Payments page is [Business app › Payments](../business-app/payments.md).
 
-## What it shows
+## What the web shows (Analytics)
+
+- **Day · Week · Month**, in the place's own clock; Week opens first.
+- **One table**: Bill, Voucher - Small, Voucher - Big (Voucher - Medium only in a period when one was sold, since it is off sale) and Bid (with the `bids` flag, or once a bid was paid), then Total, with the columns Payments · Guests paid · Stripe fee · Mesita fee · You get. The voucher rows are the server's sums by size (`vouchers` in each period); an older server without them gets one Vouchers row. Numbers only: no headline, no explainers, no list of single payments.
+- **A note** under the table counting the payments whose Stripe fee Stripe has not reported yet.
+
+## What the phone shows
 
 - **Day · Week · Month**, in the place's own clock (from midnight, from Monday, from the 1st). Week opens first.
 - **The headline**: a green "MX$0" box and "Mesita fee on N of M payments this week.", where N counts the payments that carried no Mesita fee; then "You got MX$X of MX$Y".
