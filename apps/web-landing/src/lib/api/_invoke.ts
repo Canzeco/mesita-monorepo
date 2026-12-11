@@ -72,12 +72,16 @@ export async function invokeEF<T>(
   return callEF<T>(client, fn, body, fallback, query);
 }
 
-/** Add a place's two anonymous doors (MESITA-6612): sent with the
- *  publishable key and no session, past the gate, which lists only the
- *  shared table's functions. `ef-caller-acl.test.ts` names the two. */
+/** Add a place's calls (MESITA-6612): its two anonymous doors, and the
+ *  place search (MESITA-6635), sent with the publishable key and no session,
+ *  past the gate. The gate answers a visitor's consumer-places-suggest with
+ *  an empty list (anonymous Search lists stored places only), so Add a place
+ *  must skip it; the server serves anonymous callers with a per-caller limit.
+ *  Search keeps the gate. `ef-caller-acl.test.ts` names the three. */
 export function invokeAddEF<T>(
   client: SupabaseClient,
   fn:
+    | "consumer-places-suggest"
     | "consumer-place-create-anonymous-get"
     | "consumer-place-create-anonymous-start",
   body: Record<string, unknown>,

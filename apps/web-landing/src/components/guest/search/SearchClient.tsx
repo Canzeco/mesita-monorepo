@@ -224,6 +224,25 @@ export function SearchClient({
     else url.searchParams.delete("q");
     window.history.replaceState(window.history.state, "", url);
   }, [query]);
+  // HOME'S HAND-OFF IS LOSSLESS (MESITA-6636): Home's wide field opens
+  // Search on the first letter, so a Search that opens with `?q=` takes the
+  // keyboard with the caret after the words and the typing carries on here.
+  // Letters typed on Home while the page was still loading push a longer
+  // `?q=` into this same Search: the field takes those words too. A bare
+  // /search leaves focus alone (the phone's keyboard stays down).
+  const [seenQuery, setSeenQuery] = useState(initialQuery);
+  if (seenQuery !== initialQuery) {
+    setSeenQuery(initialQuery);
+    setQuery(initialQuery);
+  }
+  const barInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const input = barInputRef.current;
+    if (!initialQuery || !input) return;
+    input.focus({ preventScroll: true });
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }, [initialQuery]);
   const querying = query.trim().length >= MIN_QUERY;
   const matches = useMemo(
     () => (querying ? filterByName(catalog, query) : []),
@@ -703,6 +722,7 @@ export function SearchClient({
           bar={
             <SearchBar
               query={query}
+              inputRef={barInputRef}
               showClear={query.length > 0}
               onQueryChange={setQuery}
               onFocus={() => setBarFocused(true)}
