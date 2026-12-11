@@ -56,7 +56,7 @@ export function railPages<T>(items: T[]): T[][] {
 
 /** Where the carousel floats: over the map's foot, 8px up (MESITA-2670). */
 export const RAIL_FLOAT_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:hidden";
+  "pointer-events-none absolute inset-x-0 bottom-2 z-20 md:bottom-5";
 
 /** Pages ahead of the places. The Add card was page 0 (MESITA-2886) and
  *  peeked as a dark strip left of the first place; Pato hated it, so it is
