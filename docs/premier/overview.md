@@ -4,15 +4,15 @@ Premier is the one plan paid to Mesita for a place: **US$120 a year**, pitched a
 
 **What is on.** Two feature flags decide what a door sells, and both are off in production:
 
-- **Both off (today):** each door sells a one-time year of Pro or Max at the full price, charged once, nothing renews ([Premier purchases](purchases.md)). The Business app shows Premier and sells nothing.
+- **Both off (today):** each door sells a one-time year of Premier at the full price, charged once, nothing renews ([Premier purchases](purchases.md)). The Business app shows Premier and sells nothing.
 - **`genesis_premier_plans` on:** the same one-time years, plus upgrades for the difference, renewals, the owner's purchase in the Business app and the add-a-place bundles.
 - **`premier_subscriptions` on:** the doors would sell one yearly Stripe subscription per place instead of the one-time years. Built and dark, and it contradicts the one-time rule of 2026-12-11: it is never turned on, and its removal is part of MESITA-6696.
 
 ## What it buys
 
-- **Promoted spots on Home and the Map, not a higher organic rank.** Every place enters each feed's Inorganic lane; there a Premier place scores premierFactor 2 (and a place with old Max days 3), raised to the lane's Premier exponent, so Pro and Max fill the ad slots first ([Lanes and feeds](../discovery/lanes-and-feeds.md)). Organic lanes ignore the plan.
-- **Premier only re-orders places that already pass the discovery quality floors.** A Pro or Max place ranks higher among the places every gate and floor already lets through; Premier never shows a place the floors hide and never hides one. The pricing page (`mesita.ai/pricing`, [The landing](../guest-web/overview.md)) says this line and links here.
-- Each ad slot counts: one impression when it reaches a screen, one tap when the guest opens it, once per app launch (the server counts once per viewer a day anyway; `consumer-premier-ad-record`). Business › Premier shows Shown and Opened. Only a Pro or Max place in an ad slot moves the counters.
+- **Promoted spots on Home and the Map, not a higher organic rank.** Every place enters each feed's Inorganic lane; there a Premier place scores premierFactor 2 (and a place with old Max days 3), raised to the lane's Premier exponent, so Premier places fill the ad slots first ([Lanes and feeds](../discovery/lanes-and-feeds.md)). Organic lanes ignore the plan.
+- **Premier only re-orders places that already pass the discovery quality floors.** A Premier place ranks higher among the places every gate and floor already lets through; Premier never shows a place the floors hide and never hides one. The pricing page (`mesita.ai/pricing`, [The landing](../guest-web/overview.md)) says this line and links here.
+- Each ad slot counts: one impression when it reaches a screen, one tap when the guest opens it, once per app launch (the server counts once per viewer a day anyway; `consumer-premier-ad-record`). Business › Premier shows Shown and Opened. Only a Premier place in an ad slot moves the counters.
 - Owner copy names where the place shows up, never reach in kilometres, because reach depends on Admin settings.
 
 ## What owners and guests read
