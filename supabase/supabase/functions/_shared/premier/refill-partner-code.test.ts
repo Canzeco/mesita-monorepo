@@ -122,7 +122,7 @@ function world(place: Place, opts: { partners: boolean; saved?: string; owner?: 
           for (const r of hit) Object.assign(r, patch);
           return { data: hit.map((r) => ({ id: r.id, status: r.status })), error: null };
         }
-        return { data: matching().map((r) => ({ ...r })), error: null };
+        return { data: matching().map((r) => ({ ...r })), count: matching().length, error: null };
       };
       const c: Record<string, unknown> = {};
       for (const m of ["select", "order", "limit", "gt", "lt"]) c[m] = () => c;
@@ -130,6 +130,7 @@ function world(place: Place, opts: { partners: boolean; saved?: string; owner?: 
       c.delete = () => ((remove = true), c);
       c.eq = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
       c.is = (k: string, v: unknown) => (filters.push((r) => r[k] === v), c);
+      c.not = (k: string, _op: string, v: unknown) => (filters.push((r) => (r[k] ?? null) !== v), c);
       c.in = (k: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[k])), c);
       c.insert = (row: Record<string, unknown>) => ((insert = row), c);
       c.update = (p: Record<string, unknown>) => ((patch = p), c);
@@ -202,8 +203,8 @@ Deno.test("money: a year of Premier listed 9900 charges 8910 with a code; the ro
   assert(!("discounts" in p), "no Stripe coupon");
 });
 
-Deno.test("money: an unknown, expired, deactivated or own code refuses the start: no row, no Checkout; the code's not-found is code_not_found", async () => {
-  for (const [typed, word] of [["NOPE2026", "code_not_found"], ["OLD2025", "expired"], ["OFF2026", "code_not_found"], ["MINE2026", "own_code"]] as const) {
+Deno.test("money: an unknown, expired or deactivated code refuses the start: no row, no Checkout; the code's not-found is code_not_found", async () => {
+  for (const [typed, word] of [["NOPE2026", "code_not_found"], ["OLD2025", "expired"], ["OFF2026", "code_not_found"]] as const) {
     const w = world({ kind: "new", level: 0 }, { partners: true });
     const { status, body } = await start(w, { partner_code: typed });
     assertEquals([status, body.ok, body.code], [200, false, word], typed);
@@ -297,8 +298,8 @@ Deno.test("money: the owner's start with no code applies the place's saved code 
   assertEquals(w.params[0].line_items[0].price_data.unit_amount, 8910);
 });
 
-Deno.test("money: a saved code is checked again at the start: expired, own or off is skipped at the list price the code-less screen showed", async () => {
-  for (const code of ["OLD2025", "MINE2026", "OFF2026"]) {
+Deno.test("money: a saved code is checked again at the start: expired or off is skipped at the list price the code-less screen showed", async () => {
+  for (const code of ["OLD2025", "OFF2026"]) {
     const w = world({ kind: "new", level: 0 }, { partners: true, saved: code });
     const { body } = await start(w);
     assertEquals([body.ok, "partner_code" in body], [true, false], code);
@@ -321,8 +322,41 @@ Deno.test("money: a valid code the owner sends is saved for the place; a refused
   await start(w, { partner_code: "mesa2026" });
   assertEquals(saved(w), ["MESA2026"]);
   const bad = world({ kind: "new", level: 0 }, { partners: true });
-  await start(bad, { partner_code: "MINE2026" });
+  await start(bad, { partner_code: "OLD2025" });
   assertEquals(saved(bad), []);
+});
+
+// ── MESITA-6698: own code allowed; first Premier purchase only ─────────────
+
+Deno.test("money (MESITA-6698): the owner may pay with their own code (9900 → 8910)", async () => {
+  const w = world({ kind: "new", level: 0 }, { partners: true });
+  const { body } = await start(w, { partner_code: "MINE2026" });
+  assertEquals([body.ok, body.partner_code, body.discount_cents], [true, "MINE2026", 990]);
+  assertEquals(w.tables.premier_refill_purchases[0].amount_cents, 8910);
+});
+
+Deno.test("money (MESITA-6698): a place that already paid for Premier (on its own, or with the add, refunded too) refuses a typed code code_first_only and skips a saved one", async () => {
+  const earlier: Array<[string, Row]> = [
+    ["premier_refill_purchases", { id: "old", place_id: PLACE, livemode: false, status: "refunded", paid_at: "2026-01-01T00:00:00Z", amount_cents: 9900 }],
+    ["place_creation_payments", { id: "add", place_id: PLACE, livemode: false, plan_tier: 1, paid_at: "2026-01-01T00:00:00Z" }],
+  ];
+  for (const [table, row] of earlier) {
+    const w = world({ kind: "new", level: 0 }, { partners: true });
+    w.tables[table] = [row];
+    const { body } = await start(w, { partner_code: "MESA2026" });
+    assertEquals([body.ok, body.code], [false, "code_first_only"], table);
+    assertEquals(checkouts(w), 0, table);
+
+    const s = world({ kind: "new", level: 0 }, { partners: true, saved: "MESA2026" });
+    s.tables[table] = [row];
+    const listed = await start(s);
+    assertEquals([listed.body.ok, "partner_code" in listed.body], [true, false], table);
+    assertEquals(s.params[0].line_items[0].price_data.unit_amount, 9900, table);
+  }
+  // Another Stripe mode's purchase does not count.
+  const live = world({ kind: "new", level: 0 }, { partners: true });
+  live.tables.premier_refill_purchases = [{ id: "lv", place_id: PLACE, livemode: true, status: "granted", paid_at: "2026-01-01T00:00:00Z" }];
+  assertEquals((await start(live, { partner_code: "MESA2026" })).body.ok, true);
 });
 
 Deno.test("money: flag off, the saved code is never applied (the list price, as the page shows)", async () => {

@@ -12,8 +12,8 @@
 //   expired    "This code has expired": past expires_at, unless it is less
 //              than the grace (25h) past and renews at the next daily roll
 //              (MESITA-5784, MESITA-5934)
-//   own_code   the payer is the code's partner, or the code's partner owns
-//              the place being paid for (open question 11: no)
+//   own_code   no longer answered: since MESITA-6698 (Pato, 2026-12-11) a
+//              partner may use their own code, for any place
 //
 // Input loses its spaces and dashes (a code shows as XXXX-XXXX), its
 // characters are checked (ASCII letters and digits only), then it is
@@ -41,7 +41,6 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { AuthedUser } from "../core/auth.ts";
 import { json } from "../core/http.ts";
 import { limitSubjectId, limitTake } from "../core/limits.ts";
-import { isLiveManager } from "../business/place-access.ts";
 import { isUuid } from "../places/place-id.ts";
 import { flagOn } from "../core/flags.ts";
 import { errorMessage } from "../core/errors.ts";
@@ -159,21 +158,9 @@ export async function checkPartnerCode(
   if (!Number.isFinite(expires)) return { status: "expired" };
   if (expires <= now && !(inRenewalGrace(row, now) && await partnerCodeRenews(admin, row.code))) return { status: "expired" };
 
-  const partnerAccount = row.partner.consumer_id;
-  if (partnerAccount && partnerAccount === input.payerId) return { status: "own_code" };
-  if (partnerAccount && input.placeId) {
-    const { data: owners, error: ownerErr } = await admin
-      .from("place_members")
-      .select("revoked_at, expires_at")
-      .eq("place_id", input.placeId)
-      .eq("consumer_id", partnerAccount)
-      .eq("role", "owner")
-      .is("revoked_at", null);
-    if (ownerErr) throw new Error(`place_members: ${ownerErr.message}`);
-    const rows = (owners ?? []) as Array<{ revoked_at: string | null; expires_at: string }>;
-    if (rows.some((m) => isLiveManager(m, now))) return { status: "own_code" };
-  }
-
+  // MESITA-6698 (Pato, 2026-12-11): an owner may use their own code. The
+  // check no longer refuses the code's partner paying, or paying for a place
+  // they own; `own_code` stays a word old clients know.
   return { status: "ok", code: row.code, discountPercent: PARTNER_DISCOUNT_PERCENT };
 }
 
