@@ -114,6 +114,13 @@ export const FLAGS = {
     reader:
       "consumer-bid-send, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bids.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
   },
+  // MESITA-6648: Mesita's 10% on bids, charged to the place's card monthly.
+  // Ships dark; turning it on charges real cards, so it is Pato's.
+  bid_fee_charge: {
+    about: "Mesita's fee on bids: once a month Mesita charges each place's card for 10% of the bids it accepted. An unpaid fee pauses that place's bids until it pays. Off, nothing is charged and Business › Payments shows no Mesita fee row.",
+    reader:
+      "cron-bid-fee-charge (_shared/wallet/bid-fee.ts runBidFeeCharges): off, it answers ok with nothing charged; business-payments-get (_shared/business/payments-page.ts): the bid_fee block only when on; business-fee-card-setup and business-fee-card-sync: off, 404 not_available (MESITA-6648)",
+  },
 } as const satisfies Record<string, FlagInfo>;
 
 export type FlagName = keyof typeof FLAGS;

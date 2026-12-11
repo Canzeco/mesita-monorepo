@@ -39,8 +39,8 @@ import { HomeLikesBar } from "./HomeLikesBar";
  * place's link (CardActions). A Google-only row has no profile: it draws no
  * Like · Share and both offer cells grey.
  *
- * `wide`: the only place in the answer. Photo beside the facts on a wide
- * centre and a larger name.
+ * One place in the answer is this same card in the grid's first column
+ * (MESITA-6657; the full-width `wide` card is gone).
  *
  * The photo and the facts open the place (/place/<slug>, J5). A Google-only
  * row has no profile yet: its card opens /app, where Add lives.
@@ -49,7 +49,6 @@ export function PlaceRowCard({
   place,
   ad = false,
   likesBar = false,
-  wide = false,
 }: {
   place: Place;
   /** The row sits in an ad slot (MESITA-4454, H4): its id is in the rank's
@@ -57,8 +56,6 @@ export function PlaceRowCard({
   ad?: boolean;
   /** Home's ranked rows (MESITA-5226): the like bar when someone liked it. */
   likesBar?: boolean;
-  /** The one place in the answer (MESITA-6480). */
-  wide?: boolean;
 }) {
   const t = useT();
   const photo = cardPhoto(place);
@@ -107,7 +104,7 @@ export function PlaceRowCard({
               size="card"
               alt=""
               fill
-              sizes={wide ? "(max-width: 640px) 100vw, 640px" : "(max-width: 640px) 100vw, 360px"}
+              sizes="(max-width: 640px) 100vw, 360px"
               className="object-cover object-center"
             />
           ) : (
@@ -128,7 +125,7 @@ export function PlaceRowCard({
           )}
           {isPremierPlace(place) ? <PremierPill variant="grid" /> : null}
         </>,
-        cn(CARD_PHOTO, wide && "@[640px]:aspect-[3/2]", focus),
+        cn(CARD_PHOTO, focus),
         t("home.card.open", { place: place.name }),
       )}
     </div>
@@ -138,23 +135,18 @@ export function PlaceRowCard({
     <li
       className={cn(
         "relative flex min-w-0 list-none flex-col gap-3 max-md:hidden",
-        wide && "col-span-full @[640px]:grid @[640px]:grid-cols-[3fr_2fr] @[640px]:gap-6",
         selected && "lg:ring-primary rounded-2xl lg:ring-2 lg:ring-offset-4",
       )}
       data-row-card
-      data-wide={wide || undefined}
       data-selected={selected || undefined}
     >
       <PremierAdBeacon placeId={place.id} ad={ad} />
       {picture}
-      <div className={cn("flex min-w-0 flex-1 flex-col gap-3", wide && "@[640px]:py-2")}>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         {open(
           <>
             <p
-              className={cn(
-                "text-foreground font-bold tracking-tight",
-                wide ? "text-2xl leading-tight" : "truncate text-[17px] leading-[1.3]",
-              )}
+              className="text-foreground truncate text-[17px] leading-[1.3] font-bold tracking-tight"
             >
               {place.name}
             </p>

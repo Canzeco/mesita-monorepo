@@ -7,6 +7,8 @@ import type { AuthedUser } from "../core/auth.ts";
 import type { Timer } from "../core/timing.ts";
 import { accountForRead, accountView, readContract, readCurrentTerms, readSettings } from "./payments.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
+import { flagOn } from "../core/flags.ts";
+import { type BidFeeView, bidFeeViewOf } from "../wallet/bid-fee.ts";
 import { errorMessage } from "../core/errors.ts";
 import { readVoucherPlace } from "../wallet/wallet.ts";
 import { CASHBACK_DEFAULTS, readCashbackRates, readVoucherPrices } from "../wallet/cashback.ts";
@@ -30,6 +32,7 @@ import { type AnswerValue, prefillAnswers, type Question, type QuestionnaireLang
 import { readPlaces } from "../places/place-read.ts";
 import { PLACE_ZONE_COLUMNS, placeZone } from "../core/local-time.ts";
 import { readOnboardingState } from "./onboarding-state.ts";
+import { type LedgerView, readLedger } from "./payments-ledger.ts";
 
 type CreditLimitStep = { step: "credits" | "stripe"; limit_cents: number };
 type CreditLimitView = {
@@ -155,6 +158,19 @@ export async function readPaymentsPage(
   // Supabase drops the isolate after the response, so a Stripe snapshot write
   // still running then is lost; harmless, the next read writes it again.
   const livemode = paymentsLivemode();
+  // MESITA-6648: Mesita's fee on bids, owed and charged monthly; only with the
+  // bid_fee_charge flag on. A failed read is null (the row is left out).
+  const bidFeeP: Promise<BidFeeView | null> = flagOn(admin, "bid_fee_charge")
+    .then(async (on) => {
+      if (!on) return null;
+      const { data, error } = await admin.rpc("place_bid_fee_summary", { p_place_id: placeId, p_livemode: livemode });
+      if (error) throw new Error(error.message);
+      return bidFeeViewOf(data);
+    })
+    .catch((err) => {
+      console.error(`[business-payments-get] bid_fee: ${errorMessage(err)}`);
+      return null;
+    });
   const key = paymentsStripeKey();
   const now = new Date().toISOString();
   const accountP = accountForRead(admin, placeId, key ? stripeClient(key) : null, livemode, (err) => {
@@ -196,6 +212,28 @@ export async function readPaymentsPage(
     account: accountP,
     contract: contractP,
   });
+  // MESITA-5975: the place's own clock, which cash due prints in and the
+  // ledger's day, week and month start in.
+  // Promise.resolve: a query builder runs again on every then, so it is read once.
+  const profileP = Promise.resolve(readPlaces(admin, `instagram_url, ${PLACE_ZONE_COLUMNS}`, { raw: true }).eq("id", placeId).maybeSingle());
+  // MESITA-6649: the fee breakdown (payments-ledger.ts), keyed on the
+  // currency and the zone, so it starts as soon as both answer. A failed
+  // read is null: the page shows the rest.
+  const ledgerP: Promise<LedgerView | null> = Promise.all([placeP, profileP]).then(async ([placeRes, profile]) => {
+    if (!placeRes.ok) return null;
+    const view = await readLedger(admin, {
+      placeId,
+      currency: String(placeRes.place?.currency ?? "MXN"),
+      zone: placeZone(profile.data as { timezone?: unknown; lng?: unknown } | null),
+      livemode,
+      stripe: key ? stripeClient(key) : null,
+    });
+    timer.mark("ledger");
+    return view;
+  }).catch((err) => {
+    console.error(`[business-payments-get] ledger: ${errorMessage(err)}`);
+    return null;
+  });
   const [
     account,
     settings,
@@ -212,6 +250,7 @@ export async function readPaymentsPage(
     lineRows,
     waveB,
     prices,
+    ledger,
   ] = await Promise.all([
     accountP,
     readSettings(admin, placeId),
@@ -246,7 +285,7 @@ export async function readPaymentsPage(
     // MESITA-4732: the Credit Limit box and the read-only Place Username.
     // MESITA-5975: with the place's own clock, the one cash due prints in.
     admin.rpc("place_credit_limit_info", { p_place_id: placeId, p_livemode: livemode }),
-    readPlaces(admin, `instagram_url, ${PLACE_ZONE_COLUMNS}`, { raw: true }).eq("id", placeId).maybeSingle(),
+    profileP,
     // MESITA-5069: guests who came back to spend cashback; null when the read fails.
     readCameBack(admin, placeId, livemode).catch((err) => {
       console.error(`[business-payments-get] came_back: ${errorMessage(err)}`);
@@ -267,6 +306,7 @@ export async function readPaymentsPage(
       console.error(`[business-payments-get] voucher_prices: ${errorMessage(err)}`);
       return null;
     }),
+    ledgerP,
   ]);
   timer.mark("waveA");
   if (!placeRes.ok) return json({ ok: false, error: placeRes.error }, 500);
@@ -339,9 +379,11 @@ export async function readPaymentsPage(
   const instagram_url = typeof igRaw === "string" && igRaw.trim() ? igRaw.trim() : null;
   // A failed read still answers a zone: the longitude guess's last resort.
   const timezone = placeZone(profileRes.data as { timezone?: unknown; lng?: unknown } | null);
+  const bid_fee = await bidFeeP;
   timer.log(placeId);
   return json({
     ok: true,
+    bid_fee,
     can_edit: canEdit,
     cashback,
     catalog,
@@ -361,6 +403,7 @@ export async function readPaymentsPage(
     contract: { ...contract, text: (await termsP).text },
     credits_balance,
     came_back,
+    ledger,
     cash_due: (dueRows ?? []).map((row) => ({
       attempt_id: row.id,
       cash_cents: row.cash_cents,

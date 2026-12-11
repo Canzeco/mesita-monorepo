@@ -98,12 +98,13 @@ const CHIP_ON = "bg-foreground border-foreground text-card font-semibold lg:bg-[
 
 // BELOW md THE ROW IS THE PHONE APP'S (MESITA-6485, MESITA-4410 … 5220): a
 // 44px white circle with a hairline ring per family, its flat picture
-// inside, the name at 10px under it; the chosen circle is ink.
+// inside, the name at 10px under it. On the plum band (MESITA-6657): a
+// circle is white at 10% with a white hairline, the chosen one white.
 const CAT =
-  "flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1 type-meta transition active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg";
+  "flex min-w-14 shrink-0 flex-col items-center gap-0.5 pb-1 type-meta transition active:scale-[0.96] outline-none focus-visible:ring-2 focus-visible:ring-white rounded-lg";
 const CAT_EMOJI = "flex h-11 w-11 items-center justify-center rounded-full text-lg leading-none transition";
-const CAT_EMOJI_OFF = "bg-card border-border border";
-const CAT_EMOJI_ON = "bg-foreground border border-transparent";
+const CAT_EMOJI_OFF = "border border-white/20 bg-white/10";
+const CAT_EMOJI_ON = "border border-white bg-white";
 const CAT_NAME = "relative w-full truncate text-center";
 
 // FROM md THE SAME CIRCLES, LARGER, IN A FULL-WIDTH GRID (MESITA-6611's
@@ -112,10 +113,12 @@ const CAT_NAME = "relative w-full truncate text-center";
 // apart; the chosen circle ink with a bold ink name. A hairline closes the
 // band 24px under it.
 const WIDE_CAT =
-  "flex min-w-0 flex-col items-center gap-2 rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.97]";
+  "flex min-w-0 flex-col items-center gap-2 rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-white active:scale-[0.97]";
 const WIDE_CAT_CIRCLE = "flex h-15 w-15 items-center justify-center rounded-full transition";
-const WIDE_CAT_OFF = "border border-[#dcdcdc] bg-white text-[#141414] hover:border-[#141414]";
-const WIDE_CAT_ON = "border-2 border-[#141414] bg-[#141414] text-white";
+// On the plum band (MESITA-6655): a circle is white at 10% with a white
+// hairline, the chosen one white; the names are white.
+const WIDE_CAT_OFF = "border border-white/20 bg-white/10 text-white hover:border-white/60";
+const WIDE_CAT_ON = "border border-white bg-white text-[#141414]";
 const WIDE_CAT_NAME = "w-full truncate text-center text-[13px]";
 
 /** Every family (the families row's first circle, MESITA-5176). */
@@ -158,11 +161,11 @@ export function homeLensPath(lens: HomeLens): string {
 // stands 18px under the dark header, the same air as under it to the
 // family circles (8px here + the circles' 10px; MESITA-6608).
 const SEGMENT =
-  "focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
+  "focus-visible:ring-white md:focus-visible:ring-primary flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[18px] border px-2 text-sm font-semibold transition outline-none focus-visible:ring-2 active:scale-[0.97] md:flex-none md:gap-0 md:rounded-[10px] md:border-0 md:px-4 lg:h-[34px]";
 const SEGMENT_ON =
-  "bg-foreground text-card border-foreground md:bg-card md:text-foreground md:shadow-sm lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]";
+  "border-white bg-white text-[var(--brand-pink-950)] md:bg-card md:text-foreground md:shadow-sm lg:bg-white lg:font-bold lg:text-[#171717] lg:shadow-[0_1px_2px_rgba(0,0,0,.08)]";
 const SEGMENT_OFF =
-  "bg-card border-border text-muted-foreground md:bg-transparent md:font-medium md:hover:text-foreground lg:font-semibold lg:text-[#5d5d5d]";
+  "border-white/45 bg-transparent text-white md:text-muted-foreground md:bg-transparent md:font-medium md:hover:text-foreground lg:font-semibold lg:text-[#5d5d5d]";
 
 /** Nearby · Popular · Social. Nearby and Popular swap in place (`onSelect`)
  *  on the places screen; every other segment is a link to its lens's
@@ -227,7 +230,8 @@ export function HomeTopBar({ lens, onSelect }: { lens: HomeLens; onSelect?: (key
           <LocationPicker />
         </div>
       </div>
-      <div className="md:order-1">
+      {/* Below md the lens bar sits on the plum band (MESITA-6657). */}
+      <div className="max-md:bg-[var(--brand-pink-950)] md:order-1">
         <HomeLensBar lens={lens} onSelect={onSelect} />
       </div>
     </div>
@@ -579,7 +583,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         <span aria-hidden className={cn(CAT_EMOJI, on ? CAT_EMOJI_ON : CAT_EMOJI_OFF)}>
           <FamilyMark name={c.key} />
         </span>
-        <span className={cn(CAT_NAME, "font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
+        <span className={cn(CAT_NAME, "font-semibold", on ? "text-white" : "text-white/85")}>
           {c.label}
         </span>
       </button>
@@ -600,7 +604,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
         <span aria-hidden className={cn(WIDE_CAT_CIRCLE, on ? WIDE_CAT_ON : WIDE_CAT_OFF)}>
           <FamilyMark name={c.key} size={28} />
         </span>
-        <span className={cn(WIDE_CAT_NAME, on ? "font-bold text-[#141414]" : "font-semibold text-[#5d5d5d]")}>
+        <span className={cn(WIDE_CAT_NAME, on ? "font-bold text-white" : "font-semibold text-white/85")}>
           {c.label}
         </span>
       </button>
@@ -626,7 +630,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <LayoutGrid className="h-4 w-4" strokeWidth={2.25} aria-hidden />
   );
   const strip = (
-    <div className="bg-card border-border shrink-0 border-b md:hidden" data-places-strip>
+    <div className="shrink-0 bg-[var(--brand-pink-950)] md:hidden" data-places-strip>
       {/* Below md: the phone app's circles (MESITA-6485). */}
       <div className="flex h-21 items-center md:hidden">
         <div className="flex shrink-0 gap-0.5 pr-0.5 pl-2">
@@ -643,15 +647,15 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
               className={cn(
                 CAT_EMOJI,
                 menuOpen
-                  ? cn(CAT_EMOJI_ON, "text-card")
+                  ? cn(CAT_EMOJI_ON, "text-[#141414]")
                   : filtered
                     ? "border-primary bg-primary text-primary-foreground border"
-                    : cn(CAT_EMOJI_OFF, "text-foreground"),
+                    : cn(CAT_EMOJI_OFF, "text-white"),
               )}
             >
               {menuIcon}
             </span>
-            <span className={cn(CAT_NAME, "text-muted-foreground font-semibold")}>{t("guest.search.menu")}</span>
+            <span className={cn(CAT_NAME, "font-semibold text-white/85")}>{t("guest.search.menu")}</span>
           </button>
         </div>
         <nav
@@ -684,7 +688,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     <WideHomeHeader lens={lens} onSelect={selectLens}>
       <nav
         aria-label={t("home.families.label")}
-        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 border-b border-[#ececec] pb-6"
+        className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2"
         data-home-families
       >
         <button
@@ -705,7 +709,7 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
           >
             {menuIcon}
           </span>
-          <span className={cn(WIDE_CAT_NAME, "font-semibold text-[#5d5d5d]")}>{t("guest.search.menu")}</span>
+          <span className={cn(WIDE_CAT_NAME, "font-semibold text-white/85")}>{t("guest.search.menu")}</span>
         </button>
         {chips.map((c) => wideCircle(c))}
       </nav>
@@ -742,7 +746,6 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
     // ONE PLACE IN THE WHOLE ANSWER (MESITA-6480): the card draws wide; the
     // closing pair follows it (MESITA-6610 dropped the grey "that's every
     // place nearby so far" row).
-    const onlyOne = shown.length === 1 && !hasMore;
     body = (
       <ul role="list" aria-label={label} className={ROW_LIST}>
         {shown.map((place, i) => (
@@ -752,7 +755,6 @@ export function CatalogRails({ initialLens }: { initialLens: Lens }) {
               place={withUserDistance(place, here)}
               ad={pool.adIds.includes(place.id)}
               likesBar
-              wide={onlyOne}
             />
             {/* THE YOUR PLACE · REFERRALS PAIR (MESITA-6556): after the 12th
               place, every 24th after it, and closing the finished list

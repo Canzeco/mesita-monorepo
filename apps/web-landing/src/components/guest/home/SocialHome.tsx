@@ -19,16 +19,14 @@ export function SocialHome() {
     <div className={HOME_FRAME} data-home-social>
       {/* Below md the phone's top bar; from md the wide header scrolls with
         the feed (MESITA-6611), its pills linking each lens. */}
-      <div className="border-border border-b md:hidden">
+      <div className="bg-[var(--brand-pink-950)] pb-2 md:hidden">
         <HomeTopBar lens={SOCIAL_LENS} />
       </div>
       <div
         className="bg-card scrollbar-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-none"
         data-home-scroller
       >
-        <WideHomeHeader lens={SOCIAL_LENS}>
-          <div className="border-b border-[#ececec] pb-6" />
-        </WideHomeHeader>
+        <WideHomeHeader lens={SOCIAL_LENS} />
         <SocialFeed from={point ? { lat: point.lat, lng: point.lng } : null} />
       </div>
     </div>

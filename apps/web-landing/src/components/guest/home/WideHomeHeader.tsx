@@ -15,7 +15,7 @@ import {
   NEAR_CHIP,
   SOCIAL_LENS,
 } from "./CatalogRails";
-import { WIDE_COLUMN } from "./place-grid-classes";
+import { WIDE_HEADER_BAND, WIDE_HEADER_COLUMN } from "./place-grid-classes";
 
 // HOME'S WIDE HEADER (MESITA-6611, Pato 2026-12-10: "agrega emojis…
 // utiliza más el espacio… o que se repita la search bar"), from md only;
@@ -27,7 +27,10 @@ import { WIDE_COLUMN } from "./place-grid-classes";
 //   (📋)(🏪)(🍽️)(☕)(🍻) …                    the families, a full-width grid
 //   Menu All  Restaurants Coffee Bar …
 //
-// Row 1: a 60px soft grey field (Search's look, MESITA-6571: the glass, the
+// The block is a full-width plum band (MESITA-6655, WIDE_HEADER_BAND): the
+// field is white at 12% with white words, the chosen pill white with plum
+// words, the others a white hairline.
+// Row 1: a 60px field (Search's look, MESITA-6571: the glass, the
 // "Search places in <city>" words) beside three 60px pills sharing the rest,
 // the chosen one ink. Typing goes to /search (`?q=` carries the words). Row
 // 2 is the caller's (CatalogRails' family circles; Social draws none).
@@ -48,10 +51,9 @@ const sections = (): readonly {
 ];
 
 const SECTION =
-  "flex h-15 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-[17px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98]";
-const SECTION_ON = "bg-[#141414] text-white";
-const SECTION_OFF =
-  "border border-[#dcdcdc] bg-white text-[#141414] hover:border-[#141414]";
+  "flex h-15 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-[17px] font-bold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-950)] active:scale-[0.98]";
+const SECTION_ON = "bg-white text-[var(--brand-pink-950)]";
+const SECTION_OFF = "border border-white/45 text-white hover:border-white";
 
 /** The city a visitor with no pick looks from (LocationPicker's). */
 const DEFAULT_CITY = "Monterrey";
@@ -73,7 +75,7 @@ function WideSearchField() {
         e.preventDefault();
         go(new FormData(e.currentTarget).get("q")?.toString() ?? "");
       }}
-      className="flex h-15 min-w-0 flex-[1_1_420px] items-center gap-3 rounded-full bg-[#f2f2f2] px-[22px] text-[#5d5d5d] focus-within:ring-2 focus-within:ring-[#141414]"
+      className="flex h-15 min-w-0 flex-[1_1_420px] items-center gap-3 rounded-full bg-white/[0.12] px-[22px] text-white/85 focus-within:ring-2 focus-within:ring-white"
       data-home-search
     >
       <Search
@@ -90,7 +92,7 @@ function WideSearchField() {
         onChange={(e) => {
           if (e.target.value.trim()) go(e.target.value);
         }}
-        className="min-w-0 flex-1 bg-transparent text-[17px] text-[#141414] outline-none placeholder:text-[#5d5d5d]"
+        className="min-w-0 flex-1 bg-transparent text-[17px] text-white outline-none placeholder:text-white/85"
       />
     </form>
   );
@@ -110,10 +112,8 @@ export function WideHomeHeader({
 }) {
   const t = useT();
   return (
-    <div
-      className={cn(WIDE_COLUMN, "hidden pt-8 md:block")}
-      data-home-wide-header
-    >
+    <div className={WIDE_HEADER_BAND} data-home-wide-header>
+     <div className={WIDE_HEADER_COLUMN}>
       <h1 className="sr-only">{t("home.title")}</h1>
       <div className="flex flex-wrap items-stretch gap-4">
         <WideSearchField />
@@ -158,6 +158,7 @@ export function WideHomeHeader({
         </nav>
       </div>
       {children}
+     </div>
     </div>
   );
 }

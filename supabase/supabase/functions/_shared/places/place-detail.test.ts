@@ -207,7 +207,7 @@ Deno.test("can_upgrade and the purchase gate agree for the same place and viewer
 
 // MESITA-6568 — the place read's `bids`: Bid Credits shows only with the
 // `bids` flag on AND place_settings.bids on; anything else fails closed.
-function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; error: { message: string } | null }) {
+function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; error: { message: string } | null }, paused = false) {
   const reads: string[] = [];
   const answer = (table: string) =>
     table === "app_config" ? { data: { feature_flags: { bids: flag } }, error: null } : settings;
@@ -217,7 +217,10 @@ function bidsWorld(flag: boolean, settings: { data: { bids: boolean } | null; er
       const chain = {
         select: () => chain,
         eq: () => chain,
+        in: () => chain,
         maybeSingle: () => Promise.resolve(answer(table)),
+        // MESITA-6648: the unpaid-fee read (place_bid_fee_charges).
+        limit: () => Promise.resolve({ data: paused ? [{ id: "c1" }] : [], error: null }),
       };
       return chain;
     },
@@ -233,4 +236,6 @@ Deno.test("bids: true only with the flag on and place_settings.bids on; fails cl
   assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: true }, error: null }).admin, PLACE), true);
   assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: null }).admin, PLACE), false);
   assertEquals(await placeTakesBids(bidsWorld(true, { data: null, error: { message: "boom" } }).admin, PLACE), false);
+  // MESITA-6648: an unpaid Mesita fee on bids hides Bid Credits.
+  assertEquals(await placeTakesBids(bidsWorld(true, { data: { bids: true }, error: null }, true).admin, PLACE), false);
 });
