@@ -22,7 +22,17 @@ const SLIDE_MS = 200;
 
 /** `onPress` null: no place is chosen, so the row is greyed and inert.
  *  `badge` (MESITA-6544, Bids' "N live") is a green status box. */
-export type MenuItem = { key: string; label: string; icon: IconName; active: boolean; dot?: string; badge?: string; onPress: (() => void) | null };
+export type MenuItem = {
+  key: string;
+  label: string;
+  icon: IconName;
+  active: boolean;
+  dot?: string;
+  badge?: string;
+  /** MESITA-6729: Payments' "Complete" is blue; every other badge green. */
+  badgeTone?: "green" | "blue";
+  onPress: (() => void) | null;
+};
 
 export type MenuPlace = { name: string; role: string | null; photo: string | null; hasPlace: boolean; active: boolean; onPress: () => void };
 
@@ -139,7 +149,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
       <Text role="label" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
         {row.label}
       </Text>
-      {row.badge ? <StatusBox status={{ label: row.badge, tone: "green" }} /> : null}
+      {row.badge ? <StatusBox status={{ label: row.badge, tone: row.badgeTone ?? "green" }} /> : null}
       {row.dot ? <View style={styles.dot} /> : null}
     </>
   );

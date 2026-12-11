@@ -14,7 +14,9 @@
 //     Analytics: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
 //     one row lit on any of them; a tab strip on the page moves between them.
 //     Payments shows the onboarding steps until the place is onboarded
-//     (MESITA-6353). Admin: Mesita super-admins only.
+//     (MESITA-6353) and wears a blue "Complete" box until then; the money
+//     tabs of Analytics stay locked until payments are on (MESITA-6729).
+//     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720): /account
 //            holds the email, Sign out and Switch to Mesita Guest
@@ -73,7 +75,7 @@ import {
   MONITOR_TABS,
   type PlaceTab,
 } from "@/lib/routes";
-import { creditDecisionDot, needsStripeConnect, useTrustedShellPlace } from "@/lib/shell-place";
+import { creditDecisionDot, needsOnboarding, needsStripeConnect, usePaymentsLocked, useTrustedShellPlace } from "@/lib/shell-place";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { BIDS_BADGE_POLL_MS } from "@/lib/bids";
 import { useLiveBids } from "@/lib/use-live-bids";
@@ -93,7 +95,7 @@ export type ShellPlace = {
 };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string };
+type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; badgeColor?: "green" | "blue" };
 
 /** The Places row: the current place, or plain Places without one. */
 type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
@@ -113,6 +115,9 @@ function menu(
   creditDot: string | null = null,
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bids: { on: boolean; live: number } = { on: false, live: 0 },
+  /** MESITA-6729: the payments onboarding is unfinished (payments off, or no
+   *  credit line yet): Payments wears a blue "Complete" box. */
+  complete = false,
 ): { account: Row; switcher: Switcher; add: Row; place: PlaceMenu } {
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const account: Row = { key: "account", label: "Account", icon: UserCircleIcon, href: ACCOUNT, active: pathname === ACCOUNT };
@@ -161,7 +166,12 @@ function menu(
         // row is gone). One quiet dot until the place's Stripe account can
         // charge (MESITA-3384), or while Mesita's decision on a credit line
         // request is unread (MESITA-5737).
-        { ...tab("payments"), ...(creditDot ? { dot: creditDot } : connectStripe ? { dot: "Connect Stripe" } : {}) },
+        // While the payments onboarding is unfinished it wears a blue
+        // "Complete" box instead (MESITA-6729), so the next step is obvious.
+        {
+          ...tab("payments"),
+          ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete", badgeColor: "blue" as const } : connectStripe ? { dot: "Connect Stripe" } : {}),
+        },
         {
           ...tab("general"),
           active: !!placeId && UNDER_GENERAL.some((k) => under(placeTabHref(placeId, k))),
@@ -232,7 +242,7 @@ function RailRow({ row }: { row: Row }) {
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
-      {row.badge ? <StatusBox label={row.badge} color="green" /> : null}
+      {row.badge ? <StatusBox label={row.badge} color={row.badgeColor ?? "green"} /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
@@ -350,6 +360,8 @@ export function BusinessShell({
   // count there and reads again as you leave).
   const onBidsPage = placeTabFromPathname(pathname, flags) === "bids";
   const liveBids = useLiveBids({ placeId, enabled: bids && !onBidsPage, intervalMs: BIDS_BADGE_POLL_MS });
+  const locked = usePaymentsLocked(placeId);
+  const complete = locked || needsOnboarding(placeId, mine?.onboarded);
   const { account, switcher, add, place } = menu(
     pathname,
     placeId,
@@ -358,6 +370,7 @@ export function BusinessShell({
     needsStripeConnect(placeId),
     creditDecisionDot(placeId),
     { on: bids, live: liveBids.off ? 0 : (liveBids.data?.live.length ?? 0) },
+    complete,
   );
 
   // Below lg (MESITA-6327): the menu is open on the page it was opened on, so

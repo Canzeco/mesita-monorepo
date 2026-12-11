@@ -75,7 +75,7 @@ export function tabOf(pathname: string): PlaceTab | null {
 }
 
 /** `href` null: no place is chosen, so the row is drawn greyed and inert. */
-export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string };
+export type MenuRow = { key: string; label: string; icon: IconName; href: string | null; active: boolean; dot?: string; badge?: string; badgeTone?: "green" | "blue" };
 
 export type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
 
@@ -88,6 +88,18 @@ export const ANALYTICS_TABS: readonly PlaceTab[] = ["customers", "views", "visit
 /** The strip's pills, in order: Card payments has none (links reach it), Bids only with its flag. */
 export function analyticsStrip(bidsOn: boolean): PlaceTab[] {
   return ANALYTICS_TABS.filter((k) => k !== "card-payments" && (k !== "bids" || bidsOn));
+}
+
+/** The Analytics pages that need payments on (MESITA-6729, the web's
+ *  PAYMENTS_LOCKED_TABS): a lock on their pill and one "Set up payments"
+ *  panel in place of the page until Stripe charges and the Credit Account is
+ *  signed. Customers and Views open on day one. */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "bids", "gifts", "card-payments", "payouts"];
+
+/** The web's paymentsOn: Stripe charges and the Credit Account is signed; an
+ *  unread step counts as on, so a failed read never locks an owner out. */
+export function paymentsOn(o: { stripe_ready: boolean | null; credit_account_signed: boolean | null }): boolean {
+  return o.stripe_ready !== false && o.credit_account_signed !== false;
 }
 
 export function isAnalytics(tab: PlaceTab | null): boolean {
@@ -109,6 +121,9 @@ export function menuOf(input: {
   /** MESITA-6544: the `bids` flag, and how many bids are live here now. */
   bidsOn?: boolean;
   liveBids?: number;
+  /** MESITA-6729: the payments onboarding is unfinished: Payments wears a
+   *  blue "Complete" box until it is. */
+  complete?: boolean;
 }): Menu {
   const { pathname, placeId, place, isStaff } = input;
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -152,7 +167,9 @@ export function menuOf(input: {
       tab("premier"),
       // One Payments row, onboarded or not (MESITA-6371, the web's
       // MESITA-6353): the page shows the steps until the place is onboarded.
-      withDot(tab("payments")),
+      // While the payments onboarding is unfinished it wears a blue
+      // "Complete" box instead (MESITA-6729), so the next step is obvious.
+      input.complete && !input.creditDot ? { ...tab("payments"), badge: "Complete", badgeTone: "blue" } : withDot(tab("payments")),
       { ...tab("general"), active: placeId !== null && UNDER_GENERAL.some((k) => under(placeHref(placeId, k))) },
       ...(isStaff ? [tab("admin")] : []),
     ],

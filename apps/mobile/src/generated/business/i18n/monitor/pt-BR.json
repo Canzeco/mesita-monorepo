@@ -55,5 +55,8 @@
   "shown": "Mostrando {{n}} de {{m}}",
   "shownSome": "Mostrando {{n}}",
   "youGot": "você recebeu {{amount}}",
-  "giftTo": "{{from}} para {{to}}"
+  "giftTo": "{{from}} para {{to}}",
+  "lockedTitle": "Configure os pagamentos para abrir esta página",
+  "lockedBody": "Visitas, vales, lances, presentes e repasses abrem quando o Stripe aceitar cartões e a Conta de Crédito estiver assinada. Perfil, Clientes, Visualizações, Geral e Premier já funcionam.",
+  "lockedCta": "Configurar pagamentos"
 }

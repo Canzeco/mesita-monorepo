@@ -54,6 +54,12 @@ export type PlaceTab = (typeof PLACE_TABS)[number];
  *  strip under the header moves between them. */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts"];
 
+/** The Analytics pages that need payments on (MESITA-6729): a lock in the
+ *  strip and one "Set up payments" panel in place of the page until Stripe
+ *  takes charges and the Credit Account is signed (`paymentsOn`). Customers
+ *  and Views open on day one. */
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "bids", "gifts", "money", "payouts"];
+
 /** The tabs that are sections of General, not pages (MESITA-4534). */
 export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];
 
