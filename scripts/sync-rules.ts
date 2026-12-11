@@ -342,10 +342,12 @@ export const TARGETS: Target[] = [
   { label: "root", dir: repoRoot, quickstart: true, budget: 220 },
   { label: "apps/web-admin", dir: join(repoRoot, "apps", "web-admin"), quickstart: false, budget: 205 },
   { label: "apps/web-landing", dir: join(repoRoot, "apps", "web-landing"), quickstart: false, budget: 104 },
-  { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 144 },
+  // ceilingFor(190): the Business-twin line (Rules §2, MESITA-6640).
+  { label: "apps/web-business", dir: join(repoRoot, "apps", "web-business"), quickstart: false, budget: 210 },
   { label: "apps/web-service", dir: join(repoRoot, "apps", "web-service"), quickstart: false, budget: 60 },
-  // The phone app: the layer rule, the commands, the nevers (MESITA-4930).
-  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false },
+  // The phone app: the layer rule, the commands, the nevers (MESITA-4930);
+  // ceilingFor(242) since the Business-twin line (Rules §2, MESITA-6640).
+  { label: "apps/mobile", dir: join(repoRoot, "apps", "mobile"), quickstart: false, budget: 267 },
   // The deploy path, the ACL and the RLS rules no test pins.
   { label: "supabase", dir: join(repoRoot, "supabase"), quickstart: false, budget: 351 },
   // The place screen's package: its generated copies and what feeds them.
