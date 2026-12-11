@@ -134,7 +134,9 @@ export function PlaceRowCard({
   return (
     <li
       className={cn(
-        "relative flex min-w-0 list-none flex-col gap-3 max-md:hidden",
+        // IN A BOX (MESITA-6664, Pato: "put places into boxes with margins"):
+        // a hairline, 22px corners, 12px inside on every edge.
+        "border-border bg-card relative flex min-w-0 list-none flex-col gap-3 rounded-[22px] border p-3 max-md:hidden",
         selected && "lg:ring-primary rounded-2xl lg:ring-2 lg:ring-offset-4",
       )}
       data-row-card

@@ -25,6 +25,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 
 `PlaceRowCard`, from `md`: no border, fill or shadow.
 
+- From `md` each card is a white box (MESITA-6664): a hairline, 22px corners, 12px inside on every edge.
 - The photo is 4:3 with 18px corners, and nothing on it but a Premier place's white **Promoted** pill at the top left.
 - The name, 17px bold on one line, then up to three grey 14px lines (`PlaceGridFacts`, each only when the place has it): "$ · Taco restaurant", "2.3 km · ★ 4.7 (8.9K)", then **Open** in green or **Closed** in red and the hour (`PlaceOpenLine`).
 - The like bar, when someone liked the place.
@@ -39,7 +40,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 `HomeBanner` draws two tiles side by side: white words, a white round icon at the bottom right, no price.
 
 - **Your place** (ink; "Run a restaurant or bar?", "Add it or upgrade it") opens Add a place (`components/guest/add/AddPlaceDialog`): find the place, open it free if Mesita has it, else pay the server's price on Stripe Checkout. Back from Stripe (`?place_create=<row>`) the dialog waits and opens the new place.
-- **Earn 50%** (pink; "Know local restaurants that aren't on Mesita?") opens `/app`. Referrals live in the app's Me; the guest web has none.
+- **Earn 50%** (pink; "Know local restaurants that aren't on Mesita?") opens the Referrals modal (`components/guest/app/AppDialogs.tsx`, MESITA-6664): Earn 50%, the deal in one line (they pay 10% less, you get 50% of what they pay), the two store boxes, and "Your code lives in the Mesita app, under Referrals." Referrals live in the app's Me; the guest web has none.
 - The copy is the phone's `home.banner` ([Home, Search and cards](mobile-app-home-search-cards.md)).
 
 **Where it sits** (`home-pairs.ts`): after the 12th place, then after every 24th from there (36, 60, …), and once more closing the list when no more will load, unless a pair already sits within its last 12 places. Phone and wide count the same, and so do all three lenses. There is no grey end-of-list card.
@@ -48,7 +49,7 @@ Below `md` the tiles are a phone row's height. From `md` the pair spans the whol
 
 ## Where Home looks from
 
-The box is a city select (`LocationPicker`): a pin, the city's name and a chevron, a dark `#141414` pill with white words in the phone header and a hairline pill in the wide top bar. A visitor with no pick reads "Monterrey" and Home looks from Distrito Tec (`DISTRITO_TEC_POINT` in `lib/saved-locations.ts`). A tap opens Search's Cities list under it (`CitiesPanel` in `search/SearchCities.tsx`, `lib/cities.ts`: a tab per continent, the countries in their colours). A pick moves Home to the city's centre and is kept on the device (`localStorage` `mesita:guest-location`, kind `city`, `lib/active-location.ts`).
+The box is a city select (`LocationPicker`): a pin, the city's name and a chevron, a dark `#141414` pill with white words in the phone header and, in the wide top bar, plain white words with no outline (a white-15% hover; MESITA-6664). A visitor with no pick reads "Monterrey" and Home looks from Distrito Tec (`DISTRITO_TEC_POINT` in `lib/saved-locations.ts`). A tap opens Search's Cities list under it (`CitiesPanel` in `search/SearchCities.tsx`, `lib/cities.ts`: a tab per continent, plain city names). A pick moves Home to the city's centre and is kept on the device (`localStorage` `mesita:guest-location`, kind `city`, `lib/active-location.ts`).
 
 The web has no Current location and no Pick on map. A stored "here" or pin from an older visit still works and the box names it.
 

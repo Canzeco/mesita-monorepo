@@ -6,6 +6,7 @@ import { ArrowRight, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { openAddPlace } from "../add/open-add-place";
+import { openAppDialog } from "../app/open-app-dialogs";
 
 /**
  * THE ONE BANNER THAT CLOSES EACH HOME BATCH (MESITA-6556, the web's copy of
@@ -14,8 +15,8 @@ import { openAddPlace } from "../add/open-add-place";
  * corners, 16px inside, together exactly a place card's height:
  * - ink **Your place** opens Add a place (`AddPlaceDialog`, MESITA-6500:
  *   sign in, find the place to open or upgrade it, or add it);
- * - pink **Earn 50%** opens `/app`: Referrals live in the app's Me, and the
- *   guest web has no Referrals of its own.
+ * - pink **Earn 50%** opens the Referrals modal (AppDialogs, MESITA-6664):
+ *   the deal and where the code lives. Referrals live in the app's Me.
  * No add price here; the dialog shows it.
  *
  * THE HEIGHT. Below `md` the list is the phone's rows (`PhoneRowCard`: a
@@ -49,7 +50,7 @@ export function HomeBanner() {
         title={t("home.banner.refTitle")}
         line={t("home.banner.refLine")}
         icon={<ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} />}
-        href="/app"
+        onClick={() => openAppDialog("referrals")}
         data="referrals"
       />
     </>

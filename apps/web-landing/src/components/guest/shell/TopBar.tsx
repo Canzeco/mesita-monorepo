@@ -13,6 +13,7 @@ import {
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAddPlace } from "../add/open-add-place";
+import { openAppDialog } from "../app/open-app-dialogs";
 import { Wordmark } from "../BrandHeader";
 import { LocationPicker } from "../home/LocationPicker";
 import { useLitTab } from "../use-lit-tab";
@@ -119,6 +120,13 @@ export function TopBar() {
         <Link
           href={routeHref("app")}
           className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-3 text-[15px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] active:scale-[0.98] lg:px-[18px]"
+          // A plain click opens the Get the app modal (MESITA-6664); a
+          // modified one still opens /app in a new tab.
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            openAppDialog("app");
+          }}
           data-get-app
         >
           <Smartphone

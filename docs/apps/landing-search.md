@@ -25,7 +25,7 @@ The list column, top to bottom:
 
 **The pins** (`SearchMapRatingPins`) are white pills reading "★ 4.6". The selected place is an ink pill with its name, on top, at every zoom. Below zoom 14 the others are small white dots. A place with no rating shows its name. Premier wears an amber ring.
 
-**The cities shortcut** (`SearchCities`, `lib/cities.ts`) sits at the map's top left: a dark pill naming the same city as the bar. It opens "Jump to a city": a tab per continent, each country a small heading in its own colour over a grid of its city names. There are no counts, and nothing asks the backend. No city in China is listed, because Mesita is blocked there. A pick centres the camera on the city at zoom 11, loads that area, and the box names the city until the guest moves the map.
+**The cities shortcut** (`SearchCities`, `lib/cities.ts`) sits at the map's top left: a dark pill naming the same city as the bar. It opens the cities panel (MESITA-6664, no title line, colours or icons): a tab per continent, each country a small grey heading over two columns of plain city names, the chosen one bold with a check. There are no counts, and nothing asks the backend. No city in China is listed, because Mesita is blocked there. A pick centres the camera on the city at zoom 11, loads that area, and the box names the city until the guest moves the map.
 
 There is no draggable column edge and no pinned "Add it" card: Add a place is in the top bar.
 
