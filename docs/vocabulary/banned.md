@@ -22,7 +22,7 @@ Retired words: left is the word never to write, right is what to say now. "Nothi
 - **Welcome** (a voucher) → nothing
 - **Add** (as a tab) → Buy Credits, on the Pay tab
 - **Prepay · Prepay Credits** (as a button or tile) → Buy Credits. The tile's line "Prepay to Get Bonus" stays
-- **App Payments · Mesita Payments** → nothing. No card pays a bill inside Mesita
+- **App Payments** → Mesita Payments: the place's switch (`pay_cards`) for a guest's bill paid by card through Mesita
 - **Cash Payments** → Pay Bill
 - **App Prepayments · Mesita Prepayments · Prepayments** → Vouchers / Buy Credits
 - **House Credits · Loyalty Cards** → Credits
