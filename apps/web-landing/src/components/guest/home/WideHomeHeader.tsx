@@ -15,6 +15,7 @@ import {
   NEAR_CHIP,
   SOCIAL_LENS,
 } from "./CatalogRails";
+import { LocationPicker } from "./LocationPicker";
 import { WIDE_HEADER_BAND, WIDE_HEADER_COLUMN } from "./place-grid-classes";
 
 // HOME'S WIDE HEADER (MESITA-6611, Pato 2026-12-10: "agrega emojis…
@@ -117,6 +118,10 @@ export function WideHomeHeader({
       <h1 className="sr-only">{t("home.title")}</h1>
       <div className="flex flex-wrap items-stretch gap-4">
         <WideSearchField />
+        {/* THE CITY (MESITA-6665): picked here, not in the top bar. */}
+        <div className="guest-web flex min-w-0 shrink-0">
+          <LocationPicker band />
+        </div>
         <nav
           aria-label={t("home.lens.label")}
           className="grid min-w-0 flex-[1_1_520px] grid-cols-3 gap-2.5"

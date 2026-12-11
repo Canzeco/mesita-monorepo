@@ -479,9 +479,11 @@ export function BusinessPage() {
           menu with Business lit (no Claim: the hero holds the doors,
           MESITA-6639). It is the page's
           only header: the shell's ink TopBar and the phone's bottom bar stand
-          aside on /business. Below 700px the menu takes a second row. */}
+          aside on /business. Below 700px the menu takes a second row. From md
+          the shell's TopBar, the same menu on every route, takes its place
+          (MESITA-6665). */}
       <header
-        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
+        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white md:hidden min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
         style={{ background: WINE }}
       >
         <Link

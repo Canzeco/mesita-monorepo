@@ -1,144 +1,86 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  House,
-  Search,
-  Smartphone,
-  SquarePlus,
-  Store,
-  type LucideIcon,
-} from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
-import { openAddPlace } from "../add/open-add-place";
 import { openAppDialog } from "../app/open-app-dialogs";
-import { Wordmark } from "../BrandHeader";
-import { LocationPicker } from "../home/LocationPicker";
 import { useLitTab } from "../use-lit-tab";
 import { isAtRoute, routeHref } from "../routes";
 
 // THE WIDE TOP BAR (MESITA-6611, Pato 2026-12-10: "no me gusta la barra
-// lateral, lo vamos a hacer arriba"; it replaces MESITA-6563's 96px side
-// menu). From md (768px) up, a 72px wine band (#940543, brand-pink-800;
-// MESITA-6651, was hot pink, MESITA-6643, was ink) across the window's
-// top, 40px in at the sides:
+// lateral, lo vamos a hacer arriba"). From md (768px) up, a 72px wine band
+// (#940543, brand-pink-800; MESITA-6651) across the window's top, 40px in at
+// the sides:
 //
-//   Mesita Beta  (Home) Search  Add a place  For business      (⌖ Monterrey ▾) [Get the app]
+//   ⌂ Mesita   Home  Search  (Business)                              [App]
 //
-// The word "Mesita" with its Beta tag links Home. The items are 15px pills,
-// the lit one white with wine words, the others white; Add a place opens
-// the one Add a place dialog, For business opens /business (MESITA-6614).
-// At the right the city select (Home's LocationPicker as a hairline pill:
-// the city Home and Search look from) and Get the app, ink, to /app. Below
-// xl the items drop their words for their icons (the word stays for a
-// screen reader), and Get the app below lg, so the band never wraps. Below
-// md the phone header and the bottom bar stay. Not sticky: Home and Search
-// fill the window under it (WIDE_PAGE_H). /business hides it: that page
-// draws its own pink menu header (MESITA-6638).
+// ONE MENU ON EVERY ROUTE (MESITA-6665, Pato on /business's own header:
+// "the menu must be the same on every route. i like that menu but put app
+// at the right and in black"): the white mark and "Mesita" link Home; Home,
+// Search and Business are 15px word pills, the lit one white with wine
+// words; App sits at the right, an ink pill, and opens the Get the app
+// modal. Add a place and the city select left the bar (same issue: "the
+// location must be selected in the home or search"): the city is picked in
+// Home's plum header and on Search's map. /business shows this bar too from
+// md; below md that page keeps its own wrapping header and the other routes
+// the phone header and the bottom bar. Not sticky: Home and Search fill the
+// window under it (WIDE_PAGE_H).
 const ITEM =
-  "flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] xl:px-[18px]";
-const ITEM_ON = "bg-white font-semibold text-[var(--brand-pink-800)]";
-const ITEM_OFF =
-  "font-semibold text-white/90 hover:bg-white/15 hover:text-white";
-const ICON = "h-[18px] w-[18px] shrink-0 xl:hidden";
-const WORD = "sr-only xl:not-sr-only";
-
-function NavLink({
-  href,
-  Icon,
-  label,
-  on,
-}: {
-  href: string;
-  Icon: LucideIcon;
-  label: string;
-  on: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-current={on ? "page" : undefined}
-      className={cn(ITEM, on ? ITEM_ON : ITEM_OFF)}
-    >
-      <Icon className={ICON} strokeWidth={on ? 2.2 : 1.9} aria-hidden />
-      <span className={WORD}>{label}</span>
-    </Link>
-  );
-}
+  "flex h-10 shrink-0 items-center rounded-full px-3.5 text-[15px] whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] lg:px-[18px]";
+const ITEM_ON = "bg-white font-bold text-[var(--brand-pink-800)]";
+const ITEM_OFF = "font-semibold text-white hover:bg-white/15";
 
 export function TopBar() {
   const t = useT();
   const lit = useLitTab();
   const pathname = usePathname() ?? "/";
   const business = isAtRoute(pathname, routeHref("business"));
-  // /business draws its own pink menu header (MESITA-6638): one bar, not two.
-  if (business) return null;
+  const items: [string, string, boolean][] = [
+    [routeHref("home"), t("guest.nav.home"), !business && lit === "home"],
+    [routeHref("search"), t("guest.nav.search"), !business && lit === "search"],
+    [routeHref("business"), t("guest.nav.business"), business],
+  ];
   return (
     <header
-      className="guest-web guest-dark hidden h-18 shrink-0 items-center gap-6 bg-[var(--brand-pink-800)] px-6 text-white md:flex lg:gap-8 lg:px-10"
+      className="guest-web guest-dark hidden h-18 shrink-0 items-center gap-4 bg-[var(--brand-pink-800)] px-6 text-white md:flex lg:gap-8 lg:px-10"
       data-guest-top-bar
     >
-      <Wordmark className="text-[26px] text-white" />
-      <nav
-        aria-label={t("guest.nav.label")}
-        className="flex min-w-0 items-center gap-1"
+      <Link
+        href={routeHref("home")}
+        className="flex shrink-0 items-center gap-2.5 rounded-lg text-2xl tracking-[-0.03em] outline-none focus-visible:ring-2 focus-visible:ring-white"
+        data-home-wordmark
       >
-        <NavLink
-          href={routeHref("home")}
-          Icon={House}
-          label={t("guest.nav.home")}
-          on={lit === "home"}
-        />
-        <NavLink
-          href={routeHref("search")}
-          Icon={Search}
-          label={t("guest.nav.search")}
-          on={lit === "search"}
-        />
-        <button
-          type="button"
-          onClick={() => openAddPlace()}
-          className={cn(ITEM, ITEM_OFF)}
-          data-top-add-place
-        >
-          <SquarePlus className={ICON} strokeWidth={1.9} aria-hidden />
-          <span className={WORD}>{t("guest.nav.addAPlace")}</span>
-        </button>
-        <NavLink
-          href={routeHref("business")}
-          Icon={Store}
-          label={t("guest.nav.business")}
-          on={false}
-        />
+        <Image src="/brand/mark-white.svg" alt="" width={30} height={30} className="size-[30px]" />
+        <span className="font-extrabold">Mesita</span>
+      </Link>
+      <nav aria-label={t("guest.nav.label")} className="flex min-w-0 items-center gap-1">
+        {items.map(([href, label, on]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={on ? "page" : undefined}
+            className={cn(ITEM, on ? ITEM_ON : ITEM_OFF)}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
-      <div className="ml-auto flex min-w-0 items-center gap-3">
-        <div className="guest-web flex min-w-0">
-          <LocationPicker bar />
-        </div>
-        <Link
-          href={routeHref("app")}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#141414] px-3 text-[15px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] active:scale-[0.98] lg:px-[18px]"
-          // A plain click opens the Get the app modal (MESITA-6664); a
-          // modified one still opens /app in a new tab.
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-            e.preventDefault();
-            openAppDialog("app");
-          }}
-          data-get-app
-        >
-          <Smartphone
-            className="h-[18px] w-[18px] shrink-0"
-            strokeWidth={2}
-            aria-hidden
-          />
-          <span className="sr-only lg:not-sr-only">
-            {t("guest.getApp.button")}
-          </span>
-        </Link>
-      </div>
+      <Link
+        href={routeHref("app")}
+        // A plain click opens the Get the app modal (MESITA-6664); a
+        // modified one still opens /app in a new tab.
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          openAppDialog("app");
+        }}
+        className="ml-auto flex h-11 shrink-0 items-center rounded-full bg-[#141414] px-6 text-[15px] font-bold text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-pink-800)] active:scale-[0.98]"
+        data-get-app
+      >
+        {t("guest.nav.app")}
+      </Link>
     </header>
   );
 }
