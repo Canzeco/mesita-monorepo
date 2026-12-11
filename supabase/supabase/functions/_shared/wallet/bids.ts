@@ -506,7 +506,7 @@ export type PlaceBidStatRow = {
 
 /** Monitor › Bids' four numbers, from every bid ever sent to the place.
  *  Live now: live and not yet past expires_at. Accepted: won by this place,
- *  not refunded. You received: Σ 95% of those prices. Credit you gave:
+ *  not refunded. You received: Σ 90% of those prices. Credit you gave:
  *  Σ price + bonus, of it the bonus. Ended: the rows History lists (status
  *  past live/accepting). Pure. */
 export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number) {
@@ -615,7 +615,7 @@ export async function listPlaceBids(
       ...view,
       place_cents: placeCents,
       // The credit the place gives beyond the cash it gets (the Accept
-      // window's red "You give away"): credit − 95% of the price.
+      // window's red "You give away"): credit − 90% of the price.
       give_cents: view.credit_cents - placeCents,
       status_label: view.status === "taken" ? TAKEN_LINE : null,
       // Whether the place's room holds the full credit now; Accept decides.

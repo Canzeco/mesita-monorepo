@@ -282,7 +282,7 @@ export function creditLineCase(i: CreditLineCaseInputs): CreditLineRowCase {
   const keepReason = !pending && lastRejected ? { reason } : {};
   if (!i.agreementSigned && !live) return { case: 4, line: "", link: { to: "agreement", label: "Sign the Credit Account first" }, action: "none", ...keepReason };
 
-  const fee = i.limit.fee_bps != null ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
+  const fee = i.limit.fee_bps ? ` · ${t("credit.row.fee", { pct: bpsPct(i.limit.fee_bps) })}` : "";
   const usage = live && i.limit.limit_cents != null ? `${t("credit.row.used", { used: money(i.limit.outstanding_cents, i.currency), limit: money(i.limit.limit_cents, i.currency) })}${fee}` : "";
 
   if (i.catalog === null) return { case: 5, line: live ? `${usage} · ${t("credit.row.reloadMore")}` : t("credit.row.optionsFailed"), link: null, action: "none" };
