@@ -1,4 +1,6 @@
-// Stripe's own processing fee on a voucher charge (MESITA-5603).
+// Stripe's own processing fee on a voucher charge (MESITA-5603), and on a
+// bill's card charge (MESITA-6656: wallet_payments' twin columns, read by
+// Business › Payments' Bill row; billStripeFeeStore).
 //
 // The admin console's voucher ticket shows it, and Mesita's net beside it.
 // The number is the one Stripe reported, never worked out from a rate: the
@@ -127,9 +129,30 @@ export function stripeFeeStore(admin: SupabaseClient): StripeFeeStore {
   };
 }
 
+/** A bill's card charge (MESITA-6656): the wallet_payments row(s) a
+ *  PaymentIntent paid, priced at what the charge took (card part + tip), and
+ *  the same once-only write on wallet_payments' stripe_fee_* columns. */
+export function billStripeFeeStore(admin: SupabaseClient): StripeFeeStore {
+  return {
+    async rows(pi) {
+      const { data, error } = await admin.from("wallet_payments").select("id, card_cents, tip_cents, stripe_fee_cents")
+        .eq("stripe_payment_intent_id", pi).order("created_at", { ascending: true }).order("id", { ascending: true });
+      if (error) throw new Error(`payments_read: ${error.message}`);
+      return ((data ?? []) as Array<{ id: string; card_cents: number | null; tip_cents: number | null; stripe_fee_cents: number | null }>)
+        .map((r) => ({ id: r.id, amount_cents: Number(r.card_cents ?? 0) + Number(r.tip_cents ?? 0), stripe_fee_cents: r.stripe_fee_cents }));
+    },
+    async write(id, fee) {
+      const { error } = await admin.from("wallet_payments")
+        .update({ stripe_fee_cents: fee.cents, stripe_fee_currency: fee.currency, stripe_fee_payer: fee.payer })
+        .eq("id", id).is("stripe_fee_cents", null);
+      if (error) throw new Error(`payment_stripe_fee: ${error.message}`);
+    },
+  };
+}
+
 export type StripeFeeOutcome = "recorded" | "already" | "unavailable" | "failed";
 
-/** THE one writer of a purchase's Stripe fee. Reads the PaymentIntent on the
+/** THE one writer of a purchase's (or a bill payment's) Stripe fee. Reads the PaymentIntent on the
  *  place's account with its charge's balance transaction; when that carries
  *  no Stripe fee line (Mesita pays Stripe), reads the platform's side: the
  *  charge's ApplicationFee on Mesita's account. Stores each row's part.
