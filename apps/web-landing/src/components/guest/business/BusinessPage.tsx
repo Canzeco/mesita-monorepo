@@ -238,7 +238,8 @@ function Mechanism({
     >
       {/* CLEANER (MESITA-6707, Pato: "this cleaner"): the icon, the name and
           its tag always on one line, every card the same shape; each row is
-          a name over its note, and its value alone at the right. */}
+          a name over its note, and its value alone at the right; all plain
+          text, no bold (Pato: "forget the stupid bold letters"). */}
       <div className="flex items-center gap-3.5">
         <span
           className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-white text-[28px]"
@@ -259,11 +260,11 @@ function Mechanism({
           key={row.label}
           className={`flex items-center justify-between gap-4 py-4 ${i < rows.length - 1 ? "border-b border-[#e5e5e5]" : ""}`}
         >
-          <span className="flex min-w-0 flex-col gap-[3px]">
-            <span className="text-[17px] font-bold">{row.label}</span>
-            <span className="text-sm text-[#5d5d5d]">{row.note}</span>
+          <span className="flex min-w-0 flex-col gap-[3px] text-[16px] leading-[1.4]">
+            <span>{row.label}</span>
+            <span className="text-[#5d5d5d]">{row.note}</span>
           </span>
-          <span className="text-right text-[17px] font-extrabold whitespace-nowrap">
+          <span className="text-right text-[16px] whitespace-nowrap">
             {row.value}
           </span>
         </div>
