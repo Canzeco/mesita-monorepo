@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Gift, Smartphone, Sparkles, Store, type LucideIcon } from "lucide-react";
+import { Compass, Download, Gift, Sparkles, Store, UserRound, type LucideIcon } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { cn } from "@/lib/utils";
 import { openAppDialog } from "../app/open-app-dialogs";
@@ -105,9 +105,9 @@ export function TopBar() {
         <Row icon={Sparkles} label={t("guest.nav.create")} href={routeHref("create")} on={create} />
         <Row icon={Compass} label={t("guest.nav.discover")} href={routeHref("home")} on={!business && !create && !consumers && (lit === "home" || lit === "search")} />
         <span aria-hidden className="h-5" />
-        <Row icon={Smartphone} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
+        <Row icon={UserRound} label={t("guest.nav.consumers")} href={routeHref("app")} on={consumers} />
         <Row icon={Store} label={t("guest.nav.businesses")} href={routeHref("business")} on={business} />
-        <Row icon={Gift} label={t("guest.nav.referrals")} onOpen={() => openAppDialog("referrals")} />
+        <Row icon={Gift} label={t("guest.nav.referrals")} href={routeHref("referrals")} on={isAtRoute(pathname, routeHref("referrals"))} />
       </nav>
       <button
         type="button"

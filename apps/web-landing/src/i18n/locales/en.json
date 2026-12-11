@@ -130,7 +130,8 @@
       "getApp": "Mesita apps",
       "gift": "Gift",
       "referral": "Referrals code",
-      "create": "Add a place"
+      "create": "Add a place",
+      "referrals": "Referrals"
     },
     "referralsDialog": {
       "deal": "Bring restaurants to Mesita with your code. They pay 10% less and you get 50% of what they pay.",
@@ -160,7 +161,28 @@
       "aboutLine": "Liquidity that comes with future customers.",
       "terms": "Terms",
       "privacy": "Privacy",
-      "scan": "On a computer? Scan this with your phone."
+      "scan": "On a computer? Scan this with your phone.",
+      "heroTitle": "The app for going out.",
+      "heroLine": "Find the best places in any city, let an agent book your table, spend less when you go, and send gifts.",
+      "valuesLabel": "What Mesita does",
+      "values": {
+        "discovery": {
+          "name": "Global Discovery",
+          "line": "The best restaurants, cafés and bars in every city, on one map."
+        },
+        "agent": {
+          "name": "Reservations Agent",
+          "line": "Say when and how many. An AI books the table for you."
+        },
+        "discounts": {
+          "name": "Visit Discounts",
+          "line": "Buy ahead for your visit and get more to spend there."
+        },
+        "gifts": {
+          "name": "Send Gifts",
+          "line": "Send credit at a place to a friend. They come in and spend it."
+        }
+      }
     },
     "addPlace": {
       "title": "Add a place to Mesita",
@@ -393,18 +415,39 @@
     },
     "create": {
       "title": "Add a place",
-      "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in minutes.",
+      "lede": "Type its name. An AI searches the whole web for it and builds its profile for you, in seconds.",
       "placeholder": "Restaurant, café or bar name",
       "go": "Create",
       "aiPill": "Built by AI",
       "gathersLabel": "What the AI gathers",
       "gathers": {
         "photos": "Photos",
-        "menu": "Menu",
         "hours": "Hours",
+        "location": "Location",
         "reviews": "Reviews",
         "prices": "Prices",
         "contact": "Contact"
+      },
+      "results": {
+        "searching": "Searching…",
+        "none": "No place by that name. Try another spelling or add the city.",
+        "onMesita": "On Mesita",
+        "open": "Open",
+        "add": "Add"
+      },
+      "uvps": {
+        "ai": {
+          "name": "Built by AI",
+          "line": "An AI reads the whole web for the place and writes its profile: photos, hours, location, reviews, prices and contact."
+        },
+        "seen": {
+          "name": "Seen by everyone, instantly",
+          "line": "The moment it is made, every guest on Mesita can find it on the map, in any city."
+        },
+        "claim": {
+          "name": "The owner takes it from there",
+          "line": "The place can claim its profile for free and sell prepaid visits to new guests."
+        }
       }
     }
   },
