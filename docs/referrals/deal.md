@@ -1,6 +1,11 @@
 # The deal
 
-- **What it applies to.** Pato, 2026-12-11: "Referral only works when buying the place, adding the place, not when upgrading subscription of a place that has already being added." With `premier_subscriptions` on (the pricing plan), a code works only on the purchase that adds a place: Standard, Pro or Max at add. Its 10% comes off that first charge and the yearly price renews in full. An upgrade, a renewal or a later subscription of a place already added refuses a code. While `premier_subscriptions` is off, the one-time Premier year bought later (new, Pro to Max upgrade, renewal) still takes a code in the guest app and in the Business Console's Premier page. Those packs are retired when the flag turns on.
-- **What it never applies to.** Voucher sales and Pay Bill: that money is the place's, paid on its own Stripe account, and takes no code.
-- **Each purchase stands alone.** The partner earns 50% of the add's first charge, never of a renewal. No code, no commission.
-- **Worked example.** A plan listed at MX\$10,000 paid with a code costs MX\$9,000; the partner earns MX\$4,500 (50%); Mesita keeps MX\$4,500 before Stripe's fee.
+A referral code takes 10% off a payment a place makes to Mesita, and its referrer earns 50% of what that payment actually charged. Which payments take a code depends on a second flag, `premier_subscriptions` (the yearly-subscription pricing plan, off in production today).
+
+- **With `premier_subscriptions` on, only adding a place takes a code.** The code works on the purchase that adds a place, at any tier: Standard, Pro or Max. Its 10% comes off that first charge only; a Pro or Max year then renews at its full price. An upgrade, a renewal or any later subscription for a place that already exists refuses a code with `partner_codes_off` ([Premier at add](../premier/at-add.md)).
+- **With `premier_subscriptions` off, Premier packs take a code too.** Adding a place still takes one. So does the one-time Premier year bought later (a new year, a Pro-to-Max upgrade, a renewal), from the phone's Upgrade page or from the Business Console's Premier page. Those packs stop being sold when the flag turns on.
+- **What never takes a code.** Voucher sales and Pay Bill. That money is the place's own, charged on the place's Stripe account, so Mesita has nothing to discount.
+- **The web add takes no code.** An anonymous add of a place on mesita.ai sells the place only and refuses a code with `sign_in` (it needs the app). The Business Console's Add and claim never sends one.
+- **Each purchase stands alone.** The referrer earns on the charge the code discounted, never on a later renewal. No code, no commission.
+
+**Worked example.** A plan listed at MX\$10,000 and paid with a code costs MX\$9,000. The referrer earns MX\$4,500 (50%), and Mesita keeps MX\$4,500 before Stripe's fee.

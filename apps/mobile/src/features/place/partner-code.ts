@@ -4,7 +4,7 @@ import { z } from "zod";
 import { EdgeError, callEdge } from "@/lib/edge";
 
 // A PARTNER CODE AT THE CHECKOUTS (MESITA-6289, the web's lib/api/
-// partner-code.ts and PartnerCodeField; Docs › Partners). Add a place and
+// partner-code.ts and PartnerCodeField; docs/referrals/README.md). Add a place and
 // the Upgrade page take an optional code. consumer-partner-code-check:
 //   { probe: true }              whether codes are on (404 not_available off)
 //   { code, list_cents, place_id? }

@@ -1,18 +1,24 @@
-# 3. Gift (sending credits to a friend)
+# The gift ticket
+
+Every gift is a ticket with one of three statuses, shown as one coloured box at the right of its row on the guest's Tickets, the place's Gifts page and the web link card. The statuses come from the ticket catalog (`packages/place-profile/src/lib/ticket-catalog.ts`, copied to `_shared/tickets/catalog.ts`; `giftTicketStatus` reads a `wallet_gifts` row); how every ticket type works is [Tickets](../tickets/README.md).
 
 ```mermaid
 flowchart LR
-  SEND["1 Send: credit leaves the sender"] --> SENT["SENT: no friend has taken it yet"]
-  SENT -->|"the friend takes it"| RECEIVED["RECEIVED: the friend has the credit; the line says Ready in 1 hr while it lands"]
+  SEND["Send: credit leaves the sender"] --> SENT["SENT: no friend has taken it yet"]
+  SENT -->|"the friend takes it"| RECEIVED["RECEIVED: the friend has the credit"]
   SENT -->|"the sender takes it back"| BACK["TAKEN BACK"]
 ```
 
-| Status | Colour | When |
-| --- | --- | --- |
-| Sent | Amber | Sent, no friend took it yet; the sender can take it back |
-| Received | Green | The friend has the credit. While it lands, the row's grey line says "Ready in 1 hr"; a gift has no hold status |
-| Taken back | Grey | The sender took it back; the credit returned to them |
+| Status | Stored as | Colour | When |
+| --- | --- | --- | --- |
+| Sent | `open` | Amber | Sent, and no friend has taken it; the sender can take it back |
+| Received | `claimed` | Green | The friend has the credit, Available at once; final |
+| Taken back | `taken_back` | Grey | The sender took it back; the credit returned to them; final |
 
-A guest keeps at most `GIFT_MAX_OPEN` (10, `_shared/wallet/gift.ts`) Sent links at one place. One more send answers 409 `too_many_open` with `max_open`, and the phone's refusal names that number ("You have {{max}} links waiting here. Take one back first."), never one of its own. An answer without `max_open` reads "too many links" instead.
+A gift has no hold status of its own: the friend's credit lands the moment they take it.
 
-**On the web** (`mesita.ai/g/<token>`, behind `GUEST_WEB`) a gift link is a read-only card: **Sent** for an open link, with Get the app to take it, and **Received** for a taken one, and **Taken back** (grey) for one the sender took back: `consumer-gift-preview-get` answers a taken-back link with its status alone, no amount, no place and no sender, and the web shows the pill and "Your friend took this credit back." with no amount and no button. An unknown key, the other payments mode and the wrong-key cap (checked before the lookup) answer the same 404 `gone`, which reads "That link isn't here." The phone's signed-out preview reads a taken-back answer as gone (Docs › Apps › C, Shared links).
+**The row.** On the phone (`giftTickets` in `features/settings/hub.ts`) open gifts come first. Each row names the place, says who the gift is with from where the guest stands ("From Ana", "Waiting for a friend", "To Ana", "Sent"), the amount with a minus for the sender and a plus for the recipient once taken, and a Take back action on the sender's own open link. The gift screen (`features/settings/screens/gift-screen.tsx`) shows the same status with the steps.
+
+**On the web** the link card at `mesita.ai/g/<key>` draws the same three statuses in the same colours ([Gift links](gift-links.md)).
+
+**Limits shown on the ticket's flow.** A guest keeps at most 10 open (Sent) links at one place (`GIFT_MAX_OPEN`). One more send answers 409 `too_many_open` with `max_open`, and the phone's refusal names that number ("You have {{max}} links waiting here. Take one back first."), never one of its own; an answer without `max_open` reads "too many links" instead.

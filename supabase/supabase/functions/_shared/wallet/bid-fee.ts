@@ -17,7 +17,7 @@
 //     the cron retries daily.
 //
 // Behind the `bid_fee_charge` flag: off, the cron states and charges nothing
-// and the Payments page shows no Mesita fee row. Docs › Credits › Mesita's fee.
+// and the Payments page shows no Mesita fee row. Docs: docs/bids/mesitas-fee.md.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";

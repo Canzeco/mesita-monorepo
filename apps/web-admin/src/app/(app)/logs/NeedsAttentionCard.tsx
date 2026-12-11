@@ -27,7 +27,7 @@ function whyAttention(row: NeedsAttentionRow): string {
 }
 
 // Server-rendered from page.tsx: each row's status is the ticket catalog's
-// word and colour (Docs › Tickets), never the stored value.
+// word and colour (docs/tickets/the-catalog.md), never the stored value.
 function catalogStatus(row: NeedsAttentionRow, now = Date.now()) {
   return reservationTicketStatus(
     { status: row.state, attempts_state: row.attempts_state, reserved_at: row.reserved_at },

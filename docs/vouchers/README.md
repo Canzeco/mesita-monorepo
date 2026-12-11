@@ -1,8 +1,13 @@
 # Vouchers
 
-Buy Credits: the vouchers a guest buys at a place, price plus bonus, and the voucher ticket.
+Vouchers are how a guest buys credit at a place in advance: **Buy Credits**. A guest pays a fixed price and gets that price as credit at once, plus a bonus that lands three hours later. Every place sells the same two vouchers, **Small** (MX$200, +10%) and **Big** (MX$2,000, +20%); a place only switches each one on or off ([Offers](../offers/README.md)). The guest's money is charged on the place's own Stripe account; the credit is the place's debt and is spent at the table through the waiter ([Credits](../credits/README.md), [Pay bill](../pay-bill/README.md)).
+
+A purchase runs like this: the guest picks a voucher on the place's Offers page in the phone app, pays with a saved card or Apple Pay / Google Pay, and `consumer-voucher-buy` checks every gate, opens one row per voucher unit under the place's credit room, and charges one PaymentIntent. When Stripe says it succeeded, the paid part is credited Available at once and the bonus Pending for three hours. The guest is told twice: when the credit arrives and when the bonus is ready. The purchase is a **voucher ticket** with its own statuses.
+
+Key words: **price** (what the guest pays), **bonus** (the percent on top, paid by the place in food), **face value** or **credit** (price plus bonus), **basket** (several vouchers in one charge), **the package** (the one row of prices and bonuses for every place, `cashback_defaults`). Prices and bonuses are Mesita's configuration on Admin › Pricing, never the owner's. Mesita takes no fee on a voucher.
 
 ## Topics
 
-- [Buy Credits](buy-credits.md)
-- [Voucher (buying credits)](ticket.md)
+- [Catalog and prices](catalog-and-prices.md)
+- [Buy Credits: how a purchase runs](buy-credits.md)
+- [The voucher ticket](ticket.md)

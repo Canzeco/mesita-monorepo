@@ -1,7 +1,10 @@
 # Stripe Connect
 
-How a place connects its own Stripe account so it can be paid, the first of the three steps before it sells credit.
+Every place that sells on Mesita is paid through its own Stripe account. Mesita runs a Stripe Connect platform (a US account); each place gets a connected account under it, filled in on Stripe's own hosted onboarding. When a guest buys a voucher or pays a bill, the card is charged directly on the place's account: the restaurant is the merchant of record, receives the money, and pays Stripe's fee. Mesita never holds the guest's money and handles no identity documents.
+
+Connecting Stripe is the first of three steps before a place sells credit (then the Credit Account and a credit line, [Credit lines](../credit-lines/README.md)). The key word is **ready** (`stripe_ready`): the place's account can charge cards in the current payments mode. Every surface that sells reads that one rule. Payments run in one of two Stripe modes, test or live, chosen by the server's environment; test and live never mix.
 
 ## Topics
 
 - [Connect Stripe](connect-stripe.md)
+- [Charging a guest](charging.md)
