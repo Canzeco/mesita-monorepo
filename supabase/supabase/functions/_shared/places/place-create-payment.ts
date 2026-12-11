@@ -615,10 +615,11 @@ export function returnUrls(returnUrl: string, rowId: string): { success: string;
   return { success, cancel: `${success}&cancel=1` };
 }
 
-/** Stripe's line, in the guest's words: "Add {name} to Mesita". */
+/** Stripe's line, in the guest's words: "Create {name} on Mesita"
+ *  (MESITA-6742, Pato: "word add was deprecated, now use Create"). */
 export function checkoutLineName(name: string | null): string {
   const n = (name ?? "").trim();
-  return (n ? `Add ${n} to Mesita` : "Add a place to Mesita").slice(0, 250);
+  return (n ? `Create ${n} on Mesita` : "Create a place on Mesita").slice(0, 250);
 }
 
 /** The session's own expiry, fixed by the row so a retried create with the
