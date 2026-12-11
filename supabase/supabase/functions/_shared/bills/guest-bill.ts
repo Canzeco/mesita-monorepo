@@ -168,10 +168,15 @@ export async function readGuestPayCode(
     ]);
     if (!placesRes.ok) throw new Error(placesRes.error);
     const place = placesRes.places.get(found.place_id);
+    const view = guestBillView(found, nowMs, grace);
     bill = {
-      ...guestBillView(found, nowMs, grace),
+      ...view,
       place: { id: found.place_id, name: place?.name ?? null, photo_url: place?.photo ?? null },
       topic,
+      // MESITA-6656: the Payment step offers Pay by card only where the place
+      // takes it (the gate consumer-bill-answer's card Pay runs). Read on the
+      // Payment step alone; false elsewhere and on a failed read.
+      card_pay: view.state === "sent" ? await cardPayHere(admin, found) : false,
     };
   }
   const waiting = !bill || bill.state === "open" || bill.state === "cancelled" || bill.state === "expired" || bill.state === "paid";
@@ -188,6 +193,21 @@ export async function readGuestPayCode(
   // travel only as the bill topic's `typing` event (MESITA-5812); the typed
   // draft the read once carried is gone (MESITA-5828).
   return json({ ok: true, code, bill, typing: null, checkout_limit: checkoutLimit, server_time: new Date(nowMs).toISOString() });
+}
+
+/** Whether a sent bill can be paid by card here now (MESITA-6656): the same
+ *  gate as the card Pay (billCardGate). Never throws: a failed read is false,
+ *  and the card Pay repeats the gate anyway. */
+async function cardPayHere(admin: SupabaseClient, bill: BillRow): Promise<boolean> {
+  try {
+    const livemode = paymentsLivemode();
+    if (bill.livemode !== livemode) return false;
+    const [settings, account] = await Promise.all([readSettings(admin, bill.place_id), readAccount(admin, bill.place_id)]);
+    return billCardGate(settings, account, livemode).ok;
+  } catch (err) {
+    console.error("consumer-pay-code-get: card_pay read failed", String(err).slice(0, 200));
+    return false;
+  }
 }
 
 /** The guest's Pay by card (MESITA-6653), DORMANT: refused (card_off) unless

@@ -22,6 +22,9 @@ import { UserIcon, XIcon } from "@/components/icons";
 //   sent       Guest paid me $X, Edit, Cancel; once tapped, waiting for the guest, Undo
 //   declined   the same boxes, "The guest declined"
 //   accepted   the guest already paid on their phone: Receive $X closes it
+//   card       the guest paid by card through Mesita (MESITA-6656, tender
+//              card): "Paid by card · MX$X", nothing to collect, no Receive;
+//              Stripe's answer closes it (Receive answers 409 confirming)
 //   paid       the green screen, Next guest
 //   cancelled, expired   why, Send again
 //
@@ -322,7 +325,11 @@ export function BillScreen({ billId }: { billId: string }) {
   const offLines = [
     ...(bill.credit_cents > 0 ? [{ label: t("ticket.credits"), value: `−${m(bill.credit_cents)}`, good: true }] : []),
   ];
-  const detailLines: { label: string; value: string; good?: boolean }[] = [billLine, ...offLines, ...tipLine];
+  // MESITA-6656: a card bill (tender card) is paid by Stripe, never at the table.
+  const byCard = bill.tender === "card";
+  const cardCents = bill.card_cents ?? 0;
+  const cardLine = byCard ? [{ label: t("ticket.paidByCard"), value: m(cardCents) }] : [];
+  const detailLines: { label: string; value: string; good?: boolean }[] = [billLine, ...offLines, ...tipLine, ...cardLine];
   const sendAgain = () =>
     run("again", async (s) => {
       const r = await openBill(s, { again_bill_id: billId });
@@ -354,7 +361,8 @@ export function BillScreen({ billId }: { billId: string }) {
         {band}
         {ticket("green", "Paid", m(total), [
           ...detailLines,
-          { label: t("ticket.collectedAtTable"), value: m(collected) },
+          // A card bill's line is already in detailLines: nothing was collected here.
+          ...(byCard ? [] : [{ label: t("ticket.collectedAtTable"), value: m(collected) }]),
         ])}
         {/* Friends who split: each shows their own QR. */}
         <p className="wp-line wp-center">{t("done.another")}</p>
@@ -465,10 +473,10 @@ export function BillScreen({ billId }: { billId: string }) {
             </span>
           </div>
           <p className="tk-say" role="status">
-            {waiting ? <>{t("ticket.waitingFor", { name: guest })} {dots}</> : due > 0 ? t("ticket.collect") : t("ticket.nothing")}
+            {byCard ? t("ticket.cardSay", { amount: m(cardCents) }) : waiting ? <>{t("ticket.waitingFor", { name: guest })} {dots}</> : due > 0 ? t("ticket.collect") : t("ticket.nothing")}
           </p>
-          <div className="tk-box">
-            <p className="tk-amount">{m(due)}</p>
+          <div className="tk-box" data-tender={bill.tender ?? undefined}>
+            <p className="tk-amount">{m(byCard ? 0 : due)}</p>
           </div>
           <button type="button" className="tk-why" aria-haspopup="dialog" onClick={() => setWhy(true)}>
             Why?
@@ -518,7 +526,7 @@ export function BillScreen({ billId }: { billId: string }) {
             {bill.checking ? t("ticket.checking") : t("ticket.inProgress")}
           </p>
         ) : null}
-        {waiting ? (
+        {byCard ? null : waiting ? (
             <div className="wp-actions wp-half">
               <button type="button" className="wp-no" disabled={busy !== null} onClick={() => setCancelling(true)}>
                 Cancel

@@ -45,6 +45,10 @@ export type GuestBill = {
   /** MESITA-5740: the bill's public Realtime topic while it runs and the flag
    *  is on, else null; the screen joins it (MESITA-5939). */
   topic: string | null;
+  /** MESITA-6656: on the Payment step, the place takes Pay by card now. */
+  cardPay: boolean;
+  /** How the guest paid (MESITA-6653): credits, cash at the table, or card. */
+  tender: "credits" | "card" | "cash" | null;
   place: { id: string | null; name: string | null; photo: string | null };
   quote: BillQuote | null;
 };

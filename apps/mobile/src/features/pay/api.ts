@@ -317,6 +317,9 @@ const billSchema = z
     not_mine: z.boolean().optional().catch(false),
     cancel_reason: z.string().nullish().catch(null),
     topic: z.string().nullish().catch(null),
+    // MESITA-6656: the place takes Pay by card now (the Payment step only).
+    card_pay: z.boolean().optional().catch(false),
+    tender: z.enum(["credits", "card", "cash"]).nullish().catch(null),
     place: z
       .object({
         id: z.string().nullish().catch(null),
@@ -346,6 +349,8 @@ const billSchema = z
       notMine: bill.not_mine === true,
       cancelReason: bill.cancel_reason ?? null,
       topic: bill.topic ?? null,
+      cardPay: bill.card_pay === true,
+      tender: bill.tender ?? null,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote
         ? {
@@ -424,6 +429,21 @@ export function answerBill(
   return callEdge("consumer-bill-answer", body, z.object({ outcome: z.string().optional() }).passthrough(), {
     mutation: true,
   }).then(() => undefined);
+}
+
+/** PAY BILL BY CARD (MESITA-6656, consumer-bill-answer tender card): the
+ *  guest's saved card pays the rest of the bill and the tip, credit first,
+ *  as a direct charge on the place's Stripe account. `card` says what Stripe
+ *  did: succeeded (paid), processing (the bill poll says when) or
+ *  requires_action (the bank's check, runBankCheck, then the poll). A
+ *  refusal throws an EdgeError with the server's code (bill-card.ts). */
+export function payBillByCard(billId: string, version: number, cardPmId: string): Promise<{ status: string | null; card: PrepayCardStep | null }> {
+  return callEdge(
+    "consumer-bill-answer",
+    { bill_id: billId, action: "accept", version, tender: "card", card_pm_id: cardPmId },
+    z.object({ status: z.string().nullish().catch(null), card: cardStepSchema.nullish().catch(null) }).passthrough(),
+    { mutation: true },
+  ).then((r) => ({ status: r.status ?? null, card: r.card ?? null }));
 }
 
 /** A payment's proof (consumer-payment-get, the web's PayProof). Every

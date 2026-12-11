@@ -33,7 +33,7 @@ import { MesitaFeeRow } from "../payments/mesita-fee-row";
 import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
 import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
 import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage, type VoucherLine } from "../payments/api";
-import { afterReceive, attempt, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
+import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, PAY_BILL_KEY, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
 // MANAGE › PAYMENTS, PART I (web-business payments/PaymentsPanel, StripeRow,
 // VoucherSplit): one column, the web's order: the test band, Stripe, Buy
@@ -187,6 +187,8 @@ function Panel({
   const limit = data.creditLimit;
   const room = limit?.limit_cents != null && live;
   const payBill = payBillSwitch(settings);
+  // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
+  const cardsOn = settings[CARDS_KEY] === true;
   const vouchersOn = OFFER_KEYS.filter((k) => settings[k]).length;
   const pkg = data.package ?? PACKAGE_SEED;
   // Where the Stripe card and the Credit box sit in the page, for the step links.
@@ -240,8 +242,9 @@ function Panel({
   }
 
   function askOff(k: SwitchKey) {
-    const name = k === PAY_BILL_KEY ? "Pay Bill" : (OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer");
-    Alert.alert(t("offers.turnOffTitle", { name }), k === PAY_BILL_KEY ? t("offers.turnOffPayBill") : t("offers.turnOffVoucher"), [
+    const name = k === PAY_BILL_KEY ? "Pay Bill" : k === CARDS_KEY ? "Mesita Payments" : (OFFER_ROWS.find((r) => r.key === k)?.name ?? "this offer");
+    const body = k === PAY_BILL_KEY ? t("offers.turnOffPayBill") : k === CARDS_KEY ? t("offers.turnOffPayCards") : t("offers.turnOffVoucher");
+    Alert.alert(t("offers.turnOffTitle", { name }), body, [
       { text: "Cancel", style: "cancel" },
       { text: "Turn off", style: "destructive", onPress: () => void setOffer(k, false) },
     ]);
@@ -538,6 +541,30 @@ function Panel({
         <View style={styles.between}>
           <StatusBox status={{ label: busy === PAY_BILL_KEY ? t("offers.saving") : payBill.on ? t("offers.on") : t("offers.off"), tone: "grey" }} />
           <Switch on={payBill.on} pending={pending || payBill.byMesita} onPress={() => (payBill.on ? askOff(PAY_BILL_KEY) : void setOffer(PAY_BILL_KEY, true))} label={`Pay Bill: ${payBill.on ? "on" : "off"}`} />
+        </View>
+        {/* MESITA PAYMENTS (MESITA-6656): the bill by card through Mesita;
+            the place pays only Stripe's fee. The web's row, the same rule. */}
+        <View style={[styles.between, styles.cash]}>
+          <View style={styles.flex}>
+            <Text role="label">Mesita Payments</Text>
+            <Text role="caption" tone="muted">
+              {t("offers.payCardsLine")}
+            </Text>
+            {!cardsOn && !takesCards ? (
+              <Text role="small" tone="statusAmberInk">
+                {t("offers.needStripe")}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.titleRow}>
+            <StatusBox status={{ label: busy === CARDS_KEY ? t("offers.saving") : cardsOn ? t("offers.on") : t("offers.off"), tone: "grey" }} />
+            <Switch
+              on={cardsOn}
+              pending={pending || (!cardsOn && (!takesCards || payBill.byMesita))}
+              onPress={() => (cardsOn ? askOff(CARDS_KEY) : void setOffer(CARDS_KEY, true))}
+              label={`Mesita Payments: ${cardsOn ? "on" : "off"}`}
+            />
+          </View>
         </View>
         {data.cashDue.map((row) => (
           <View key={row.attempt_id} style={[styles.between, styles.cash]}>

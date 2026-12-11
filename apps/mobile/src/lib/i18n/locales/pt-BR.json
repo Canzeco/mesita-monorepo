@@ -305,6 +305,17 @@
     },
     "tab": {
       "plusTip": "{{bill}} + {{tip}} de gorjeta"
+    },
+    "billCard": {
+      "pay": "Pagar {{amount}} com {{card}}",
+      "paying": "Pagando…",
+      "atTable": "Paguei {{amount}} na mesa",
+      "declined": "Cartão recusado, tente outro cartão ou pague na mesa",
+      "needsAuth": "Seu banco precisa verificar este cartão. Pague na mesa.",
+      "off": "Este lugar cobra a conta na mesa. Pague lá.",
+      "minimum": "Este valor é baixo demais para cartão. Pague na mesa.",
+      "inProgress": "Seu pagamento ainda está em andamento. Aguarde um momento.",
+      "failed": "O cartão não passou. Tente de novo ou pague na mesa."
     }
   },
   "settings": {

@@ -92,7 +92,9 @@
     "notDone": "Not done yet. Don't let {{name}} leave until they tap I paid.",
     "checking": "Mesita is checking this payment. Don't take another one from the guest.",
     "collectedAtTable": "Collected at the table",
-    "inProgress": "Payment in progress. This can take a few seconds."
+    "inProgress": "Payment in progress. This can take a few seconds.",
+    "paidByCard": "Paid by card",
+    "cardSay": "Paid by card · {{amount}}. Nothing to collect."
   },
   "done": {
     "title": "All done",

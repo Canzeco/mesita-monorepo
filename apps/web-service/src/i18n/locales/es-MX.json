@@ -92,7 +92,9 @@
     "notDone": "Aún no termina. No dejes que {{name}} se vaya hasta que toque I paid.",
     "checking": "Mesita está revisando este pago. No le cobres otro al cliente.",
     "collectedAtTable": "Cobrado en la mesa",
-    "inProgress": "Pago en proceso. Puede tardar unos segundos."
+    "inProgress": "Pago en proceso. Puede tardar unos segundos.",
+    "paidByCard": "Pagado con tarjeta",
+    "cardSay": "Pagado con tarjeta · {{amount}}. Nada que cobrar."
   },
   "done": {
     "title": "Listo",
