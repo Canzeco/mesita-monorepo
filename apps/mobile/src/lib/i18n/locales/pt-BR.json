@@ -307,7 +307,6 @@
       "plusTip": "{{bill}} + {{tip}} de gorjeta"
     },
     "billCard": {
-      "pay": "Pagar {{amount}} com {{card}}",
       "paying": "Pagando…",
       "atTable": "Paguei {{amount}} na mesa",
       "declined": "Cartão recusado, tente outro cartão ou pague na mesa",

@@ -38,6 +38,7 @@ import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
 import { fromStripeAmount } from "./money.ts";
 import { purchasesByPaymentIntent } from "./purchase-pi.ts";
 import { setPurchaseStripeFee } from "./purchases.ts";
+import { setPaymentStripeFee } from "../bills/pay.ts";
 
 export type StripeFeePayer = "account" | "application";
 
@@ -142,9 +143,7 @@ export function billStripeFeeStore(admin: SupabaseClient): StripeFeeStore {
         .map((r) => ({ id: r.id, amount_cents: Number(r.card_cents ?? 0) + Number(r.tip_cents ?? 0), stripe_fee_cents: r.stripe_fee_cents }));
     },
     async write(id, fee) {
-      const { error } = await admin.from("wallet_payments")
-        .update({ stripe_fee_cents: fee.cents, stripe_fee_currency: fee.currency, stripe_fee_payer: fee.payer })
-        .eq("id", id).is("stripe_fee_cents", null);
+      const { error } = await setPaymentStripeFee(admin, id, fee);
       if (error) throw new Error(`payment_stripe_fee: ${error.message}`);
     },
   };

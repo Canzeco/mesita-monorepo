@@ -307,7 +307,6 @@
       "plusTip": "{{bill}} + {{tip}} de propina"
     },
     "billCard": {
-      "pay": "Pagar {{amount}} con {{card}}",
       "paying": "Pagando…",
       "atTable": "Pagué {{amount}} en la mesa",
       "declined": "Tarjeta rechazada, prueba otra tarjeta o paga en la mesa",

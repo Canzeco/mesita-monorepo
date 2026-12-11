@@ -193,6 +193,19 @@ export async function markHoldCancelled(admin: SupabaseClient, id: string, nowIs
     .eq("id", id).is("hold_cancelled_at", null);
 }
 
+/** MESITA-6656: Stripe's own fee on a card bill's charge, as Stripe reported
+ *  it (wallet/stripe-fee.ts billStripeFeeStore). Written once: a row that
+ *  already holds one is left alone. */
+export async function setPaymentStripeFee(
+  admin: SupabaseClient,
+  id: string,
+  fee: { cents: number; currency: string; payer: "account" | "application" },
+) {
+  return await admin.from("wallet_payments")
+    .update({ stripe_fee_cents: fee.cents, stripe_fee_currency: fee.currency, stripe_fee_payer: fee.payer })
+    .eq("id", id).is("stripe_fee_cents", null);
+}
+
 /** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
  *  (only while it names none), so only a row that names a PaymentIntent can
  *  be paid by it. The caller reads the row back to know it took. */

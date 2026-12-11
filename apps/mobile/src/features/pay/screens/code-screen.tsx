@@ -307,7 +307,8 @@ export function CodeScreen({
   const charge = phase === "sent" && bill && !cardOff.includes(bill.id) ? billCardCharge(bill) : null;
   const savedCard = useQuery({ queryKey: ["pay-card"], queryFn: ({ signal }) => payCard(signal), enabled: charge !== null, staleTime: 30_000 });
   const byCard = charge !== null && bill && savedCard.data && !offer.processing
-    ? { label: t("pay.billCard.pay", { amount: moneyLabel(charge, bill.currency), card: cardShort(savedCard.data) }), cardId: savedCard.data.id }
+    ? // English, as the other Pay buttons here ("I paid MX$X", "Use my credits").
+      { label: `Pay ${moneyLabel(charge, bill.currency)} with ${cardShort(savedCard.data)}`, cardId: savedCard.data.id }
     : null;
 
   const payByCard = async () => {
