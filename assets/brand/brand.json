@@ -463,10 +463,10 @@
     }
   },
   "appIcons": {
-    "_": "One tile colour per app so tabs, home screens and the Vercel dashboard tell them apart (MESITA-3402). The mark is always the white M.",
-    "web-business": "#6366f1",
-    "web-admin": "#1e293b",
-    "web-landing": "#f59e0b",
-    "web-service": "#10b981"
+    "_": "One tile colour per app so tabs, home screens and the Vercel dashboard tell them apart (MESITA-3402), all in the Mesita pink family since MESITA-6675: Guest wine, Business plum, Admin ink, Service hot pink, each its menu colour. The mark is always the white M.",
+    "web-business": "#47071f",
+    "web-admin": "#141414",
+    "web-landing": "#940543",
+    "web-service": "#e10069"
   }
 }

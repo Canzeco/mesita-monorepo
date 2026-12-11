@@ -6,6 +6,8 @@ The rest of the brand: [the Beta tag](brand-beta-tag.md) · [colour](brand-colou
 
 **The mark: UNDECIDED.** `brand.json` holds a table-shaped M, and it ships in the generated assets, favicons and app icons, but Pato has not chosen a logo ("dont create logos yet"). Until he does, the guest app's Home header writes the word "Mesita" as type (Outfit 700, [type](brand-type-and-voice.md)) instead of a drawn lockup.
 
+**The app icons** (`brand.json` `appIcons`, written by `deno task sync-brand` into each web app's `icon.svg`, `apple-icon.tsx` and `favicon.ico`): the white M on one tile colour per app, all in the Mesita pink family, each its menu colour (MESITA-6675, Pato on his Dock: "update the icons there"): Mesita Guest (`web-landing`) wine `#940543`, Mesita Business plum `#47071f`, Admin ink `#141414`, Mesita Service hot pink `#e10069`. An app already installed from Chrome can keep its old icon until Chrome refreshes it or it is installed again.
+
 **Assets**, in four fills each (no suffix = `currentColor`, `-color`, `-black`, `-white`); PNG and PDF are rebuilt by `node scripts/render-brand-raster.mjs`, which needs local Chrome: `svg/mark` (the mark alone: icons, favicons, avatars) · `svg/wordmark` ("mesita." alone, rare) · `svg/logo-horizontal` (**the default**) · `svg/logo-stacked` (splash, auth, share cards). Plus `svg/mark-badge`, one baked file (white mark on a pink rounded square, for app tiles and OG images), not copied into any app's `public/brand/`.
 
 **Geometry:** the mark's ink fills x 8–92, y 16.25–83.75 of its 100-viewBox; the wordmark is "mesita." in Red Hat Display ExtraBold, as outlines. Horizontal lockup: the mark full height, the wordmark's baseline on its bottom, gap 0.26× the mark's width.

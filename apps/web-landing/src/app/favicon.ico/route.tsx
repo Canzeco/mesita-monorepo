@@ -17,7 +17,7 @@ export function GET() {
           alignItems: "center",
           justifyContent: "center",
           borderRadius: 14,
-          background: "#f59e0b",
+          background: "#940543",
         }}
       >
         <svg width={47} height={47} viewBox="0 0 100 100">
