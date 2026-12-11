@@ -5,9 +5,9 @@
       "home": "Home",
       "search": "Search",
       "app": "App",
-      "addPlace": "Agregar",
+      "addPlace": "Crear",
       "discover": "Descubre",
-      "addAPlace": "Agregar un lugar",
+      "addAPlace": "Crear un lugar",
       "business": "Business",
       "referrals": "Referrals",
       "getApp": "Descargar app",
@@ -44,7 +44,7 @@
     },
     "referral": {
       "title": "Un código de Referrals de Mesita",
-      "body": "Escríbelo al pagar en la app de Mesita cuando agregues tu lugar o lo mejores, y tendrás un descuento.",
+      "body": "Escríbelo al pagar en la app de Mesita cuando crees tu lugar o lo mejores, y tendrás un descuento.",
       "copy": "Copiar código",
       "copied": "Copiado",
       "open": "¿Ya tienes la app? Ábrelo ahí"
@@ -69,11 +69,11 @@
       "previous": "Lugar anterior",
       "next": "Lugar siguiente",
       "add": {
-        "headline": "Agrega un lugar nuevo a Mesita",
-        "button": "Agregar un lugar",
-        "nothingFor": "Aún no hay nada de {{family}} aquí. Agrega uno.",
-        "nothing": "Aún no hay nada aquí. Agrega uno.",
-        "notYet": "¿Aún no está en Mesita? Agrégalo."
+        "headline": "Crea un lugar nuevo en Mesita",
+        "button": "Crear un lugar",
+        "nothingFor": "Aún no hay nada de {{family}} aquí. Crea uno.",
+        "nothing": "Aún no hay nada aquí. Crea uno.",
+        "notYet": "¿Aún no está en Mesita? Créalo."
       },
       "cities": {
         "title": "Ir a una ciudad",
@@ -130,7 +130,7 @@
       "getApp": "Apps de Mesita",
       "gift": "Regalo",
       "referral": "Código de Referrals",
-      "create": "Agrega un lugar",
+      "create": "Crea un lugar",
       "referrals": "Referrals"
     },
     "referralsDialog": {
@@ -155,7 +155,7 @@
       "businessLine": "Administra tu lugar: su perfil, visitas y pagos",
       "service": "Mesita Service",
       "serviceLine": "Para el equipo en las mesas: cierra una visita",
-      "addPlace": "Agrega tu lugar",
+      "addPlace": "Crea tu lugar",
       "addPlaceLine": "Una IA arma su perfil desde la web",
       "about": "Para negocios",
       "aboutLine": "Liquidez que llega con clientes futuros.",
@@ -182,10 +182,11 @@
           "name": "Manda regalos",
           "line": "Manda crédito en un lugar a un amigo. Llega y lo gasta."
         }
-      }
+      },
+      "pill": "Descarga la app"
     },
     "addPlace": {
-      "title": "Agrega un lugar a Mesita",
+      "title": "Crea un lugar en Mesita",
       "line": "Encuéntralo, paga una vez y una IA arma su perfil con lo que hay en la web.",
       "close": "Cerrar",
       "back": "Atrás",
@@ -194,16 +195,16 @@
       "onMesita": "En Mesita",
       "onMesitaTitle": "{{name}} ya está en Mesita",
       "open": "Abrir su página",
-      "payTitle": "Agregar {{name}}",
-      "payLine": "Agregar este lugar",
+      "payTitle": "Crear {{name}}",
+      "payLine": "Crear este lugar",
       "stripe": "Pagas en la página de Stripe; el recibo llega a tu correo.",
       "pay": "Continuar · {{price}}",
       "payNoPrice": "Continuar",
-      "backTitle": "Pagado. Agregando {{name}}",
+      "backTitle": "Pagado. Creando {{name}}",
       "backLine": "Una IA está armando su perfil con lo que hay en la web. Su página se abre aquí cuando esté lista.",
       "backFailedTitle": "Este lugar no se agregó",
       "backFailedLine": "Tu pago se reembolsó o no se completó.",
-      "failed": "No se pudo agregar este lugar. Intenta de nuevo."
+      "failed": "No se pudo crear este lugar. Intenta de nuevo."
     },
     "business": {
       "nav": {
@@ -213,7 +214,7 @@
         "title": "Liquidez que llega con clientes futuros.",
         "lede": "Tus invitados te pagan hoy por comidas que tendrán después. Tú recibes el dinero ahora. Ellos reciben un bono y una razón para volver.",
         "noDebt": "Sin banco, sin préstamo, sin ceder acciones.",
-        "add": "Agrega tu lugar",
+        "add": "Crea tu lugar",
         "claim": "Haz Claim de tu lugar",
         "availableIn": "Disponible en",
         "segments": {
@@ -414,7 +415,7 @@
       "discountsLine": "Compra créditos para {{place}} en la app de Mesita y paga menos ahí."
     },
     "create": {
-      "title": "Agrega un lugar",
+      "title": "Crea un lugar",
       "lede": "Escribe su nombre. Una IA lo busca en toda la web y arma su perfil por ti, en segundos.",
       "placeholder": "Nombre del restaurante, café o bar",
       "go": "Crear",
@@ -430,10 +431,10 @@
       },
       "results": {
         "searching": "Buscando…",
-        "none": "No hay un lugar con ese nombre. Prueba otra forma o agrega la ciudad.",
+        "none": "No hay un lugar con ese nombre. Prueba otra forma o escribe también la ciudad.",
         "onMesita": "En Mesita",
         "open": "Abrir",
-        "add": "Agregar"
+        "add": "Crear"
       },
       "uvps": {
         "ai": {
@@ -529,12 +530,12 @@
       "reload": "Recargar"
     },
     "addPlace": {
-      "inApp": "¿Aún no está en Mesita? Agrega un lugar en la app de Mesita"
+      "inApp": "¿Aún no está en Mesita? Crea un lugar en la app de Mesita"
     },
     "banner": {
       "placeEyebrow": "¿Tienes un restaurante o bar?",
       "placeTitle": "Tu lugar",
-      "placeLine": "Agrégalo o haz Upgrade",
+      "placeLine": "Créalo o haz Upgrade",
       "refEyebrow": "Referrals",
       "refTitle": "Gana 50%",
       "refLine": "¿Conoces restaurantes que no están en Mesita?"
