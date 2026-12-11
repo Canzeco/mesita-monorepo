@@ -616,7 +616,7 @@ export async function decideVerification(
 /** The owner's switches. `pay_cards` is the Mesita Payments switch (MESITA-3396; the key is
  *  never renamed, renaming resets live config). Cash and Credits left with
  *  MESITA-3408. Mirrors PAYMENT_KEYS in supabase/_shared/payments.ts. */
-/** The owner's on/off switches (Core §10, MESITA-3589): Loyalty Cards, Pay
+/** The owner's on/off switches (docs/atlas/place-states.md, MESITA-3589): Loyalty Cards, Pay
  *  Bill (`cash_payments`, MESITA-5605), Mesita Payments (`pay_cards`), Mesita Prepayments
  *  (`prepayments`, MESITA-3597) and its six vouchers. */
 export type PaymentKey =
@@ -655,7 +655,7 @@ export type LoyaltyCardsContract = {
    *  and the page says "by Mesita". */
   signed_by_mesita?: boolean;
 };
-/** The Stripe Account's seven values (Core §10). */
+/** The Stripe Account's seven values (docs/atlas/place-states.md). */
 export type StripeStage = "none" | "onboarding" | "in_review" | "connected" | "action_needed" | "payouts_paused" | "restricted";
 export type PaymentAccount = {
   /** The stored account is from the other Stripe mode (a test account while
@@ -663,7 +663,7 @@ export type PaymentAccount = {
    *  replaces it. Older servers lack it. */
   other_mode?: boolean;
   state: "none" | "onboarding" | "ready" | "restricted";
-  /** Core §10's seven values; older servers lack it. */
+  /** docs/atlas/place-states.md's seven values; older servers lack it. */
   stage?: StripeStage;
   livemode: boolean;
   country: string | null;
