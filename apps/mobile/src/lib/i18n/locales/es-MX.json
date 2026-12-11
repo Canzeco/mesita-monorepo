@@ -229,7 +229,8 @@
     "tile": {
       "pay": "Efectivo, tarjeta o Credits",
       "prepay": "Prepay para ganar bono",
-      "seeBill": "Ver tu cuenta"
+      "seeBill": "Ver tu cuenta",
+      "atTable": "En la mesa"
     },
     "wallet": {
       "title": "Credits",
@@ -240,7 +241,8 @@
       "noCards": "Aún no tienes Loyalty Cards",
       "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
       "sendingClosed": "El envío de crédito aún no está abierto",
-      "walletFailed": "No pudimos cargar tu Wallet"
+      "walletFailed": "No pudimos cargar tu Wallet",
+      "box": "Cartera"
     },
     "gift": {
       "emptyHere": "Aún no hay crédito aquí para enviar",
@@ -315,7 +317,8 @@
       "minimum": "Este monto es muy bajo para pagar con tarjeta. Paga en la mesa.",
       "inProgress": "Tu pago sigue en proceso. Espera un momento.",
       "failed": "La tarjeta no pasó. Intenta de nuevo o paga en la mesa."
-    }
+    },
+    "title": "Pay"
   },
   "settings": {
     "language": "Idioma",
