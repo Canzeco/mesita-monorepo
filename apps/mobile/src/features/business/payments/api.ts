@@ -81,8 +81,24 @@ const creditLimit = z.object({
   fee_bps: z.number().nullish().catch(null),
 });
 
+// MESITA-6648: Mesita's 10% on bids, charged to the place's card monthly.
+const bidFee = z.object({
+  owed_cents: z.number().catch(0),
+  currency: z.literal("MXN").catch("MXN"),
+  open: z.object({
+    amount_cents: z.number(),
+    status: z.enum(["pending", "paid", "failed", "no_card"]),
+    tried_at: z.string().nullish().catch(null),
+  }).nullish().catch(null),
+  paused: z.boolean().catch(false),
+  last_paid: z.object({ amount_cents: z.number(), paid_at: z.string() }).nullish().catch(null),
+  card: z.object({ brand: z.string().nullish(), last4: z.string().nullish() }).nullish().catch(null),
+});
+export type PlaceBidFee = z.infer<typeof bidFee>;
+
 const read = z.object({
   can_edit: z.boolean().catch(false),
+  bid_fee: bidFee.nullish().catch(null),
   test_mode: z.boolean().catch(false),
   account: account.catch({ state: "none", livemode: false, country: null, charges_enabled: false, details_submitted: false, payouts_enabled: false, requirements_due: 0 }),
   settings: settings.catch({}),
@@ -104,6 +120,8 @@ const read = z.object({
 
 export type PlacePayments = {
   canEdit: boolean;
+  /** MESITA-6648: null with the bid_fee_charge flag off. */
+  bidFee: PlaceBidFee | null;
   testMode: boolean;
   account: PaymentAccount;
   settings: PaymentSettings;
@@ -153,6 +171,7 @@ export async function getPayments(placeId: string, lang: string, signal?: AbortS
   const lines = readCreditLines(d.credit_lines);
   return {
     canEdit: d.can_edit,
+    bidFee: d.bid_fee ?? null,
     testMode: d.test_mode,
     account: d.account,
     settings: d.settings,
@@ -183,6 +202,19 @@ export async function setPayment(placeId: string, key: PaymentKey, enabled: bool
 /** Cash a guest handed over, marked received at the amount shown. */
 export async function receiveCash(placeId: string, attemptId: string, amountCents: number): Promise<void> {
   await callBusiness("business-cash-receive", { place_id: placeId, attempt_id: attemptId, amount_cents: amountCents }, z.object({}).passthrough());
+}
+
+/** MESITA-6648: Stripe's card page for Mesita's fee (setup mode). */
+export async function startFeeCardSetup(placeId: string, returnUrl: string): Promise<string> {
+  const r = await callBusiness("business-fee-card-setup", { place_id: placeId, return_url: returnUrl }, z.object({ url: z.string().url() }));
+  return r.url;
+}
+
+/** MESITA-6648: back from the card page: store the card, retry an unpaid
+ *  charge, answer the row as it stands. */
+export async function syncFeeCard(placeId: string): Promise<PlaceBidFee> {
+  const r = await callBusiness("business-fee-card-sync", { place_id: placeId }, z.object({ bid_fee: bidFee }));
+  return r.bid_fee;
 }
 
 /** Stripe's hosted setup, coming back to `returnUrl`. */

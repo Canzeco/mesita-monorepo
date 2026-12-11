@@ -236,7 +236,7 @@ export async function ensureFeeCustomer(
 }
 
 /** A Checkout session in setup mode: the owner saves a card, Stripe sends
- *  them back to `returnUrl` with `{CHECKOUT_SESSION_ID}` filled in. */
+ *  them back to `returnUrl` with `fee_card=saved`. */
 export async function startCardSetup(
   deps: { stripe: StripeCall },
   customer: string,
@@ -249,7 +249,7 @@ export async function startCardSetup(
     customer,
     currency: "mxn",
     payment_method_types: ["card"],
-    success_url: `${returnUrl}${join}fee_card_session={CHECKOUT_SESSION_ID}`,
+    success_url: `${returnUrl}${join}fee_card=saved`,
     cancel_url: returnUrl,
     metadata: { place_id: placeId, kind: "bid_fee_card" },
     setup_intent_data: { metadata: { place_id: placeId, kind: "bid_fee_card" } },
@@ -261,40 +261,36 @@ export async function startCardSetup(
 
 export type SavedCard = { payment_method: string; brand: string | null; last4: string | null };
 
-/** Reads a finished setup session and stores its card as the place's card.
- *  Refuses a session of another place or another customer. */
-export async function saveCardFromSession(
+/** Stores the newest card on the place's customer as the card the monthly
+ *  charge uses. Called when the owner is back from the card page (web lands
+ *  on Payments; the phone's browser closes), so no session id is needed: the
+ *  customer is the place's own, made by ensureFeeCustomer. */
+export async function saveNewestCard(
   deps: { admin: SupabaseClient; stripe: StripeCall; livemode: boolean },
   placeId: string,
-  sessionId: string,
-): Promise<SavedCard | "not_this_place" | "not_finished"> {
+): Promise<SavedCard | "no_customer" | "no_card"> {
   const card = await readCard(deps.admin, placeId, deps.livemode);
-  const session = await deps.stripe("GET", `checkout/sessions/${encodeURIComponent(sessionId)}`, {
-    expand: ["setup_intent.payment_method"],
-  });
-  const meta = (session.metadata ?? {}) as Record<string, unknown>;
-  if (meta.place_id !== placeId || !card || session.customer !== card.stripe_customer) return "not_this_place";
-  const si = session.setup_intent as Record<string, unknown> | null;
-  if (!si || si.status !== "succeeded") return "not_finished";
-  const pm = si.payment_method as Record<string, unknown> | string | null;
-  const pmId = typeof pm === "string" ? pm : String(pm?.id ?? "");
-  if (!pmId) return "not_finished";
-  const c = (typeof pm === "object" && pm ? pm.card : null) as { brand?: unknown; last4?: unknown } | null;
+  if (!card) return "no_customer";
+  const list = await deps.stripe("GET", `customers/${card.stripe_customer}/payment_methods`, { type: "card", limit: 1 });
+  const pm = ((list.data ?? []) as Record<string, unknown>[])[0];
+  const pmId = typeof pm?.id === "string" ? pm.id : "";
+  if (!pmId) return "no_card";
+  const c = (pm.card ?? null) as { brand?: unknown; last4?: unknown } | null;
   const saved: SavedCard = {
     payment_method: pmId,
     brand: typeof c?.brand === "string" ? c.brand : null,
     last4: typeof c?.last4 === "string" ? c.last4 : null,
   };
-  await deps.stripe("POST", `customers/${card.stripe_customer}`, {
-    invoice_settings: { default_payment_method: pmId },
-  });
-  const { error } = await deps.admin.from("place_fee_cards").update({
-    payment_method: saved.payment_method,
-    card_brand: saved.brand,
-    card_last4: saved.last4,
-    updated_at: new Date().toISOString(),
-  }).eq("place_id", placeId).eq("livemode", deps.livemode);
-  if (error) throw new Error(`place_fee_cards: ${error.message}`);
+  if (pmId !== card.payment_method) {
+    await deps.stripe("POST", `customers/${card.stripe_customer}`, { invoice_settings: { default_payment_method: pmId } });
+    const { error } = await deps.admin.from("place_fee_cards").update({
+      payment_method: saved.payment_method,
+      card_brand: saved.brand,
+      card_last4: saved.last4,
+      updated_at: new Date().toISOString(),
+    }).eq("place_id", placeId).eq("livemode", deps.livemode);
+    if (error) throw new Error(`place_fee_cards: ${error.message}`);
+  }
   return saved;
 }
 

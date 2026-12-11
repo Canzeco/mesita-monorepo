@@ -74,5 +74,11 @@
   "loadError": "Payments não carregou.",
   "stripeOtherMode": "Sua conta Stripe é de teste e não recebe pagamentos reais. Conecte sua conta real para vender ofertas.",
   "bonusLabel": "Bônus",
-  "countOn": "{{on}} de {{total}} ativadas"
+  "countOn": "{{on}} de {{total}} ativadas",
+  "feeAbout": "10% de cada bid que você aceita, cobrado no seu cartão uma vez por mês.",
+  "feeOwed": "{{amount}} a pagar de bids, cobrado no dia 1.",
+  "feeFailed": "Não conseguimos cobrar {{amount}}. Os bids estão pausados até o pagamento.",
+  "feeNoCard": "Adicione um cartão para pagar {{amount}}. Os bids estão pausados até o pagamento.",
+  "feeLastPaid": "Último pagamento de {{amount}} em {{date}}.",
+  "feeSaving": "Salvando seu cartão…"
 }
