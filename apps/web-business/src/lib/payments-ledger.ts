@@ -30,7 +30,8 @@ export type LedgerRow = {
   refunded: boolean;
 };
 
-export type LedgerPeriodView = { from: string } & Record<LedgerKind | "total", LedgerSum>;
+/** `vouchers`: the voucher sums by size (voucher_200 …), MESITA-6713; empty from an older server. */
+export type LedgerPeriodView = { from: string; vouchers: Record<string, LedgerSum> } & Record<LedgerKind | "total", LedgerSum>;
 
 export type Ledger = {
   currency: string;
@@ -70,6 +71,9 @@ export function readLedger(raw: unknown, fallbackCurrency: string): Ledger | nul
       voucher: readSum(v.voucher),
       bid: readSum(v.bid),
       total: readSum(v.total),
+      vouchers: Object.fromEntries(
+        Object.entries((v.vouchers ?? {}) as Record<string, unknown>).map(([k, x]) => [k, readSum(x)]),
+      ),
     };
   }
   const rows: LedgerRow[] = [];

@@ -43,6 +43,6 @@ Each bid carries `place_cents`, `give_cents` (credit − place cents), `credit_c
 
 ## Files
 
-- Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Payments card `places/[id]/payments/BidsCard.tsx`.
+- Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Bid row of Payments › Switches (`places/[id]/payments/SwitchesTable.tsx`, drawn by `PaymentsPanel.tsx`).
 - Phone: `apps/mobile/src/features/business/bids/` (`accept-sheet`, `bid-pie`, `bid-ticket-sheet`, `live-bid-block`, `api`) and `features/business/screens/bids-screen.tsx`.
 - Server: `_shared/wallet/bids.ts` (`listPlaceBids`, `placeBidStats`, `parseBidListBody`, `bidTimeline`).
