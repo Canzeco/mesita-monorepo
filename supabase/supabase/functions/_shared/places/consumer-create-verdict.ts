@@ -2,7 +2,9 @@
 // 2026-11-22). One answer for the Generate preview and for the create, so the
 // preview never offers Generate when the create would refuse:
 //   - an anonymous visitor never adds a place ("ANONYMOUS USERS CANNOT ADD
-//     PLACES TO MESITA");
+//     PLACES TO MESITA"), except by paying on the guest web (MESITA-6612,
+//     Pato 2026-12-10: add first, claim later): that start asks with
+//     `payingVisitor` and gets the place's gates only;
 //   - the place needs Creation's minimum Google reviews (consumer app only);
 //   - its main Google category must be allowed by Atlas, unless Creation's
 //     universal switch allows any;
@@ -118,18 +120,20 @@ export function addVerdict(input: {
 /**
  * The Generate preview's verdict: every gate Create will apply to this guest
  * and this place, from the Details the preview already read. `consumerId`
- * null is an anonymous visitor.
+ * null is an anonymous visitor, refused `sign_in` unless `payingVisitor`
+ * (the guest web's paid add, MESITA-6612): then only the place is judged.
  */
 export async function previewAddVerdict(
   admin: SupabaseClient,
   consumerId: string | null,
   preview: PlacePreview,
   config: EnrichmentConfig,
+  opts: { payingVisitor?: boolean } = {},
 ): Promise<AddVerdict> {
   // MESITA-6354/6388: the price is Admin › Pricing's, one in every country.
   const { prices } = await readPlatformPrices(admin);
   config = { ...config, enrichConsumerCreatePriceCents: prices.place_create_cents.default };
-  if (!consumerId) {
+  if (!consumerId && opts.payingVisitor !== true) {
     return addVerdict({ signedIn: false, reviewCount: null, categoryAllowed: false, config });
   }
   const anyType = config.enrichAllowAnyGoogleCategory;

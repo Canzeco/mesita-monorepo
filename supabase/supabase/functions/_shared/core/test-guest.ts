@@ -101,6 +101,10 @@ export const TEST_GUEST_RULES: Record<string, TestGuestRule> = {
   // MESITA-6468: renewal on/off and the owner's take-over Checkout.
   "consumer-premier-renewal": "buy",
   "consumer-place-create-start": "buy",
+  // MESITA-6612: the guest web's add with no sign-in reads no session, so no
+  // guest (test or not) is ever known there.
+  "consumer-place-create-anonymous-start": "open",
+  "consumer-place-create-anonymous-get": "open",
   "consumer-places-suggest": "open",
   "consumer-gift-take-back": "credit",
   "consumer-activity-track": "uncounted",

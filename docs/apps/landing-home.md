@@ -35,7 +35,7 @@ Home is the phone app's Home in the guest frame of `apps/web-landing`, behind `G
 
 `HomeBanner` draws two tiles side by side: white words, a white round icon at the bottom right, no price.
 
-- **Your place** (ink; "Run a restaurant or bar?", "Add it or upgrade it") opens Add a place (`components/guest/add/AddPlaceDialog`): sign in with the phone code if needed, find the place, open it free if Mesita has it, else pay the server's price on Stripe Checkout. Back from Stripe (`?place_create=<row>`) the dialog waits and opens the new place.
+- **Your place** (ink; "Run a restaurant or bar?", "Add it or upgrade it") opens Add a place (`components/guest/add/AddPlaceDialog`): find the place, open it free if Mesita has it, else pay the server's price on Stripe Checkout. Back from Stripe (`?place_create=<row>`) the dialog waits and opens the new place.
 - **Earn 50%** (pink; "Know local restaurants that aren't on Mesita?") opens `/app`. Referrals live in the app's Me; the guest web has none.
 - The copy is the phone's `home.banner` ([Home, Search and cards](mobile-app-home-search-cards.md)).
 

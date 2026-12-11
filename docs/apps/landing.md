@@ -1,6 +1,6 @@
 # C. The landing
 
-`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). It is the guest web: Home, Search, a place, the App page and Mesita Business, in the phone app's look. It is browse-only. A visitor never signs in, except to add a place, and the only writes are two anonymous counters a place sends, a view and a share open ([C1](landing-place.md)). Every action (like, reserve, buy, pay, gift) opens the app.
+`apps/web-landing` is one Vercel project that answers both [mesita.ai](http://mesita.ai) and [landing.mesita.ai](http://landing.mesita.ai). It is the guest web: Home, Search, a place, the App page and Mesita Business, in the phone app's look. It is browse-only. A visitor never signs in, and the only writes are two anonymous counters a place sends, a view and a share open ([C1](landing-place.md)). Every action (like, reserve, buy, pay, gift) opens the app.
 
 ## The switch
 
@@ -24,8 +24,8 @@
 ## The plumbing
 
 - **Reads.** `src/lib/supabase/` makes a client from `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and never keeps, reads or refreshes a session. `src/lib/api/_invoke.ts` is the one caller. It asks `@mesita/place-profile/lib/anonymous-gate` first, as an anonymous viewer: an open read goes out, a quiet one is answered without a call, and an action opens `/app` (`src/lib/anonymous.ts`), never a sign-in card.
-- **Add a place is the one door that signs in.** `src/lib/supabase/session.ts` keeps the guest's own session (localStorage key `mesita-web-guest`) after the phone app's SMS code. Only `src/lib/api/add-place.ts` sends it, through `invokeSignedEF`, to the phone's own calls: `consumer-phone-signin`, `consumer-places-suggest`, `consumer-place-create-get`, `consumer-place-create-start` and `consumer-place-create`.
-- **Who may be called.** The landing may name only the `consumer-*` functions the gate marks open or quiet, plus the add-place calls (`WEB_SIGNED_ADD`). `ef-caller-acl.test.ts` fails on anything else.
+- **Add a place keeps no session either.** `src/lib/api/add-place.ts` finds the place with `consumer-places-suggest` (open in the gate) and sends the publishable key alone, through `invokeAddEF`, to `consumer-place-create-anonymous-get` (the price, and the payment back from Stripe, `?place_create=<row>`, polled until the place exists or is cancelled) and `consumer-place-create-anonymous-start` (Stripe Checkout for the place only, at the signed start's price). The place is claimed later, from Mesita Business.
+- **Who may be called.** The landing may name only the `consumer-*` functions the gate marks open or quiet, plus the two anonymous add-place calls (`WEB_ANONYMOUS_ADD`). `ef-caller-acl.test.ts` fails on anything else.
 - **One host.** `metadataBase`, `sitemap.ts` and `robots.ts` say `https://mesita.ai`, never `www`. `landing.mesita.ai` keeps answering, because Stripe returns and the phone's terms links use it.
 - **Builds.** The Vercel `ignoreCommand` and the `web-landing` CI filter also watch `packages/place-profile/**`.
 - **Headers.** The CSP names the Supabase project origin and the Google origins the map and menus need ([C2](security-headers.md)).
