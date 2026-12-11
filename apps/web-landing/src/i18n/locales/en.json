@@ -415,7 +415,6 @@
         }
       },
       "preview": {
-        "photoBy": "Photo by {{author}}",
         "ai": "An AI builds its full profile from the web in seconds."
       }
     }

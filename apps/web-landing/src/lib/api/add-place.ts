@@ -37,6 +37,9 @@ export async function suggestToAdd(
   input: string,
   sessionToken: string,
   near: { lat: number; lng: number } | null,
+  /** fast = autocomplete; deep = autocomplete plus text search, overlaps
+   *  dropped (the EF's own modes; /create asks deep after a pause, 6745). */
+  mode: "fast" | "deep" = "fast",
 ): Promise<AddSuggestion[]> {
   const res = await invokeAddEF<{ predictions?: RawRow[] }>(
     client,
@@ -44,7 +47,7 @@ export async function suggestToAdd(
     {
       input,
       sessionToken,
-      mode: "fast",
+      mode,
       ...(near ? { lat: near.lat, lng: near.lng } : {}),
     },
   );

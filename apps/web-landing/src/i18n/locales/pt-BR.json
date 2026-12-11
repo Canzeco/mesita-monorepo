@@ -415,7 +415,6 @@
         }
       },
       "preview": {
-        "photoBy": "Foto de {{author}}",
         "ai": "Uma IA monta o perfil completo com a web em segundos."
       }
     }
