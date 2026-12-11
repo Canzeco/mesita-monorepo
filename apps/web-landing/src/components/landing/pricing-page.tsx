@@ -9,7 +9,7 @@ import { usd, type PlatformPriceKey } from "@/lib/platform-prices";
 
 // /pricing (MESITA-6470, pricing plan step 8; one Premier since MESITA-6696): Standard and
 // Premier in en, es-MX and pt-BR, and the rules a buyer must read before
-// paying. Every line says what the code does TODAY (Docs › Premier):
+// paying. Every line says what the code does TODAY (docs/premier/, docs/pricing/):
 //
 //   PREMIER_RENEWS     false while the `premier_subscriptions` flag is off
 //                      (app_config.feature_flags, read 2026-12-09): Premier is

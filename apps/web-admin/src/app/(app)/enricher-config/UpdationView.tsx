@@ -66,7 +66,7 @@ type Patch = (next: Partial<CrenupSettings>) => void;
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    // The group label role (Docs › Design §C type role 3).
+    // The group label role (docs/design/design-map-web-admin.md type role 3).
     <p className="text-muted-foreground type-eyebrow mb-2">
       {children}
     </p>

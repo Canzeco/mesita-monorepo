@@ -55,7 +55,7 @@ const TITLE: Record<CrenupView, string> = {
   uprich: "Updation",
 };
 
-// The template's one line under the title (Docs › Design §C, config pages).
+// The template's one line under the title (docs/design/design-map-web-admin.md, config pages).
 const DESCRIPTION: Record<CrenupView, string> = {
   creation: "How a new place becomes a profile, and who may add one.",
   uprich: "When a profile refreshes, and what each refresh fetches.",

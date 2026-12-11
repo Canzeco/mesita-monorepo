@@ -171,7 +171,7 @@ export const UPDATION_FAQS: readonly Faq[] = [
     a: (
       <p>
         Each is how many candidates Deep Enrich looks at for that source. 0 turns the source off. A link Google
-        already lists is not searched for.
+        already lists is shown to the picker as context; a better pick replaces it, and no pick keeps it.
       </p>
     ),
   },

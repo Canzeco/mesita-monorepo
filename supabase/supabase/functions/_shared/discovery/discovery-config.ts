@@ -1,5 +1,5 @@
-// Discovery config — the operator's half of the Discovery model (Docs ›
-// Discovery, MESITA-2327).
+// Discovery config — the operator's half of the Discovery model (docs/discovery/
+// admin-discovery.md, MESITA-2327).
 //
 // Keys: params · general · map · name · deep · chat · social.
 // Admin: one page, seven cards (Score overlay · Lanes · Timing periods ·

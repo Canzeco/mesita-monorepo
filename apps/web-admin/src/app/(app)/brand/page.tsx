@@ -26,7 +26,7 @@ import glossary from "../../../../../../assets/i18n/glossary.json";
 // ticket catalog, the Spanglish words are assets/i18n/glossary.json — so this
 // page cannot quietly disagree with what ships. No colour, size or font is
 // typed here: each reads a token by the name brand-data.ts gives it. Authored
-// source: assets/brand/brand.json; the guide in prose is Notion Docs › Design.
+// source: assets/brand/brand.json; the guide in prose is docs/brand/.
 // Both regenerate via `deno task sync-brand`.
 
 export const metadata = { title: "Brand · Mesita Admin" };
@@ -195,7 +195,7 @@ const VOICE: { rule: string; detail: string }[] = [
   {
     rule: "The product nouns are spelled one way.",
     detail:
-      "Capitals included, as below. If a word is not in Docs › Vocabulary, it is not a Mesita word.",
+      "Capitals included, as below. If a word is not in docs/vocabulary, it is not a Mesita word.",
   },
 ];
 
@@ -647,7 +647,7 @@ export default function BrandPage() {
                 <Chip key={n}>{n}</Chip>
               ))}
             </div>
-            <p className="text-muted-foreground mt-2 font-mono type-label">assets/i18n/glossary.json · Docs › Vocabulary</p>
+            <p className="text-muted-foreground mt-2 font-mono type-label">assets/i18n/glossary.json · docs/vocabulary</p>
           </div>
         </div>
       </Section>

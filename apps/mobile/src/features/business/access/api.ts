@@ -21,6 +21,8 @@ const identitySchema = z.object({
     )
     .catch([]),
   flags: z.record(z.string(), z.boolean()).catch({}),
+  /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
+  invite_error: z.string().nullish().catch(null),
 });
 
 export type BusinessIdentity = z.infer<typeof identitySchema>;

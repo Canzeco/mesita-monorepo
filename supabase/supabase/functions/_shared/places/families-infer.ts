@@ -36,7 +36,7 @@ export function familyChoices(families: readonly PlaceFamily[]): PlaceFamily[] {
  * "kids allowed" and Dinner as "open at night". Each line says what belongs
  * and, where the model strayed, the near-miss that does not. Keyed by slug,
  * which never changes; a live family without a line renders as its label.
- * This map is the master; Docs › Atlas points here.
+ * This map is the master; docs/families/mesita-families.md points here.
  */
 export const FAMILY_MEANINGS: Readonly<Record<string, string>> = {
   coffee: "a café or coffee bar — coffee is a main reason to go, including cafés that also serve breakfast or brunch",

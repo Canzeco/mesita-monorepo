@@ -1,5 +1,5 @@
 // One emoji per Google category (MESITA-2667). A place's category is its
-// Places API (New) Table A type, saved as Google spells it (Docs › Atlas), and
+// Places API (New) Table A type, saved as Google spells it (docs/families/google-categories.md), and
 // every one of the 478 types in `_shared/integrations/google/google-type-super.ts` has a mark
 // here, guest families and Undefined alike. Emoji repeat on purpose.
 //

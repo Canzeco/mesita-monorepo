@@ -55,7 +55,7 @@ The event types and their defaults are code: `PUSH_EVENTS` in `supabase/supabase
 - Reservation needs the guest's answer: counter-offer, change proposed (`reservation_needs_answer`)
 - Premier renews in seven days (`premier_renewal_reminder`)
 - Premier renewal failed or ended (`premier_billing`)
-- Bids: a place's team hears about a bid, new, at 60% and in the last 10 minutes (`bid_team`; see [Bids](../bids/README.md))
+- Bids: a place's team hears about a bid, when it is new, when its bonus is halfway down its fall, and in its last 10 minutes (`bid_team`; see [Bids](../bids/README.md))
 - Likes, feed activity and everything else (`other`, off)
 
 ### How the switches are read

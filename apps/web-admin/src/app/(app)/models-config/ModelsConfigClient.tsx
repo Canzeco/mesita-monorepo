@@ -291,7 +291,7 @@ export function ModelsConfigClient({
         />
       </dl>
 
-      {/* One save for the whole card, inside it (Docs › Design §C, skeleton (a)). */}
+      {/* One save for the whole card, inside it (docs/design/design-map-web-admin.md, skeleton (a)). */}
       <div className="border-border mt-5 border-t">
         <SaveRow
           pending={pending}

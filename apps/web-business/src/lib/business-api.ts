@@ -53,6 +53,8 @@ export type Identity = {
    *  read. A flag the server did not send (an older server, a failed read)
    *  is absent, and absent reads as off: the client never decides. */
   flags: Record<string, boolean>;
+  /** Present only when taking the caller's team invites failed (MESITA-6171); the rest is still true. */
+  inviteError: string | null;
 };
 
 /** The flags as sent: only a real boolean true is on. */
@@ -68,8 +70,9 @@ export async function getIdentity(): Promise<Result<Identity>> {
   );
   if (!r.ok) return fail(r);
   const { email, phone, isSuperAdmin } = r.data;
+  const inviteError = typeof (r.data as { invite_error?: unknown }).invite_error === "string" ? (r.data as { invite_error: string }).invite_error : null;
   const places = (r.data.places ?? []).map(({ onboarding, ...p }) => ({ ...p, onboarded: placeOnboarded(readOnboarding(onboarding)) }));
-  return { ok: true, data: { email, phone, isSuperAdmin, places, flags: readFlags(r.data.flags) } };
+  return { ok: true, data: { email, phone, isSuperAdmin, places, flags: readFlags(r.data.flags), inviteError } };
 }
 
 // ── Claim ───────────────────────────────────────────────────────────────
@@ -586,6 +589,8 @@ export type PendingRequest = {
   role: string;
   /** The WhatsApp number to write to (MESITA-3127). */
   contact: string | null;
+  /** The server's wa.me link; null when the number is not E.164, so no guessed chat opens. */
+  whatsapp_url: string | null;
   note: string | null;
   created_at: string;
   phone: string | null;

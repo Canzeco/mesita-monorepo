@@ -5,8 +5,8 @@
 // package's TypeScript alike.
 //
 // Every code a money Edge Function answers with, so the client's copy never
-// names one the server stopped sending. The EF contract table in Docs ›
-// Credits carries one Codes column per EF; this list is its anchor.
+// names one the server stopped sending. Each money EF's header comment
+// lists the codes it sends; this list is their one anchor.
 
 export const MONEY_CODES = [
   // The place or the account

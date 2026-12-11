@@ -1,7 +1,8 @@
 "use client";
 
 // "I run this place" requests, for Mesita staff (MESITA-3103), reports from
-// the claim window included (MESITA-3155). Approve writes the owner row and
+// the claim window included (MESITA-3155). Approve makes the guest the owner
+// (an editor when the place already has a live owner, MESITA-6170) and
 // closes the request in one call; Reject keeps a note the guest sees. The
 // owner and editors (and Revoke) live in Settings' Team
 // (MESITA-3157).
@@ -79,9 +80,12 @@ export function VerificationQueue({ pending }: { pending: PendingRequest[] }) {
               </div>
               <span className="text-muted-foreground text-xs">Asked {day(r.created_at)}</span>
               <Who name={null} phone={r.phone} handle={r.instagram_handle} member={r.member_number} />
-              {r.contact ? (
+              {r.contact && !r.whatsapp_url ? (
+                <span className="text-muted-foreground text-sm break-all">WhatsApp {r.contact}</span>
+              ) : null}
+              {r.contact && r.whatsapp_url ? (
                 <a
-                  href={`https://wa.me/${r.contact.replace(/\D/g, "")}`}
+                  href={r.whatsapp_url}
                   target="_blank"
                   rel="noreferrer"
                   className={`inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-md text-sm font-semibold break-all underline underline-offset-4 ${FOCUS_RING_CLASS}`}
