@@ -32,8 +32,16 @@ import { WIDE_COLUMN } from "./place-grid-classes";
 // the chosen one ink. Typing goes to /search (`?q=` carries the words). Row
 // 2 is the caller's (CatalogRails' family circles; Social draws none).
 
-/** The three section pills: the lens, its emoji, its words' key. */
-const SECTIONS: readonly { key: HomeLens; emoji: string; label: string }[] = [
+/** The three section pills: the lens, its emoji, its words' key. A function,
+ *  read when the header draws and never when this file loads: CatalogRails
+ *  imports this file and this file imports the lens names back from it, so
+ *  at load they do not exist yet and reading them crashed Home in the
+ *  browser ("Cannot access … before initialization", MESITA-6631). */
+const sections = (): readonly {
+  key: HomeLens;
+  emoji: string;
+  label: string;
+}[] => [
   { key: NEAR_CHIP, emoji: "📍", label: "home.lens.nearby" },
   { key: ALL_CHIP, emoji: "⭐", label: "home.lens.popular" },
   { key: SOCIAL_LENS, emoji: "😊", label: "home.lens.social" },
@@ -114,7 +122,7 @@ export function WideHomeHeader({
           className="grid min-w-0 flex-[1_1_520px] grid-cols-3 gap-2.5"
           data-home-sections
         >
-          {SECTIONS.map((s) => {
+          {sections().map((s) => {
             const on = lens === s.key;
             const className = cn(SECTION, on ? SECTION_ON : SECTION_OFF);
             const inner = (
