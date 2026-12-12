@@ -243,3 +243,174 @@ Deno.test("pi: a cancel refused because the PI just succeeded settles instead", 
   assertEquals(await settleRow({ admin: piAdmin(rpcs), stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, piRow(20 * 60_000)), "paid");
   assertEquals(rpcs, ["wallet_settle_payment:pi_tab"]);
 });
+
+// ── An Accept that never finished frees the bid (MESITA-6765, money) ──────
+
+type BidPurchase = {
+  id: string;
+  status: string;
+  voucher: string;
+  stripe_account_id: string;
+  stripe_checkout_session_id: null;
+  stripe_payment_intent_id: string | null;
+  stripe_error: string | null;
+  paid_at: string | null;
+  created_at: string;
+  amount_cents: number;
+  bonus_cents: number;
+};
+
+/** A bid's purchase row, `agoMs` old, behind a fake that applies the
+ *  release's guarded update (opening/open → failed; onlyUncharged also needs
+ *  no PaymentIntent) and records every RPC. */
+function bidFixture(agoMs: number, over: Partial<BidPurchase> = {}) {
+  const id = row(3).id;
+  const created = new Date(T0 - agoMs).toISOString();
+  let r: BidPurchase = {
+    id,
+    status: "open",
+    voucher: "bid",
+    stripe_account_id: "acct_place",
+    stripe_checkout_session_id: null,
+    stripe_payment_intent_id: "pi_bid",
+    stripe_error: null,
+    paid_at: null,
+    created_at: created,
+    amount_cents: 100000,
+    bonus_cents: 70400,
+    ...over,
+  };
+  const fake = fakeAdmin({
+    table: (op) => {
+      if (op.table !== "wallet_purchases") return { data: null };
+      if (op.kind === "update") {
+        const p = op.payload as { status: string; stripe_error: string };
+        const statusOk = (op.filters["status:in"] as string[] | undefined)?.includes(r.status) ?? false;
+        const unchargedOk = !("stripe_payment_intent_id:is" in op.filters) || r.stripe_payment_intent_id === null;
+        if (statusOk && unchargedOk) r = { ...r, status: p.status, stripe_error: p.stripe_error };
+        return { data: null };
+      }
+      return { data: { ...r } };
+    },
+    rpc: (name) => {
+      if (name === "wallet_credit_purchase") {
+        r = { ...r, status: "paid", paid_at: new Date(T0).toISOString() };
+        return { data: { ok: true, outcome: "credited" } };
+      }
+      return { data: { ok: true } };
+    },
+  });
+  const batch = row(3, {
+    stripe_checkout_session_id: null,
+    created_at: created,
+    status: over.status ?? "open",
+    voucher: "bid",
+  });
+  return { fake, batch, now: () => r };
+}
+
+function piStripe(statusOf: (method: string, path: string) => Record<string, unknown>) {
+  const calls: string[] = [];
+  const stripe: StripeCall = (method, path) => {
+    calls.push(`${method} ${path}`);
+    try {
+      return Promise.resolve({ id: "pi_bid", metadata: { purchase_id: row(3).id }, ...statusOf(method, path) });
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  };
+  return { stripe, calls };
+}
+
+Deno.test("bid timeout: a requires_confirmation PaymentIntent at 2 minutes is cancelled first, then released place-side", async () => {
+  const f = bidFixture(2 * 60_000 + 1);
+  const { stripe, calls } = piStripe((method) => ({ status: method === "POST" ? "canceled" : "requires_confirmation" }));
+  const out = await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, f.batch);
+  assertEquals(out, "bid_released");
+  assertEquals(calls, ["GET payment_intents/pi_bid", "POST payment_intents/pi_bid/cancel"]);
+  assertEquals([f.now().status, f.now().stripe_error], ["failed", "bid_place:accept_timeout"]);
+  assertEquals(f.fake.rpcs.filter((c) => c.name === "wallet_credit_purchase"), []);
+});
+
+Deno.test("bid timeout: never released while Stripe has not answered canceled", async () => {
+  // The cancel lost to a late confirm that is now processing: nothing is released.
+  const f = bidFixture(3 * 60_000);
+  let reads = 0;
+  const { stripe, calls } = piStripe((method) => {
+    if (method === "POST") {
+      throw new StripeError("payment_intents/pi_bid/cancel", "invalid_request_error", "payment_intent_unexpected_state", 400, "processing");
+    }
+    return { status: ++reads === 1 ? "requires_confirmation" : "processing" };
+  });
+  assertEquals(await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, f.batch), "pending");
+  assertEquals(calls, ["GET payment_intents/pi_bid", "POST payment_intents/pi_bid/cancel", "GET payment_intents/pi_bid"]);
+  assertEquals(f.now().status, "open");
+  // Stripe unreachable on the cancel: the row stays as it is for the next tick.
+  const g = bidFixture(3 * 60_000);
+  const down = piStripe((method) => {
+    if (method === "POST") throw new StripeError("payment_intents/pi_bid/cancel", "api_error", "", 503, "down");
+    return { status: "requires_confirmation" };
+  });
+  let threw = false;
+  try {
+    await settleRow({ admin: g.fake.client, stripe: down.stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, g.batch);
+  } catch {
+    threw = true;
+  }
+  assertEquals([threw, g.now().status], [true, "open"]);
+});
+
+Deno.test("bid timeout: a succeeded PaymentIntent is credited, never released", async () => {
+  const f = bidFixture(30 * 60_000);
+  const { stripe, calls } = piStripe(() => ({ status: "succeeded", application_fee_amount: 0 }));
+  const out = await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, { ...f.batch, settle_tries: 60 });
+  assertEquals(out, "credited");
+  assertEquals(calls.some((c) => c.startsWith("POST")), false);
+  assertEquals(f.now().status, "paid");
+  assertEquals(f.fake.rpcs.filter((c) => c.name === "wallet_give_up"), []);
+});
+
+Deno.test("bid timeout: processing waits, and is never given up while Stripe still says processing", async () => {
+  const f = bidFixture(30 * 60_000);
+  const { stripe, calls } = piStripe(() => ({ status: "processing" }));
+  assertEquals(await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, { ...f.batch, settle_tries: 60 }), "pending");
+  assertEquals(calls, ["GET payment_intents/pi_bid"]);
+  assertEquals(f.now().status, "open");
+  assertEquals(f.fake.rpcs, []);
+});
+
+Deno.test("bid timeout: a card error is the only failure: cancelled, then released card_declined", async () => {
+  const f = bidFixture(3 * 60_000);
+  const { stripe } = piStripe((method) =>
+    method === "POST"
+      ? { status: "canceled" }
+      : { status: "requires_payment_method", last_payment_error: { type: "card_error", code: "card_declined", decline_code: "insufficient_funds" } }
+  );
+  assertEquals(await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, f.batch), "expired");
+  assertEquals([f.now().status, f.now().stripe_error], ["failed", "card_declined:insufficient_funds"]);
+});
+
+Deno.test("bid timeout: an opening bid row with no PaymentIntent is released place-side at 2 minutes, without Stripe", async () => {
+  const f = bidFixture(2 * 60_000 + 1, { status: "opening", stripe_payment_intent_id: null });
+  const stripe: StripeCall = () => Promise.reject(new Error("not asked"));
+  assertEquals(await settleRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, f.batch), "bid_released");
+  assertEquals([f.now().status, f.now().stripe_error], ["failed", "bid_place:accept_timeout"]);
+  const upd = f.fake.ops.find((o) => o.kind === "update");
+  assertEquals(upd?.filters["stripe_payment_intent_id:is"], null);
+  // Inside its 2 minutes it is left alone.
+  const young = bidFixture(90_000, { status: "opening", stripe_payment_intent_id: null });
+  assertEquals(await settleRow({ admin: young.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS, young.batch), "pending");
+  assertEquals(young.now().status, "opening");
+});
+
+Deno.test("bid timeout: a voucher's opening row is not a bid: still pending at 3 minutes, failed at 10", async () => {
+  const fake = fakeAdmin({ table: () => ({ data: null }), rpc: () => ({ data: { ok: true } }) });
+  const stripe: StripeCall = () => Promise.reject(new Error("not asked"));
+  const deps = { admin: fake.client, stripe, livemode: false, now: () => T0 };
+  const at = (ms: number) => row(3, { status: "opening", stripe_checkout_session_id: null, created_at: new Date(T0 - ms).toISOString() });
+  assertEquals(await settleRow(deps, SETTLE_DEFAULTS, at(3 * 60_000)), "pending");
+  assertEquals(fake.ops.filter((o) => o.kind === "update"), []);
+  assertEquals(await settleRow(deps, SETTLE_DEFAULTS, at(11 * 60_000)), "failed_stale");
+  const upd = fake.ops.find((o) => o.kind === "update");
+  assertEquals((upd?.payload as { stripe_error: string }).stripe_error, "no_session");
+});
