@@ -10,7 +10,7 @@ Bids sit behind the `bids` feature flag, which is on in production; Admin › Fl
 
 - [How a bid works](overview.md)
 - [Accepting a bid and the charge](accepting.md)
-- [The team's bid pushes](team-pushes.md)
+- [The bid pushes](team-pushes.md)
 - [Mesita's 10% fee on bids](mesitas-fee.md)
 - [Bid Credits on the phone](mobile-app.md)
 - [Bids on the Business side](business-app.md)

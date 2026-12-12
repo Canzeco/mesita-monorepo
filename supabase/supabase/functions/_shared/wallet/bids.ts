@@ -33,6 +33,8 @@ import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore, type PurchaseStore } from "./purchase-pi.ts";
 import { readPlaceCreditTerms, readPlaceOutstanding } from "./vouchers.ts";
 import { chargeBidPurchase } from "./bid-charge.ts";
+import { sendBidEndedPush } from "./bid-guest-push.ts";
+import { runInBackground } from "../core/background.ts";
 import { bidTicketStatus, type TicketStatusKey } from "../tickets/catalog.ts";
 import { readVoucherPlace } from "./wallet.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
@@ -875,6 +877,9 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
       return await movedOn(retry());
     }
     console.log("[business-bid-accept]", JSON.stringify({ outcome: "failed", bid_id: bidId, place_id: placeId, code }));
+    // MESITA-6767: the guest hears it now (the row is the close's own,
+    // written by trigger); the minute cron is the net.
+    if (closed?.ok) runInBackground(sendBidEndedPush(admin, bidId));
     return json({ ok: false, code: "card_declined", error: DECLINED_LINE }, 409);
   };
   /** MESITA-6591: a place-side refusal ends this place's Accept, not the

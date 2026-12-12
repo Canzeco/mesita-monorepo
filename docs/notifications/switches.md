@@ -17,6 +17,7 @@ Admin › System › Notifications (`apps/web-admin/src/app/(app)/notifications/
 | `premier_renewal_reminder` | A Premier year renews in seven days |
 | `premier_billing` | A Premier renewal failed or ended, and the owner's take-over offer |
 | `bid_team` | A place's team hears about a bid (new, halfway down, last 5 minutes) |
+| `bid_guest` | The guest hears how their bid ended (accepted, card declined, expired) |
 | `other` | Likes, feed activity and everything else |
 
 Every type is on by default except `other`. The stored value is `app_config.notifications_config`, `{ "<event type>": true | false }`; a key that is missing or not a boolean reads its default, and a failed read reads every default, so the important pushes keep going. A sender asks `pushAllowed` before each push, with no cache, so a saved switch decides the very next push. An event type with no switch of its own counts as `other`.

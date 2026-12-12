@@ -28,7 +28,7 @@ The copy is under `bids.*` in the three catalogs (en, es-MX, pt-BR). Ticket-stat
 
 ## A team member's push
 
-A member of a place's team who taps a bid push lands on Business › Bids on that bid; see [The team's bid pushes](team-pushes.md). The Business screens themselves are [Bids on the Business side](business-app.md).
+A member of a place's team who taps a bid push lands on Business › Bids on that bid; see [The bid pushes](team-pushes.md). The guest's own bid pushes (accepted, card declined, expired) open the bid's ticket, `/me/bid?id=<bid>`. The Business screens themselves are [Bids on the Business side](business-app.md).
 
 **Older builds.** A build from before the place read's `bids` field always draws the place screen's Bid Credits, and one from before the team push opens Me › Notifications for it.
 

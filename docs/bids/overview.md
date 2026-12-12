@@ -71,7 +71,7 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 | `consumer-bids-list` | guest | the rules, the places that take a bid now, the place names on the guest's bids, the guest's bids |
 | `business-bid-list` | any team member | a place's live bids, history and four numbers |
 | `business-bid-accept` | the owner (and Mesita staff) | accept and charge |
-| `cron-bid-pushes` | pg_cron | the team's pushes ([The team's bid pushes](team-pushes.md)) |
+| `cron-bid-pushes` | pg_cron | the team's pushes, and the guest's when a bid ends ([The bid pushes](team-pushes.md)) |
 
 `consumer-bids-list` reads the send rule ahead for Pick places: active, in pesos, not closed, Bids on, vouchers not off, card payments on and Stripe charging, nearest first to the phone's rounded point, at most 300 (`BID_PLACES_CAP`). It does not read the fee pause, so a place paused for an unpaid fee can be listed and is then refused at Send.
 

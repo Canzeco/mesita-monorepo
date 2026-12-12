@@ -185,13 +185,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
  *  kind bid_team with a place id and a bid id) opens Business › Bids on that
- *  bid; every other push opens Notifications. A route by its text only: this
+ *  bid; a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
+ *  credit_arrived, with a bid id) opens the bid's ticket; every other push
+ *  opens Notifications. A route by its text only: this
  *  layer does not import the Business screens. */
 export function tappedPushPath(data: unknown): string {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   if (d.kind === "bid_team" && typeof d.place_id === "string" && UUID.test(d.place_id)
     && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
     return `/business/place/${d.place_id}/bids?open=${d.bid_id}`;
+  }
+  if ((d.kind === "bid_ended" || d.kind === "credit_arrived") && typeof d.bid_id === "string" && UUID.test(d.bid_id)) {
+    return `/me/bid?id=${d.bid_id}`;
   }
   return "/me/notifications";
 }

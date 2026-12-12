@@ -40,6 +40,7 @@ function newState(switches: Record<string, boolean> = {}): State {
       amount_cents: 100000,
       bonus_cents: 15000,
       currency: "mxn",
+      bonus_wait_minutes: 180,
     }]]),
     sent: new Set(),
     claims: [],
@@ -199,4 +200,33 @@ Deno.test("catch-up: credit rows are offered newest first behind their switch", 
     5,
   );
   assertEquals(bonus.map((e) => [e.eventType, e.subjectId]), [["bonus_credited", PLACE]]);
+});
+
+// MESITA-6767: when the bonus lands is the row's own bonus_wait_minutes, and
+// a won bid's credit says the bid was accepted, answers to bid_guest and
+// names its bid so a tap opens the ticket.
+const BID = "00000000-0000-4000-8000-0000000e6767";
+
+Deno.test("credit arrived: the wait is the row's, a won bid's says so and names its bid", async () => {
+  const amounts = { amountCents: 100000, bonusCents: 50000, currency: "mxn" };
+  assertEquals(creditPushMessage("credit_arrived", "Probe", { ...amounts, waitMinutes: 60 }).body,
+    "MX$1,000 in credits arrived. Bonus of MX$500 in 1 hour.");
+  assertEquals(creditPushMessage("credit_arrived", "Probe", { ...amounts, waitMinutes: 45 }, "es-MX").body,
+    "Llegaron MX$1,000 en créditos. Bono de MX$500 en 45 minutos.");
+  assertEquals(creditPushMessage("credit_arrived", "Probe", { ...amounts, waitMinutes: null }).body,
+    "MX$1,000 in credits arrived.");
+  assertEquals(creditPushMessage("credit_arrived", "Probe", { ...amounts, waitMinutes: 60, bidId: BID }), {
+    title: "Probe",
+    body: "Accepted your bid. MX$1,000 in credits now, MX$500 bonus in 1 hour.",
+    data: { kind: "credit_arrived", place_name: "Probe", bid_id: BID },
+  });
+  assertEquals(creditPushMessage("credit_arrived", null, { ...amounts, waitMinutes: 60, bidId: BID }).body,
+    "A place accepted your bid. MX$1,000 in credits now, MX$500 bonus in 1 hour.");
+
+  const state = newState({ voucher_principal_credited: false });
+  state.rows.set(ROW, { ...state.rows.get(ROW), bid_id: BID, bonus_wait_minutes: 60 });
+  const { post, bodies } = poster();
+  await sendCreditArrivedPush(fakeAdmin(state), CREDITED, post);
+  assertEquals(bodies.length, 1);
+  assertEquals(state.claims, [{ notification: ROW, eventType: "bid_guest", subject: PURCHASE }]);
 });

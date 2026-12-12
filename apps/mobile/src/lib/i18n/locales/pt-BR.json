@@ -529,7 +529,10 @@
     "premierEnded": "O Premier terminou: o pagamento da renovação não foi aprovado. O lugar agora é Standard.",
     "premierTakeOver": "O Premier pago por um cliente terminou; o lugar agora é Standard. Assine para mantê-lo no Premier.",
     "premierRenews": "Seu Premier {{tier}} renova em {{date}} por {{amount}}.",
-    "premierRenewsSoon": "Seu Premier {{tier}} renova em sete dias."
+    "premierRenewsSoon": "Seu Premier {{tier}} renova em sete dias.",
+    "bidAccepted": "Aceitou sua oferta. {{amount}} em créditos agora, bônus de {{bonus}} {{wait}}.",
+    "bidFailed": "Seu cartão foi recusado, então sua oferta foi encerrada. Nada foi cobrado.",
+    "bidExpired": "Nenhum lugar aceitou sua oferta. Nada foi cobrado."
   },
   "social": {
     "newPosts_one": "{{count}} nova publicação",
