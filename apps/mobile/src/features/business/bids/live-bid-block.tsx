@@ -12,7 +12,9 @@ import { guestName, type PlaceBid } from "./api";
 // ONE LIVE BID ON A PHONE (MESITA-6782, the web's BidsPanel block below xl):
 // the guest and how many places compete; the clock and its wine bar; Guest
 // pays · Bonus, falling (wine) · You receive now (green) · You owe in food
-// (red); then Accept across the card, left out for an editor.
+// (red); then Accept across the card. An editor sees it greyed with "Only
+// the owner can accept." (MESITA-6771): the clock still runs, so they can
+// call the owner.
 
 const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
@@ -53,7 +55,7 @@ export function LiveBidBlock({
   onOpen: () => void;
 }) {
   const left = Math.floor(secondsLeft);
-  const off = bid.fits === false || left <= 0 || busy;
+  const off = !canAccept || bid.fits === false || left <= 0 || busy;
   const whole = (Date.parse(bid.expires_at) - Date.parse(bid.created_at)) / 1000;
   const part = whole > 0 ? Math.min(100, Math.max(0, (secondsLeft / whole) * 100)) : 0;
   const lowest = bid.floor_bps !== null && bid.bonus_bps <= bid.floor_bps;
@@ -91,27 +93,30 @@ export function LiveBidBlock({
         <Figure label="You owe in food" value={money(bid.credit_cents, bid.currency)} sub={t("bids.fromMenu")} ink="statusRedInk" />
       </View>
 
-      {canAccept ? (
-        <View style={styles.act}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Accept ${guestName(bid.guest)}'s bid of ${money(bid.amount_cents, bid.currency)}`}
-            accessibilityState={{ disabled: off }}
-            disabled={off}
-            onPress={onAccept}
-            style={({ pressed }) => [styles.accept, pressed && pressedStyle, off && styles.off]}
-          >
-            <Text role="strong" tone="onBusiness">
-              Accept
-            </Text>
-          </Pressable>
-          {bid.fits === false ? (
-            <Text role="caption" tone="statusRedInk" style={styles.bold}>
-              {t("bids.notEnough")}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      <View style={styles.act}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Accept ${guestName(bid.guest)}'s bid of ${money(bid.amount_cents, bid.currency)}`}
+          accessibilityHint={canAccept ? undefined : t("bids.ownerOnly")}
+          accessibilityState={{ disabled: off }}
+          disabled={off}
+          onPress={onAccept}
+          style={({ pressed }) => [styles.accept, pressed && pressedStyle, off && styles.off]}
+        >
+          <Text role="strong" tone="onBusiness">
+            Accept
+          </Text>
+        </Pressable>
+        {!canAccept ? (
+          <Text role="caption" tone="muted" style={styles.bold}>
+            {t("bids.ownerOnly")}
+          </Text>
+        ) : bid.fits === false ? (
+          <Text role="caption" tone="statusRedInk" style={styles.bold}>
+            {t("bids.notEnough")}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }

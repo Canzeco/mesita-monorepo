@@ -5,7 +5,7 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { bidTeamMessage, bidTeamStageDue, pushBidStage, runBidPushes, type TeamBid } from "./bid-team-push.ts";
+import { bidRecipientsFrom, bidTeamMessage, bidTeamStageDue, pushBidStage, runBidPushes, teamRecipients, type TeamBid } from "./bid-team-push.ts";
 import type { Post } from "../notifications/push.ts";
 
 const T0 = Date.parse("2027-01-01T12:00:00Z");
@@ -56,11 +56,16 @@ Deno.test("message: the bid's own numbers, the place's name, no amount in data",
 type Call = { rpc?: string; args?: Record<string, unknown>; table?: string };
 
 /** A fake admin: tables answer fixed rows, rpcs answer from `rpcs`. */
-function fakeAdmin(opts: { bid: TeamBid | (() => TeamBid); claim: boolean; flags?: Record<string, boolean> }) {
+function fakeAdmin(opts: { bid: TeamBid | (() => TeamBid); claim: boolean; flags?: Record<string, boolean>; staff?: string[] }) {
   const calls: Call[] = [];
   const tables: Record<string, () => unknown> = {
     wallet_bids: () => typeof opts.bid === "function" ? opts.bid() : opts.bid,
-    place_members: () => [{ consumer_id: "m1", notify: {} }, { consumer_id: "m2", notify: { new_bid: false } }],
+    place_members: () => [
+      { consumer_id: "m1", role: "owner", notify: {} },
+      { consumer_id: "m2", role: "owner", notify: { new_bid: false } },
+      { consumer_id: "m3", role: "editor", notify: {} },
+    ],
+    super_admins: () => (opts.staff ?? []).map((user_id) => ({ user_id })),
     consumer_push_tokens: () => [{ consumer_id: "m1", token: "ExponentPushToken[m1]", locale: "en" }],
     consumers: () => [{ id: "m1", locale: null }],
     places: () => ({ id: "p1", name: "Casa Probe" }),
@@ -153,4 +158,28 @@ Deno.test("flag on: the due row is sent once", async () => {
   const report = await runBidPushes(admin, { livemode: false, post, now: () => T0 });
   assertEquals({ due: report.due, sent: report.sent, errors: report.errors }, { due: 1, sent: 1, errors: [] });
   assertEquals(sent.length, 1);
+});
+
+// MESITA-6771 (auth): only a seat that can accept hears a bid. An editor
+// would open the app and hit 403 owner_only.
+Deno.test("recipients: the owner with New bid on; never an editor, the switched-off seat or the bidder", () => {
+  const rows = [
+    { consumer_id: "owner", role: "owner", notify: {} },
+    { consumer_id: "editor", role: "editor", notify: {} },
+    { consumer_id: "quiet", role: "owner", notify: { new_bid: false } },
+    { consumer_id: "bidder", role: "owner", notify: {} },
+    { consumer_id: null, role: "owner", notify: {} },
+  ];
+  assertEquals(bidRecipientsFrom(rows, new Set(), "bidder"), ["owner"]);
+});
+
+Deno.test("recipients: Mesita staff on an editor seat can accept, so it hears the bid", () => {
+  const rows = [{ consumer_id: "staff", role: "editor", notify: {} }, { consumer_id: "editor", role: "editor", notify: {} }];
+  assertEquals(bidRecipientsFrom(rows, new Set(["staff"]), null), ["staff"]);
+  assertEquals(bidRecipientsFrom([{ consumer_id: "staff", role: "editor", notify: { new_bid: false } }], new Set(["staff"]), null), []);
+});
+
+Deno.test("teamRecipients reads the seats and leaves out an editor who is not staff", async () => {
+  assertEquals(await teamRecipients(fakeAdmin({ bid: bid(), claim: true }).admin, "p1", null), ["m1"]);
+  assertEquals(await teamRecipients(fakeAdmin({ bid: bid(), claim: true, staff: ["m3"] }).admin, "p1", null), ["m1", "m3"]);
 });

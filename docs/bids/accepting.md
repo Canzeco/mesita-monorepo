@@ -1,6 +1,14 @@
 # Accepting a bid and the charge
 
-A place accepts a bid by hand, and only its owner can: `business-bid-accept` answers 403 `owner_only` to an editor. The Accept locks the bid, opens a purchase row, charges the guest's saved card off-session on the place's own Stripe account, and only then marks the bid won. No place ever reads a win that was not paid. The rule that decides everything below: a refusal by the guest's card fails the bid; a refusal by the place's own side, or an Accept that never finished, puts the bid back to live for every place. A `failed` bid means one thing: Stripe answered `card_error` (the bank declined, or asked for a check the absent guest cannot pass).
+A place accepts a bid by hand, and only its owner can: an Accept takes a guest's money, gives up to 50% of the price again as bonus credit, and cannot be undone.
+
+## Who accepts
+
+The place's owner, and Mesita staff (`canManage` in `_shared/business/place-access.ts`, staff first even on a seat of their own). An editor reads the whole list but `business-bid-accept` answers them 403 `owner_only`, "Only the owner can accept a bid." (`OWNER_ONLY_LINE` in `_shared/wallet/bids.ts`), before anything else is read. `business-bid-list` answers `can_accept` for the caller by the same rule, so the apps never offer a press the server refuses: an editor sees Accept greyed with "Only the owner can accept." and the clock still running, so they can call the owner ([Bids on the Business side](business-app.md)). Only the members who can accept are pushed about a bid ([The team's bid pushes](team-pushes.md)).
+
+## The Accept
+
+The Accept locks the bid, opens a purchase row, charges the guest's saved card off-session on the place's own Stripe account, and only then marks the bid won. No place ever reads a win that was not paid. The rule that decides everything below: a refusal by the guest's card fails the bid; a refusal by the place's own side, or an Accept that never finished, puts the bid back to live for every place. A `failed` bid means one thing: Stripe answered `card_error` (the bank declined, or asked for a check the absent guest cannot pass).
 
 ## The steps
 
@@ -58,8 +66,8 @@ The owner pressing Accept again on a row the cron released reads `try_again`, "T
 
 ## Refusals of Accept
 
-All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `owner_only` · 503 when payments are not configured.
+All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `owner_only` ("Only the owner can accept a bid.") · 503 when payments are not configured.
 
 ## Code
 
-`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270130140000_fee_rates_zero_and_ten.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.
+`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`, `OWNER_ONLY_LINE`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270130140000_fee_rates_zero_and_ten.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `business-owner-only.test.ts` (an editor is refused before any work, in these words), `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.

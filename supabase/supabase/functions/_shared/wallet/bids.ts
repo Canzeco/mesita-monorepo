@@ -669,6 +669,10 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
   return out;
 }
 
+/** business-bid-accept's 403 owner_only (MESITA-6771): an editor reads the
+ *  list but never accepts; the apps grey Accept with the same rule. */
+export const OWNER_ONLY_LINE = "Only the owner can accept a bid.";
+
 /** business-bid-list's body. `live`: the bids this place can accept now
  *  (status Live as it reads them). `scope: "full"` adds `history` (every
  *  ended bid, newest first, BID_HISTORY_PAGE at a time, `next` the cursor
@@ -676,9 +680,12 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
 export async function listPlaceBids(
   admin: SupabaseClient,
   placeId: string,
-  opts: { scope: "live" | "full"; before: BidCursor | null; since?: Date | null } = { scope: "full", before: null },
+  opts: { scope: "live" | "full"; before: BidCursor | null; since?: Date | null; canAccept?: boolean } = { scope: "full", before: null },
   nowMs = Date.now(),
 ): Promise<Response> {
+  // MESITA-6771: whether this caller may press Accept (canManage, decided by
+  // the door). False, the apps grey Accept with OWNER_ONLY_LINE.
+  const canAccept = opts.canAccept === true;
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
   const livemode = paymentsLivemode();
   const sentHere = () =>
@@ -726,12 +733,13 @@ export async function listPlaceBids(
     };
   };
   const live = liveRows.map(shape).filter((v) => v.status === "live");
-  if (!full) return json({ ok: true, scope: "live", place_credit: room, live });
+  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, place_credit: room, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
   return json({
     ok: true,
     scope: "full",
+    can_accept: canAccept,
     place_credit: room,
     live,
     history: histRows.map(shape),
