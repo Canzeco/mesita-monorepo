@@ -14,7 +14,6 @@ import { TicketPage, type TicketLink } from "@/components/ticket-page";
 import { copy } from "@/lib/copied";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { stepsOf } from "@/lib/steps";
 import { toast } from "@/lib/toast";
 import { space } from "@/theme";
 
@@ -24,7 +23,7 @@ import { AskedChange } from "../components/asked-change";
 import { OfferedTimes, offerLabel } from "../components/offered-times";
 import { canCancelNow, canRescheduleNow, changeWaits, reservationEvents, reservationNote } from "../notes";
 import { reservationKeys, useReservation } from "../queries";
-import { isLive, isOver, reservationStatus, stepsFor } from "../status";
+import { isLive, isOver, reservationStatus } from "../status";
 import { useNow } from "../use-now";
 import { dayLine, timeLine, whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
@@ -179,11 +178,10 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
       : []),
     ...(row.notes ? [{ label: t("bookings.reserve.note"), value: row.notes }] : []),
   ];
-  const { names, at } = stepsFor(row, phase);
 
   return (
     <>
-      <TicketPage title="Reservation" line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} steps={stepsOf(names, at)} links={links} buttons={buttons}>
+      <TicketPage title="Reservation" line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {picked ? (
           <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil} now={now} busy={busy !== null} onPick={setChoice} />

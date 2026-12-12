@@ -41,7 +41,7 @@ Pay's gift box, the place's Credits row, Notifications, Tickets › Gifts and a 
 
 ## Pay Bill
 
-Pay Bill is waiter-led: the guest opens the QR for a place, the waiter scans it on Mesita Service and sends the bill. It is one screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its boxes in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and the steps QR · Bill · Payment · Receipt.
+Pay Bill is waiter-led: the guest opens the QR for a place, the waiter scans it on Mesita Service and sends the bill. It is one screen from QR to paid, `/pay/code` (`features/pay/screens/code-screen.tsx`, its boxes in `bill-pieces.tsx`), under the one header of [Design system](design-system.md): Cancel, "Pay Bill" over the place, the clock, and four short segments for QR, Bill, Payment and Receipt.
 
 | Step | What the guest sees | The buttons |
 | --- | --- | --- |

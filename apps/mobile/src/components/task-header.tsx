@@ -21,8 +21,9 @@ export type TaskHeaderProps = {
   leave?: { label: string; spoken?: string; disabled?: boolean; onPress: () => void } | null;
   /** The right slot: the clock, or nothing. */
   right?: ReactNode;
-  /** The steps, in order; `at` is the current one, from 1. `spoken` is the
-   *  whole bar's words: "Step 2 of 4: Bill". Not a control. */
+  /** A TASK's steps, in order, drawn as short segments with no words; `at` is
+   *  the current one, from 1. `spoken` is what a screen reader hears: "Step 2
+   *  of 4: Bill". Not a control, and never on a ticket (MESITA-6805). */
   steps?: { names: readonly string[]; at: number; spoken: string } | null;
   /** Inside a <Sheet>, which already starts under the status bar. */
   inSheet?: boolean;
@@ -30,7 +31,7 @@ export type TaskHeaderProps = {
 
 /** THE ONE HEADER OF PAY, TICKETS AND RESERVE (Pato, 2026-12-12: "have a
  *  standard and keep it clean"): how to leave, what it is and where, the
- *  clock; then the steps, whose line closes the band in place of the hairline.
+ *  clock; then a task's steps, one short segment each; a hairline closes it.
  *  No circle, no pill, no colour but a clock about to end. It pads the status
  *  bar, so its route hides the stack header (lint/check-top-band.mjs).
  *
@@ -40,7 +41,7 @@ export type TaskHeaderProps = {
 export function TaskHeader({ title, line, onLine, back, leave, right, steps, inSheet }: TaskHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }, !steps && styles.rule]}>
+    <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }]}>
       <View style={styles.row}>
         <View style={styles.side}>
           {back ? (
@@ -69,9 +70,7 @@ export function TaskHeader({ title, line, onLine, back, leave, right, steps, inS
       {steps ? (
         <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={steps.spoken} accessibilityValue={{ min: 1, max: steps.names.length, now: steps.at }}>
           {steps.names.map((name, i) => (
-            <View key={name} style={[styles.step, i < steps.at && styles.done]}>
-              <Text role={i + 1 === steps.at ? "stepOn" : "caption"} tone={i + 1 === steps.at ? "ink" : "muted"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.word}>{name}</Text>
-            </View>
+            <View key={name} style={[styles.step, i < steps.at && styles.done]} />
           ))}
         </View>
       ) : null}
@@ -80,8 +79,7 @@ export function TaskHeader({ title, line, onLine, back, leave, right, steps, inS
 }
 
 const styles = StyleSheet.create({
-  band: { backgroundColor: colors.paper },
-  rule: { borderBottomWidth: 1, borderColor: colors.border },
+  band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
   row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.lg },
   // Both sides grow alike, so the title stays in the middle.
   side: { flex: 1, minWidth: 56, alignItems: "flex-start" },
@@ -91,7 +89,7 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, marginLeft: -18, alignItems: "center", justifyContent: "center" },
   leave: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   off: { opacity: disabledOpacity },
-  steps: { flexDirection: "row", paddingTop: space.xs },
-  step: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingBottom: space.sm, borderBottomWidth: 3, borderColor: colors.border },
-  done: { borderColor: colors.ink },
+  steps: { flexDirection: "row", gap: space.xs, paddingTop: 6, paddingHorizontal: space.lg, paddingBottom: space.md },
+  step: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  done: { backgroundColor: colors.ink },
 });

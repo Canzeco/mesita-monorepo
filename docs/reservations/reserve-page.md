@@ -4,7 +4,7 @@ The Reserve page is where a guest asks for a table. It is a full page on the pho
 
 ## The header and the foot
 
-The one header of Pay, Tickets and Reserve (`TaskHeader`): **Cancel**, "Reserve" over the place's name, and the steps When · People · Details on the band's lower edge. Cancel leaves the page. Closing a page the guest has not touched asks nothing; closing after a change asks before discarding it.
+The one header of Pay, Tickets and Reserve (`TaskHeader`): **Cancel**, "Reserve" over the place's name, and one short segment for each step (When, People, Details), with no words; a screen reader hears "Step 1 of 3: When". Cancel leaves the page. Closing a page the guest has not touched asks nothing; closing after a change asks before discarding it.
 
 A pinned red button at the foot carries the summary ("Next · Thu 19, 8:00 PM · 2 people", then on the last step "Reserve · Thu 19, 8:00 PM · 2 people"). From the second step a round arrow beside it, and Android's Back, go one step back. What went wrong, or why the button is closed, is said over it.
 
@@ -19,7 +19,7 @@ Every question is a white box on the grey page.
 
 "We call them for you · Our AI agent will call this place to request the table." closes Details. It is not shown in test mode or when the month is full.
 
-**You already have a table here.** When the guest already holds a live table at this place, that is the only screen, with no steps: "One table per place. Change this one, or cancel it to book another.", that table's ticket, a red **Change it** (Move your table) and an outlined **Cancel it** (the table's page, where the cancel happens). Any other upcoming table at this place, one whose time just passed, is listed on When as "Your reservations here". While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
+**You already have a table here.** When the guest already holds a live table at this place, that is the only screen, with no segments: "One table per place. Change this one, or cancel it to book another.", that table's ticket, a red **Change it** (Move your table) and an outlined **Cancel it** (the table's page, where the cancel happens). Any other upcoming table at this place, one whose time just passed, is listed on When as "Your reservations here". While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
 
 **Move your table** (`reschedule-screen.tsx`) asks with the same day, time and people boxes, sends only what changed, and its button waits until something did.
 
@@ -58,6 +58,6 @@ A refusal at submit is read the same way: `reservation_limit_reached` reads the 
 
 ## Sent
 
-Sent is the reservation's own ticket ([What each status shows](../tickets/ticket-steps.md)): its status and steps as the server has them, read again live, the time, then Day, People and Under. While the place has not answered it says "Mesita is calling [place] now" and "We'll update this reservation once the place answers."; in test mode "Mesita calls your number, not [place]. Answer as the waiter."; and when the first call is parked, when Mesita calls. Until the server's row is read, or if that read fails, the ticket is grey, shows what was asked for, and has no status word and no steps. Under it, the reservations left this month, then a black **See reservation** (the table's page, replacing Reserve so Back never returns to the form) over an outlined **Done**.
+Sent is the reservation's own ticket ([What each status shows](../tickets/ticket-steps.md)): its status as the server has it, read again live, the time, then Day, People and Under. While the place has not answered it says "Mesita is calling [place] now" and "We'll update this reservation once the place answers."; in test mode "Mesita calls your number, not [place]. Answer as the waiter."; and when the first call is parked, when Mesita calls. Until the server's row is read, or if that read fails, the ticket is grey, shows what was asked for, and has no status word. Under it, the reservations left this month, then a black **See reservation** (the table's page, replacing Reserve so Back never returns to the form) over an outlined **Done**.
 
 **Prepay now.** When the place sells vouchers with a bonus that are not sold out, a green box says "Prepay now, your +N% bonus is ready before you arrive." beside **Buy** (the place's Offers page). N is the place's best voucher bonus, read exactly as the place screen's Offers tile reads it (`usePlaceMoney`, `mergeMoney`, `rowOfferSlides`). When the table is sooner than that voucher's bonus wait, it reads "Prepay now: pay with credit tonight, your +N% bonus is ready for your next visit." A place that sells nothing with a bonus shows no box. Code: `features/reservations/prepay-nudge.ts`. Vouchers themselves: [Vouchers](../vouchers/README.md).

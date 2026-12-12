@@ -1798,7 +1798,6 @@
       "dropped_other": "{{count}} lugares não aceitam mais lances, então os tiramos."
     },
     "ticket": {
-      "accepted": "Aceito",
       "reserve": "Reservar uma mesa",
       "aPlace": "Um lugar",
       "notFound": "Este lance não foi encontrado."
