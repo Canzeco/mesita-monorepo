@@ -38,7 +38,7 @@ type Note = { key: Key; ok: boolean; text: string };
 
 const BUTTON =
   "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40";
-const PRIMARY = `${BUTTON} bg-foreground text-paper hover:opacity-90`;
+const PRIMARY = `${BUTTON} bg-action-business text-action-business-foreground hover:opacity-90`;
 const QUIET = `${BUTTON} border-border border hover:bg-muted`;
 
 function Row({

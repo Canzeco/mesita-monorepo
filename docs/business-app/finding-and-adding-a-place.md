@@ -19,7 +19,7 @@ A new owner with no place and no request is sent from `/places` to `/add`. Mesit
 
 ## Add a place
 
-`/add` (`src/app/(console)/add/page.tsx`, `components/claim/ClaimSearch.tsx`) shows the onboarding strip at step 2 and the search: the label **Find your place**, one big round field ("The name on Google Maps, e.g. Cuerno Calzada"), a pink Search button and a tip to type the name as Google Maps writes it and add the city when the name is common. The address is `/add`, not `/places/new`, so the place-id parser never reads "new" as a place.
+`/add` (`src/app/(console)/add/page.tsx`, `components/claim/ClaimSearch.tsx`) shows the onboarding strip at step 2 and the search: the label **Find your place**, one big round field ("The name on Google Maps, e.g. Cuerno Calzada"), a wine Search button and a tip to type the name as Google Maps writes it and add the city when the name is common. The address is `/add`, not `/places/new`, so the place-id parser never reads "new" as a place.
 
 **The search** starts after two letters, 400 ms after the last key, and calls `business-place-find`. It runs Mesita's Name pipeline with the caps of Discovery's "Admin & Business Searchbar Pipeline" box: Google Autocomplete and Text Search, places only, Google's order, at most 20 rows. It sends no location bias, so the owner types the city. With nothing typed it lists Mesita places, most reviewed first, only while that box's "Show results on an empty query" is on; that list reads Mesita alone and costs no Google call. How the Name pipeline works is [Search](../search/README.md).
 

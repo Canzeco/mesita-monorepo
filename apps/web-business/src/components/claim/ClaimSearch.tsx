@@ -299,7 +299,7 @@ export function ClaimSearch() {
           type="submit"
           disabled={busy}
           aria-label="Search"
-          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[var(--brand-pink)] px-5 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
+          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-action-business px-5 text-base font-bold text-action-business-foreground transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
         >
           {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Search className="size-5 sm:hidden" aria-hidden />}
           <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>
