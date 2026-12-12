@@ -44,3 +44,4 @@
 - **Tests (MVP):** only for money, auth, data loss (live config saves, unwanted writes), legal, or a crash a build cannot catch; never for UI layout, copy, CSS classes or route lists, nor a copy of a nearby pin. `deno task verify checks` runs the checks a change owes.
 <!-- gstack:verify: deno task verify checks -->
 - **Workspaces:** `worktree add` files one in `../worktrees/<platform>/`; enter the printed path. `scripts/preflight.sh` refuses writes outside a claimed one (Claude Code's `PreToolUse` hook, the git `pre-commit` hook). `.worktreeinclude` seeds env files and `supabase/supabase/.temp/`.
+- **Browser (Pato, MESITA-6790):** one Chrome window per agent, never a new one. Reuse your tab group; open a tab only when the task needs it; close the tabs you opened when done.
