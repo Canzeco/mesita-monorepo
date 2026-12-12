@@ -4,31 +4,39 @@ import { FlatList, Pressable, SectionList, StyleSheet, TextInput, View } from "r
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
 import type { FamilyOption, TagFacet, TagOption } from "./api";
 
-/** The chips a picker field shows, then Edit / Add, or its empty line. */
+/** Read-only chips: a family, a tag, Google's category. */
+export function Chips({ chips }: { chips: string[] }) {
+  return (
+    <View style={styles.chips}>
+      {chips.map((c) => (
+        <View key={c} style={styles.chip}>
+          <Text role="chip">{c}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The chips a picker field shows, or its empty line, then Change or Add. */
 export function ChipsField({ chips, addLabel, empty, disabled, onEdit }: { chips: string[]; addLabel: string; empty?: string; disabled?: boolean; onEdit: () => void }) {
   return (
-    <View style={styles.chipsWrap}>
-      <View style={styles.chips}>
-        {chips.map((c) => (
-          <View key={c} style={styles.chip}>
-            <Text role="chip">{c}</Text>
-          </View>
-        ))}
-        <Pressable accessibilityRole="button" disabled={disabled} onPress={onEdit} style={({ pressed }) => [styles.add, pressed && pressedStyle, disabled && styles.off]}>
-          <Icon name={chips.length ? "pencil" : "plus"} size={14} />
-          <Text role="chipBold">{chips.length ? "Edit" : addLabel}</Text>
-        </Pressable>
-      </View>
-      {chips.length === 0 && empty ? (
+    <View style={styles.field}>
+      {chips.length > 0 ? (
+        <Chips chips={chips} />
+      ) : empty ? (
         <Text role="caption" tone="muted">
           {empty}
         </Text>
       ) : null}
+      <View style={styles.change}>
+        <Pill label={chips.length ? "Change" : addLabel} disabled={disabled} onPress={onEdit} />
+      </View>
     </View>
   );
 }
@@ -175,10 +183,10 @@ function Done({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  chipsWrap: { gap: space.sm },
+  field: { gap: 10 },
+  change: { alignItems: "flex-start" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, paddingHorizontal: 10, paddingVertical: 4 },
-  add: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10, paddingVertical: 4, minHeight: 32 },
   off: { opacity: 0.4 },
   head: { padding: space.lg, gap: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: space.md },

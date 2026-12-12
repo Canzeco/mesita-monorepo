@@ -1,4 +1,4 @@
-import { useRouter, type Href } from "expo-router";
+import { Redirect, useRouter, type Href } from "expo-router";
 import { useEffect, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -6,10 +6,10 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Spinner } from "@/components/spinner";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors } from "@/theme";
+import { businessColors as colors } from "@/theme";
 
-import { PLACES } from "../access/menu";
-import { isNotYours, useFramePlace } from "../access/queries";
+import { PLACES, homeTab, placeHref } from "../access/menu";
+import { isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { forgetPlace, rememberPlace } from "../access/side";
 
 /** One place (the web's places/[id]/layout): the server is asked once
@@ -46,6 +46,20 @@ export function PlaceFrame({ placeId, children }: { placeId: string; children: R
     );
   }
   return <View style={styles.page}>{children}</View>;
+}
+
+/** A place with no page named opens its first one (MESITA-6782). An identity
+ *  that did not read opens Customers, which every place has. */
+export function PlaceHome({ placeId }: { placeId: string }) {
+  const identity = useBusinessIdentity();
+  if (identity.isPending) {
+    return (
+      <View style={styles.wait}>
+        <Spinner />
+      </View>
+    );
+  }
+  return <Redirect href={placeHref(placeId, homeTab(identity.data?.flags.bids === true)) as Href} />;
 }
 
 const styles = StyleSheet.create({

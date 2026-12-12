@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { TextArea } from "@/components/text-area";
 import { EdgeError } from "@/lib/edge";
-import { colors, disabledOpacity, fontMono, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
+import { businessColors as colors, disabledOpacity, fontMono, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { PLACES, placeHref } from "../access/menu";
 import type { BusinessT } from "../access/words";
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   chip: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   center: { textAlign: "center" },
   big: { alignSelf: "stretch", height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
-  bigPrimary: { backgroundColor: colors.ink },
+  bigPrimary: { backgroundColor: colors.business },
   bigSecondary: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   quiet: { alignSelf: "center", paddingVertical: space.xs, minHeight: 32, justifyContent: "center" },
   boxes: { flexDirection: "row", gap: space.sm, alignSelf: "stretch", justifyContent: "center" },

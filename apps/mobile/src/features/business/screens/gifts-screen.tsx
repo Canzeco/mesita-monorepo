@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { CreditBadge, GuestAvatar } from "@/components/badges";
 import { DetailSheet } from "@/components/detail-sheet";
 import { StatGrid } from "@/components/stat-grid";
-import { colors } from "@/theme";
+import { businessColors as colors } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { GuestAvatar, StatusBox, type StatusTone } from "@/components/badges";
 import { Text } from "@/components/text";
-import { colors, fontMono, space } from "@/theme";
+import { businessColors as colors, fontMono, space } from "@/theme";
 
 import { customerCode, type Face } from "./model";
 
@@ -137,8 +137,8 @@ export function PhoneRows<R>({
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm, minHeight: 44 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  row: { paddingHorizontal: space.lg, paddingVertical: 14, gap: space.sm, minHeight: 44 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.hairline },
   pressed: { backgroundColor: colors.fillSoft },
   /** A row the place's channel just brought in (MESITA-6360). */
   fresh: { backgroundColor: colors.freshRow },

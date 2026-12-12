@@ -3,7 +3,7 @@ import Svg, { Circle } from "react-native-svg";
 
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { colors } from "@/theme";
+import { businessColors as colors } from "@/theme";
 
 // THE BID'S PIE (MESITA-6544, the web's bids/BidPie.tsx): one donut of the
 // credit the place gives. Green, the cash it gets now (place_cents); red,

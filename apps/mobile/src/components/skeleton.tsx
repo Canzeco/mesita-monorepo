@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { colors, radius } from "@/theme";
+import { usePalette } from "@/components/palette";
+import { radius } from "@/theme";
 
 /** Pulse's rhythm: opacity 1 → 0.5 → 1 every 2 s (the web's animate-pulse). */
 const PULSE_MS = 2000;
@@ -9,11 +10,12 @@ const PULSE_MS = 2000;
 /** A loading placeholder, as on the web (MESITA-5317): still, never pulsing,
  *  in the one bone grey a step darker than the page. */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const palette = usePalette();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[{ backgroundColor: colors.bone, borderRadius: radius.lg }, style]}
+      style={[{ backgroundColor: palette.bone, borderRadius: radius.lg }, style]}
     />
   );
 }

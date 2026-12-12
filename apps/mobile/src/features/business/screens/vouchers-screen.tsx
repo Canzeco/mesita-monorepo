@@ -9,7 +9,7 @@ import { SplitBar } from "@/components/split-bar";
 import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { paymentsState, vouchersAnalytics } from "../monitor/api";
 import { cents, count, monitorHref, money, rowStatus, rowTicket, shortId, when, type MonitorRow } from "../monitor/model";

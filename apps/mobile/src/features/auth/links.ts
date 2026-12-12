@@ -8,6 +8,8 @@ const BUSINESS_HOST = "business.mesita.ai";
  *  Payments; Reviews is inside Profile; /money is Card payments. */
 const BUSINESS_TABS: Record<string, string> = {
   customers: "customers",
+  bids: "bids",
+  "past-bids": "past-bids",
   views: "views",
   visits: "visits",
   vouchers: "vouchers",
@@ -34,7 +36,9 @@ function businessLink(bare: string): string {
   const claim = bare.match(/^\/claim\/([^/]+)$/);
   if (claim) return `/business/claim/${segment(claim[1])}`;
   const page = bare.match(/^\/places\/([^/]+)(?:\/([^/]+))?$/);
-  if (page) return `/business/place/${segment(page[1])}/${BUSINESS_TABS[page[2] ?? "profile"] ?? "profile"}`;
+  // No page named, or the old Inbox: where the place opens.
+  if (page && (!page[2] || page[2] === "inbox")) return `/business/place/${segment(page[1])}`;
+  if (page) return `/business/place/${segment(page[1])}/${BUSINESS_TABS[page[2]] ?? "profile"}`;
   return "/business";
 }
 const GATES = ["update", "suspended", "onboarding", "open"] as const;

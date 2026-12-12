@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing } from "react-native";
 
-import { colors, radius, spinner } from "@/theme";
+import { usePalette } from "@/components/palette";
+import { radius, spinner } from "@/theme";
 
 /** The web's Spinner: a ring with a muted track and an ink head, one turn a
  *  second. On an ink fill it is white on white at 40%. */
@@ -14,6 +15,7 @@ export function Spinner({
   onInk?: boolean;
   label?: string;
 }) {
+  const palette = usePalette();
   const [turn] = useState(() => new Animated.Value(0));
   const [rotate] = useState(() => turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }));
   useEffect(() => {
@@ -33,8 +35,8 @@ export function Spinner({
         height: side,
         borderRadius: radius.full,
         borderWidth: ring,
-        borderColor: onInk ? colors.onInkTrack : colors.fill,
-        borderTopColor: onInk ? colors.onInk : colors.ink,
+        borderColor: onInk ? palette.onInkTrack : palette.fill,
+        borderTopColor: onInk ? palette.onInk : palette.ink,
         transform: [{ rotate }],
       }}
     />

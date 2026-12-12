@@ -25,6 +25,7 @@ The menus are the one exception: each app's menu is a dark band, and each is its
 | Mesita Business | The side menu, `.business-rail` in `globals.css` | ink `#141414` |
 | Guest web | The phone header and the bottom bar below `md`, `.guest-dark` (the side menu from `md` is white) | wine `--brand-pink-800` `#940543` |
 | Phone app | Home's header band and the side menu | ink (`colors.ink`) |
+| Phone app, Business side | Every page's header band | wine `#940543` (`businessColors.wine`) |
 
 ## How each app should feel
 

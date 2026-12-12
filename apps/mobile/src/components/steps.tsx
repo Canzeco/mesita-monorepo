@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 /** Three steps (web-business OnboardingSteps): a 2pt rule over each, the
  *  current one ink and bold, the done ones faded with a check. */

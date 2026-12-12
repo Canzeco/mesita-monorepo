@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 const TONE = { place: colors.good, mesita: colors.brand, now: colors.good, bonus: colors.prepay } as const;
 export type SplitTone = keyof typeof TONE;

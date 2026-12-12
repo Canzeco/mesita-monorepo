@@ -2,9 +2,10 @@ import * as Haptics from "expo-haptics";
 import { Pressable, StyleSheet } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
+import { usePalette } from "@/components/palette";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { disabledOpacity, pressedStyle, radius, type Palette } from "@/theme";
 
 type Props = {
   label: string;
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function Button({ label, icon, onPress, kind = "primary", busy = false, disabled = false, pill = false, testID }: Props) {
+  const palette = usePalette();
   const off = busy || disabled;
   const ink = kind === "primary" || kind === "danger" ? "onInk" : "ink";
   return (
@@ -33,13 +35,13 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
         void Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
-      style={({ pressed }) => [styles.box, styles[kind], pill && styles.pill, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
+      style={({ pressed }) => [styles.box, styles[kind], fillOf(kind, palette), pill && styles.pill, pressed && pressedStyle, disabled && { opacity: disabledOpacity }]}
     >
       {busy ? (
         <Spinner onInk={ink === "onInk"} />
       ) : (
         <>
-          {icon ? <Icon name={icon} size={16} strokeWidth={2.25} color={colors[ink]} /> : null}
+          {icon ? <Icon name={icon} size={16} strokeWidth={2.25} color={palette[ink]} /> : null}
           <Text role="label" tone={ink}>
             {label}
           </Text>
@@ -47,6 +49,14 @@ export function Button({ label, icon, onPress, kind = "primary", busy = false, d
       )}
     </Pressable>
   );
+}
+
+function fillOf(kind: NonNullable<Props["kind"]>, palette: Palette) {
+  if (kind === "primary") return { backgroundColor: palette.action };
+  if (kind === "secondary") return { backgroundColor: palette.paper, borderColor: palette.border };
+  if (kind === "grey") return { backgroundColor: palette.fill };
+  if (kind === "danger") return { backgroundColor: palette.danger };
+  return { backgroundColor: "transparent" };
 }
 
 const styles = StyleSheet.create({
@@ -60,9 +70,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   pill: { minHeight: 44, paddingHorizontal: 24, borderRadius: radius.full },
-  primary: { backgroundColor: colors.ink },
-  secondary: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
-  grey: { backgroundColor: colors.fill },
-  quiet: { backgroundColor: "transparent" },
-  danger: { backgroundColor: colors.danger },
+  primary: {},
+  secondary: { borderWidth: 1 },
+  grey: {},
+  quiet: {},
+  danger: {},
 });
