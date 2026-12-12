@@ -6,23 +6,21 @@ Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages:
 
 `src/app/(guest)/app/page.tsx` draws `components/guest/AppDownload.tsx`. It is the side menu's Consumers row, the bottom bar's App tab on a phone, the target of every "opens in the app" action on a place, and the address the QR codes encode (`https://mesita.ai/app`, drawn by `qrcode.react` in `AppQr.tsx`). The tab reads "Mesita apps".
 
-One centred white column, drawn like Create, top to bottom:
+One photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Referrals shares. The page is the window's height and does not scroll. Friends at dinner (`public/guest/consumers.webp`, a generated picture) fill it and fall to black at the foot, where the words sit in white:
 
-- below `md` the phone header (`BrandHeader`: the word Mesita with its Beta tag);
-- a pink "Get the app" pill, the title "The app for going out." and one line;
-- one card holding, from `md`, the QR to `/app`, and **Mesita for iPhone** and **Mesita for Android** as two store boxes (`StoreBoxes`);
-- four value propositions as tiles two by two, each a coloured icon square, a name and one line: **Global Discovery**, **Reservations Agent**, **Visit Discounts**, **Send Gifts**;
-- two small links, Terms and Privacy.
+- the title "The app for going out." and one line, "Find a place, book a table, spend less, send gifts.";
+- from `md`, at the right, the QR to `/app` with "Coming soon to iPhone and Android." under it;
+- below `md`, the phone header (`BrandHeader`: the word Mesita with its Beta tag) above the photo, no QR, the "Coming soon" note under the line, then Terms and Privacy. From `md` those two links are in the side menu.
 
-Nothing for places and no Referrals sit on this page.
+Nothing for places and no Referrals sit on this page. Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) the same block is drawn shorter, with no header (`embedded`).
 
-**The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box wears a black **Soon** pill, is inert (`aria-disabled`, no link) and `/app` is the page above. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the page. Both values are inlined at build time.
+**The stores** (`src/lib/app-stores.ts`) read `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`. A value counts only if it is `https` on that store's own host (`apps.apple.com`, `play.google.com`). Unset, a store box in the app modals wears a white **Soon** pill and is inert (`aria-disabled`, no link), and the two photo pages say the app is coming. Set, the box links its store with a plain-text line ("Download on the App Store", "Get it on Google Play"), a white button per live store takes the place of "Coming soon" on both pages, and `/app` sends a phone of that OS straight to its store with a 307, read from the request's `User-Agent` on the server; `/app?all` keeps the page. Both values are inlined at build time.
 
 `/sign` answers 307 to `/app`: the web never signs anyone in.
 
 ## `/referrals`
 
-`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. In the Consumers page's look: a pink **Referrals** pill, the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their Premier), "Your code lives in the Mesita app, under Referrals.", the two store boxes, then from `md` the QR. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
+`src/app/(guest)/referrals/page.tsx` draws `components/guest/referrals/ReferralsPage.tsx`, the side menu's Referrals row. The tab reads "Referrals" and the canonical is `/referrals`. The same photo page as Consumers: a small restaurant at dusk with its owner at the door (`public/guest/referrals.webp`, a generated picture), the title "Earn 50%", the deal (restaurants brought with your code pay 20% less and you get 50% of their first year of Premier), and "Your code lives in the Mesita app, coming soon.", under the QR from `md` and under the deal on a phone. The web makes no codes; `/create` takes one ([Referrals](../referrals/README.md)). The phone's bottom bar is off on this page.
 
 ## `/business`
 

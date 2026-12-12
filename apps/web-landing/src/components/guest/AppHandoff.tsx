@@ -18,7 +18,7 @@ export function AppHandoff({ link }: { link: string }) {
           {t("guest.handoff.open")}
         </a>
       </div>
-      <AppDownload />
+      <AppDownload embedded />
     </div>
   );
 }

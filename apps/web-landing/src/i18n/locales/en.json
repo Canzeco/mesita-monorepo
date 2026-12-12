@@ -19,7 +19,9 @@
       "title": "Get the Mesita app",
       "close": "Close",
       "button": "Get the app",
-      "qr": "QR code to mesita.ai/app"
+      "qr": "QR code to mesita.ai/app",
+      "both": "One app for consumers and businesses.",
+      "scan": "Scan with your phone."
     },
     "gift": {
       "cardLabel": "Gift card, {{amount}} at {{place}}",
@@ -136,8 +138,9 @@
       "referrals": "Referrals"
     },
     "referralsDialog": {
-      "deal": "Bring restaurants to Mesita with your code. They pay 20% less and you get 50% of their first year of Premier.",
-      "where": "Your code lives in the Mesita app, under Referrals."
+      "deal": "Bring restaurants with your code. They pay 20% less, you get 50% of their first year of Premier.",
+      "where": "Your code lives in the Mesita app, under Referrals.",
+      "whereSoon": "Your code lives in the Mesita app, coming soon."
     },
     "apps": {
       "title": "The Mesita apps",
@@ -165,27 +168,8 @@
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "The app for going out.",
-      "heroLine": "Find the best places in any city, let an agent book your table, spend less when you go, and send gifts.",
-      "valuesLabel": "What Mesita does",
-      "values": {
-        "discovery": {
-          "name": "Global Discovery",
-          "line": "The best restaurants, cafés and bars in every city, on one map."
-        },
-        "agent": {
-          "name": "Reservations Agent",
-          "line": "Say when and how many. An AI books the table for you."
-        },
-        "discounts": {
-          "name": "Visit Discounts",
-          "line": "Buy ahead for your visit and get more to spend there."
-        },
-        "gifts": {
-          "name": "Send Gifts",
-          "line": "Send credit at a place to a friend. They come in and spend it."
-        }
-      },
-      "pill": "Get the app"
+      "heroLine": "Find a place, book a table, spend less, send gifts.",
+      "soonLine": "Coming soon to iPhone and Android."
     },
     "addPlace": {
       "title": "Create a place on Mesita",

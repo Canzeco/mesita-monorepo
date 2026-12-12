@@ -122,6 +122,18 @@ export function TopBar() {
         <Smartphone className="h-5 w-5" strokeWidth={2.2} aria-hidden />
         {t("guest.nav.getApp")}
       </button>
+      {/* Terms and Privacy left the Consumers page for here (MESITA-6804). */}
+      <div className="-mb-3 flex justify-center gap-5">
+        {(["terms", "privacy"] as const).map((page) => (
+          <Link
+            key={page}
+            href={`/${page}`}
+            className="flex min-h-11 items-center rounded text-[13px] text-[#666666] outline-none hover:text-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414]"
+          >
+            {t(`guest.apps.${page}`)}
+          </Link>
+        ))}
+      </div>
     </aside>
   );
 }

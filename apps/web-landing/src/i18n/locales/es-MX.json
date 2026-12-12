@@ -19,7 +19,9 @@
       "title": "Consigue la app de Mesita",
       "close": "Cerrar",
       "button": "Descarga la app",
-      "qr": "Código QR a mesita.ai/app"
+      "qr": "Código QR a mesita.ai/app",
+      "both": "Una sola app para usuarios y negocios.",
+      "scan": "Escanéalo con tu teléfono."
     },
     "gift": {
       "cardLabel": "Tarjeta de regalo, {{amount}} en {{place}}",
@@ -136,8 +138,9 @@
       "referrals": "Referrals"
     },
     "referralsDialog": {
-      "deal": "Trae restaurantes a Mesita con tu código. Pagan 20% menos y tú recibes 50% de su primer año de Premier.",
-      "where": "Tu código está en la app de Mesita, en Referrals."
+      "deal": "Trae restaurantes con tu código. Ellos pagan 20% menos, tú recibes 50% de su primer año de Premier.",
+      "where": "Tu código está en la app de Mesita, en Referrals.",
+      "whereSoon": "Tu código está en la app de Mesita, muy pronto."
     },
     "apps": {
       "title": "Las apps de Mesita",
@@ -165,27 +168,8 @@
       "privacy": "Privacidad",
       "scan": "¿En una computadora? Escanea esto con tu teléfono.",
       "heroTitle": "La app para salir.",
-      "heroLine": "Encuentra los mejores lugares en cualquier ciudad, deja que un agente reserve tu mesa, gasta menos al ir y manda regalos.",
-      "valuesLabel": "Lo que hace Mesita",
-      "values": {
-        "discovery": {
-          "name": "Descubre en todo el mundo",
-          "line": "Los mejores restaurantes, cafés y bares de cada ciudad, en un mapa."
-        },
-        "agent": {
-          "name": "Agente de reservas",
-          "line": "Di cuándo y cuántos. Una IA reserva la mesa por ti."
-        },
-        "discounts": {
-          "name": "Descuentos al visitar",
-          "line": "Compra tu visita por adelantado y recibe más para gastar."
-        },
-        "gifts": {
-          "name": "Manda regalos",
-          "line": "Manda crédito en un lugar a un amigo. Llega y lo gasta."
-        }
-      },
-      "pill": "Descarga la app"
+      "heroLine": "Encuentra un lugar, reserva mesa, gasta menos, manda regalos.",
+      "soonLine": "Muy pronto para iPhone y Android."
     },
     "addPlace": {
       "title": "Crea un lugar en Mesita",
