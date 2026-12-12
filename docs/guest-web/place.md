@@ -24,6 +24,7 @@ The id form (`/place/<uuid>`) and any other spelling of the slug answer a perman
 
 `PlaceView.tsx` draws `@mesita/place-profile`'s `PlaceProfile` with the web's actions (`place/place-actions.tsx`).
 
+- **No Google stars** in the facts row: the review count at the top is all it says of Google's rating.
 - **The top row** is four tiles: Like · Maps · Contact · Share.
   - **Share** uses the system sheet, else copies the link ("Link copied" for two seconds). It carries no share code of its own and counts nothing.
   - **Maps** asks first (`MapsLeaveModal`), then opens Google Maps in a new tab.
@@ -46,7 +47,7 @@ The place's Social tab (`components/guest/home/SocialPlaceList.tsx`, passed as t
 
 ## The link card and the tab title
 
-`lib/place-metadata.ts` `generateMetadata` gives the place's name, a line (★ rating · price · family · zone) and `/og/place/<slug>.jpg` (`app/og/place/[file]/route.tsx`), drawn by next/og and turned into a JPEG through `sharp` so WhatsApp keeps it. A gone place, or one with no photo, gets the site's own `/opengraph-image`. The tab names the place on a card-opened place too, and on its Contact and menu pages. The image route is not behind the switch. The place's canonical address and structured data are [Search engines](seo.md).
+`lib/place-metadata.ts` `generateMetadata` gives the place's name, a line (price · family · zone) and `/og/place/<slug>.jpg` (`app/og/place/[file]/route.tsx`), drawn by next/og and turned into a JPEG through `sharp` so WhatsApp keeps it. A gone place, or one with no photo, gets the site's own `/opengraph-image`. The tab names the place on a card-opened place too, and on its Contact and menu pages. The image route is not behind the switch. The place's canonical address and structured data are [Search engines](seo.md).
 
 ## Behind a pasted address
 

@@ -19,7 +19,7 @@ import { barSidePad, colors, pressedSoft, pressedStyle, radius, space, tileHeigh
 import { buildDirectionsUrl } from "@/generated/shared/lib/maps-link";
 import { formatPlacePriceChip } from "@/generated/shared/lib/place-price";
 import type { PlaceDetail } from "@/generated/shared/place-detail";
-import { formatCompactCount, formatDistanceKm, formatRating } from "@/generated/shared/lib/format";
+import { formatDistanceKm } from "@/generated/shared/lib/format";
 import { toAmPm } from "@/generated/shared/lib/place-time";
 import { profileChannelStats, type ChannelStat } from "@/generated/shared/components/place-detail/channel-stats";
 import { isPremierPlace } from "@/generated/shared/premier";
@@ -206,7 +206,6 @@ export function PlaceView({ place, center = null, moneyLoading = false, onOpenMe
                 of those as "?" (MESITA-6322). */}
             {place.category ? <Fact icon="tag" label={place.category} /> : null}
             {price ? <Fact icon="banknote" iconColor={colors.placeGreen} label={price} /> : null}
-            {place.google.rating != null ? <Fact icon="star-filled" iconColor={colors.placeStar} label={place.google.count != null ? `${formatRating(place.google.rating)} (${formatCompactCount(place.google.count, false)})` : formatRating(place.google.rating) ?? ""} /> : null}
             {open !== null ? <Fact icon="clock" iconColor={open ? colors.placeGreen : colors.placeRed} label={when ? pt(open ? "stateOpenUntil" : "stateClosedUntil", { time: toAmPm(when) }) : pt(open ? "stateOpen" : "stateClosed")} /> : null}
             {/* The zone stops at 180pt (max-w-[180px] truncate). */}
             {place.zone ? <Fact icon="map-pin" iconColor={colors.zone} label={place.zone} narrow /> : null}

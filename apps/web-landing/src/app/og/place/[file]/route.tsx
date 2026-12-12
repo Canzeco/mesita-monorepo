@@ -18,18 +18,6 @@ export const runtime = "nodejs";
 
 const PHOTO_HEIGHT = 440;
 
-/** The rating's star, drawn: no loaded font has ★ (it drew an empty box). */
-function Star() {
-  return (
-    <svg width="26" height="26" viewBox="0 0 24 24" style={{ marginRight: 6 }}>
-      <path
-        fill="#f59e0b"
-        d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"
-      />
-    </svg>
-  );
-}
-
 /** The landing's own share card (src/app/opengraph-image.tsx). */
 function genericCard(req: Request): Response {
   return Response.redirect(new URL("/opengraph-image", req.url), 302);
@@ -107,14 +95,7 @@ export async function GET(
                   fontFamily: sans ? "Inter" : undefined,
                 }}
               >
-                {line.startsWith("★ ") ? (
-                  <>
-                    <Star />
-                    {line.slice(2)}
-                  </>
-                ) : (
-                  line
-                )}
+                {line}
               </div>
             ) : null}
           </div>

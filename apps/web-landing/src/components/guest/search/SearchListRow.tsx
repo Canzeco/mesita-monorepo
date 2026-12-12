@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Star } from "lucide-react";
 import { FacebookLogo, GoogleMapsMark, InstagramLogo, SizedImage } from "@mesita/place-profile";
 import { toAmPm } from "@mesita/place-profile/lib/place-time";
 
@@ -19,8 +18,7 @@ import { SearchRowButtons } from "./SearchRowButtons";
 
 /** A Search row's grey line, NO DISTANCE (MESITA-6609, Pato 2026-12-10: "en
  *  mapa no tienen que tener distancia"): Home's one board formatter with the
- *  distance left out, `kind · $ · ★ 4.7 (8.9K)`. The map already says
- *  where the place is. */
+ *  distance left out, `kind · $`. The map already says where the place is. */
 export function searchFactLine(place: Place): string | null {
   return placeFactLine({ ...place, distance_km: null });
 }
@@ -28,27 +26,29 @@ export function searchFactLine(place: Place): string | null {
 // ONE PLACE IN DISCOVER'S PLACES COLUMN. MESITA-6792 (Pato 2026-12-12: "make
 // a better design", then "build A", the "One photo" board of the Mesita place
 // card canvas): a white card, top to bottom —
-// - ONE photo, 224px, with nothing on it ("put time not on the image");
-// - the name with ★ 4.7 at its right, then `kind · area · price` in
-//   grey, then Open or Closed and its hour. No distance (MESITA-6609);
-// - Google's reviews, Instagram's and Facebook's followers (MESITA-6789) as
-//   equal columns in one grey strip (SocialNumbers);
-// - Reserve · Discounts +X%, 48px (SearchRowButtons `big`).
+// - ONE photo, 144px, with nothing on it ("put time not on the image");
+// - the name, then `kind · area · price` in grey. No distance (MESITA-6609)
+//   and no Google stars (MESITA-6801, Pato 2026-12-12: "don't mention google
+//   stars");
+// - one line: Open or Closed and its hour, then Google's reviews, Instagram's
+//   and Facebook's followers (SocialNumbers; they wrap under on a narrow card);
+// - Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
+// SHORTER (MESITA-6801, Pato: "make this shorter design"): it was 480px tall.
 // No description: it was the messiest part. All but the buttons is one link
 // that selects the place and opens it; the buttons never do. The selected
 // place's card wears an ink ring.
 //
-// 12px around the card and between the two buttons (MESITA-6749), 16px
-// between its blocks.
+// 12px everywhere: around the card, between its blocks and between the two
+// buttons (MESITA-6749).
 
 /** The card's margin and the step between its blocks. SearchListPanel's
  *  loading card reads them too. */
 export const STEP_PAD = "p-3";
-export const STEP_GAP = "gap-4";
+export const STEP_GAP = "gap-3";
 
-/** Google · Instagram · Facebook in one strip: the logo and the number, its
- *  one word under. A channel with no number draws nothing; none at all draws
- *  no strip. */
+/** Google's reviews, Instagram's and Facebook's followers on one line: the
+ *  logo and the number; the word is read aloud only. A channel with no number
+ *  draws nothing. */
 function SocialNumbers({ place }: { place: Place }) {
   const t = useT();
   const followers = (n: number | null | undefined) =>
@@ -70,15 +70,13 @@ function SocialNumbers({ place }: { place: Place }) {
   ].filter((cell) => cell.value);
   if (cells.length === 0) return null;
   return (
-    <span className="flex divide-x divide-[#e8e8e8] rounded-xl bg-[#f6f6f6] py-3" data-row-social>
+    <span className="flex shrink-0 items-center gap-3" data-row-social>
       {cells.map((cell) => (
-        <span key={cell.name} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1">
-          <span className="text-foreground flex items-center gap-1.5 text-[17px] leading-[22px] font-bold">
-            {cell.logo}
-            <span className="sr-only">{cell.name}</span>
-            {cell.value}
-          </span>
-          <span className="text-muted-foreground max-w-full truncate text-xs">{cell.word}</span>
+        <span key={cell.name} className="text-foreground flex items-center gap-1 text-sm leading-5 font-semibold">
+          {cell.logo}
+          <span className="sr-only">{cell.name}</span>
+          {cell.value}
+          <span className="sr-only">{cell.word}</span>
         </span>
       ))}
     </span>
@@ -124,7 +122,7 @@ export function SearchListRow({
         aria-current={selected ? "true" : undefined}
         className={cn("focus-visible:ring-primary flex flex-col rounded-xl outline-none focus-visible:ring-2", STEP_GAP)}
       >
-        <span className="bg-muted relative block h-[224px] overflow-hidden rounded-xl">
+        <span className="bg-muted relative block h-[144px] overflow-hidden rounded-xl">
           {photo ? (
             <SizedImage src={photo} size="card" alt="" fill sizes="460px" className="object-cover object-center" />
           ) : (
@@ -140,14 +138,8 @@ export function SearchListRow({
           )}
         </span>
         <span className="flex min-w-0 flex-col gap-1 px-1">
-          <span className="text-foreground flex items-baseline justify-between gap-3 leading-6 font-bold">
-            <span className="line-clamp-2 min-w-0 text-[17px] @min-[20rem]:text-[19px] tracking-[-0.01em]">{place.name}</span>
-            {facts.rating ? (
-              <span className="flex shrink-0 items-center gap-1 text-[17px]" data-row-rating>
-                <Star className="fill-foreground size-[15px]" aria-hidden />
-                {facts.rating}
-              </span>
-            ) : null}
+          <span className="text-foreground line-clamp-2 text-[17px] leading-6 font-bold tracking-[-0.01em] @min-[20rem]:text-[19px]">
+            {place.name}
           </span>
           {what || price ? (
             <span className="text-muted-foreground line-clamp-2 text-sm leading-5" data-row-facts>
@@ -156,16 +148,18 @@ export function SearchListRow({
               {price ? <span className="whitespace-nowrap">{price}</span> : null}
             </span>
           ) : null}
-          {open ? (
-            <span className="text-muted-foreground truncate text-sm leading-5" data-row-open>
-              <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
-                {open.open ? "Open" : "Closed"}
+          <span className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {open ? (
+              <span className="text-muted-foreground max-w-full truncate text-sm leading-5" data-row-open>
+                <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
+                  {open.open ? "Open" : "Closed"}
+                </span>
+                {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
               </span>
-              {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
-            </span>
-          ) : null}
+            ) : null}
+            <SocialNumbers place={place} />
+          </span>
         </span>
-        <SocialNumbers place={place} />
       </Anchor>
       <SearchRowButtons place={place} big />
     </li>

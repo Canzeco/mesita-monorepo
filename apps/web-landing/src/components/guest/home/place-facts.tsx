@@ -36,9 +36,9 @@ function hoursTail(open: boolean, when: string | null | undefined): string | nul
  * parts in two lines since MESITA-6611, PlaceGridFacts). Line two is grey words joined by " · ", each only when the place
  * has it:
  *
- *   Taco restaurant · $ · ★ 4.7 (8.9K) · 2.3 km
+ *   Taco restaurant · $ · 2.3 km
  *
- * Line three is Open (`text-fact-open`) or Closed (`text-fact-closed`) and
+ * No Google stars (MESITA-6801). Line three is Open (`text-fact-open`) or Closed (`text-fact-closed`) and
  * the hour from `hoursTail`; null when the hours are unknown. Open and Closed
  * stay English, as the card's (landing-polish.md).
  */
@@ -47,10 +47,7 @@ export type PlaceOpenFact = { open: boolean; tail: string | null };
 export function placeFactLine(place: Place): string | null {
   const facts = cardFacts(place);
   const price = facts.price ?? priceSymbolsFromRange(place.price_range);
-  const stars = facts.rating
-    ? `★ ${facts.rating}${facts.reviews ? ` (${facts.reviews})` : ""}`
-    : null;
-  const parts = [facts.kind, price, stars, facts.distance].filter(
+  const parts = [facts.kind, price, facts.distance].filter(
     (part): part is string => Boolean(part),
   );
   return parts.length > 0 ? parts.join(" · ") : null;
