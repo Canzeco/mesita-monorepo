@@ -6,6 +6,23 @@ All statuses live in one file, the **ticket catalog**: `packages/place-profile/s
 
 This folder holds the catalog and how it is shown. Each ticket type's own system, how its ticket moves from step to step, lives in that type's folder: [Reservations](../reservations/README.md), [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md) and [Bids](../bids/README.md).
 
+## The four money tickets side by side
+
+A reservation moves no money; the other four do. Each type's own lifecycle is in its folder; the bid's is [The bid lifecycle](../bids/lifecycle.md).
+
+|  | Voucher | Bid | Visit | Gift |
+| --- | --- | --- | --- | --- |
+| Who starts | The guest buys | The guest sends to 2–10 places | The guest shows a QR, the waiter scans it | The guest sends a link |
+| Who confirms | The bank | An owner's Accept, then the bank | The guest's Pay, the waiter's Receive | A friend takes it |
+| When money moves | At Buy | At Accept, never at Send | At Pay (credit, cash or card) | Never: only credit moves |
+| Bonus | Fixed by Mesita's package | Falls 50% → 20% | None | None |
+| Wait | Bonus 3 hours | Bonus 1 hour | None | None; the friend's credit lands at once |
+| Clock | The pay window | 1 hour to be accepted | 10 minutes | None; a link never expires |
+| Mesita's fee | 0% | 10%, billed monthly (taken at the charge instead: pending, MESITA-6768) | 0% | None |
+| Ends as | Completed · Failed · Refunded · Disputed | Completed · Expired · Cancelled · Failed · Refunded · Disputed | Completed · Cancelled | Received · Taken back |
+| The guest is told | Credit arrived, bonus arrived | Accepted, bonus arrived, card declined, expired | Bill paid | Nothing |
+| The place is told | Nothing (Monitor refreshes) | The owner, three pushes per bid | On the waiter's phone | Nothing |
+
 ## Topics
 
 - [The catalog](the-catalog.md)

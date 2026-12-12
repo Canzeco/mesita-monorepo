@@ -6,8 +6,11 @@ The words to know: a **bid** is one offer (`wallet_bids`), sent to its **places*
 
 Bids sit behind the `bids` feature flag, which is on in production; Admin › Flags turns it off. With it off every bid door answers 404 `not_available` except `consumer-bid-cancel`, so a guest can always take a live bid back.
 
+The whole lifecycle on one page, from Send to its end, is [The bid lifecycle](lifecycle.md).
+
 ## Topics
 
+- [The bid lifecycle](lifecycle.md)
 - [How a bid works](overview.md)
 - [Accepting a bid and the charge](accepting.md)
 - [The bid pushes](team-pushes.md)
