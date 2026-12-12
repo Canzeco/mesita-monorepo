@@ -116,10 +116,16 @@ export type BidRow = {
   failure_code: string | null;
   ended_at: string | null;
   created_at: string;
+  /** MESITA-6766: the won bid's purchase (wallet_bids.purchase_id), so a
+   *  refund or a dispute reads on the ticket; null before a place won it. */
+  wallet_purchases?: BidPurchase | null;
 };
 
+/** The won bid's purchase as the ticket reads it. */
+export type BidPurchase = { status: string; dispute_status: string | null; paid_at: string | null };
+
 const BID_COLUMNS =
-  "id, consumer_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, show_profile, card_pm_id, status, accepted_place_id, accepted_at, accepted_bonus_bps, bonus_cents, purchase_id, failure_code, ended_at, created_at";
+  "id, consumer_id, livemode, currency, amount_cents, start_bps, floor_bps, decay_bps_per_min, expires_at, show_profile, card_pm_id, status, accepted_place_id, accepted_at, accepted_bonus_bps, bonus_cents, purchase_id, failure_code, ended_at, created_at, wallet_purchases(status, dispute_status, paid_at)";
 
 /** A bid as a screen reads it, for the guest (no viewer) or one place.
  *  `bonus_bps`, `bonus_cents` and `credit_cents` are the falling numbers
@@ -136,6 +142,9 @@ export function bidView(b: BidRow, nowMs: number, viewerPlaceId?: string | null)
     accepted_place_id: b.accepted_place_id,
     bonus_available_at: bonusAt,
     viewer_place_id: viewerPlaceId ?? null,
+    purchase_status: b.wallet_purchases?.status ?? null,
+    purchase_dispute_status: b.wallet_purchases?.dispute_status ?? null,
+    purchase_paid_at: b.wallet_purchases?.paid_at ?? null,
   }, nowMs) as TicketStatusKey<"bid"> | null;
   const left = Math.max(0, Math.floor((Date.parse(b.expires_at) - nowMs) / 1000));
   return {
@@ -492,7 +501,7 @@ export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs
   const { data, error } = await admin.from("wallet_bids").select(BID_COLUMNS).eq("consumer_id", userId)
     .order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error(`wallet_bids: ${error.message}`);
-  const rows = (data ?? []) as BidRow[];
+  const rows = (data ?? []) as unknown as BidRow[];
   const [places, takers] = await Promise.all([
     bidPlaceIds(admin, rows.map((r) => r.id)),
     readBidPlaces(admin, userId, at, paymentsLivemode()),
@@ -662,6 +671,12 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
   if (b.accepted_at && (view.status === "paid_bonus_pending" || view.status === "completed")) {
     out.push({ key: "accepted", at: b.accepted_at });
     if (view.bonus_available_at) out.push({ key: "bonus", at: view.bonus_available_at });
+    return out;
+  }
+  // MESITA-6766: a refunded or disputed bid was won; its status box says
+  // what happened to the money after, and no bonus step is promised.
+  if (b.accepted_at && (view.status === "refunded" || view.status === "disputed")) {
+    out.push({ key: "accepted", at: b.accepted_at });
     return out;
   }
   if (view.status === "expired") out.push({ key: "ended", at: b.ended_at ?? b.expires_at });
