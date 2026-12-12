@@ -2,13 +2,11 @@
 # scripts/preflight.sh — the write gate behind Rules I-3 and I-4: ONE implementation, every platform.
 #
 #   bash scripts/preflight.sh check [path]      verdict for the checkout holding <path> (default: cwd); exit 1 = no writes here
-#   bash scripts/preflight.sh claude            Claude Code and Codex PreToolUse (stdin JSON); exit 2 refuses the write.
-#                                               File tools, apply_patch, and a shell command that writes. A command
+#   bash scripts/preflight.sh claude            Claude Code PreToolUse (stdin JSON); exit 2 refuses the write.
+#                                               File tools, and a shell command that writes. A command
 #                                               that does not write is allowed, including in the lobby.
 #   bash scripts/preflight.sh pre-commit        git pre-commit hook (also pre-merge-commit and pre-rebase), installed by `deno task boot` / `worktree add` (or `install-hook`); exit 1 refuses the commit
-#   bash scripts/preflight.sh cursor            Cursor beforeShellExecution and preToolUse (stdin JSON). Same rule,
-#                                               answered as {"permission":"deny"|"allow"}.
-#   bash scripts/preflight.sh session-start     Claude Code and Codex SessionStart: installs the git hook (and deno in a cloud clone), prints the verdict as context
+#   bash scripts/preflight.sh session-start     Claude Code SessionStart: installs the git hook (and deno in a cloud clone), prints the verdict as context
 #   bash scripts/preflight.sh install-hook [p]  write the pre-commit wrapper into the fleet's common hooks dir
 #
 # The rule: a repository write lands only in a WORKSPACE — a checkout a live claim names
@@ -21,8 +19,8 @@
 # Reads, Q&A and non-code issues never reach this gate: only writes and commits do, so a
 # non-code issue needs no workspace and gets none.
 #
-# bash and git, on purpose: this runs inside git hooks and in fresh cloud containers. The two
-# JSON hooks (claude, cursor) also need one reader for their payload — jq, else deno, else
+# bash and git, on purpose: this runs inside git hooks and in fresh cloud containers. The
+# JSON hook (claude) also needs one reader for its payload — jq, else deno, else
 # python3 — and refuse what they cannot read rather than guess its path. Deno-side callers
 # (scripts/worktree.ts `preflight`, `boot`, `add`) shell out to this file rather than
 # re-implementing the rule.
@@ -30,7 +28,7 @@
 set -u
 
 SELF="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
-ENTER="enter it (Claude Code: EnterWorktree path=<printed path>; Cursor: open that worktree; Codex: cd into it)"
+ENTER="enter it (Claude Code: EnterWorktree path=<printed path>, or cd into it)"
 V_MSG=""
 # A command's start, and the wrappers that may stand before its verb (sudo, xargs -0 -I {}, env A=1, nice -n 5, timeout 60).
 LEAD='(^|[;&|`(]|&&|\|\|)[[:space:]]*'
@@ -147,8 +145,6 @@ print(d if isinstance(d, str) else "")' "$path" 2>/dev/null
       ;;
   esac
 }
-
-json_escape() { printf '%s' "$1" | tr '\n\t\r' '   ' | tr -d '\000-\010\013\014\016-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 
 # ── what a shell command writes ──────────────────────────────────────────────
 # Quoted text is dropped first, so a message that mentions `git commit` is not a command.
@@ -467,13 +463,6 @@ shell_targets() {
   return 0
 }
 
-# Codex apply_patch, and a unified diff: the file the patch names. Empty when none is readable.
-patch_paths() {
-  printf '%s\n' "$1" | grep -oE '\*\*\* (Update|Add|Delete) File: [^[:space:]]+' | sed -E 's/^\*\*\* (Update|Add|Delete) File: //' || true
-  printf '%s\n' "$1" | grep -E '^\+\+\+ ' | sed -E 's/^\+\+\+ //; s/^[ab]\///; s/[[:space:]].*$//' | grep -vx '/dev/null' || true
-  return 0
-}
-
 # 0 when every target may take a write. No target: the write lands in cwd.
 judge_targets() {
   local targets=$1 cwd=$2 t target saw=1
@@ -622,7 +611,7 @@ mode_check() {
   exit 1
 }
 
-# Exit 2 is the harness's unconditional refusal; stderr is what the agent reads. Codex accepts the same.
+# Exit 2 is the harness's unconditional refusal; stderr is what the agent reads.
 claude_refuse() {
   printf '%s\n' "PREFLIGHT REFUSED ${1}" "$2" >&2
   exit 2
@@ -644,7 +633,7 @@ claude_unread() {
 }
 
 mode_claude() {
-  local input tool cwd file cmd targets target
+  local input tool cwd file cmd target
   input=$(cat)
   pick_reader || true
   tool=$(jget "$input" tool_name)
@@ -657,11 +646,6 @@ mode_claude() {
   case "$tool" in
     Bash | PowerShell | Shell)
       judge_shell "$cmd" "$cwd" || claude_refuse "$tool → $cwd" "$V_MSG"
-      exit 0
-      ;;
-    apply_patch)
-      targets=$(patch_paths "$cmd")
-      judge_targets "$targets" "$cwd" || claude_refuse "apply_patch → $cwd" "$V_MSG"
       exit 0
       ;;
   esac
@@ -692,72 +676,6 @@ mode_pre_commit() {
   exit 1
 }
 
-cursor_deny() {
-  local msg
-  msg=$(json_escape "PREFLIGHT REFUSED: $1")
-  printf '{"permission":"deny","user_message":"%s","agent_message":"%s"}\n' "$msg" "$msg"
-  exit 0
-}
-
-cursor_allow() { printf '{"permission":"allow"}\n'; exit 0; }
-
-cursor_shell() {
-  local cmd=$1 cwd=$2
-  judge_shell "$cmd" "$cwd" || cursor_deny "$V_MSG"
-  cursor_allow
-}
-
-cursor_file() {
-  local file=$1 cwd=$2 target
-  [ -n "$file" ] || cursor_deny "the payload names a file this host could not read"
-  case "$file" in
-    /*) target=$file ;;
-    *) target="$cwd/$file" ;;
-  esac
-  verdict "$target" || cursor_deny "$V_MSG"
-  cursor_allow
-}
-
-mode_cursor() {
-  local input tool cwd file cmd targets
-  input=$(cat)
-  pick_reader || true
-  if [ -z "$READER" ]; then
-    # The raw payload is the only text we have, so a guarded verb is refused, never waved through.
-    case "$input" in
-      *'"file_path"'* | *'"notebook_path"'* | *"git commit"* | *"git push"* | *"git merge"* | *"git rebase"* | *"git cherry-pick"* | *"git revert"* | *"git am"* | *"sed -i"* | *">>"* | *">"*)
-        cursor_deny "${NO_READER#preflight: }"
-        ;;
-    esac
-    cursor_allow
-  fi
-  tool=$(jget "$input" tool_name)
-  cwd=$(jget "$input" cwd)
-  [ -n "$cwd" ] || cwd=$(jget "$input" tool_input.working_directory)
-  [ -n "$cwd" ] || cwd=$(jget "$input" workspace_roots.0)
-  [ -n "$cwd" ] || cwd=$PWD
-  cmd=$(jget "$input" command)
-  [ -n "$cmd" ] || cmd=$(jget "$input" tool_input.command)
-  file=$(jget "$input" tool_input.file_path)
-  [ -n "$file" ] || file=$(jget "$input" tool_input.path)
-  [ -n "$file" ] || file=$(jget "$input" tool_input.notebook_path)
-  [ -n "$file" ] || file=$(jget "$input" file_path)
-  case "$tool" in
-    "" | Bash | PowerShell | Shell)
-      if [ -n "$cmd" ]; then cursor_shell "$cmd" "$cwd"; fi
-      ;;
-    apply_patch)
-      targets=$(patch_paths "$cmd")
-      judge_targets "$targets" "$cwd" || cursor_deny "$V_MSG"
-      cursor_allow
-      ;;
-    Write | Edit | Delete | NotebookEdit | MultiEdit | StrReplace)
-      cursor_file "$file" "$cwd"
-      ;;
-  esac
-  cursor_allow
-}
-
 mode_session_start() {
   local top
   top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
@@ -784,11 +702,10 @@ case "${1:-}" in
   check) mode_check "${2:-}" ;;
   claude) mode_claude ;;
   pre-commit) mode_pre_commit ;;
-  cursor) mode_cursor ;;
   session-start) mode_session_start ;;
   install-hook) install_hook "$(physical "${2:-$PWD}")" ;;
   *)
-    echo "usage: preflight.sh check [path] | claude | pre-commit | cursor | session-start | install-hook [path]" >&2
+    echo "usage: preflight.sh check [path] | claude | pre-commit | session-start | install-hook [path]" >&2
     exit 2
     ;;
 esac

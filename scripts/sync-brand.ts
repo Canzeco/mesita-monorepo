@@ -20,7 +20,7 @@
 // Why generate instead of sharing a package: the monorepo has NO root pnpm
 // workspace on purpose (each package is its own install root), so there is no
 // import path every app can reach.
-// Generation is how this repo already keeps CLAUDE.md/AGENTS.md in lockstep —
+// Generation is how this repo already keeps the root CLAUDE.md in lockstep with §0 —
 // see scripts/sync-rules.ts. Same idiom, same --check gate in CI.
 //
 // Run from the repo root:

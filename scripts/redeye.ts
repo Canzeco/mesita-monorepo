@@ -31,9 +31,7 @@
 //
 // Only Claude Code's prompts can be turned off from inside the repo: .claude/settings.local.json
 // is gitignored, so the grant is checkout-local and cannot ride a PR into anyone else's machine.
-// Cursor and Codex hold their approval settings outside the repo (or in a TRACKED file, which
-// would dirty the worktree and land in a diff), so for those we print the one line the operator
-// runs instead of editing anything. Naming what we cannot do beats pretending we did it.
+// Claude Code is the only coding agent (MESITA-6758), so there is no other platform to address.
 //
 // The backup, .claude/.redeye-backup.json, is `{ armedAt, settings }`: `settings` is the file as
 // it was before arming, so `--off` is a real undo rather than a guess, and `armedAt` is what lets
@@ -88,14 +86,6 @@ export function restoreMode(current: Settings, backup: Settings): Settings {
 
 export function isArmed(current: Settings): boolean {
   return current.permissions?.defaultMode === BYPASS;
-}
-
-/** The platform's own approval setting, which lives outside this repo. One line, or none. */
-export function platformNote(platform: string): string | null {
-  const token = platform.replace(/-cloud$/, "");
-  if (token === "cursor") return "cursor: turn Auto-Run on in Cursor Settings › Agent — its approvals are not in this repo";
-  if (token === "codex") return "codex: start it as `codex --profile redeye`, the profile .codex/config.toml defines";
-  return null;
 }
 
 // ── The phrase ──────────────────────────────────────────────────────────────
@@ -273,9 +263,6 @@ async function main(): Promise<void> {
     console.log("redeye: prompts off for 24 h — .claude/settings.local.json grants bypassPermissions (gitignored, this checkout only)");
     console.log("redeye: `deno task redeye --off` puts them back exactly as they were");
   }
-
-  const note = platformNote(Deno.env.get("MESITA_PLATFORM") ?? "");
-  if (note) console.log(`redeye: ${note}`);
 
   console.log();
   console.log(await Deno.readTextFile(CARD));
