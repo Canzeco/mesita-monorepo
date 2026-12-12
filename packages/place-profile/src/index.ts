@@ -66,7 +66,7 @@ export {
 } from "./lib/place-states";
 export { googleTypeEmoji } from "./lib/google-type-emoji";
 export { AboutBox } from "./components/AboutBox";
-export { FacebookLogo, GoogleLogo, InstagramLogo } from "./components/BrandLogos";
+export { FacebookLogo, GoogleMapsMark, InstagramLogo } from "./components/BrandLogos";
 export { SizedImage, SizedImg } from "./components/SizedPhoto";
 export { photoUrl, type PhotoSize } from "./photo-url";
 export { PlaceProfileI18nProvider, usePlaceProfileLocale, usePlaceProfileT, type PlaceProfileCatalogKey, type PlaceProfileLocale } from "./i18n";

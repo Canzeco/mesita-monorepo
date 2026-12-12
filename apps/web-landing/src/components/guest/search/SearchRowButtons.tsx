@@ -52,13 +52,13 @@ export function searchRowOffers(place: Place): {
 }
 
 /** The places column's size (MESITA-6711). */
-const BIG = "h-11 gap-1.5 rounded-[12px] text-sm";
+const BIG = "h-12 gap-2 rounded-[12px] text-[15px]";
 /** The gap between the two: the card's padding (MESITA-6749). */
 const GAP = "gap-2";
 const BIG_GAP = "gap-3";
-/** The icon: 14px, 16 in the places column. */
+/** The icon: 14px, 18 in the places column. */
 const ICON = "size-3.5 shrink-0";
-const BIG_ICON = "size-4";
+const BIG_ICON = "size-[18px]";
 
 /** Reserve · Discounts: always in colour, never locked (MESITA-6738, Pato
  *  2026-12-11: "don't block them. display with color, but when clicked, use
@@ -71,7 +71,7 @@ export function SearchRowButtons({
 }: {
   place: Place;
   className?: string;
-  /** The places column's 44px buttons, Discounts naming its bonus (MESITA-6711). */
+  /** The places column's 48px buttons, Discounts naming its bonus (MESITA-6711). */
   big?: boolean;
 }) {
   const t = useT();
@@ -115,7 +115,7 @@ export function SearchRowButtonsSkeleton({
   return (
     <div className={cn("grid grid-cols-2", big ? BIG_GAP : GAP, className)} aria-hidden>
       {[0, 1].map((i) => (
-        <Skeleton key={i} className={big ? "h-11 rounded-[12px]" : "h-9 rounded-[10px]"} />
+        <Skeleton key={i} className={big ? "h-12 rounded-[12px]" : "h-9 rounded-[10px]"} />
       ))}
     </div>
   );

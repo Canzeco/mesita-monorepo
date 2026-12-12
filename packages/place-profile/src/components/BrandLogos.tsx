@@ -79,16 +79,23 @@ export function GoogleMapsMark() {
 }
 
 // Instagram brand-gradient tile used as a source badge.
-export function InstagramLogo({ compact = false }: { compact?: boolean }) {
+export function InstagramLogo({
+  compact = false,
+  tiny = false,
+}: {
+  compact?: boolean;
+  /** 20px, beside a number (Discover's place card, MESITA-6792). */
+  tiny?: boolean;
+}) {
   return (
     <div
       className={
-        "flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 " +
-        (compact ? "h-6 w-6" : "h-8 w-8")
+        "flex shrink-0 items-center justify-center bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 " +
+        (tiny ? "h-5 w-5 rounded-md" : compact ? "h-6 w-6 rounded-lg" : "h-8 w-8 rounded-lg")
       }
     >
       <Instagram
-        className={compact ? "h-3.5 w-3.5 text-white" : "h-4 w-4 text-white"}
+        className={tiny ? "h-3 w-3 text-white" : compact ? "h-3.5 w-3.5 text-white" : "h-4 w-4 text-white"}
         strokeWidth={2}
       />
     </div>
@@ -96,19 +103,28 @@ export function InstagramLogo({ compact = false }: { compact?: boolean }) {
 }
 
 // Facebook brand-blue tile used as a source badge.
-export function FacebookLogo({ compact = false }: { compact?: boolean }) {
+export function FacebookLogo({
+  compact = false,
+  tiny = false,
+}: {
+  compact?: boolean;
+  /** 20px, beside a number (Discover's place card, MESITA-6792). */
+  tiny?: boolean;
+}) {
   return (
     <div
       className={
-        "flex shrink-0 items-center justify-center rounded-lg bg-[#1877F2] " +
-        (compact ? "h-6 w-6" : "h-8 w-8")
+        "flex shrink-0 items-center justify-center bg-[#1877F2] " +
+        (tiny ? "h-5 w-5 rounded-md" : compact ? "h-6 w-6 rounded-lg" : "h-8 w-8 rounded-lg")
       }
     >
       <Facebook
         className={
-          compact
-            ? "h-3.5 w-3.5 fill-white text-white"
-            : "h-4 w-4 fill-white text-white"
+          tiny
+            ? "h-3 w-3 fill-white text-white"
+            : compact
+              ? "h-3.5 w-3.5 fill-white text-white"
+              : "h-4 w-4 fill-white text-white"
         }
         strokeWidth={0}
       />
