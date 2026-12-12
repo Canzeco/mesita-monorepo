@@ -4,8 +4,7 @@
 
 ## Saved locations, retired
 
-- **Nothing reads or writes `public.saved_locations`.** It held 0 rows when its functions were retired, and no app had called them since 2026-12-07.
-- **What is left:** the table, its 30-day name expiry (`public.saved_location_names_expire()`, the daily pg_cron job `expire-saved-location-names`) and its pgTAP test. A follow-up migration drops all three. Until then, closing an account leaves the table alone (`KEPT` in `delete-history-free.ts`), because nothing can write a row to it.
+- **Gone from the schema.** MESITA-6793's migration `20270131210100_saved_locations_drop.sql` unscheduled the daily pg_cron job `expire-saved-location-names` and dropped `public.saved_location_names_expire()`, `public.saved_locations` (0 rows when dropped) and its cap trigger's function `internal.saved_locations_cap()`, with the table's pgTAP test. Closing an account no longer lists it among the kept keys (`KEPT` in `delete-history-free.ts`), and the privacy page no longer names saved locations among what a close removes.
 
 ## Naming a point: `consumer-geocode-reverse`
 

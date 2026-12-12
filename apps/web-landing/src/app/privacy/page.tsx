@@ -175,7 +175,7 @@ export default function PrivacyPage() {
         <p>
           If you never booked, paid or held credit, the account is erased. If
           you did, it is closed: your name, phone number, email, photo, year of birth,
-          sex, Instagram and saved locations are removed and nobody can sign in
+          sex and Instagram are removed and nobody can sign in
           to it, but the records of those bookings and payments stay.
         </p>
       </LegalSection>
