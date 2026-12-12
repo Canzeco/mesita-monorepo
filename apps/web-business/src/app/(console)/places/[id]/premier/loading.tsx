@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 // The plan page's shape (MESITA-6297, MESITA-6553): the four numbers, Free · Pro · Max, the Upgrades.
 export default function PremierLoading() {
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Premier">
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading Premier">
       <div className="border-border bg-card grid grid-cols-2 overflow-hidden rounded-2xl border lg:grid-cols-4">
         {[0, 1, 2, 3].map((n) => (
           <div key={n} className="px-4 py-4 sm:px-5">

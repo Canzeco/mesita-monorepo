@@ -46,7 +46,7 @@ export default async function PaymentsPage({
   const back = stripe === "return" ? "return" : stripe === "refresh" ? "refresh" : null;
   return (
     // One full-width column (MESITA-6298).
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {stripeView?.canSell === true ? <ShellStripeReady id={id} /> : null}
       {onboarded !== null ? <ShellOnboarded id={id} onboarded={onboarded} /> : null}
       {/* MESITA-6729: the money pages' lock follows this fresh read. */}

@@ -41,7 +41,8 @@ import { addPrice, firstPlan } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
-import { claimHref, placeTabHref, returnUrl } from "@/lib/routes";
+import { claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
+import { usePlaceTabFlags } from "@/lib/place-tab";
 import { attempt } from "@/lib/attempt";
 
 const MIN_QUERY = 2;
@@ -84,6 +85,7 @@ const ACT_INK = "bg-foreground text-background inline-flex h-11 shrink-0 items-c
 const ACT_LINE = "border-border inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold";
 
 export function ClaimSearch() {
+  const { bids } = usePlaceTabFlags();
   const t = useT();
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -330,7 +332,7 @@ export function ClaimSearch() {
             p.id ? (
               <li key={p.id}>
                 {p.mine === "owner" ? (
-                  <Link href={placeTabHref(p.id, "inbox")} className={ROW}>
+                  <Link href={placeHomeHref(p.id, bids)} className={ROW}>
                     <Thumb photo={p.photo} />
                     <span className="min-w-0 flex-1">
                       <span className={NAME}>{p.name ?? unnamed}</span>

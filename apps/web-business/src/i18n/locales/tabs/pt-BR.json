@@ -1,13 +1,12 @@
 {
-  "inbox": "O que precisa de você agora: lances ao vivo, pagamentos e repasses.",
-  "views": "Quem viu seu lugar online.",
-  "visits": "Cada conta no seu lugar e como foi paga.",
-  "vouchers": "Vouchers que os clientes compraram aqui.",
-  "bids": "Os clientes oferecem pagar agora em troca de créditos. O primeiro lugar que aceitar recebe o dinheiro.",
-  "gifts": "Crédito que um cliente enviou a um amigo.",
+  "views": "Clientes que viram, curtiram ou compartilharam seu lugar.",
+  "visits": "Contas que os clientes pagaram aqui, em dinheiro ou crédito.",
+  "vouchers": "Crédito que os clientes compraram adiantado para gastar aqui.",
+  "bids": "Lances que os clientes estão enviando agora.",
+  "gifts": "Crédito que os clientes enviaram uns aos outros para gastar aqui.",
   "money": "Pagamentos com cartão pelo Stripe.",
-  "payouts": "Dinheiro que o Stripe enviou ao seu banco.",
-  "customers": "Clientes que salvaram seu lugar, o visitaram ou têm crédito aqui.",
+  "payouts": "Dinheiro que o Stripe envia ao seu banco.",
+  "customers": "Clientes que salvaram, visitaram ou compraram aqui.",
   "profile": "O que os clientes leem sobre seu lugar.",
   "premier": "Premier: aparece mais acima na Home e na Search, marcado como Promovido.",
   "onboard": "Três passos antes que os clientes possam pré-pagar aqui: Stripe, sua Credit Account e sua primeira linha de crédito.",
@@ -16,5 +15,6 @@
   "reservations": "Se os clientes podem pedir uma mesa aqui.",
   "all": "Mesita Suite é o Shopify dos restaurantes independentes: uma só plataforma para marketing, pagamentos e operações.",
   "settings": "O lugar e a equipe.",
-  "admin": "Só para a equipe da Mesita."
+  "admin": "Só para a equipe da Mesita.",
+  "past-bids": "Valores que os clientes ofereceram pagar adiantado."
 }

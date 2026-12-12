@@ -6,7 +6,8 @@ import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import type { MyPlace } from "@/lib/business-api";
-import { placeTabHref } from "@/lib/routes";
+import { placeHomeHref } from "@/lib/routes";
+import { usePlaceTabFlags } from "@/lib/place-tab";
 import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 
 // The signed-in Google account, in the place's Settings (MESITA-3120). An
@@ -63,6 +64,7 @@ export function SwitchToGuestCard() {
  *  yours yet and shows only on Switch place. */
 export function AccountPlaces({ places }: { places: MyPlace[] }) {
   const t = useT();
+  const { bids } = usePlaceTabFlags();
   const mine = places.filter((p) => p.state === "owner").sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
   return (
     <Card className="flex flex-col gap-3">
@@ -73,7 +75,7 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
         <ul className="divide-border -my-1 divide-y">
           {mine.map((p) => (
             <li key={p.place_id}>
-              <Link href={placeTabHref(p.place_id, "inbox")} className="flex items-center gap-3 py-2.5">
+              <Link href={placeHomeHref(p.place_id, bids)} className="flex items-center gap-3 py-2.5">
                 {p.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photo} alt="" className="size-10 shrink-0 rounded-lg object-cover" />

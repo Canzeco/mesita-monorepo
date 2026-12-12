@@ -2,7 +2,7 @@
 @source "../../../../packages/place-profile/src";
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
   /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
   /* --- Mesita brand · generated from assets/brand/brand.json --- */
@@ -121,31 +121,40 @@
      borders, and body text carry only a whisper of the brand hue (chroma
      ≤0.012) so white cards read crisp and the pink stays an ACCENT — the
      old rose-washed background made everything blend and lowered contrast. */
-  --background: oklch(0.978 0.005 15);
-  --foreground: oklch(0.16 0.035 15);
+  /* MESITA-6781 (Pato's canvas, 2026-12-11): warm paper, ink words, and one
+     colour, wine. The header band, the main button and an ON switch all wear
+     it, so the generated near-black action colour is set to wine here. */
+  --wine: var(--brand-pink-800);
+  --wine-soft: #f6e9ee;
+  --action-business: var(--wine);
+  --action-business-foreground: #ffffff;
+  --background: #f7f3f1;
+  --foreground: #141414;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.06 15);
+  --card-foreground: #141414;
 
-  /* Hot pink-red primary (buttons, brand) */
-  --primary: var(--brand-pink);
+  --primary: var(--wine);
   --primary-foreground: oklch(0.99 0.005 10);
 
   /* Deeper rose for accents / "part" italics */
   --secondary: var(--brand-pink-deep);
   --secondary-foreground: oklch(0.99 0.005 10);
 
-  --muted: oklch(0.955 0.006 15);
+  --muted: #f3edea;
   /* Darker than the old 0.48 — this is the workhorse for 11–12px labels and
      hints, so it must clear WCAG-ish contrast on white cards. */
-  --muted-foreground: oklch(0.42 0.035 15);
+  --muted-foreground: #5e5754;
   --destructive: oklch(0.58 0.24 28);
   --destructive-foreground: oklch(0.99 0.005 10);
-  --border: oklch(0.875 0.012 15);
+  --border: #e4dcd9;
+  /* Between the rows of one card, and under a table's column names. */
+  --hairline: #eee7e4;
+  --thead: #faf8f7;
   /* Paper token for the Single Place surface (MESITA-2086). Verbatim from
      deleted web-business globals.css (MESITA-2089); admin has no dark theme. */
   --paper: oklch(1 0 0);
   --input: oklch(0.93 0.008 15);
-  --ring: var(--brand-pink);
+  --ring: var(--wine);
 
   --gradient-hero:
     radial-gradient(
@@ -186,10 +195,14 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   /* The brand's roles as utilities (MESITA-5673), read from the generated
-     BRAND-TOKENS block. Near-black is Mesita Business's action colour: the
-     main action of a page and an ON switch (bg-action-business
+     BRAND-TOKENS block. Wine is Mesita Business's action colour (MESITA-6781,
+     set in :root above): the main action of a page and an ON switch (bg-action-business
      text-action-business-foreground). The five status colours are the ticket
      catalog's boxes (bg-status-green text-status-green-foreground…). */
+  --color-wine: var(--wine);
+  --color-wine-soft: var(--wine-soft);
+  --color-hairline: var(--hairline);
+  --color-thead: var(--thead);
   --color-action-business: var(--action-business);
   --color-action-business-foreground: var(--action-business-foreground);
   /* Buy Credits green: on a voucher's money bar, the bonus that comes with
@@ -358,23 +371,40 @@
   }
 }
 
+/* The wine header band (MESITA-6781): every page's title sits on it. Only the
+   tokens change, as in the menu below, so any outlined pill a page puts in its
+   header turns into a white outline on wine by itself. */
+.business-header {
+  --card: transparent;
+  --background: var(--wine);
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.16);
+  --muted-foreground: #f6dce7;
+  --border: #ffffff;
+  --ring: #ffffff;
+  --destructive: #ffd9d2;
+}
+
 /* The menu everyone sees (MESITA-6555, the phone's menu from MESITA-6536).
-   Dark grey #18181b (MESITA-6691, Pato 2026-12-11: "that wine is repulsive
+   Ink #141414 (MESITA-6781, Pato's canvas; dark grey #18181b MESITA-6691, Pato 2026-12-11: "that wine is repulsive
    … not black but dark"; plum #47071f MESITA-6661, wine MESITA-6651, hot
    pink MESITA-6644, ink before): white words, the open page a white-20%
    pill. Only the tokens the rail draws with change, and only inside it. The
    place card is one step lighter (#27272a), and the Mesita app tile turns
    white with dark words, so it still stands out on the dark. */
 .business-rail {
-  --card: #18181b;
+  --card: #141414;
   --foreground: #ffffff;
-  --muted: rgb(255 255 255 / 0.2);
+  --muted: #333333;
   --muted-foreground: rgb(255 255 255 / 0.85);
-  --border: rgb(255 255 255 / 0.4);
-  --rail-card: #27272a;
+  --border: #4a4a4a;
+  --ring: #ffffff;
+  --background: #141414;
+  --rail-card: #222222;
+  --rail-pill: #3d3d3d;
   --rail-mesita: #ffffff;
   --rail-mesita-hover: rgb(255 255 255 / 0.9);
-  --rail-mesita-foreground: #18181b;
+  --rail-mesita-foreground: #141414;
   color-scheme: dark;
 }
 

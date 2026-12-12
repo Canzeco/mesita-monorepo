@@ -26,7 +26,7 @@ export function CreditListBones({
 }) {
   const cells = counts + wides;
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label={`Loading ${label}`}>
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={`Loading ${label}`}>
       <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
         <div className={cn("-mr-px -mb-px grid grid-cols-2", cells % 3 === 0 ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
           {Array.from({ length: cells }, (_, i) => (
