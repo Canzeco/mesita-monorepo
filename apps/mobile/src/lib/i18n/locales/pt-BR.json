@@ -317,8 +317,8 @@
       "failed": "O cartão não passou. Tente de novo ou pague na mesa."
     },
     "choice": {
-      "credits": "Pagar com meus créditos",
-      "card": "Pagar {{amount}}",
+      "credits": "Pay com meus créditos",
+      "card": "Pay {{amount}}",
       "table": "Vou pagar {{amount}} na mesa",
       "choose": "Escolha como pagar",
       "how": "Como você paga os {{amount}}?",
