@@ -32,6 +32,7 @@ const bid = z.object({
   amount_cents: z.number(),
   currency: z.string().catch("mxn"),
   bonus_bps: z.number().catch(0),
+  floor_bps: z.number().catch(0),
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   place_cents: z.number().catch(0),

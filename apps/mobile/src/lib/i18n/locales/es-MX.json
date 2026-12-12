@@ -1704,6 +1704,8 @@
     "range": "{{floor}} a {{start}}",
     "drops": "Baja {{pct}} cada minuto",
     "dropsLine": "El bono baja {{pct}} cada minuto.",
+    "dropsHoldLine_one": "El bono baja {{pct}} cada minuto hasta {{floor}} y se queda ahí {{count}} minuto.",
+    "dropsHoldLine_other": "El bono baja {{pct}} cada minuto hasta {{floor}} y se queda ahí {{count}} minutos.",
     "onlyWhen": "Pagas solo cuando un lugar acepta.",
     "how": {
       "title": "Cómo funciona",

@@ -3,11 +3,12 @@
 // every live seat of that place with "New bid" on gets three pushes while the
 // bid is live:
 //
-//   1  at the start                "New bid · MX$1,000 at 50% · 15 minutes"
+//   1  at the start                "New bid · MX$1,000 at 50% · 60 minutes"
 //   2  halfway down the fall       "Bid now at 35% · MX$1,350 credit"
 //      (bonus <= start - trunc((start - floor) / 2): 35%, minute 7.5)
-//   3  in the last 5 minutes       "Last 5 minutes: MX$1,000 at 30%"
-//      (from minute 10, still falling: MESITA-6762)
+//   3  in the last 5 minutes       "Last 5 minutes: MX$1,000 at 20%"
+//      (from minute 55, counted from expires_at, after 45 minutes at the
+//      floor: MESITA-6762, MESITA-6777)
 //
 // THE RULES
 //   · Only the cron sends (cron-bid-pushes, every minute, job push-bids).

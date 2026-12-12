@@ -74,7 +74,7 @@ export function AcceptSheet({
               {t("bids.acceptTitle", { name: guestFirst(bid.guest) })}
             </Text>
             <Text role="small" tone="muted">
-              {t("bids.bonusFalling", { pct: pctLabel(bid.bonus_bps) })}
+              {t(bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct: pctLabel(bid.bonus_bps) })}
             </Text>
           </View>
         </View>

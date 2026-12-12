@@ -6,8 +6,8 @@
 // wallet_bid_open: MX$200, MX$500 or MX$1,000 only; bid_config.min_places
 // (2) to max_places (10) places, each active, in pesos, with its bids switch
 // on and its Stripe account charging; one live bid per guest. The bonus
-// starts at 50%, falls 2 points a minute down to 20% and the bid ends there,
-// at 15 minutes (MESITA-6762). Nothing is charged now: the card must be saved on the guest's own
+// starts at 50%, falls 2 points a minute down to 20% and stays there until
+// the bid ends, 1 hour after it was sent (MESITA-6777). Nothing is charged now: the card must be saved on the guest's own
 // customer and its bank checks it for MX$0 (MESITA-6760, card-check.ts); it is
 // charged off-session only when a place accepts (business-bid-accept, Bids 0
 // MESITA-6541). The bonus lands 1 hour after a

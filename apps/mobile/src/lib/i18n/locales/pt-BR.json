@@ -1704,6 +1704,8 @@
     "range": "{{floor}} a {{start}}",
     "drops": "Cai {{pct}} por minuto",
     "dropsLine": "O bônus cai {{pct}} por minuto.",
+    "dropsHoldLine_one": "O bônus cai {{pct}} por minuto até {{floor}} e fica aí por {{count}} minuto.",
+    "dropsHoldLine_other": "O bônus cai {{pct}} por minuto até {{floor}} e fica aí por {{count}} minutos.",
     "onlyWhen": "Você só paga quando um lugar aceita.",
     "how": {
       "title": "Como funciona",

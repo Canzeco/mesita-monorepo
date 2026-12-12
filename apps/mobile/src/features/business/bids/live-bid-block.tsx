@@ -47,7 +47,7 @@ export function LiveBidBlock({
             {guestName(bid.guest)}
           </Text>
           <Text role="caption" tone="muted" numberOfLines={1}>
-            {money(bid.amount_cents, bid.currency)} · {t("bids.falling")} {pctLabel(bid.bonus_bps)}
+            {money(bid.amount_cents, bid.currency)} · {bid.bonus_bps <= bid.floor_bps ? `${pctLabel(bid.bonus_bps)} · ${t("bids.lowest")}` : `${t("bids.falling")} ${pctLabel(bid.bonus_bps)}`}
           </Text>
         </View>
         {left > 0 ? (
