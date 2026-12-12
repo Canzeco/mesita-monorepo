@@ -1223,7 +1223,14 @@ export type BidCursor = { created_at: string; id: string } | null;
 
 /** scope "live": the menu badge and the 5 s poll; "full": the page. */
 export type PlaceBidsLive = { place_credit: PlaceBidCredit; live: PlaceBid[] };
-export type PlaceBids = PlaceBidsLive & { history: PlaceBid[]; next: BidCursor; stats: PlaceBidStats };
+export type PlaceBids = PlaceBidsLive & {
+  history: PlaceBid[];
+  next: BidCursor;
+  stats: PlaceBidStats;
+  /** MESITA-6771: the server's answer for this caller (owner or staff); null
+   *  from a server that does not say yet. */
+  can_accept: boolean | null;
+};
 
 export async function getLiveBids(placeId: string): Promise<Result<PlaceBidsLive>> {
   const r = await efInvoke<PlaceBidsLive>("business-bid-list", { place_id: placeId, scope: "live" });
@@ -1248,6 +1255,7 @@ export async function getBids(placeId: string, before: BidCursor = null, period?
       live: d.live ?? [],
       history: d.history ?? [],
       next: d.next ?? null,
+      can_accept: typeof d.can_accept === "boolean" ? d.can_accept : null,
       stats: d.stats ? { ...d.stats, ended: d.stats.ended ?? 0 } : { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 },
     },
   };

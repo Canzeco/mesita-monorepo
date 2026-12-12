@@ -15,9 +15,11 @@
 // "live", lib/use-live-bids) while the tab is visible, never during an
 // Accept; the page reads the ended bids again when one leaves the live list or
 // after an Accept, so its ticket can open. The countdowns tick each second
-// from the last read. Accept is hidden for editors (business-bid-accept is
-// owner or staff) and off with "Not enough credit available" when the credit
-// does not fit the room. A bid's ticket opens at ?open=<bidId>, the one bid
+// from the last read. Accept is greyed for an editor with "Only the owner can
+// accept." (MESITA-6771: business-bid-accept is owner or staff, and
+// business-bid-list answers can_accept for the caller; the clock still runs,
+// so an editor can call the owner), and off with "Not enough credit
+// available" when the credit does not fit the room. A bid's ticket opens at ?open=<bidId>, the one bid
 // deep link (MESITA-6545's push opens the same).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -65,6 +67,9 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const t = useT();
   const now = useNow();
   const [full, setFull] = useState(initial);
+  // The server's answer for this caller wins; the page's own read of the
+  // role covers a server that does not say yet.
+  const mayAccept = full.can_accept ?? canAccept;
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
   const [firstRead] = useState(() => ({ data: { place_credit: initial.place_credit, live: initial.live }, readAt: Date.now() }));
   const polled = useLiveBids({
@@ -173,19 +178,25 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const receive = (b: PlaceBid) => <Figure value={bidMoney(b.place_cents, b.currency)} sub={t("bids.afterFee")} ink={GREEN} />;
   const owe = (b: PlaceBid) => <Figure value={bidMoney(b.credit_cents, b.currency)} sub={t("bids.fromMenu")} ink={RED} />;
   const accept = (b: PlaceBid, wide = false) => {
-    if (!canAccept) return null;
     return (
       <span className={cn("flex flex-col gap-1.5", wide ? "items-stretch" : "items-end")}>
         <button
           type="button"
-          disabled={b.fits === false || left(b) <= 0 || accepting !== null}
+          disabled={!mayAccept || b.fits === false || left(b) <= 0 || accepting !== null}
+          aria-describedby={mayAccept ? undefined : `owner-only-${b.id}`}
           onClick={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
           className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS, "h-14 min-w-28 text-base")}
           aria-label={`Accept ${guestName(b.guest)}'s bid of ${bidMoney(b.amount_cents, b.currency)}`}
         >
           Accept
         </button>
-        {b.fits === false ? <span className={cn(RED, "text-xs font-semibold")}>{t("bids.notEnough")}</span> : null}
+        {!mayAccept ? (
+          <span id={`owner-only-${b.id}`} className="text-muted-foreground text-xs font-semibold">
+            {t("bids.ownerOnly")}
+          </span>
+        ) : b.fits === false ? (
+          <span className={cn(RED, "text-xs font-semibold")}>{t("bids.notEnough")}</span>
+        ) : null}
       </span>
     );
   };

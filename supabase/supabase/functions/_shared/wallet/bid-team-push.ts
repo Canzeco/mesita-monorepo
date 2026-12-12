@@ -15,10 +15,12 @@
 //   · Behind the `bids` flag (off: nothing is listed or written) and the
 //     admin console's switch bid_team (../notifications/policy.ts). Both are
 //     read once per tick.
-//   · Who: every live seat of the place (place_members, revoked_at null)
-//     whose New bid switch is on (../business/team-push.ts), never the guest
-//     who bid, and one person on two teams named in one bid hears each stage
-//     once.
+//   · Who: only the seats that can accept (MESITA-6771): the place's owner,
+//     and an editor seat held by Mesita staff (super_admins.user_id), the
+//     same people business-bid-accept lets through (canManage). Each live
+//     seat (place_members, revoked_at null) still needs its own New bid
+//     switch on (../business/team-push.ts); never the guest who bid; one
+//     person on two teams named in one bid hears each stage once.
 //   · Once per bid, place and stage: SQL wallet_bid_team_push_claim takes the
 //     try (at most 3) and only while the bid is live, before its time, and
 //     the stage is the one due now; wallet_bid_team_push_done writes it down.
@@ -137,21 +139,42 @@ function isLive(bid: TeamBid | null, nowMs: number): bid is TeamBid {
   return !!bid && bid.status === "live" && Date.parse(bid.expires_at) > nowMs;
 }
 
-/** The members of a place's team who want a New bid push, read now: live
- *  seats whose switch is on, never the guest who bid. */
-export async function teamRecipients(admin: SupabaseClient, placeId: string, bidderId: string | null): Promise<string[]> {
-  const { data, error } = await admin
-    .from("place_members")
-    .select("consumer_id, notify")
-    .eq("place_id", placeId)
-    .is("revoked_at", null);
-  if (error) throw new Error(`place_members: ${error.message}`);
+/** One live seat as teamRecipients reads it. */
+export type SeatRow = { consumer_id?: string | null; role?: string | null; notify?: unknown };
+
+/** Who of these seats hears a bid push: a seat that can accept (the owner,
+ *  or Mesita staff in `staff`) with its New bid switch on, never the guest
+ *  who bid. An editor who is not staff never hears it: Accept would answer
+ *  owner_only (MESITA-6771). Pure. */
+export function bidRecipientsFrom(rows: SeatRow[], staff: ReadonlySet<string>, bidderId: string | null): string[] {
   const out = new Set<string>();
-  for (const row of (data ?? []) as { consumer_id?: string | null; notify?: unknown }[]) {
+  for (const row of rows) {
     if (!row.consumer_id || row.consumer_id === bidderId) continue;
+    if (row.role !== "owner" && !staff.has(row.consumer_id)) continue;
     if (teamSwitchesFrom(row.notify).new_bid) out.add(row.consumer_id);
   }
   return [...out];
+}
+
+/** The members of a place's team who get a New bid push, read now: live
+ *  seats that can accept, switch on, never the guest who bid. */
+export async function teamRecipients(admin: SupabaseClient, placeId: string, bidderId: string | null): Promise<string[]> {
+  const { data, error } = await admin
+    .from("place_members")
+    .select("consumer_id, role, notify")
+    .eq("place_id", placeId)
+    .is("revoked_at", null);
+  if (error) throw new Error(`place_members: ${error.message}`);
+  const rows = (data ?? []) as SeatRow[];
+  // Mesita staff on an editor seat can accept too: read only those ids.
+  const editors = rows.filter((r) => r.role !== "owner" && r.consumer_id).map((r) => r.consumer_id as string);
+  const staff = new Set<string>();
+  if (editors.length > 0) {
+    const sa = await admin.from("super_admins").select("user_id").in("user_id", editors);
+    if (sa.error) throw new Error(`super_admins: ${sa.error.message}`);
+    for (const r of (sa.data ?? []) as { user_id?: string | null }[]) if (r.user_id) staff.add(r.user_id);
+  }
+  return bidRecipientsFrom(rows, staff, bidderId);
 }
 
 async function placeName(admin: SupabaseClient, placeId: string): Promise<string | null> {

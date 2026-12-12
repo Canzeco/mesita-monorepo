@@ -14,7 +14,7 @@ Every number is the bid's own at the moment of the push: the amount, the bonus n
 
 ## Who hears it
 
-Every live seat of the place (owner and editors, `place_members` with no `revoked_at`) whose own New bid switch is on (`place_members.notify`, read by `teamSwitchesFrom` in `_shared/business/team-push.ts`). Never the guest who bid. A person on two teams named in one bid hears each stage once. The console's switch `bid_team` turns them all off ([Admin notifications](../admins/money-and-notifications.md)); it is on by default.
+Only the members who can accept it (MESITA-6771): the place's owner, and Mesita staff on a seat of the place (a seat whose `consumer_id` is a bound `super_admins.user_id`). An editor is never pushed: the push would bring them to an Accept that answers `owner_only`. They still see the bid on Monitor › Bids, with Accept greyed ([Accepting a bid](accepting.md#who-accepts)). Each of those seats (`place_members` with no `revoked_at`) still needs its own New bid switch on (`place_members.notify`, read by `teamSwitchesFrom` in `_shared/business/team-push.ts`); `bidRecipientsFrom` in `_shared/wallet/bid-team-push.ts` is the rule. Never the guest who bid. A person on two teams named in one bid hears each stage once. The console's switch `bid_team` turns them all off ([Admin notifications](../admins/money-and-notifications.md)); it is on by default.
 
 ## Once, and never late
 
@@ -32,4 +32,4 @@ The push's `data` is `{ kind: "bid_team", place_id, bid_id }`: never an amount, 
 
 **Kill switches.** The console's `bid_team` switch (next tick), or a forward migration with `select cron.unschedule('push-bids')`; reverting the migration file does not unschedule the job.
 
-Code: `_shared/wallet/bid-team-push.ts`, `supabase/supabase/functions/cron-bid-pushes/`, migrations `20270129204500_bid_team_pushes.sql` and `20270131170000_bid_fifteen_minutes_and_card_change.sql` (the last 5 minutes). Test: `tests/database/bid_team_push_claim.test.sql`.
+Code: `_shared/wallet/bid-team-push.ts`, `supabase/supabase/functions/cron-bid-pushes/`, migrations `20270129204500_bid_team_pushes.sql` and `20270131170000_bid_fifteen_minutes_and_card_change.sql` (the last 5 minutes). Tests: `tests/database/bid_team_push_claim.test.sql`, `_shared/wallet/bid-team-push.test.ts` (an editor is left out, staff on a seat is not).

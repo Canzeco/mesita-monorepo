@@ -91,9 +91,10 @@ export function canManage(role: PlaceRole): boolean {
   return role === "owner" || role === "superadmin";
 }
 
-/** The refusal an editor gets on an owner-only door. */
-export function ownerOnly(): Response {
-  return json({ ok: false, code: "owner_only", error: "Only the place's owner can do this" }, 403);
+/** The refusal an editor gets on an owner-only door; a door may say what
+ *  the owner alone does (business-bid-accept, MESITA-6771). */
+export function ownerOnly(error = "Only the place's owner can do this"): Response {
+  return json({ ok: false, code: "owner_only", error }, 403);
 }
 
 /** placeAccess as an EF gate: the access, or the Response to return. */
