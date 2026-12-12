@@ -7,7 +7,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidFeeCents, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -35,6 +35,9 @@ Deno.test("bids: Pato's worked example, MX$1,000 at 70.42%", () => {
   assertEquals(100000 + bonus, 170400);
   assertEquals(bidPlaceCents(100000), 90000);
   assertEquals(bidPlaceCents(20000), 18000);
+  // MESITA-6768: the place receives the whole price and owes Mesita 10%.
+  assertEquals(bidFeeCents(100000), 10000);
+  assertEquals(bidFeeCents(20000), 2000);
   assertEquals(bidBonusCents(20000, 2000), 4000);
   assertEquals(bidBonusCents(50000, 9999), 49900);
 });
@@ -95,15 +98,15 @@ Deno.test("bids: a live bid shows the falling numbers now; a won bid the numbers
 });
 
 // MESITA-6544: Monitor › Bids' four numbers are money an owner reads.
-Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645), credit = price + bonus, only this place's unrefunded wins", () => {
+Deno.test("bids: the place's numbers — the whole price received, Mesita's 10% owed (MESITA-6768), credit = price + bonus, only this place's unrefunded wins", () => {
   const future = new Date(T0 + 10 * 60_000).toISOString();
   const past = new Date(T0 - 10 * 60_000).toISOString();
   const row = (over: Partial<PlaceBidStatRow>): PlaceBidStatRow => ({
     status: "accepted", expires_at: past, accepted_place_id: "p1", amount_cents: 100000, bonus_cents: 70400, purchase_status: "paid", ...over,
   });
   const stats = placeBidStats([
-    row({}), // MX$1,000 at 70.42%: receives MX$900, gives MX$1,704
-    row({ amount_cents: 20000, bonus_cents: 4000 }), // MX$200 at 20%: receives MX$190, gives MX$240
+    row({}), // MX$1,000 at 70.42%: receives MX$1,000, owes MX$100 fee, gives MX$1,704
+    row({ amount_cents: 20000, bonus_cents: 4000 }), // MX$200 at 20%: receives MX$200, owes MX$20 fee, gives MX$240
     row({ accepted_place_id: "p2" }), // another place won it
     row({ purchase_status: "refunded" }),
     row({ purchase_status: "partly_refunded" }),
@@ -111,8 +114,8 @@ Deno.test("bids: the place's numbers — 90% received (Mesita's 10%, MESITA-6645
     row({ status: "live", expires_at: past, accepted_place_id: null, bonus_cents: null, purchase_status: null }), // past its time
     row({ status: "expired", accepted_place_id: null, bonus_cents: null, purchase_status: null }),
   ], "p1", T0);
-  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 90000 + 18000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
-  assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 });
+  assertEquals(stats, { live: 1, sent: 8, ended: 6, accepted: 2, received_cents: 100000 + 20000, fee_cents: 10000 + 2000, credit_cents: 170400 + 24000, bonus_cents: 74400 });
+  assertEquals(placeBidStats([], "p1", T0), { live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, fee_cents: 0, credit_cents: 0, bonus_cents: 0 });
 });
 
 Deno.test("bids: business-bid-list's history cursor is checked", () => {

@@ -4,9 +4,9 @@
 // one place. Any member of the place reads it. Behind the `bids` flag: off,
 // 404 not_available. Each bid carries its status as this place reads it
 // (Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed ·
-// Taken by another place), the falling bonus now, what the place nets (90% of
-// the price), whether its full credit fits the place's room now, how many
-// places it was sent to, its timeline (sent · accepted · bonus · ended) and
+// Taken by another place), the falling bonus now, what the place receives
+// now (the price) and Mesita's 10% it owes, billed monthly, whether its full
+// credit fits the place's room now, how many places it was sent to, its timeline (sent · accepted · bonus · ended) and
 // the guest: first name, last initial and photo when they chose to show
 // their profile, else "Private guest".
 //
@@ -17,12 +17,15 @@
 //   { ok: true, scope: "live", place_credit: { available_cents, limit_cents } | null, live: [bid] }
 // Response, scope "full" (the page): the same plus
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
-//   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }
+//   stats: { live, sent, ended, accepted, received_cents (Σ prices), fee_cents
+//     (Σ Mesita's 10%, owed), credit_cents, bonus_cents }
 // bid: { id, status, status_label, amount_cents, currency, bonus_bps,
-//   bonus_cents, credit_cents, place_cents, give_cents, created_at, expires_at,
+//   bonus_cents, credit_cents, fee_cents, created_at, expires_at,
 //   seconds_left, accepted_at, bonus_available_at, fits, places_count,
 //   timeline: [{ key: sent | accepted | bonus | ended, at }],
 //   guest: { private: true, label } | { private: false, name, avatar_url } }
+//   (plus place_cents and give_cents, deprecated by MESITA-6768: phone builds
+//   already out read them; no current screen does)
 // Refusals: 400 invalid · 401 · 403 google_only · 404 not_found | not_available
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
