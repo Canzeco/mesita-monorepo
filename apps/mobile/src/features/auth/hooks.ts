@@ -37,7 +37,7 @@ export function useRequireAccount(): (path: string, intent?: SignIntent | null) 
   };
 }
 
-/** Opens a members' screen (Reserve, Offers, a person, Add a place): a guest
+/** Opens a members' screen (Reserve, Offers, a person): a guest
  *  without an account is asked first, as on the web (MESITA-4246). */
 export function useMemberPush(): (path: string) => void {
   const requireAccount = useRequireAccount();

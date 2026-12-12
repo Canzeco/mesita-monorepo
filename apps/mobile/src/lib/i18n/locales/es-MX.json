@@ -1070,7 +1070,6 @@
     "generate": {
       "closedLine": "Crear lugares no está disponible en la app.",
       "notYetTitle": "Aún no está en Mesita",
-      "signInToAdd": "Inicia sesión para crear un lugar.",
       "addFailed": "No pudimos crear ese lugar.",
       "addThis": "¿Crear este lugar?",
       "adding": "Creando…",

@@ -68,8 +68,9 @@ export function ResultsPanel(props: Props) {
           <Line key={row.mesitaId ?? row.placeId} row={row} first={i === 0} onPick={() => props.onPick(row)} onAction={() => props.onAction(row)} />
         ))}
         {/* The web's SearchResultsPanel: under results and under No matches;
-            never while the first answer loads, on an error, or signed out. */}
-        {props.onAddPlace && !error && !props.onSignIn && (rows.length > 0 || settled) ? (
+            never while the first answer loads or on an error. Signed out
+            too: creating a place needs no account (MESITA-6761). */}
+        {props.onAddPlace && !error && (rows.length > 0 || settled) ? (
           <View style={styles.addRow}>
             <AddPlaceRow onPress={props.onAddPlace} />
           </View>

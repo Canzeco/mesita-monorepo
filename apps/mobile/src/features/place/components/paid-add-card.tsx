@@ -5,6 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
+import { useGate } from "@/features/auth";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -33,7 +34,8 @@ import { PartnerCodeField } from "./partner-code-field";
 // Stripe; Checkout comes back to /place/add-done?place_create=<row>, and a
 // guest who closes the sheet is sent there with cancel, which ends the
 // unfinished session (or keeps a completed one). An existing place opens,
-// free mode falls back to the free create, a refusal says why.
+// free mode falls back to the free create, a refusal says why. A visitor pays
+// with no account (MESITA-6761); only the free create still asks to sign in.
 
 /** The add-done screen's address: Stripe appends ?place_create=<row>[&cancel=1]. */
 export const ADD_DONE_PATH = "/place/add-done";
@@ -79,6 +81,7 @@ function Card({
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
+  const member = useGate().member;
   // One price in every country (MESITA-6405): the same read as the list's.
   const pricing = useAddPricing() ?? listPricing;
   const options = pricing?.paid ? pricing.options : null;
@@ -89,7 +92,7 @@ function Card({
   // MESITA-6759: a referral code takes its percent off the whole payment,
   // the place alone included. The server quotes each option's total.
   const codeOn = pricing?.partnerCodes !== false && !!picked;
-  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: (options ?? []).map((o) => o.total_cents) });
+  const partner = usePartnerCode({ enabled: pricing?.partnerCodes !== false, listCents: (options ?? []).map((o) => o.total_cents), visitor: !member });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
   const optionCharge = (o: { total_cents: number }) => (codeOn ? partner.charge(o.total_cents) : o.total_cents);
@@ -105,12 +108,13 @@ function Card({
       returnUrl: webReturnUrl(ADD_DONE_PATH),
       plan: picked ? picked.plan : null,
       partnerCode: codeOn ? (partner.applied?.code ?? null) : null,
+      member,
     });
     if (answer.kind === "checkout") {
       const end = await openCheckout(answer.url, ADD_DONE_PATH);
       const cancelled = end.kind !== "returned" || end.params.cancel === "1";
       onClose();
-      router.push({ pathname: ADD_DONE_PATH, params: { place_create: answer.rowId, gid: target.gid, ...(cancelled ? { cancel: "1" } : {}) } });
+      router.push({ pathname: ADD_DONE_PATH, params: { place_create: answer.rowId, gid: target.gid, ...(member ? {} : { visitor: "1" }), ...(cancelled ? { cancel: "1" } : {}) } });
       return;
     }
     if (answer.kind === "exists") {
@@ -118,7 +122,9 @@ function Card({
       onOpen(answer.placeId);
       return;
     }
-    if (answer.kind === "free") {
+    if (answer.kind === "free" && !member) {
+      setError({ text: t("search.paid.refused.sign_in"), retry: false });
+    } else if (answer.kind === "free") {
       try {
         const made = await createPlace(target.gid);
         if (made.kind === "opened") {

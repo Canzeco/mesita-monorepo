@@ -71,6 +71,9 @@ export type CallOptions = {
   /** A mutation may have happened when its answer is lost. */
   mutation?: boolean;
   signal?: AbortSignal;
+  /** Skip the anonymous gate: only Create a place, which sells with no
+   *  account (MESITA-6761, the web's invokeAddEF, MESITA-6612). */
+  noAccount?: boolean;
 };
 
 const READ_MS = 15_000;
@@ -144,7 +147,7 @@ export async function callEdge<S extends z.ZodType>(
   schema: S,
   opts: CallOptions = {},
 ): Promise<z.infer<S>> {
-  return call(name, body, schema, opts, true);
+  return call(name, body, schema, opts, !opts.noAccount);
 }
 
 /** The Business side's one way to call the backend (docs/mobile-app/business-side.md, MESITA-6338):
