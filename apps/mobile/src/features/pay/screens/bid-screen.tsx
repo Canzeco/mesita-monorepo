@@ -20,7 +20,7 @@ import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space, text } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
-import { BID_AMOUNTS, BID_REFUSAL, BIDS_KEY, bidMinutes, bonusCentsAt, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidRules, type BidsRead } from "../bids";
+import { BID_AMOUNTS, BID_REFUSAL, BIDS_KEY, bidAgain, bidMinutes, bonusCentsAt, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidAgain, type BidRules, type BidsRead } from "../bids";
 import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots } from "../method";
 import { useBids, useSavedCards } from "../use-bids";
@@ -34,13 +34,22 @@ import { PickPlacesSheet } from "./pick-places-sheet";
  *  ends (no place in time; nothing charged). The blue is Bid Credits'
  *  everywhere. Behind the `bids` flag: off, the screen says Bids are not
  *  available yet. */
-export function BidScreen({ onAddCard, onHow, onTicket }: { onAddCard: () => void; onHow: () => void; onTicket: (bidId: string) => void }) {
+export function BidScreen({ againId, onAddCard, onHow, onTicket }: { againId?: string; onAddCard: () => void; onHow: () => void; onTicket: (bidId: string) => void }) {
   const t = useT();
   const { query, at } = useBids();
   const copy = useErrorCopy(query.error);
   // The bid this screen follows: the one just sent, or the live one.
   const [followId, setFollowId] = useState<string | null>(null);
   const data = query.data;
+  // Send it again (MESITA-6770): an expired or failed bid's amount and
+  // places, from its Ended screen or its ticket (`againId`), seed Send a bid.
+  const [again, setAgain] = useState<BidAgain | null>(null);
+  const [seeded, setSeeded] = useState(false);
+  if (!seeded && againId && data) {
+    setSeeded(true);
+    const old = data.bids.find((b) => b.id === againId);
+    if (old) setAgain(bidAgain(old, data));
+  }
   // A live bid found on arrival is followed from then on (adjusted during
   // render, never in an effect): once a place accepts it or it ends, it is no
   // longer live, and without this the screen would drop back to Send a bid
@@ -65,26 +74,33 @@ export function BidScreen({ onAddCard, onHow, onTicket }: { onAddCard: () => voi
     );
   }
   if (followed) {
-    return <BidFollow bid={followed} read={data} onAgain={() => setFollowId("")} onTicket={() => onTicket(followed.id)} onAddCard={onAddCard} />;
+    const onAgain = () => {
+      setAgain(bidAgain(followed, data));
+      setFollowId("");
+    };
+    return <BidFollow bid={followed} read={data} onAgain={onAgain} onTicket={() => onTicket(followed.id)} onAddCard={onAddCard} />;
   }
-  return <SendBid read={data} at={at} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} onHow={onHow} />;
+  // Keyed by the seed, so each Send it again starts from its own bid.
+  return <SendBid key={again?.bidId ?? "new"} read={data} at={at} again={again} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} onHow={onHow} />;
 }
 
 // ── Send a bid ──────────────────────────────────────────────────────────────
 
-function SendBid({ read, at, onSent, onAddCard, onHow }: { read: BidsRead; at: { lat: number; lng: number } | null; onSent: (id: string) => void; onAddCard: () => void; onHow: () => void }) {
+function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead; at: { lat: number; lng: number } | null; again: BidAgain | null; onSent: (id: string) => void; onAddCard: () => void; onHow: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const rules = read.rules;
   const amounts = rules.amounts_cents.length > 0 ? rules.amounts_cents : [...BID_AMOUNTS];
-  const [amount, setAmount] = useState<number>(amounts[1] ?? amounts[0]);
-  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [amount, setAmount] = useState<number>(again && amounts.includes(again.amountCents) ? again.amountCents : (amounts[1] ?? amounts[0]));
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(again?.placeIds ?? []));
   const [showProfile, setShowProfile] = useState(false);
   const [picking, setPicking] = useState(false);
   // The card picked here; none picked, the guest's usual one.
   const [chosenCard, setChosenCard] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
+  // A failed bid's card was declined: Send it again opens the cards on
+  // "Pick another card", nothing picked.
+  const [choosing, setChoosing] = useState(again?.newCard ?? false);
   // One request id per bid: a retry after a lost answer is the same bid.
   const requestId = useRef(Crypto.randomUUID());
   const method = useSavedCards();
@@ -184,6 +200,7 @@ function SendBid({ read, at, onSent, onAddCard, onHow }: { read: BidsRead; at: {
             onPress={card ? () => setChoosing(true) : method.isPending ? undefined : onAddCard}
           />
         </View>
+        {again && again.dropped > 0 ? <Text role="small" tone="muted" style={styles.center}>{t("bids.ended.dropped", { count: again.dropped })}</Text> : null}
         <View style={styles.how}>
           <Text role="small" tone="muted" style={styles.center}>{rules.hold_min > 0 ? t("bids.dropsHoldLine", { pct: wholePct(rules.decay_bps_per_min), floor: wholePct(rules.floor_bps), count: rules.hold_min }) : t("bids.dropsLine", { pct: wholePct(rules.decay_bps_per_min) })}</Text>
           <Pressable accessibilityRole="button" onPress={onHow} style={({ pressed }) => [styles.howPill, pressed && pressedStyle]}>
@@ -205,10 +222,10 @@ function SendBid({ read, at, onSent, onAddCard, onHow }: { read: BidsRead; at: {
         </Pressable>
         <Text role="caption" tone="muted" style={styles.center}>{t("bids.onlyWhen")}</Text>
       </View>
-      {choosing ? (
+      {choosing && method.isSuccess ? (
         <PickCardSheet
           cards={cards}
-          current={card?.id ?? null}
+          current={again?.newCard && chosenCard === null ? null : (card?.id ?? null)}
           onAddCard={() => {
             setChoosing(false);
             onAddCard();
@@ -334,7 +351,7 @@ function EndedBid({ bid, rules, onAgain }: { bid: Bid; rules: BidRules; onAgain:
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
         <Pressable accessibilityRole="button" onPress={onAgain} style={({ pressed }) => [styles.send, styles.sendOn, pressed && pressedStyle]}>
-          <Text role="strong" tone="onBid">{t("bids.ended.again")}</Text>
+          <Text role="strong" tone="onBid">{t(bid.status === "expired" || bid.status === "failed" ? "bids.ended.sendAgain" : "bids.ended.again")}</Text>
         </Pressable>
       </View>
     </View>
