@@ -28,6 +28,8 @@ const entrySchema = z.object({
   available_at: z.string().nullish().catch(null),
   payment_id: z.string().nullish().catch(null),
   purchase_id: z.string().nullish().catch(null),
+  /** The purchase's voucher key (MESITA-6769); `bid` is a won bid's credit. */
+  voucher: z.string().nullish().catch(null),
   gift_id: z.string().nullish().catch(null),
   ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
