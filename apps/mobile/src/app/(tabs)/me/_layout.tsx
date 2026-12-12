@@ -17,10 +17,6 @@ const TITLE: Record<string, string> = {
   reservations: "Reservations",
   bookings: "Reservations",
   notifications: "Notifications",
-  visit: "Visit",
-  gift: "Gift",
-  credit: "Credit",
-  bid: "Bid",
   card: "Payment methods",
   "add-card": "Add card",
   "saved-card": "Card",
@@ -36,6 +32,8 @@ const TITLE: Record<string, string> = {
   saved: "Liked",
 };
 
+const OWN_HEADER = new Set<string>(["tickets", "credit", "visit", "gift", "bid"]);
+
 /** Every Me page but index is a member's. */
 export default function MeLayout() {
   const { member } = useGate();
@@ -43,11 +41,16 @@ export default function MeLayout() {
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ title: "Me", headerShown: member, statusBarStyle: member ? "dark" : "light" }} />
       <Stack.Protected guard={member}>
-        {ME_PAGES.filter((name) => name !== "tickets").map((name) => (
+        {ME_PAGES.filter((name) => !OWN_HEADER.has(name)).map((name) => (
           <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
         ))}
         {/* Tickets draws its own round Back and title (MESITA-6779). */}
         <Stack.Screen name="tickets" options={{ title: "Tickets", headerShown: false }} />
+        {/* A ticket wears the one header with its steps (MESITA-6794). */}
+        <Stack.Screen name="credit" options={{ title: "Voucher", headerShown: false }} />
+        <Stack.Screen name="visit" options={{ title: "Visit", headerShown: false }} />
+        <Stack.Screen name="gift" options={{ title: "Gift", headerShown: false }} />
+        <Stack.Screen name="bid" options={{ title: "Bid", headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

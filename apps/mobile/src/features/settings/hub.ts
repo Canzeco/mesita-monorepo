@@ -146,7 +146,7 @@ export function creditEntryStatus(
 }
 
 /** A gift's one status, from the catalog: Sent · Received · Taken back. */
-export function giftStatus(g: { status: string; ticket_status?: string | null }): TicketStatus {
+export function giftStatus(g: { status: string; ticket_status?: string | null }): CatalogTicketStatus<"gift"> {
   return statusFrom("gift", g.ticket_status, () => giftTicketStatus(g) ?? "sent");
 }
 
