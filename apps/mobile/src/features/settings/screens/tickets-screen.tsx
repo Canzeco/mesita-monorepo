@@ -186,7 +186,12 @@ export function TicketsScreen({
           <View>
             {vouchers.data.map((row, i) => (
               <Fragment key={row.id}>
-                <Pressable accessibilityRole="button" onPress={() => onVoucher(row.placeId, row.entryKey)} style={styles.visit}>
+                <Pressable
+                  accessibilityRole="button"
+                  // A purchase with no credit yet has no entry (MESITA-6776): its place.
+                  onPress={() => (row.entryKey ? onVoucher(row.placeId, row.entryKey) : onPlace(row.placeId))}
+                  style={styles.visit}
+                >
                   <View style={styles.words}>
                     <Text role="label">{row.place}</Text>
                     <Text role="small" tone="muted">{row.line}</Text>

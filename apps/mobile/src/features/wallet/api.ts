@@ -92,6 +92,21 @@ const giftSchema = z.object({
 });
 export type WalletGift = z.infer<typeof giftSchema>;
 
+/** MESITA-6776: a purchase with no credit yet (no ledger line), Processing or
+ *  Failed; Tickets › Vouchers lists it beside the credited ones. */
+const purchaseSchema = z.object({
+  purchase_id: z.string(),
+  place_id: z.string().catch(""),
+  voucher: z.string().nullish().catch(null),
+  amount_cents: z.number().catch(0),
+  bonus_cents: z.number().catch(0),
+  currency: z.string().catch("mxn"),
+  created_at: z.string().catch(""),
+  ticket_status: z.string().nullish().catch(null),
+  place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+});
+export type WalletPurchase = z.infer<typeof purchaseSchema>;
+
 const walletSchema = z.object({
   test_mode: z.boolean().catch(false),
   can_send: z.boolean().catch(false),
@@ -103,6 +118,8 @@ const walletSchema = z.object({
   balances: z.array(balanceSchema).catch([]),
   sent_links: z.array(sentLinkSchema).catch([]),
   gifts: z.array(giftSchema).catch([]),
+  /** MESITA-6776: absent from an older server: none. */
+  purchases: z.array(purchaseSchema).catch([]),
 });
 /** The wallet as consumer-wallet-get answers it, parsed once. */
 export type WalletRead = z.infer<typeof walletSchema>;
