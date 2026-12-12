@@ -9,6 +9,7 @@
   "placesCompeting_one": "{{count}} lugar compitiendo",
   "placesCompeting_other": "{{count}} lugares compitiendo",
   "notEnough": "No hay suficiente crédito disponible",
+  "ownerOnly": "Solo el dueño puede aceptar.",
   "liveEmpty": "No hay ofertas en vivo ahora. Una oferta que un cliente te envíe aparece al instante.",
   "historyEmpty": "Aún no hay ofertas terminadas.",
   "stale": "No pudimos actualizar las ofertas. Podrían no estar al día.",

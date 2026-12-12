@@ -128,6 +128,9 @@ export function BidsPanel({
   const t = useT();
   const now = useNow();
   const [full, setFull] = useState(initial);
+  // The server's answer for this caller wins; the page's own read of the
+  // role covers a server that does not say yet.
+  const mayAccept = full.can_accept ?? canAccept;
   const [older, setOlder] = useState<{ rows: PlaceBid[]; next: BidCursor }>({ rows: [], next: initial.next });
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
@@ -251,10 +254,11 @@ export function BidsPanel({
   const { stats } = full;
   const cur = live[0]?.currency ?? history[0]?.currency ?? "mxn";
 
+  // MESITA-6771: an editor sees Accept greyed with the reason; the row still
+  // counts down, so they can call the owner.
   const acceptButton = (b: PlaceBid, tall = false) => {
-    if (!canAccept) return null;
     const s = left(b);
-    const off = b.fits === false || s <= 0 || accepting !== null;
+    const off = !mayAccept || b.fits === false || s <= 0 || accepting !== null;
     return (
       <button
         type="button"
@@ -262,11 +266,21 @@ export function BidsPanel({
         onClick={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
         className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS, tall && "h-auto self-stretch")}
         aria-label={`Accept ${guestName(b.guest)}'s bid`}
+        aria-describedby={mayAccept ? undefined : `owner-only-${b.id}`}
       >
         Accept
       </button>
     );
   };
+  /** Why Accept is greyed, under the button: the owner, then the room. */
+  const acceptReason = (b: PlaceBid, Tag: "p" | "span") =>
+    !mayAccept ? (
+      <Tag id={`owner-only-${b.id}`} className="text-muted-foreground text-xs font-semibold">
+        {t("bids.ownerOnly")}
+      </Tag>
+    ) : b.fits === false ? (
+      <Tag className="text-status-red-foreground text-xs font-semibold">{t("bids.notEnough")}</Tag>
+    ) : null;
   const clock = (b: PlaceBid) => {
     const s = left(b);
     return s > 0 ? (
@@ -347,7 +361,7 @@ export function BidsPanel({
                     <span className={cn(AMBER_BOX, "flex-1 py-3")}>{t("bids.placesCompeting", { count: b.places_count })}</span>
                     {acceptButton(b, true)}
                   </div>
-                  {canAccept && b.fits === false ? <p className="text-status-red-foreground text-xs font-semibold">{t("bids.notEnough")}</p> : null}
+                  {acceptReason(b, "p")}
                 </li>
               ))}
             </ul>
@@ -385,7 +399,7 @@ export function BidsPanel({
                       <td className={cn(CELL, "text-right")}>
                         <span className="flex flex-col items-end gap-1">
                           {acceptButton(b)}
-                          {canAccept && b.fits === false ? <span className="text-status-red-foreground text-xs font-semibold">{t("bids.notEnough")}</span> : null}
+                          {acceptReason(b, "span")}
                         </span>
                       </td>
                     </tr>

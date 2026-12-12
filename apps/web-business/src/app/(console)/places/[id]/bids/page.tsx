@@ -15,7 +15,8 @@ export const metadata = { title: "Bids" };
 // live and ended, and Accept. Behind the `bids` flag: off, this address is a
 // 404 like any unknown one (and the menu has no row). Any member reads it
 // (business-bid-list); Accept is the owner's or Mesita staff's
-// (business-bid-accept), so an editor reads the list without the button.
+// (business-bid-accept): an editor sees it greyed with "Only the owner can
+// accept." (MESITA-6771; business-bid-list answers can_accept).
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
   // MESITA-6754: History and the four numbers follow the period.
