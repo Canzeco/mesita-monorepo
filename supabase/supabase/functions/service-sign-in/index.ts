@@ -7,15 +7,16 @@
 //
 // Body: { token | bill_id }
 // Response: { ok: true, place: { id, name }, staff_token }
-//   400 bad_request · 404 code_gone (the QR expired) | gone (the place can't
-//   take payments) · 409 place_needed (the QR was opened on no place)
+//   400 bad_request · 403 own_bill (MESITA-6774: the caller's session is the
+//   QR's or bill's own guest) · 404 code_gone (the QR expired) | gone (the
+//   place can't take payments) · 409 place_needed (the QR was opened on no place)
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { openRequest } from "../_shared/core/request.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { hashPayCode, readSignInBy } from "../_shared/bills/pay-bill.ts";
+import { hashPayCode, ownBillRefusal, readSignInBy } from "../_shared/bills/pay-bill.ts";
 import { mintScanToken, readScanEpoch, scanTokenSecret } from "../_shared/bills/scan-token.ts";
 
 serveJson("service-sign-in", async (req) => {
@@ -28,8 +29,15 @@ serveJson("service-sign-in", async (req) => {
   if (!by) return json({ ok: false, code: "bad_request", error: "Scan the guest's QR again" }, 400);
 
   try {
+    const codeHash = by.kind === "token" ? await hashPayCode(by.token) : null;
+    // MESITA-6774: a guest never gets a waiter's key for their own QR or bill.
+    const own = await ownBillRefusal(req, env, admin, by.kind === "token" ? { codeHash: codeHash! } : { billId: by.billId });
+    if (own) {
+      console.log("[service-sign-in]", JSON.stringify({ outcome: "own_bill" }));
+      return own;
+    }
     const r = await callTabRpc(admin, "pay_code_place", {
-      p_token_hash: by.kind === "token" ? await hashPayCode(by.token) : null,
+      p_token_hash: codeHash,
       p_bill_id: by.kind === "bill" ? by.billId : null,
     });
     if (r.ok !== true) {

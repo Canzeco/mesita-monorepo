@@ -16,6 +16,8 @@ flowchart LR
 | Completed | Green | The bill was paid. Credit the place later took back or gave back is words on the row's line, never a status |
 | Cancelled | Red | Ended without payment, with a reason |
 
+Only a waiter moves a bill from In progress to Completed on the waiter's side: the guest's own session is refused at every waiter door, 403 `own_bill` ([How a bill is paid](pay-is-waiter-led.md#a-guest-is-never-their-own-waiter)), so a guest cannot open, send or Receive their own bill and mint a Completed visit nobody collected.
+
 A bill ends Cancelled in seven ways: the guest's ✕, the waiter's ✕ (with one of six reasons), the clock running out at 10:00, the waiter or the guest silent past their grace on their turn, the guest's Not my bill, or the waiter's Not this guest. Every one stores its reason ([Visit cancel reasons](visit-cancel-reasons.md)).
 
 ## How the status is read
