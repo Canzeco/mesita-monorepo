@@ -22,7 +22,7 @@ Success is 201 `created: true`. A created place writes `place_added` on the gues
 
 ## Business: `business-place-create`
 
-Business › Claim your place › **Add and claim** (web-business `/add`; the phone's Business › Add a place), for an owner whose place Mesita lacks. Google sign-in (`requireBusinessRequest`), then:
+Business › Claim your place › **Add and claim** (web-business `/places`; the phone's Business › Add a place), for an owner whose place Mesita lacks. Google sign-in (`requireBusinessRequest`), then:
 
 1. A held place answers 200 `created: false` (paused or archived: 409 `place_not_listed`).
 2. The caller's `consumers` row is ensured before any Google spend.

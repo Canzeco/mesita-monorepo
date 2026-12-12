@@ -8,8 +8,8 @@ Onboarding is the owner's path from the sign-in page to a guest buying credit at
 |---|---|---|---|
 | 1 | Sign in with Google | `/` | the owner |
 | 2 | Routed by who you are | `/auth/post-signin` | nothing |
-| 3 | Find your place | `/add` | the owner |
-| 4 | Add it, if Mesita lacks it | dialog over `/add` | the owner |
+| 3 | Find your place | `/places` | the owner |
+| 4 | Add it, if Mesita lacks it | dialog over `/places` | the owner |
 | 5 | Prove it's yours | claim dialog or `/claim/<id>` | the owner, or Mesita by hand |
 | 6 | Look over the profile | `/places/<id>/profile` | the owner |
 | 7 | Connect Stripe | Payments, step 1 | Stripe |
