@@ -1,12 +1,12 @@
 import { Stack } from "expo-router";
 
-import { headerOptions } from "@/components/header";
+import { taskHeaderOptions } from "@/components/header";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function PayLayout() {
   return (
-    <Stack screenOptions={headerOptions}>
+    <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* Pay Bill draws its own small header (MESITA-6786). */}
       <Stack.Screen name="code" options={{ headerShown: false }} />

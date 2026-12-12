@@ -16,7 +16,7 @@ export default function Layout() {
       <Stack.Screen name="menu" options={{ title: "Menu" }} />
       <Stack.Screen name="contact" options={{ title: "Contact" }} />
       <Stack.Protected guard={member} redirectTo={signInHref}>
-        {/* Offers draws its own black header (MESITA-5113, MESITA-5102). */}
+        {/* Offers draws the one header itself (MESITA-6794). */}
         <Stack.Screen name="offers" options={{ title: "Offers", headerShown: false }} />
         {/* Premier's Upgrade page, a member's (MESITA-6289, the web's /place/<id>/upgrade). */}
         <Stack.Screen name="upgrade" options={{ title: "Upgrade" }} />

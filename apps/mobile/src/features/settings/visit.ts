@@ -1,10 +1,12 @@
 import { z } from "zod";
 
+import type { TicketEvent } from "@/components/happened";
 import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { visitCancelGuestSentence } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
 import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
 
 import { visitStatus } from "./hub";
 
@@ -59,33 +61,31 @@ export function partState(p: VisitPart | undefined, guestTab: boolean, tabPaid: 
 
 const PART_NAME: Record<string, string> = { card: "tickets.visit.partCard", outside: "pay.code.cashOrCard" };
 
-/** The visit's timeline, oldest first (the web's VisitSummary events):
- *  [when, what, amount]. */
-export function visitTimeline(v: Visit): { at: string; label: string; value?: string }[] {
-  const m = (c: number) => moneyLabel(c, v.currency);
-  const events: { at: string; label: string; value?: string }[] = [];
-  if (v.openedAt) events.push({ at: v.openedAt, label: i18n.t("tickets.visit.opened") });
-  if (v.billedAt) {
-    events.push({
-      at: v.billedAt,
-      label: v.guestTyped ? i18n.t("tickets.visit.billed") : i18n.t("tickets.visit.billedByWaiter"),
-      value: v.billCents != null ? m(v.billCents) : undefined,
-    });
-  }
-  if (v.payingAt) events.push({ at: v.payingAt, label: i18n.t("tickets.visit.chose"), value: v.chosenCents > 0 ? m(v.chosenCents) : undefined });
+/** What happened on a visit, oldest first (MESITA-6794): each with the time
+ *  the server gave it. A payment that started says so only until it ends, and
+ *  a visit with one payment says Paid once. */
+export function visitEvents(v: Visit): TicketEvent[] {
+  const events: (TicketEvent & { at: string })[] = [];
+  const add = (at: string | null, what: string, state?: TicketEvent["state"]) => {
+    if (at) events.push({ at, what, when: clockTime(at, undefined, guestTag()) || null, state });
+  };
+  add(v.openedAt, i18n.t("tickets.visit.opened"));
+  add(v.billedAt, i18n.t(v.guestTyped ? "tickets.visit.billed" : "tickets.visit.billedByWaiter"));
+  add(v.payingAt, i18n.t("tickets.visit.chose"));
   for (const p of v.parts) {
     const name = PART_NAME[p.part ?? ""] ? i18n.t(PART_NAME[p.part ?? ""]) : "Payment";
-    if (p.createdAt) events.push({ at: p.createdAt, label: i18n.t("tickets.visit.partStarted", { name }), value: p.amountCents > 0 ? m(p.amountCents) : undefined });
-    if (p.paidAt) events.push({ at: p.paidAt, label: i18n.t("tickets.visit.partPaid", { name }) });
-    else if (p.status === "failed" && p.createdAt) events.push({ at: p.createdAt, label: i18n.t("tickets.visit.partFailed", { name }) });
+    if (p.paidAt) {
+      if (v.parts.length > 1 || !v.paidAt) add(p.paidAt, i18n.t("tickets.visit.partPaid", { name }));
+    } else if (p.status === "failed") add(p.createdAt, i18n.t("tickets.visit.partFailed", { name }), "bad");
+    else add(p.createdAt, i18n.t("tickets.visit.partStarted", { name }));
   }
-  if (v.paidAt) events.push({ at: v.paidAt, label: "Paid", value: m(v.totalCents) });
-  if (v.verifiedAt) events.push({ at: v.verifiedAt, label: i18n.t("tickets.visit.confirmedByWaiter") });
+  add(v.paidAt, "Paid");
+  add(v.verifiedAt, i18n.t("pay.guest.confirmedByStaff"));
   if (v.state.key === "cancelled") {
-    const end = v.cancelReason === "timed_out" ? { at: v.expiresAt, label: "Expired" } : { at: v.updatedAt, label: "Cancelled" };
-    if (end.at) events.push({ at: end.at, label: end.label });
+    if (v.cancelReason === "timed_out") add(v.expiresAt, i18n.t("tickets.look.timeRanOut"), "bad");
+    else add(v.updatedAt, v.state.label, "bad");
   }
-  return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(({ what, when, state }) => ({ what, when, state }));
 }
 
 export type Visit = {

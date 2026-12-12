@@ -3,12 +3,11 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import type { IconName } from "@/components/icon";
-import { PageHead } from "@/components/page-head";
+import { TaskHeader } from "@/components/task-header";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
@@ -69,7 +68,6 @@ export function TicketsScreen({
 }) {
   const t = useT();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [chosen, setTab] = useState<Tab>(initialTab);
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
@@ -126,8 +124,7 @@ export function TicketsScreen({
     if (row.kind === "bids") return onBid((row.from as Bid).id);
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
-      // A purchase with no credit yet has no entry (MESITA-6776): its place.
-      return voucher.entryKey ? onVoucher(voucher.placeId, voucher.entryKey) : onPlace(voucher.placeId);
+      return onVoucher(voucher.placeId, voucher.entryKey);
     }
     const visit = row.from as Ticket;
     if (visit.kind === "visit") onVisit(visit.id);
@@ -138,10 +135,8 @@ export function TicketsScreen({
   const today = rows.filter((row) => row.open || isToday(row.at));
   const earlier = rows.filter((row) => !row.open && !isToday(row.at));
   return (
-    <View style={[styles.fill, { paddingTop: insets.top + space.sm }]}>
-      <View style={styles.head}>
-        <PageHead title="Tickets" onBack={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
-      </View>
+    <View style={styles.fill}>
+      <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
           {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
@@ -278,7 +273,6 @@ function TakeBack({ row }: { row: GiftLine }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page, gap: space.sm },
-  head: { paddingHorizontal: space.sm },
   filters: { gap: 6, paddingHorizontal: space.sm },
   filter: { height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   filterOn: { backgroundColor: colors.meHero, borderColor: colors.meHero },

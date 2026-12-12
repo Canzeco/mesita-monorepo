@@ -22,6 +22,8 @@ export type TaskHeaderProps = {
   /** The steps, in order; `at` is the current one, from 1. `spoken` is the
    *  whole bar's words: "Step 2 of 4: Bill". Not a control. */
   steps?: { names: readonly string[]; at: number; spoken: string } | null;
+  /** Inside a <Sheet>, which already starts under the status bar. */
+  inSheet?: boolean;
 };
 
 /** THE ONE HEADER OF PAY, TICKETS AND RESERVE (Pato, 2026-12-12: "have a
@@ -33,10 +35,10 @@ export type TaskHeaderProps = {
  *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" leave={{ label: "Cancel", onPress }}
  *      right={<Text role="taskClock">8:52</Text>} steps={{ names, at: 3, spoken }} />
  */
-export function TaskHeader({ title, line, back, leave, right, steps }: TaskHeaderProps) {
+export function TaskHeader({ title, line, back, leave, right, steps, inSheet }: TaskHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.band, { paddingTop: insets.top }, !steps && styles.rule]}>
+    <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }, !steps && styles.rule]}>
       <View style={styles.row}>
         <View style={styles.side}>
           {back ? (

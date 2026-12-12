@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import { headerOptions } from "@/components/header";
+import { headerOptions, taskHeaderOptions } from "@/components/header";
 import { ME_PAGES, useGate } from "@/features/auth";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
@@ -17,10 +17,6 @@ const TITLE: Record<string, string> = {
   reservations: "Reservations",
   bookings: "Reservations",
   notifications: "Notifications",
-  visit: "Visit",
-  gift: "Gift",
-  credit: "Credit",
-  bid: "Bid",
   card: "Payment methods",
   "add-card": "Add card",
   "saved-card": "Card",
@@ -36,6 +32,10 @@ const TITLE: Record<string, string> = {
   saved: "Liked",
 };
 
+/** The card pages are Pay's, so they wear its header. */
+const CARDS = new Set<string>(["card", "add-card", "saved-card"]);
+const OWN_HEADER = new Set<string>(["tickets", "credit", "visit", "gift", "bid"]);
+
 /** Every Me page but index is a member's. */
 export default function MeLayout() {
   const { member } = useGate();
@@ -43,11 +43,16 @@ export default function MeLayout() {
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ title: "Me", headerShown: member, statusBarStyle: member ? "dark" : "light" }} />
       <Stack.Protected guard={member}>
-        {ME_PAGES.filter((name) => name !== "tickets").map((name) => (
-          <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
+        {ME_PAGES.filter((name) => !OWN_HEADER.has(name)).map((name) => (
+          <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name, ...(CARDS.has(name) ? { header: taskHeaderOptions.header } : {}) }} />
         ))}
-        {/* Tickets draws its own round Back and title (MESITA-6779). */}
+        {/* Tickets and each ticket draw the one header themselves, a ticket with
+            its steps (MESITA-6794). */}
         <Stack.Screen name="tickets" options={{ title: "Tickets", headerShown: false }} />
+        <Stack.Screen name="credit" options={{ title: "Voucher", headerShown: false }} />
+        <Stack.Screen name="visit" options={{ title: "Visit", headerShown: false }} />
+        <Stack.Screen name="gift" options={{ title: "Gift", headerShown: false }} />
+        <Stack.Screen name="bid" options={{ title: "Bid", headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

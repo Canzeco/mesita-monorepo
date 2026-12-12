@@ -533,6 +533,8 @@ export const type = {
   status: { ...text.xs, fontWeight: weight.semibold },
   /** The credit at one place, on its card (MESITA-6779). */
   cardAmount: { fontFamily, fontSize: 40, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -0.8, fontVariant: ["tabular-nums"] },
+  /** A ticket's one big value (MESITA-6794). */
+  ticketBig: { fontFamily, fontSize: 44, lineHeight: 52, fontWeight: weight.bold, letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
   /** A Pay page's bold line (MESITA-6779): 20, 16 and 14. */
   payTitle: { ...text.xl, fontWeight: weight.bold },
   payLine: { ...text.base, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },

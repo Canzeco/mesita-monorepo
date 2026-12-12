@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
+import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
@@ -78,30 +79,12 @@ function creditParts(box: PlaceMoney | undefined): { ready: string; pending: str
   return { ready, pending: when ? i18n.t("pay.offersCredit.landsAt", { amount, time: when }) : i18n.t("pay.offersCredit.landsSoon", { amount }) };
 }
 
-/** ONE BLACK HEADER (MESITA-5113, the canvas since MESITA-6779): drawn,
- *  never the system's. A round Back, the place's name centred over the
- *  guest's credits here, and an empty slot that keeps it centred. */
+/** The one header (MESITA-6794): the place, over the guest's credits here. */
 function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: PlaceDetail | null; moneyBox?: PlaceMoney }) {
   const t = useT();
   const credit = creditParts(moneyBox);
-  const insets = useSafeAreaInsets();
-  return (
-    // Under the status bar, never behind it (MESITA-5435).
-    <View style={[styles.top, { paddingTop: space.sm + insets.top }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={4} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
-        <Icon strokeWidth={2.25} name="chevron-left" size={20} color={colors.onInk} />
-      </Pressable>
-      <View style={styles.topName}>
-        <Text role="payTitle" tone="onInk" numberOfLines={1} accessibilityRole="header">{place?.name ?? "Buy Credits"}</Text>
-        {credit ? (
-          <Text role="small" tone="onInkSoft" numberOfLines={1} style={styles.tabular}>
-            {[t("pay.offersCredit.youHave", { amount: credit.ready }), credit.pending].filter(Boolean).join(" · ")}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.topSlot} />
-    </View>
-  );
+  const line = credit ? [t("pay.offersCredit.youHave", { amount: credit.ready }), credit.pending].filter(Boolean).join(" · ") : null;
+  return <TaskHeader title={place?.name ?? "Buy Credits"} line={line} back={onBack} />;
 }
 
 /** What this place sells: ONE COLUMN OF FOUR ROWS, ONE WAY TO BUY (Pato,
@@ -330,10 +313,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.fill },
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
-  top: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.ink, paddingBottom: 14, paddingHorizontal: space.md },
-  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.onInkWash, alignItems: "center", justifyContent: "center" },
-  topName: { flex: 1, minWidth: 0, alignItems: "center" },
-  topSlot: { width: 40 },
   credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
   // THE H1 CARD (MESITA-6429, the web's): 16 between cards, 16 inside, 10
   // corners, a 3pt ink ring when picked (drawn inside, so the card never

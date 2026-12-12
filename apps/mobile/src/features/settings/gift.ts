@@ -1,13 +1,14 @@
 import { z } from "zod";
 
-import { moneyLabel } from "@/generated/shared/lib/money";
-import type { TicketStatus } from "@/components/status-box";
+import type { TicketEvent } from "@/components/happened";
+import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
 import type { WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 
-import { giftStatus } from "./hub";
+import { giftStatus, readyIn } from "./hub";
 import i18n from "@/lib/i18n/config";
-import { dateTag } from "@/lib/i18n/date-tag";
+import { guestTag } from "@/lib/i18n/date-tag";
+import { catalogStatus, type CatalogTicketStatus } from "@/lib/ticket-status";
 
 export type Gift = {
   id: string;
@@ -17,8 +18,8 @@ export type Gift = {
   currency: string;
   status: string;
   /** The gift's one status, from the catalog (MESITA-5580): the box its row wears. */
-  state: TicketStatus;
-  role: string;
+  state: CatalogTicketStatus<"gift">;
+  testMode: boolean;
   createdAt: string;
   availableAt: string | null;
   claimedAt: string | null;
@@ -28,7 +29,7 @@ export type Gift = {
 };
 
 /** One gift, from the one wallet read the Tickets page already holds. */
-export function giftFrom(answer: Pick<WalletRead, "gifts">, id: string): Gift | null {
+export function giftFrom(answer: Pick<WalletRead, "gifts" | "test_mode">, id: string): Gift | null {
   const gift = answer.gifts.find((row) => row.gift_id === id);
   if (!gift) return null;
   return {
@@ -39,7 +40,7 @@ export function giftFrom(answer: Pick<WalletRead, "gifts">, id: string): Gift | 
     currency: gift.currency,
     status: gift.status,
     state: giftStatus(gift),
-    role: gift.role,
+    testMode: answer.test_mode,
     createdAt: gift.created_at,
     availableAt: gift.entry?.kind === "gift_in" ? gift.entry.available_at ?? null : null,
     claimedAt: gift.claimed_at ?? null,
@@ -49,57 +50,70 @@ export function giftFrom(answer: Pick<WalletRead, "gifts">, id: string): Gift | 
   };
 }
 
-function who(person: { name: string; you: boolean } | null, none: string): string {
-  if (!person) return none;
-  return person.you ? i18n.t("tickets.gift.you") : person.name || none;
+/** The other person, or the word for a friend who gave no name. */
+function nameOf(person: { name: string } | null, none: string): string {
+  return person?.name || i18n.t(none);
 }
 
-// In the guest's language (MESITA-5833, the web's tickets.gift); read at render.
-export function giftSentence(gift: Gift): string {
-  const amount = moneyLabel(gift.amountCents, gift.currency);
-  if (gift.sender.you) return i18n.t("tickets.gift.youSent", { amount });
-  const sender = who(gift.sender, i18n.t("tickets.gift.someone"));
-  if (gift.recipient?.you) return i18n.t("tickets.gift.sentYou", { name: sender, amount });
-  return i18n.t("tickets.gift.theySent", { name: sender, amount });
-}
+export type GiftView = {
+  steps: { names: string[]; at: number };
+  big: string;
+  lines: string[];
+  facts: { label: string; value: string; strong?: boolean }[];
+  events: TicketEvent[];
+  /** What the guest can do with it now. */
+  next: "share" | "again" | "spend" | "none";
+};
 
-export function giftOutcome(gift: Gift): string {
+/** THE GIFT TICKET (MESITA-6794), read from where the guest stands: the one
+ *  who sent it, or the friend who took it. In the guest's language. */
+export function giftView(gift: Gift, now: number = Date.now()): GiftView {
+  const t = i18n.t.bind(i18n);
   const amount = moneyLabel(gift.amountCents, gift.currency);
-  if (gift.status === "open") return i18n.t("tickets.gift.waitingTake");
-  if (gift.status === "taken_back") {
-    return gift.sender.you
-      ? i18n.t("tickets.gift.youTookBack", { amount })
-      : i18n.t("tickets.gift.theyTookBack", { name: who(gift.sender, i18n.t("tickets.gift.someone")) });
+  const at = (iso: string | null) => (iso ? clockTime(iso, undefined, guestTag()) || null : null);
+  const mine = gift.sender.you;
+  const toMe = gift.recipient?.you === true;
+  const sender = nameOf(gift.sender, "tickets.gift.someone");
+  const friend = nameOf(gift.recipient, "tickets.gift.aFriend");
+  const open = gift.state.key === "sent";
+  const back = gift.state.key === "taken_back";
+  const held = gift.availableAt && Date.parse(gift.availableAt) > now ? gift.availableAt : null;
+  const sent = { what: mine ? t("tickets.look.madeGift") : t("tickets.look.nameSent", { name: sender }), when: at(gift.createdAt) };
+  const sentLabel = catalogStatus("gift", "sent").label;
+  if (open) {
+    return {
+      steps: { names: [sentLabel, catalogStatus("gift", "received").label], at: 1 },
+      big: amount,
+      lines: [t(mine ? "tickets.look.sendLink" : "tickets.gift.waitingTake")],
+      facts: mine ? [{ label: t("tickets.look.fromCredits"), value: amount }] : [{ label: t("tickets.gift.from"), value: sender }],
+      events: [sent, { what: t("tickets.look.friendTakes"), when: t("tickets.look.waiting"), state: "next" }],
+      next: mine ? "share" : "none",
+    };
   }
-  if (gift.recipient?.you) return i18n.t("tickets.gift.youTook", { amount, name: who(gift.sender, i18n.t("tickets.gift.someone")) });
-  return i18n.t("tickets.gift.theyTook", { name: who(gift.recipient, i18n.t("tickets.gift.aFriend")), amount });
+  if (back) {
+    return {
+      steps: { names: [sentLabel, gift.state.label], at: 2 },
+      big: amount,
+      lines: [mine ? t("tickets.look.backYours") : t("tickets.gift.theyTookBack", { name: sender })],
+      facts: mine ? [{ label: t("tickets.look.backToCredits"), value: amount }] : [{ label: t("tickets.gift.from"), value: sender }],
+      events: [sent, { what: mine ? t("tickets.look.youTookBack") : t("tickets.look.nameTookBack", { name: sender }), when: at(gift.takenBackAt) }],
+      next: mine ? "again" : "none",
+    };
+  }
+  return {
+    steps: { names: [sentLabel, gift.state.label], at: 2 },
+    big: toMe ? `+${amount}` : amount,
+    lines: toMe
+      ? [t("tickets.look.giftFrom", { name: sender }), held ? t("tickets.gift.readyIn", { time: readyIn(held, now) }) : t("tickets.look.readySpend")]
+      : [t("tickets.look.hasGift", { name: friend })],
+    facts: [
+      ...(mine ? [{ label: t("tickets.look.fromCredits"), value: amount }] : [{ label: t("tickets.gift.from"), value: sender }]),
+      ...(toMe ? [] : [{ label: t("tickets.gift.to"), value: friend }]),
+    ],
+    events: [sent, { what: toMe ? t("tickets.look.youTookIt") : t("tickets.look.nameTook", { name: friend }), when: at(gift.claimedAt) }],
+    next: toMe ? "spend" : mine ? "again" : "none",
+  };
 }
-
-/** A waiting gift stands on Receive. A taken or taken-back gift stands on Receipt. */
-export function giftStep(gift: Pick<Gift, "status">): 1 | 2 {
-  return gift.status === "open" ? 1 : 2;
-}
-
-/** The gift ticket's three steps, as catalog keys (MESITA-5953): Send,
- *  Receive, Receipt in English, "Enviar", "Recibir", "Recibo" in es-MX. */
-export const GIFT_STEP_KEYS = ["tickets.gift.stepSend", "tickets.gift.stepReceive", "tickets.gift.stepReceipt"] as const;
-
-export { dateTag };
-
-/** The date and time in the phone's language (MESITA-5951): "Sat, Dec 5 ·
- *  7:30 PM", "sáb, 5 dic · 19:30". Empty for no date or one that does not
- *  parse, never "Invalid Date" (MESITA-5954). */
-export function giftWhen(iso: string, lng: string | null | undefined): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const tag = dateTag(lng);
-  const day = date.toLocaleDateString(tag, { weekday: "short", month: "short", day: "numeric" });
-  const time = date.toLocaleTimeString(tag, { hour: "numeric", minute: "2-digit" });
-  return `${day} · ${time}`;
-}
-
-export { readyIn } from "./hub";
 
 /** A refused Take back, as catalog keys (MESITA-5833), the web's
  *  pay.giftRefusal; anything else reads pay.send.takeBackFailed. */

@@ -24,11 +24,16 @@ export const OWN_TOP_BAND = {
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
   // A task's small header (MESITA-6786).
   "(tabs)/pay/code.tsx": "components/task-header.tsx",
+  // Tickets, each ticket, and a place's credits and offers (MESITA-6794).
+  "(tabs)/me/tickets.tsx": "components/task-header.tsx",
+  "wallet/place/[id]/index.tsx": "components/task-header.tsx",
+  "place/[id]/offers.tsx": "components/task-header.tsx",
+  "(tabs)/me/credit.tsx": "components/task-header.tsx",
+  "(tabs)/me/visit.tsx": "components/task-header.tsx",
+  "(tabs)/me/gift.tsx": "components/task-header.tsx",
+  "(tabs)/me/bid.tsx": "components/task-header.tsx",
   // Me keeps the stack header for a member; before that it is Sign.
   "(tabs)/me/index.tsx": ["features/auth/components/cover-page.tsx", "features/identity/screens/onboarding-screen.tsx"],
-  // The Pay canvas's pages: a round Back and the title on the grey ground.
-  "(tabs)/me/tickets.tsx": "features/settings/screens/tickets-screen.tsx",
-  "wallet/place/[id]/index.tsx": "features/wallet/screens/loyalty-card-screen.tsx",
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",
@@ -38,7 +43,6 @@ export const OWN_TOP_BAND = {
   "welcome.tsx": "components/window.tsx",
   // A place and its Offers; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",
-  "place/[id]/offers.tsx": "features/place/screens/offers-screen.tsx",
   "reserve/[placeId].tsx": "features/reservations/screens/reserve-screen.tsx",
   // Centred pages, and a redirect: nothing at the top.
   "update.tsx": null,
