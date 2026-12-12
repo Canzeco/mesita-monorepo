@@ -24,7 +24,7 @@ If a later step fails, the plan is already ended: the row says Free, the account
 The lists live in `delete-history-free.ts`, and a pgTAP test (`consumer_fk_classification`) classifies every foreign key to `consumers` or `auth.users` into one of them, with a Deno test pinning the two together.
 
 - **`HISTORY`** stays, because it records money or a visit: `reservations`, `pay_bills`, `consumer_bill_closures`, `premier_refill_purchases`, `premier_subscriptions` (payer), `place_creation_payments`, `wallet_entries`, `wallet_gifts` (sender and recipient), `wallet_loyalty_cards`, `wallet_payments`, `wallet_purchases`, `wallet_bids`. These reference the guest with ON DELETE RESTRICT.
-- **`PERSONAL`** rows are deleted: saved locations, calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, Social blocks and reports, business search attempts, owner emails, and `consumer_stripe_customers` (see below).
+- **`PERSONAL`** rows are deleted: calendar feeds, notifications, push tokens, `consumer_instagram` and its claims, share codes and signups, pay codes, place activity, events, shares and requests, place-creation attempts, verification codes and sends, Social blocks and reports, business search attempts, owner emails, and `consumer_stripe_customers` (see below).
 - **`SCRUBBED`:** `place_verification_requests` keep the row but lose the name and contact.
 - **`NULLED`:** analytics, place-open and funnel events keep the count with a null person.
 - **History copies are scrubbed:** reservations lose `guest_first_name`, `guest_last_name` and `consumer_phone`; `pay_bills.guest_label` becomes "Guest".

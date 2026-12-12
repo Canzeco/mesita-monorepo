@@ -4,7 +4,7 @@
 
 One Edge Function serves it, `consumer-places-list`, to the phone's Search tab and to mesita.ai's Search page. It ranks in one SQL call, `map_rank_lanes`, over the Map's two lanes, Map Organic and Map Inorganic, woven like Home's ([Discovery › Lanes and feeds](../discovery/lanes-and-feeds.md)). It never calls Google and writes nothing. The search bar that floats over the map is [Search](../search/README.md).
 
-The folder also holds **saved locations**: a guest's named pins, stored in `saved_locations`, which no app lists or creates today, and `consumer-geocode-reverse`, which names the point a guest stands on.
+The folder also holds `consumer-geocode-reverse`, which names the point a guest stands on, and the note on **saved locations**, a guest's named pins, retired in MESITA-6578.
 
 ## Topics
 

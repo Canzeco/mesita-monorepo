@@ -26,7 +26,7 @@
 
 - [Discovery](discovery/README.md): the model, signals, lanes, the score, the Home feed, Admin Discovery.
 - [Search](search/README.md): the Name pipeline.
-- [Map](map/README.md): the Map and saved locations.
+- [Map](map/README.md): the Map and naming a point.
 - [Chat agent](chat-agent/README.md): the Deep pipeline and the Chat Agent.
 - [Premier](premier/README.md): the one paid mark: purchases, subscriptions, renewals.
 - [Social](social/README.md): likes and views, the feed, privacy levels.

@@ -1,6 +1,6 @@
 // consumer-geocode-reverse's naming (MESITA-5448): the snapped point,
-// the per-precision isolate caches, the one Google Geocoding call and the
-// reply, once the index has read the point and checked a pin's session.
+// the isolate cache, the one Google Geocoding call and the reply, once the
+// index has read the point.
 
 import { json } from "../core/http.ts";
 import { readGooglePlacesKey } from "../integrations/google/google-places.ts";
@@ -13,8 +13,6 @@ import {
   pickFormattedAddress,
   pickNearbyAreas,
   pickSuggestedName,
-  type Precision,
-  precisionDecimals,
   reverseGeocodeUrl,
   snapPoint,
 } from "../integrations/google/reverse-geocode.ts";
@@ -27,32 +25,30 @@ type Answer = {
   formattedAddress: string | null;
 };
 
-/** Snapped point → answer, one map per precision so pin traffic never pushes
- *  the header's answers out. Bounded, oldest out. */
-const caches: Record<Precision, Map<string, Answer>> = { std: new Map(), pin: new Map() };
+/** Snapped point → answer. Bounded, oldest out. */
+const cache = new Map<string, Answer>();
 const CACHE_MAX = 2000;
 const GEOCODE_TIMEOUT_MS = 4000;
 
-/** Names one point at one precision: a cached answer, else Google's. */
-export async function namePoint(point: { lat: number; lng: number }, precision: Precision): Promise<Response> {
-  const snapped = snapPoint(point.lat, point.lng, precisionDecimals(precision));
-  const key = cacheKey(snapped, precision);
-  const cache = caches[precision];
+/** Names one point: a cached answer, else Google's. */
+export async function namePoint(point: { lat: number; lng: number }): Promise<Response> {
+  const snapped = snapPoint(point.lat, point.lng);
+  const key = cacheKey(snapped);
   const kept = cache.get(key);
-  if (kept) return reply(kept, precision);
+  if (kept) return reply(kept);
 
   const keyRes = readGooglePlacesKey();
   if (!keyRes.ok) return keyRes.response;
 
   let payload: unknown;
   try {
-    const res = await googleFetch(reverseGeocodeUrl(snapped, keyRes.key, precision), {
+    const res = await googleFetch(reverseGeocodeUrl(snapped, keyRes.key), {
       timeoutMs: GEOCODE_TIMEOUT_MS,
     });
     payload = await res.json();
   } catch (err) {
     console.error(
-      `[consumer-geocode-reverse] google (precision ${precision}):`,
+      "[consumer-geocode-reverse] google:",
       err instanceof Error ? err.message : err,
     );
     return json({ ok: false, code: "google_unreachable", error: "Google could not be reached. Try again." }, 502);
@@ -63,7 +59,7 @@ export async function namePoint(point: { lat: number; lng: number }, precision: 
     // REQUEST_DENIED means the key lacks the Geocoding API; never cached.
     const message = (payload as { error_message?: unknown })?.error_message;
     console.error(
-      `[consumer-geocode-reverse] google status ${status} (precision ${precision})`,
+      `[consumer-geocode-reverse] google status ${status}`,
       typeof message === "string" ? message : "",
     );
     return json({
@@ -84,16 +80,13 @@ export async function namePoint(point: { lat: number; lng: number }, precision: 
     if (oldest !== undefined) cache.delete(oldest);
   }
   cache.set(key, answer);
-  return reply(answer, precision);
+  return reply(answer);
 }
 
-/** A std answer keeps its MESITA-2466 rule (a name or an area); a pin answer
- *  is useful with any of its four parts. */
-function reply(answer: Answer, precision: Precision): Response {
+/** An answer is useful with a name or an area (MESITA-2466). */
+function reply(answer: Answer): Response {
   const { name, areas, suggestedName, formattedAddress } = answer;
-  const useful = precision === "pin"
-    ? Boolean(name || areas.length > 0 || suggestedName || formattedAddress)
-    : Boolean(name || areas.length > 0);
+  const useful = Boolean(name || areas.length > 0);
   return useful
     ? json({ ok: true, name, areas, suggestedName, formattedAddress })
     : json({ ok: false, code: "no_area_name" });

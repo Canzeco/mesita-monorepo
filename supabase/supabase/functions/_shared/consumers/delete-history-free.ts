@@ -69,7 +69,6 @@ export const HISTORY = [
  * goes later, sweepClosedPayerCustomers), the rest in tombstoneDeletedConsumer.
  */
 export const PERSONAL = [
-  ["saved_locations", "consumer_id"],
   ["consumer_calendar_feeds", "consumer_id"],
   ["consumer_notifications", "consumer_id"],
   ["consumer_push_tokens", "consumer_id"],
@@ -122,6 +121,9 @@ export const KEPT: Record<string, string> = {
   "admin_operator_events.actor_user_id": "an operator's audit log",
   "app_config.updated_by": "an operator's audit log",
   "place_enrichment_runs.actor_user_id": "an operator's audit log",
+  // MESITA-6578: nothing writes saved_locations since its Edge Functions were
+  // retired, and it held 0 rows; a later migration drops the table and this line.
+  "saved_locations.consumer_id": "retired: no writer, no rows; dropped by the next migration",
 };
 
 export const AVATAR_BUCKET = "consumer-avatars";

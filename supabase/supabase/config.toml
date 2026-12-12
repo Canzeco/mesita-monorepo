@@ -321,14 +321,6 @@ verify_jwt = true
 [functions.consumer-activity-track]
 verify_jwt = true
 
-# Saved locations follow the guest across devices (MESITA-2400): the guest's
-# own pins, read and written back, keyed by the session's user id.
-[functions.consumer-saved-locations-list]
-verify_jwt = true
-
-[functions.consumer-location-save]
-verify_jwt = true
-
 [functions.consumer-person-report]
 verify_jwt = true
 

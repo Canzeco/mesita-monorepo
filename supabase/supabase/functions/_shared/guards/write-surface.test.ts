@@ -202,7 +202,7 @@ const DISPATCH: Record<string, string[]> = {
   "_shared/places/place-doc.ts": ["place_google", "place_foursquare", "place_enrichment", "place_settings"], // writePlace's 1:1 tables (MESITA-5494)
   // PERSONAL, SCRUBBED and NULLED (MESITA-6169)
   "_shared/consumers/delete-history-free.ts": [
-    "saved_locations", "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
+    "consumer_calendar_feeds", "consumer_notifications", "consumer_push_tokens", "consumer_instagram",
     "consumer_instagram_claims", "share_codes", "share_signups", "pay_codes", "place_activity", "place_events",
     "place_shares", "place_requests", "place_creation_attempts", "place_verification_codes",
     "place_verification_sends", "social_blocks", "social_reports", "business_search_attempts", "consumer_stripe_customers",
@@ -257,7 +257,6 @@ const ONE_WRITER: Record<string, string> = {
   // MESITA-6472: written by premier_subscription_notice (SQL); a closed account's rows are deleted here.
   premier_owner_emails: "_shared/consumers/delete-history-free.ts",
   consumer_push_tokens: "_shared/consumers/push-tokens.ts",
-  saved_locations: "_shared/consumers/saved-location-write.ts",
   super_admins: "_shared/core/auth-super-admin.ts",
   place_enrichment_events: "_shared/enrich/crenup-report.ts",
   google_review_observations: "_shared/places/admin-google-place-update.ts",
