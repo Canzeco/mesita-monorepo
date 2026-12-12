@@ -6,7 +6,8 @@
 //
 // Body: { place_id, staff_token, token | again_bill_id }
 // Response: { ok: true, bill_id, outcome: opened | reused }
-//   400 bad_request · 403 scan_needed · 404 code_gone ·
+//   400 bad_request · 403 scan_needed | own_bill (MESITA-6774: the caller's
+//   session is the QR's own guest) · 404 code_gone ·
 //   409 too_many | not_over | pay_off (Pay Bill is off here: Mesita's
 //   switch, MESITA-5557, or the owner's on Business › Offers, MESITA-5605)
 //   429 checkout_limit, retry_at (MESITA-5762): the guest started as many new
@@ -21,7 +22,7 @@ import { MONEY_CURRENCY } from "../_shared/wallet/money.ts";
 import { paymentsLivemode } from "../_shared/integrations/stripe/stripe.ts";
 import { readVoucherPlace } from "../_shared/wallet/wallet.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billRefusal, billStaff, hashPayCode, readOpenBy, readPayBillOff } from "../_shared/bills/pay-bill.ts";
+import { billRefusal, billStaff, hashPayCode, ownBillRefusal, readOpenBy, readPayBillOff } from "../_shared/bills/pay-bill.ts";
 import { tellPlace } from "../_shared/business/place-live.ts";
 
 serveJson("service-bill-open", async (req) => {
@@ -37,6 +38,10 @@ serveJson("service-bill-open", async (req) => {
   try {
     const staff = await billStaff(admin, env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    const codeHash = by.kind === "token" ? await hashPayCode(by.token) : null;
+    // MESITA-6774: a guest never opens a bill on their own QR.
+    const own = await ownBillRefusal(req, env, admin, by.kind === "token" ? { codeHash: codeHash! } : { billId: by.billId });
+    if (own) return own;
     const placeRes = await readVoucherPlace(admin, staff.placeId);
     if (!placeRes.ok) throw new Error(placeRes.error);
     const place = placeRes.place;
@@ -50,7 +55,7 @@ serveJson("service-bill-open", async (req) => {
       return json(refusal.body, refusal.status);
     }
     const r = await callTabRpc(admin, "pay_bill_open", {
-      p_code_hash: by.kind === "token" ? await hashPayCode(by.token) : null,
+      p_code_hash: codeHash,
       p_again_bill_id: by.kind === "again" ? by.billId : null,
       p_place_id: staff.placeId,
       p_currency: String(place.currency ?? MONEY_CURRENCY).toLowerCase(),
