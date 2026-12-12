@@ -1,7 +1,7 @@
 # The gitignored paths every new worktree receives from the shared checkout: Claude Code copies
-# them itself, `deno task worktree add` and .cursor/worktrees.json do the same. Syntax = gitignore.
+# them itself, and `deno task worktree add` does the same. Syntax = gitignore.
 # A tracked file (the .env.example files) is never seeded: the negations keep Claude Code's own copy
-# off it, and seedFrom / .cursor/worktrees.json skip anything the target tracks.
+# off it, and seedFrom skips anything the target tracks.
 # Without these, app builds / the supabase CLI / local secrets are missing in fresh worktrees.
 apps/*/.env
 apps/*/.env.*

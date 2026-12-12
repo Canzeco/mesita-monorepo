@@ -11,9 +11,7 @@
 //                       + hand-written "## This repo …" tail below the END marker.
 //   Package CLAUDE.md = hand-written package rules ONLY. The quickstart lives at
 //                       the root; the markers are FORBIDDEN in package files.
-//   Every AGENTS.md   = FULLY GENERATED: a notice line + a byte-exact copy of its
-//                       sibling CLAUDE.md, so Cursor/Codex read the same content.
-//                       NEVER hand-edit any AGENTS.md.
+//   Claude Code is the only coding agent (MESITA-6758), so there is no AGENTS.md twin.
 //
 // SOURCE OF TRUTH: rules/README.md. Its "## 0. Boot" section is §0, the text
 // the root CLAUDE.md's generated block carries (MESITA-6285: the law moved from
@@ -35,8 +33,6 @@ import { dirname, fromFileUrl, join } from "@std/path";
 export const START =
   "<!-- RULES-QUICKSTART:START (generated — do not hand-edit; run: deno task sync-rules) -->";
 export const END = "<!-- RULES-QUICKSTART:END -->";
-export const AGENTS_NOTICE =
-  "<!-- GENERATED — scripts/sync-rules.ts mirrors this file from its sibling CLAUDE.md. Edit CLAUDE.md (root: below its END marker) or §0 of rules/README.md — NEVER this file. -->";
 
 // ── Word budgets (KADLC — docs are rewritten, not amended) ──────────────────
 // Instruction files die of accretion: each session appends a clause and agents
@@ -79,7 +75,7 @@ export const CHAT_INSTRUCTIONS_WORD_BUDGET = 250;
 // cloud clone, and obeys it. It is the autonomy law — asking is prohibited, the queue is the unit
 // of work, the claim survives the bypass — and nothing else. It runs longer
 // than the chat card because it carries two things that
-// card does not: a loop, and a platform axis — local or cloud, four agents. It
+// card does not: a loop, and a platform axis — local or cloud. It
 // stays shorter than the quickstart because it states no product fact: every
 // line an agent could instead read in Rules, Docs or a CLAUDE.md belongs there,
 // and a line that drifts from them is worse than a line that is missing.
@@ -100,7 +96,6 @@ export const CARD_BUDGETS: Record<string, number> = {
   ".github/SECURITY.md": 100,
   ".github/CONTRIBUTING.md": 100,
   ".github/PULL_REQUEST_TEMPLATE.md": 60,
-  ".cursor/rules/autonomy.mdc": 128,
 };
 
 /** A markdown file in a tooling dir that is not part of a skill: it owes a CARD_BUDGETS row. */
@@ -281,19 +276,15 @@ export function overDocBudgetMessage(path: string, words: number): string {
 // Markdown in the repo is allowlisted (rules/markdowns.md): knowledge lives in
 // docs/ (isDocsFile above), task/commit context lives in Linear, code
 // explanation lives in code comments. The ONLY tracked files allowed are the
-// instruction pairs, the law in rules/ (RULES_BUDGETS), the two cards beside it
+// CLAUDE.md cards, the law in rules/ (RULES_BUDGETS), the two cards beside it
 // (rules/chat-instructions.md, MESITA-1762; rules/redeye.md, MESITA-1989), the
 // Docs tree, and agent tooling config. Anything else fails CI.
-//
-// `.mdc` is scanned because Cursor reads `.cursor/rules/*.mdc` as rules (SADLC
-// adapters, the Cursor rows) — an unscanned dialect is a rule channel outside the allowlist, which is
-// how a stray package rule once lived in the repo unnoticed.
 //
 // KEEP IN SYNC with the `paths:` filters in .github/workflows/rules.yml — YAML
 // cannot import from TS, so the extension set is stated in both places. An
 // extension scanned here but missing there is worse than not scanning it: the
 // workflow never fires, so the gate looks green because it never ran.
-export const MD_SCAN_EXTS = [".md", ".mdx", ".mdc", ".markdown"];
+export const MD_SCAN_EXTS = [".md", ".mdx", ".markdown"];
 
 /** `.md` -> `*.[mM][dD]`: the one spelling a case-sensitive git pathspec and a GitHub
  *  path filter both match in every case, so `Notes.Md` cannot slip past either. */
@@ -309,15 +300,14 @@ export function hasExt(path: string, exts: string[]): boolean {
   return exts.some((e) => lower.endsWith(e));
 }
 
-// Root-anchored ON PURPOSE. A nested tooling dir (e.g. apps/<app>/.cursor/rules)
-// is a second rule-layering mechanism that only ONE platform reads, so a rule
-// parked there is invisible to every other agent. Package rules belong in that
-// package's CLAUDE.md, which every platform loads through its own dialect.
+// Root-anchored ON PURPOSE. A nested tooling dir (e.g. apps/<app>/.claude/)
+// is a second rule-layering mechanism outside the allowlist and the budgets.
+// Package rules belong in that package's CLAUDE.md.
 //
 // Allowlisted ≠ unmeasured: a skill owes its directory's word budget
 // (SKILL_BUDGETS above), every other file here a CARD_BUDGETS row. The
 // allowlist decides what may exist, the budget decides how big it may get.
-export const MD_ALLOW_DIRS = [".claude/", ".cursor/", ".codex/", ".github/"];
+export const MD_ALLOW_DIRS = [".claude/", ".github/"];
 
 // ── Forbidden asset extensions (MESITA-1077) ───────────────────────────────
 // `image-size` carries four high-severity advisories with NO patched release
@@ -396,7 +386,7 @@ export function buildAllowedFiles(targets: Target[], root: string): Set<string> 
     "rules/redeye.md",
     ...targets.flatMap(({ dir }) => {
       const rel = dir === root ? "" : dir.slice(root.length + 1) + "/";
-      return [`${rel}CLAUDE.md`, `${rel}AGENTS.md`];
+      return [`${rel}CLAUDE.md`];
     }),
   ]);
 }
@@ -598,7 +588,6 @@ async function main(): Promise<void> {
       nextClaude = text;
     }
     await reconcile(claudePath, nextClaude, `${label}/CLAUDE.md`);
-    await reconcile(join(dir, "AGENTS.md"), `${AGENTS_NOTICE}\n${nextClaude}`, `${label}/AGENTS.md`);
 
     cards.set(`${label}/CLAUDE.md`, nextClaude);
 

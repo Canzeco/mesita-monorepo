@@ -1,7 +1,7 @@
 <!-- RULES-QUICKSTART:START (generated — do not hand-edit; run: deno task sync-rules) -->
 # Mesita — agent quickstart (you're ~90% correct after this)
 
-**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 Docs = the knowledge** (how Mesita works): `docs/`, one folder per domain, one file per topic. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, every `AGENTS.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
+**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 Docs = the knowledge** (how Mesita works): `docs/`, one folder per domain, one file per topic. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
 
 **Routing.** Code → SADLC, Docs → KADLC (Software / Knowledge Agentic Development Life Cycle), both in `rules/lifecycle.md`. Mixed completes every Integrate. Changing `rules/` is not a third lifecycle: an issue, then SADLC; Pato for constitution, §2 constraints and I-1…I-10; `decision:` for adapter rows. Read `rules/README.md`, `rules/lifecycle.md` and `rules/markdowns.md` only; the Map is §4. The Notion Rules and Docs pages are retired; never fetch them.
 
@@ -26,7 +26,7 @@
 - I-9 Finish clean at landing; verify by observed state.
 - I-10 Landed = a merged PR for the tip; only landed, clean, inactive workspaces are swept.
 
-**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (`AGENTS.md` ← its `CLAUDE.md`, and the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
+**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
 
 **NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
 
@@ -43,4 +43,4 @@
 - **CI:** every PR job is required (`.github/required-checks.json`); SKIPPED (nothing in scope) merges. pgTAP: PRs touching migrations, `supabase/supabase/tests/`, `config.toml`/`seed.sql`/`.github/workflows/supabase.yml`; merges touching `supabase/**`/`.github/workflows/supabase.yml`; nightly. Weekly, `pipeline-audit.yml` sweeps what no PR sees.
 - **Tests (MVP):** only for money, auth, data loss (live config saves, unwanted writes), legal, or a crash a build cannot catch; never for UI layout, copy, CSS classes or route lists, nor a copy of a nearby pin. `deno task verify checks` runs the checks a change owes.
 <!-- gstack:verify: deno task verify checks -->
-- **Workspaces:** `worktree add` files one in `../worktrees/<platform>/`; enter the printed path. `scripts/preflight.sh` refuses writes outside a claimed one (Claude Code's `PreToolUse` hook, the git `pre-commit` hook, Cursor's shell hook). `.worktreeinclude` seeds env files and `supabase/supabase/.temp/`.
+- **Workspaces:** `worktree add` files one in `../worktrees/<platform>/`; enter the printed path. `scripts/preflight.sh` refuses writes outside a claimed one (Claude Code's `PreToolUse` hook, the git `pre-commit` hook). `.worktreeinclude` seeds env files and `supabase/supabase/.temp/`.
