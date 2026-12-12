@@ -298,8 +298,7 @@ Deno.test("every shipped skill is within budget", async () => {
 Deno.test("isToolingCard is every root tooling dir's markdown, except a skill's", () => {
   assertEquals(isToolingCard(".github/README.md"), true);
   assertEquals(isToolingCard(".github/PULL_REQUEST_TEMPLATE.md"), true);
-  assertEquals(isToolingCard(".cursor/rules/autonomy.mdc"), true, "the hole this closes");
-  assertEquals(isToolingCard(".codex/notes.md"), true);
+  assertEquals(isToolingCard(".cursor/rules/autonomy.mdc"), false, "Cursor is no longer an allowlisted tooling dir");
   assertEquals(isToolingCard(".claude/notes.md"), true);
   assertEquals(isToolingCard(`${SKILLS_DIR}doctor/SKILL.md`), false, "skills are budgeted per directory");
   assertEquals(isToolingCard(".github/workflows/rules.yml"), false);
@@ -312,13 +311,13 @@ Deno.test("cardBudgetCheck uses the named ceiling and trips one word over", () =
   assertEquals(cardBudgetCheck(".github/README.md", 151).over, true);
   assertEquals(cardBudgetCheck(".github/SECURITY.md", 100).over, false);
   assertEquals(cardBudgetCheck(".github/PULL_REQUEST_TEMPLATE.md", 61).over, true);
-  assertEquals(cardBudgetCheck(".cursor/UNKNOWN.md", 1).over, true);
-  assertEquals(cardBudgetCheck(".cursor/UNKNOWN.md", 1).budget, 0);
+  assertEquals(cardBudgetCheck(".github/UNKNOWN.md", 1).over, true);
+  assertEquals(cardBudgetCheck(".github/UNKNOWN.md", 1).budget, 0);
 });
 
 Deno.test("unbudgetedCardMessage names the file and the table", () => {
-  const msg = unbudgetedCardMessage(".cursor/rules/new-rule.mdc");
-  assertEquals(msg, ".cursor/rules/new-rule.mdc: no budget; add its CARD_BUDGETS row in sync-rules.ts (ceilingFor its words) and its Markdowns row");
+  const msg = unbudgetedCardMessage(".claude/notes.md");
+  assertEquals(msg, ".claude/notes.md: no budget; add its CARD_BUDGETS row in sync-rules.ts (ceilingFor its words) and its Markdowns row");
 });
 
 Deno.test("every CARD_BUDGETS path is a shipped tooling card within its ceiling", async () => {
@@ -337,34 +336,35 @@ Deno.test("every CARD_BUDGETS path is a shipped tooling card within its ceiling"
 
 const ALLOWED = buildAllowedFiles(TARGETS, repoRoot);
 
-Deno.test("buildAllowedFiles covers the quickstart source and every generated pair", () => {
+Deno.test("buildAllowedFiles covers the quickstart source and every CLAUDE.md, and no AGENTS.md", () => {
   for (const path of Object.keys(RULES_BUDGETS)) assert(ALLOWED.has(path), `${path} missing from allowlist`);
   assert(ALLOWED.has("rules/chat-instructions.md"));
   assert(ALLOWED.has("rules/redeye.md"));
   assert(!ALLOWED.has("rules/notes.md"), "rules/ is allowlisted by name, not wholesale");
   assert(ALLOWED.has("CLAUDE.md"));
-  assert(ALLOWED.has("AGENTS.md"));
+  assert(!ALLOWED.has("AGENTS.md"), "Claude Code is the only agent: no AGENTS.md twin (MESITA-6758)");
   for (const { dir } of TARGETS) {
     if (dir === repoRoot) continue;
     const rel = dir.slice(repoRoot.length + 1);
     assert(ALLOWED.has(`${rel}/CLAUDE.md`), `${rel}/CLAUDE.md missing from allowlist`);
-    assert(ALLOWED.has(`${rel}/AGENTS.md`), `${rel}/AGENTS.md missing from allowlist`);
+    assert(!ALLOWED.has(`${rel}/AGENTS.md`), `${rel}/AGENTS.md is allowlisted`);
   }
 });
 
-Deno.test("findStrayMarkdown passes the instruction pairs and root tooling dirs", () => {
+Deno.test("findStrayMarkdown passes the CLAUDE.md cards and root tooling dirs", () => {
   const clean = [
     "CLAUDE.md",
-    "AGENTS.md",
     "rules/README.md",
     "supabase/CLAUDE.md",
-    "apps/mobile/AGENTS.md",
     ".claude/skills/doctor/SKILL.md",
-    ".cursor/rules/autonomy.mdc",
     ".github/workflows/rules.yml.md",
-    ".codex/config.md",
   ];
   assertEquals(findStrayMarkdown(clean, ALLOWED), []);
+});
+
+Deno.test("findStrayMarkdown rejects AGENTS.md and the retired Cursor and Codex dirs (MESITA-6758)", () => {
+  const strays = ["AGENTS.md", "apps/mobile/AGENTS.md", ".cursor/notes.md", ".codex/config.md"];
+  assertEquals(findStrayMarkdown(strays, ALLOWED), strays);
 });
 
 Deno.test("docs/ holds one folder per listed domain, one file per topic, nothing deeper", () => {
@@ -414,14 +414,10 @@ Deno.test("findStrayMarkdown rejects knowledge markdown anywhere in the tree", (
   assertEquals(strays.length, 4);
 });
 
-Deno.test("findStrayMarkdown rejects a NESTED tooling dir — the .mdc hole", () => {
-  // Root-anchored on purpose: a rule parked in apps/<app>/.cursor/rules is read
-  // by Cursor alone, so every other agent silently runs without it. This is the
-  // exact file the pre-2026-08-17 gate could not see.
-  const strays = findStrayMarkdown(
-    ["apps/web-admin/.cursor/rules/search-results-modal-height.mdc"],
-    ALLOWED,
-  );
+Deno.test("findStrayMarkdown rejects a NESTED tooling dir", () => {
+  // Root-anchored on purpose: a card parked in apps/<app>/.claude/ escapes the
+  // allowlist and the budgets.
+  const strays = findStrayMarkdown(["apps/web-admin/.claude/notes.md"], ALLOWED);
   assertEquals(strays.length, 1);
 });
 
@@ -434,8 +430,9 @@ Deno.test("findStrayMarkdown treats a package CLAUDE.md of an unregistered packa
 
 // ── The cross-file coupling that YAML cannot import ──────────────────────────
 
-Deno.test("MD_SCAN_GLOBS scans .mdc — Cursor reads it as rules (SADLC adapters)", () => {
-  assert(MD_SCAN_GLOBS.includes("*.[mM][dD][cC]"));
+Deno.test("MD_SCAN_GLOBS scans every markdown spelling", () => {
+  assert(MD_SCAN_GLOBS.includes("*.[mM][dD]"));
+  assert(MD_SCAN_GLOBS.includes("*.[mM][dD][xX]"));
   assert(MD_SCAN_GLOBS.includes("*.[mM][aA][rR][kK][dD][oO][wW][nN]"));
 });
 

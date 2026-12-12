@@ -39,13 +39,13 @@ Flows run against the one live backend, so they touch only Mesita's own data: th
 
 ## Where things are written down
 
-The package's `CLAUDE.md` holds law only (the layers, the commands, the nevers); `AGENTS.md` is generated from it. Knowledge (this architecture, releasing, breaking changes, rolling back, the test account, adding a screen) lives in `docs/mobile-app/`.
+The package's `CLAUDE.md` holds law only (the layers, the commands, the nevers). Knowledge (this architecture, releasing, breaking changes, rolling back, the test account, adding a screen) lives in `docs/mobile-app/`.
 
 ## The repo wiring for this package
 
 - The `mobile` job (`.github/workflows/mobile.yml`) and its name in `.github/required-checks.json`.
 - `apps/mobile` in `.github/dependabot.yml`.
-- `apps/mobile` in the package table of `scripts/sync-rules.ts`, which generates `AGENTS.md`.
+- `apps/mobile` in the package table of `scripts/sync-rules.ts`, which budgets its `CLAUDE.md`.
 - `apps/mobile/src/generated/**` in the paths of `shared.yml`, and `brand.ts` in those of `brand.yml`.
 - `mobile` in `ef-caller-acl.test.ts` and in the `APPS` list of `app-ef-calls-exist.test.ts`.
 - The contract check in `supabase/supabase/functions/_shared/core/http.ts`.

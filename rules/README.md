@@ -4,7 +4,7 @@ Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (C
 
 ## 0. Boot
 
-**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 Docs = the knowledge** (how Mesita works): `docs/`, one folder per domain, one file per topic. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, every `AGENTS.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
+**The repo is the library; `main` wins on any conflict.** **📜 Rules = the law** (how change is allowed): `rules/README.md`. **📚 Docs = the knowledge** (how Mesita works): `docs/`, one folder per domain, one file per topic. **Code = this repo.** **Linear = the ledger**, not a source of truth. Boot cards (the root `CLAUDE.md`, package `CLAUDE.md`, skills) carry §0 and package law, never knowledge.
 
 **Routing.** Code → SADLC, Docs → KADLC (Software / Knowledge Agentic Development Life Cycle), both in `rules/lifecycle.md`. Mixed completes every Integrate. Changing `rules/` is not a third lifecycle: an issue, then SADLC; Pato for constitution, §2 constraints and I-1…I-10; `decision:` for adapter rows. Read `rules/README.md`, `rules/lifecycle.md` and `rules/markdowns.md` only; the Map is §4. The Notion Rules and Docs pages are retired; never fetch them.
 
@@ -29,7 +29,7 @@ Rules is the law. Two lifecycles, both in [lifecycle.md](lifecycle.md): SADLC (C
 - I-9 Finish clean at landing; verify by observed state.
 - I-10 Landed = a merged PR for the tip; only landed, clean, inactive workspaces are swept.
 
-**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (`AGENTS.md` ← its `CLAUDE.md`, and the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
+**ALWAYS:** reply in English · clients call Edge Functions, never the DB · the EF name is the ACL · no local web dev servers (Vercel after merge) · admin-console configs bind · generated files are never hand-edited (the root `CLAUDE.md` ← this section, via `deno task sync-rules`; brand outputs ← `assets/brand/brand.json` via `deno task sync-brand`) · markdown in the repo is allowlisted (`rules/markdowns.md`).
 
 **NEVER ask.** Reversible → decide, log `decision:`, ship (I-7).
 
@@ -89,17 +89,17 @@ flowchart TB
   end
   subgraph ACTORS["Executors"]
     W["Work agents — Cowork · ChatGPT · Claude chat"]
-    C["Code agents — Claude Code · Cursor · Codex"]
+    C["Code agents — Claude Code"]
   end
   subgraph CODE["Code — repo and cloud"]
-    B["Boot cards — CLAUDE.md · AGENTS.md · package cards · skills"]
+    B["Boot cards — CLAUDE.md · package cards · skills"]
     WS["Workspace — claimed worktree or cloud clone"]
     PR["Squash PR with Closes MESITA-id"]
     M["main"]
     X["Cloud — Vercel · Supabase"]
   end
   subgraph GATES["Mechanisms"]
-    PF["preflight.sh — edit hook · pre-commit · Cursor shell hook"]
+    PF["preflight.sh — edit hook · pre-commit"]
     CI["CI — closes · rules · brand · supabase · web · render; every PR job required, SKIPPED merges"]
     PA["pipeline-audit.yml — weekly sweep of what no PR can see"]
     WT["worktree.ts — boot · add · pr · sweep"]
