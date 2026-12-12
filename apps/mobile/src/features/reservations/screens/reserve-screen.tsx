@@ -211,7 +211,7 @@ export function ReserveScreen({
   // The same money read as the place screen's Offers tile (MESITA-6379).
   const moneyRead = usePlaceMoney(draft.placeId);
   // THE DUPLICATE-TABLE GUARD (MESITA-3640/5383): the guest's own live
-  // tickets, the same list Bookings reads, so one table never races another
+  // tickets, the same list Tickets reads, so one table never races another
   // screen's own write of it.
   // "YOUR TABLES HERE" (the web's ReservePageBody): the guest's upcoming
   // tables at this place, read again every 10 s while one waits on the place.

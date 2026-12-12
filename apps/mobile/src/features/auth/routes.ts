@@ -9,7 +9,7 @@ export const ROUTE_GROUPS = {
   // ANONYMOUS MODE (MESITA-5511, the web's OPEN_ROUTES, MESITA-4246): a
   // guest without an account opens Home, Search, a place and its menu and
   // contact (place/[id]'s own guard walls Offers and Report, place's Add).
-  // Categories and Location are Home's own windows. Reserve, Bookings, a
+  // Categories and Location are Home's own windows. Reserve, Tickets, a
   // person and the Wallet are a member's: a tap asks first (useMemberPush),
   // a link goes to sign-in and comes back.
   everyone: ["(tabs)", "categories", "location", "place", "kit"],
@@ -28,7 +28,7 @@ export const ME_PAGES: readonly string[] = [
   "phone",
   "partners",
   "reservations",
-  // Bookings left the bar for a Me tile (MESITA-6688).
+  // A redirect: reservations are inside Tickets (MESITA-6795).
   "bookings",
   "notifications",
   "tickets",

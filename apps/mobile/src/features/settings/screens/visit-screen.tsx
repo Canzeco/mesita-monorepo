@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Pressable, StyleSheet, View } from "react-native";
 
+import { CopyId } from "@/components/copy-id";
 import { Happened } from "@/components/happened";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
@@ -12,12 +13,12 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { toWallet, walletQuery } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
+import { sayCopied } from "@/lib/copied";
 import { useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { CopyId } from "../components/copy-id";
 import { TicketFailed, TicketGone, TicketLoading } from "../components/ticket-frame";
 import { getVisit, partState, VISIT_READ_MS, visitEvents, visitPhase, type VisitPart } from "../visit";
 
@@ -156,7 +157,7 @@ export function VisitScreen({ id }: { id: string }) {
         ]
       : []),
     ...(visit.ticket ? [{ label: "Ticket", value: `#${visit.ticket}` }] : []),
-    { label: t("tickets.visit.number"), value: visit.id.slice(0, 8).toUpperCase(), trailing: <CopyId id={visit.id} label={t("tickets.visit.copyNumber")} /> },
+    { label: t("tickets.visit.number"), value: visit.id.slice(0, 8).toUpperCase(), trailing: <CopyId id={visit.id} label={t("tickets.visit.copyNumber")} onDone={sayCopied} /> },
   ];
   const lines = paid
     ? [visit.creditCents > 0 ? t("tickets.look.creditsCame", { amount: visit.credit }) : null, visit.stateNote]

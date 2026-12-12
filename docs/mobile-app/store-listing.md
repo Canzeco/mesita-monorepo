@@ -5,7 +5,7 @@ The texts Pato pastes into App Store Connect and the Play Console before the fir
 ## Rules every version keeps
 
 - The name is "Mesita". The subtitle and the first line of the description say Beta, never alpha, until Pato drops the Beta tag from the app.
-- The product words stay English in every language, as the glossary keeps them: Buy Credits, Pay Bill, Bookings, Credits.
+- The product words stay English in every language, as the glossary keeps them: Buy Credits, Pay Bill, Reservations, Tickets, Credits.
 - No amount appears. Voucher prices and bonuses are configuration ([Vouchers](../vouchers/README.md)), so a number in a listing would go stale without a review. If one is ever added, it carries its currency (MX$, US$).
 - No listing text names, sells or points to Premier or Mesita One, on either store ([What the stores let the phone app sell](store-rules.md)).
 - Screenshots need the current production build.
@@ -28,7 +28,7 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Pay Bill: at the table, open Pay Bill and show your QR. The waiter sends you the bill, you check it and pay with your credits.
 >
-> Bookings: ask for a table and Mesita's AI agent calls the restaurant for you. You see the answer in Bookings, and Mesita tells you if the restaurant cancels or asks to change your table.
+> Reservations: ask for a table and Mesita's AI agent calls the restaurant for you. You see the answer in Tickets, and Mesita tells you if the restaurant cancels or asks to change your table.
 >
 > Discover: Home and Search show the restaurants near you, with their photos, hours and offers.
 >
@@ -52,7 +52,7 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Pay Bill: en la mesa, abre Pay Bill y muestra tu QR. El mesero te manda la cuenta, la revisas y pagas con tus créditos.
 >
-> Bookings: pide una mesa y el agente de IA de Mesita llama al restaurante por ti. Ves la respuesta en Bookings, y Mesita te avisa si el restaurante cancela o pide cambiar tu mesa.
+> Reservations: pide una mesa y el agente de IA de Mesita llama al restaurante por ti. Ves la respuesta en Tickets, y Mesita te avisa si el restaurante cancela o pide cambiar tu mesa.
 >
 > Descubre: Home y Search te muestran los restaurantes cerca de ti, con sus fotos, horarios y ofertas.
 >

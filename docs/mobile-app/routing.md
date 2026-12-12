@@ -8,7 +8,7 @@ The file tree under `src/app` is the route table: one file is one address, and t
 2. **A task or an object opens above the tabs.** The place screen, a reservation, every money task (buying, sending). Money history (tickets, gifts, refunds) and the cards are browsing and stay under Me. Above-the-tabs screens are children of the root stack: the bar is covered, Back is the header's square, swipe-back is the system's, and a link can open them from anywhere. A tab's own page (its index) shows no Back, since `canGoBack()` would reach into the tab bar (MESITA-6689); any other page has one, even first in its stack, so Home › Earn 50% › Back returns to Home (MESITA-6724).
 3. **A task opens as a modal.** A one-screen task is one file in a folder with a bare `_layout.tsx`, so the root Stack's screen name exists and its modal and guard apply (Reserve, which draws its own step header). A task with steps is a folder with its own `_layout.tsx` stack (sign-in: the ways in, then the code); ✕ closes the whole task. Leaving a task that holds typed input asks to discard it first, by ✕, swipe or Android Back.
 4. **A passing choice is a window or a sheet.** Categories, Location and Welcome are root routes drawn as a `Window` (a `transparentModal` fading in over the dimmed screen). Smaller choices (a place's dots menu, Pick places, a picker) are a `Sheet` inside their screen. A window that changes another screen writes to that feature's context, provided at the root: Location writes to `discovery`'s.
-5. **A chip is a search param, never a route.** Home's lens and family chips, Bookings' Calendar | Upcoming | Past (`?half=`), the ticket kinds. So it deep-links and restores.
+5. **A chip is a search param, never a route.** Home's lens and family chips, the ticket kinds (`?tab=`). So it deep-links and restores.
 6. **A param is `[id]` where its folder names the noun** (`place/[id]`, `reservations/[id]`, `wallet/place/[id]`), and is named by its noun where the folder does not (`reserve/[placeId]`, `business/place/[placeId]`, `(tabs)/pay/gift/[token]`).
 7. **Shareable objects keep one address on the web and in the app:** `/place/<id>`, `/reservation/<id>`, `/pay/join/<token>`, `/wallet/gift/<token>`, `/pay/receipt/<id>`. What mesita.ai shows at each is [Guest web › links](../guest-web/links.md).
 8. **A tap pushes; only Back, ✕ or a finished task pops.** A finished task that made something replaces itself with that thing, so Back never returns to a spent form.
@@ -47,11 +47,10 @@ src/app/
     me/
       _layout.tsx             guards every Me page but index
       index.tsx               Me (signed out: phone sign-in; mid-onboarding: onboarding); Reservations is a tile (MESITA-6716)
-      bookings.tsx            Reservations: Calendar | Upcoming | Past (?half=calendar|past), under Me's back header
       profile plan instagram phone notifications tickets saved settings partners
       visit credit gift bid refunds card saved-card add-card contact integrations share delete
-      calendar.tsx            redirects to /me/bookings?half=calendar
-      reservations.tsx        redirects to /me/bookings
+      bookings.tsx reservations.tsx   redirect to /me/tickets?tab=reservations
+      calendar.tsx            redirects to /me/integrations, where the calendars are
   sign-in/                    modal task: index (the ways in), code (the SMS code)
   onboarding.tsx  welcome.tsx  update.tsx  suspended.tsx
   categories.tsx  location.tsx                windows
@@ -63,7 +62,7 @@ src/app/
   reserve/                                    modal task, members only
     _layout.tsx                               makes the folder the root Stack's "reserve" screen, so its modal and guard apply
     [placeId].tsx                             one screen
-  reservations/ index.tsx (→ /me/bookings), [id]/ index reschedule
+  reservations/ index.tsx (→ /me/tickets?tab=reservations), [id]/ index reschedule
   social/ person report
   wallet/
     send.tsx                                  pick a place, then send

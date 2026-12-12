@@ -1,13 +1,13 @@
 # Ticket pages on the phone
 
-The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit and a gift open on one design (MESITA-6794): the same header with the ticket's steps, the same card, the same "What happened" list and at most two buttons. A reservation still draws its own page. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
+The phone app (`apps/mobile`) is the only guest app with tickets. A voucher, a bid, a visit, a gift and a reservation open on one design (MESITA-6794, 6795): the same header with the ticket's steps, the same card, the same "What happened" list and at most two buttons. This page says where the tickets live, what each page shows and where its data comes from. How each ticket moves from step to step belongs to its type's folder, linked in each section.
 
 ## One design
 
 `components/ticket-page.tsx` lays out every ticket, top to bottom:
 
 1. **The header** (`TaskHeader`): Back, the ticket's type, the place, and its steps. The steps are the ones this ticket can still reach: a ticket that ended early (Failed, Cancelled, Expired, Taken back) shows the steps it took and then its status as the last one.
-2. **The card** (`ticket-card.tsx`): a band in the catalog's colour with the status word and its icon, the amount in large type and one or two lines that say what it means now; then, under the notches, a list of facts. A fact that leads somewhere is a button.
+2. **The card** (`ticket-card.tsx`): a band in the catalog's colour with the status word and its icon, the amount (a reservation's time) in large type and one or two lines that say what it means now; then, under the notches, a list of facts. A fact that leads somewhere is a button.
 3. **What happened** (`happened.tsx`): events oldest first, each with its time. A solid dot happened, a hollow one is still to come, a red one went wrong. An event the server sent no time for shows none.
 4. **One foot** (`task-foot.tsx`): the next thing to do in black, a second one outlined.
 
@@ -15,9 +15,9 @@ Times are 24-hour, in the guest's language; another day adds its date. Status wo
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has five filters: **All · Vouchers · Bids · Visits · Gifts**. Bids shows only while the `bids` flag is on. All opens first, and a link can pick a filter with `?tab=`. Every filter lists the same row (`ticket-rows.ts`): the place's photo, what it is, the place and one fact, the signed amount over its status box. Rows sit under **Today** and **Earlier**, newest first, with anything still under way on top.
-- **Bookings** (the first tile of Me, `/me/bookings`) holds the reservation tickets. A `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
-- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more; until every page is read, All hides anything older than the oldest visit it holds, so a new page never lands between rows. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`.
+- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has six filters: **All · Vouchers · Bids · Visits · Gifts · Reservations**. Bids shows only while the `bids` flag is on. All opens first, and a link can pick a filter with `?tab=`. Every filter lists the same row (`ticket-rows.ts`): the place's photo, what it is, the place and one fact, the signed amount (a reservation's day and time) over its status box. What is still under way sits under **Now**: first what waits for the guest, marked **Answer**, then a visit in progress, live bids, tables (the soonest first), then a payment the bank is confirming and gifts nobody took. Everything else sits under **Earlier**, newest first; a row from today says Today and its time.
+- **Reservations** is a filter of Tickets, not a page. Me's Reservations tile opens it (`/me/tickets?tab=reservations`), as do the old addresses `/me/bookings`, `/me/reservations` and `/reservations`. Each one opens at `/reservations/<id>`.
+- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more; until every page is read, All hides anything older than the oldest visit it holds, so a new page never lands between rows. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`. Reservations come from `consumer-reservations-list`, the newest 100 ahead and the newest 100 past; when either comes back full a line says so. Load more on visits never hides a reservation.
 - **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
 - **One purchase, one ticket.** A voucher's row opens its ticket at every step, also while the card is still going through or after it failed.
 - **Empty tabs** show their icon, one line and the one action that fills them.
@@ -57,9 +57,9 @@ A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from
 - **Taken:** the sender sees who has it and **Send another gift**; the friend sees "+MX$300", who sent it, their credits at the place, and **Pay Bill** and **Reserve a table**.
 - **Taken back:** the credits are the sender's again, and **Send a new gift**.
 
-## Reservation (Bookings)
+## Reservation (`/reservations/<id>`)
 
-A reservation page draws the happy path as a stepper in the catalog's words: **Pending → Calling → Confirmed → Completed** (`RESERVATION_FLOW` in `features/reservations/status.ts`, drawn by `LifecycleStepper`). Done steps are lit and the current one is in ink. A reservation off that path (Declined, Cancelled, Expired) draws no stepper; a banner says why instead. Once a reservation is over, the page offers **Book again** (the place's Reserve screen). The flow: [Reservations](../reservations/README.md).
+Steps: **Pending · Calling · Confirmed · Completed** (`stepsFor` in `features/reservations/status.ts`). One that ended as Declined, Cancelled or Expired shows the steps it reached and that word last. The card's large value is the table's time, its line is the note, its facts are Day, People, the reference code and the guest's own note. What each moment shows and its buttons: [The guest's side](../reservations/guest-side.md#a-reservations-page). The flow: [Reservations](../reservations/README.md).
 
 Two moves come only from the clock: a pending table whose time came reads Expired, unless an open counter-offer still waits until its deadline; a confirmed table reads Completed four hours after its time.
 

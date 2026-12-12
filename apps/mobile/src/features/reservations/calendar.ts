@@ -1,5 +1,5 @@
 // The guest's three calendar links (MESITA-3954, MESITA-4041), shared by
-// Bookings' Calendar tab and a booking's "Keep in your calendar"
+// Integrations and a reservation's "Keep in your calendar"
 // (MESITA-5308) under one query key, so either updates both.
 
 import { z } from "zod";

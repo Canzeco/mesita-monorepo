@@ -2,7 +2,7 @@ import { Redirect } from "expo-router";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
-/** The list moved to the Bookings tab (MESITA-5057); old links land there. */
+/** Reservations live inside Tickets (MESITA-6795); old links land there. */
 export default function Route() {
-  return <Redirect href="/me/bookings" />;
+  return <Redirect href={{ pathname: "/me/tickets", params: { tab: "reservations" } }} />;
 }

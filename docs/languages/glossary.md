@@ -4,7 +4,7 @@ The glossary is the list of product words that read the same English word in eve
 
 ## What stays English
 
-- **The glossary's `terms`**: Home, Search, Pay, Bookings, Me, Tickets, Offers, Credits, Buy Credits, Pay Bill, Prepay, Checkout, Welcome, Small, Medium, Big, Sold out, Premier Pro, Premier Max, Upgrade, Claim, Referrals, Onboard.
+- **The glossary's `terms`**: Home, Search, Pay, Me, Tickets, Offers, Credits, Buy Credits, Pay Bill, Prepay, Checkout, Welcome, Small, Medium, Big, Sold out, Premier Pro, Premier Max, Upgrade, Claim, Referrals, Onboard.
 - **Every ticket status label** in `packages/place-profile/src/lib/ticket-catalog.ts` (Pending, Confirmed, Cancelled, Refunded, Taken back, Sent…). The check reads them from that file, named by the glossary's `ticketStatusLabels`, so a new status needs no glossary edit. See [Tickets](../tickets/README.md).
 - **Navigation, buttons, tab names, box titles and product names** in every app, by house style, whether or not they are listed. On the waiter page that includes every button, the step bar (Guest, Bill, Payment, Receipt) and the bill's states (Paid, Ready, Waiting, Confirming…), which are English literals in the components rather than glossary terms.
 - **Names**: a place's name (a push's title included) and people's names.

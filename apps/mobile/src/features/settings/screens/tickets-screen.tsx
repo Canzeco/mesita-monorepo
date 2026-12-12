@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { BIDS_KEY, readBids, type Bid } from "@/features/pay";
+import { RESERVATIONS_PAGE, useNow, useReservationHalf, type Reservation } from "@/features/reservations";
 import { WALLET_KEY, walletQuery } from "@/features/wallet";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
@@ -22,10 +23,11 @@ import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { GIFT_REFUSAL, takeBackGift } from "../gift";
 import { giftTickets, listTicketsPage, paymentTickets, visitsWithPayments, voucherTickets, type GiftLine, type Ticket, type WalletLine } from "../hub";
-import { bidTicketRows, giftTicketRows, inOrder, isToday, since, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
+import { bidTicketRows, giftTicketRows, inOrder, reservationTicketRows, since, visitTicketRows, voucherTicketRows, type TicketRow } from "../ticket-rows";
 
-// ALL · VOUCHERS · BIDS · VISITS · GIFTS (the canvas Pato approved,
-// MESITA-6779): All opens first; Bids shows only while the `bids` flag is on.
+// ALL · VOUCHERS · BIDS · VISITS · GIFTS · RESERVATIONS (the canvas Pato
+// approved, MESITA-6779 and 6795): All opens first; Bids shows only while the
+// `bids` flag is on.
 // Each filter wears its icon on its empty page.
 const TABS = [
   { id: "all", label: "All", icon: "ticket", empty: "tickets.empty.all", line: "tickets.empty.allLine", action: "tickets.empty.allAction" },
@@ -33,6 +35,7 @@ const TABS = [
   { id: "bids", label: "Bids", icon: "gavel", empty: "tickets.empty.bids", line: "tickets.empty.bidsLine", action: "tickets.empty.bidsAction" },
   { id: "visits", label: "Visits", icon: "receipt", empty: "tickets.empty.visits", line: "tickets.empty.visitsLine", action: "tickets.empty.visitsAction" },
   { id: "gifts", label: "Gifts", icon: "gift", empty: "tickets.empty.gifts", line: "tickets.empty.giftsLine", action: "tickets.empty.giftsAction" },
+  { id: "reservations", label: "Reservations", icon: "calendar-clock", empty: "tickets.empty.reservations", line: "bookings.list.emptyUpcomingLine", action: "bookings.list.findPlace" },
 ] as const satisfies readonly { id: string; label: string; icon: IconName; empty: string; line: string; action: string }[];
 
 export type TicketsTab = (typeof TABS)[number]["id"];
@@ -51,6 +54,7 @@ export function TicketsScreen({
   onGift,
   onVoucher,
   onBid,
+  onReservation,
   onEmpty,
   initialTab = "all",
 }: {
@@ -63,12 +67,17 @@ export function TicketsScreen({
   onVoucher: (placeId: string, entryKey: string) => void;
   /** A bid's ticket (MESITA-6543). */
   onBid: (bidId: string) => void;
+  onReservation: (id: string) => void;
   onEmpty: (tab: Tab) => void;
   initialTab?: Tab;
 }) {
   const t = useT();
   const router = useRouter();
   const [chosen, setTab] = useState<Tab>(initialTab);
+  const filters = useRef<ComponentRef<typeof ScrollView>>(null);
+  const firstX = useRef(0);
+  // After the pills are measured, so the last one can come fully into view.
+  const showFirst = () => requestAnimationFrame(() => filters.current?.scrollTo({ x: firstX.current, animated: false }));
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
   const [linked, setLinked] = useState<Tab>(initialTab);
@@ -93,6 +102,12 @@ export function TicketsScreen({
   // then no Bids tab.
   const bids = useQuery({ queryKey: [...BIDS_KEY, null, null], queryFn: ({ signal }) => readBids(null, signal) });
   const bidsOn = !!bids.data;
+  // Two reads, RESERVATIONS_PAGE rows each; live.ts reads them again on a
+  // reservation event. A row in both is one row.
+  const ahead = useReservationHalf("upcoming");
+  const past = useReservationHalf("past");
+  const now = useNow();
+  const tables = [...new Map([...(past.data ?? []), ...(ahead.data ?? [])].map((r) => [r.id, r])).values()];
   // A ?tab=bids link while the flag is off (the read answered null) opens
   // All: the Bids tab is not on the bar then.
   const tab: Tab = chosen === "bids" && bids.isSuccess && !bids.data ? "all" : chosen;
@@ -106,22 +121,26 @@ export function TicketsScreen({
     vouchers: voucherTicketRows(vouchers.data ?? []),
     bids: bids.data ? bidTicketRows(bids.data) : [],
     gifts: giftTicketRows(gifts.data ?? []),
+    reservations: reservationTicketRows(tables, now),
   };
-  const rows = inOrder(tab === "all" ? since([...lists.visits, ...lists.vouchers, ...lists.bids, ...lists.gifts], cutoff) : lists[tab]);
+  const rows = inOrder(tab === "all" ? since([...lists.visits, ...lists.vouchers, ...lists.bids, ...lists.gifts, ...lists.reservations], cutoff) : lists[tab]);
   // What this tab is made of. It waits for all of them, so no row pops in
   // late; it fails only when every one of them failed, else it shows what it
   // has and says some are missing.
-  const parts = { all: [visits, payments, bids], visits: [visits, payments], vouchers: [vouchers], bids: [bids], gifts: [gifts] }[tab];
+  const parts = { all: [visits, payments, bids, ahead, past], visits: [visits, payments], vouchers: [vouchers], bids: [bids], gifts: [gifts], reservations: [ahead, past] }[tab];
   const pending = parts.some((q) => q.isPending);
   const failed = parts.filter((q) => q.isError);
   const broken = !pending && (failed.length === parts.length || (tab !== "all" && parts[0].isError));
   const copy = useErrorCopy(failed[0]?.error ?? null);
   const retry = () => failed.forEach((q) => void q.refetch());
   const more = (tab === "all" || tab === "visits") && visits.hasNextPage;
+  // THE CAP, SAID: a read that came back full may leave older ones unread.
+  const capped = (tab === "all" || tab === "reservations") && (past.data?.length ?? 0) >= RESERVATIONS_PAGE;
   const emptyTab = TABS.find((row) => row.id === tab);
   const open = (row: TicketRow) => {
     if (row.kind === "gifts") return onGift((row.from as GiftLine).id);
     if (row.kind === "bids") return onBid((row.from as Bid).id);
+    if (row.kind === "reservations") return onReservation((row.from as Reservation).id);
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
       return onVoucher(voucher.placeId, voucher.entryKey);
@@ -131,14 +150,13 @@ export function TicketsScreen({
     else if (visit.paymentId) onReceipt(visit.paymentId);
     else if (visit.placeId) onPlace(visit.placeId);
   };
-  // What is under way counts as today.
-  const today = rows.filter((row) => row.open || isToday(row.at));
-  const earlier = rows.filter((row) => !row.open && !isToday(row.at));
+  const under = rows.filter((row) => row.open);
+  const earlier = rows.filter((row) => !row.open);
   return (
     <View style={styles.fill}>
       <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
+        <ScrollView ref={filters} onContentSizeChange={showFirst} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
           {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
             const on = row.id === tab;
             return (
@@ -147,6 +165,8 @@ export function TicketsScreen({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => setTab(row.id)}
+                // A link may pick a filter past the edge (Me's Reservations).
+                onLayout={row.id === initialTab ? (e) => { firstX.current = Math.max(0, e.nativeEvent.layout.x - space.xl); } : undefined}
                 style={({ pressed }) => [styles.filter, on && styles.filterOn, pressed && pressedStyle]}
               >
                 <Text role="label" tone={on ? "onInk" : "ink"}>{row.label}</Text>
@@ -177,8 +197,8 @@ export function TicketsScreen({
           ) : null}
           {rows.length > 0 ? (
             <View style={styles.box}>
-              {today.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.today")}</Text> : null}
-              {today.map((row) => (
+              {under.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.now")}</Text> : null}
+              {under.map((row) => (
                 <Row key={row.key} row={row} onOpen={() => open(row)} />
               ))}
               {earlier.length > 0 ? <Text role="label" tone="muted" accessibilityRole="header" style={styles.when}>{t("tickets.earlier")}</Text> : null}
@@ -198,6 +218,7 @@ export function TicketsScreen({
               <Text role="label">{t(visits.isFetchingNextPage ? "tickets.loadingMore" : "tickets.loadMore")}</Text>
             </Pressable>
           ) : null}
+          {capped ? <Text role="small" tone="muted" style={styles.capped}>{t("bookings.list.latestOnly", { n: RESERVATIONS_PAGE })}</Text> : null}
         </ScrollView>
       )}
     </View>
@@ -208,12 +229,13 @@ export function TicketsScreen({
  *  over its one status box. A waiting gift the guest sent keeps its Take back
  *  (MESITA-4324) under it, beside the row's button and never inside it. */
 function Row({ row, onOpen }: { row: TicketRow; onOpen: () => void }) {
+  const t = useT();
   const gift = row.kind === "gifts" ? (row.from as GiftLine) : null;
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[row.title, row.detail, row.amount, row.status?.label].filter(Boolean).join(", ")}
+        accessibilityLabel={[row.title, row.detail, row.amount, row.status?.label, row.asks && t("tickets.answer")].filter(Boolean).join(", ")}
         onPress={onOpen}
         style={({ pressed }) => [styles.open, pressed && pressedStyle]}
       >
@@ -224,7 +246,10 @@ function Row({ row, onOpen }: { row: TicketRow; onOpen: () => void }) {
         </View>
         <View style={styles.side}>
           {row.amount ? <Text role="payLine" numberOfLines={1}>{row.amount}</Text> : null}
-          {row.status ? <StatusBox status={row.status} /> : null}
+          <View style={styles.state}>
+            {row.asks ? <Text role="label">{t("tickets.answer")}</Text> : null}
+            {row.status ? <StatusBox status={row.status} /> : null}
+          </View>
         </View>
       </Pressable>
       {gift?.takeBack ? <TakeBack row={gift} /> : null}
@@ -284,7 +309,9 @@ const styles = StyleSheet.create({
   open: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 6, paddingRight: space.md },
   photo: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.bone },
   words: { flex: 1, minWidth: 0 },
-  side: { alignItems: "flex-end", gap: space.xs },
+  side: { alignItems: "flex-end", gap: space.xs, maxWidth: "60%" },
+  state: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.xs },
+  capped: { textAlign: "center" },
   takeBack: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.border },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md },
   more: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },

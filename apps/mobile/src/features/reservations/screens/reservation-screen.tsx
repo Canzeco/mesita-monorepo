@@ -1,395 +1,207 @@
-import * as Clipboard from "expo-clipboard";
-import { Image } from "expo-image";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet } from "react-native";
 
-import { Button } from "@/components/button";
+import { CopyId } from "@/components/copy-id";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
-import { Icon } from "@/components/icon";
-import { SettingsGroup, SettingsRow } from "@/components/settings-row";
+import { Happened } from "@/components/happened";
+import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
-import { StatusBox, type TicketStatus } from "@/components/status-box";
-import { Text } from "@/components/text";
+import type { FootButton } from "@/components/task-foot";
+import { TaskHeader } from "@/components/task-header";
+import { TicketCard, type TicketFact } from "@/components/ticket-card";
+import { TicketPage, type TicketLink } from "@/components/ticket-page";
+import { sayCopied } from "@/lib/copied";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
+import { stepsOf } from "@/lib/steps";
 import { toast } from "@/lib/toast";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { space } from "@/theme";
 
-import { answerReservationChange, cancelReservation, confirmReservation, type Reservation } from "../api";
-import { canCancelNow, canRescheduleNow, changeWaits, reservationNote } from "../notes";
+import { answerReservationChange, cancelReservation, confirmReservation, type Reservation, type ReservationAlternative } from "../api";
+import { CALENDARS_KEY, loadCalendars } from "../calendar";
+import { AskedChange } from "../components/asked-change";
+import { OfferedTimes, offerLabel } from "../components/offered-times";
+import { canCancelNow, canRescheduleNow, changeWaits, reservationEvents, reservationNote } from "../notes";
 import { reservationKeys, useReservation } from "../queries";
-import { isLive, isOver, RESERVATION_FLOW, reservationStatus, stepLabel, type ReservationStatusKey } from "../status";
-import { whenLine } from "../when";
-import { useNow } from "./halves";
+import { isLive, isOver, reservationStatus, stepsFor } from "../status";
+import { useNow } from "../use-now";
+import { dayLine, timeLine, whenLine } from "../when";
 import { KeepInCalendar } from "./keep-in-calendar";
 
-/** THE TICKET HEADER (MESITA-4097/4115, the web's activity/TicketParts
- *  TicketHeader): the place's round photo, its name, the "when" line, the
- *  time large (where a visit puts its amount), and the one status box. */
-function TicketHeader({ photo, place, when, time, status }: { photo: string | null; place: string; when: string; time: string; status: TicketStatus }) {
-  return (
-    <View>
-      <View style={styles.headerRow}>
-        {photo ? <Image source={photo} style={styles.photo} contentFit="cover" /> : <View style={styles.photo} />}
-        <View style={styles.headerWords}>
-          <Text role="heading" numberOfLines={1}>{place}</Text>
-          <Text role="small" tone="muted" numberOfLines={1}>{when}</Text>
-        </View>
-      </View>
-      <Text role="cover" style={styles.amount}>{time}</Text>
-      <View style={styles.statusWrap}>
-        <StatusBox status={status} />
-      </View>
-    </View>
-  );
-}
-
-/** The happy path as a stepper, in the catalog's words (MESITA-5580):
- *  Pending → Calling → Confirmed → Completed. A reservation off that path
- *  (cancelled, declined, expired) draws nothing — the banner
- *  below says why instead (the web's ReservationDetailBody LifecycleStepper:
- *  a half-lit ladder for a dead one reads as "still going"). */
-function LifecycleStepper({ phase }: { phase: ReservationStatusKey }) {
-  const t = useT();
-  const index = RESERVATION_FLOW.indexOf(phase);
-  if (index < 0) return null;
-  return (
-    <View style={styles.flow} accessible accessibilityRole="progressbar" accessibilityLabel={`${t("bookings.detail.progress")}: ${stepLabel(phase)}`}>
-      {RESERVATION_FLOW.map((step, i) => {
-        const done = i <= index;
-        return (
-          <View key={step} style={styles.flowStep}>
-            <View style={[styles.flowBar, done && styles.flowBarOn]} />
-            <Text role="label" tone={i === index ? "ink" : done ? "muted" : "border"} numberOfLines={1}>
-              {stepLabel(step)}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/** Pick an offered time (MESITA-5385, the web's showOffers): a place that
- *  couldn't take the asked slot while booking offers others; picking one
- *  confirms it on the spot, no a2 call needed. */
-function OfferedTimes({
-  alternatives,
-  busy,
-  onPick,
-}: {
-  alternatives: Reservation["alternatives"];
-  busy: boolean;
-  onPick: (alt: Reservation["alternatives"][number]) => void;
-}) {
-  const t = useT();
-  const offers = alternatives.filter((alt) => alt.time);
-  if (offers.length === 0) return null;
-  return (
-    <View style={styles.panel}>
-      <Text role="label">{t("bookings.detail.pickOffered")}</Text>
-      {offers.map((alt) => {
-        const label = [alt.date, alt.time, alt.note].filter(Boolean).join(" · ");
-        return (
-          <Button
-            key={`${alt.date ?? ""}-${alt.time}-${alt.note ?? ""}`}
-            label={label}
-            kind="secondary"
-            disabled={busy}
-            onPress={() => onPick(alt)}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-/** Accept or decline a change the place asked for (MESITA-4073, the web's
- *  ReservationDetailBody "change" section): the table stays as it is
- *  until the guest answers. */
-function PendingChange({
-  row,
-  busy,
-  onAnswer,
-}: {
-  row: Reservation;
-  busy: boolean;
-  onAnswer: (accept: boolean) => void;
-}) {
-  const t = useT();
-  return (
-    <View style={styles.panel}>
-      <Text role="label">{t("bookings.detail.placeAsksChange")}</Text>
-      <View style={styles.changeLines}>
-        {row.changeReservedAt ? (
-          <Text role="small">
-            <Text role="small" tone="muted">{`${t("bookings.detail.changeTime")} `}</Text>
-            {whenLine(row.when, row.timezone)}
-            {" → "}
-            <Text role="label">{whenLine(row.changeReservedAt, row.timezone)}</Text>
-          </Text>
-        ) : null}
-        {row.changePartySize ? (
-          <Text role="small">
-            <Text role="small" tone="muted">{`${t("bookings.detail.changeTableFor")} `}</Text>
-            {row.party}
-            {" → "}
-            <Text role="label">{row.changePartySize}</Text>
-          </Text>
-        ) : null}
-        {row.changeNote ? <Text role="small" tone="muted">{`"${row.changeNote}"`}</Text> : null}
-      </View>
-      <View style={styles.changeButtons}>
-        <View style={styles.changeButton}>
-          <Button label="Accept" disabled={busy} onPress={() => onAnswer(true)} />
-        </View>
-        <View style={styles.changeButton}>
-          <Button label="Decline" kind="secondary" disabled={busy} onPress={() => onAnswer(false)} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** The reference, tap to copy (the web's ReservationDetailBody): the 8-digit
- *  code the agents speak on calls. */
-function ReferenceRow({ code }: { code: string }) {
-  const t = useT();
-  const copyCode = async () => {
-    const done = await Clipboard.setStringAsync(code).catch(() => false);
-    toast(done ? t("bookings.detail.referenceCopied") : t("bookings.detail.copyFailed", { code }));
-  };
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("bookings.detail.copyReference", { code })}
-      onPress={() => void copyCode()}
-      style={({ pressed }) => [styles.referenceRow, pressed && pressedStyle]}
-    >
-      <Text role="small" tone="muted">{t("bookings.detail.reference")}</Text>
-      <View style={styles.referenceCode}>
-        <Text role="label">{code}</Text>
-        <Icon name="copy" size={14} color={colors.muted} />
-      </View>
-    </Pressable>
-  );
-}
-
-export function ReservationScreen({
-  id,
-  onReschedule,
-  onList,
-  onPlace,
-  onBookAgain,
-  onCalendars,
-}: {
-  id: string;
+export type ReservationDoors = {
+  onBack: () => void;
   onReschedule: () => void;
-  onList: () => void;
   /** View place: the place's own screen. */
   onPlace: (placeId: string) => void;
   /** Book again: the place's Reserve screen. */
   onBookAgain: (placeId: string) => void;
-  /** Keep in your calendar's "Calendars": Bookings › Calendar. */
+  /** The guest's calendars: Integrations. */
   onCalendars: () => void;
-}) {
+};
+
+/** THE RESERVATION TICKET (the Pay canvas, MESITA-6795), in the one design of
+ *  every ticket: the header with its steps, the card with the table's time,
+ *  what the place waits on, what happened and the next thing to do. */
+export function ReservationScreen({ id, ...doors }: { id: string } & ReservationDoors) {
   const t = useT();
-  const queryClient = useQueryClient();
-  const now = useNow();
-  const [ask, setAsk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [actionBusy, setActionBusy] = useState(false);
-  // A catalog key (MESITA-5833), read on screen.
-  const [actionError, setActionError] = useState<string | null>(null);
-  // Its own read by id (the web's useReservationById); live.ts reads it again
-  // on a reservation event, and it polls every 10 s while the place has not
-  // answered and no live channel is open.
+  // Its own read by id; live.ts reads it again on a reservation event, and it
+  // polls every 10 s while the place has not answered and no channel is open.
   const query = useReservation(id);
   const copy = useErrorCopy(query.error);
-  const reread = () => queryClient.invalidateQueries({ queryKey: reservationKeys.all });
-  if (query.isPending) return <Skeleton style={styles.fill} />;
-  // A failed first read: nothing is known about it, so never "not found".
-  if (query.isError && !query.data) {
-    return <ErrorState title={t("bookings.detail.loadFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} onRetry={() => void query.refetch()} />;
-  }
-  const row = query.data;
-  if (!row) {
-    return (
-      <View style={styles.fill}>
-        <EmptyState icon="calendar-x" title={t("bookings.detail.notFoundTitle")} message={t("bookings.detail.notFoundLine")} />
-      </View>
-    );
-  }
-  const stateNote = reservationNote(row, now);
-  const when = whenLine(row.when, row.timezone);
+  if (query.data) return <Ticket row={query.data} {...doors} />;
+  return (
+    <TicketPage title="Reservation" onBack={doors.onBack} whole>
+      {query.isPending ? (
+        <Skeleton style={styles.fill} />
+      ) : query.isError ? (
+        // A failed first read: nothing is known about it, so never "not found".
+        <ErrorState title={t("bookings.detail.loadFailed")} message={t("bookings.list.checkConnection")} offline={copy.offline} onRetry={() => void query.refetch()} />
+      ) : (
+        <EmptyState icon="calendar-x" title={t("bookings.detail.notFoundTitle")} message={t("bookings.detail.notFoundLine")} action={{ label: t("tickets.backToTickets"), onPress: doors.onBack }} />
+      )}
+    </TicketPage>
+  );
+}
+
+function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }: { row: Reservation } & ReservationDoors) {
+  const t = useT();
+  const client = useQueryClient();
+  const now = useNow();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [choice, setChoice] = useState<ReservationAlternative | null>(null);
+  const [calendar, setCalendar] = useState(false);
   const status = reservationStatus(row, now);
   const phase = status.key;
-  // "Fri Nov 13 · 9:00 PM": the time is the large line, the day (plus the
-  // table's size) sits under the place (the web's ReservationDetailBody).
-  const parts = when.split(" · ");
-  const time = parts.length > 1 ? parts.pop()! : null;
-  const dayLine = [parts.join(" · "), row.party ? t("bookings.detail.tableFor", { count: row.party }) : null].filter(Boolean).join(" · ");
-  const cancel = async () => {
-    setBusy(true);
-    setFailed(false);
+  const time = timeLine(row.when, row.timezone);
+  const place = row.placeName || t("bookings.detail.yourReservation");
+
+  // The place offered other times while booking (MESITA-5385): taking one
+  // confirms it on the spot, no call needed.
+  const offers = phase === "pending" || phase === "calling" ? row.alternatives.filter((alt) => alt.time) : [];
+  // A fresh read may hold the same offer as a new object, or not hold it.
+  const picked = offers.find((alt) => alt.time === choice?.time && alt.date === choice?.date) ?? offers[0] ?? null;
+  // A change the place asked for (MESITA-4073): the table stays as it is.
+  const change = changeWaits(row, now);
+  // The guest chose to hear in the app, not by a call (MESITA-787).
+  const unseen = row.state === "confirmed" && !row.guestConfirmedAt && row.guestNotify === "app" && !isOver(phase);
+  const ahead = row.state === "confirmed" && isLive(row, now);
+  const mayCancel = canCancelNow(row, now);
+  const mayMove = canRescheduleNow(row, now);
+  const calendars = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal), enabled: ahead });
+  const kept = Object.values(calendars.data?.calendars ?? {}).some((feed) => feed.on && feed.last_read_at);
+
+  const act = async (key: string, write: () => Promise<void>, done: string | null, failed: string) => {
+    if (busy) return;
+    setBusy(key);
     try {
-      await cancelReservation(row.id);
-      setAsk(false);
-      toast(t("bookings.actions.cancelled"));
-      await reread();
+      await write();
+      if (done) toast(t(done));
     } catch {
-      // The web's words; the question stays open so Yes can be tried again.
-      setFailed(true);
+      toast(t(failed));
     } finally {
-      setBusy(false);
+      // After a refusal too: the ticket may have moved meanwhile.
+      await client.invalidateQueries({ queryKey: reservationKeys.all }).catch(() => undefined);
+      setBusy(null);
     }
   };
-  // The place offered other times while booking (MESITA-5385, the web's
-  // showOffers): one tap confirms it, no a2 call needed.
-  const showOffers = (phase === "pending" || phase === "calling") && row.alternatives.some((alt) => alt.time);
-  // A change the place asked for on a confirmed table (MESITA-4073, the
-  // web's pendingChangeOf): the table stays as it is until answered.
-  const showChange = changeWaits(row, now);
-  // The in-app "confirm in app" ack (MESITA-787, the web's showAck): a
-  // confirmed table the guest asked to hear about in-app, not by call.
-  const showAck = row.state === "confirmed" && !row.guestConfirmedAt && row.guestNotify === "app";
-  const over = isOver(phase);
-  const pickOffer = async (alt: Reservation["alternatives"][number]) => {
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      await confirmReservation(row.id, { ...(alt.date ? { newDate: alt.date } : {}), newTime: alt.time });
-      await reread();
-    } catch {
-      setActionError("bookings.detail.confirmFailedDot");
-    } finally {
-      setActionBusy(false);
-    }
-  };
-  const answerChange = async (accept: boolean) => {
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      await answerReservationChange(row.id, accept);
-      toast(t(accept ? "bookings.detail.changeAccepted" : "bookings.detail.changeKept"));
-      await reread();
-    } catch {
-      setActionError(accept ? "bookings.detail.acceptFailed" : "bookings.detail.declineFailed");
-    } finally {
-      setActionBusy(false);
-    }
-  };
-  const confirmAck = async () => {
-    setActionBusy(true);
-    setActionError(null);
-    try {
-      await confirmReservation(row.id);
-      await reread();
-    } catch {
-      setActionError("bookings.detail.confirmFailedDot");
-    } finally {
-      setActionBusy(false);
-    }
-  };
+  const take = (alt: ReservationAlternative) =>
+    void act("take", () => confirmReservation(row.id, { ...(alt.date ? { newDate: alt.date } : {}), newTime: alt.time }), null, "bookings.detail.confirmFailedDot");
+  const answer = (accept: boolean) =>
+    void act(
+      accept ? "accept" : "keep",
+      () => answerReservationChange(row.id, accept),
+      accept ? "bookings.detail.changeAccepted" : "bookings.detail.changeKept",
+      accept ? "bookings.detail.acceptFailed" : "bookings.detail.declineFailed",
+    );
+  const askCancel = () =>
+    Alert.alert(t("bookings.actions.cancelTitle"), t("bookings.actions.cancelBody", { place, when: whenLine(row.when, row.timezone) }), [
+      { text: t("bookings.look.keepIt"), style: "cancel" },
+      {
+        text: t("bookings.look.yesCancel"),
+        style: "destructive",
+        onPress: () => void act("cancel", () => cancelReservation(row.id), "bookings.actions.cancelled", "bookings.actions.cancelFailed"),
+      },
+    ]);
+  const askChange = () =>
+    Alert.alert(t("bookings.look.changeOrCancel"), undefined, [
+      ...(mayMove ? [{ text: t("bookings.reschedule.title"), onPress: onReschedule }] : []),
+      { text: t("bookings.look.cancelIt"), style: "destructive" as const, onPress: askCancel },
+      { text: t("bookings.look.keepIt"), style: "cancel" as const },
+    ]);
+
+  const cancelButton: FootButton = { label: t("bookings.look.cancelIt"), kind: "line", busy: busy === "cancel", disabled: busy !== null, onPress: askCancel };
+  const changeTime = row.changeReservedAt ? timeLine(row.changeReservedAt, row.timezone) : null;
+  const buttons: FootButton[] = picked
+    ? [
+        { label: t("bookings.look.take", { time: offerLabel(row, picked) }), busy: busy === "take", disabled: busy !== null, onPress: () => take(picked) },
+        ...(mayCancel ? [cancelButton] : []),
+      ]
+    : change
+      ? [
+          { label: changeTime && changeTime !== time ? t("bookings.look.acceptTime", { time: changeTime }) : t("bookings.look.accept"), busy: busy === "accept", disabled: busy !== null, onPress: () => answer(true) },
+          { label: t("bookings.look.keepTime", { time }), kind: "line", busy: busy === "keep", disabled: busy !== null, onPress: () => answer(false) },
+        ]
+      : isOver(phase)
+        ? row.placeId
+          ? [{ label: t(phase === "declined" ? "bookings.look.tryTime" : phase === "expired" ? "tickets.look.tryAgain" : "bookings.look.bookAgain"), onPress: () => onBookAgain(row.placeId!) }]
+          : []
+        : phase === "confirmed"
+          ? [
+              ...(ahead && !kept ? [{ label: t("bookings.look.addCalendar"), onPress: () => setCalendar(true) }] : []),
+              ...(mayCancel ? [{ ...cancelButton, label: t("bookings.look.changeOrCancel"), onPress: askChange }] : []),
+            ]
+          : mayCancel
+            ? [cancelButton]
+            : [];
+
+  const links: TicketLink[] = [
+    ...(unseen ? [{ label: t("bookings.look.sawIt"), onPress: () => void act("seen", () => confirmReservation(row.id), null, "bookings.detail.confirmFailedDot") }] : []),
+    ...(ahead && kept ? [{ label: t("bookings.look.inCalendar"), onPress: () => setCalendar(true) }] : []),
+    // What the two buttons left out while the place waits for an answer.
+    ...(change && mayCancel ? [{ label: t("bookings.look.changeOrCancel"), onPress: askChange }] : []),
+    ...((phase === "pending" || phase === "calling") && mayMove ? [{ label: t("bookings.look.askOther"), onPress: onReschedule }] : []),
+    ...(row.placeId ? [{ label: t("bookings.look.viewPlace"), onPress: () => onPlace(row.placeId!) }] : []),
+  ];
+
+  const note = reservationNote(row, now);
+  const facts: TicketFact[] = [
+    { label: t("bookings.look.day"), value: dayLine(row.when, row.timezone) },
+    ...(row.party == null ? [] : [{ label: t("bookings.look.people"), value: String(row.party) }]),
+    ...(row.reference
+      ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2"), trailing: <CopyId id={row.reference} label={t("bookings.detail.copyReference", { code: row.reference })} onDone={sayCopied} /> }]
+      : []),
+    ...(row.notes ? [{ label: t("bookings.reserve.note"), value: row.notes }] : []),
+  ];
+  const { names, at } = stepsFor(row, phase);
+
   return (
-    <ScrollView contentContainerStyle={styles.page} testID="reservation">
-      {/* ONE TICKET BOX (MESITA-5215): the header, the lifecycle while the
-          table is still on its way, the note the status does not say, and
-          the reference at its foot. */}
-      <View style={styles.ticket}>
-        <TicketHeader
-          photo={row.placePhoto}
-          place={row.placeName || "Reservation"}
-          when={dayLine}
-          time={time ?? when}
-          status={status}
-        />
-        {RESERVATION_FLOW.includes(phase) ? <LifecycleStepper phase={phase} /> : null}
-        {stateNote ? <Text role="small" tone="muted">{t(stateNote.key, stateNote.values ?? {})}</Text> : null}
-        {row.reference ? <ReferenceRow code={row.reference} /> : null}
-      </View>
-      {row.notes ? <Text role="body">{row.notes}</Text> : null}
-      {showOffers ? <OfferedTimes alternatives={row.alternatives} busy={actionBusy} onPick={(alt) => void pickOffer(alt)} /> : null}
-      {showChange ? <PendingChange row={row} busy={actionBusy} onAnswer={(accept) => void answerChange(accept)} /> : null}
-      {actionError ? <Text role="small" tone="danger" accessibilityRole="alert">{t(actionError)}</Text> : null}
-      {showAck ? (
-        <Button label={actionBusy ? "Confirming…" : "Got it — confirm in app"} busy={actionBusy} disabled={actionBusy} onPress={() => void confirmAck()} />
-      ) : null}
-      {/* Confirmed and still ahead only (MESITA-5308). */}
-      {row.state === "confirmed" && isLive(row, now) ? <KeepInCalendar onCalendars={onCalendars} /> : null}
-      {/* THE ACTIONS, ONE PANEL OF ROWS (MESITA-4115/5215, the web's
-          reservation-actions.tsx): View place, Book again once it is over,
-          Reschedule and Cancel while the table is still the guest's. */}
-      {!ask ? (
-        <SettingsGroup>
-          {row.placeId ? (
-            <SettingsRow icon="map-pin" label="View place" sub={t("bookings.actions.viewPlaceHint")} onPress={() => onPlace(row.placeId!)} />
-          ) : null}
-          {over && row.placeId ? (
-            <SettingsRow icon="calendar" label="Book again" sub={t("bookings.actions.bookAgainHint")} onPress={() => onBookAgain(row.placeId!)} />
-          ) : null}
-          {canRescheduleNow(row, now) ? (
-            <SettingsRow icon="calendar-clock" label="Reschedule" sub={t("bookings.actions.rescheduleHint")} onPress={onReschedule} />
-          ) : null}
-          {canCancelNow(row, now) ? (
-            <SettingsRow icon="x-circle" label="Cancel reservation" sub={t("bookings.actions.cancelHint")} onPress={() => {
-              setFailed(false);
-              setAsk(true);
-            }} />
-          ) : null}
-        </SettingsGroup>
-      ) : (
-        <View style={styles.ask}>
-          <Text role="heading">{t("bookings.actions.cancelTitle")}</Text>
-          <Text role="body" tone="muted">{t("bookings.actions.cancelBody", { place: row.placeName || t("bookings.detail.yourReservation"), when })}</Text>
-          {failed ? <Text role="small">{t("bookings.actions.cancelFailed")}</Text> : null}
-          <Button label={busy ? "Cancelling…" : "Yes, cancel it"} busy={busy} disabled={busy} onPress={() => void cancel()} />
-          <Button label="Keep it" kind="secondary" disabled={busy} onPress={() => {
-            setAsk(false);
-            setFailed(false);
-          }} />
-        </View>
-      )}
-      <Button label="Your reservations" kind="quiet" onPress={onList} />
-    </ScrollView>
+    <>
+      <TicketPage title="Reservation" line={row.placeName} onBack={onBack} steps={stepsOf(names, at)} links={links} buttons={buttons}>
+        <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
+        {picked ? (
+          <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil ? whenLine(row.pendingUntil, row.timezone) : null} busy={busy !== null} onPick={setChoice} />
+        ) : null}
+        {change ? <AskedChange row={row} /> : null}
+        <Happened title={t("tickets.look.happened")} events={reservationEvents(row, now).map((e) => ({ what: t(e.key, e.values ?? {}), when: e.when ?? (e.waiting ? t("tickets.look.waiting") : null), state: e.state }))} />
+      </TicketPage>
+      <Sheet open={calendar} onClose={() => setCalendar(false)} flush>
+        <TaskHeader inSheet title={t("bookings.calendar.keepTitle")} back={() => setCalendar(false)} />
+        <ScrollView contentContainerStyle={styles.sheet}>
+          <KeepInCalendar
+            onCalendars={() => {
+              setCalendar(false);
+              onCalendars();
+            }}
+          />
+        </ScrollView>
+      </Sheet>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { padding: space.lg, gap: space.sm },
-  ask: { gap: space.sm },
-  ticket: { backgroundColor: colors.paper, borderRadius: radius.panel, padding: space.md, gap: space.md },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  photo: { width: 48, height: 48, borderRadius: radius.full, backgroundColor: colors.fill },
-  headerWords: { flex: 1, minWidth: 0, gap: 2 },
-  amount: { marginTop: space.xs },
-  statusWrap: { marginTop: space.xs, alignItems: "flex-start" },
-  flow: { flexDirection: "row", gap: space.sm },
-  flowStep: { flex: 1, minWidth: 0, gap: space.xs },
-  flowBar: { height: 4, borderRadius: radius.full, backgroundColor: colors.border },
-  flowBarOn: { backgroundColor: colors.ink },
-  referenceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: space.sm,
-    marginTop: space.xs,
-  },
-  referenceCode: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  panel: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius["2xl"],
-    padding: space.md,
-    gap: space.sm,
-  },
-  changeLines: { gap: space.xs },
-  changeButtons: { flexDirection: "row", gap: space.sm },
-  changeButton: { flex: 1 },
+  sheet: { padding: space.lg },
 });
