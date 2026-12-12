@@ -9,15 +9,15 @@ import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
 import { BID_CARD_REFUSAL, BIDS_KEY, cardActionOf, changeBidCard, type Bid } from "../bids";
-import { cardTitle, type MethodCard } from "../method";
+import { cardDots, type MethodCard } from "../method";
 
 /** CHANGE CARD ON A LIVE BID (MESITA-6762; Pato, 2026-12-11): the bid stays
  *  live and keeps its card until the new one's bank approves it for MX$0. A
- *  refused card is greyed out and nothing on the bid moves. Mounted only
+ *  refused card is greyed out and cannot be picked again, and nothing on the bid moves. Mounted only
  *  while open, so it starts clean each time. */
 export function ChangeCardSheet({
   bid,
@@ -33,7 +33,6 @@ export function ChangeCardSheet({
   onClose: () => void;
 }) {
   const t = useT();
-  const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const [picked, setPicked] = useState<string | null>(null);
   const [declined, setDeclined] = useState<string[]>([]);
@@ -41,7 +40,8 @@ export function ChangeCardSheet({
   // One request id per try: a retry after a lost answer is the same check.
   const requestId = useRef(Crypto.randomUUID());
   const current = cards.find((c) => c.id === bid.card_pm_id) ?? null;
-  const next = cards.find((c) => c.id === picked) ?? null;
+  // The card already on the bid is no change.
+  const next = cards.find((c) => c.id === picked && c.id !== bid.card_pm_id) ?? null;
 
   const change = useMutation({
     mutationFn: async (cardId: string) => {
@@ -83,69 +83,144 @@ export function ChangeCardSheet({
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close}>
+    <CardSheet
+      title={t("bids.card.title")}
+      note={t("bids.card.keeps", { card: current ? cardDots(current) : t("bids.card.saved") })}
+      cards={cards}
+      picked={picked}
+      current={bid.card_pm_id}
+      declined={declined}
+      busy={busy}
+      said={said}
+      button={busy ? t("bids.card.checking") : next ? t("bids.card.use", { card: cardDots(next) }) : t("bids.card.pick")}
+      ready={!!next}
+      foot={t("bids.card.free")}
+      onPick={(id) => {
+        setSaid(null);
+        setPicked(id);
+      }}
+      onUse={() => {
+        setSaid(null);
+        if (next) change.mutate(next.id);
+      }}
+      onAddCard={onAddCard}
+      onClose={close}
+    />
+  );
+}
+
+/** THE CARD A NEW BID USES (MESITA-6779): Method on Bid Credits. Nothing is
+ *  checked here; Send bid asks the bank. */
+export function PickCardSheet({ cards, current, onAddCard, onPick, onClose }: { cards: MethodCard[]; current: string | null; onAddCard: () => void; onPick: (cardId: string) => void; onClose: () => void }) {
+  const t = useT();
+  const [picked, setPicked] = useState<string | null>(current);
+  const next = cards.find((c) => c.id === picked) ?? null;
+  return (
+    <CardSheet
+      title={t("pay.method.title")}
+      cards={cards}
+      picked={picked}
+      button={next ? t("bids.card.use", { card: cardDots(next) }) : t("bids.card.pick")}
+      ready={!!next}
+      onPick={setPicked}
+      onUse={() => {
+        if (next) onPick(next.id);
+      }}
+      onAddCard={onAddCard}
+      onClose={onClose}
+    />
+  );
+}
+
+/** The sheet both wear: the saved cards as one radio list, Add a card under
+ *  them, and one blue button. */
+function CardSheet({
+  title,
+  note,
+  cards,
+  picked,
+  current = null,
+  declined = [],
+  busy = false,
+  said = null,
+  button,
+  ready,
+  foot,
+  onPick,
+  onUse,
+  onAddCard,
+  onClose,
+}: {
+  title: string;
+  note?: string;
+  cards: MethodCard[];
+  picked: string | null;
+  /** The card on the live bid: named, and no change to make with it. */
+  current?: string | null;
+  declined?: string[];
+  busy?: boolean;
+  said?: string | null;
+  button: string;
+  ready: boolean;
+  foot?: string;
+  onPick: (id: string) => void;
+  onUse: () => void;
+  onAddCard: () => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const insets = useSafeAreaInsets();
+  const off = !ready || busy;
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.sm }]} accessibilityViewIsModal>
-          <View style={styles.grab} />
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
           <View style={styles.head}>
-            <Text role="title" style={styles.grow}>{t("bids.card.title")}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} disabled={busy} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
+            <Text role="payTitle" accessibilityRole="header" style={styles.grow}>{title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} disabled={busy} hitSlop={4} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
               <Icon strokeWidth={2.25} name="x" size={20} />
             </Pressable>
           </View>
-          <Text role="small" tone="muted">{t("bids.card.keeps", { card: current ? cardTitle(current) : t("bids.card.saved") })}</Text>
+          {note ? (
+            <View style={styles.note}>
+              <Text role="label" tone="bidDeep">{note}</Text>
+            </View>
+          ) : null}
           <ScrollView style={styles.list} accessibilityRole="radiogroup">
             {cards.map((card) => {
-              const isCurrent = card.id === bid.card_pm_id;
               const isDeclined = declined.includes(card.id);
-              const on = card.id === picked;
-              const off = busy || isCurrent || isDeclined;
+              // The bid's own card shows as the choice until another is picked.
+              const on = picked ? card.id === picked : card.id === current;
               return (
                 <Pressable
                   key={card.id}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: on, disabled: off }}
-                  disabled={off}
-                  onPress={() => {
-                    setSaid(null);
-                    setPicked(card.id);
-                  }}
+                  accessibilityState={{ selected: on, disabled: busy || isDeclined }}
+                  disabled={busy || isDeclined}
+                  onPress={() => onPick(card.id)}
                   style={({ pressed }) => [styles.row, pressed && pressedStyle]}
                 >
-                  <Icon strokeWidth={2.25} name="card" size={20} color={isCurrent || isDeclined ? colors.muted : colors.ink} />
+                  <Icon strokeWidth={2.25} name="card" size={20} color={isDeclined ? colors.muted : colors.ink} />
                   <View style={styles.grow}>
-                    <Text role="label" tone={isCurrent || isDeclined ? "muted" : "ink"}>{cardTitle(card)}</Text>
-                    {isCurrent ? <Text role="small" tone="muted">{t("bids.card.current")}</Text> : null}
+                    <Text role="payLine" tone={isDeclined ? "muted" : "ink"}>{cardDots(card)}</Text>
+                    {card.id === current ? <Text role="small" tone="muted">{t("bids.card.current")}</Text> : null}
                     {isDeclined ? <Text role="small" tone="danger">{t("bids.card.declined")}</Text> : null}
                   </View>
-                  {isCurrent || isDeclined ? null : (
-                    <View style={[styles.tick, on && styles.tickOn]}>{on ? <Icon strokeWidth={3} name="check" size={14} color={colors.onBid} /> : null}</View>
-                  )}
+                  <View style={[styles.ring, on && styles.ringOn]} />
                 </Pressable>
               );
             })}
             <Pressable accessibilityRole="button" disabled={busy} onPress={onAddCard} style={({ pressed }) => [styles.row, styles.last, pressed && pressedStyle]}>
               <Icon strokeWidth={2.25} name="plus" size={20} />
-              <Text role="label">{t("bids.addCard")}</Text>
+              <Text role="payLine">{t("bids.addCard")}</Text>
             </Pressable>
           </ScrollView>
           {said ? <Text role="small" tone="danger" accessibilityLiveRegion="polite">{said}</Text> : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !next || busy, busy }}
-            disabled={!next || busy}
-            onPress={() => {
-              setSaid(null);
-              if (next) change.mutate(next.id);
-            }}
-            style={({ pressed }) => [styles.use, next ? styles.useOn : null, pressed && pressedStyle]}
-          >
-            <Text role="strong" tone={next ? "onBid" : "muted"}>
-              {busy ? t("bids.card.checking") : next ? t("bids.card.use", { card: cardTitle(next) }) : t("bids.card.pick")}
-            </Text>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onUse} style={({ pressed }) => [styles.use, off && { opacity: disabledOpacity }, pressed && pressedStyle]}>
+            <Text role="payLine" tone="onBid">{button}</Text>
           </Pressable>
-          <Text role="small" tone="muted" style={styles.foot}>{t("bids.card.free")}</Text>
+          {foot ? <Text role="caption" tone="muted" style={styles.foot}>{foot}</Text> : null}
         </View>
       </View>
     </Modal>
@@ -154,17 +229,16 @@ export function ChangeCardSheet({
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.scoreScrim },
-  sheet: { maxHeight: "85%", backgroundColor: colors.paper, borderTopLeftRadius: radius["2xl"], borderTopRightRadius: radius["2xl"], paddingHorizontal: space.lg, gap: space.md },
-  grab: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginTop: space.sm },
+  sheet: { maxHeight: "85%", gap: space.md, padding: space.lg, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.paper },
   head: { flexDirection: "row", alignItems: "center", gap: space.md },
-  grow: { flex: 1 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  list: { flexGrow: 0, borderWidth: 1, borderColor: colors.border, borderRadius: radius.xl },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  grow: { flex: 1, minWidth: 0 },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  note: { paddingHorizontal: space.md, paddingVertical: 10, borderRadius: 10, backgroundColor: colors.onBidSoft },
+  list: { flexGrow: 0, borderWidth: 1, borderColor: colors.border, borderRadius: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.fill },
   last: { borderBottomWidth: 0 },
-  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  tickOn: { backgroundColor: colors.bid, borderColor: colors.bid },
-  use: { height: 52, borderRadius: radius.xl, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  useOn: { backgroundColor: colors.bid },
+  ring: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest },
+  ringOn: { borderWidth: 7, borderColor: colors.bid },
+  use: { height: 48, borderRadius: radius.full, backgroundColor: colors.bid, alignItems: "center", justifyContent: "center" },
   foot: { textAlign: "center" },
 });

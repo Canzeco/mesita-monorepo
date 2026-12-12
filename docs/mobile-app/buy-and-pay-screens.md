@@ -4,15 +4,14 @@ How the phone shows money: the Pay tab's place lists, a place's offers and the n
 
 ## The Pay tab
 
-The Pay tab (`features/pay/screens/pay-screen.tsx`) has the green **Buy Credits** and black **Pay Bill** tiles (with the `bids` flag, a blue **Bid Credits** third), then Pending Tickets (only with an open bill or a live bid), Payment Method and Credits (one row per Loyalty Card, with its Send Gift box). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
+The Pay tab (`features/pay/screens/pay-screen.tsx`) holds the live bid while there is one, the black **Pay Bill** tile, green **Buy Credits** beside blue **Bid Credits** (with the `bids` flag), the Method and Tickets half tiles, and My Credits (one row per place, with its Send Gift button). Its look is [Pay bill › the phone's Pay tab](../pay-bill/mobile-pay-tab.md). Signed out, Pay shows a sign-in line.
 
 ## The place lists
 
 Buy Credits and Pay Bill each open one list of places (`features/pay/screens/places-screen.tsx`): the search, then a white card per place with the photo, the name and the guest's credits there, $0 included. The search also lists Google-only places under the Mesita ones, marked "Not on Mesita", with no button.
 
-- **On Buy Credits** a card shows the place's rates and one Buy Credits button, which opens the place's offers.
-- **On Pay Bill** a card shows a big black Pay, which opens the QR for that place (`/pay/code`), with Buy Credits at its left where the place sells. A place whose bill cannot be paid here stays listed with "No checkout here" and no Pay: the server's `checkout_ok` decides (`outside_ok` from an older server; missing both counts as payable).
-- Both lists carry the yellow line "Tip: Buy credits before paying bill to get bonus."
+- **On Buy Credits** a card has one green button per voucher, **Small** and **Big**, each with its bonus percent and its price; it opens the place's offers with that voucher picked. A voucher the place does not sell is grey, "Not sold here". The prices are `offers.voucher_cents` from `consumer-pay-places-list`, the stored price in the place's currency; a button with no price in the answer shows none.
+- **On Pay Bill** a card has one wide black Pay Bill, which opens the QR for that place (`/pay/code`). A place whose bill cannot be paid here stays listed with "No checkout here" and no button: the server's `checkout_ok` decides (`outside_ok` from an older server; missing both counts as payable). This list carries the green line "Tip: Buy credits before paying bill to get bonus.", which switches to Buy Credits.
 
 ## A place's offers
 
@@ -30,7 +29,7 @@ The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`
 
 ## The Loyalty Card and Send Gift
 
-- `/wallet/place/<id>` is the **Loyalty Card**: the card face, View Place · Buy Credits · Pay Bill · Send Gift, the held line, Pending Bonuses, the place's history, and Remove from Wallet for a pinned empty card.
+- `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to five round buttons, Buy Credits · Bid Credits · Pay Bill · Send Gift · View Place, each only where it works; the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. The bids come from the route, because the wallet feature cannot read `features/pay`.
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.
 - `/wallet/send` picks the card to send from.
 

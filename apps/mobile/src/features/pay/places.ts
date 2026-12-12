@@ -11,6 +11,8 @@ export type PayOffers = {
   returning_pct?: number | null;
   returning_vip_pct?: number | null;
   voucher_pct?: Record<string, number>;
+  /** What each voucher sold here costs (MESITA-6779). */
+  voucher_cents?: Record<string, number>;
   /** MESITA-5158: Admin › Offers' preview order. */
   preview_order?: string[] | null;
 };
@@ -49,9 +51,9 @@ export function placeWhere(p: Pick<PayPlace, "distance_m" | "address">): string 
   return far && address ? `${far} · ${address}` : (far ?? address);
 }
 
-/** The vouchers a place may sell, Welcome first (MESITA-5178); Medium
- *  went off sale (MESITA-6667). */
-export const VOUCHERS = ["voucher_welcome", "voucher_200", "voucher_5000"] as const;
+/** The vouchers a place may sell: Small, then Big (Welcome left for the MVP,
+ *  MESITA-6212; Medium went off sale, MESITA-6667). */
+export const VOUCHERS = ["voucher_200", "voucher_5000"] as const;
 
 /** A voucher's bonus here: the row's number, else the package default
  *  (the shared offers rule). */
@@ -89,10 +91,8 @@ export function hasCredits(p: PayPlace): boolean {
   return (p.available_cents ?? 0) > 0;
 }
 
-/** THREE BOXES SINCE MESITA-6667 (Medium off sale), WELCOME FIRST (Pato, 2026-11-29, MESITA-5198: "add a fifth
- *  one. welcome"; the three without Welcome under MESITA-5194): VOUCHERS'
- *  order, one name each. */
-export const PREPAY_TILE_NAMES = ["Welcome", "Small", "Big"] as const;
+/** VOUCHERS' order, one name each. */
+export const PREPAY_TILE_NAMES = ["Small", "Big"] as const;
 
 /** CASHBACK OFF IN THE MVP (MESITA-5145): a place accepts credits on its
  *  server flag alone; the cashback column and filter went. */

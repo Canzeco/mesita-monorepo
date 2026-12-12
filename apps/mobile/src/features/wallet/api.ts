@@ -103,7 +103,7 @@ const purchaseSchema = z.object({
   currency: z.string().catch("mxn"),
   created_at: z.string().catch(""),
   ticket_status: z.string().nullish().catch(null),
-  place: z.object({ name: z.string().nullish().catch(null) }).nullish().catch(null),
+  place: z.object({ name: z.string().nullish().catch(null), photo: z.string().nullish().catch(null) }).nullish().catch(null),
 });
 export type WalletPurchase = z.infer<typeof purchaseSchema>;
 
@@ -381,6 +381,25 @@ export function availableIn(iso: string | null | undefined, now: number): string
   const h = Math.floor(min / 60);
   const m = min % 60;
   return i18n.t("tickets.credit.availableIn", { time: m ? `${h} h ${m} min` : `${h} h` });
+}
+
+/** The next credit to land (MESITA-6779): the pending entry that lands
+ *  soonest, its amount and its time; null when none has a time still ahead. */
+export function nextLanding(entries: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[], now: number): { cents: number; at: string } | null {
+  let next: { cents: number; at: string } | null = null;
+  for (const e of entries) {
+    if (!e.pending || !e.available_at || e.amount_cents <= 0 || !(Date.parse(e.available_at) > now)) continue;
+    if (!next || Date.parse(e.available_at) < Date.parse(next.at)) next = { cents: e.amount_cents, at: e.available_at };
+  }
+  return next;
+}
+
+/** "2:41" under an hour, "2 h 41 min" from one: what a bonus pill counts. */
+export function landsIn(iso: string, now: number): string {
+  const sec = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
+  if (sec < 3600) return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  const min = Math.ceil(sec / 60);
+  return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} h`;
 }
 
 export function entryDate(iso: string): string {

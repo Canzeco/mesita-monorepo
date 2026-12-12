@@ -430,6 +430,10 @@ export type ListRowOffers = {
   /** MESITA-4764: each voucher sold here and its bonus in whole percent (the
    *  package's: Small 10, Big 20 since MESITA-6667). */
   voucher_pct: Partial<Record<MoneyVoucherKey, number>>;
+  /** MESITA-6779: what each voucher sold here costs, in the place's currency.
+   *  Absent when the stored prices or the place's currency were not read: the
+   *  row then prints the bonus alone, never a guessed price. */
+  voucher_cents?: Partial<Record<MoneyVoucherKey, number>>;
   /** MESITA-5158: Admin › Offers' preview order, for the client's
    *  previewVoucherOf (after Welcome takes Small's place). Absent: fixed. */
   preview_order?: PreviewOrderKey[];
@@ -497,9 +501,10 @@ export async function withVouchersUpTo<T extends { id: string }>(
       console.error("[payments] cashback_read_failed", errorMessage(err));
       return new Map<string, CashbackRates>();
     }),
-    // MESITA-5551: the stored prices, for the room check alone (a list row
-    // prints no price). A failed read checks the room at the code's prices
-    // rather than fail the page; the buy door reads them again and refuses.
+    // MESITA-5551: the stored prices, for the room check and (MESITA-6779)
+    // the price a Buy Credits row prints. A failed read checks the room at the
+    // code's prices and prints none, rather than fail the page; the buy door
+    // reads them again and refuses.
     readVoucherPrices(admin).catch((err) => {
       console.error("[payments] voucher_prices_read_failed", errorMessage(err));
       return null;
@@ -527,6 +532,14 @@ export async function withVouchersUpTo<T extends { id: string }>(
     // line's bonus over its price, so a floor here read 12% on Home where the
     // place screen read 13% for 12.5%. Both round.
     const voucher_pct = Object.fromEntries(sell.map((k) => [k, Math.round(voucherBonusBps(k, bonus) / 100)]));
+    const currency = room?.get(p.id)?.currency;
+    const cents = prices && currency
+      ? sell.flatMap((k) => {
+        const price = voucherPriceCents(k, currency, prices);
+        return price ? [[k, price] as const] : [];
+      })
+      : [];
+    const voucher_cents = cents.length > 0 ? { voucher_cents: Object.fromEntries(cents) as ListRowOffers["voucher_cents"] } : {};
     return {
       ...p,
       vouchers_up_to_pct: vouchersUpToPct(sell, bonus),
@@ -538,7 +551,7 @@ export async function withVouchersUpTo<T extends { id: string }>(
       // the one batched room read above rather than one RPC pair per row.
       vouchers_on_sale: !config.buying_paused && money.vouchers_on_sale && vouchersFitRoom(room?.get(p.id), sell, bonus),
       preview_voucher: config.buying_paused ? null : previewVoucher(sell),
-      offers: { sell, ...cashback, voucher_pct, preview_order: previewOrder },
+      offers: { sell, ...cashback, voucher_pct, ...voucher_cents, preview_order: previewOrder },
     };
   });
 }

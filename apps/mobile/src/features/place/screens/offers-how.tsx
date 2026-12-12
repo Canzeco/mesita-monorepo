@@ -146,8 +146,8 @@ function ArtClock({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  // The quiet button: muted 14pt semibold, an 18pt (i), at the list's start.
-  open: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 4, alignSelf: "flex-start" },
+  // The quiet button: muted 14pt semibold, an 18pt (i), centred under the list.
+  open: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 4, alignSelf: "center" },
   scrim: { flex: 1, backgroundColor: colors.menuScrim, alignItems: "center", justifyContent: "center", padding: space.lg },
   card: { width: "100%", maxWidth: 448, maxHeight: "100%", backgroundColor: colors.paper, borderRadius: radius["2xl"], overflow: "hidden", boxShadow: shadow.xl },
   head: { height: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: space.lg, paddingRight: 6, borderBottomWidth: 1, borderColor: colors.border },

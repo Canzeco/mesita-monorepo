@@ -204,21 +204,21 @@
       "loading": "Carregando lugares.",
       "buyAt": "Comprar créditos em {{place}}",
       "payAt": "Pagar a conta em {{place}}",
-      "bonusAt": "Bônus em {{place}}",
       "loadFailed": "Não foi possível carregar os lugares",
       "noOffers": "Sem ofertas",
       "searchPlace": "Busque um lugar",
-      "tip": "Dica: compre créditos antes de pagar a conta para ganhar bônus.",
+      "tip": "Compre créditos antes de pagar a conta para ganhar um bônus.",
       "turnOnLocation": "Ative a localização para ver lugares perto de você",
       "noneNearby": "Nenhum lugar do Mesita perto de você",
       "noMatch": "Nenhum lugar corresponde a “{{query}}”",
-      "notOn": "Fora do"
+      "notOn": "Fora do",
+      "tipWord": "Dica:",
+      "notSold": "Não é vendido aqui"
     },
     "checkConnection": "Verifique sua conexão e tente novamente.",
     "checkoutRetry": "Tentar novamente",
     "pending": {
       "yourBill": "Sua conta",
-      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}",
       "waitingWaiter": "Aguardando o garçom"
     },
     "row": {
@@ -227,10 +227,9 @@
       "pending": "{{amount}} pendente"
     },
     "tile": {
-      "pay": "Dinheiro, cartão ou Credits",
-      "prepay": "Prepay para ganhar bônus",
-      "seeBill": "Ver sua conta",
-      "atTable": "Na mesa"
+      "pay": "Dinheiro, cartão ou créditos",
+      "prepay": "Faça Prepay e ganhe um bônus",
+      "seeBill": "Ver sua conta"
     },
     "wallet": {
       "title": "Credits",
@@ -241,8 +240,7 @@
       "noCards": "Ainda não há Loyalty Cards",
       "removeFailed": "Não foi possível remover. Tente de novo.",
       "sendingClosed": "O envio de crédito ainda não está aberto",
-      "walletFailed": "Não foi possível carregar sua Wallet",
-      "box": "Carteira"
+      "walletFailed": "Não foi possível carregar sua Wallet"
     },
     "gift": {
       "emptyHere": "Ainda não há crédito aqui para enviar",
@@ -318,7 +316,16 @@
       "inProgress": "Seu pagamento ainda está em andamento. Aguarde um momento.",
       "failed": "O cartão não passou. Tente de novo ou pague na mesa."
     },
-    "title": "Pay"
+    "seeAll": "Ver tudo",
+    "myCredits": "My Credits",
+    "emptyTitle": "Você ainda não tem créditos",
+    "emptyLine": "Use Buy Credits em um lugar e eles aparecem aqui",
+    "anotherPlace": "Em outro lugar",
+    "landing": "{{amount}} em {{time}}",
+    "method": {
+      "title": "Método",
+      "add": "Adicionar método"
+    }
   },
   "settings": {
     "language": "Idioma",
@@ -1263,7 +1270,10 @@
       "giftsAction": "Enviar presente",
       "bids": "Nenhum lance ainda",
       "bidsLine": "Dê um lance por créditos e deixe os lugares competirem para aceitar.",
-      "bidsAction": "Enviar um lance"
+      "bidsAction": "Enviar um lance",
+      "all": "Você ainda não tem tickets",
+      "allLine": "O que você paga, compra, dá de lance e presenteia chega aqui.",
+      "allAction": "Abrir Pay"
     },
     "moved": "Pode ter mudado desde que a lista carregou.",
     "days": "{{n}} dias",
@@ -1274,8 +1284,9 @@
       "takenBack": "Crédito retirado · {{amount}}",
       "givenBack": "Crédito devolvido · {{amount}}",
       "pending": "pendente",
-      "bonusAmount": "{{amount}} de bônus",
-      "bonusWhen": "Bônus {{when}}"
+      "bonusWhen": "Bônus {{when}}",
+      "paid": "pago {{amount}}",
+      "bonusIn": "O bônus chega em {{time}}"
     },
     "step": {
       "open": "Aguardando a conta.",
@@ -1333,8 +1344,10 @@
     },
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar",
-    "paymentsFailed": "Não foi possível carregar seus pagamentos. Visits mostra só suas mesas.",
-    "loadMoreFailed": "Não foi possível carregar mais. Tente novamente."
+    "loadMoreFailed": "Não foi possível carregar mais. Tente novamente.",
+    "today": "Hoje",
+    "earlier": "Antes",
+    "someFailed": "Não conseguimos carregar alguns dos seus tickets."
   },
   "place": {
     "photos": {
@@ -1566,31 +1579,17 @@
   "bids": {
     "tile": "Bid Credits",
     "tileLine": "Os lugares competem",
-    "title": "Enviar um lance",
     "amount": "Valor",
-    "bonusTitle": "O bônus começa em {{start}}",
-    "bonusLine_one": "Cai {{count}} ponto por minuto até {{floor}} e fica aí por {{hold}} minutos.",
-    "bonusLine_other": "Cai {{count}} pontos por minuto até {{floor}} e fica aí por {{hold}} minutos.",
-    "bonusLineEnd_one": "Cai {{count}} ponto por minuto até {{floor}}. O lance termina aos {{minutes}} minutos.",
-    "bonusLineEnd_other": "Cai {{count}} pontos por minuto até {{floor}}. O lance termina aos {{minutes}} minutos.",
-    "waitLine_one": "O bônus chega {{count}} hora depois que um lugar aceita.",
-    "waitLine_other": "O bônus chega {{count}} horas depois que um lugar aceita.",
     "sendTo": "Enviar para",
     "sendToEmpty": "Nenhum lugar ainda",
-    "pickPlaces": "Escolher lugares",
-    "changePlaces": "Trocar",
     "placeCount_one": "{{count}} lugar",
     "placeCount_other": "{{count}} lugares",
     "showProfile": "Mostrar meu perfil",
-    "showProfileLine": "Torna mais provável que os lugares aceitem",
+    "showProfileLine": "Os lugares aceitam com mais frequência",
     "send": "Enviar lance",
-    "payWith": "{{card}} só é cobrado quando um lugar aceita.",
-    "noCard": "Um lance precisa de um cartão salvo.",
     "addCard": "Adicionar um cartão",
     "loadFailed": "Não foi possível carregar os lances.",
     "notAvailable": "Os lances ainda não estão disponíveis.",
-    "pending": "Seu lance",
-    "pendingLine": "{{pct}} de bônus · faltam {{time}}",
     "pick": {
       "title": "Escolher lugares",
       "picked_one": "{{count}} escolhido",
@@ -1599,30 +1598,36 @@
       "selectAll": "Escolher os {{count}}",
       "clearAll": "Tirar todos",
       "max": "Escolha até {{count}} lugares.",
-      "min": "Escolha pelo menos {{count}} lugares. Ganha o primeiro que aceitar.",
+      "min": "Escolha pelo menos {{count}} lugares",
       "none": "Ainda não há lugares que aceitam lances.",
       "noMatch": "Nenhum lugar corresponde.",
       "saved": "Salvo",
       "done_one": "Pronto · {{count}} lugar",
       "done_other": "Pronto · {{count}} lugares",
-      "map": "Mapa dos lugares que aceitam lances"
+      "map": "Mapa dos lugares que aceitam lances",
+      "clear": "Limpar",
+      "cancel": "Cancelar",
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "upTo": "Até {{count}}",
+      "wins": "O primeiro lugar a aceitar ganha."
     },
     "live": {
-      "title": "Seu lance está ativo",
-      "bonusNow": "Bônus agora",
-      "creditNow": "{{credit}} em crédito se um lugar aceitar agora",
-      "minutesLeft_one": "Falta {{count}} minuto",
-      "minutesLeft_other": "Faltam {{count}} minutos",
-      "sentTo": "Lugares",
-      "bonusLands": "O bônus chega",
-      "bonusLandsValue_one": "{{count}} hora depois que um lugar aceita",
-      "bonusLandsValue_other": "{{count}} horas depois que um lugar aceita",
-      "youPay": "Você paga",
+      "title": "Live bid",
       "cancel": "Cancelar lance",
       "cancelAsk": "Cancelar este lance?",
       "cancelBody": "Nenhum lugar poderá aceitá-lo. Nada é cobrado.",
       "keep": "Manter",
-      "cancelled": "Lance cancelado."
+      "cancelled": "Lance cancelado.",
+      "ifNow": "Bônus se aceitarem agora",
+      "pay": "Pay {{amount}}",
+      "getNow": "Receba {{amount}} agora mesmo",
+      "getBonus_one": "+ Receba {{amount}} de bônus em {{count}} hora",
+      "getBonus_other": "+ Receba {{amount}} de bônus em {{count}} horas",
+      "left": "Faltam {{time}}",
+      "waiting_one": "Esperando {{count}} lugar",
+      "waiting_other": "Esperando {{count}} lugares",
+      "waitingLine": "O primeiro a aceitar ganha. A gente avisa."
     },
     "card": {
       "title": "Trocar cartão",
@@ -1670,10 +1675,7 @@
       "bonusLands": "O bônus chega",
       "reserve": "Reservar uma mesa",
       "aPlace": "Um lugar",
-      "notFound": "Este lance não foi encontrado.",
-      "rowLive": "{{amount}} · {{pct}} de bônus agora",
-      "rowWon": "{{amount}} · {{credit}} em crédito",
-      "rowEnded": "Lance de {{amount}}"
+      "notFound": "Este lance não foi encontrado."
     },
     "refusal": {
       "liveBid": "Você já tem um lance ativo. Cancele-o ou espere ele terminar.",
@@ -1686,6 +1688,36 @@
       "notAvailable": "Os lances ainda não estão disponíveis.",
       "notLive": "Este lance não pode mais ser cancelado.",
       "failed": "Não foi possível enviar o lance. Tente de novo."
+    },
+    "row": {
+      "time": "Live bid · faltam {{time}}",
+      "bonus": "Bônus agora {{pct}}"
+    },
+    "yourBid": "Seu lance",
+    "atLeast": "Receba pelo menos {{amount}}",
+    "upTo": "Até {{amount}}",
+    "bonusFrom": "Bônus de",
+    "range": "{{floor}} a {{start}}",
+    "drops": "Cai {{pct}} por minuto",
+    "dropsLine": "O bônus cai {{pct}} por minuto.",
+    "onlyWhen": "Você só paga quando um lugar aceita.",
+    "how": {
+      "title": "Como funciona",
+      "yourBonus": "Seu bônus",
+      "starts": "Começa em {{start}} e cai {{pct}} por minuto",
+      "now": "Agora",
+      "send": "Envie seu lance",
+      "sendLine": "Escolha um valor e seus lugares",
+      "compete": "Os lugares competem",
+      "competeLine": "O primeiro a aceitar ganha",
+      "credits": "Você recebe seus créditos",
+      "creditsLine": "Para gastar só nesse lugar",
+      "bonus": "Seu bônus chega",
+      "bonusLine_one": "{{count}} hora depois que o lugar aceita",
+      "bonusLine_other": "{{count}} horas depois que o lugar aceita",
+      "none": "Se nenhum lugar aceitar",
+      "noneLine": "Você não paga nada e o lance é cancelado",
+      "gotIt": "Entendi"
     }
   },
   "guest": {

@@ -4,9 +4,9 @@ The phone app (`apps/mobile`) is the only guest app with tickets. Every ticket w
 
 ## Where the tickets live
 
-- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has four tabs: **Visits · Vouchers · Bids · Gifts**. Bids shows only while the `bids` flag is on. Visits opens first, and a link can pick a tab with `?tab=`.
+- **Me › Tickets** (`/me/tickets`, `features/settings/screens/tickets-screen.tsx`) has five filters: **All · Vouchers · Bids · Visits · Gifts**. Bids shows only while the `bids` flag is on. All opens first, and a link can pick a filter with `?tab=`. Every filter lists the same row (`ticket-rows.ts`): the place's photo, what it is, the place and one fact, the signed amount over its status box. Rows sit under **Today** and **Earlier**, newest first, with anything still under way on top.
 - **Bookings** (the first tile of Me, `/me/bookings`) holds the reservation tickets. A `/me/reservations` link lands there, and each reservation opens at `/reservations/<id>`.
-- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`.
+- **Where the rows come from.** Visits come from `consumer-visits-list`, newest first, with Load more; until every page is read, All hides anything older than the oldest visit it holds, so a new page never lands between rows. Vouchers, Gifts and the payments shown on Visits come from the one wallet read, `consumer-wallet-get`. Bids come from `consumer-bids-list`.
 - **One meal, one ticket.** A payment that paid a visit is written on that visit. A payment that paid no visit is a row of its own and opens its receipt (`/pay/receipt`).
 - **Empty tabs** show their icon, one line and the one action that fills them.
 - **When the field is missing.** The server sends `ticket_status` where it can. When an answer has none, the catalog's mappers read the stored column instead (`pay_bills.status`, `wallet_purchases.status`, `wallet_gifts.status`, `reservations.status`, `wallet_bids.status`).

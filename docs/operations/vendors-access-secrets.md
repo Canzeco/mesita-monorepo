@@ -35,7 +35,7 @@ A credential lives in exactly one of these places:
 | Notion | Core: business and vision. Rules and Docs live in the repo. | no token anywhere | Pato · agents: Notion MCP | yes |
 | Instagram · Facebook | links only: a guest types a handle, enrichment scrapes | none; no Instagram API credential exists | — | no |
 | DNS and registrar for mesita.ai | unrecorded | none in the repo | Pato | yearly |
-| Agent platforms | Anthropic Claude, OpenAI Codex and ChatGPT, Cursor | each its own account, outside the product | Pato | yes, outside product cost |
+| Agent platforms | Anthropic Claude (Claude Code is the only coding agent), OpenAI ChatGPT | each its own account, outside the product | Pato | yes, outside product cost |
 
 ## Twilio numbers
 

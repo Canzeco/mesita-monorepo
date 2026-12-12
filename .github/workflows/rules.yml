@@ -3,7 +3,7 @@ name: rules
 # Any markdown change anywhere triggers this workflow: sync-rules:check also
 # enforces the Rules §0 markdown allowlist (knowledge → Docs,
 # task context → Linear; the repo carries only the law in rules/,
-# CLAUDE.md/AGENTS.md + tooling config) and the word budgets.
+# the CLAUDE.md cards + tooling config) and the word budgets.
 #
 # The image formats trigger it too: sync-rules:check rejects any tracked
 # .icns/.jxl/.heif/.heic file, the one premise the dismissed image-size
@@ -15,7 +15,7 @@ name: rules
 # vocabulary-ratchet.test.ts holds to both filters below) and the files
 # `deno task test:rules` pins: the workflows and .github/required-checks.json.
 #
-# And the agent hook configs (.claude/, .codex/, .cursor/): the write gate's
+# And the agent hook config (.claude/): the write gate's
 # hooks live there, and `deno task test:worktree` runs each configured hook, so
 # a config change must run the test that pins it.
 #
@@ -37,7 +37,6 @@ on:
     paths:
       - "**/*.[mM][dD]"
       - "**/*.[mM][dD][xX]"
-      - "**/*.[mM][dD][cC]"
       - "**/*.[mM][aA][rR][kK][dD][oO][wW][nN]"
       - "**/*.[iI][cC][nN][sS]"
       - "**/*.[jJ][xX][lL]"
@@ -52,8 +51,6 @@ on:
       - ".github/workflows/**"
       - ".github/required-checks.json"
       - ".claude/**"
-      - ".codex/**"
-      - ".cursor/**"
   # Every PR runs this workflow; the `changes` job decides whether the check
   # has anything to do.
   pull_request: {}
@@ -80,7 +77,6 @@ jobs:
             rules:
               - '**/*.[mM][dD]'
               - '**/*.[mM][dD][xX]'
-              - '**/*.[mM][dD][cC]'
               - '**/*.[mM][aA][rR][kK][dD][oO][wW][nN]'
               - '**/*.[iI][cC][nN][sS]'
               - '**/*.[jJ][xX][lL]'
@@ -95,8 +91,6 @@ jobs:
               - '.github/workflows/**'
               - '.github/required-checks.json'
               - '.claude/**'
-              - '.codex/**'
-              - '.cursor/**'
 
   # SKIPPED when the PR touches nothing in scope, which merges. If `changes`
   # fails, its output is empty, not 'false', and the check runs.

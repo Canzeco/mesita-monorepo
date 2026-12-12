@@ -201,6 +201,23 @@ export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "
   return Math.min(b.bonus_bps, Math.max(b.floor_bps, b.bonus_bps - fallen));
 }
 
+/** The same fall without the rounding, for the live bid's three decimals
+ *  (MESITA-6779). Display only, and never money. Pure. */
+export function bonusBpsExact(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
+  if (b.status !== "live") return b.bonus_bps;
+  const fallen = (b.decay_bps_per_min * Math.max(0, nowMs - readAt)) / 60_000;
+  return Math.min(b.bonus_bps, Math.max(b.floor_bps, b.bonus_bps - fallen));
+}
+
+/** How far into its life the fall ends, 0 to 1: 1 while a bid ends at its
+ *  floor, less once it holds there (bid_config.hold_min). Both charts bend
+ *  there. Pure. */
+export function fallShare(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
+  const fall = bidMinutes({ ...rules, hold_min: 0 });
+  const whole = bidMinutes(rules);
+  return whole > 0 ? Math.min(1, fall / whole) : 1;
+}
+
 /** The bonus at `bps` in whole pesos, rounded down: the server's
  *  bidBonusCents (MX$1,000 at 70.42% is MX$704). Pure. */
 export function bonusCentsAt(amountCents: number, bps: number): number {
@@ -210,6 +227,11 @@ export function bonusCentsAt(amountCents: number, bps: number): number {
 /** "70.42%" from basis points. */
 export function pctLabel(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
+}
+
+/** "38.000%": the live bid's percent, falling. */
+export function pctExact(bps: number): string {
+  return `${(bps / 100).toFixed(3)}%`;
 }
 
 /** "50%" or "20%": a whole percent without decimals. */

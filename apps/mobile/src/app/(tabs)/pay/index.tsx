@@ -29,8 +29,8 @@ export default function Route() {
       signedIn={member}
       initialDoor={tab === "prepay" || tab === "pay" ? tab : null}
       onSignIn={() => router.push(signInHref)}
-      // Buy Credits lands on the place's Offers (the web's prepayPath).
-      onPlace={(id) => router.push({ pathname: "/place/[id]/offers", params: { id } })}
+      // Buy Credits lands on the place's Offers, the tapped voucher picked.
+      onPlace={(id, voucher) => router.push({ pathname: "/place/[id]/offers", params: voucher ? { id, key: voucher } : { id } })}
       onCode={(id) => router.push({ pathname: "/pay/code", params: { placeId: id } })}
       onCard={(id) => router.push({ pathname: "/wallet/place/[id]", params: { id } })}
       onMethod={() => router.push("/me/card")}
