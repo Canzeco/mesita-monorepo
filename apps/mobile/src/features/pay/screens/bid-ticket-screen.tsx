@@ -20,8 +20,9 @@ import { Lines } from "./bid-screen";
  *  row opened: its one status box, the place, what was paid, the bonus and
  *  the credit, a timeline (sent → accepted → paid → bonus lands), and
  *  Reserve a table at the place that won it. The words of the status are
- *  the ticket catalog's (bid). */
-export function BidTicketScreen({ bidId, onReserve }: { bidId: string; onReserve: (placeId: string) => void }) {
+ *  the ticket catalog's (bid). An expired or failed bid offers Send it
+ *  again: Send a bid with its amount and places (MESITA-6770). */
+export function BidTicketScreen({ bidId, onReserve, onAgain }: { bidId: string; onReserve: (placeId: string) => void; onAgain: (bidId: string) => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const { query } = useBids();
@@ -90,6 +91,12 @@ export function BidTicketScreen({ bidId, onReserve }: { bidId: string; onReserve
             <Text role="strong" tone="onInk">{t("bids.ticket.reserve")}</Text>
           </Pressable>
         </View>
+      ) : bid.status === "expired" || bid.status === "failed" ? (
+        <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
+          <Pressable accessibilityRole="button" onPress={() => onAgain(bid.id)} style={({ pressed }) => [styles.reserve, styles.again, pressed && pressedStyle]}>
+            <Text role="strong" tone="onBid">{t("bids.ended.sendAgain")}</Text>
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );
@@ -141,4 +148,5 @@ const styles = StyleSheet.create({
   stepWords: { flex: 1, gap: 2, paddingBottom: space.sm },
   foot: { paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
   reserve: { height: 52, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.reserve },
+  again: { backgroundColor: colors.bid },
 });

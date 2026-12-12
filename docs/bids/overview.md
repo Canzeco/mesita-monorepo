@@ -50,7 +50,7 @@ Until step 4 the bid keeps its old card, so a refused card changes nothing. Acce
 
 ## Taking it back
 
-The guest can cancel a live bid at any time with `consumer-bid-cancel` (`wallet_bid_cancel`, under the bid's row lock). It is never behind the flag. A bid a place is already charging (`accepting`) or that has ended answers 409 `not_live` with its status; a second cancel replays.
+The guest can cancel a live bid at any time with `consumer-bid-cancel` (`wallet_bid_cancel`, under the bid's row lock). It is never behind the flag. A bid a place is already charging (`accepting`) or that has ended answers 409 `not_live` with its status and a line: "A place is accepting your bid right now." while accepting, "A place already accepted this bid." once accepted, else "This bid already ended." (`notLive` in `_shared/wallet/bids.ts`, also Change card's). A second cancel replays.
 
 ## The minute cron
 

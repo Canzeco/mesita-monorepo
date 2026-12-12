@@ -36,7 +36,7 @@ flowchart LR
 `wallet_bids.status` stores the bid's step: `live` · `accepting` · `accepted` · `expired` · `cancelled` · `failed`. `bidTicketStatus` in the ticket catalog (`packages/place-profile/src/lib/ticket-catalog.ts`, copied to `_shared/tickets/catalog.ts`) turns it into the status on each read:
 
 - `live` reads Live, or Expired once past `expires_at`;
-- `accepting` reads Live, or Taken for any other place;
+- `accepting` reads Live, or Taken for any other place; the guest's read (`bidView`) also says `accepting: true` then, so the phone can say a place is accepting (MESITA-6770);
 - `accepted` reads its purchase first, by the voucher's rule (`voucherTicketStatus`): Refunded when the purchase is `refunded`, `partly_refunded` or `needs_review` after payment; Disputed while a dispute is open on a purchase that still holds money, or once it is lost on a `paid` one. A whole refund outranks a dispute. Otherwise Paid, bonus pending until the bonus is available, then Completed. Taken for any other place, whatever the purchase says;
 - `expired`, `cancelled` and `failed` read as themselves.
 

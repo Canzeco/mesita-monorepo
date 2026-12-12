@@ -162,6 +162,10 @@ export function bidView(b: BidRow, nowMs: number, viewerPlaceId?: string | null)
     created_at: b.created_at,
     expires_at: b.expires_at,
     seconds_left: status === "live" ? left : 0,
+    /** MESITA-6770: a place's Accept is running (wallet_bids.status
+     *  'accepting'). The status still reads live; the guest's screen says a
+     *  place is accepting and hides Cancel and Change card. */
+    accepting: status === "live" && b.status === "accepting",
     accepted_at: b.accepted_at,
     bonus_available_at: status === "paid_bonus_pending" || status === "completed" ? bonusAt : null,
   };
@@ -345,7 +349,11 @@ export function parseBidCard(body: Record<string, unknown>):
 
 /** Why a bid's card or the bid itself can no longer be touched. */
 function notLive(status: string | null | undefined): Response {
-  const why = status === "accepting" || status === "accepted" ? "A place already accepted this bid." : "This bid already ended.";
+  const why = status === "accepting"
+    ? "A place is accepting your bid right now."
+    : status === "accepted"
+    ? "A place already accepted this bid."
+    : "This bid already ended.";
   return json({ ok: false, code: "not_live", status: status ?? null, error: why }, 409);
 }
 
