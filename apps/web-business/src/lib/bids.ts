@@ -1,5 +1,5 @@
 // Monitor › Bids' formatters (MESITA-6544). Display only: every amount is
-// the server's (business-bid-list: amount_cents, fee_cents, credit_cents…);
+// the server's (business-bid-list: place_cents, give_cents, credit_cents…);
 // nothing here adds, rounds or splits money. The pie's arcs are drawing
 // widths only. Client-safe.
 

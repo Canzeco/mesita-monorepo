@@ -88,21 +88,11 @@ export function bidBonusCents(amountCents: number, bps: number): number {
   return Math.floor((amountCents * bps) / 10000 / 100) * 100;
 }
 
-/** Mesita's 10% of a bid's price, in cents, from fee.ts's saleSplit (the
- *  fee's one home) (MESITA-6645): owed by the place and
- *  billed monthly, never taken at the charge (docs/bids/mesitas-fee.md).
- *  The place receives the whole price now, less Stripe's fee.
- *  MX$1,000 → MX$100. Pure. */
-export function bidFee(amountCents: number): number {
-  return saleSplit(amountCents, MESITA_FEE_BPS_BID).fee_cents;
-}
-
-/** The price less Mesita's 10%: no one is paid this number at the charge
- *  (MESITA-6768). Kept only for `place_cents`, which phone builds already
- *  out read; current screens read `amount_cents` and `fee_cents`.
+/** What the place keeps of the price after Mesita's 10% (MESITA-6645),
+ *  before Stripe's fee, which the place pays on its own account.
  *  MX$1,000 → MX$900. Pure. */
 export function bidPlaceCents(amountCents: number): number {
-  return amountCents - bidFee(amountCents);
+  return saleSplit(amountCents, MESITA_FEE_BPS_BID).place_cents;
 }
 
 export type BidRow = {
@@ -612,12 +602,11 @@ export type PlaceBidStatRow = {
 
 /** Monitor › Bids' four numbers, from every bid ever sent to the place.
  *  Live now: live and not yet past expires_at. Accepted: won by this place,
- *  not refunded. You received: Σ those prices (the place's Stripe account
- *  took the whole price, MESITA-6768), with `fee_cents`, Σ Mesita's 10% it
- *  owes, billed monthly. Credit you gave: Σ price + bonus, of it the bonus.
- *  Ended: the rows History lists (status past live/accepting). Pure. */
+ *  not refunded. You received: Σ 90% of those prices. Credit you gave:
+ *  Σ price + bonus, of it the bonus. Ended: the rows History lists (status
+ *  past live/accepting). Pure. */
 export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: number) {
-  let live = 0, ended = 0, accepted = 0, received = 0, fee = 0, credit = 0, bonus = 0;
+  let live = 0, ended = 0, accepted = 0, received = 0, credit = 0, bonus = 0;
   for (const r of rows) {
     if (r.status === "live" && Date.parse(r.expires_at) > nowMs) live++;
     // What History can ever list: every bid whose row has left live/accepting
@@ -627,12 +616,11 @@ export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: n
     if (r.purchase_status === "refunded" || r.purchase_status === "partly_refunded") continue;
     const b = r.bonus_cents ?? 0;
     accepted++;
-    received += r.amount_cents;
-    fee += bidFee(r.amount_cents);
+    received += bidPlaceCents(r.amount_cents);
     credit += r.amount_cents + b;
     bonus += b;
   }
-  return { live, sent: rows.length, ended, accepted, received_cents: received, fee_cents: fee, credit_cents: credit, bonus_cents: bonus };
+  return { live, sent: rows.length, ended, accepted, received_cents: received, credit_cents: credit, bonus_cents: bonus };
 }
 
 /** Every bid ever sent to the place, read page by page to the end (so the
@@ -725,12 +713,9 @@ export async function listPlaceBids(
     const placeCents = bidPlaceCents(b.amount_cents);
     return {
       ...view,
-      // MESITA-6768: the place receives `amount_cents` now (less Stripe's
-      // fee) and owes Mesita `fee_cents`, billed monthly.
-      fee_cents: bidFee(b.amount_cents),
-      // Deprecated (MESITA-6768): read by phone builds already out; no
-      // current screen reads them. Removed once those builds are gone.
       place_cents: placeCents,
+      // The credit the place gives beyond the cash it gets (the Accept
+      // window's red "You give away"): credit − 90% of the price.
       give_cents: view.credit_cents - placeCents,
       status_label: view.status === "taken" ? TAKEN_LINE : null,
       // Whether the place's room holds the full credit now; Accept decides.
@@ -850,7 +835,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     }
     const after = await readBid(admin, bidId);
     console.log("[business-bid-accept]", JSON.stringify({ outcome: "accepted", bid_id: bidId, place_id: placeId, purchase_id: purchaseId }));
-    return json({ ok: true, status: "accepted", bid: after ? { ...bidView(after, nowMs, placeId), fee_cents: bidFee(after.amount_cents), place_cents: bidPlaceCents(after.amount_cents) } : null });
+    return json({ ok: true, status: "accepted", bid: after ? { ...bidView(after, nowMs, placeId), place_cents: bidPlaceCents(after.amount_cents) } : null });
   };
   const lost = async (code: string) => {
     const closed = await close("failed", code);

@@ -1,7 +1,6 @@
 // The bid's pie (MESITA-6544, Pato's mockup): one donut of the credit the
-// place gives. Green, what it receives now (amount_cents, the guest's whole
-// price, MESITA-6768); red, the rest of the credit, the bonus it owes in food
-// (bonus_cents). "Credits MX$1,704" in the middle. Hand-written
+// place gives. Green, the cash it gets now (place_cents); red, the rest of
+// the credit (give_cents). "Credits MX$1,704" in the middle. Hand-written
 // SVG, no chart library. Every amount is the server's; the arcs' lengths are
 // drawing only. The picture has one label that says all three numbers.
 
@@ -11,28 +10,28 @@ const R = 42;
 const C = 2 * Math.PI * R;
 
 export function BidPie({
-  cashCents,
-  bonusCents,
+  placeCents,
+  giveCents,
   creditCents,
   currency,
   label,
   size = 168,
 }: {
-  cashCents: number;
-  bonusCents: number;
+  placeCents: number;
+  giveCents: number;
   creditCents: number;
   currency: string;
-  /** The accessible sentence: "Credits MX$1,704: MX$1,000 you receive now…". */
+  /** The accessible sentence: "Credits MX$1,704: MX$950 you get…". */
   label: string;
   size?: number;
 }) {
-  const { cash } = pieFractions(cashCents, creditCents);
+  const { cash } = pieFractions(placeCents, creditCents);
   const green = cash * C;
   return (
     <figure className="m-0 grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={label} className="col-start-1 row-start-1 -rotate-90">
         <circle cx="50" cy="50" r={R} fill="none" strokeWidth="12" className="stroke-status-red-foreground" />
-        {bonusCents > 0 || cashCents > 0 ? (
+        {giveCents > 0 || placeCents > 0 ? (
           <circle
             cx="50"
             cy="50"

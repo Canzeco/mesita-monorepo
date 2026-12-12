@@ -4,14 +4,13 @@
 // of MESITA-6549/6550/6551): one header (Settings in Payments · Export), one
 // row of four numbers, then two tables: Live now and History.
 //
-//   Live now   Guest · Guest pays · Bonus now (black, "falling") · You owe
-//              in food (red) · You receive now (green, the whole price, with
-//              "Mesita's fee MX$100, billed monthly" under it; MESITA-6768) ·
-//              Places competing (a bold amber box) · Time left · Accept
-//              (green). Header right: the credit room, "MX$12,000 of
-//              MX$18,000 credits available". Below lg a live bid is one
-//              block: guest and time left; You receive now and You owe in
-//              food side by side; the amber box beside a full-height Accept.
+//   Live now   Guest · Guest pays · Bonus now (black, "falling") · Credit you
+//              owe (red) · You receive (green) · Places competing (a bold
+//              amber box) · Time left · Accept (green). Header right: the
+//              credit room, "MX$12,000 of MX$18,000 credits available".
+//              Below lg a live bid is one block: guest and time left; You
+//              receive and Credit you owe side by side; the amber box beside
+//              a full-height Accept.
 //   History    Guest · When · Guest paid · Bonus · Credit you owe · Status,
 //              50 at a time with Older; below lg MonitorTable's phone rows.
 //
@@ -97,7 +96,7 @@ const HISTORY_COLUMNS: Column<PlaceBid>[] = [
 ];
 
 /** The export's extra columns (both lists, one file). */
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "Credit you owe", "You receive", "Mesita's fee (billed monthly)", "Places competing", "Status", "Bid ID"];
+const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "Credit you owe", "You receive", "Places competing", "Status", "Bid ID"];
 
 function exportRow(b: PlaceBid): string[] {
   return [
@@ -107,8 +106,7 @@ function exportRow(b: PlaceBid): string[] {
     bidMoney(b.bonus_cents, b.currency),
     pctLabel(b.bonus_bps),
     bidMoney(b.credit_cents, b.currency),
-    bidMoney(b.amount_cents, b.currency),
-    bidMoney(b.fee_cents, b.currency),
+    bidMoney(b.place_cents, b.currency),
     String(b.places_count),
     bidBox(b.status)?.label ?? "",
     b.id,
@@ -302,7 +300,7 @@ export function BidsPanel({
         rows={[
           ["Live now", count(stats.live)],
           ["Accepted", count(stats.accepted), t("bids.acceptedOf", { count: stats.sent })],
-          ["You received", bidMoney(stats.received_cents, cur), t("bids.oweMesita", { amount: bidMoney(stats.fee_cents, cur) }), "green"],
+          ["You received", bidMoney(stats.received_cents, cur), t("bids.afterFee"), "green"],
           ["Credit you gave", bidMoney(stats.credit_cents, cur), t("bids.ofItBonus", { amount: bidMoney(stats.bonus_cents, cur) })],
         ]}
       />
@@ -337,12 +335,11 @@ export function BidsPanel({
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-muted-foreground text-xs">{t("bids.receiveNow")}</dt>
-                      <dd className={cn(GREEN, "text-lg tabular-nums")}>{bidMoney(b.amount_cents, b.currency)}</dd>
-                      <dd className="text-muted-foreground text-xs">{t("bids.feeMonthly", { amount: bidMoney(b.fee_cents, b.currency) })}</dd>
+                      <dt className="text-muted-foreground text-xs">You receive</dt>
+                      <dd className={cn(GREEN, "text-lg tabular-nums")}>{bidMoney(b.place_cents, b.currency)}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground text-xs">{t("bids.oweInFood")}</dt>
+                      <dt className="text-muted-foreground text-xs">Credit you owe</dt>
                       <dd className={cn(RED, "text-lg tabular-nums")}>{bidMoney(b.credit_cents, b.currency)}</dd>
                     </div>
                   </dl>
@@ -359,7 +356,7 @@ export function BidsPanel({
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="border-border border-b">
-                    {["Guest", "Guest pays", "Bonus now", t("bids.oweInFood"), t("bids.receiveNow"), "Places competing", "Time left", ""].map((h, i) => (
+                    {["Guest", "Guest pays", "Bonus now", "Credit you owe", "You receive", "Places competing", "Time left", ""].map((h, i) => (
                       <th key={h || i} scope="col" className={cn(CELL, "text-muted-foreground text-xs font-semibold", i === 0 || i >= 5 ? "text-left" : "text-right")}>
                         {h ? h : <span className="sr-only">Accept</span>}
                       </th>
@@ -380,10 +377,7 @@ export function BidsPanel({
                         <span className="text-muted-foreground block text-xs">{t("bids.falling")}</span>
                       </td>
                       <td className={cn(CELL, RED, "text-right tabular-nums")}>{bidMoney(b.credit_cents, b.currency)}</td>
-                      <td className={cn(CELL, "text-right tabular-nums")}>
-                        <span className={GREEN}>{bidMoney(b.amount_cents, b.currency)}</span>
-                        <span className="text-muted-foreground block text-xs">{t("bids.feeMonthly", { amount: bidMoney(b.fee_cents, b.currency) })}</span>
-                      </td>
+                      <td className={cn(CELL, GREEN, "text-right tabular-nums")}>{bidMoney(b.place_cents, b.currency)}</td>
                       <td className={CELL}>
                         <span className={AMBER_BOX}>{t("bids.places", { count: b.places_count })}</span>
                       </td>

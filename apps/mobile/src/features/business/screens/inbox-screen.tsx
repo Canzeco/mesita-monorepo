@@ -119,7 +119,7 @@ export function InboxScreen({ placeId }: { placeId: string }) {
                   </Text>
                 </View>
                 <View style={styles.figures}>
-                  <Figure label="You receive" value={money(b.amount_cents, b.currency)} tone="statusGreenInk" />
+                  <Figure label="You receive" value={money(b.place_cents, b.currency)} tone="statusGreenInk" />
                   <Figure label="Credit you owe" value={money(b.credit_cents, b.currency)} tone="danger" />
                 </View>
                 <Button label="Accept or pass" icon="arrow-right" onPress={() => go(`${placeHref(placeId, "bids")}?open=${encodeURIComponent(b.id)}`)} />

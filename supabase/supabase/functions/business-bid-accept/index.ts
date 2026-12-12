@@ -29,7 +29,7 @@
 //
 // Body: { place_id: uuid, bid_id: uuid }
 // Response: 200 { ok: true, status: "accepted", bid: { …, bonus_bps,
-//   bonus_cents, credit_cents, fee_cents, place_cents (deprecated) } } · 202 { ok: true, status:
+//   bonus_cents, credit_cents, place_cents } } · 202 { ok: true, status:
 //   "processing" }
 // Refusals: 400 invalid · 401 · 403 owner_only | google_only ·
 //   404 not_found | not_available · 409 needs_stripe | taken | expired |

@@ -200,7 +200,7 @@ export function BidsScreen({ placeId, openId: openParam }: { placeId: string; op
           stats={[
             { label: "Live now", value: count(stats.live) },
             { label: "Accepted", value: count(stats.accepted), note: t("bids.acceptedOf", { count: stats.sent }) },
-            { label: "You received", value: money(stats.received_cents, cur), note: t("bids.oweMesita", { amount: money(stats.fee_cents, cur) }), ink: "green" },
+            { label: "You received", value: money(stats.received_cents, cur), note: t("bids.afterFee"), ink: "green" },
             { label: "Credit you gave", value: money(stats.credit_cents, cur), note: t("bids.ofItBonus", { amount: money(stats.bonus_cents, cur) }) },
           ]}
         />
