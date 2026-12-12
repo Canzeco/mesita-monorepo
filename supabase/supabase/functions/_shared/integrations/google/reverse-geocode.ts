@@ -4,31 +4,17 @@
 // location row reads "Current location · Tecnológico". One Google Geocoding
 // call per snapped point: the point is rounded to 3 decimals (~110 m) first,
 // so a guest who has not moved, or many guests on one block, share one call.
-// A `pin` request (MESITA-2500) names a saved location's pin instead: 4
-// decimals, an unfiltered call, and a suggested name plus a street.
+// The `pin` precision that named a saved location's pin (MESITA-2500) left
+// with saved locations (MESITA-6578): a body that still sends `precision`
+// answers `bad_precision`.
 // The pure parts live here; the EF owns the fetch and the isolate cache.
 
 /** Decimals kept before the call: 3 ≈ 110 m of latitude. */
 export const REVERSE_GEOCODE_DECIMALS = 3;
-/** A saved pin (MESITA-2500) is named at 4 decimals (~11 m): at 110 m a pin
- *  near a colonia's edge could take the neighbouring colonia's name. */
-export const PIN_DECIMALS = 4;
 
-/** Which question a request asks: `std` names where the guest stands (the
- *  sheet's Current location row and Around you); `pin` names a pin the guest
- *  is placing on a map (Home's saved locations). */
-export type Precision = "std" | "pin";
-
-/** The body's `precision`: absent = std, "pin" = pin, anything else = null
- *  (the caller answers `bad_precision`). */
-export function readPrecision(body: { precision?: unknown }): Precision | null {
-  const p = body.precision;
-  if (p === undefined || p === null) return "std";
-  return p === "pin" ? "pin" : null;
-}
-
-export function precisionDecimals(precision: Precision): number {
-  return precision === "pin" ? PIN_DECIMALS : REVERSE_GEOCODE_DECIMALS;
+/** True when the body asks for a precision: none is served any more. */
+export function asksPrecision(body: { precision?: unknown }): boolean {
+  return body.precision !== undefined && body.precision !== null;
 }
 
 /** The point a call is made (and cached) for. */
@@ -46,10 +32,9 @@ export function pointKey(p: { lat: number; lng: number }, decimals = REVERSE_GEO
   return `${p.lat.toFixed(decimals)},${p.lng.toFixed(decimals)}`;
 }
 
-/** The isolate cache key: the precision first, so a pin and a std answer for
- *  the same digits never share an entry (the pin answer is unfiltered). */
-export function cacheKey(p: { lat: number; lng: number }, precision: Precision): string {
-  return `${precision}:${pointKey(p, precisionDecimals(precision))}`;
+/** The isolate cache key of a snapped point. */
+export function cacheKey(p: { lat: number; lng: number }): string {
+  return pointKey(p);
 }
 
 /** A usable WGS84 point, or null. */
@@ -110,28 +95,23 @@ export function geocodeStatus(payload: unknown): string {
   return typeof s === "string" ? s : "INVALID";
 }
 
-/** The Geocoding reverse URL for a snapped point. `std` asks only for the
- *  area levels (unchanged since MESITA-2466); `pin` asks for everything, so
- *  the answer also carries the street, the municipio and the state. */
-export function reverseGeocodeUrl(
-  p: { lat: number; lng: number },
-  key: string,
-  precision: Precision = "std",
-): string {
-  const q = new URLSearchParams({ latlng: pointKey(p, precisionDecimals(precision)) });
-  if (precision === "std") q.set("result_type", LEVELS.join("|"));
+/** The Geocoding reverse URL for a snapped point: only the area levels
+ *  (unchanged since MESITA-2466). */
+export function reverseGeocodeUrl(p: { lat: number; lng: number }, key: string): string {
+  const q = new URLSearchParams({ latlng: pointKey(p) });
+  q.set("result_type", LEVELS.join("|"));
   q.set("language", "es");
   q.set("key", key);
   return `https://maps.googleapis.com/maps/api/geocode/json?${q.toString()}`;
 }
 
-// ── A pin's names (MESITA-2500) ─────────────────────────────────────────
-// Pato (2026-10-20): a saved location's suggested name is the colonia under
-// the FINAL pin, then the municipality, then city + state, then the client's
-// "Saved location"; its second line is the street. Both come from the same
-// unfiltered answer. `results[0]` is Google's best match for the exact
-// point, so it is read first: later results can belong to the next address
-// or to the colonia across the street.
+// ── suggestedName and formattedAddress (MESITA-2500) ───────────────────
+// Made for saved locations' pins (retired, MESITA-6578); every answer still
+// carries both fields so an installed app reading them keeps its shape.
+// Pato (2026-10-20): the suggested name is the colonia, then the
+// municipality, then city + state; the street is "<route> <number>".
+// `results[0]` is Google's best match for the exact point, so it is read
+// first.
 
 type Result = { types?: unknown; address_components?: unknown };
 
@@ -173,8 +153,7 @@ function firstOfType(
   return null;
 }
 
-/** A pin's suggested name: colonia → municipio → "city, state" → null (the
- *  client then shows "Saved location"). */
+/** The suggested name: colonia → municipio → "city, state" → null. */
 export function pickSuggestedName(payload: unknown): string | null {
   const results = resultsOf(payload);
   for (const level of ["neighborhood", "sublocality_level_1", "sublocality"]) {
@@ -190,7 +169,7 @@ export function pickSuggestedName(payload: unknown): string | null {
 
 const ADDRESS_TYPES = ["street_address", "premise", "route"];
 
-/** A pin's street: "<route> <number>", the route alone, or null. Read from
+/** The street: "<route> <number>", the route alone, or null. Read from
  *  the first address-like result only, so two neighbouring addresses never
  *  mix. */
 export function pickFormattedAddress(payload: unknown): string | null {
