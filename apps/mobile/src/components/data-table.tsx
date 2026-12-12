@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, fontMono, space } from "@/theme";
+import { businessColors as colors, fontMono, space } from "@/theme";
 
 export type Column<Row> = {
   key: string;

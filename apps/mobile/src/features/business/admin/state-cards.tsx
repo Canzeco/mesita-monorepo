@@ -7,7 +7,7 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyPlaceStates, ownedChip, ownedState, PLACE_STATE_ROWS, type PlaceStateKey, type StripeState } from "@/generated/shared/lib/place-states";
 import type { MoneySettings } from "@/generated/shared/money-state";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { getTeam } from "../general/api";
 import { getPayments } from "../payments/api";

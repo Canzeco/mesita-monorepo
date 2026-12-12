@@ -2,16 +2,12 @@
   "subNew": "Encuentra tu lugar y demuestra que es tuyo. Después abres su perfil y configuras cómo prepagan tus clientes.",
   "sub": "Busca cualquier lugar para reclamarlo o crearlo, o elige uno de los tuyos.",
   "loadError": "Tus lugares no cargaron.",
-  "selectedSub": "El lugar con el que trabaja el menú. Ábrelo para editar su perfil y configurar cómo prepagan tus clientes.",
-  "yoursSub": "Los lugares que manejas o que pediste manejar. Selecciona uno para trabajar en él.",
   "unnamed": "Lugar sin nombre",
   "stateOwner": "Tú manejas este lugar",
   "statePending": "Mesita está revisando tu solicitud. Te escribiremos por WhatsApp, normalmente en menos de un día.",
   "stateExpired": "Tu verificación terminó. Demuestra otra vez que es tuyo para seguir manejándolo.",
   "stateRejected": "Mesita no aprobó esta solicitud.",
   "rejectedNote": "La nota de Mesita: {{note}}",
-  "addSub": "Encuentra tu lugar en Google Maps y demuestra que es tuyo. Si aún no está en Mesita, se agrega al reclamarlo.",
-  "addTitle": "Agregar un lugar",
   "workingOn": "Trabajando en",
   "current": "En uso"
 }

@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { acceptLine, attemptCredit, markDecisionSeen, requestLine, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";
@@ -38,14 +38,18 @@ import {
   type CreditLineView,
   type Question,
 } from "./credit";
+import { AccountRow } from "./account-row";
+import type { StepStatus } from "./onboarding";
 import { attempt } from "./rules";
+import { Pill } from "../components/pill";
+import { FreeRow } from "../components/settings-card";
 
-// CREDIT (web-business payments/CreditsPanel, AgreementRow, CreditLineRow,
-// CreditLinesTable, CreditLineRequestDialog, CreditDecisionNotice): a
-// disclosure between Stripe and Buy Credits. The Agreement row, the Credit
-// line row (the eight cases of `creditLineCase`), the lines, then the
-// sheets. A change here refetches the whole page, so Buy Credits' pause and
-// counts move with it. The decisions are ./credit (tested there).
+// CREDIT (web-business payments/AccountsCard, AgreementRow, CreditLineRow,
+// CreditLinesTable, CreditLineRequestDialog, CreditDecisionNotice): the
+// Accounts card's rows under Stripe (MESITA-6782): the Credit Account, the
+// credit line (the eight cases of `creditLineCase`), the lines, then the
+// sheets. In setup only step 2's button and its sheet show. A change here
+// refetches the whole page, so the Switches move with it. The decisions are ./credit (tested there).
 
 export type CreditInput = {
   placeId: string;
@@ -77,34 +81,26 @@ const KNOWN = new Set(["rate_changed", "pending_exists", "request_id_conflict", 
 export const needsResign = (c: LoyaltyCardsContract) => !c.signed && (c.outdated ?? !!c.terms_version);
 const hasSignature = (c: LoyaltyCardsContract) => !!c.signed_at && !!c.terms_version;
 
-/** Credit opens itself while the setup is unfinished (no current signature
- *  or no live line), as on web. */
-export const creditSetupDone = (c: LoyaltyCardsContract, lines: readonly CreditLineView[]) => c.signed && lines.some((l) => l.state === "live");
-
 export function CreditBox({
   input,
-  open,
-  onToggle,
   refetch,
   onError,
   onStripe,
   t,
   lng,
-  part,
+  setup = null,
 }: {
   input: CreditInput;
-  open: boolean;
-  onToggle: () => void;
   /** Reads the page again; false when the read failed. */
   refetch: () => Promise<boolean>;
   onError: (message: string | null) => void;
-  /** "Connect Stripe first": the Stripe box's button. */
+  /** "Connect Stripe first": the Stripe row's button. */
   onStripe: () => void;
   t: BusinessT;
   lng: string;
-  /** Onboard's step 2 or 3 (web OnboardingView): that one row and its
-   *  sheets, under the step's own header; the whole disclosure otherwise. */
-  part?: "agreement" | "line";
+  /** Setup's step 2 (web OnboardingView): its state, and only its one button
+   *  and sheets; null draws the Accounts card's rows. */
+  setup?: StepStatus | null;
 }) {
   const { placeId, canEdit, currency, contract, limit, lines, catalog } = input;
   const [openedAt] = useState(() => Date.now());
@@ -121,34 +117,8 @@ export function CreditBox({
   const room = limit?.limit_cents != null && live ? headline(limit.limit_cents, limit.outstanding_cents) : null;
   const rowCase = creditLineCase({ limit, lines, catalog, currency, takesCards: input.takesCards, agreementSigned: contract.signed, now: openedAt, formatDay: (iso) => fullDay(iso, lng), t });
   const resign = needsResign(contract);
-
-  const summary = [
-    contract.signed ? t("offers.agreementSigned") : resign ? t("offers.agreementNew") : t("offers.agreementUnsigned"),
-    room
-      ? room.over
-        ? t("offers.creditOver", { amount: money(room.cents, currency) })
-        : t("offers.creditLeft", { amount: money(room.cents, currency) })
-      : live
-        ? null
-        : toAccept
-          ? t("credit.row.toAccept", { amount: toAccept.usd_cents !== null ? money(toAccept.usd_cents, "USD") : money(toAccept.local_cents, toAccept.currency) })
-        : pending
-          ? t("offers.creditWaiting")
-          : t("offers.creditNone"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const status: { label: string; tone: StatusTone } = !contract.signed
-    ? resign
-      ? { label: "New version", tone: "amber" }
-      : { label: "Not signed", tone: "grey" }
-    : live
-      ? { label: "Live", tone: "green" }
-      : toAccept
-        ? { label: "Approved", tone: "amber" }
-      : pending
-        ? { label: "Pending", tone: "amber" }
-        : { label: "No line", tone: "grey" };
+  // Signed by this page's own "Sign and send" before the page read it back.
+  const [signedHere, setSignedHere] = useState(false);
 
   async function agree() {
     setSigning(true);
@@ -163,6 +133,19 @@ export function CreditBox({
       return;
     }
     void refetch();
+  }
+
+  /** "Sign and send" signs the Credit Account first (MESITA-6736). Answers
+   *  the server's refusal, or null once it is signed. A call with no answer
+   *  may have signed: the server's read decides. */
+  async function signFirst(): Promise<string | null> {
+    const r = await attempt(signContract(placeId));
+    if (r.ok) {
+      setSignedHere(true);
+      return null;
+    }
+    if (!r.code || r.code === "internal") void refetch();
+    return r.error;
   }
 
   function askWithdraw() {
@@ -223,154 +206,108 @@ export function CreditBox({
   const busy = withdrawing || requesting || accepting;
   const date = contract.signed_at && (contract.signed || resign) ? fullDay(contract.signed_at, lng) : null;
 
+  const requestSheet = catalog ? (
+    <Sheet open={requesting} onClose={() => setRequesting(false)}>
+      <RequestSheet
+        placeId={placeId}
+        catalog={catalog}
+        currency={currency}
+        lines={lines}
+        account={setup === null ? undefined : { needed: !contract.signed && !signedHere, text: contract.text ?? null, sign: signFirst }}
+        refetch={refetch}
+        onPageError={onError}
+        onClose={() => setRequesting(false)}
+        t={t}
+        lng={lng}
+      />
+    </Sheet>
+  ) : null;
+
+  if (setup !== null) {
+    const off = !canEdit || !catalog || busy;
+    return (
+      <>
+        {setup === "accept" ? (
+          <Pill head primary label={accepting ? "Accepting…" : "Accept"} disabled={off} onPress={askAccept} />
+        ) : setup === "open" || setup === "rejected" ? (
+          <Pill head primary label={setup === "rejected" ? "Request again" : "Open account"} disabled={off} onPress={() => setRequesting(true)} />
+        ) : null}
+        {requestSheet}
+      </>
+    );
+  }
+
   return (
-    <View style={part ? styles.part : styles.card}>
-      {part ? null : (
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={styles.head}>
-        <View style={styles.mark}>
-          <Icon name="badge-percent" size={22} />
-        </View>
-        <View style={styles.flex}>
-          <Text role="strong" accessibilityRole="header">
-            Credit
-          </Text>
-          <Text role="small" tone="muted">
-            {summary}
-          </Text>
-        </View>
-        <StatusBox status={status} />
-        <View style={open ? styles.flip : undefined}>
-          <Icon name="chevron-down" size={18} color={colors.muted} />
-        </View>
-      </Pressable>
-      )}
-
-      {open || part ? (
-        <>
-          {part ? null : (
-          <Text role="small" tone="muted">
-            {t("credit.cardAbout")}
-          </Text>
-          )}
-
-          {/* The Agreement row. */}
-          {part === "line" ? null : (
-          <View style={part ? styles.rowBare : styles.row}>
-            <View style={styles.rowHead}>
-              <View style={styles.smallMark}>
-                <Icon name="pen-line" size={18} />
-              </View>
-              <View style={styles.flex}>
-                <Text role="label">Credit Account</Text>
-                <Text role="small" tone="muted">
-                  {resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}
-                </Text>
-                {hasSignature(contract) ? (
-                  <Pressable accessibilityRole="button" onPress={() => setViewing(true)} hitSlop={8}>
-                    <Text role="small" style={styles.link}>
-                      View agreement
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-            <View style={styles.controls}>
-              <View style={styles.stateCol}>
-                <StatusBox status={contract.signed ? { label: "Signed", tone: "green" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }} />
-                {date ? (
-                  <Text role="caption" tone="muted" style={styles.num}>
-                    {date}
-                  </Text>
-                ) : null}
-              </View>
-              {contract.signed ? null : <Pill label="Sign" quiet={!input.takesCards} disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
-            </View>
-          </View>
-
-          )}
-
-          {/* The Credit line row. */}
-          {part === "agreement" ? null : (
-          <View style={part ? styles.rowBare : styles.row}>
-            <View style={styles.rowHead}>
-              <View style={styles.smallMark}>
-                <Icon name="badge-dollar-sign" size={18} />
-              </View>
-              <View style={styles.flex}>
-                <Text role="label">Credit line</Text>
-                {rowCase.line ? (
-                  <Text role="small" tone={rowCase.case === 1 ? "danger" : "muted"}>
-                    {rowCase.line}
-                  </Text>
-                ) : null}
-                {rowCase.link ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() => (rowCase.link?.to === "stripe" ? onStripe() : rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
-                  >
-                    <Text role="small" style={styles.link}>
-                      {rowCase.link.label}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {rowCase.reason ? (
-                  <View style={styles.reason}>
-                    <Text role="caption" tone="statusRedInk">
-                      Reason: {rowCase.reason}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-            {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
-            <View style={styles.controls}>
-              <View style={styles.stateCol}>
-                {lineState ? <StatusBox status={lineState} /> : null}
-                {value ? (
-                  <Text role="label" tone={room?.over ? "danger" : "ink"} style={styles.num}>
-                    {value}
-                  </Text>
-                ) : lineState ? null : (
-                  <Text role="label" tone="muted">
-                    —
-                  </Text>
-                )}
-              </View>
-              {rowCase.action === "request" ? (
-                <Pill label="Request" disabled={busy} onPress={() => setRequesting(true)} />
-              ) : rowCase.action === "request_more" ? (
-                <Pill label="Request more" quiet disabled={busy} onPress={() => setRequesting(true)} />
-              ) : rowCase.action === "accept" ? (
-                <Pill label={accepting ? "Accepting…" : "Accept"} disabled={busy} onPress={askAccept} />
-              ) : rowCase.action === "withdraw" ? (
-                <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} quiet disabled={busy} onPress={askWithdraw} />
-              ) : null}
-            </View>
-          </View>
-
-          )}
-
-          {part ? null : (
+    <>
+      <AccountRow
+        label="Credit Account"
+        status={contract.signed ? { label: "Signed", tone: "green" } : resign ? { label: "New version", tone: "amber" } : { label: "Not signed", tone: "grey" }}
+        actions={
           <>
-          <LinesTable lines={lines} t={t} lng={lng} />
-
-          <Text role="caption" tone="muted" style={styles.foot}>
-            {t("credit.honored")}
-          </Text>
-          {!canEdit ? (
-            <Text role="small" tone="muted">
-              {t("credit.ownerOnly")}
-            </Text>
-          ) : null}
+            {hasSignature(contract) ? <Pill label="View agreement" onPress={() => setViewing(true)} /> : null}
+            {contract.signed ? null : <Pill label="Sign" primary={input.takesCards} disabled={!canEdit || signing} onPress={() => setAgreeing(true)} />}
           </>
-          )}
-        </>
-      ) : null}
+        }
+      >
+        <Text role="small">{resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</Text>
+        {date ? (
+          <Text role="voucherNote" tone="muted" style={styles.num}>
+            {date}
+          </Text>
+        ) : null}
+      </AccountRow>
+
+      <AccountRow
+        label="Credit line"
+        status={lineState}
+        actions={
+          rowCase.action === "request" ? (
+            <Pill primary label="Request" disabled={busy} onPress={() => setRequesting(true)} />
+          ) : rowCase.action === "request_more" ? (
+            <Pill label="Request more" disabled={busy} onPress={() => setRequesting(true)} />
+          ) : rowCase.action === "accept" ? (
+            <Pill primary label={accepting ? "Accepting…" : "Accept"} disabled={busy} onPress={askAccept} />
+          ) : rowCase.action === "withdraw" ? (
+            <Pill label={withdrawing ? "Withdrawing…" : "Withdraw"} disabled={busy} onPress={askWithdraw} />
+          ) : null
+        }
+      >
+        {value ? (
+          <Text role="label" tone={room?.over ? "danger" : "ink"} style={styles.num}>
+            {value}
+          </Text>
+        ) : null}
+        {rowCase.line ? (
+          <Text role="small" tone={rowCase.case === 1 ? "danger" : "muted"}>
+            {rowCase.line}
+          </Text>
+        ) : null}
+        {rowCase.link ? (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => (rowCase.link?.to === "stripe" ? onStripe() : rowCase.link?.to === "agreement" ? setAgreeing(true) : void Linking.openURL(SUPPORT))}
+          >
+            <Text role="small" style={styles.link}>
+              {rowCase.link.label}
+            </Text>
+          </Pressable>
+        ) : null}
+        {rowCase.reason ? (
+          <View style={styles.reason}>
+            <Text role="caption" tone="statusRedInk">
+              Reason: {rowCase.reason}
+            </Text>
+          </View>
+        ) : null}
+        {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
+      </AccountRow>
+
+      <LinesTable lines={lines} t={t} lng={lng} />
 
       <Sheet open={agreeing} onClose={() => !signing && setAgreeing(false)}>
         <ScrollView contentContainerStyle={styles.sheet}>
-          <Text role="heading" accessibilityRole="header">
+          <Text role="boxTitle" accessibilityRole="header">
             Credit Account
           </Text>
           {contract.text ? (
@@ -386,15 +323,15 @@ export function CreditBox({
             Your credits run in {currency} ({CURRENCY_NAME[currency] ?? currency}). Signing fixes it.
           </Text>
           <View style={styles.foot2}>
-            <Pill label="Cancel" quiet disabled={signing} onPress={() => setAgreeing(false)} />
-            <Pill label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />
+            <Pill head label="Cancel" disabled={signing} onPress={() => setAgreeing(false)} />
+            <Pill head primary label={signing ? "Signing…" : "Agree"} disabled={signing || !contract.text} onPress={() => void agree()} />
           </View>
         </ScrollView>
       </Sheet>
 
       <Sheet open={viewing} onClose={() => setViewing(false)}>
         <ScrollView contentContainerStyle={styles.sheet}>
-          <Text role="heading" accessibilityRole="header">
+          <Text role="boxTitle" accessibilityRole="header">
             Credit Account
           </Text>
           <Text role="caption" tone="muted">
@@ -406,17 +343,13 @@ export function CreditBox({
             {contract.signed_text ?? t("credit.agreementTextMissing")}
           </Text>
           <View style={styles.foot2}>
-            <Pill label="Close" onPress={() => setViewing(false)} />
+            <Pill head primary label="Close" onPress={() => setViewing(false)} />
           </View>
         </ScrollView>
       </Sheet>
 
-      {catalog ? (
-        <Sheet open={requesting} onClose={() => setRequesting(false)}>
-          <RequestSheet placeId={placeId} catalog={catalog} currency={currency} lines={lines} refetch={refetch} onPageError={onError} onClose={() => setRequesting(false)} t={t} lng={lng} />
-        </Sheet>
-      ) : null}
-    </View>
+      {requestSheet}
+    </>
   );
 }
 
@@ -536,7 +469,7 @@ function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: BusinessT; 
     );
   };
   return (
-    <View style={styles.table}>
+    <FreeRow style={styles.table}>
       <View style={styles.between}>
         <Text role="label">{summary}</Text>
         {live.length > 0 ? (
@@ -547,7 +480,7 @@ function LinesTable({ lines, t, lng }: { lines: CreditLineView[]; t: BusinessT; 
       </View>
       {live.map((l) => row(l, false))}
       {history.map((l) => row(l, true))}
-    </View>
+    </FreeRow>
   );
 }
 
@@ -560,6 +493,7 @@ function RequestSheet({
   catalog,
   currency,
   lines,
+  account,
   refetch,
   onPageError,
   onClose,
@@ -570,6 +504,9 @@ function RequestSheet({
   catalog: CreditLineCatalog;
   currency: string;
   lines: CreditLineView[];
+  /** Setup's step 2 (MESITA-6736): while `needed`, "Sign and send" signs the
+   *  Credit Account first, then sends the request. */
+  account?: { needed: boolean; text: string | null; sign: () => Promise<string | null> };
   refetch: () => Promise<boolean>;
   onPageError: (message: string) => void;
   onClose: () => void;
@@ -585,6 +522,10 @@ function RequestSheet({
   const [error, setError] = useState<string | null>(null);
   const [limitRetryAt, setLimitRetryAt] = useState<string | null>(null);
   const [showTerms, setShowTerms] = useState(termsChanged);
+  const [showAccount, setShowAccount] = useState(false);
+  const signs = account?.needed === true;
+  // The only block "Sign and send" itself clears: the unsigned Credit Account.
+  const canRequest = catalog.can_request || (account !== undefined && catalog.blocked_by === "needs_contract");
   const option = catalog.options.find((o) => o.usd_cents === usd) ?? null;
   const optionOpen = option !== null && sizeOpen(option);
   const closed = catalog.options.filter((o) => !sizeOpen(o));
@@ -620,6 +561,13 @@ function RequestSheet({
     setSending(true);
     setError(null);
     setBadField(null);
+    if (account && signs) {
+      const refused = await account.sign();
+      if (refused) {
+        setSending(false);
+        return setError(refused);
+      }
+    }
     const r = await attemptCredit(requestLine(placeId, { requestId, usdCents: option.usd_cents, fxDate: catalog.fx?.rate_date ?? null, termsVersion: catalog.terms.version, questionnaire, lang: lng }));
     setSending(false);
     const extra = r.ok ? null : r.extra;
@@ -636,7 +584,8 @@ function RequestSheet({
     if (next.dialogError) setError(traced(next.dialogError));
     if (next.pageError) onPageError(traced(next.pageError));
     if (next.close) onClose();
-    if (next.refresh) {
+    // Signed just now: the page reads it back even when the request failed.
+    if (next.refresh || signs) {
       const read = await refetch();
       if (!read && r.ok) onPageError(t("credit.savedReload"));
     }
@@ -648,7 +597,7 @@ function RequestSheet({
   return (
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">
-        <Text role="heading" accessibilityRole="header">
+        <Text role="boxTitle" accessibilityRole="header">
           Request a credit line
         </Text>
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Amount">
@@ -729,11 +678,25 @@ function RequestSheet({
             <Text role="caption">{catalog.terms.text}</Text>
           </View>
         ) : null}
+        {signs ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAccount }} onPress={() => setShowAccount((v) => !v)} hitSlop={8}>
+              <Text role="small" style={styles.link}>
+                {showAccount ? t("onboard.v5.hideAccount") : t("onboard.v5.readAccount")}
+              </Text>
+            </Pressable>
+            {showAccount && account?.text ? (
+              <View style={styles.terms}>
+                <Text role="caption">{account.text}</Text>
+              </View>
+            ) : null}
+          </>
+        ) : null}
         <Text role="small" tone="muted">
           {t("credit.signingAs", { name: catalog.signer.name ?? catalog.signer.email ?? "the owner" })}
         </Text>
       </ScrollView>
-      {!catalog.can_request ? (
+      {!canRequest ? (
         <View style={styles.amber}>
           <Text role="small" tone="statusAmberInk">
             {blockSentence(catalog.blocked_by, t) ?? t("credit.block.closed")}
@@ -746,8 +709,8 @@ function RequestSheet({
         </Text>
       ) : null}
       <View style={styles.foot2}>
-        <Pill label="Cancel" quiet disabled={sending} onPress={onClose} />
-        <Pill label={sending ? "Sending…" : "Sign and send"} disabled={!option || !optionOpen || !catalog.fx || sending || !catalog.can_request} onPress={() => void send()} />
+        <Pill head label="Cancel" disabled={sending} onPress={onClose} />
+        <Pill head primary label={sending ? "Sending…" : signs ? "Sign and send" : "Send request"} disabled={!option || !optionOpen || !catalog.fx || sending || !canRequest || (signs && !account?.text)} onPress={() => void send()} />
       </View>
     </View>
   );
@@ -850,22 +813,6 @@ function QuestionField({
   );
 }
 
-function Pill({ label, onPress, disabled = false, quiet = false }: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.pill, quiet ? styles.chipOff : styles.chipOn, (pressed || disabled) && styles.dim]}
-    >
-      <Text role="button" tone={quiet ? "ink" : "onBusiness"}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** The decision notice (web CreditDecisionNotice): drawing it marks it read. */
 export function CreditDecisionNotice({
   placeId,
@@ -912,27 +859,19 @@ export function CreditDecisionNotice({
 const styles = StyleSheet.create({
   card: { gap: space.lg, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   notice: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  head: { flexDirection: "row", alignItems: "center", gap: space.md },
-  mark: { width: 40, height: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   smallMark: { width: 36, height: 36, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   flex: { flex: 1, minWidth: 0 },
   flip: { transform: [{ rotate: "180deg" }] },
-  part: { gap: space.lg },
-  rowBare: { gap: space.md },
-  row: { gap: space.md, paddingTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  rowHead: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  stateCol: { gap: 4, alignItems: "flex-start" },
   link: { color: colors.ink, fontWeight: "600", textDecorationLine: "underline" },
   reason: { marginTop: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.lg, backgroundColor: colors.statusRed },
   num: { fontVariant: ["tabular-nums"] },
-  bar: { height: 8, flexDirection: "row", gap: 2, borderRadius: 4, overflow: "hidden" },
+  bar: { marginTop: space.sm, height: 8, flexDirection: "row", gap: 2, borderRadius: 4, overflow: "hidden" },
   segment: { flexBasis: 0, minWidth: 4, backgroundColor: colors.fill, overflow: "hidden" },
   used: { height: "100%", backgroundColor: colors.ink },
   overCap: { flexBasis: 0, minWidth: 4, backgroundColor: colors.danger },
-  table: { gap: space.sm, paddingTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  table: { gap: space.sm, paddingBottom: space.sm },
   between: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
-  lineRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  lineRow: { borderTopWidth: 1, borderTopColor: colors.hairline },
   lineHead: { minHeight: 44, flexDirection: "row", alignItems: "flex-start", gap: space.md, paddingVertical: space.md },
   seq: { width: 20 },
   titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
@@ -940,7 +879,6 @@ const styles = StyleSheet.create({
   facts: { gap: 4, paddingLeft: 32, paddingBottom: space.md },
   fact: { flexDirection: "row", gap: space.md },
   factKey: { width: 110 },
-  foot: { paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   sheet: { gap: space.lg, paddingBottom: space.xl },
   foot2: { flexDirection: "row", justifyContent: "flex-end", gap: space.sm, paddingTop: space.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
@@ -957,6 +895,4 @@ const styles = StyleSheet.create({
   amber: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.statusAmber },
   terms: { padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft },
   sheetError: { paddingTop: space.sm },
-  pill: { height: 40, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full },
-  dim: { opacity: disabledOpacity },
 });

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 /** A Monitor list's next page: "Older", "Loading…" while it reads, and the
  *  failure sentence above it. */

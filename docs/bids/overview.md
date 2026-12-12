@@ -31,9 +31,9 @@ Any place that fails is named in a 409 `place_unavailable` with its `place_ids`,
 
 ## The falling bonus
 
-The bonus starts at 50% and falls two points a minute, continuously, to 20%, where the bid ends. A bid lives 15 minutes: `expires_at` = sent + (start − floor) / fall + hold, and the hold at the floor is 0.
+The bonus starts at 50% and falls two points a minute, continuously, to 20% at minute 15, then stays at 20% until the hour is up (MESITA-6777). A bid lives 1 hour: `expires_at` = sent + (start − floor) / fall + hold, 15 minutes of fall plus a hold at the floor (`hold_min`) of 45. The guest reads "The bonus drops 2% every minute down to 20%, then stays there for 45 minutes"; a place's row reads "20% · lowest" once the bonus stops falling, with its clock still running.
 
-The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
+The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`), a live config value: a migration changes a number, never a key, since a renamed or dropped key resets it (the hour is `20270131193000_bid_one_hour.sql`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 
 One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole pesos, rounded down. Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`). A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
 

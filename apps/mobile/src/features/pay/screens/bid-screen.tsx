@@ -202,7 +202,7 @@ function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead
         </View>
         {again && again.dropped > 0 ? <Text role="small" tone="muted" style={styles.center}>{t("bids.ended.dropped", { count: again.dropped })}</Text> : null}
         <View style={styles.how}>
-          <Text role="small" tone="muted" style={styles.center}>{t("bids.dropsLine", { pct: wholePct(rules.decay_bps_per_min) })}</Text>
+          <Text role="small" tone="muted" style={styles.center}>{rules.hold_min > 0 ? t("bids.dropsHoldLine", { pct: wholePct(rules.decay_bps_per_min), floor: wholePct(rules.floor_bps), count: rules.hold_min }) : t("bids.dropsLine", { pct: wholePct(rules.decay_bps_per_min) })}</Text>
           <Pressable accessibilityRole="button" onPress={onHow} style={({ pressed }) => [styles.howPill, pressed && pressedStyle]}>
             <Icon strokeWidth={2.5} name="trending-down" size={18} color={colors.bidDeep} />
             <Text role="payLine" tone="bidDeep">{t("bids.how.title")}</Text>

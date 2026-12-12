@@ -94,7 +94,7 @@ export function AcceptDialog({
             <h2 id={titleId} className={CARD_TITLE_CLASS}>
               {t("bids.acceptTitle", { name })}
             </h2>
-            <p className="text-muted-foreground mt-0.5 text-sm">{t("bids.bonusFalling", { pct })}</p>
+            <p className="text-muted-foreground mt-0.5 text-sm">{t(bid.bonus_bps <= bid.floor_bps ? "bids.bonusLowest" : "bids.bonusFalling", { pct })}</p>
           </div>
           <button
             type="button"

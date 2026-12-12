@@ -79,7 +79,6 @@
   "answerWhole": "\"{{label}}\" deve ser um número inteiro",
   "sizeOpensOnce": "{{amount}} abre quando a Mesita aprovar uma linha de {{needs}}",
   "linesUnread": "Não conseguimos ler suas linhas de crédito. Recarregue a página.",
-  "cardAbout": "Seu acordo com a Mesita e suas linhas de crédito: quanto os clientes podem pré-pagar aqui.",
   "decisionAccept": "Aceite-a em Pagamentos para ativá-la: o valor é fixado na sua moeda pelo câmbio desse dia.",
   "accept": {
     "title": "Aceite sua linha de crédito",

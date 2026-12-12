@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
 import { StatusBox } from "@/components/status-box";
@@ -10,15 +10,15 @@ import { pushPermission, type PushPermission } from "@/features/notifications";
 
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
+import { ErrorLine, PlainCard, SettingsRow } from "../components/settings-card";
 import { attempt } from "../payments/rules";
 import { NOTIFICATION_EVENTS, saveNotifications, type GeneralPlace, type NotificationEvent } from "./api";
-import { Card, Divider, ErrorLine, Row } from "./rows";
 
 // NOTIFICATIONS (web general/NotificationsCard, MESITA-6552, Pato 2026-12-09:
 // "in settings also enable notifications, or at least the shortcuts"): "On
 // this phone", one switch per event, your own for this place: New bid ·
-// Voucher sold · Table request · Payout sent or failed. Each saves the moment
-// it flips. Then Phone settings: Allowed or Blocked, read from the phone
+// Voucher sold · Table request · Payout, each with the web's line of what it
+// tells you. Each saves the moment it flips. Then Phone settings: Allowed or Blocked, read from the phone
 // (again whenever the app comes back to the front), with Open, which opens
 // the phone's own settings for Mesita. A phone never asked has no Mesita
 // entry in its settings yet, so there Open goes to Me › Notifications, the
@@ -32,7 +32,7 @@ const LABEL: Record<NotificationEvent, string> = {
   new_bid: "New bid",
   voucher_sold: "Voucher sold",
   table_request: "Table request",
-  payout: "Payout sent or failed",
+  payout: "Payout",
 };
 
 type Props = { place: GeneralPlace; queryKey: unknown[]; t: BusinessT };
@@ -80,22 +80,19 @@ function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonN
   const neverAsked = permission === "ask";
   const open = () => (neverAsked ? router.push("/me/notifications") : void Linking.openSettings());
   return (
-    <Card title="Notifications" sub={t("general.notificationsAboutPhone")}>
-      {NOTIFICATION_EVENTS.map((event, i) => (
-        <Fragment key={event}>
-          {i > 0 ? <Divider /> : null}
-          <Row
-            label={LABEL[event]}
-            action={<Switch on={switches[event]} pending={pending !== null} onPress={() => void flip(event)} label={`${LABEL[event]}: ${switches[event] ? "on" : "off"}`} />}
-          >
-            <Text role="label" accessibilityLiveRegion="polite">
-              {pending === event ? "Saving…" : switches[event] ? "On" : "Off"}
-            </Text>
-          </Row>
-        </Fragment>
+    <PlainCard title="Notifications" sub={t("general.notificationsAboutPhone")}>
+      {NOTIFICATION_EVENTS.map((event) => (
+        <SettingsRow
+          key={event}
+          label={LABEL[event]}
+          action={<Switch on={switches[event]} pending={pending !== null} onPress={() => void flip(event)} label={`${LABEL[event]}: ${switches[event] ? "on" : "off"}`} />}
+        >
+          <Text role="small" accessibilityLiveRegion="polite">
+            {pending === event ? "Saving…" : t(`general.notify_${event}`)}
+          </Text>
+        </SettingsRow>
       ))}
-      <Divider />
-      <Row label="Phone settings" action={<Pill label="Open" onPress={open} />}>
+      <SettingsRow label="Phone settings" action={<Pill label="Open" hint="Open phone settings" onPress={open} />}>
         {permission === null ? (
           <Text role="small" tone="muted">
             …
@@ -112,9 +109,9 @@ function SwitchesCard({ place, queryKey, t, switches }: Props & { switches: NonN
             )}
           </>
         )}
-      </Row>
-      <ErrorLine text={error} />
-    </Card>
+      </SettingsRow>
+      <ErrorLine row text={error} />
+    </PlainCard>
   );
 }
 

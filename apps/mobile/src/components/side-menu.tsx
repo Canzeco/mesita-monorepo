@@ -7,11 +7,11 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
 import { StatusBox } from "@/components/status-box";
-import { colors, radius, space, type as roles, weight } from "@/theme";
+import { businessColors as colors, radius, space, type as roles, weight } from "@/theme";
 
 // THE BUSINESS SIDE MENU (the web's BusinessShell drawer, MESITA-6327):
-// 288pt from the left over a 40% scrim, in 200ms. Near-black for everyone
-// (MESITA-6536, Pato: "use b, but with dark background"): the word; the place
+// 288pt from the left over a 40% scrim, in 200ms. Ink for everyone
+// (MESITA-6536, MESITA-6782): the word; the place
 // as a card one step lighter, with one Switch place pill inside it (MESITA-6720); one flat list of monochrome
 // rows (MESITA-6735, the web's MESITA-6731: no group labels), the open page a soft grey pill; at the foot one Account row
 // (MESITA-6720), where the switch to the guest app lives. A row, the scrim or
@@ -21,7 +21,7 @@ export const MENU_WIDTH = 288;
 const SLIDE_MS = 200;
 
 /** `onPress` null: no place is chosen, so the row is greyed and inert.
- *  `badge` (MESITA-6544, Bids' "N live") is a green status box. */
+ *  `badge` (MESITA-6729, Payments' "Complete") is a blue status box. */
 export type MenuItem = {
   key: string;
   label: string;
@@ -29,8 +29,8 @@ export type MenuItem = {
   active: boolean;
   dot?: string;
   badge?: string;
-  /** MESITA-6729: Payments' "Complete" is blue; every other badge green. */
-  badgeTone?: "green" | "blue";
+  /** Live bids now: a wine round count. */
+  live?: number;
   onPress: (() => void) | null;
 };
 
@@ -130,26 +130,33 @@ function Pill({ icon, label, active = false, onPress }: { icon: IconName; label:
       onPress={onPress}
       style={({ pressed }) => [styles.inkPill, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={16} color={colors.onInk} strokeWidth={2} />
-      <Text role="caption" numberOfLines={1} style={[styles.onInk, styles.on]}>
+      <Icon name={icon} size={18} color={colors.onInk} strokeWidth={2} />
+      <Text role="label" numberOfLines={1} style={styles.onInk}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-/** Every row one size (MESITA-3153): 40pt, a 20pt icon slot. The open page:
- *  the grey pill, the heavier icon and word. */
+/** Every row one size (MESITA-3153): 44pt, 15pt words, a 20pt icon slot. The
+ *  open page: the grey pill, the heavier icon and word. */
 function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) {
   const inner = (
     <>
       <View style={styles.iconSlot}>
         <Icon name={row.icon} size={20} color={colors.onInk} strokeWidth={row.active ? 2.5 : 1.75} />
       </View>
-      <Text role="label" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
+      <Text role="rowText" numberOfLines={1} style={[styles.flex, styles.onInk, row.active && styles.on]}>
         {row.label}
       </Text>
-      {row.badge ? <StatusBox status={{ label: row.badge, tone: row.badgeTone ?? "green" }} /> : null}
+      {row.live ? (
+        <View style={styles.live}>
+          <Text role="button" maxFontSizeMultiplier={1} style={[styles.onInk, styles.liveCount]}>
+            {row.live}
+          </Text>
+        </View>
+      ) : null}
+      {row.badge ? <StatusBox status={{ label: row.badge, tone: "blue" }} /> : null}
       {row.dot ? <View style={styles.dot} /> : null}
     </>
   );
@@ -163,7 +170,7 @@ function Row({ row, onPress }: { row: MenuItem; onPress: (() => void) | null }) 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.label}
+      accessibilityLabel={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
       accessibilityState={{ selected: row.active }}
       onPress={onPress}
       style={({ pressed }) => [styles.row, (row.active || pressed) && styles.pill]}
@@ -183,37 +190,39 @@ const styles = StyleSheet.create({
     width: MENU_WIDTH,
     paddingHorizontal: space.md,
     borderRightWidth: 1,
-    borderRightColor: colors.onInkLine,
-    backgroundColor: colors.ink,
+    borderRightColor: colors.menuLine,
+    backgroundColor: colors.menuGround,
   },
-  wordmark: { flexDirection: "row", alignItems: "center", height: 40, paddingHorizontal: space.md, marginBottom: space.lg, alignSelf: "flex-start" },
+  wordmark: { flexDirection: "row", alignItems: "center", height: 40, paddingHorizontal: space.md, marginBottom: 20, alignSelf: "flex-start" },
   groups: { flex: 1 },
   groupsInner: { gap: 2, paddingVertical: 2 },
-  placeCard: { gap: space.md, padding: 14, borderRadius: radius["2xl"], backgroundColor: colors.meHeroAvatar },
+  placeCard: { gap: space.md, padding: 14, borderRadius: radius["2xl"], backgroundColor: colors.menuCard },
   placeHead: { flexDirection: "row", alignItems: "center", gap: space.md },
   placeText: { flex: 1, minWidth: 0, gap: 2 },
   placePills: { flexDirection: "row", gap: space.sm },
   inkPill: {
     flex: 1,
-    height: 36,
+    height: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 8,
+    paddingHorizontal: space.md,
     borderRadius: radius.full,
-    backgroundColor: colors.onPhotoFill,
+    backgroundColor: colors.menuPill,
   },
   onInk: { color: colors.onInk },
-  onInkSoft: { color: colors.onInkSoft },
-  group: { marginTop: space.lg, gap: 2 },
-  row: { height: 40, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, borderRadius: radius.lg },
-  pill: { backgroundColor: colors.onPhotoFill },
+  onInkSoft: { color: colors.onMenuSoft },
+  group: { marginTop: 20, gap: 2 },
+  row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: radius.xl },
+  pill: { backgroundColor: colors.menuRow },
+  live: { minWidth: 20, height: 20, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderRadius: radius.full, backgroundColor: colors.wine },
+  liveCount: { fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   iconSlot: { width: 20, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },
   on: { fontWeight: weight.semibold },
   off: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onInkSoft },
-  foot: { marginTop: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.onInkLine },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onMenuSoft },
+  foot: { marginTop: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.menuLine },
 });

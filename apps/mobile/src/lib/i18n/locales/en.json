@@ -1699,6 +1699,8 @@
     "range": "{{floor}} to {{start}}",
     "drops": "Drops {{pct}} every minute",
     "dropsLine": "The bonus drops {{pct}} every minute.",
+    "dropsHoldLine_one": "The bonus drops {{pct}} every minute down to {{floor}}, then stays there for {{count}} minute.",
+    "dropsHoldLine_other": "The bonus drops {{pct}} every minute down to {{floor}}, then stays there for {{count}} minutes.",
     "onlyWhen": "You pay only when a place accepts.",
     "how": {
       "title": "How it works",

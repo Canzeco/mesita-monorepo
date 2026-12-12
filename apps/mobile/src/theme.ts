@@ -202,8 +202,9 @@ export const colors = {
   /** Behind a window. */
   dim: "rgba(0, 0, 0, 0.45)",
   /** THE BUSINESS KIT (docs/mobile-app/business-side.md, MESITA-6350), the web console's tokens:
-   *  its action colour (--action-business, oklch 0.16 0.035 15) and what
-   *  sits on it; Stripe's purple on the Card badge and Stripe buttons; a
+   *  its near-black and what sits on it, which the one guest Switch still
+   *  wears (the Business side's own action is wine: businessColors below);
+   *  Stripe's purple on the Card badge and Stripe buttons; a
    *  live row's tint (--primary 10% on the card); a voucher badge's ground
    *  (--action-buy-credits at 15%). */
   business: "#1d1012",
@@ -261,9 +262,6 @@ export const colors = {
   referralsAccent: "#e10069",
   referralsBand: "#fef2f4",
   referralsBandInk: "#940543",
-  /** Business › Inbox (MESITA-6735, the web's inbox WINE): the live bid's
-   *  border, its LIVE line and the one button. */
-  inboxWine: "#940543",
   referralsBandFigure: "#bb0056",
   /** Payments › How it works (MESITA-6668): the plum card, brand-pink-950
    *  (assets/brand/brand.json color.pink), white words. */
@@ -354,7 +352,63 @@ export const colors = {
   /** Popular times' bars (foreground/80) and its idle day chips (muted/60). */
   popularBar: "rgba(23, 23, 23, 0.8)",
   fillSoft: "rgba(239, 239, 239, 0.6)",
+
+  /** The main action's fill: ink here, wine on the Business side (businessColors). */
+  action: WEB_COLORS.foreground,
+  /** THE BUSINESS CANVAS (MESITA-6782, the web console's globals.css from
+   *  MESITA-6781): wine, its soft ground, the header band's small line, its
+   *  wash, edge and destructive word; a card's row line; a live bid's clock
+   *  track; the ink menu's open row, card, pill, edges and soft words. */
+  wine: "#940543",
+  /** The setup step that asks for something now. */
+  wineWash: "#fcf5f8",
+  wineSoft: "#f6e9ee",
+  onWineSoft: "#f6dce7",
+  onWineWash: "rgba(255, 255, 255, 0.16)",
+  onWineDanger: "#ffd9d2",
+  hairline: "#eee7e4",
+  clockTrack: "#eee3df",
+  menuGround: "#141414",
+  menuRow: "#333333",
+  menuCard: "#222222",
+  menuPill: "#3d3d3d",
+  menuLine: "#4a4a4a",
+  onMenuSoft: "rgba(255, 255, 255, 0.85)",
 } as const;
+
+export type Palette = { readonly [K in keyof typeof colors]: string };
+
+/** THE BUSINESS SIDE'S COLOURS (MESITA-6782): the guest app's, with the web
+ *  console's paper, warm greys, ink and wine over them. Business files import
+ *  this as `colors`; the shared components read it from `usePalette()`
+ *  (components/palette.tsx), so a guest screen never changes. */
+export const businessColors: Palette = {
+  ...colors,
+  page: "#f7f3f1",
+  fill: "#f3edea",
+  fillSoft: "#faf8f7",
+  bone: "#eae2df",
+  ink: "#141414",
+  muted: "#5e5754",
+  border: "#e4dcd9",
+  action: colors.wine,
+  business: colors.wine,
+  onBusiness: "#ffffff",
+  freshRow: colors.wineSoft,
+};
+
+/** The same, inside the wine header band (the web's `.business-header`): an
+ *  outlined pill there is a white line and white words on the wine. */
+export const bandColors: Palette = {
+  ...businessColors,
+  page: colors.wine,
+  paper: "transparent",
+  fill: colors.onWineWash,
+  ink: "#ffffff",
+  muted: colors.onWineSoft,
+  border: "#ffffff",
+  danger: colors.onWineDanger,
+};
 
 /** The Location window's city list (MESITA-6569): one colour per country,
  *  the circle behind each city's white mark. Copied in cities.ts order from
@@ -483,6 +537,16 @@ export const type = {
   payTitle: { ...text.xl, fontWeight: weight.bold },
   payLine: { ...text.base, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   paySmall: { ...text.sm, fontWeight: weight.bold },
+  /** The Business side (MESITA-6782, the web console at phone width): the
+   *  page's name on the wine band, a card's title, a settings row's value
+   *  and a menu row (15), a live bid's clock and its figures. */
+  bandTitle: { fontFamily, fontSize: 28, lineHeight: 33, fontWeight: weight.semibold, letterSpacing: -0.56 },
+  boxTitle: { ...text.xl, fontWeight: weight.semibold, letterSpacing: -0.2 },
+  rowText: { fontFamily, fontSize: 15, lineHeight: 21, fontWeight: weight.normal },
+  rowStrong: { fontFamily, fontSize: 15, lineHeight: 21, fontWeight: weight.semibold },
+  bidClock: { fontFamily, fontSize: 34, lineHeight: 38, fontWeight: weight.bold, letterSpacing: -0.68, fontVariant: ["tabular-nums"] },
+  planPrice: { fontFamily, fontSize: 44, lineHeight: 52, fontWeight: weight.semibold, letterSpacing: -0.88, fontVariant: ["tabular-nums"] },
+  bidFigure: { fontFamily, fontSize: 22, lineHeight: 28, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   /** The live bid's falling percent, one width per digit. */
   payPct: { ...text["3xl"], fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },

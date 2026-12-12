@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 /** A filtered Monitor list (web-business FilterBanner): the sentence and
  *  "Show all ✕", which drops the filter. */

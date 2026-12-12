@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, fontMono, pressedStyle, radius, space, type } from "@/theme";
+import { businessColors as colors, fontMono, pressedStyle, radius, space, type } from "@/theme";
 
 export type DetailLine = { label: string; value: string; strong?: boolean; muted?: boolean; rule?: boolean };
 export type DetailAction = { label: string; icon?: IconName; onPress: () => void };

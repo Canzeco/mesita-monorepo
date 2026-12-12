@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 /** A Business box (web-business SectionCard): a 40pt grey icon chip, the
  *  title, a one-line subtitle, a right slot, then the box's body. */

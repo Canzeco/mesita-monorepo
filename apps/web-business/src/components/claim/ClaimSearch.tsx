@@ -81,7 +81,7 @@ const ROW = "hover:bg-muted/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-4
 const NAME = "block truncate text-base font-semibold";
 const LINE = "text-muted-foreground mt-0.5 block truncate text-sm";
 const TAG = "hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold sm:inline";
-const ACT_INK = "bg-foreground text-background inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold";
+const ACT_MAIN = "bg-action-business text-action-business-foreground inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-semibold";
 const ACT_LINE = "border-border inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold";
 
 export function ClaimSearch() {
@@ -355,7 +355,7 @@ export function ClaimSearch() {
                       </span>
                     </span>
                     {!p.mine && !p.claimed_by ? <span className={`${TAG} bg-[var(--brand-pink-50)] text-[var(--brand-pink-700)]`}>{t("search.onMesita")}</span> : null}
-                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_INK}>{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
+                    <span className={p.claimed_by && !p.mine ? ACT_LINE : ACT_MAIN}>{p.claimed_by && !p.mine ? "Claimed" : "Claim"}</span>
                   </button>
                 )}
               </li>
@@ -372,7 +372,7 @@ export function ClaimSearch() {
                     <span className={LINE}>{p.address ?? ""}</span>
                   </span>
                   <span className={`${TAG} bg-muted text-muted-foreground`}>{t("search.notOnMesita")}</span>
-                  <span className={ACT_INK}>
+                  <span className={ACT_MAIN}>
                     <Plus className="size-4" aria-hidden />
                     Add and claim
                   </span>

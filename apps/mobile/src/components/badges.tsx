@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { StatusBox, type StatusTone, type TicketStatus } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { colors, radius } from "@/theme";
+import { businessColors as colors, radius } from "@/theme";
 
 export { StatusBox, type StatusTone, type TicketStatus };
 

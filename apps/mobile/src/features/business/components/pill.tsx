@@ -1,18 +1,44 @@
 import { Pressable, StyleSheet } from "react-native";
 
+import { usePalette } from "@/components/palette";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius } from "@/theme";
+import { disabledOpacity, pressedStyle, radius } from "@/theme";
 
-/** The console's two small pills: PRIMARY (ink) and SECONDARY (outlined).
- *  `head`: a page header's button, 44 tall as on the web at phone width
- *  (MESITA-6550/6551). */
-export function Pill({ label, onPress, primary = false, head = false }: { label: string; onPress: () => void; primary?: boolean; head?: boolean }) {
+/** The console's pills (MESITA-6782): PRIMARY is wine, the page's one main
+ *  action; the other is outlined. 40 tall in a row or a card, `head` 44 in a
+ *  page's header, where it turns white on wine by itself. */
+export function Pill({
+  label,
+  onPress,
+  primary = false,
+  head = false,
+  disabled = false,
+  hint,
+}: {
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+  head?: boolean;
+  disabled?: boolean;
+  /** The spoken name, when the word alone is not enough. */
+  hint?: string;
+}) {
+  const palette = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={hint ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.pill, head && styles.head, primary ? styles.primary : styles.secondary, pressed && pressedStyle]}
+      hitSlop={4}
+      style={({ pressed }) => [
+        styles.pill,
+        head && styles.head,
+        primary ? { backgroundColor: palette.action, borderColor: palette.action } : { backgroundColor: palette.paper, borderColor: palette.border },
+        pressed && pressedStyle,
+        disabled && styles.off,
+      ]}
     >
       <Text role="label" tone={primary ? "onInk" : "ink"}>
         {label}
@@ -22,8 +48,7 @@ export function Pill({ label, onPress, primary = false, head = false }: { label:
 }
 
 const styles = StyleSheet.create({
-  pill: { minHeight: 36, paddingHorizontal: 16, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
-  head: { minHeight: 44 },
-  primary: { backgroundColor: colors.ink },
-  secondary: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  pill: { minHeight: 40, paddingHorizontal: 18, borderRadius: radius.full, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  head: { minHeight: 44, paddingHorizontal: 20 },
+  off: { opacity: disabledOpacity },
 });

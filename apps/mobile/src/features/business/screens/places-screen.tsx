@@ -4,16 +4,17 @@ import { StyleSheet, View } from "react-native";
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
+import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
-import { claimHref, placeHref } from "../access/menu";
+import { claimHref, placeHref, placeRoot } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { rememberPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
-import { Box } from "../components/box";
 import { Pill } from "../components/pill";
+import { FreeRow, PlainCard } from "../components/settings-card";
 import { draftIds } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -25,8 +26,8 @@ const STATE_KEY: Record<string, string> = {
 };
 
 /** YOUR PLACES, the lower half of Switch place (MESITA-6720; web-business
- *  places/page.tsx + PlacesBoard): Selected, the place the menu works on,
- *  over Yours, the places you run or asked to run. The search above it is
+ *  places/page.tsx + PlacesBoard): the ink Working on card, the place the
+ *  menu works on, over the places you run or asked to run. The search above it is
  *  the Add screen's (./add-screen), which draws this. A new owner with
  *  nothing sees only the search. */
 export function YourPlaces() {
@@ -66,105 +67,81 @@ export function YourPlaces() {
     <>
       {inviteNote}
       {selected ? (
-        <Box>
-          <BoxTitle title="Selected" sub={t("places.selectedSub")} />
-          <View style={styles.selected}>
-            <PlacePhoto photo={selected.photo ?? null} size={56} />
-            <View style={styles.flex}>
-              <Text role="strong" numberOfLines={1}>
-                {selected.name ?? t("places.unnamed")}
+        <View accessibilityLabel={t("places.workingOn")} style={styles.working}>
+          <PlacePhoto photo={selected.photo ?? null} size={80} />
+          <View style={styles.flex}>
+            <Text role="caption" style={styles.soft}>
+              {t("places.workingOn")}
+            </Text>
+            <Text role="boxTitle" tone="onInk" numberOfLines={2}>
+              {selected.name ?? t("places.unnamed")}
+            </Text>
+            {roleLine ? (
+              <Text role="small" style={styles.soft}>
+                {roleLine}
               </Text>
-              {roleLine ? (
-                <Text role="small" tone="muted">
-                  {roleLine}
-                </Text>
-              ) : null}
-            </View>
-            <Pill primary label="Open" onPress={() => go(placeHref(selected.id, "inbox"))} />
+            ) : null}
           </View>
-        </Box>
+          <Pill head label="Edit profile" onPress={() => go(placeHref(selected.id, "profile"))} />
+        </View>
       ) : null}
 
-      <Box>
-        <BoxTitle title="Yours" sub={t("places.yoursSub")} />
+      <PlainCard title="Your places" count={places.length > 0 ? String(places.length) : null}>
         {places.length > 0 ? (
-          <View>
-            {places.map((p, i) => (
-              <View key={p.place_id} style={[styles.row, i > 0 && styles.divider]}>
-                <PlacePhoto photo={p.photo ?? null} size={48} />
-                <View style={styles.flex}>
-                  <Text role="body" numberOfLines={1}>
-                    {p.name ?? t("places.unnamed")}
+          places.map((p) => (
+            <FreeRow key={p.place_id} style={styles.row}>
+              <PlacePhoto photo={p.photo ?? null} size={56} />
+              <View style={styles.words}>
+                <Text role="rowStrong" numberOfLines={2}>
+                  {p.name ?? t("places.unnamed")}
+                </Text>
+                <View style={styles.state}>
+                  {p.state === "pending" ? <Icon name="clock" size={14} color={colors.muted} /> : null}
+                  <Text role="small" tone="muted" style={styles.flex}>
+                    {t(STATE_KEY[p.state] ?? "places.stateRejected")}
                   </Text>
-                  <View style={styles.state}>
-                    {p.state === "pending" ? <Icon name="clock" size={14} color={colors.muted} /> : null}
-                    <Text role="small" tone="muted" style={styles.flex}>
-                      {t(STATE_KEY[p.state] ?? "places.stateRejected")}
-                    </Text>
-                  </View>
-                  {p.state === "rejected" && p.decision_note ? (
-                    <Text role="small" tone="muted">
-                      {t("places.rejectedNote", { note: p.decision_note })}
-                    </Text>
-                  ) : null}
                 </View>
-                {p.state === "owner" ? (
-                  <View style={styles.actions}>
-                    {selected?.id === p.place_id ? (
-                      <View style={styles.picked}>
-                        <Icon name="circle-check" size={16} color={colors.muted} />
-                        <Text role="label" tone="muted">
-                          Selected
-                        </Text>
-                      </View>
-                    ) : (
-                      <Pill label="Select" onPress={() => away(p.place_id, () => rememberPlace({ id: p.place_id, name: p.name ?? null, photo: p.photo ?? null }))} />
-                    )}
-                    <Pill primary label="Open" onPress={() => away(p.place_id, () => go(placeHref(p.place_id, "inbox")))} />
-                  </View>
-                ) : (
-                  <Pill label={p.state === "pending" ? "View" : "Claim again"} onPress={() => go(claimHref(p.place_id))} />
-                )}
+                {p.state === "rejected" && p.decision_note ? (
+                  <Text role="small" tone="muted">
+                    {t("places.rejectedNote", { note: p.decision_note })}
+                  </Text>
+                ) : null}
+                <View style={styles.actions}>
+                  {p.state === "owner" ? (
+                    <>
+                      {selected?.id === p.place_id ? (
+                        <StatusBox status={{ label: t("places.current"), tone: "green" }} />
+                      ) : (
+                        <Pill label="Select" onPress={() => away(p.place_id, () => rememberPlace({ id: p.place_id, name: p.name ?? null, photo: p.photo ?? null }))} />
+                      )}
+                      <Pill primary label="Open" onPress={() => away(p.place_id, () => go(placeRoot(p.place_id)))} />
+                    </>
+                  ) : (
+                    <Pill label={p.state === "pending" ? "View" : "Claim again"} onPress={() => go(claimHref(p.place_id))} />
+                  )}
+                </View>
               </View>
-            ))}
-          </View>
+            </FreeRow>
+          ))
         ) : (
-          <View style={styles.empty}>
-            <Icon name="store" size={24} color={colors.muted} />
-            <Text role="small" tone="muted" style={styles.center}>
+          <FreeRow>
+            <Text role="small" tone="muted">
               {t("places.subNew")}
             </Text>
-
-          </View>
+          </FreeRow>
         )}
-      </Box>
+      </PlainCard>
     </>
-  );
-}
-
-function BoxTitle({ title, sub }: { title: string; sub: string }) {
-  return (
-    <View style={styles.boxTitle}>
-      <Text role="heading" accessibilityRole="header">
-        {title}
-      </Text>
-      <Text role="small" tone="muted">
-        {sub}
-      </Text>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   boneTall: { height: 240, borderRadius: radius["2xl"] },
-  boxTitle: { gap: space.xs },
-  selected: { flexDirection: "row", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius["2xl"], backgroundColor: colors.fillSoft },
+  working: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.lg, padding: 20, borderRadius: radius["2xl"], backgroundColor: colors.ink },
+  soft: { color: colors.onInk, opacity: 0.75 },
   flex: { flex: 1, minWidth: 0 },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: space.lg, paddingVertical: space.md },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: space.lg },
+  words: { flex: 1, minWidth: 0, gap: 2 },
   state: { flexDirection: "row", gap: space.xs, alignItems: "flex-start" },
-  actions: { alignItems: "flex-end", gap: space.sm },
-  picked: { flexDirection: "row", alignItems: "center", gap: space.xs, minHeight: 36, paddingHorizontal: space.sm },
-  empty: { alignItems: "center", gap: space.sm, paddingHorizontal: 20, paddingVertical: space.xxl, borderRadius: radius["2xl"], backgroundColor: colors.fillSoft },
-  center: { textAlign: "center", maxWidth: 280 },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingTop: space.sm },
 });

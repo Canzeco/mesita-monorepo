@@ -2,14 +2,13 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { HEADER_HEIGHT } from "@/components/header";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
-/** The Business side's top bar (the web's PhoneTop, MESITA-6327): the menu
- *  button, the open page's name, and the place's photo, which opens Places.
- *  The button wears a row's dot, so its news still shows. */
+/** The Business side's top bar (the web's PhoneTop, MESITA-6327, 6782): the
+ *  menu button, the place's name, and the place's photo, which opens Places.
+ *  The button wears a wine dot for live bids or a row's news. */
 export function TopBar({
   title,
   photo,
@@ -22,7 +21,7 @@ export function TopBar({
   photo: string | null;
   /** "<name>, switch place", or "Places". */
   placeLabel: string;
-  /** A row's news (Connect Stripe, a credit decision), or null. */
+  /** Live bids, Connect Stripe or a credit decision, or null. */
   news: string | null;
   onMenu: () => void;
   onPlace: () => void;
@@ -52,8 +51,8 @@ export function TopBar({
   );
 }
 
-/** A place's 28pt photo, or the storefront on grey. */
-export function PlacePhoto({ photo, size = 28 }: { photo: string | null; size?: number }) {
+/** A place's 36pt photo, or the storefront on grey. */
+export function PlacePhoto({ photo, size = 36 }: { photo: string | null; size?: number }) {
   if (photo) return <Image source={{ uri: photo }} style={[styles.photo, { width: size, height: size }]} contentFit="cover" />;
   return (
     <View style={[styles.photo, styles.empty, { width: size, height: size }]}>
@@ -64,10 +63,10 @@ export function PlacePhoto({ photo, size = 28 }: { photo: string | null; size?: 
 
 const styles = StyleSheet.create({
   band: { backgroundColor: colors.paper, borderBottomWidth: 1, borderBottomColor: colors.border },
-  row: { height: HEADER_HEIGHT, flexDirection: "row", alignItems: "center", gap: space.xs, paddingLeft: space.xs, paddingRight: space.lg },
+  row: { height: 60, flexDirection: "row", alignItems: "center", gap: space.sm, paddingLeft: space.sm, paddingRight: space.lg },
   menu: { width: 44, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
-  dot: { position: "absolute", top: 10, right: 8, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.muted },
+  dot: { position: "absolute", top: 8, right: 6, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.wine },
   title: { flex: 1 },
-  photo: { borderRadius: radius.md, overflow: "hidden" },
+  photo: { borderRadius: radius.sm, overflow: "hidden" },
   empty: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
 });

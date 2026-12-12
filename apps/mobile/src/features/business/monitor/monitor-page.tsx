@@ -1,3 +1,4 @@
+import { usePathname } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -7,14 +8,16 @@ import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
-import { colors, disabledOpacity, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META, type PlaceTab } from "../access/menu";
+import { TAB_META, placeIdOf, type PlaceTab } from "../access/menu";
 import type { BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
+import { PerformanceStrip } from "../components/performance-strip";
 import { CurrencyMissing } from "./api";
 
-/** A Monitor page (the web's MonitorPage): its header and action, then the
+/** A Performance page (MESITA-6782): the wine header, named Performance with
+ *  the page's one line and its action; the page and period selects; then the
  *  body; bones while it loads; the owner-only card, a currency still being
  *  updated, or "These didn't load." with Try again. Pulls to refresh. */
 export function MonitorPage({
@@ -36,7 +39,7 @@ export function MonitorPage({
   onRefresh: () => void;
   children?: ReactNode;
 }) {
-  const meta = TAB_META[tab];
+  const placeId = placeIdOf(usePathname());
   const said = useErrorCopy(error instanceof CurrencyMissing ? null : error);
   let body: ReactNode = children;
   if (pending) {
@@ -55,7 +58,8 @@ export function MonitorPage({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} right={action} />
+      <PageHead title="Performance" sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
+      {placeId ? <PerformanceStrip placeId={placeId} tab={tab} /> : null}
       {body}
     </ScrollView>
   );
@@ -71,11 +75,11 @@ export function MonitorCard({ children }: { children: ReactNode }) {
 export function TableHead({ title, total }: { title: string; total: number | null }) {
   return (
     <View style={styles.head}>
-      <Text role="strong" accessibilityRole="header">
+      <Text role="boxTitle" accessibilityRole="header">
         {title}
       </Text>
       {total !== null ? (
-        <Text role="small" tone="muted" style={styles.num}>
+        <Text role="boxTitle" tone="muted" style={styles.num}>
           {total.toLocaleString("en-US")}
         </Text>
       ) : null}
@@ -158,8 +162,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
   empty: { paddingHorizontal: 20, paddingVertical: space.xxl },
   center: { textAlign: "center" },
-  head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
-  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 44, paddingLeft: 20, paddingRight: space.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.border },
+  head: { flexDirection: "row", alignItems: "baseline", gap: space.sm, paddingHorizontal: space.lg, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.hairline },
+  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 44, paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.hairline },
   shown: { flexShrink: 1 },
   num: { fontVariant: ["tabular-nums"] },
   older: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.md, borderRadius: radius.md },

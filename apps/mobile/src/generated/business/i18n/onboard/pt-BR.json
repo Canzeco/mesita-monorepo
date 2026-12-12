@@ -1,60 +1,13 @@
 {
-  "progress": "Passo {{n}} de 3",
-  "progressDone": "Os três passos estão prontos",
-  "next": {
-    "stripe": "Próximo: conecte o Stripe para que seu lugar possa receber pagamentos.",
-    "account": "Próximo: assine a Credit Account.",
-    "line": "Próximo: peça sua primeira linha de crédito.",
-    "review": "O Mesita está revisando seu pedido de linha de crédito. Esta página muda para suas ofertas assim que for aprovado.",
-    "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
-    "unknown": "Não foi possível verificar em que passo seu lugar está. Recarregue a página.",
-    "done": "Sua linha de crédito foi aprovada. Abrindo suas ofertas…",
-    "accept": "A Mesita aprovou sua linha de crédito. Aceite-a para ativá-la."
-  },
   "stripe": {
-    "open": "Sua própria conta Stripe, onde caem as vendas de vouchers. Nada mais abre até ela poder receber pagamentos.",
-    "done": "O Stripe pode receber pagamentos para o seu lugar.",
     "unknown": "Não foi possível verificar o Stripe. Recarregue a página."
   },
-  "account": {
-    "open": "Seu acordo com o Mesita para vender crédito: o crédito que os clientes compram é sua dívida com eles, honrada nas visitas. Você assina uma vez por lugar.",
-    "done": "Seu acordo com a Mesita para operar créditos está assinado.",
-    "locked": "Abre quando o Stripe puder receber pagamentos.",
-    "unknown": "Não foi possível verificar este passo. Recarregue a página."
-  },
   "line": {
-    "open": "Uma linha de crédito é o máximo de crédito que seus clientes podem ter no seu lugar ao mesmo tempo. Protege eles e você: as vendas pausam quando ela enche. As linhas têm tamanhos fixos; escolha um e responda algumas perguntas. O Mesita revisa cada pedido, e você aceita o valor quando ele é aprovado.",
-    "done": "A Mesita aprovou sua linha de crédito.",
-    "locked": "Abre quando a Credit Account estiver assinada.",
-    "lockedBoth": "Abre quando o Stripe puder receber pagamentos e a Credit Account estiver assinada.",
-    "review": "A Mesita está analisando seu pedido. A resposta aparece nesta página.",
-    "rejected": "A Mesita não aprovou seu último pedido. Você pode enviar outro.",
-    "unknown": "Não foi possível verificar este passo. Recarregue a página.",
-    "accept": "A Mesita aprovou sua linha de crédito. Aceite o valor para ativá-la: ele é fixado na sua moeda pelo câmbio desse dia."
+    "unknown": "Não foi possível verificar este passo. Recarregue a página."
   },
   "stripeExpired": "O link de configuração do Stripe expirou. Abra de novo.",
   "stripeChecking": "O Stripe ainda está verificando seus dados. Recarregue esta página em um instante.",
   "ownerOnly": "Só o dono pode conectar o Stripe, assinar ou pedir crédito. Você pode ver em que passo seu lugar está.",
-  "how": {
-    "eyebrow": "Buy Credits",
-    "title": "Seus clientes pagam antes de vir",
-    "lead": "Eles compram crédito no app do Mesita e ganham um bônus. O dinheiro chega à sua conta Stripe na hora da venda.",
-    "vouchers": {
-      "pays": "O cliente paga {{pays}}",
-      "gets": "e recebe {{gets}}"
-    },
-    "wait": {
-      "title_one": "O bônus chega {{count}} hora depois",
-      "title_other": "O bônus chega {{count}} horas depois",
-      "titleLater": "O bônus chega depois"
-    },
-    "fee": {
-      "title": "Taxa do Mesita: {{pct}}"
-    },
-    "refund": {
-      "title": "O crédito não é reembolsável e nunca expira"
-    }
-  },
   "v5": {
     "stripeOpen": "Sua própria conta Stripe. Os pagamentos dos clientes chegam lá assim que pagam.",
     "stripeDone": "O Stripe já pode cobrar.",

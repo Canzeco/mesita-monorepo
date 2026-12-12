@@ -13,7 +13,7 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";

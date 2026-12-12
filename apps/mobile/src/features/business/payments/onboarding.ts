@@ -44,3 +44,40 @@ export function onboardSteps(o: OnboardingState, lines: readonly CreditLineView[
 export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): boolean {
   return o.ever_approved_line !== false;
 }
+
+export const SETUP_STEPS = [
+  { n: 1, key: "stripe", title: "Create Stripe account" },
+  { n: 2, key: "credits", title: "Open your Credits account" },
+  { n: 3, key: "payments", title: "Turn on payments" },
+] as const;
+export type StepKey = (typeof SETUP_STEPS)[number]["key"];
+export type Three = Record<StepKey, StepStatus>;
+
+/** The three steps from the server's facts (web OnboardingView, MESITA-6736):
+ *  step 2 is the Credit Account and the credit line together, done when a
+ *  line is approved; step 3 has nothing to do here. */
+export function threeSteps(steps: OnboardSteps): Three {
+  const credits: StepStatus =
+    steps.line === "done"
+      ? "done"
+      : steps.stripe !== "done"
+        ? steps.stripe === "unknown"
+          ? "unknown"
+          : "locked"
+        : steps.account === "unknown"
+          ? "unknown"
+          : steps.account === "open"
+            ? "open"
+            : steps.line;
+  return { stripe: steps.stripe, credits, payments: steps.complete ? "done" : "locked" };
+}
+
+/** The step that asks for something now, or null. */
+export function currentStep(three: Three): StepKey | null {
+  for (const s of SETUP_STEPS) {
+    const status = three[s.key];
+    if (status === "done") continue;
+    return status === "open" || status === "review" || status === "rejected" || status === "accept" ? s.key : null;
+  }
+  return null;
+}

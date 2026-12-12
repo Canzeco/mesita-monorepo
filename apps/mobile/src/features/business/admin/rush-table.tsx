@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import { SectionCard } from "@/components/section-card";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { Pill } from "../components/pill";
 import type { AdminPlace } from "./api";
