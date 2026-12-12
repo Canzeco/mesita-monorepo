@@ -58,7 +58,7 @@ const RECALL_SECONDS = 30;
 const CODE_LENGTH = 6;
 
 const PRIMARY =
-  "bg-foreground text-background inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50";
+  "bg-action-business text-action-business-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-50";
 const SECONDARY =
   "border-border bg-card hover:bg-muted inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors";
 const QUIET_LINK = "text-muted-foreground hover:text-foreground text-sm transition-colors";

@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { PLACES, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";

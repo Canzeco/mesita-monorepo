@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from "react-native";
 
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, pressedStyle, radius } from "@/theme";
+import { businessColors as colors, disabledOpacity, pressedStyle, radius } from "@/theme";
 
 /** Team's two-tap rule: the first tap arms it ("Tap to confirm"), the
  *  second acts; five quiet seconds disarm it. */

@@ -41,7 +41,7 @@ A round select sits at the right of the pills (MESITA-6728, Pato 2026-12-11: "a 
   - **Views:** the totals, the analytics (`place_views_summary(p_place_id, p_since)`) and the log follow it; the 30-day chart does not.
   - **Bids:** History and the four numbers count bids sent in the period; Live stays live.
   - **Payouts:** payouts Stripe created in the period (`created[gte]`); the balance is always now.
-  - **Phone:** one picker under the Analytics strip for every page, remembered on the device (`features/business/monitor/period.ts`).
+  - **Phone:** one picker beside the page picker for every page, remembered on the device (`features/business/monitor/period.ts`).
 
 ## The table
 

@@ -14,9 +14,9 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
-import { claimHref, placeHref } from "../access/menu";
+import { claimHref, placeRoot } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { Box } from "../components/box";
@@ -215,7 +215,7 @@ export function AddScreen() {
       <PageHead title="Switch place" sub={t("places.sub")} />
       <Box>
         <View style={styles.words}>
-          <Text role="heading">{t("search.findTitle")}</Text>
+          <Text role="boxTitle" accessibilityRole="header">{t("search.findTitle")}</Text>
           <Text role="small" tone="muted">
             {t("search.findSub")}
           </Text>
@@ -282,7 +282,7 @@ export function AddScreen() {
               if (p.id && p.mine === "owner") {
                 const id = p.id;
                 return (
-                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeHref(id, "inbox") as Href)}>
+                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeRoot(id) as Href)}>
                     <Tag label="Open" />
                   </Row>
                 );
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   words: { gap: space.xs },
   searchRow: { flexDirection: "row", gap: space.sm },
   input: { flex: 1, minWidth: 0, height: 44, paddingHorizontal: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, color: colors.ink },
-  searchButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  searchButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.business, alignItems: "center", justifyContent: "center" },
   error: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.xl, backgroundColor: colors.dangerSoft },
   eyebrow: { textTransform: "uppercase", letterSpacing: 1.4 },
   row: { flexDirection: "row", alignItems: "center", gap: space.lg, paddingVertical: space.md, paddingHorizontal: space.xs },
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.fillSoft },
   flex: { flex: 1, minWidth: 0 },
   tag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.full },
-  tagPrimary: { backgroundColor: colors.ink },
+  tagPrimary: { backgroundColor: colors.business },
   tagSecondary: { borderWidth: 1, borderColor: colors.border },
   sheetBody: { padding: 20, paddingTop: space.xxl, gap: 20 },
   close: { position: "absolute", top: space.lg, right: space.lg, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", zIndex: 1 },
@@ -645,6 +645,6 @@ const styles = StyleSheet.create({
   total: { alignItems: "flex-end" },
   struck: { textDecorationLine: "line-through" },
   radioOn: { borderColor: colors.ink, backgroundColor: colors.ink },
-  addPrimary: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.full, backgroundColor: colors.ink },
+  addPrimary: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.full, backgroundColor: colors.business },
   addCancel: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
 });

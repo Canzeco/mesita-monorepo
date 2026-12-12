@@ -179,7 +179,7 @@ function Body({
               type="button"
               onClick={onConfirm}
               disabled={adding || tierStep?.code.blocking === true}
-              className="bg-foreground text-background inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60 sm:h-10"
+              className="bg-action-business text-action-business-foreground inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-sm font-semibold disabled:opacity-60 sm:h-10"
             >
               <Plus className="size-4" aria-hidden /> {label}
             </button>

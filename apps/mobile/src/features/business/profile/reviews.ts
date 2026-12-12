@@ -37,14 +37,6 @@ function formatSyncError(raw: string): string {
   return text.length > 160 ? `${text.slice(0, 157)}…` : text;
 }
 
-export function boxStateLabel(state: BoxState): string {
-  if (state === "no-link") return "No link configured";
-  if (state === "never-synced") return "Never synced";
-  if (state === "syncing") return "Syncing";
-  if (state === "error") return "Error";
-  return "Synced";
-}
-
 export function reviewBoxState(armed: boolean, status: string | undefined): BoxState {
   if (!armed) return "no-link";
   if (status === "error") return "error";

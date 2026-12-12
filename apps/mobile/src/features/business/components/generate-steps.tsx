@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 

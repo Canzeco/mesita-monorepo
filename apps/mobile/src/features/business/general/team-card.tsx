@@ -8,14 +8,14 @@ import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { TwoTapButton } from "@/components/two-tap-button";
 import { useSession } from "@/features/auth";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { businessKeys } from "../access/queries";
 import type { BusinessT } from "../access/words";
 import { Pill } from "../components/pill";
+import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
 import { attempt } from "../payments/rules";
 import { getTeam, inviteEditor, removeMember, transferOwner, type Team, type TeamMember } from "./api";
-import { Card, Divider, ErrorLine, Row } from "./rows";
 
 // TEAM (web-business components/team/TeamCard, MESITA-3120, 5805, 6031,
 // 6301): the owner and the editors, each an initial, name, email and chips;
@@ -43,7 +43,7 @@ function Initial({ text }: { text: string }) {
 function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
   const label = m.name ?? m.email ?? "Unnamed";
   return (
-    <View style={styles.person}>
+    <FreeRow style={styles.person}>
       <View style={styles.personHead}>
         <Initial text={label} />
         <View style={styles.flex}>
@@ -67,7 +67,7 @@ function Person({ m, children }: { m: TeamMember; children?: ReactNode }) {
         </View>
       </View>
       {children ? <View style={styles.personActions}>{children}</View> : null}
-    </View>
+    </FreeRow>
   );
 }
 
@@ -130,17 +130,17 @@ export function TeamCard({
   };
 
   return (
-    <Card
+    <PlainCard
       title="Team"
       sub={team ? t(team.role === "superadmin" ? "general.teamYouStaff" : team.role === "owner" ? "general.teamYouOwner" : "general.teamYouEditor") : t("general.teamAbout")}
     >
       {read.isPending ? (
-        <>
+        <FreeRow>
           <Skeleton style={styles.personBone} />
           <Skeleton style={styles.personBone} />
-        </>
+        </FreeRow>
       ) : !team ? (
-        <View style={styles.gap}>
+        <FreeRow style={styles.gap}>
           <Text role="small">{t("general.teamLoadFailed")}</Text>
           <Text role="small" tone="muted">
             {read.error instanceof Error ? read.error.message : ""}
@@ -148,15 +148,17 @@ export function TeamCard({
           <View style={styles.start}>
             <Pill label="Try again" onPress={() => void read.refetch()} />
           </View>
-        </View>
+        </FreeRow>
       ) : (
         <>
           {owner ? (
             <Person m={owner}>{ownerAction ? ownerAction(owner, run, busy) : null}</Person>
           ) : (
-            <Text role="small" tone="muted">
-              {t("general.teamNobody")}
-            </Text>
+            <FreeRow>
+              <Text role="small" tone="muted">
+                {t("general.teamNobody")}
+              </Text>
+            </FreeRow>
           )}
           {editors.map((m) => (
             <Person key={m.id} m={m}>
@@ -169,7 +171,7 @@ export function TeamCard({
             </Person>
           ))}
           {team.invites.map((i) => (
-            <View key={i.id} style={styles.person}>
+            <FreeRow key={i.id} style={styles.person}>
               <View style={styles.personHead}>
                 <Initial text={i.email} />
                 <View style={styles.flex}>
@@ -187,10 +189,9 @@ export function TeamCard({
                   <TwoTapButton label="Cancel" danger busy={busy === `inv:${i.id}`} disabled={busy !== null} onConfirm={() => void run(`inv:${i.id}`, () => removeMember(placeId, { inviteId: i.id }))} />
                 </View>
               ) : null}
-            </View>
+            </FreeRow>
           ))}
-          <Divider />
-          <Row label="Editors" action={manage && !inviting ? <Pill label="Invite editor" onPress={() => busy === null && setInviting(true)} /> : null}>
+          <SettingsRow label="Editors" action={manage && !inviting ? <Pill label="Invite editor" onPress={() => busy === null && setInviting(true)} /> : null}>
             {inviting ? (
               <View style={styles.edit}>
                 <Field
@@ -223,11 +224,11 @@ export function TeamCard({
                 {editors.length + team.invites.length === 0 ? t("general.teamNoEditors") : t("general.teamEditorsCount", { n: editors.length + team.invites.length })}
               </Text>
             )}
-          </Row>
+          </SettingsRow>
         </>
       )}
-      <ErrorLine text={error} />
-    </Card>
+      <ErrorLine row text={error} />
+    </PlainCard>
   );
 }
 
@@ -236,11 +237,11 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   start: { flexDirection: "row", marginTop: 2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 },
-  person: { gap: space.sm },
+  person: { gap: space.md },
   personHead: { flexDirection: "row", alignItems: "flex-start", gap: space.md },
-  personActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingLeft: 48 },
+  personActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingLeft: 52 },
   personBone: { height: 56, borderRadius: radius.xl },
-  initial: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  initial: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   gap: { gap: space.sm },
 });

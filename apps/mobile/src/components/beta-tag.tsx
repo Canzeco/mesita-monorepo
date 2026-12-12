@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { Text } from "@/components/text";
-import { betaTag as BRAND_BETA_TAG, type colors } from "@/theme";
+import { betaTag as BRAND_BETA_TAG } from "@/theme";
 
 /** The Beta tag beside the wordmark (MESITA-5739): the web's generated
  *  MesitaBetaTag on the phone. Every length is BRAND_BETA_TAG's
@@ -11,7 +11,7 @@ import { betaTag as BRAND_BETA_TAG, type colors } from "@/theme";
  *  in the wordmark's colour. Place it straight after the wordmark's Text,
  *  in a row with no gap of its own: the tag carries its gap. Decorative to
  *  a screen reader: the wordmark's group says "Mesita Beta". */
-export function BetaTag({ wordmarkSize, color }: { wordmarkSize: number; color: (typeof colors)[keyof typeof colors] }) {
+export function BetaTag({ wordmarkSize, color }: { wordmarkSize: number; color: string }) {
   const size = Math.max(wordmarkSize * BRAND_BETA_TAG.sizeOfWordmark, BRAND_BETA_TAG.minFontSize);
   const { pill } = BRAND_BETA_TAG;
   return (

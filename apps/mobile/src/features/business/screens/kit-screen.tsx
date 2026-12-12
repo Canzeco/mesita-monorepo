@@ -19,7 +19,7 @@ import { Text } from "@/components/text";
 import { TextArea } from "@/components/text-area";
 import { TwoTapButton } from "@/components/two-tap-button";
 import { PAIR_STATES_ON } from "@/lib/pair-state";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 type Row = { id: string; guest: string; voucher: string; when: string; paid: string; status: "Paid" | "Refunded" };
 

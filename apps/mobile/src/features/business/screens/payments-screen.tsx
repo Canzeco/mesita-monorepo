@@ -6,7 +6,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "
 import { ErrorState } from "@/components/error-state";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { StatusBox, type StatusTone } from "@/components/status-box";
+import type { StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { moneyState, type MoneySettings } from "@/generated/shared/money-state";
@@ -15,39 +15,36 @@ import { TEST_BAND_TEXT } from "@/generated/shared/lib/test-band";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { colors, disabledOpacity, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
+import { Pill } from "../components/pill";
+import { ErrorLine, FreeRow, PlainCard } from "../components/settings-card";
 import { openPaymentDashboard } from "../monitor/api";
 import { when } from "../monitor/model";
-import { CreditBox, CreditDecisionNotice, creditSetupDone } from "../payments/credit-box";
+import { AccountRow } from "../payments/account-row";
+import { CreditBox, CreditDecisionNotice } from "../payments/credit-box";
 import { MesitaFeeRow } from "../payments/mesita-fee-row";
 import { PAYMENT_NAMES, SwitchesList, type SwitchRow } from "../payments/switches-list";
-import { onboardSteps, placeOnboarded, type OnboardingState } from "../payments/onboarding";
-import { currentStep, HowItWorks, Progress, STEPS, StepCard } from "../payments/onboarding-view";
+import { currentStep, onboardSteps, placeOnboarded, threeSteps, type OnboardingState } from "../payments/onboarding";
+import { SetupSteps } from "../payments/onboarding-view";
 import { getPayments, receiveCash, setPayment, startOnboarding, type CashDue, type OffersPackage, type PaymentAccount, type PlacePayments, type StripeStage } from "../payments/api";
 import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, payBillSwitch, saveSwitch, stripeTakesCards, type OfferKey, type SwitchKey } from "../payments/rules";
 
-// MANAGE › PAYMENTS, PART I (web-business payments/PaymentsPanel, StripeRow,
-// VoucherSplit): one column, the web's order: the test band, Stripe, Buy
-// Credits (Small · Big, each its switch and "?"; Medium went off sale, MESITA-6667), Pay Bill and the
-// cash waiting for Received; Credit (../payments/credit-box) sits between
-// Stripe and Buy Credits, with Mesita's unread decision above all. A switch
+// PAYMENTS (MESITA-6782, web-business payments/PaymentsPanel): one column,
+// the web's order: the test band, Mesita's unread credit decision, Switches
+// (Bill · Voucher - Small · Voucher - Big · Bid with its flag, MESITA-6713),
+// any cash waiting for Received, then Accounts (Stripe account · Credit
+// Account · Credit line and its lines · Mesita fee with its flag). A switch
 // saves at once, one key a call; the decisions are ../payments/rules
-// (saveSwitch, afterReceive) and ../payments/credit.
+// (saveSwitch, afterReceive) and ../payments/credit. No numbers here: those
+// live under Performance.
 // TWO VIEWS (web payments/page, MESITA-6353): a place whose first credit
-// line was never approved sees the onboarding view instead (How it works,
-// Progress, the three steps holding the same Stripe, Agreement and Credit
-// line rows); one-way, and an unread step counts as onboarded.
-// BIDS (MESITA-6544, web payments/BidsCard): after Pay Bill, only with the
-// `bids` flag: Take bids (key `bids`, default On, Off with no confirm),
-// where the notifications go (Edit opens General), accepted by hand.
-// No fee breakdown here since MESITA-6735 (the web's MESITA-6731, Pato:
-// "avoid redundancies, no Analytics on the Payments page"): the numbers live
-// under the Analytics row.
+// line was never approved sees the three setup steps instead; one-way, and
+// an unread step counts as onboarded.
 
 const BASE: Record<string, number> = { MXN: 200, USD: 10, CAD: 10 };
 const OFFER_ROWS: { key: OfferKey; name: string; field: keyof OffersPackage; times: number }[] = [
@@ -86,7 +83,6 @@ function countryName(code: string, lng: string): string {
     return code;
   }
 }
-
 
 export function PaymentsScreen({ placeId }: { placeId: string }) {
   const { guestId } = useSession();
@@ -159,8 +155,6 @@ function Panel({
   const [receiving, setReceiving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  // Credit opens itself while the setup is unfinished at load, as on web.
-  const [creditOpen, setCreditOpen] = useState(() => !creditSetupDone(data.contract, data.lines));
   const { settings, account, canEdit, currency } = data;
   const pending = !canEdit || busy !== null;
   const patch = (fn: (d: PlacePayments) => PlacePayments) => client.setQueryData<PlacePayments>(queryKey, (d) => (d ? fn(d) : d));
@@ -177,9 +171,9 @@ function Panel({
   // Mesita Payments (MESITA-6656, web PaymentsPanel's twin): as stored; On needs Stripe.
   const cardsOn = settings[CARDS_KEY] === true;
   const pkg = data.package ?? PACKAGE_SEED;
-  // Where the Stripe card and the Credit box sit in the page, for the step links.
-  const spots = useRef<{ stripe: number | null; credit: number | null }>({ stripe: null, credit: null });
-  /** The paused line's next step (web PaymentsPanel `step`): Credit opens before the page scrolls to it. */
+  // Where the Accounts card sits in the page and its credit rows in the card, for the step links.
+  const spots = useRef({ stripe: 0, credit: 0 });
+  /** The paused line's next step (web PaymentsPanel `step`): the page scrolls to its row. */
   const step = (text: string, to: "stripe" | "credit") => (
     <Text
       role="small"
@@ -187,9 +181,7 @@ function Panel({
       style={styles.underline}
       accessibilityRole="link"
       onPress={() => {
-        if (to === "credit") setCreditOpen(true);
-        const y = spots.current[to];
-        if (y !== null) scrollTo(y);
+        scrollTo(spots.current.stripe + (to === "credit" ? spots.current.credit : 0));
       }}
     >
       {text}
@@ -311,54 +303,21 @@ function Panel({
           </Text>
         </View>
       ) : null;
-  const stripeRow = (
-    <>
-        <View style={styles.head}>
-          <View style={[styles.mark, { backgroundColor: colors.stripe }]}>
-            <Icon name="badge-dollar-sign" size={22} color={colors.onBusiness} />
-          </View>
-          <View style={styles.flex}>
-            <Text role="strong" accessibilityRole="header">
-              Stripe
-            </Text>
-            <Text role="small" tone="muted">
-              {ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.controls}>
-          <StatusBox status={STAGE[stage] ?? STAGE.onboarding} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: busy === "stripe", disabled: pending }}
-            disabled={pending}
-            onPress={() => void stripe()}
-            style={({ pressed }) => [styles.stripe, (pressed || pending) && styles.dim]}
-          >
-            <Text role="button" style={styles.onStripe}>
-              {busy === "stripe" ? "Opening…" : copy.button}
-            </Text>
-            {ready && busy !== "stripe" ? <Icon name="external-link" size={16} color={colors.onBusiness} /> : null}
-          </Pressable>
-        </View>
-    </>
+  const stripeButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: busy === "stripe", disabled: pending }}
+      disabled={pending}
+      onPress={() => void stripe()}
+      style={({ pressed }) => [styles.stripe, (pressed || pending) && styles.dim]}
+    >
+      <Text role="label" tone="onBusiness">
+        {busy === "stripe" ? "Opening…" : copy.button}
+      </Text>
+      {ready && busy !== "stripe" ? <Icon name="external-link" size={16} color={colors.onBusiness} /> : null}
+    </Pressable>
   );
-  const notices = (
-    <>
-      {checking && !error ? (
-        <Text role="small" tone="muted">
-          {t("onboard.stripeChecking")}
-        </Text>
-      ) : null}
-      {error ? (
-        <View style={styles.error} accessibilityRole="alert">
-          <Text role="small" tone="danger">
-            {error}
-          </Text>
-        </View>
-      ) : null}
-    </>
-  );
+  const errorBox = <ErrorLine text={error} />;
   const creditInput = { placeId, canEdit, currency, takesCards, contract: data.contract, limit: data.creditLimit, lines: data.lines, catalog: data.creditCatalog };
 
   // THE SWITCHES (MESITA-6726, the web's MESITA-6713 board V5): Bill,
@@ -448,13 +407,43 @@ function Panel({
 
   if (onboardingView && onboarding) {
     const steps = onboardSteps(onboarding, data.lines);
-    const current = currentStep(steps);
-    const stripeLine = steps.stripe === "done" ? t("onboard.stripe.done") : steps.stripe === "unknown" ? t("onboard.stripe.unknown") : t("onboard.stripe.open");
-    const accountLine = steps.account === "done" || steps.account === "locked" || steps.account === "unknown" ? t(`onboard.account.${steps.account}`) : t("onboard.account.open");
-    const lineLine = steps.line === "locked" ? t(onboarding.stripe_ready === true ? "onboard.line.locked" : "onboard.line.lockedBoth") : t(`onboard.line.${steps.line}`);
-    const credit = (part: "agreement" | "line") => (
-      <CreditBox input={creditInput} part={part} open onToggle={() => undefined} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />
-    );
+    const three = threeSteps(steps);
+    const current = currentStep(three);
+    const toAccept = data.lines.find((l) => l.state === "to_accept") ?? null;
+    // A signature or a request moves the frame's onboarding state too.
+    const reread = async () => {
+      void client.invalidateQueries({ queryKey: businessKeys.place(guestId, placeId) });
+      return (await refetch()) !== null;
+    };
+    const say = {
+      stripe:
+        three.stripe === "done"
+          ? t("onboard.v5.stripeDone")
+          : three.stripe === "unknown"
+            ? t("onboard.stripe.unknown")
+            : checking
+              ? t("onboard.stripeChecking")
+              : account.state === "none"
+                ? t("onboard.v5.stripeOpen")
+                : stripeLine,
+      credits:
+        three.credits === "done"
+          ? t("onboard.v5.creditsDone")
+          : three.credits === "accept"
+            ? t(canEdit ? "credit.row.toAccept" : "credit.row.toAcceptEditor", { amount: toAccept?.usd_cents != null ? moneyLabel(toAccept.usd_cents, "USD") : "" })
+            : three.credits === "review"
+              ? t("onboard.v5.creditsReview")
+              : three.credits === "rejected"
+                ? steps.rejection
+                  ? t("credit.decisionReason", { reason: steps.rejection })
+                  : t("credit.decisionNoReason")
+                : three.credits === "unknown"
+                  ? t("onboard.line.unknown")
+                  : three.credits === "locked"
+                    ? t("onboard.v5.creditsLocked")
+                    : t("onboard.v5.creditsOpen"),
+      payments: t("onboard.v5.payOn"),
+    };
     return (
       <>
         {testBand}
@@ -466,33 +455,17 @@ function Panel({
             </Text>
           </View>
         ) : null}
-        <HowItWorks data={data} t={t} />
-        <Progress steps={steps} current={current} t={t} />
-        <StepCard n={1} title={STEPS[0].title} line={stripeLine} status={steps.stripe} current={current === "stripe"}>
-          {stripeRow}
-        </StepCard>
-        <StepCard n={2} title={STEPS[1].title} line={accountLine} status={steps.account} current={current === "account"}>
-          {steps.account === "locked" || steps.account === "unknown" ? null : credit("agreement")}
-        </StepCard>
-        <StepCard n={3} title={STEPS[2].title} line={lineLine} status={steps.line} current={current === "line"}>
-          {steps.line === "locked" || steps.line === "unknown" ? null : credit("line")}
-          {steps.line === "rejected" ? (
-            <View style={styles.rejected}>
-              <Text role="small">{steps.rejection ? t("credit.decisionReason", { reason: steps.rejection }) : t("credit.decisionNoReason")}</Text>
-            </View>
-          ) : null}
-        </StepCard>
-        {/* The switches, every one locked, end the steps (the web's
-            OnboardingView, MESITA-6713): what turns on once step 3 is approved. */}
-        <View style={[styles.card, styles.flush]}>
-          <Text role="heading" accessibilityRole="header" style={styles.boxTitle}>
-            {t("offers.switchesTitle")}
-          </Text>
-          <View style={styles.ruleTop}>
-            <SwitchesList rows={rows} t={t} preview />
-          </View>
-        </View>
-        {notices}
+        <SetupSteps
+          title={t("offers.setupTitle")}
+          three={three}
+          current={current}
+          say={say}
+          action={{
+            stripe: <Pill head primary label={busy === "stripe" ? "Opening…" : copy.button} disabled={pending} onPress={() => void stripe()} />,
+            credits: <CreditBox input={creditInput} setup={three.credits} refetch={reread} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />,
+          }}
+        />
+        {errorBox}
       </>
     );
   }
@@ -502,74 +475,56 @@ function Panel({
       {testBand}
 
       {/* SWITCHES */}
-      <View style={[styles.card, styles.flush]}>
-        <Text role="heading" accessibilityRole="header" style={styles.boxTitle}>
-          {t("offers.switchesTitle")}
-        </Text>
+      <PlainCard title={t("offers.switchesTitle")}>
         {notes.length > 0 ? (
-          <View style={styles.notes}>
+          <FreeRow style={styles.notes}>
             {notes.map((n, i) => (
               <Text key={i} role="small" tone="statusAmberInk">
                 {n}
               </Text>
             ))}
-          </View>
+          </FreeRow>
         ) : null}
-        <View style={styles.ruleTop}>
-          <SwitchesList rows={rows} t={t} />
-        </View>
+        <SwitchesList rows={rows} t={t} />
         {/* A cash payment still waiting for Received: only if one exists. */}
         {data.cashDue.map((row) => (
-          <View key={row.attempt_id} style={[styles.between, styles.cashRow]}>
-            <View style={styles.flex}>
+          <FreeRow key={row.attempt_id} style={styles.cashRow}>
+            <Text role="small" tone="muted" style={styles.flex}>
               <Text role="label" style={styles.num}>
                 {row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : t("offers.inCredits", { amount: moneyLabel(row.credit_cents ?? 0, currency) })}
               </Text>
-              <Text role="caption" tone="muted">
-                {row.guest_label} · {when(row.created_at, data.timezone, lng)}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!canEdit || receiving !== null}
-              onPress={() => receive(row)}
-              style={({ pressed }) => [styles.action, (pressed || !canEdit || receiving !== null) && styles.dim]}
-            >
-              <Text role="button" tone="onBusiness">
-                {receiving === row.attempt_id ? t("offers.saving") : "Received"}
-              </Text>
-            </Pressable>
-          </View>
+              {` · ${row.guest_label} · ${when(row.created_at, data.timezone, lng)}`}
+            </Text>
+            <Pill primary label={receiving === row.attempt_id ? t("offers.saving") : "Received"} disabled={!canEdit || receiving !== null} onPress={() => receive(row)} />
+          </FreeRow>
         ))}
-      </View>
+      </PlainCard>
 
       {/* ACCOUNTS (the web's AccountsCard): Stripe account, Credit Account,
           Credit line, in that order; then the bid fee card with its flag. */}
-      <Text role="heading" accessibilityRole="header">
-        {t("offers.accountsTitle")}
-      </Text>
-      <View style={styles.card} onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
-        {stripeRow}
+      <View onLayout={(e) => (spots.current.stripe = e.nativeEvent.layout.y)}>
+        <PlainCard title={t("offers.accountsTitle")}>
+          <AccountRow label="Stripe account" status={STAGE[stage] ?? STAGE.onboarding} actions={stripeButton}>
+            <Text role="small">{ready ? [account.country ? countryName(account.country, lng) : null, stripeLine].filter(Boolean).join(" · ") : stripeLine}</Text>
+          </AccountRow>
+          <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
+            <CreditBox input={creditInput} refetch={async () => (await refetch()) !== null} onError={setError} onStripe={() => void stripe()} t={t} lng={lng} />
+          </View>
+          {data.bidFee ? <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} /> : null}
+          <FreeRow>
+            <Text role="voucherNote" tone="muted">
+              {t("credit.honored")}
+            </Text>
+          </FreeRow>
+        </PlainCard>
       </View>
-      <View onLayout={(e) => (spots.current.credit = e.nativeEvent.layout.y)}>
-        <CreditBox
-          input={creditInput}
-          open={creditOpen}
-          onToggle={() => setCreditOpen((o) => !o)}
-          refetch={async () => (await refetch()) !== null}
-          onError={setError}
-          onStripe={() => void stripe()}
-          t={t}
-          lng={lng}
-        />
-      </View>
-      {data.bidFee ? (
-        <View style={styles.card}>
-          <MesitaFeeRow placeId={placeId} initial={data.bidFee} canEdit={data.canEdit} t={t} lng={lng} onError={setError} />
-        </View>
-      ) : null}
 
-      {notices}
+      {checking && !error ? (
+        <Text role="small" tone="muted">
+          {t("onboard.stripeChecking")}
+        </Text>
+      ) : null}
+      {errorBox}
       {!canEdit ? (
         <Text role="small" tone="muted">
           {t("offers.readOnly")}
@@ -581,47 +536,16 @@ function Panel({
 
 const styles = StyleSheet.create({
   ownerOnly: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, paddingHorizontal: 20, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.fill },
-  rejected: { padding: space.md, borderRadius: radius.lg, backgroundColor: colors.statusRed },
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   boneTop: { height: 120, borderRadius: radius["2xl"] },
   bone: { height: 420, borderRadius: radius["2xl"] },
   testBand: { gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.testBanner },
-  card: { gap: space.lg, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
-  // The Switches box (MESITA-6726): edge to edge, its rows ruled.
-  flush: { gap: 0, padding: 0, overflow: "hidden" },
-  boxTitle: { paddingHorizontal: space.lg, paddingVertical: 14 },
-  notes: { gap: 4, paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.statusAmber },
-  ruleTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  cashRow: { paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  head: { flexDirection: "row", alignItems: "center", gap: space.md },
-  mark: { width: 40, height: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
-  markOn: { backgroundColor: colors.business },
-  markOff: { backgroundColor: colors.fill },
+  notes: { gap: space.xs, paddingVertical: space.md, backgroundColor: colors.statusAmber },
+  cashRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.md },
   flex: { flex: 1, minWidth: 0 },
-  titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  stripe: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.stripe },
-  onStripe: { color: colors.onBusiness },
+  stripe: { height: 40, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.stripe },
   dim: { opacity: disabledOpacity },
   underline: { textDecorationLine: "underline" },
-  paused: { padding: space.md, borderRadius: radius.xl, backgroundColor: colors.statusAmber },
-  tile: { gap: space.md, padding: space.lg, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border },
-  help: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  sum: { borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  bonus: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  bonusOff: { backgroundColor: colors.fillSoft },
-  pair: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border },
-  vrule: { width: 1, backgroundColor: colors.border },
-  figure: { flex: 1, gap: 2, paddingHorizontal: space.md, paddingVertical: space.sm },
   num: { fontVariant: ["tabular-nums"] },
-  foot: { paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  cash: { paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  action: { height: 36, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.business },
-  error: { padding: space.md, borderRadius: radius.xl, backgroundColor: colors.dangerSoft },
-  sheet: { gap: space.lg, paddingBottom: space.xxl },
-  splitRow: { paddingVertical: 10 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  close: { alignSelf: "flex-end", height: 44, justifyContent: "center", paddingHorizontal: space.xl, borderRadius: radius.full, backgroundColor: colors.fill },
 });

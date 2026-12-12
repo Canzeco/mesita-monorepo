@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 /** A multi-line field (web-business ui/manage TextArea): the label, its
  *  right slot, and "len / max" when `max` is given; typing stops at max. */
@@ -15,6 +15,7 @@ export function TextArea({
   placeholder,
   disabled = false,
   labelRight,
+  bare = false,
 }: {
   label: string;
   value: string;
@@ -24,9 +25,12 @@ export function TextArea({
   placeholder?: string;
   disabled?: boolean;
   labelRight?: ReactNode;
+  /** The row around it already says the label and the count. */
+  bare?: boolean;
 }) {
   return (
     <View style={styles.wrap}>
+      {bare ? null : (
       <View style={styles.head}>
         <Text role="label" style={styles.label}>
           {label}
@@ -40,6 +44,7 @@ export function TextArea({
           ) : null}
         </View>
       </View>
+      )}
       <TextInput
         accessibilityLabel={label}
         multiline
