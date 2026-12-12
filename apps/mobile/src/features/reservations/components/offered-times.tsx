@@ -6,9 +6,9 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import type { Reservation, ReservationAlternative } from "../api";
-import { timeLine, whenLine } from "../when";
+import { timeLine, weekdayLine, whenLine } from "../when";
 
-/** An offered time in words: "20:00", with its day when it is another one. */
+/** An offered time in words: "8:00 PM", with its day when it is another one. */
 export function offerLabel(row: Reservation, alt: ReservationAlternative): string {
   const booked = placeDateIso(0, row.timezone, Date.parse(row.when));
   const iso = placeInstantIso(alt.date ?? booked, alt.time, row.timezone);
@@ -22,23 +22,29 @@ export function OfferedTimes({
   offers,
   picked,
   deadline,
+  now,
   busy,
   onPick,
 }: {
   row: Reservation;
   offers: readonly ReservationAlternative[];
   picked: ReservationAlternative;
-  /** "Fri Nov 13 · 20:45": when the offer ends. */
+  /** When the offer ends. */
   deadline: string | null;
+  now: number;
   busy: boolean;
   onPick: (alt: ReservationAlternative) => void;
 }) {
   const t = useT();
+  const time = timeLine(deadline, row.timezone);
+  const weekday = deadline ? weekdayLine(deadline, row.timezone, now) : null;
   return (
     <View style={styles.box}>
-      <Text role="payLine" accessibilityRole="header">{t("bookings.look.pickTime")}</Text>
-      {deadline ? <Text role="small" tone="muted">{t("bookings.look.answerBefore", { when: deadline })}</Text> : null}
-      <View style={styles.times} accessibilityRole="radiogroup" accessibilityLabel={t("bookings.look.pickTime")}>
+      <View style={styles.head}>
+        <Text role="payLine" accessibilityRole="header">{t("bookings.look.pickTime")}</Text>
+        {time ? <Text role="small" tone="muted">{weekday ? t("bookings.look.answerBeforeDay", { time, day: weekday }) : t("bookings.look.answerBefore", { time })}</Text> : null}
+      </View>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("bookings.look.pickTime")}>
         {offers.map((alt) => {
           const on = alt === picked;
           const label = offerLabel(row, alt);
@@ -52,10 +58,11 @@ export function OfferedTimes({
               accessibilityLabel={[label, note].filter(Boolean).join(", ")}
               disabled={busy}
               onPress={() => onPick(alt)}
-              style={({ pressed }) => [styles.time, on && styles.on, pressed && pressedStyle]}
+              style={({ pressed }) => [styles.time, pressed && pressedStyle]}
             >
-              <Text role="payLine" tone={on ? "onInk" : "ink"} style={styles.word}>{label}</Text>
-              {note ? <Text role="small" tone={on ? "onInk" : "muted"} style={styles.word}>{note}</Text> : null}
+              <View style={[styles.dot, on && styles.on]} />
+              <Text role="payLine">{label}</Text>
+              {note ? <Text role="small" tone="muted" style={styles.note}>{note}</Text> : null}
             </Pressable>
           );
         })}
@@ -65,9 +72,10 @@ export function OfferedTimes({
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, padding: space.lg, gap: space.sm },
-  times: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  time: { flexGrow: 1, flexBasis: "45%", minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.ringRest, backgroundColor: colors.paper },
-  on: { backgroundColor: colors.payBill, borderColor: colors.payBill },
-  word: { textAlign: "center" },
+  box: { borderRadius: radius.sm, backgroundColor: colors.paper, overflow: "hidden" },
+  head: { paddingHorizontal: space.lg, paddingVertical: 10 },
+  time: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 52, paddingHorizontal: space.lg, paddingVertical: space.xs, borderTopWidth: 1, borderColor: colors.fill },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest },
+  on: { borderWidth: 7, borderColor: colors.payBill },
+  note: { flex: 1 },
 });

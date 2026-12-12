@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { slotParts } from "@/lib/clock";
 import { useT } from "@/lib/i18n/useT";
 import { colors, space } from "@/theme";
 
@@ -21,6 +22,8 @@ export function WhenPicker({ options, hours, tz, date, time, onPick }: {
 }) {
   const t = useT();
   const times = openSlots(date, hours, tz);
+  // AM and PM are said once, over their own times; a 24-hour language says neither.
+  const halves = [...new Set(times.map((slot) => slotParts(slot.time)[1]))];
   return (
     <>
       <Box title={t("bookings.reserve.date")} aside={options[0]?.monthYear}>
@@ -53,16 +56,19 @@ export function WhenPicker({ options, hours, tz, date, time, onPick }: {
           })}
         </View>
       </Box>
-      <Box title={t("bookings.reserve.time")} line={times.length === 0 ? t("bookings.reserve.noTimes") : null}>
-        {times.length > 0 ? (
-          <View style={styles.grid}>
-            {times.map((slot) => (
-              <View key={slot.time} style={styles.slot}>
-                <Choice label={slot.time} on={time === slot.time} onPress={() => onPick({ date, time: slot.time })} style={styles.pill} />
-              </View>
-            ))}
+      <Box title={t("bookings.reserve.time")} aside={halves[0]} line={times.length === 0 ? t("bookings.reserve.noTimes") : null}>
+        {halves.map((half, i) => (
+          <View key={half} style={styles.half}>
+            {i > 0 ? <Text role="small" tone="muted" style={styles.end}>{half}</Text> : null}
+            <View style={styles.grid}>
+              {times.filter((slot) => slotParts(slot.time)[1] === half).map((slot) => (
+                <View key={slot.time} style={styles.slot}>
+                  <Choice label={slotParts(slot.time)[0]} spoken={slotParts(slot.time).join(" ").trim()} on={time === slot.time} onPress={() => onPick({ date, time: slot.time })} style={styles.pill} />
+                </View>
+              ))}
+            </View>
           </View>
-        ) : null}
+        ))}
       </Box>
     </>
   );
@@ -77,6 +83,8 @@ const styles = StyleSheet.create({
   today: { position: "absolute", bottom: 5, width: 4, height: 4, borderRadius: 2, backgroundColor: colors.reserve },
   todayOn: { backgroundColor: colors.onInk },
   month: { position: "absolute", bottom: -2 },
+  half: { gap: 6 },
+  end: { textAlign: "right" },
   slot: { width: "20%", paddingHorizontal: 3 },
   pill: { minHeight: 42, borderRadius: 21, paddingHorizontal: space.xs },
 });

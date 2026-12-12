@@ -18,7 +18,8 @@ const FILL = {
 } as const;
 
 export type StatusTone = keyof typeof FILL;
-export type TicketStatus = { label: string; tone: StatusTone };
+/** `key` is the catalog's: a ticket's mark reads it (ticket-card.tsx). */
+export type TicketStatus = { label: string; tone: StatusTone; key?: string };
 
 export function StatusBox({ status }: { status: TicketStatus }) {
   const fill = FILL[status.tone];

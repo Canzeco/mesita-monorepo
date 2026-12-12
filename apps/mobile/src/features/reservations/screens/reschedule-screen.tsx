@@ -11,6 +11,7 @@ import { Text } from "@/components/text";
 import { TicketPage } from "@/components/ticket-page";
 import { getPlaceDetail } from "@/features/place";
 import { placeDateTime, placeInstantIso } from "@/generated/shared/lib/place-time";
+import { slotClock } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -100,7 +101,7 @@ export function RescheduleScreen({ id, onDone }: { id: string; onDone: () => voi
     ? t("bookings.reschedule.updating")
     : !time
       ? t("bookings.reserve.noTimesLeft")
-      : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time });
+      : t("bookings.reschedule.askFor", { party: t("bookings.reserve.party", { count: size }), time: slotClock(time) });
   const place = row.placeName || t("bookings.reserve.thePlace");
   const unchanged = !time || rescheduleChanges({ reservedAt: row.when, party: row.party, notes: row.notes }, { reservedAt: date && time ? placeInstantIso(date, time, tz) : null, party: size, notes }) === null;
   return (

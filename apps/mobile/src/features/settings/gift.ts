@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 import type { TicketEvent } from "@/components/happened";
-import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import type { WalletRead } from "@/features/wallet";
 import { callEdge } from "@/lib/edge";
 
 import { giftStatus, readyIn } from "./hub";
+import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus, type CatalogTicketStatus } from "@/lib/ticket-status";
 
 export type Gift = {
@@ -70,7 +70,7 @@ export type GiftView = {
 export function giftView(gift: Gift, now: number = Date.now()): GiftView {
   const t = i18n.t.bind(i18n);
   const amount = moneyLabel(gift.amountCents, gift.currency);
-  const at = (iso: string | null) => (iso ? clockTime(iso, undefined, guestTag()) || null : null);
+  const at = (iso: string | null) => moment(iso, now);
   const mine = gift.sender.you;
   const toMe = gift.recipient?.you === true;
   const sender = nameOf(gift.sender, "tickets.gift.someone");
@@ -95,7 +95,7 @@ export function giftView(gift: Gift, now: number = Date.now()): GiftView {
       steps: { names: [sentLabel, gift.state.label], at: 2 },
       big: amount,
       lines: [mine ? t("tickets.look.backYours") : t("tickets.gift.theyTookBack", { name: sender })],
-      facts: mine ? [{ label: t("tickets.look.backToCredits"), value: amount }] : [{ label: t("tickets.gift.from"), value: sender }],
+      facts: mine ? [{ label: t("tickets.look.backToCredits"), value: amount }, { label: t("tickets.look.link"), value: t("tickets.look.linkDead") }] : [{ label: t("tickets.gift.from"), value: sender }],
       events: [sent, { what: mine ? t("tickets.look.youTookBack") : t("tickets.look.nameTookBack", { name: sender }), when: at(gift.takenBackAt) }],
       next: mine ? "again" : "none",
     };

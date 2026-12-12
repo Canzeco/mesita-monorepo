@@ -11,6 +11,8 @@ export type TaskHeaderProps = {
   title: string;
   /** One grey line under it: the place. */
   line?: string | null;
+  /** The place opens its own page. */
+  onLine?: (() => void) | null;
   /** The left slot of a PAGE: an arrow. */
   back?: (() => void) | null;
   /** The left slot of a TASK: a word that leaves it. `spoken` is its
@@ -35,7 +37,7 @@ export type TaskHeaderProps = {
  *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" leave={{ label: "Cancel", onPress }}
  *      right={<Text role="taskClock">8:52</Text>} steps={{ names, at: 3, spoken }} />
  */
-export function TaskHeader({ title, line, back, leave, right, steps, inSheet }: TaskHeaderProps) {
+export function TaskHeader({ title, line, onLine, back, leave, right, steps, inSheet }: TaskHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.band, { paddingTop: inSheet ? 0 : insets.top }, !steps && styles.rule]}>
@@ -58,10 +60,10 @@ export function TaskHeader({ title, line, back, leave, right, steps, inSheet }: 
             </Pressable>
           ) : null}
         </View>
-        <View style={styles.names}>
+        <Pressable accessible={onLine ? undefined : false} accessibilityRole={onLine ? "link" : undefined} disabled={!onLine} onPress={onLine ?? undefined} style={({ pressed }) => [styles.names, pressed && pressedStyle]}>
           <Text role="taskTitle" accessibilityRole="header" numberOfLines={1} style={styles.word}>{title}</Text>
           {line ? <Text role="taskLine" tone="muted" numberOfLines={1} style={styles.word}>{line}</Text> : null}
-        </View>
+        </Pressable>
         <View style={[styles.side, styles.end]}>{right}</View>
       </View>
       {steps ? (
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
   end: { alignItems: "flex-end" },
   names: { flexShrink: 1, maxWidth: "62%", alignItems: "center" },
   word: { textAlign: "center" },
-  back: { width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center" },
+  back: { width: 44, height: 44, marginLeft: -18, alignItems: "center", justifyContent: "center" },
   leave: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   off: { opacity: disabledOpacity },
   steps: { flexDirection: "row", paddingTop: space.xs },

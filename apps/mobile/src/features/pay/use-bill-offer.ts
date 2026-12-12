@@ -32,7 +32,7 @@ import {
   type BillOfferError,
   type OpenPrepay,
 } from "./bill-offer";
-import { cardShort, type MethodCard } from "./method";
+import { cardDots, type MethodCard } from "./method";
 import type { GuestBill } from "./visit";
 
 const RETRY_KEYS = ["voucher_welcome", "voucher_200", "voucher_5000"] as const;
@@ -218,7 +218,7 @@ export function useBillOffer({ bill, active, card: payCard, refresh }: { bill: G
       if (sent.end === "refused") return refused(sent.err, requestId);
       const { purchaseId, card: step, chargedCard } = sent.answer;
       // The server went on with an earlier purchase on another card: say which.
-      if (chargedCard && chargedCard.last4 !== card.last4) setCharged(cardShort(chargedCard));
+      if (chargedCard && chargedCard.last4 !== card.last4) setCharged(cardDots(chargedCard));
       openPrepays.set(placeId, { purchaseId, startedAt: clockNow(), voucher: offer.voucher, partCents: part });
       if (step.status === "succeeded") {
         // MESITA-5993: the card's "succeeded" is not the purchase's "paid":

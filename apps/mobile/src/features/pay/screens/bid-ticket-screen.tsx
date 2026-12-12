@@ -8,9 +8,9 @@ import { Skeleton } from "@/components/skeleton";
 import type { FootButton } from "@/components/task-foot";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
-import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { clock, moment } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
-import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
 import { catalogStatus } from "@/lib/ticket-status";
@@ -64,7 +64,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
   const won = bidWon(status);
   const now = useNow(live);
   const m = (cents: number) => moneyLabel(cents, bid.currency);
-  const at = (iso: string | null | undefined) => (iso ? clockTime(iso, undefined, guestTag()) || null : null);
+  const at = (iso: string | null | undefined) => moment(iso);
   const aPlace = t("bids.ticket.aPlace");
   const winner = bidPlaceLabel(read, bid.accepted_place_id, aPlace);
   const winnerId = bid.accepted_place_id ?? null;
@@ -104,26 +104,34 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
     ],
     paid_bonus_pending: [
       t("tickets.look.acceptedSpend", { place: winner }),
-      ...(bonus > 0 && bid.bonus_available_at ? [t("tickets.look.moreAt", { amount: m(bonus), time: at(bid.bonus_available_at) })] : []),
+      ...(bonus > 0 && bid.bonus_available_at ? [t("tickets.look.moreAt", { amount: m(bonus), time: clock(bid.bonus_available_at) })] : []),
     ],
     completed: [t("tickets.look.allReadyAt", { place: winner })],
     expired: [t("tickets.look.bidExpired")],
     cancelled: [t("tickets.look.bidCancelled")],
     failed: [t("tickets.look.bidDeclined")],
-    refunded: [t("bids.ended.refundedLine")],
-    disputed: [t("bids.ended.disputedLine")],
+    refunded: [t("tickets.look.refundedLine")],
+    disputed: [t("tickets.look.disputedLine")],
   };
 
   const names = bid.place_ids.map((id) => bidPlaceLabel(read, id, aPlace)).join(", ");
-  const facts: TicketFact[] = [
-    live
-      ? { label: t("pay.bill.youPay"), value: m(bid.amount_cents), sub: t("tickets.look.onlyIf") }
-      : { label: t("tickets.visit.youPaid"), value: m(won ? bid.amount_cents : 0) },
-    ...(live || holds ? [{ label: t("tickets.look.bonusPct", { pct: wholePct(bps) }), value: m(bonus) }] : []),
-    ...(holds ? [{ label: t("tickets.look.yourCredits"), value: m(bid.amount_cents + bonus), strong: true }] : []),
-    { label: t("tickets.look.sentTo"), value: t("bids.placeCount", { count: bid.place_ids.length }), sub: names },
-    ...(card ? [{ label: t("tickets.visit.partCard"), value: cardDots(card) }] : []),
-  ];
+  const sentTo: TicketFact = {
+    label: t("tickets.look.sentTo"),
+    value: t("bids.placeCount", { count: bid.place_ids.length }),
+    onPress: () => Alert.alert(t("tickets.look.sentTo"), names),
+  };
+  const byCard: TicketFact[] = card ? [{ label: t("tickets.visit.partCard"), value: cardDots(card) }] : [];
+  const facts: TicketFact[] = live
+    ? [{ label: t("pay.bill.youPay"), value: t("tickets.look.onlyIf", { amount: m(bid.amount_cents) }) }, sentTo, ...byCard]
+    : holds
+      ? [
+          { label: t("tickets.visit.youPaid"), value: m(bid.amount_cents) },
+          { label: t("tickets.look.bonusPct", { pct: wholePct(bps) }), value: m(bonus) },
+          { label: t("tickets.look.yourCredits"), value: m(bid.amount_cents + bonus), strong: true },
+        ]
+      : won
+        ? [{ label: t("tickets.look.toCard"), value: m(bid.amount_cents) }, { label: t("tickets.look.creditsRemoved"), value: m(bid.amount_cents + bonus) }, ...byCard]
+        : [{ label: t("tickets.visit.youPaid"), value: m(0), strong: true }, ...(status === "failed" ? byCard : [sentTo])];
 
   const buttons: FootButton[] = live
     ? [
@@ -136,11 +144,10 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
           { label: t("pay.payBill"), kind: "line", onPress: () => onPayBill(winnerId) },
         ]
       : status === "disputed"
-        ? [{ label: t("tickets.look.getHelp"), onPress: onHelp }]
+        ? [{ label: t("tickets.look.getHelp"), kind: "line", onPress: onHelp }]
         : [
-            status === "expired" || status === "failed"
-              ? { label: t("bids.ended.sendAgain"), onPress: () => onAgain(bid.id) }
-              : { label: t("bids.ended.again"), onPress: onBid },
+            // Seeded with this one's amount and places, but for a refunded bid.
+            { label: t("bids.ended.again"), onPress: status === "refunded" ? onBid : () => onAgain(bid.id) },
             ...(status === "failed" ? [{ label: t("bids.card.title"), kind: "line" as const, onPress: onCards }] : []),
           ];
 
@@ -167,7 +174,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
     return [
       sent,
       { what: t("bids.accepted.title", { place: winner }), when: at(bid.accepted_at) },
-      { what: t("tickets.visit.youPaid"), when: at(bid.accepted_at) },
+      { what: card ? t("tickets.look.paidWith", { card: cardDots(card) }) : t("tickets.visit.youPaid"), when: at(bid.accepted_at) },
       ...(status === "refunded"
         ? [{ what: state.label }]
         : status === "disputed"

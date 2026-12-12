@@ -31,14 +31,14 @@ test("a purchase, its bonus and its refund open one ticket, with what went back 
   const tickets = ["e1", "e2", "e3", "u1"].map((key) => creditFrom(wallet, "p1", key, NOW));
   for (const ticket of tickets) expect(ticket).toEqual(tickets[0]);
   expect(tickets[0]).toMatchObject({ kind: "refunded", big: "MX$2,000" });
-  expect(values(tickets[0])).toEqual(["MX$2,000", "MX$2,000", "MX$2,400"]);
+  expect(values(tickets[0])).toEqual(["MX$2,000", "MX$2,400"]);
 });
 
 test("a purchase with no credit yet never reads as credit, and opens its ticket once paid", () => {
   const purchase = { purchase_id: "u1", place_id: "p1", amount_cents: 200000, bonus_cents: 40000, currency: "mxn", created_at: bought, place: { name: "Casa" } };
   const failed = creditFrom(read([], [{ ...purchase, ticket_status: "failed" }]), "p1", "u1", NOW);
   expect(failed).toMatchObject({ kind: "failed", canPay: false });
-  expect(values(failed)).toEqual(["MX$0"]);
+  expect(values(failed)).toEqual(["None"]);
   expect(creditFrom(read([], [{ ...purchase, ticket_status: "processing" }]), "p1", "u1", NOW)).toMatchObject({ kind: "processing", canPay: false });
   expect(creditFrom(read([paid, bonus]), "p1", "u1", NOW)).toMatchObject({ kind: "ready" });
 });

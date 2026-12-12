@@ -22,7 +22,7 @@ import { answerBill, awayPayBill, listPayPlaces, payBillByCard, readPayCode, typ
 import { runBankCheck } from "../bank-check";
 import { billCardCharge } from "../bill-card";
 import { addedCards, payCardBill, sentCardPays, type CardPay } from "../card-charge";
-import { cardShort } from "../method";
+import { cardDots } from "../method";
 import { cardFor, emptyPay, LOST_ASK_MS, payChoice, payMemory, pickToKeep } from "../pay-choice";
 import { idleReadEvery, readOrder } from "../read-order";
 import { useBillCards } from "../use-bill-cards";
@@ -418,7 +418,7 @@ export function CodeScreen({
     if (!bill || !choice?.send || busy) return;
     if (choice.send.tender === "card") {
       const { cardId } = choice.send;
-      if (choice.card?.state === "ready") setPaidWith({ billId: bill.id, card: cardShort(choice.card.card) });
+      if (choice.card?.state === "ready") setPaidWith({ billId: bill.id, card: cardDots(choice.card.card) });
       return void charge({ billId: bill.id, version: bill.version, cardId });
     }
     void answer("accept");

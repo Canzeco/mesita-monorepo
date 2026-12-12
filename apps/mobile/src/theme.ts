@@ -282,6 +282,7 @@ export const colors = {
   statusBlueInk: "#193cb8",
   statusRed: "#ffe2e2",
   statusRedInk: "#9f0712",
+  statusGreyInk: "#3d3d3d",
 
   /** Pay's test-mode strip (the web's amber banner). */
   testBanner: "#fde68a",
@@ -534,6 +535,9 @@ export const type = {
   cardAmount: { fontFamily, fontSize: 40, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -0.8, fontVariant: ["tabular-nums"] },
   /** A ticket's one big value (MESITA-6794). */
   ticketBig: { fontFamily, fontSize: 44, lineHeight: 52, fontWeight: weight.bold, letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
+  /** What a ticket says under its big value, and one of its facts (MESITA-6803). */
+  ticketLine: { ...text.base, lineHeight: 22, fontWeight: weight.semibold },
+  ticketFact: { ...text.base, lineHeight: 22, fontWeight: weight.normal, fontVariant: ["tabular-nums"] },
   /** A Pay page's bold line (MESITA-6779): 20, 16 and 14. */
   payTitle: { ...text.xl, fontWeight: weight.bold },
   payLine: { ...text.base, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },

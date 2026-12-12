@@ -2,10 +2,10 @@ import type { TicketStatus } from "@/components/status-box";
 import type { Bid, BidsRead } from "@/features/pay";
 import { bidCredited, bidWon, wholePct } from "@/features/pay";
 import { changeWaits, isOver, offerWaits, reservationStatus, timeLine, type Reservation } from "@/features/reservations";
-import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { placeTz } from "@/generated/shared/lib/place-time";
+import { clock, day as shortDay } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import type { GiftLine, Ticket, WalletLine } from "./hub";
@@ -43,14 +43,14 @@ export function isToday(at: string | null, now: Date = new Date()): boolean {
   return !!at && new Date(at).toDateString() === now.toDateString();
 }
 
-/** "Today 18:40", or "Dec 9" for an earlier row. Nothing on a row still under
+/** "Today 6:40 PM", or "Dec 9" for an earlier row. Nothing on a row still under
  *  way: its status says where it stands. */
 function day(at: string | null, open = false): string | null {
   if (!at || open) return null;
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return null;
-  if (isToday(at)) return i18n.t("tickets.todayAt", { time: timeOfDay(d) });
-  return d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
+  if (isToday(at)) return i18n.t("tickets.todayAt", { time: clock(d) });
+  return shortDay(d);
 }
 
 export function visitTicketRows(visits: Ticket[]): TicketRow[] {
@@ -128,19 +128,18 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
   });
 }
 
-/** A reservation: the place and its people, the table's day and time where
+/** A reservation: the place and its people, its time and its people, the table's day where
  *  the others put their amount (MESITA-6795). */
 export function reservationTicketRows(rows: readonly Reservation[], nowMs: number): TicketRow[] {
   return rows.map((r) => {
     const status = reservationStatus(r, nowMs);
-    const at = new Date(r.when);
     return {
       key: `reservation-${r.id}`,
       kind: "reservations",
       title: "Reservation",
-      detail: join(r.placeName, r.party != null && i18n.t("bookings.list.people", { count: r.party })),
+      detail: join(r.placeName, timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
       photo: r.placePhoto,
-      amount: Number.isNaN(at.getTime()) ? "" : `${at.toLocaleDateString(guestTag(), { month: "short", day: "numeric", timeZone: placeTz(r.timezone) })}, ${timeLine(r.when, r.timezone)}`,
+      amount: shortDay(r.when, { timeZone: placeTz(r.timezone) }),
       status,
       at: r.when || null,
       open: !isOver(status.key),

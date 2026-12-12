@@ -11,7 +11,8 @@ import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
-import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { clock } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
@@ -306,7 +307,7 @@ function AcceptedBid({ bid, read, onTicket }: { bid: Bid; read: BidsRead; onTick
           <Text role="small" tone="onBid">{t("bids.accepted.credit")}</Text>
           <Text role="heading" tone="onBid" style={text["4xl"]}>{moneyLabel(bid.credit_cents, bid.currency)}</Text>
           <Text role="small" tone="onBid">
-            {bid.status === "completed" || !bid.bonus_available_at ? t("bids.accepted.bonusLanded") : t("bids.accepted.bonusReady", { time: timeOfDay(bid.bonus_available_at) })}
+            {bid.status === "completed" || !bid.bonus_available_at ? t("bids.accepted.bonusLanded") : t("bids.accepted.bonusReady", { time: clock(bid.bonus_available_at) })}
           </Text>
         </View>
         <Lines

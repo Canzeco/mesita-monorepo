@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 
-import { CopyId } from "@/components/copy-id";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { Happened } from "@/components/happened";
@@ -12,7 +11,7 @@ import type { FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage, type TicketLink } from "@/components/ticket-page";
-import { sayCopied } from "@/lib/copied";
+import { copy } from "@/lib/copied";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
@@ -115,15 +114,25 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
       accept ? "bookings.detail.changeAccepted" : "bookings.detail.changeKept",
       accept ? "bookings.detail.acceptFailed" : "bookings.detail.declineFailed",
     );
+  const drop = () => void act("cancel", () => cancelReservation(row.id), "bookings.actions.cancelled", "bookings.actions.cancelFailed");
   const askCancel = () =>
     Alert.alert(t("bookings.actions.cancelTitle"), t("bookings.actions.cancelBody", { place, when: whenLine(row.when, row.timezone) }), [
       { text: t("bookings.look.keepIt"), style: "cancel" },
       {
         text: t("bookings.look.yesCancel"),
         style: "destructive",
-        onPress: () => void act("cancel", () => cancelReservation(row.id), "bookings.actions.cancelled", "bookings.actions.cancelFailed"),
+        onPress: drop,
       },
     ]);
+  // Before the place answers, cancelling may only mean another time.
+  const askLeave = () =>
+    mayMove
+      ? Alert.alert(t("bookings.actions.cancelTitle"), t("bookings.actions.cancelBody", { place, when: whenLine(row.when, row.timezone) }), [
+          { text: t("bookings.look.askOther"), onPress: onReschedule },
+          { text: t("bookings.look.yesCancel"), style: "destructive", onPress: drop },
+          { text: t("bookings.look.keepIt"), style: "cancel" },
+        ])
+      : askCancel();
   const askChange = () =>
     Alert.alert(t("bookings.look.changeOrCancel"), undefined, [
       ...(mayMove ? [{ text: t("bookings.reschedule.title"), onPress: onReschedule }] : []),
@@ -153,24 +162,20 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
               ...(mayCancel ? [{ ...cancelButton, label: t("bookings.look.changeOrCancel"), onPress: askChange }] : []),
             ]
           : mayCancel
-            ? [cancelButton]
+            ? [{ ...cancelButton, onPress: askLeave }]
             : [];
 
+  // Nothing else on the page says the news was read (MESITA-787).
   const links: TicketLink[] = [
     ...(unseen ? [{ label: t("bookings.look.sawIt"), onPress: () => void act("seen", () => confirmReservation(row.id), null, "bookings.detail.confirmFailedDot") }] : []),
-    ...(ahead && kept ? [{ label: t("bookings.look.inCalendar"), onPress: () => setCalendar(true) }] : []),
-    // What the two buttons left out while the place waits for an answer.
-    ...(change && mayCancel ? [{ label: t("bookings.look.changeOrCancel"), onPress: askChange }] : []),
-    ...((phase === "pending" || phase === "calling") && mayMove ? [{ label: t("bookings.look.askOther"), onPress: onReschedule }] : []),
-    ...(row.placeId ? [{ label: t("bookings.look.viewPlace"), onPress: () => onPlace(row.placeId!) }] : []),
   ];
 
   const note = reservationNote(row, now);
   const facts: TicketFact[] = [
     { label: t("bookings.look.day"), value: dayLine(row.when, row.timezone) },
     ...(row.party == null ? [] : [{ label: t("bookings.look.people"), value: String(row.party) }]),
-    ...(row.reference
-      ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2"), trailing: <CopyId id={row.reference} label={t("bookings.detail.copyReference", { code: row.reference })} onDone={sayCopied} /> }]
+    ...(row.reference && !picked && !change && !["declined", "cancelled", "expired"].includes(phase)
+      ? [{ label: t("bookings.look.code"), value: row.reference.replace(/^(\d{4})(\d{4})$/, "$1 $2"), spoken: t("bookings.detail.copyReference", { code: row.reference }), onPress: () => copy(row.reference!) }]
       : []),
     ...(row.notes ? [{ label: t("bookings.reserve.note"), value: row.notes }] : []),
   ];
@@ -178,13 +183,15 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
 
   return (
     <>
-      <TicketPage title="Reservation" line={row.placeName} onBack={onBack} steps={stepsOf(names, at)} links={links} buttons={buttons}>
+      <TicketPage title="Reservation" line={row.placeName} onLine={row.placeId ? () => onPlace(row.placeId!) : null} onBack={onBack} steps={stepsOf(names, at)} links={links} buttons={buttons}>
         <TicketCard status={status} big={time} lines={note ? [t(note.key, note.values ?? {})] : []} facts={facts} />
         {picked ? (
-          <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil ? whenLine(row.pendingUntil, row.timezone) : null} busy={busy !== null} onPick={setChoice} />
+          <OfferedTimes row={row} offers={offers} picked={picked} deadline={row.pendingUntil} now={now} busy={busy !== null} onPick={setChoice} />
         ) : null}
         {change ? <AskedChange row={row} /> : null}
-        <Happened title={t("tickets.look.happened")} events={reservationEvents(row, now).map((e) => ({ what: t(e.key, e.values ?? {}), when: e.when ?? (e.waiting ? t("tickets.look.waiting") : null), state: e.state }))} />
+        {picked || change ? null : (
+          <Happened title={t("tickets.look.happened")} events={reservationEvents(row, now).map((e) => ({ what: t(e.key, e.values ?? {}), when: e.when ?? (e.waiting ? t(e.waiting) : null), state: e.state }))} />
+        )}
       </TicketPage>
       <Sheet open={calendar} onClose={() => setCalendar(false)} flush>
         <TaskHeader inSheet title={t("bookings.calendar.keepTitle")} back={() => setCalendar(false)} />

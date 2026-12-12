@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { AppState, ScrollView, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
-import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, PremierSeal } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
+import { moment } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -142,7 +143,7 @@ export function ReceiptScreen({ id }: { id: string }) {
           <View style={[styles.status, reconnecting && !seen && styles.faded]} accessibilityLiveRegion="polite">
             {seen ? <Icon name="check-circle-2" size={16} /> : null}
             <Text role="small">
-              {seen ? `Seen · ${clockTime(seen, new Date(now), locale)}` : `Paid · ${clockTime(proof.paidAt, new Date(now), locale)}`}
+              {seen ? `Seen · ${moment(seen, now)}` : `Paid · ${moment(proof.paidAt, now)}`}
               {reconnecting && !seen ? ` · ${t("pay.proof.reconnecting")}` : ""}
             </Text>
           </View>

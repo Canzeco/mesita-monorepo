@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
+import { placeDateIso } from "@/generated/shared/lib/place-time";
 import { useT } from "@/lib/i18n/useT";
 import { colors, radius, space } from "@/theme";
 
@@ -11,35 +12,21 @@ import { timeLine, whenLine } from "../when";
  *  moves, in the place's words, and that nothing moves until the guest says. */
 export function AskedChange({ row }: { row: Reservation }) {
   const t = useT();
-  const to = row.changeReservedAt ? whenLine(row.changeReservedAt, row.timezone) : null;
+  const to = row.changeReservedAt;
+  const sameDay = to ? placeDateIso(0, row.timezone, Date.parse(to)) === placeDateIso(0, row.timezone, Date.parse(row.when)) : false;
+  const when = to ? (sameDay ? timeLine(to, row.timezone) : whenLine(to, row.timezone)) : "";
+  const moves = when && when !== timeLine(row.when, row.timezone) ? when : "";
+  const count = row.changePartySize && row.changePartySize !== row.party ? String(row.changePartySize) : "";
+  const title = moves && count ? t("bookings.look.askBoth", { when: moves, count }) : count ? t("bookings.look.askPeople", { count }) : t("bookings.look.askMove", { when });
+  const quote = row.changeNote ? `“${row.changeNote}” ` : "";
   return (
     <View style={styles.box}>
-      <Text role="payLine" accessibilityRole="header">{t("bookings.detail.placeAsksChange")}</Text>
-      {to ? <Move label={t("bookings.detail.changeTime")} from={whenLine(row.when, row.timezone)} to={to} /> : null}
-      {row.changePartySize ? (
-        <Move label={t("bookings.look.people")} from={row.party == null ? "" : String(row.party)} to={String(row.changePartySize)} />
-      ) : null}
-      {row.changeNote ? <Text role="body">{`“${row.changeNote}”`}</Text> : null}
-      <Text role="small" tone="muted">{t("bookings.look.staysUntil", { time: timeLine(row.when, row.timezone) })}</Text>
-    </View>
-  );
-}
-
-function Move({ label, from, to }: { label: string; from: string; to: string }) {
-  return (
-    <View style={styles.move} accessible accessibilityLabel={`${label}: ${from} → ${to}`}>
-      <Text role="body">{label}</Text>
-      <View style={styles.values}>
-        {from ? <Text role="small" tone="muted" style={styles.end}>{from}</Text> : null}
-        <Text role="payLine" style={styles.end}>{to}</Text>
-      </View>
+      <Text role="payLine" accessibilityRole="header">{title}</Text>
+      <Text role="small" tone="muted">{quote + t("bookings.look.staysUntil", { time: timeLine(row.when, row.timezone) })}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: radius.sm, backgroundColor: colors.paper, padding: space.lg, gap: space.sm },
-  move: { flexDirection: "row", alignItems: "center", gap: space.md },
-  values: { flex: 1 },
-  end: { textAlign: "right" },
+  box: { borderRadius: radius.sm, backgroundColor: colors.paper, paddingHorizontal: space.lg, paddingVertical: 10 },
 });
