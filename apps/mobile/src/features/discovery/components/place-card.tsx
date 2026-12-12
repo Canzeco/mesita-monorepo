@@ -144,9 +144,9 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               ) : null}
             </View>
           ) : null}
-          {facts.rating || facts.distance || (map && facts.open) ? (
+          {facts.distance || (map && facts.open) ? (
             <View style={styles.line}>
-              {/* Distance first (MESITA-5164), as on the web. */}
+              {/* No Google stars (MESITA-6802). */}
               {facts.distance ? (
                 <View style={styles.pair}>
                   <Icon strokeWidth={2} name="navigation-filled" size={14} color={colors.ink} />
@@ -155,15 +155,7 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
                   </Text>
                 </View>
               ) : null}
-              {facts.rating && facts.distance ? <Text role="small">·</Text> : null}
-              {facts.rating ? (
-                <View style={[styles.pair, map ? null : styles.shrink]}>
-                  <Icon strokeWidth={2} name="star-filled" size={14} color={colors.ink} />
-                  <Text role="small">{facts.rating}</Text>
-                  {facts.reviews && !map ? <Text role="small" numberOfLines={1} style={styles.shrink}>{`(${facts.reviews})`}</Text> : null}
-                </View>
-              ) : null}
-              {map && facts.open && (facts.rating || facts.distance) ? <Text role="small">·</Text> : null}
+              {map && facts.open && facts.distance ? <Text role="small">·</Text> : null}
               {map && facts.open ? (
                 <Text role="small" numberOfLines={1}>
                   {facts.open.now ? "Open" : "Closed"}

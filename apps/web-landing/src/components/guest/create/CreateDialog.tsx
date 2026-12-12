@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Crown, Loader2, MapPin, Sparkles, Star, X } from "lucide-react";
+import { Check, Crown, Loader2, MapPin, Sparkles, X } from "lucide-react";
 
 import { checkAddCode, startAdd, type AddCode, type AddOption, type AddPreview, type AddPricing, type AddSuggestion } from "@/lib/api/add-place";
 import { openApp } from "@/lib/anonymous";
@@ -110,19 +110,7 @@ export function CreateDialog({
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h2 className="text-[20px] leading-[1.2] font-extrabold tracking-[-0.02em] md:text-[24px]">{preview?.name || place.mainText}</h2>
-          {preview?.category || preview?.rating ? (
-            <p className="flex flex-wrap items-center gap-1.5 text-[15px] text-[#4a4a4a]">
-              {preview?.category ? <span>{preview.category}</span> : null}
-              {preview?.category && preview?.rating ? <span aria-hidden>·</span> : null}
-              {preview?.rating ? (
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-4 w-4 fill-[#141414]" aria-hidden />
-                  {preview.rating.toFixed(1)}
-                  {preview.reviewCount ? ` (${preview.reviewCount.toLocaleString("en-US")})` : ""}
-                </span>
-              ) : null}
-            </p>
-          ) : null}
+          {preview?.category ? <p className="text-[15px] text-[#4a4a4a]">{preview.category}</p> : null}
           <p className="text-[15px] text-[#5d5d5d]">{preview?.address || place.secondaryText}</p>
         </div>
         <button

@@ -12,11 +12,6 @@ export function errMsg(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** A star rating rounded to one decimal for display, or null when absent. */
-export function formatRating(rating: number | null | undefined): string | null {
-  return rating != null ? rating.toFixed(1) : null;
-}
-
 const EARTH_RADIUS_KM = 6371;
 
 function toRad(deg: number): number {

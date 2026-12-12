@@ -5,7 +5,7 @@ The place screen (`/place/<id>`, `features/place/screens/place-screen.tsx`) is w
 ## What it shows
 
 1. **The top bar:** a back chevron, the name left-aligned, and a dots menu (a bottom sheet with Upgrade where the place read's `can_upgrade` allows, Claim this business, Cancel).
-2. **The white band:** photos, identity, the facts row (Premier chip, open or closed, distance, price, rating), the channel counts.
+2. **The white band:** photos, identity, the facts row (Premier chip, open or closed, distance, price; no Google rating), the channel counts.
 3. **Four grey tiles:** Like · Maps · Contact · Share. Liked is a red heart on the grey tile. Maps opens Google Maps directions; Contact opens the contact page; Share sends the place's link with the guest's share code ([Home, Search and the place cards](home-search-cards.md)).
 4. **The Mesita row:** Reserve (red), Buy Credits (green), Bid Credits (blue), with the pink Credits row above it when the guest holds credit here.
 5. **Four tabs:** Overview, Reviews, Social, Menu.

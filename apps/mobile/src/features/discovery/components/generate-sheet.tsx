@@ -130,9 +130,9 @@ export function GenerateSheet({
             <Icon strokeWidth={2.25} name="map-pin" size={20} color={colors.muted} />
             <View style={styles.words}>
               <Text role="strong" numberOfLines={1}>{name}</Text>
-              {facts?.category || facts?.rating ? (
+              {facts?.category ? (
                 <Text role="caption" tone="muted" numberOfLines={1}>
-                  {`${facts.category ?? ""}${facts.category && facts.rating ? " · " : ""}${facts.rating ? facts.rating.toFixed(1) : ""}`}
+                  {facts.category}
                 </Text>
               ) : null}
               {address ? <Text role="caption" tone="muted" numberOfLines={2}>{address}</Text> : null}
