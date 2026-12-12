@@ -39,8 +39,8 @@ import { PhoneRows, type PhoneRow } from "../monitor/phone-rows";
 
 // MONITOR › BIDS ON A PHONE (MESITA-6544, the web's places/[id]/bids): the
 // four numbers (Live now · Accepted · You received in green · Credit you
-// gave), Live now as blocks with their clocks and Accept (left out for an
-// editor), then History, 50 at a time. The live list is read every 5 s while
+// gave), Live now as blocks with their clocks and Accept (greyed for an
+// editor, "Only the owner can accept.", MESITA-6771), then History, 50 at a time. The live list is read every 5 s while
 // the screen is open and the app in front, never while an Accept is out; a
 // bid that leaves it reads the page again. A row opens the bid ticket. Every
 // figure is the server's (business-bid-list).

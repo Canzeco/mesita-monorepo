@@ -13,8 +13,11 @@
 // Body: { place_id: uuid, scope?: "live" | "full" (default),
 //   before?: { created_at, id } (the `next` of the page before),
 //   period?: week|month|90d|all (MESITA-6754: History and stats; default all) }
+// can_accept (MESITA-6771): whether this caller may Accept (the owner or
+// Mesita staff, canManage); false, the apps grey Accept with "Only the owner
+// can accept." The list itself stays open to every member.
 // Response, scope "live" (the menu badge and the 5 s poll):
-//   { ok: true, scope: "live", place_credit: { available_cents, limit_cents } | null, live: [bid] }
+//   { ok: true, scope: "live", can_accept, place_credit: { available_cents, limit_cents } | null, live: [bid] }
 // Response, scope "full" (the page): the same plus
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
 //   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }
@@ -28,7 +31,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireBusinessRequest } from "../_shared/core/request.ts";
-import { requirePlaceAccess } from "../_shared/business/place-access.ts";
+import { canManage, requirePlaceAccess } from "../_shared/business/place-access.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { listPlaceBids, parseBidListBody } from "../_shared/wallet/bids.ts";
 import { readBoostPlace } from "../_shared/premier/boost.ts";
@@ -57,5 +60,5 @@ serveJson("business-bid-list", async (req) => {
     if (!place.ok) return json({ ok: false, error: place.error }, 500);
     since = periodSince(opts.period, place.place?.timezone, new Date());
   }
-  return await listPlaceBids(admin, placeId, { scope: opts.scope, before: opts.before, since });
+  return await listPlaceBids(admin, placeId, { scope: opts.scope, before: opts.before, since, canAccept: canManage(access.role) });
 });

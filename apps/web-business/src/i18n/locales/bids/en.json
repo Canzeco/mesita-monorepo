@@ -9,6 +9,7 @@
   "placesCompeting_one": "{{count}} place competing",
   "placesCompeting_other": "{{count}} places competing",
   "notEnough": "Not enough credit available",
+  "ownerOnly": "Only the owner can accept.",
   "liveEmpty": "No live bids right now. A bid a guest sends here shows up at once.",
   "historyEmpty": "No bids in this period.",
   "stale": "Couldn't refresh the bids. These may be out of date.",

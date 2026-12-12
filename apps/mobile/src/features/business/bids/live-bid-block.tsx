@@ -12,7 +12,9 @@ import { guestName, type PlaceBid } from "./api";
 // ONE LIVE BID ON A PHONE (MESITA-6544, the web's BidsPanel block below lg):
 // the guest and the time left; You receive (green) and Credit you owe (red)
 // side by side; then the bold amber "N places competing" beside a
-// full-height green Accept. Accept is left out for an editor.
+// full-height green Accept. An editor sees Accept greyed with "Only the
+// owner can accept." (MESITA-6771): the clock still runs, so they can call
+// the owner.
 
 const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
@@ -35,7 +37,7 @@ export function LiveBidBlock({
   onOpen: () => void;
 }) {
   const left = Math.floor(secondsLeft);
-  const off = bid.fits === false || left <= 0 || busy;
+  const off = !canAccept || bid.fits === false || left <= 0 || busy;
   return (
     <View style={styles.block}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Bid from ${guestName(bid.guest)}`} onPress={onOpen} style={styles.top}>
@@ -82,22 +84,25 @@ export function LiveBidBlock({
             {t("bids.placesCompeting", { count: bid.places_count })}
           </Text>
         </View>
-        {canAccept ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Accept ${guestName(bid.guest)}'s bid`}
-            accessibilityState={{ disabled: off }}
-            disabled={off}
-            onPress={onAccept}
-            style={({ pressed }) => [styles.accept, (off || pressed) && styles.dim]}
-          >
-            <Text role="button" tone="onBusiness">
-              Accept
-            </Text>
-          </Pressable>
-        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Accept ${guestName(bid.guest)}'s bid`}
+          accessibilityHint={canAccept ? undefined : t("bids.ownerOnly")}
+          accessibilityState={{ disabled: off }}
+          disabled={off}
+          onPress={onAccept}
+          style={({ pressed }) => [styles.accept, (off || pressed) && styles.dim]}
+        >
+          <Text role="button" tone="onBusiness">
+            Accept
+          </Text>
+        </Pressable>
       </View>
-      {canAccept && bid.fits === false ? (
+      {!canAccept ? (
+        <Text role="caption" tone="muted" style={styles.bold}>
+          {t("bids.ownerOnly")}
+        </Text>
+      ) : bid.fits === false ? (
         <Text role="caption" tone="statusRedInk" style={styles.bold}>
           {t("bids.notEnough")}
         </Text>
