@@ -120,6 +120,11 @@ export async function setPurchaseStripeFee(
     .eq("id", id).is("stripe_fee_cents", null);
 }
 
+/** MESITA-6798: the card Stripe charged. Written once, beside the fee. */
+export async function setPurchaseCard(admin: SupabaseClient, id: string, card: { brand: string; last4: string }) {
+  return await admin.from("wallet_purchases").update({ card_brand: card.brand, card_last4: card.last4 }).eq("id", id).is("card_last4", null);
+}
+
 /** Admin › Money issues "Retry settle": needs_review → open with its tries
  *  reset, only while never paid. */
 export async function reopenPurchaseForRetry(admin: SupabaseClient, id: string) {

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type { TicketEvent } from "@/components/happened";
 import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { paidWithLabel } from "@/features/pay";
+import { paidWithSchema } from "@/features/wallet";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { visitCancelGuestSentence } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
@@ -30,7 +32,7 @@ export function visitNote(
 
 /** One payment of a bill (consumer-bill-get `parts`): its kind ("card",
  *  "outside" for cash), its status, and what it moved. */
-export type VisitPart = { id: string; part: string | null; status: string; paidAt: string | null; createdAt: string | null; amountCents: number };
+export type VisitPart = { id: string; part: string | null; status: string; paidAt: string | null; createdAt: string | null; amountCents: number; paidWith: string | null };
 
 /** A part's state in words, and whether it reads grey; null words when it
  *  is simply Paid on a paid bill (the web's partState, MESITA-6292). Nothing
@@ -197,6 +199,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
                 cash_cents: z.number().nullish().catch(null),
                 card_cents: z.number().nullish().catch(null),
                 tip_cents: z.number().nullish().catch(null),
+                paid_with: paidWithSchema.nullish().catch(null),
               }),
             )
             .catch([]),
@@ -270,6 +273,7 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         paidAt: p.paid_at ?? null,
         createdAt: p.created_at ?? null,
         amountCents: (p.card_cents ?? 0) + (p.cash_cents ?? 0) + (p.credit_cents ?? 0) + (p.tip_cents ?? 0),
+        paidWith: paidWithLabel(p.paid_with),
       })),
       photo: tab.place?.photo_url ?? null,
       prepayTip: answer.prepay_tip

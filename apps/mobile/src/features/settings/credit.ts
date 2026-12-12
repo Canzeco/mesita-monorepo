@@ -1,5 +1,6 @@
 import type { TicketEvent } from "@/components/happened";
 import type { TicketStatus } from "@/components/status-box";
+import { paidWithLabel } from "@/features/pay";
 import type { WalletBalance, WalletEntry, WalletPurchase, WalletRead } from "@/features/wallet";
 import { checkoutCopyFrom } from "@/generated/shared/lib/credits-help";
 import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
@@ -166,8 +167,11 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
             : done
               ? [t("tickets.look.allReady")]
               : [t("tickets.look.readyMore", { amount: moneyLabel(extra, cur), when: landsWhen(bonus?.available_at, new Date(now)) })];
+  // The card Stripe charged (MESITA-6798); a refund's line says it too.
+  const card = paidWithLabel((bought ?? refund)?.paid_with);
   const facts: CreditFact[] = [
     ...(bought ? [{ label: t("tickets.visit.youPaid"), value: moneyLabel(paid, cur) }] : []),
+    ...(card ? [{ label: t("tickets.look.paidWith"), value: card }] : []),
     ...(bonus && kind !== "refunded" ? [{ label: t("tickets.look.bonusPct", { pct: share(extra, paid) }), value: moneyLabel(extra, cur) }] : []),
     ...(bought && kind !== "refunded" ? [{ label: t("tickets.look.yourCredits"), value: moneyLabel(paid + extra, cur), strong: true }] : []),
     ...(refund

@@ -53,6 +53,14 @@ export function cardDots(card: Pick<MethodCard, "brand" | "last4">): string {
   return card.last4 ? `${brand} •• ${card.last4}` : brand;
 }
 
+/** "Visa ·· 4242" or "Apple Pay": what paid a ticket (MESITA-6798). Null when
+ *  the server named neither: the ticket then says nothing of the card. */
+export function paidWithLabel(p: { brand?: string | null; last4?: string | null; wallet?: string | null } | null | undefined): string | null {
+  if (p?.wallet === "apple_pay") return "Apple Pay";
+  if (p?.wallet === "google_pay") return "Google Pay";
+  return p?.brand && p.last4 ? cardShort({ brand: p.brand, last4: p.last4 }) : null;
+}
+
 /** "Visa ·· 4242": the card on a Pay button (MESITA-6656). */
 export function cardShort(card: Pick<MethodCard, "brand" | "last4">): string {
   const brand = BRANDS[card.brand.toLowerCase()] ?? "Card";

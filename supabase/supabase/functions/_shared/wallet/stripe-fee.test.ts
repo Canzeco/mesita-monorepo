@@ -1,6 +1,7 @@
 // MESITA-5603: Stripe's fee on a voucher charge is the number Stripe
 // reported, stored once, and never an estimate (money; MVP test rule).
 import { assertEquals } from "jsr:@std/assert@1";
+import { cardOfCharge, paidWith } from "./paid-card.ts";
 import { recordStripeFee, spreadFee, type StoredStripeFee, type StripeFeeStore, stripeFeeOfApplicationFees, stripeFeeOfBalanceTransaction } from "./stripe-fee.ts";
 import { type StripeCall } from "../integrations/stripe/stripe.ts";
 import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
@@ -197,4 +198,34 @@ Deno.test("a platform-side read that fails is an answer, never a throw", async (
       : Promise.resolve({ id: "pi_1", latest_charge: { id: "ch_1", application_fee: "fee_1", balance_transaction: PLACE_SIDE_MESITA_PAYS } });
   assertEquals(await recordStripeFee(f.store, stripe, { paymentIntent: "pi_1", account: "acct_1" }), "failed");
   assertEquals(f.stored.size, 0);
+});
+
+// ── The card that paid (MESITA-6798) ───────────────────────────────────────
+
+/** A charge paid with `card`, its fee as `bt` reports it. */
+const chargedWith = (card: unknown, bt: unknown): StripeCall => () =>
+  Promise.resolve({ id: "pi_1", latest_charge: { id: "ch_1", balance_transaction: bt, payment_method_details: { card } } });
+
+Deno.test("the charged card is stored on every row, even while Stripe has no fee to report", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100 }, { id: "b", amount_cents: 100 }]);
+  const cards: unknown[] = [];
+  const store: StripeFeeStore = { ...f.store, writeCard: (id, card) => Promise.resolve(void cards.push([id, card])) };
+  const visa = { brand: "visa", last4: "4242", exp_year: 2031, fingerprint: "x" };
+  assertEquals(await recordStripeFee(store, chargedWith(visa, null), { paymentIntent: "pi_1", account: "acct_1" }), "unavailable");
+  assertEquals(cards, [["a", { brand: "visa", last4: "4242" }], ["b", { brand: "visa", last4: "4242" }]]);
+});
+
+Deno.test("a card that cannot be stored never loses the fee, and no card stores none", async () => {
+  const f = fakeStore([{ id: "a", amount_cents: 100 }]);
+  const store: StripeFeeStore = { ...f.store, writeCard: () => Promise.reject(new Error("db")) };
+  assertEquals(await recordStripeFee(store, chargedWith({ brand: "visa", last4: "4242" }, BT), { paymentIntent: "pi_1", account: "acct_1" }), "recorded");
+  assertEquals(f.stored.get("a")!.cents, 4_524);
+  assertEquals(cardOfCharge({ payment_method_details: { type: "link" } }), null);
+  assertEquals(cardOfCharge({ payment_method_details: { card: { brand: "visa", last4: "42" } } }), null);
+});
+
+Deno.test("a ticket is told the card, the phone wallet, or nothing", () => {
+  assertEquals(paidWith({ card_brand: "visa", card_last4: "4242", pay_with: null }), { brand: "visa", last4: "4242", wallet: null });
+  assertEquals(paidWith({ pay_with: "apple_pay" }), { brand: null, last4: null, wallet: "apple_pay" });
+  assertEquals(paidWith({ pay_with: "express" }), null);
 });

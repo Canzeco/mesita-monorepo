@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { mintProofToken, tabUrl } from "./proof.ts";
 import type { BillRow, BillState, BillTicket } from "./pay-bill.ts";
+import { paidWith } from "../wallet/paid-card.ts";
 
 export const WAITER_NAME_MAX = 40;
 
@@ -152,10 +153,13 @@ export type TabPartRow = {
   held_at?: string | null;
   /** MESITA-4386: express | apple_pay | google_pay on an express card part. */
   pay_with?: string | null;
+  /** MESITA-6798: the card Stripe charged (wallet/paid-card.ts). */
+  card_brand?: string | null;
+  card_last4?: string | null;
 };
 
 const PART_COLUMNS =
-  "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with";
+  "id, part, status, credit_cents, outside_cents, card_cents, tip_cents, paid_at, proof_token, created_at, held_at, pay_with, card_brand, card_last4";
 /** The guest's list reads only what a status needs (MESITA-3688): never
  *  `proof_token`, which PART_COLUMNS carries. */
 export const LIST_PART_COLUMNS = "id, bill_id, status, paid_at";
@@ -220,6 +224,8 @@ export function guestTabView(t: TabRow, parts: TabPartRow[], extra: {
       held_at: p.held_at ?? null,
       // MESITA-4386: "Paid with Apple Pay / Google Pay".
       pay_with: p.pay_with ?? null,
+      // MESITA-6798: "Visa ·· 4242", the card Stripe charged; null: not known.
+      paid_with: paidWith(p),
     })),
     // MESITA-3780: the visit's timeline.
     created_at: t.created_at ?? null,

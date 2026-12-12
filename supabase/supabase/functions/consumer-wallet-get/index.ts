@@ -31,6 +31,9 @@
 //   disputed | refunded; gift: sent | received | taken_back), null on a line
 //   that belongs to neither. Every `gifts` and `sent_links` row carries its
 //   gift's. The older fields beside it are unchanged.
+//   paid_with (MESITA-6798): what paid the entry's purchase, { brand, last4,
+//   wallet: apple_pay | google_pay | null } from Stripe's charge; null when
+//   not recorded.
 //   refunded_cents (MESITA-4915): card money returned on the entry's purchase.
 //   available_at (MESITA-3549) rides a pending entry: when it turns
 //   Available. Null on an Available entry.

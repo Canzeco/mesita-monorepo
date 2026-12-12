@@ -1398,6 +1398,7 @@
     "look": {
       "happened": "What happened",
       "bonusReady": "Bonus ready",
+      "paidWith": "Paid with",
       "bonusPct": "Bonus {{pct}}",
       "bonusNow": "Bonus now {{pct}}.",
       "bonusFalling": "Bonus now {{pct}}, and falling.",
