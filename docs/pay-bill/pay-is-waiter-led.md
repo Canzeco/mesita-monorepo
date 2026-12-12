@@ -15,6 +15,12 @@ QR, Guest, Bill, Payment, Receipt.
 
 A place's owner can also mark a guest's outside amount received from Business (`business-cash-receive`); it reaches the same `pay_bill_pay`.
 
+## A guest is never their own waiter
+
+The guest's phone holds its own QR token, and the waiter's doors sign no one in, so nothing but the waiter's page stood between a guest and the waiter's side of their own bill: open it on their own QR, send any amount, Pay, then Receive, and get a Paid receipt and a Visits row for money nobody collected. Every waiter door that writes a bill (`service-sign-in`, `service-bill-open`, `service-bill-send`, `service-bill-close`) now runs `ownBillRefusal` in `_shared/bills/pay-bill.ts`: a call that carries a person's session, when that person is the guest of the QR or bill it acts on, answers 403 `own_bill` before any bill function runs. The waiter's page sends only the project key, so a real waiter costs no read and no Auth call; another person's session goes through as any waiter. `_shared/bills/own-bill.test.ts` runs the four real handlers against a fake Supabase.
+
+What this does not stop: a call that drops the session. A waiter has no account, so a sessionless call is any waiter. Closing that needs the waiter's side to prove itself to the place (a Business member, or a phone the owner paired): MESITA-6780.
+
 ## The money
 
 - **One row per bill.** `pay_bills` is the bill from open to paid or ended, its payment included (`tender` credits · cash · card, `credit_cents`, `cash_cents`, `card_cents`, `paid_at`). Its money row is the `wallet_payments` row with its `bill_id`.

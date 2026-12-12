@@ -13,7 +13,8 @@ import { catalogStatus } from "@/lib/ticket-status";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { bonusBpsAt, bonusCentsAt, pctLabel, type Bid, type BidsRead } from "../bids";
-import { Lines, useBids, useNow } from "./bid-screen";
+import { useBids, useNow } from "../use-bids";
+import { Lines } from "./bid-screen";
 
 /** THE BID TICKET (Pato's mockup, 2026-12-09, MESITA-6543), Tickets › Bids'
  *  row opened: its one status box, the place, what was paid, the bonus and

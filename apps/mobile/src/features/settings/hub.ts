@@ -402,7 +402,19 @@ export function setInstagramHandle(handle: string): Promise<void> {
   }).then(() => undefined);
 }
 
-export type WalletLine = { id: string; place: string; placeId: string; entryKey: string; line: string; state: TicketStatus };
+/** One voucher or gift as a ticket row: its place and photo, one quiet line,
+ *  the signed amount, its status and when it happened (MESITA-6779). */
+export type WalletLine = {
+  id: string;
+  place: string;
+  placeId: string;
+  photo: string | null;
+  entryKey: string;
+  line: string;
+  amount: string;
+  state: TicketStatus;
+  at: string;
+};
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
@@ -418,17 +430,13 @@ export function landsWhen(at: string | null | undefined, now: Date = new Date())
   return i18n.t("tickets.lands.on", { date: d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" }) });
 }
 
-/** A voucher's bonus on its line (the web's bonusWords, MESITA-6292):
- *  "+MX$200 bonus", or while it is still on hold "+MX$200 bonus at 18:40". */
-function bonusWords(bonus: LineEntry, cur: string, refunded: boolean): string {
-  const amount = i18n.t("tickets.row.bonusAmount", { amount: `+${money(bonus.amount_cents, cur)}` });
-  return bonus.pending && !refunded ? `${amount} ${landsWhen(bonus.available_at)}` : amount;
-}
-type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null } | null; currency: string; entries: LineEntry[] };
+type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null; photo?: string | null } | null; currency: string; entries: LineEntry[] };
 
 /** One line per voucher bought, as the web's Tickets › Vouchers: its bonus
  *  folds into it (same purchase, else the same instant), a refund turns it
- *  Refunded, and a bonus with no purchase beside it is its own line. */
+ *  Refunded, and a bonus with no purchase beside it is its own line. The
+ *  amount is the whole credit the voucher gives; the line says what was paid
+ *  and, while it is on hold, when the bonus lands. */
 export function voucherLines(balances: LineBalance[]): WalletLine[] {
   const out: WalletLine[] = [];
   for (const balance of balances) {
@@ -437,13 +445,16 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
     const cur = balance.currency;
     const bonuses = balance.entries.filter((e) => e.kind === "bonus");
     const used = new Set<LineEntry>();
-    const line = (entry: LineEntry, index: number, words: string, state: TicketStatus) => ({
+    const line = (entry: LineEntry, index: number, words: string, amount: string, state: TicketStatus) => ({
       id: entry.id ?? `${placeId}-${entry.kind}-${entry.at}-${index}`,
       place,
       placeId,
+      photo: balance.place?.photo ?? null,
       entryKey: entryKeyOf(entry),
       line: words,
+      amount,
       state,
+      at: entry.at,
     });
     balance.entries.forEach((entry, index) => {
       if (!BOUGHT.has(entry.kind)) return;
@@ -454,18 +465,20 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
       const refunded =
         !!entry.purchase_id &&
         balance.entries.some((x) => x.kind === "reversal" && !x.payment_id && x.purchase_id === entry.purchase_id);
-      const words = [money(Math.abs(entry.amount_cents), cur), bonus ? bonusWords(bonus, cur, refunded) : null]
+      const paid = Math.abs(entry.amount_cents);
+      const words = [
+        i18n.t("tickets.row.paid", { amount: moneyLabel(paid, cur) }),
+        bonus?.pending && !refunded ? i18n.t("tickets.row.bonusWhen", { when: landsWhen(bonus.available_at) }) : null,
+      ]
         .filter(Boolean)
         .join(" · ");
-      out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
+      const amount = refunded ? moneyLabel(paid, cur) : `+${moneyLabel(paid + (bonus?.amount_cents ?? 0), cur)}`;
+      out.push(line(entry, index, words, amount, voucherStatus({ ticket_status: entry.ticket_status, refunded, pending: entry.pending, bonusPending: !!bonus?.pending })));
     });
     bonuses.forEach((entry, index) => {
       if (used.has(entry)) return;
-      const words = [
-        money(entry.amount_cents, cur),
-        entry.pending ? i18n.t("tickets.row.bonusWhen", { when: landsWhen(entry.available_at) }) : i18n.t("tickets.entry.bonus"),
-      ].join(" · ");
-      out.push(line(entry, index, words, voucherStatus({ ticket_status: entry.ticket_status, refunded: false, pending: false, bonusPending: entry.pending })));
+      const words = entry.pending ? i18n.t("tickets.row.bonusWhen", { when: landsWhen(entry.available_at) }) : i18n.t("tickets.entry.bonus");
+      out.push(line(entry, index, words, `+${moneyLabel(entry.amount_cents, cur)}`, voucherStatus({ ticket_status: entry.ticket_status, refunded: false, pending: false, bonusPending: entry.pending })));
     });
   }
   return out;
@@ -479,7 +492,7 @@ export function voucherTickets(answer: Pick<WalletRead, "balances">): WalletLine
 /** One row of Tickets › Gifts: the place, who it is with, the signed
  *  amount, and whether a Take back pill sits on it (a waiting gift the
  *  guest sent, the web's GiftTicketRow, MESITA-4324). */
-export type GiftLine = WalletLine & { amount: string; takeBack: boolean };
+export type GiftLine = WalletLine & { takeBack: boolean };
 
 type GiftRow = WalletRead["gifts"][number];
 
@@ -495,7 +508,8 @@ export function giftWho(g: Pick<GiftRow, "status" | "sender" | "recipient">): st
 /** Tickets › Gifts, from the one wallet read (the web's GiftTickets,
  *  MESITA-6292): waiting gifts first, each part in the read's order; the
  *  line says who, and a received credit still on hold "Ready in 1 hr". */
-export function giftTickets(answer: Pick<WalletRead, "gifts">, now: number = Date.now()): GiftLine[] {
+export function giftTickets(answer: Pick<WalletRead, "gifts" | "balances">, now: number = Date.now()): GiftLine[] {
+  const photos = new Map(answer.balances.map((b) => [b.place_id, b.place?.photo ?? null]));
   const ordered = [...answer.gifts.filter((g) => g.status === "open"), ...answer.gifts.filter((g) => g.status !== "open")];
   return ordered.map((gift) => {
     const holdAt = gift.entry?.kind === "gift_in" ? gift.entry.available_at : null;
@@ -506,6 +520,8 @@ export function giftTickets(answer: Pick<WalletRead, "gifts">, now: number = Dat
       id: gift.gift_id,
       place: gift.place?.name ?? i18n.t("pay.code.aPlace"),
       placeId: gift.place_id,
+      photo: photos.get(gift.place_id) ?? null,
+      at: gift.claimed_at ?? gift.taken_back_at ?? gift.created_at,
       entryKey: "",
       line: [giftWho(gift), hold ? i18n.t("tickets.gift.readyIn", { time: readyIn(hold, now) }) : null].filter(Boolean).join(" · "),
       amount: `${sign}${money(gift.amount_cents, gift.currency) ?? ""}`,

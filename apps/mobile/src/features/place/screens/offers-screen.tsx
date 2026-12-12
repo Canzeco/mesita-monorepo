@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -79,31 +78,28 @@ function creditParts(box: PlaceMoney | undefined): { ready: string; pending: str
   return { ready, pending: when ? i18n.t("pay.offersCredit.landsAt", { amount, time: when }) : i18n.t("pay.offersCredit.landsSoon", { amount }) };
 }
 
-/** ONE BLACK HEADER (the web's OffersPageBody, MESITA-5113): drawn, never the
- *  system's (MESITA-5102). Back, the place's photo, its name over the
- *  guest's credits here, and an "Offers" pill at the right. */
+/** ONE BLACK HEADER (MESITA-5113, the canvas since MESITA-6779): drawn,
+ *  never the system's. A round Back, the place's name centred over the
+ *  guest's credits here, and an empty slot that keeps it centred. */
 function Header({ onBack, place, moneyBox }: { onBack: () => void; place?: PlaceDetail | null; moneyBox?: PlaceMoney }) {
+  const t = useT();
   const credit = creditParts(moneyBox);
   const insets = useSafeAreaInsets();
   return (
     // Under the status bar, never behind it (MESITA-5435).
-    <View style={[styles.top, { minHeight: 64 + insets.top, paddingTop: space.sm + insets.top }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.iconBtn}>
-        <Icon strokeWidth={2.25} name="arrow-left" size={22} color={colors.onInk} />
+    <View style={[styles.top, { paddingTop: space.sm + insets.top }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={4} style={({ pressed }) => [styles.iconBtn, pressed && pressedStyle]}>
+        <Icon strokeWidth={2.25} name="chevron-left" size={20} color={colors.onInk} />
       </Pressable>
-      {place?.profilePhoto ? <Image source={place.profilePhoto} style={styles.topPhoto} contentFit="cover" /> : null}
       <View style={styles.topName}>
-        <Text role="strong" tone="onInk" numberOfLines={1}>{place?.name ?? "Offers"}</Text>
+        <Text role="payTitle" tone="onInk" numberOfLines={1} accessibilityRole="header">{place?.name ?? "Buy Credits"}</Text>
         {credit ? (
-          <View style={styles.topCreditRow}>
-            <Text role="strong" tone="onInk">{credit.ready}</Text>
-            {credit.pending ? <Text role="caption" tone="onInk" style={styles.topPending} numberOfLines={1}>· {credit.pending}</Text> : null}
-          </View>
+          <Text role="small" tone="onInkSoft" numberOfLines={1} style={styles.tabular}>
+            {[t("pay.offersCredit.youHave", { amount: credit.ready }), credit.pending].filter(Boolean).join(" · ")}
+          </Text>
         ) : null}
       </View>
-      <View style={styles.headerPill}>
-        <Text role="tag" tone="ink">Offers</Text>
-      </View>
+      <View style={styles.topSlot} />
     </View>
   );
 }
@@ -334,16 +330,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.fill },
   fill: { flex: 1, backgroundColor: colors.fill },
   page: { padding: space.lg, gap: space.md },
-  // ONE BLACK HEADER (MESITA-5113, the web's bg-foreground row): Back, the
-  // place's photo, its name over the guest's credits here, and an "Offers"
-  // pill at the right, drawn, never the system's (MESITA-5102).
-  top: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 64, backgroundColor: colors.ink, paddingVertical: space.sm, paddingLeft: space.xs, paddingRight: space.lg },
-  iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  topPhoto: { width: 48, height: 32, borderRadius: radius.md },
-  topName: { flex: 1, minWidth: 0, gap: 2 },
-  topCreditRow: { flexDirection: "row", alignItems: "baseline", gap: 4, minWidth: 0 },
-  topPending: { opacity: 0.7, flexShrink: 1 },
-  headerPill: { backgroundColor: colors.onInk, borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: 4 },
+  top: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.ink, paddingBottom: 14, paddingHorizontal: space.md },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.onInkWash, alignItems: "center", justifyContent: "center" },
+  topName: { flex: 1, minWidth: 0, alignItems: "center" },
+  topSlot: { width: 40 },
   credit: { ...text.xs, color: colors.muted, fontVariant: ["tabular-nums"], paddingHorizontal: space.xs },
   // THE H1 CARD (MESITA-6429, the web's): 16 between cards, 16 inside, 10
   // corners, a 3pt ink ring when picked (drawn inside, so the card never
