@@ -699,7 +699,7 @@ export function bidTimeline(b: BidRow, view: ReturnType<typeof bidView>) {
 export const OWNER_ONLY_LINE = "Only the owner can accept a bid.";
 
 /** business-bid-list's body. `live`: the bids this place can accept now
- *  (status Live as it reads them). `scope: "full"` adds `history` (every
+ *  (status Live as it reads them), oldest first. `scope: "full"` adds `history` (every
  *  ended bid, newest first, BID_HISTORY_PAGE at a time, `next` the cursor
  *  for the page after) and `stats` (the four numbers). */
 export async function listPlaceBids(
@@ -757,7 +757,10 @@ export async function listPlaceBids(
       guest: (b.show_profile && b.consumer_id ? faces.get(b.consumer_id) : null) ?? PRIVATE_GUEST,
     };
   };
-  const live = liveRows.map(shape).filter((v) => v.status === "live");
+  // Oldest first (MESITA-6791): the bid closing soonest is on top. The read
+  // itself stays newest first, so its limit never drops a fresh bid for rows
+  // already past their time.
+  const live = liveRows.map(shape).filter((v) => v.status === "live").reverse();
   if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, place_credit: room, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
