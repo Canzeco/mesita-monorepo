@@ -12,7 +12,8 @@ create extension if not exists pgtap with schema public;
 select plan(7);
 
 -- Guests a (needs_review, in time), b (needs_review, past its time),
--- c (paid), d (released by the settle cron's timeout); one place with an
+-- c (paid), d (released by the settle cron's timeout); places 1 (the one
+-- accepting) and 2 (a bid goes to two places at least), each with an
 -- approved MX$10,000 line.
 insert into auth.users (id) values
   ('00000000-0000-4000-8000-0000000a6765'), ('00000000-0000-4000-8000-0000000b6765'),
@@ -21,9 +22,11 @@ insert into public.consumers (id) values
   ('00000000-0000-4000-8000-0000000a6765'), ('00000000-0000-4000-8000-0000000b6765'),
   ('00000000-0000-4000-8000-0000000c6765'), ('00000000-0000-4000-8000-0000000d6765');
 insert into public.places (id, slug, status, content_status, currency, name) values
-  ('00000000-0000-4000-8000-000000016765', 'mesita-6765-one', 'active', 'generating', 'MXN', 'Timeout Probe One');
+  ('00000000-0000-4000-8000-000000016765', 'mesita-6765-one', 'active', 'generating', 'MXN', 'Timeout Probe One'),
+  ('00000000-0000-4000-8000-000000026765', 'mesita-6765-two', 'active', 'generating', 'MXN', 'Timeout Probe Two');
 insert into public.place_payment_accounts (place_id, stripe_account_id, livemode, charges_enabled) values
-  ('00000000-0000-4000-8000-000000016765', 'acct_test_6765a', false, true);
+  ('00000000-0000-4000-8000-000000016765', 'acct_test_6765a', false, true),
+  ('00000000-0000-4000-8000-000000026765', 'acct_test_6765b', false, true);
 
 create or replace function pg_temp.line(p_place uuid) returns jsonb language plpgsql as $$
 declare
@@ -42,10 +45,11 @@ begin
 end
 $$;
 select pg_temp.line('00000000-0000-4000-8000-000000016765');
+select pg_temp.line('00000000-0000-4000-8000-000000026765');
 
 create or replace function pg_temp.send(p_guest text, p_request text) returns uuid language sql as $$
   select (public.wallet_bid_open(p_guest::uuid, p_request::uuid, 20000,
-    array['00000000-0000-4000-8000-000000016765'::uuid],
+    array['00000000-0000-4000-8000-000000016765'::uuid, '00000000-0000-4000-8000-000000026765'::uuid],
     'pm_test6765card', false, false) ->> 'bid_id')::uuid
 $$;
 create or replace function pg_temp.accept(p_bid uuid) returns jsonb language sql as $$
