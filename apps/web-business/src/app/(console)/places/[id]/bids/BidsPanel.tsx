@@ -1,68 +1,47 @@
 "use client";
 
-// MONITOR › BIDS (MESITA-6544, Pato's mockup 2026-12-09; the Monitor pattern
-// of MESITA-6549/6550/6551): one header (Settings in Payments · Export), one
-// row of four numbers, then two tables: Live now and History.
+// BIDS, the live page (MESITA-6781, Pato's canvas 2026-12-11; one page with
+// the history until then, MESITA-6544). The menu's first row: the bids guests
+// are sending now, then How it works. Ended bids and the numbers are
+// Performance › Bids (past-bids).
 //
-//   Live now   Guest · Guest pays · Bonus now (black, "falling") · Credit you
-//              owe (red) · You receive (green) · Places competing (a bold
-//              amber box) · Time left · Accept (green). Header right: the
-//              credit room, "MX$12,000 of MX$18,000 credits available".
-//              Below lg a live bid is one block: guest and time left; You
-//              receive and Credit you owe side by side; the amber box beside
-//              a full-height Accept.
-//   History    Guest · When · Guest paid · Bonus · Credit you owe · Status,
-//              50 at a time with Older; below lg MonitorTable's phone rows.
+//   A live bid: the guest and how many places compete · the clock and its bar
+//   · Guest pays · the falling bonus (wine) · You receive now (green) · You
+//   owe in food (red) · Accept. One table from `xl`; one block per bid below.
+//   Foot: the credit room, "MX$12,000 of MX$18,000 credits available", and
+//   See past bids.
 //
-// Colours (Pato, final): green only for money the place receives; Credit you
-// owe red wherever it shows; Bonus now black. Every figure is the server's.
-// The live list reads again every 5 s (scope "live", lib/use-live-bids) while
-// the tab is visible, never during an Accept; the whole page reads again when
-// a bid leaves the live list or after an Accept. The countdowns tick each
-// second from the last read. Accept is hidden for editors (business-bid-accept
-// is owner or staff) and off with "Not enough credit available" when the
-// credit does not fit the room. A row's ticket opens at ?open=<bidId>, the
-// one bid deep link (MESITA-6545's push opens the same).
+// Every figure is the server's. The live list reads again every 5 s (scope
+// "live", lib/use-live-bids) while the tab is visible, never during an
+// Accept; the page reads the ended bids again when one leaves the live list or
+// after an Accept, so its ticket can open. The countdowns tick each second
+// from the last read. Accept is greyed for an editor with "Only the owner can
+// accept." (MESITA-6771: business-bid-accept is owner or staff, and
+// business-bid-list answers can_accept for the caller; the clock still runs,
+// so an editor can call the owner), and off with "Not enough credit
+// available" when the credit does not fit the room. A bid's ticket opens at ?open=<bidId>, the one bid
+// deep link (MESITA-6545's push opens the same).
 
-import type { MonitorPeriod } from "@/lib/monitor-period";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { GearSixIcon, DownloadSimpleIcon } from "@phosphor-icons/react/dist/ssr";
-import { AnalyticsCard, count } from "@/components/place-manage/AnalyticsCard";
+import { Trans } from "react-i18next";
 import { MonitorCard, MonitorEmpty } from "@/components/place-manage/MonitorList";
-import { MonitorTable } from "@/components/place-manage/MonitorTable";
-import { MonitorToolbar, csv } from "@/components/place-manage/ExportButton";
-import { GuestAvatar } from "@/components/place-manage/GuestAvatar";
 import { useOpenRow } from "@/components/place-manage/RowModal";
-import { acceptBid, getBids, type BidCursor, type PlaceBid, type PlaceBids } from "@/lib/business-api";
-import {
-  BID_TIMEZONE,
-  BIDS_PAGE_POLL_MS,
-  bidBox,
-  bidMoney,
-  clockLabel,
-  guestName,
-  pctLabel,
-  secondsLeftNow,
-} from "@/lib/bids";
-import { isoLocal, when } from "@/lib/monitor";
-import type { Column } from "@/lib/monitor-columns";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
+import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
+import { acceptBid, getBids, type PlaceBid, type PlaceBids } from "@/lib/business-api";
+import { BIDS_PAGE_POLL_MS, bidMoney, clockLabel, guestName, pctLabel, secondsLeftNow } from "@/lib/bids";
 import { placeTabHref } from "@/lib/routes";
 import { useLiveBids } from "@/lib/use-live-bids";
-import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { ACCEPT_BUTTON, AcceptDialog, type AcceptState } from "./AcceptDialog";
 import { BidTicket } from "./BidTicket";
+import { BidGuest, GREEN, RED } from "./parts";
 
-const OUTLINED =
-  "bg-card border-border text-foreground hover:bg-muted inline-flex h-11 items-center gap-1.5 rounded-full border px-4 lg:h-9 lg:px-3.5 text-sm font-semibold disabled:opacity-50";
-/** "10 places": the bold amber box that must stand out (Pato). */
-const AMBER_BOX = "bg-status-amber text-status-amber-foreground inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-sm font-bold whitespace-nowrap";
-const GREEN = "text-status-green-foreground font-semibold";
-const RED = "text-status-red-foreground font-semibold";
-const CELL = "px-3 py-3 text-sm whitespace-nowrap first:pl-5 last:pr-5";
-const EXPORT_MAX = 5000;
+const CELL = "px-3 py-7 align-middle first:pl-6 last:pr-6";
+const HEAD = "px-3 py-3 text-left text-[0.8125rem] font-medium whitespace-nowrap first:pl-6 last:pr-6";
 
 /** A second-by-second clock for the countdowns. */
 function useNow(): number {
@@ -74,68 +53,24 @@ function useNow(): number {
   return now;
 }
 
-function Guest({ bid, sub }: { bid: PlaceBid; sub?: string | null }) {
+/** One figure and the quiet line that says what it is. */
+function Figure({ value, sub, ink }: { value: React.ReactNode; sub: string; ink?: string }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
-      <GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={28} />
-      <span className="flex min-w-0 flex-col">
-        <span className={cn("truncate font-semibold", bid.guest.private && "text-muted-foreground font-normal")}>{guestName(bid.guest)}</span>
-        {sub ? <span className="text-muted-foreground truncate text-xs">{sub}</span> : null}
-      </span>
+    <span className="flex flex-col gap-1.5">
+      <span className={cn("text-[1.375rem] leading-tight font-bold tracking-tight whitespace-nowrap tabular-nums", ink)}>{value}</span>
+      <span className="text-muted-foreground text-[0.8125rem] font-medium tabular-nums">{sub}</span>
     </span>
   );
 }
 
-/** The History table's columns; the CSV export reads the same. */
-const HISTORY_COLUMNS: Column<PlaceBid>[] = [
-  { label: "When", phone: "sub", text: (b, tz, lng) => when(b.created_at, tz, lng), csv: (b, tz) => isoLocal(b.created_at, tz) },
-  { label: "Guest paid", numeric: true, phone: "main", text: (b) => bidMoney(b.amount_cents, b.currency) },
-  { label: "Bonus", numeric: true, text: (b) => `${bidMoney(b.bonus_cents, b.currency)} · ${pctLabel(b.bonus_bps)}` },
-  { label: "Credit you owe", numeric: true, ink: "red", text: (b) => bidMoney(b.credit_cents, b.currency) },
-  { label: "Status", text: (b) => bidBox(b.status)?.label ?? "—", tone: (b) => bidBox(b.status)?.color ?? null },
-];
-
-/** The export's extra columns (both lists, one file). */
-const EXPORT_HEAD = ["Guest", "When", "Guest paid", "Bonus", "Bonus %", "Credit you owe", "You receive", "Places competing", "Status", "Bid ID"];
-
-function exportRow(b: PlaceBid): string[] {
-  return [
-    guestName(b.guest),
-    isoLocal(b.created_at, BID_TIMEZONE),
-    bidMoney(b.amount_cents, b.currency),
-    bidMoney(b.bonus_cents, b.currency),
-    pctLabel(b.bonus_bps),
-    bidMoney(b.credit_cents, b.currency),
-    bidMoney(b.place_cents, b.currency),
-    String(b.places_count),
-    bidBox(b.status)?.label ?? "",
-    b.id,
-  ];
-}
-
-export function BidsPanel({
-  placeId,
-  initial,
-  canAccept,
-  period = null,
-}: {
-  placeId: string;
-  initial: PlaceBids;
-  canAccept: boolean;
-  /** MESITA-6754: History and the four numbers follow the page's period. */
-  period?: MonitorPeriod | null;
-}) {
+export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; initial: PlaceBids; canAccept: boolean }) {
   const t = useT();
   const now = useNow();
   const [full, setFull] = useState(initial);
   // The server's answer for this caller wins; the page's own read of the
   // role covers a server that does not say yet.
   const mayAccept = full.can_accept ?? canAccept;
-  const [older, setOlder] = useState<{ rows: PlaceBid[]; next: BidCursor }>({ rows: [], next: initial.next });
-  const [loadingOlder, setLoadingOlder] = useState(false);
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
   const [firstRead] = useState(() => ({ data: { place_credit: initial.place_credit, live: initial.live }, readAt: Date.now() }));
   const polled = useLiveBids({
     placeId,
@@ -149,18 +84,17 @@ export function BidsPanel({
   const readAt = polled.readAt || firstRead.readAt;
   const { openId, open, close } = useOpenRow();
 
-  /** The whole page again: the four numbers and the first page of History. */
+  /** The ended bids again, so a bid that just left the live list has a ticket. */
   const reload = useCallback(async () => {
     // A failed read (network, transport) keeps the page as it is; it never
     // throws, so whatever waits on it still runs.
-    const r = await getBids(placeId, null, period).catch(() => null);
+    const r = await getBids(placeId, null, null).catch(() => null);
     if (!r?.ok) return;
     setFull(r.data);
-    setOlder((o) => ({ rows: o.rows.filter((x) => !r.data.history.some((h) => h.id === x.id)), next: o.rows.length ? o.next : r.data.next }));
-  }, [placeId, period]);
+  }, [placeId]);
 
   // A bid that leaves the live list (accepted, taken, expired, cancelled)
-  // moves to History: read the page again. While a window is open on it,
+  // is ended: read the page again. While a window is open on it,
   // the window closes; the ticket opens when this place won it.
   const liveIds = useMemo(() => live.map((b) => b.id).join(","), [live]);
   const lastIds = useRef(liveIds);
@@ -209,236 +143,159 @@ export function BidsPanel({
     void reload();
   }
 
-  async function loadOlder() {
-    if (!older.next) return;
-    setLoadingOlder(true);
-    const r = await getBids(placeId, older.next, period);
-    setLoadingOlder(false);
-    if (!r.ok) return;
-    setOlder((o) => ({ rows: [...o.rows, ...r.data.history.filter((h) => !o.rows.some((x) => x.id === h.id))], next: r.data.next }));
-  }
-
-  async function exportCsv() {
-    setExporting(true);
-    setExportError(null);
-    try {
-      const first = await getBids(placeId, null, period);
-      if (!first.ok) throw new Error(first.error);
-      const rows: string[][] = [EXPORT_HEAD, ...first.data.live.map(exportRow), ...first.data.history.map(exportRow)];
-      let next = first.data.next;
-      while (next && rows.length <= EXPORT_MAX) {
-        const r = await getBids(placeId, next, period);
-        if (!r.ok) throw new Error(r.error);
-        rows.push(...r.data.history.map(exportRow));
-        next = r.data.next;
-      }
-      const url = URL.createObjectURL(new Blob([csv(rows)], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `mesita-bids-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch (e) {
-      setExportError(e instanceof Error ? e.message : "Export failed");
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  const history = [...full.history, ...older.rows];
-  const historyTotal = Math.max(history.length, full.stats.ended);
-  const all = [...live, ...history];
-  const openBid = openId ? (all.find((b) => b.id === openId) ?? null) : null;
+  const openBid = openId ? ([...live, ...full.history].find((b) => b.id === openId) ?? null) : null;
   const acceptBidRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;
   const left = (b: PlaceBid) => secondsLeftNow(b, readAt, now);
-  const { stats } = full;
-  const cur = live[0]?.currency ?? history[0]?.currency ?? "mxn";
+  const cur = live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
 
-  // MESITA-6771: an editor sees Accept greyed with the reason; the row still
-  // counts down, so they can call the owner.
-  const acceptButton = (b: PlaceBid, tall = false) => {
+  const guest = (b: PlaceBid) => (
+    <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>
+      <BidGuest bid={b} size={48} sub={<StatusBox color="amber" label={t("bids.competing", { count: b.places_count })} />} />
+    </button>
+  );
+  const clock = (b: PlaceBid, wide = false) => {
     const s = left(b);
-    const off = !mayAccept || b.fits === false || s <= 0 || accepting !== null;
+    const whole = (Date.parse(b.expires_at) - Date.parse(b.created_at)) / 1000;
     return (
-      <button
-        type="button"
-        disabled={off}
-        onClick={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
-        className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS, tall && "h-auto self-stretch")}
-        aria-label={`Accept ${guestName(b.guest)}'s bid`}
-        aria-describedby={mayAccept ? undefined : `owner-only-${b.id}`}
-      >
-        Accept
-      </button>
+      <span className="flex flex-col gap-2">
+        {s > 0 ? (
+          <span role="timer" aria-label={t("bids.clockLabel", { time: clockLabel(s) })} className={cn("leading-none font-bold tracking-tight tabular-nums", wide ? "text-[2.125rem]" : "text-[1.625rem]")}>
+            {clockLabel(s)}
+          </span>
+        ) : (
+          <span className="text-muted-foreground font-semibold">{t("bids.timeUp")}</span>
+        )}
+        <span aria-hidden className={cn("block h-1.5 overflow-hidden rounded-full bg-[#eee3df]", wide ? "w-full" : "w-24")}>
+          <span className="bg-wine block h-full rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${whole > 0 ? Math.min(100, (s / whole) * 100) : 0}%` }} />
+        </span>
+      </span>
     );
   };
-  /** Why Accept is greyed, under the button: the owner, then the room. */
-  const acceptReason = (b: PlaceBid, Tag: "p" | "span") =>
-    !mayAccept ? (
-      <Tag id={`owner-only-${b.id}`} className="text-muted-foreground text-xs font-semibold">
-        {t("bids.ownerOnly")}
-      </Tag>
-    ) : b.fits === false ? (
-      <Tag className="text-status-red-foreground text-xs font-semibold">{t("bids.notEnough")}</Tag>
-    ) : null;
-  const clock = (b: PlaceBid) => {
-    const s = left(b);
-    return s > 0 ? (
-      <span className="tabular-nums" role="timer" aria-label={t("bids.clockLabel", { time: clockLabel(s) })}>
-        {clockLabel(s)}
+  const pays = (b: PlaceBid) => <Figure value={bidMoney(b.amount_cents, b.currency)} sub={t("bids.upFront")} />;
+  const bonus = (b: PlaceBid) => (
+    <Figure value={pctLabel(b.bonus_bps)} sub={`${bidMoney(b.bonus_cents, b.currency)} · ${t(b.bonus_bps <= b.floor_bps ? "bids.lowest" : "bids.falling")}`} ink="text-wine" />
+  );
+  const receive = (b: PlaceBid) => <Figure value={bidMoney(b.place_cents, b.currency)} sub={t("bids.afterFee")} ink={GREEN} />;
+  const owe = (b: PlaceBid) => <Figure value={bidMoney(b.credit_cents, b.currency)} sub={t("bids.fromMenu")} ink={RED} />;
+  const accept = (b: PlaceBid, wide = false) => {
+    return (
+      <span className={cn("flex flex-col gap-1.5", wide ? "items-stretch" : "items-end")}>
+        <button
+          type="button"
+          disabled={!mayAccept || b.fits === false || left(b) <= 0 || accepting !== null}
+          aria-describedby={mayAccept ? undefined : `owner-only-${b.id}`}
+          onClick={() => setAccepting({ id: b.id, state: { kind: "idle" } })}
+          className={cn(ACCEPT_BUTTON, FOCUS_RING_CLASS, "h-14 min-w-28 text-base")}
+          aria-label={`Accept ${guestName(b.guest)}'s bid of ${bidMoney(b.amount_cents, b.currency)}`}
+        >
+          Accept
+        </button>
+        {!mayAccept ? (
+          <span id={`owner-only-${b.id}`} className="text-muted-foreground text-xs font-semibold">
+            {t("bids.ownerOnly")}
+          </span>
+        ) : b.fits === false ? (
+          <span className={cn(RED, "text-xs font-semibold")}>{t("bids.notEnough")}</span>
+        ) : null}
       </span>
-    ) : (
-      <span className="text-muted-foreground">{t("bids.timeUp")}</span>
     );
   };
 
   return (
-    <div className="flex flex-col gap-4 pb-8">
-      <MonitorToolbar>
-        {exportError ? (
-          <span role="alert" className="text-destructive text-xs">
-            {exportError}
-          </span>
-        ) : null}
-        <Link href={`${placeTabHref(placeId, "payments")}#bids`} className={cn(OUTLINED, FOCUS_RING_CLASS, TOUCH_TARGET_CLASS)}>
-          <GearSixIcon size={14} weight="bold" aria-hidden />
-          Settings in Payments
-        </Link>
-        <button type="button" disabled={exporting} onClick={() => void exportCsv()} className={cn(OUTLINED, FOCUS_RING_CLASS, TOUCH_TARGET_CLASS)}>
-          <DownloadSimpleIcon size={14} weight="bold" aria-hidden />
-          {exporting ? "Exporting…" : "Export"}
-        </button>
-      </MonitorToolbar>
-
-      <AnalyticsCard
-        rows={[
-          ["Live now", count(stats.live)],
-          ["Accepted", count(stats.accepted), t("bids.acceptedOf", { count: stats.sent })],
-          ["You received", bidMoney(stats.received_cents, cur), t("bids.afterFee"), "green"],
-          ["Credit you gave", bidMoney(stats.credit_cents, cur), t("bids.ofItBonus", { amount: bidMoney(stats.bonus_cents, cur) })],
-        ]}
-      />
-
+    <div className="flex flex-col gap-4 sm:gap-6">
       {polled.stale || polled.off ? (
         <p role="status" className="text-muted-foreground text-sm">
           {t("bids.stale")}
         </p>
       ) : null}
 
-      {/* LIVE NOW */}
       <MonitorCard>
-        <div className="border-border flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3 sm:px-5">
-          <h2 className="text-base font-semibold">Live now</h2>
-          {credit ? (
-            <p className="text-muted-foreground text-sm tabular-nums">
-              {t("bids.creditAvailable", { available: bidMoney(credit.available_cents, cur), limit: bidMoney(credit.limit_cents, cur) })}
-            </p>
-          ) : null}
+        <div className="px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5">
+          <h2 className={CARD_TITLE_CLASS}>
+            Live bids <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{live.length}</span>
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            <Trans i18nKey="bids.payBack" components={{ b: <strong className={RED} /> }} />
+          </p>
         </div>
         {live.length === 0 ? (
           <MonitorEmpty text={t("bids.liveEmpty")} />
         ) : (
           <>
-            {/* Below lg: one block per live bid. */}
-            <ul className="divide-border divide-y lg:hidden">
+            {/* Below xl: one block per live bid. */}
+            <ul className="divide-hairline border-hairline divide-y border-t xl:hidden">
               {live.map((b) => (
-                <li key={b.id} className="flex flex-col gap-3 px-4 py-4 sm:px-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <Guest bid={b} sub={`${bidMoney(b.amount_cents, b.currency)} · ${t("bids.falling")} ${pctLabel(b.bonus_bps)}`} />
-                    <span className="shrink-0 text-sm font-semibold">{clock(b)}</span>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground text-xs">You receive</dt>
-                      <dd className={cn(GREEN, "text-lg tabular-nums")}>{bidMoney(b.place_cents, b.currency)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground text-xs">Credit you owe</dt>
-                      <dd className={cn(RED, "text-lg tabular-nums")}>{bidMoney(b.credit_cents, b.currency)}</dd>
-                    </div>
+                <li key={b.id} className="flex flex-col gap-5 px-4 py-5.5 sm:px-6">
+                  {guest(b)}
+                  {clock(b, true)}
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
+                    {([["Guest pays", pays], ["Bonus, falling", bonus], ["You receive now", receive], ["You owe in food", owe]] as const).map(([label, draw]) => (
+                      <div key={label} className="flex flex-col gap-1.5">
+                        <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
+                        <dd>{draw(b)}</dd>
+                      </div>
+                    ))}
                   </dl>
-                  <div className="flex items-stretch gap-3">
-                    <span className={cn(AMBER_BOX, "flex-1 py-3")}>{t("bids.placesCompeting", { count: b.places_count })}</span>
-                    {acceptButton(b, true)}
-                  </div>
-                  {acceptReason(b, "p")}
+                  {accept(b, true)}
                 </li>
               ))}
             </ul>
-            {/* From lg: the table. */}
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-border border-b">
-                    {["Guest", "Guest pays", "Bonus now", "Credit you owe", "You receive", "Places competing", "Time left", ""].map((h, i) => (
-                      <th key={h || i} scope="col" className={cn(CELL, "text-muted-foreground text-xs font-semibold", i === 0 || i >= 5 ? "text-left" : "text-right")}>
-                        {h ? h : <span className="sr-only">Accept</span>}
-                      </th>
+            {/* From xl: the table. */}
+            <table className="hidden w-full border-collapse xl:table">
+              <thead className="bg-thead border-hairline text-muted-foreground border-t">
+                <tr>
+                  {["Guest", "Time left", "Guest pays", "Bonus, falling", "You receive now", "You owe in food"].map((h) => (
+                    <th key={h} scope="col" className={HEAD}>
+                      {h}
+                    </th>
+                  ))}
+                  <th scope="col" className={HEAD}>
+                    <span className="sr-only">Accept</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-hairline border-hairline divide-y border-t">
+                {live.map((b) => (
+                  <tr key={b.id}>
+                    <th scope="row" className={cn(CELL, "text-left font-normal")}>
+                      {guest(b)}
+                    </th>
+                    {[clock(b), pays(b), bonus(b), receive(b), owe(b), accept(b)].map((c, i) => (
+                      <td key={i} className={CELL}>
+                        {c}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody className="divide-border divide-y">
-                  {live.map((b) => (
-                    <tr key={b.id}>
-                      <th scope="row" className={cn(CELL, "text-left font-normal")}>
-                        <button type="button" onClick={() => open(b.id)} className={cn("-m-1 rounded-md p-1 text-left", FOCUS_RING_CLASS)}>
-                          <Guest bid={b} />
-                        </button>
-                      </th>
-                      <td className={cn(CELL, "text-right tabular-nums")}>{bidMoney(b.amount_cents, b.currency)}</td>
-                      <td className={cn(CELL, "text-right tabular-nums")}>
-                        <span className="font-semibold">{pctLabel(b.bonus_bps)}</span>
-                        <span className="text-muted-foreground block text-xs">{t("bids.falling")}</span>
-                      </td>
-                      <td className={cn(CELL, RED, "text-right tabular-nums")}>{bidMoney(b.credit_cents, b.currency)}</td>
-                      <td className={cn(CELL, GREEN, "text-right tabular-nums")}>{bidMoney(b.place_cents, b.currency)}</td>
-                      <td className={CELL}>
-                        <span className={AMBER_BOX}>{t("bids.places", { count: b.places_count })}</span>
-                      </td>
-                      <td className={cn(CELL, "font-semibold")}>{clock(b)}</td>
-                      <td className={cn(CELL, "text-right")}>
-                        <span className="flex flex-col items-end gap-1">
-                          {acceptButton(b)}
-                          {acceptReason(b, "span")}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </>
         )}
+        <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-3.5">
+          <p className="text-muted-foreground text-[0.8125rem] tabular-nums">
+            {credit ? t("bids.creditAvailable", { available: bidMoney(credit.available_cents, cur), limit: bidMoney(credit.limit_cents, cur) }) : null}
+          </p>
+          <Link href={placeTabHref(placeId, "past-bids")} className={QUIET_PILL_CLASS}>
+            See past bids
+          </Link>
+        </div>
       </MonitorCard>
 
-      {/* HISTORY */}
       <MonitorCard>
-        <div className="border-border border-b px-4 py-3 sm:px-5">
-          <h2 className="text-base font-semibold">History</h2>
-        </div>
-        {history.length === 0 ? (
-          <MonitorEmpty text={t("bids.historyEmpty")} />
-        ) : (
-          <>
-            <MonitorTable
-              rows={history}
-              rowKey={(b) => b.id}
-              guestLabel="Guest"
-              guest={(b, sub) => <Guest bid={b} sub={sub} />}
-              columns={HISTORY_COLUMNS}
-              timezone={BID_TIMEZONE}
-              onOpen={(b) => open(b.id)}
-            />
-            <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm sm:px-5">
-              <span className="text-muted-foreground">{t("bids.showing", { shown: history.length, total: historyTotal })}</span>
-              {older.next ? (
-                <button type="button" disabled={loadingOlder} onClick={() => void loadOlder()} className={cn(OUTLINED, FOCUS_RING_CLASS)}>
-                  {loadingOlder ? "Loading…" : "Older"}
-                </button>
-              ) : null}
-            </div>
-          </>
-        )}
+        <h2 className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-4 sm:px-6 sm:pt-5")}>How it works</h2>
+        <ol className="grid gap-4.5 px-4 pb-5 sm:grid-cols-2 sm:gap-6 sm:px-6 sm:pb-6 xl:grid-cols-4">
+          {([1, 2, 3, 4] as const).map((n) => (
+            <li key={n} className="flex gap-3 sm:flex-col">
+              <span aria-hidden className="bg-wine-soft text-wine grid size-8 shrink-0 place-items-center rounded-full text-[0.9375rem] font-bold">
+                {n}
+              </span>
+              <div>
+                <h3 className="font-sans text-base leading-tight font-bold">{t(`bids.how${n}Title`)}</h3>
+                <p className="text-muted-foreground mt-1 text-sm leading-normal">{t(`bids.how${n}Body`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </MonitorCard>
 
       {accepting && acceptBidRow ? (

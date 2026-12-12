@@ -2,13 +2,14 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getIdentity } from "@/lib/business-api";
 import { safeNextPath } from "@/lib/safe-next";
-import { PLACES, placeTabHref } from "@/lib/routes";
+import { flagOn } from "@/lib/identity";
+import { PLACES, placeHomeHref } from "@/lib/routes";
 
 // Where every sign-in lands (MESITA-3103). business-identity-get creates
 // the owner's account on a first Google sign-in, then we route:
 //   a deep link (`next`: the proxy's, or the one auth/callback took from the
 //   mb_next cookie and cleared, MESITA-6035) → there;
-//   one place they run → its profile;
+//   one place they run → its first page (placeHomeHref);
 //   several, none, or staff → Places, whose search claims or opens a place.
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function PostSigninPage({
   if (next) redirect(next);
   if (!identity.ok) redirect(PLACES);
   const owned = identity.data.places.filter((p) => p.state === "owner");
-  if (owned.length === 1) redirect(placeTabHref(owned[0].place_id, "inbox"));
+  if (owned.length === 1) redirect(placeHomeHref(owned[0].place_id, await flagOn("bids")));
   // Everyone else lands on Places: its search is where you claim (MESITA-3141).
   redirect(PLACES);
 }

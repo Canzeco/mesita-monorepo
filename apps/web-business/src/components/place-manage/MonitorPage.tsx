@@ -44,7 +44,7 @@ export async function MonitorPage({
   if (off && !filtered && r.data.rows.length === 0) {
     const columns = ["Guest", ...MONITOR_COLUMNS[kind].map((c) => c.label)];
     return (
-      <div className="flex flex-col gap-4 pb-8">
+      <div className="flex flex-col gap-4 sm:gap-6">
         <LiveRefresh />
         <CapabilityOff placeId={placeId} off={off} columns={columns} />
       </div>
@@ -57,7 +57,7 @@ export async function MonitorPage({
       ? ({ kind, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"])
       : null;
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>
@@ -95,13 +95,13 @@ export async function PayoutsPage({ placeId, period }: { placeId: string; period
   const off = payments.ok ? monitorCapabilityOff("payouts", payments.data) : null;
   if (off && !stripe) {
     return (
-      <div className="flex flex-col gap-4 pb-8">
+      <div className="flex flex-col gap-4 sm:gap-6">
         <CapabilityOff placeId={placeId} off={off} />
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-6549: Export on every Monitor page; Payouts adds Open Stripe. */}
       {stripe ? (
         <MonitorToolbar>

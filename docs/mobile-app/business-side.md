@@ -52,7 +52,7 @@ src/app/business/
 
 ## The frame
 
-The web's phone layout, drawn natively, never the system drawer. `features/business/screens/frame-screen.tsx` holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row.
+The web's phone layout, drawn natively, never the system drawer. Since MESITA-6781 the web console has a newer design the phone does not wear yet: a wine header band, no Inbox (Bids opens first, past bids under Performance) and Analytics renamed Performance. `features/business/screens/frame-screen.tsx` holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row.
 
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
 - **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name ("Analytics" on every Analytics page), the place photo (opens Places).

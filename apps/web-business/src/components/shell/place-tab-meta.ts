@@ -21,7 +21,6 @@ import {
   StorefrontIcon,
   TagIcon,
   TicketIcon,
-  TrayIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { PlaceTab } from "@/lib/routes";
@@ -31,8 +30,6 @@ import type { PlaceTab } from "@/lib/routes";
 // linked lists with no charts (MESITA-4538, MESITA-4732). General wears the gear (Pato,
 // MESITA-4534: "general icon must be a gear").
 export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
-  // Inbox (MESITA-6731, Pato 2026-12-11): what needs the owner now.
-  inbox: { label: "Inbox", icon: TrayIcon },
   views: { label: "Views", icon: EyeIcon },
   // A receipt, not footprints (Pato, MESITA-4682: "it should express it's
   // financial"): each bill and how it was paid.
@@ -40,6 +37,8 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   vouchers: { label: "Vouchers", icon: TicketIcon },
   // Bids (MESITA-6544): guests offer to pay now for credits; a hand of coins.
   bids: { label: "Bids", icon: HandCoinsIcon },
+  // Performance's Bids: the ended ones and the numbers (MESITA-6781).
+  "past-bids": { label: "Bids", icon: HandCoinsIcon },
   gifts: { label: "Gifts", icon: GiftIcon },
   // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,
   // Visits, Vouchers, Gifts, Payments, Payouts"; one page called Stripe since

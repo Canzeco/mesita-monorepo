@@ -7,8 +7,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SignOutIcon } from "@phosphor-icons/react/dist/ssr";
-import { Card } from "@/components/shell/Page";
+import { PlainCard, ROW_PAD } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { leavePlace } from "@/lib/business-api";
@@ -41,28 +40,28 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
   }
 
   return (
-    <Card className="border-destructive/30 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 text-sm">
-        <h2 className="font-display text-base font-semibold">Leave place</h2>
-        <p className="text-muted-foreground mt-0.5">
-          {t("general.leaveAbout")}
-          {owner ? ` ${t("general.leaveOwnerAbout")}` : null}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setAsking(true);
-        }}
-        className={cn(
-          "border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-          FOCUS_RING_CLASS,
-        )}
-      >
-        <SignOutIcon size={16} aria-hidden />
-        Leave place
-      </button>
+    <>
+      <PlainCard title="Leave place">
+        <div className={cn("border-hairline flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t text-sm", ROW_PAD)}>
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p>{t("general.leaveAbout")}</p>
+            {owner ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{t("general.leaveOwnerAbout")}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAsking(true);
+            }}
+            className={cn(
+              "border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+              FOCUS_RING_CLASS,
+            )}
+          >
+            Leave place
+          </button>
+        </div>
+      </PlainCard>
       <ConfirmDialog
         open={asking}
         danger
@@ -74,6 +73,6 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
         onConfirm={() => void leave()}
         onCancel={() => setAsking(false)}
       />
-    </Card>
+    </>
   );
 }

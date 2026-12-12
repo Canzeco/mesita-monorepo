@@ -33,8 +33,8 @@ function mainColumn<R>(columns: Column<R>[]): Column<R> | undefined {
   return columns.find((c) => c.phone === "main") ?? [...columns].reverse().find((c) => c.numeric);
 }
 
-const CELL = "px-3 py-2.5 text-sm whitespace-nowrap first:pl-4 last:pr-4 sm:first:pl-5 sm:last:pr-5";
-const STICKY = "bg-card sticky left-0 z-10 border-border border-r";
+const CELL = "px-3 py-3.5 text-sm whitespace-nowrap first:pl-6 last:pr-6";
+const STICKY = "bg-card sticky left-0 z-10";
 
 /** Consecutive columns with the same group, for the header above them. */
 function groupRuns<R>(columns: Column<R>[]): { group: string | null; span: number }[] {
@@ -59,7 +59,7 @@ export function MonitorTable<R>({
   onOpen,
   fresh,
   phoneSub,
-  indent = 38,
+  indent = 42,
 }: {
   rows: R[];
   rowKey: (row: R) => string;
@@ -71,7 +71,7 @@ export function MonitorTable<R>({
   guest: (row: R, sub?: string | null) => React.ReactNode;
   /** The phone row's grey sub-line, when the `sub` columns do not say it. */
   phoneSub?: (row: R, timezone: string, lng: string) => string | null;
-  /** The phone lines' indent: the face's width plus its gap (28 + 10 px). */
+  /** The phone lines' indent: the face's width plus its gap (32 + 10 px). */
   indent?: number;
   columns: Column<R>[];
   timezone: string;
@@ -100,18 +100,18 @@ export function MonitorTable<R>({
       />
     <div className="hidden overflow-x-auto [scrollbar-width:thin] lg:block">
       <table className="w-full border-collapse">
-        <thead>
+        <thead className="bg-thead border-hairline border-t">
           {columns.some((c) => c.group) ? (
             // One header over each run of grouped columns (Visits' Bill).
             <tr>
-              <td className={cn(STICKY, "border-r-0")} />
+              <td className={cn(STICKY, "bg-thead")} />
               {groupRuns(columns).map((g, i) =>
                 g.group ? (
                   <th
                     key={i}
                     scope="colgroup"
                     colSpan={g.span}
-                    className="text-muted-foreground border-border border-b px-3 pt-2 pb-1 text-center text-xs font-semibold"
+                    className="text-muted-foreground border-hairline border-b px-3 pt-2 pb-1 text-center text-[0.8125rem] font-medium"
                   >
                     {g.group}
                   </th>
@@ -121,22 +121,22 @@ export function MonitorTable<R>({
               )}
             </tr>
           ) : null}
-          <tr className="border-border border-b">
-            <th scope="col" className={cn(CELL, STICKY, "text-muted-foreground text-left text-xs font-semibold")}>
+          <tr>
+            <th scope="col" className={cn(CELL, STICKY, "bg-thead text-muted-foreground py-3 text-left text-[0.8125rem] font-medium")}>
               {guestLabel}
             </th>
             {columns.map((c) => (
               <th
                 key={c.label}
                 scope="col"
-                className={cn(CELL, "text-muted-foreground text-xs font-semibold", c.numeric ? "text-right" : "text-left")}
+                className={cn(CELL, "text-muted-foreground py-3 text-[0.8125rem] font-medium", c.numeric ? "text-right" : "text-left")}
               >
                 {c.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-border divide-y">
+        <tbody className="divide-hairline border-hairline divide-y border-t">
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
@@ -217,7 +217,7 @@ function PhoneRows<R>({
   const subs = columns.filter((c) => c.phone === "sub");
   const lines = columns.filter((c) => c !== status && c !== main && !c.phone);
   return (
-    <ul className="divide-border divide-y lg:hidden">
+    <ul className="divide-hairline border-hairline divide-y border-t lg:hidden">
       {rows.map((row) => {
         const text = (c: Column<R>) => c.text(row, timezone, language);
         const sub = phoneSub ? phoneSub(row, timezone, language) : subs.map(text).filter((v) => v && v !== "—").join(" · ") || null;
@@ -252,7 +252,7 @@ function PhoneRows<R>({
             ) : null}
           </>
         );
-        const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3 text-left text-sm sm:px-5";
+        const grid = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3.5 text-left text-sm sm:px-6";
         return (
           <li key={rowKey(row)} data-row={rowId?.(row)} className={cn(fresh?.(row) && FRESH_ROW)}>
             {onOpen ? (

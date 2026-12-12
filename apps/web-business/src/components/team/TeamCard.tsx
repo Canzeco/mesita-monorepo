@@ -66,7 +66,7 @@ const ROLE: Record<TeamMember["role"], string> = { owner: "Owner", editor: "Edit
 /** A person's initial in a grey disc, the place every row's face sits. */
 function Initial({ text }: { text: string }) {
   return (
-    <span aria-hidden className="bg-muted text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase">
+    <span aria-hidden className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase">
       {text.trim().charAt(0) || "?"}
     </span>
   );
@@ -173,7 +173,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
     >
         {team === null && !error
           ? [0, 1].map((i) => (
-              <li key={i} className="flex min-h-16 items-center gap-3 px-5 py-3 sm:px-6" aria-busy="true">
+              <li key={i} className="flex min-h-16 items-center gap-3 px-4 py-3 sm:px-6" aria-busy="true">
                 <div className="bg-muted size-9 shrink-0 animate-pulse rounded-full" />
                 <div className="flex flex-1 flex-col gap-1.5">
                   <div className="bg-muted h-3.5 w-40 max-w-full animate-pulse rounded" />
@@ -186,7 +186,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
             server's words; Try again reads the team again in place, so a
             draft elsewhere on the page survives (MESITA-5946). */}
         {team === null && error ? (
-          <li className="px-5 py-4 sm:px-6">
+          <li className="px-4 py-4 sm:px-6">
             <LoadFailed
               inline
               title={t("general.teamLoadFailed")}
@@ -198,7 +198,7 @@ export function TeamCard({ placeId, revokeOwner = false }: { placeId: string; re
             />
           </li>
         ) : null}
-        {team && !owner ? <li className="text-muted-foreground px-5 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
+        {team && !owner ? <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">{t("general.teamNobody")}</li> : null}
         {owner ? (
           <Person m={owner}>
             {staff && revokeOwner ? (

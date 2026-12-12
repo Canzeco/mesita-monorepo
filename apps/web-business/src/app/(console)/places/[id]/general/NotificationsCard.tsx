@@ -21,7 +21,7 @@ const LABEL: Record<TeamNotificationEvent, string> = {
   new_bid: "New bid",
   voucher_sold: "Voucher sold",
   table_request: "Table request",
-  payout: "Payout sent or failed",
+  payout: "Payout",
 };
 
 export function NotificationsCard({ placeId, initial }: { placeId: string; initial: TeamNotifications }) {
@@ -49,9 +49,7 @@ export function NotificationsCard({ placeId, initial }: { placeId: string; initi
             label={LABEL[event]}
             action={<Switch on={switches[event]} pending={pending !== null} onClick={() => void flip(event)} label={`${LABEL[event]}: ${switches[event] ? "on" : "off"}`} />}
           >
-            <p className="font-medium" aria-live="polite">
-              {pending === event ? "Saving…" : switches[event] ? "On" : "Off"}
-            </p>
+            <p aria-live="polite">{pending === event ? "Saving…" : t(`general.notify_${event}`)}</p>
           </SettingsRow>
         ))}
       </SettingsCard>

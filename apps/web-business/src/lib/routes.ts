@@ -46,19 +46,22 @@ export const ADD_PLACE = "/add";
 // (MESITA-5683, `onboardGateHref`).
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag the
 // same way as Onboard: off, no menu row and its page answers 404.
-export const PLACE_TABS = ["inbox", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+// Bids is the live page, the menu's first row; past bids and their numbers are
+// Performance's own page, `past-bids` (MESITA-6781). Inbox is gone: its
+// address opens the place's first page (placeHomeHref).
+export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** The Analytics pages (Monitor until MESITA-6731): records, not
- *  configuration. Full width (MESITA-4926). One menu row, Analytics; a tab
- *  strip under the header moves between them. */
-export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "bids", "gifts", "money", "payouts"];
+/** The Performance pages (Monitor until MESITA-6731, Analytics until
+ *  MESITA-6781): records, not configuration. One menu row, Performance; the
+ *  pills under the header move between them. */
+export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
-/** The Analytics pages that need payments on (MESITA-6729): a lock in the
+/** The pages that need payments on (MESITA-6729): a lock in the
  *  strip and one "Set up payments" panel in place of the page until Stripe
  *  takes charges and the Credit Account is signed (`paymentsOn`). Customers
  *  and Views open on day one. */
-export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "bids", "gifts", "money", "payouts"];
+export const PAYMENTS_LOCKED_TABS: readonly PlaceTab[] = ["visits", "vouchers", "bids", "past-bids", "gifts", "money", "payouts"];
 
 /** The tabs that are sections of General, not pages (MESITA-4534). */
 export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"];
@@ -66,6 +69,12 @@ export const GENERAL_SECTIONS: readonly PlaceTab[] = ["reservations", "settings"
 export function placeTabHref(placeId: string, tab: PlaceTab): string {
   const base = `/places/${encodeURIComponent(placeId)}`;
   return GENERAL_SECTIONS.includes(tab) ? `${base}/general#${tab}` : `${base}/${tab}`;
+}
+
+/** The page a place opens on: the menu's first row, so Bids while the `bids`
+ *  flag is on, else Performance (MESITA-6781; Inbox before). */
+export function placeHomeHref(placeId: string, bidsOn: boolean): string {
+  return placeTabHref(placeId, bidsOn ? "bids" : "customers");
 }
 
 /** Where the onboarding gate sends a place address (MESITA-5683): Onboard
@@ -92,7 +101,7 @@ export type PlaceTabFlags = { onboard: boolean; bids: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`.
  *  THE ONE GUARD (MESITA-5661): with `genesis_onboard` off, `/onboard` is no
- *  tab, as any unknown address; nor is `/bids` with `bids` off (MESITA-6544);
+ *  tab, as any unknown address; nor are `/bids` and `/past-bids` with `bids` off (MESITA-6544);
  *  no caller checks the flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
@@ -100,7 +109,7 @@ export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): Pl
   if (parts[1] !== "places") return null;
   const seg = parts[3];
   if (seg === "onboard" && !flags.onboard) return null;
-  if (seg === "bids" && !flags.bids) return null;
+  if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
   return (PLACE_TABS as readonly string[]).includes(seg ?? "") ? (seg as PlaceTab) : null;
 }
 

@@ -1,21 +1,21 @@
 # Payments
 
-Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Monitor](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Performance](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
 ## Two views
 
 The page (`src/app/(console)/places/[id]/payments/page.tsx`) chooses one of two views on every read:
 
-- **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: the title "Three steps, then your payments switch on.", the three onboarding steps, then "Your payments switch on": the Switches table below with every switch locked until step 3's line is approved and accepted. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
+- **Not onboarded** (the place has never held an approved credit line its owner accepted): only `OnboardingView.tsx`: one card, "Three steps, then your payments switch on.", with a row per step: its circle, title and one line; the step to do now is tinted wine and has the one button, a done step says Done. They are told step by step in [Onboarding: Payments](onboarding-payments.md).
 - **Onboarded**: only the management view, below. The switch is one-way, and an unreadable state counts as onboarded so a failed read never hides the switches. When Mesita approves the first line, the steps view swaps to the management view without a reload.
 
 Above either view, a notice shows Mesita's latest decision on a credit line request until the owner has read it (`CreditDecisionNotice.tsx`, marked read by `business-credit-line-seen`).
 
 ## The management view
 
-One full-width column with two sections, top to bottom (MESITA-6713, the design canvas's V5; its Analytics table left in MESITA-6731, Pato: "avoid redundancies"; the numbers are under the Analytics row):
+One full-width column with two sections, top to bottom (MESITA-6713, restyled on Pato's canvas in MESITA-6781; the numbers are under Performance):
 
-1. **Switches** (`SwitchesTable.tsx`, `#prepaid-vouchers`): one table, Payment · Explanation · Mesita fee · On. Settings only, never money totals. The rows, each with a coloured mark tile and a one-paragraph explanation:
+1. **Switches** (`SwitchesTable.tsx`, `#prepaid-vouchers`): one table, Payment · Explanation · Mesita fee · On (below `md` one stacked row per payment). Settings only, never money totals. The rows, each with a coloured mark tile and a one-paragraph explanation:
    - **Bill** (black): the guest pays the bill by card in the app, and the money goes to the place's Stripe account. The `pay_cards` switch; On needs Stripe, and Mesita's own switch (`admin_pay_off`) locks it.
    - **Voucher - Small** +10% and **Voucher - Big** +20% (green, one shared mark): "The guest pays MX$200 now. You owe them MX$220 to spend at your place. The credit never expires." Prices and bonuses are the server's catalog, the same at every place. On needs Stripe and the signed Credit Account.
    - **Bid** (blue, only with the `bids` flag): the guest bids a price for a table and pays it up front. Off stops new bids only; a bid already sent can still be accepted.

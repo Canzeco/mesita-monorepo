@@ -8,20 +8,21 @@
 //   │         <role>         a 52px photo, the name on up to two lines, the
 //   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
 //   └                        places and a search that finds or creates one
-//   Inbox · Analytics · Profile · Premier · Payments · General · Admin
-//     one flat list (MESITA-6731, Pato 2026-12-11; Monitor and Manage gone).
-//     Inbox: what needs the owner now (live bids wear a green "N live" box).
-//     Analytics: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
-//     one row lit on any of them; a tab strip on the page moves between them.
+//   Bids · Performance · Profile · Premier · Payments · General · Admin
+//     one flat list (MESITA-6781, Pato's canvas 2026-12-11; Inbox gone).
+//     Bids: the bids live now, behind the `bids` flag; their number sits in
+//     a wine dot on the row.
+//     Performance: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
+//     one row lit on any of them; the pills on the page move between them.
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then; the money
-//     tabs of Analytics stay locked until payments are on (MESITA-6729).
+//     pages stay locked until payments are on (MESITA-6729).
 //     Admin: Mesita super-admins only.
 //   …
 //   Account — at the foot, one row under a hairline (MESITA-6720): /account
 //            holds the email, Sign out and Switch to Mesita Guest
 //
-// The menu is dark grey (#18181b, MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
+// The menu is ink (#141414, MESITA-6781; dark grey MESITA-6691; plum MESITA-6661; wine MESITA-6651; hot pink MESITA-6644; it was
 // near-black, MESITA-6555, reversing MESITA-3297's staff-only dark rail and
 // MESITA-3148's "no colour"): small-caps soft-white labels over Monitor and
 // Manage, white rows, the open page a white-20% pill. There is no tab row
@@ -38,7 +39,7 @@
 //
 // Below lg (MESITA-6327, Pato 2026-12-07, reversing MESITA-6321's bottom
 // bar: managers work on their phone): a top bar of the menu button, the open
-// page's name and the place's photo; the button slides this same side menu in
+// place's name and photo (the page says its own name, MESITA-6781); the button slides this same side menu in
 // from the left over the page, behind a dim scrim. A row, the scrim or Esc
 // closes it, and so does any navigation. No icon strip: the page has the
 // whole width. The button wears a row's dot, so its news still shows.
@@ -95,7 +96,7 @@ export type ShellPlace = {
 };
 
 /** `href` null: there is no place yet, so the row is drawn greyed, not a link. */
-type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; badgeColor?: "green" | "blue" };
+type Row = { key: string; label: string; icon: Icon; href: string | null; active: boolean; dot?: string; badge?: string; live?: number };
 
 /** The Places row: the current place, or plain Places without one. */
 type Switcher = { href: string; active: boolean; name: string; photo: string | null; role: string | null; hasPlace: boolean };
@@ -142,18 +143,18 @@ function menu(
     switcher,
     add,
     place: {
-      // Pato 2026-12-11 (MESITA-6731): "Inbox, Analytics, Profile, Premier,
-      // Payments, General and Admin". No group labels. Analytics folds the
-      // Monitor rows (Customers first, MESITA-5411; Bids with its flag,
+      // Pato's canvas, 2026-12-11 (MESITA-6781): Bids, Performance, Profile,
+      // Premier, Payments, General (and Admin). No group labels. Performance
+      // folds the Monitor rows (Customers first, MESITA-5411; Bids with its flag,
       // MESITA-6544); every page shows even when its capability is off
       // (MESITA-4732).
       rows: [
-        // Inbox first, where a place opens (MESITA-6731); live bids wear their box here.
-        { ...tab("inbox"), ...(bids.live > 0 && bids.on ? { badge: `${bids.live} live` } : {}) },
-        // Analytics: the old Monitor pages as one row (MESITA-6731).
+        // Bids first, where a place opens (MESITA-6781), with how many are live.
+        ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
+        // Performance: the old Monitor pages as one row (MESITA-6731).
         {
-          key: "analytics",
-          label: "Analytics",
+          key: "performance",
+          label: "Performance",
           icon: ChartBarIcon,
           href: placeId ? placeTabHref(placeId, "customers") : null,
           active: !!placeId && MONITOR_TABS.some((k) => under(placeTabHref(placeId, k))),
@@ -170,7 +171,7 @@ function menu(
         // "Complete" box instead (MESITA-6729), so the next step is obvious.
         {
           ...tab("payments"),
-          ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete", badgeColor: "blue" as const } : connectStripe ? { dot: "Connect Stripe" } : {}),
+          ...(creditDot ? { dot: creditDot } : complete ? { badge: "Complete" } : connectStripe ? { dot: "Connect Stripe" } : {}),
         },
         {
           ...tab("general"),
@@ -189,7 +190,7 @@ function menu(
  *  place by a 52px photo, its name and your role; under it one pill,
  *  Switch place (/places, MESITA-6720). */
 const PILL =
-  "flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold text-foreground transition-colors";
+  "flex h-11 min-w-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-foreground transition-colors";
 
 function PlaceCard({ s }: { s: Switcher }) {
   return (
@@ -219,9 +220,9 @@ function PlaceCard({ s }: { s: Switcher }) {
       <Link
         href={PLACES}
         aria-current={s.active ? "page" : undefined}
-        className={cn(PILL, "flex-none", s.active ? "bg-foreground/25" : "bg-muted hover:bg-foreground/25")}
+        className={cn(PILL, s.active ? "bg-foreground/30" : "bg-(--rail-pill) hover:bg-foreground/30")}
       >
-        <ArrowsLeftRightIcon size={16} className="shrink-0" aria-hidden />
+        <ArrowsLeftRightIcon size={18} className="shrink-0" aria-hidden />
         <span className="truncate">Switch place</span>
       </Link>
     </div>
@@ -229,9 +230,9 @@ function PlaceCard({ s }: { s: Switcher }) {
 }
 
 /** Every menu row is one size (Pato, MESITA-3153: "standardized on
- *  sizes"): 40px tall, the same inset as the labels and the switcher, a
+ *  sizes"): 44px tall (MESITA-6781), the same inset as the place card, a
  *  20px icon slot. */
-const ROW = "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors";
+const ROW = "flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-[0.9375rem] transition-colors";
 
 function RailRow({ row }: { row: Row }) {
   const RowIcon = row.icon;
@@ -242,7 +243,12 @@ function RailRow({ row }: { row: Row }) {
         <RowIcon size={20} weight={row.active ? "fill" : "regular"} aria-hidden />
       </span>
       <span className="min-w-0 flex-1 truncate">{row.label}</span>
-      {row.badge ? <StatusBox label={row.badge} color={row.badgeColor ?? "green"} /> : null}
+      {row.live ? (
+        <span className="bg-wine inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold text-white tabular-nums" aria-hidden>
+          {row.live}
+        </span>
+      ) : null}
+      {row.badge ? <StatusBox label={row.badge} color="blue" /> : null}
       {row.dot ? <span className="bg-muted-foreground size-1.5 shrink-0 rounded-full" aria-hidden /> : null}
     </>
   );
@@ -263,7 +269,7 @@ function RailRow({ row }: { row: Row }) {
       // No browser tooltip that only repeats the row's own label
       // (MESITA-6302): only a dot's news earns one.
       title={row.dot ? `${row.label}: ${row.dot}` : undefined}
-      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.label}
+      aria-label={row.dot ? `${row.label}: ${row.dot}` : row.badge ? `${row.label}: ${row.badge}` : row.live ? `${row.label}: ${row.live} live` : row.label}
       aria-current={row.active ? "page" : undefined}
       className={cn(
         ROW,
@@ -275,8 +281,9 @@ function RailRow({ row }: { row: Row }) {
   );
 }
 
-/** Below lg (MESITA-6327): the menu button, the open page's name, and the
- *  current place's photo, which opens /places to switch place. */
+/** Below lg (MESITA-6327): the menu button, the place's name (the header
+ *  under it names the page, MESITA-6781), and the place's photo, which opens
+ *  /places to switch place. */
 function PhoneTop({
   title,
   s,
@@ -288,14 +295,14 @@ function PhoneTop({
   title: string;
   s: Switcher;
   open: boolean;
-  /** A row's news (Connect Stripe, a credit decision), or null. */
+  /** A row's news (live bids, Connect Stripe, a credit decision), or null. */
   dot: string | null;
   onOpen: () => void;
   button: React.RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <header className="border-border bg-card sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] lg:hidden">
-      <div className="flex h-13 items-center gap-1 pr-4 pl-1">
+      <div className="flex h-15 items-center gap-2 pr-4 pl-2 sm:pr-8 sm:pl-5.5">
         <button
           ref={button}
           type="button"
@@ -306,7 +313,7 @@ function PhoneTop({
           className="text-foreground hover:bg-muted relative flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:-outline-offset-2"
         >
           <ListIcon size={24} aria-hidden />
-          {dot ? <span className="bg-muted-foreground/60 absolute top-2.5 right-2 size-1.5 rounded-full" aria-hidden /> : null}
+          {dot ? <span className="bg-wine ring-card absolute top-2.5 right-2 size-2 rounded-full ring-2" aria-hidden /> : null}
         </button>
         <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
         <Link
@@ -316,9 +323,9 @@ function PhoneTop({
         >
           {s.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.photo} alt="" className="size-7 rounded-md object-cover" />
+            <img src={s.photo} alt="" className="size-9 rounded-[0.625rem] object-cover" />
           ) : (
-            <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-md">
+            <span className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-[0.625rem]">
               <StorefrontIcon size={18} aria-hidden />
             </span>
           )}
@@ -354,7 +361,7 @@ export function BusinessShell({
   const mine = places.find((p) => p.id === placeId) ?? null;
   const shown = named?.id === placeId ? named : null;
   const current = mine || shown ? { name: shown?.name ?? mine?.name ?? null, photo: shown?.photo ?? mine?.photo ?? null, role: mine?.role ?? null } : null;
-  // The Bids row's "N live" (MESITA-6544): the light read every 30 s, only
+  // How many bids are live, on the Bids row (MESITA-6544): the light read every 30 s, only
   // with the flag on, a place chosen and the tab visible. Not on the Bids
   // page itself, which reads every 5 s already (the badge keeps its last
   // count there and reads again as you leave).
@@ -413,24 +420,21 @@ export function BusinessShell({
     }
   }, [open]);
 
-  // The top bar's title: the open page's name. General's pages read their own
-  // name; a page with no row (Card payments, Reviews) its URL's, else the place.
-  const tab = placeTabFromPathname(pathname, flags);
+  // The top bar's title: the place, on every one of its pages.
   const title =
     switcher.active || add.active
       ? "Places"
       : account.active
         ? "Account"
-        : tab
-          ? PLACE_TAB_META[tab].label
-          : placeId && pathname.startsWith(`${PLACES}/`)
-            ? switcher.name
-            : "Mesita";
-  const dot = place.rows.find((r) => r.dot)?.dot ?? null;
+        : placeId && pathname.startsWith(`${PLACES}/`)
+          ? switcher.name
+          : "Mesita";
+  const liveNow = place.rows.find((r) => r.live)?.live;
+  const dot = liveNow ? `${liveNow} live ${liveNow === 1 ? "bid" : "bids"}` : (place.rows.find((r) => r.dot)?.dot ?? null);
 
   return (
     <div className="min-h-dvh">
-      {/* Near-black for everyone (MESITA-6555, the phone's menu from
+      {/* Ink for everyone (MESITA-6555, the phone's menu from
           MESITA-6536, reversing MESITA-3297's staff-only dark rail).
           `.business-rail` swaps the tokens inside the menu only. 288px at
           every width, the phone's MENU_WIDTH, so the place card's two pills
@@ -513,7 +517,7 @@ export function BusinessShell({
         </div>
         <div className="lg:pl-72">
           {/* The pages read the open tab with the server's flags (MESITA-5661). */}
-          <main className="mx-auto w-full px-4 pt-5 pb-10 sm:px-6 sm:pt-8 lg:px-8">
+          <main className="mx-auto w-full px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:px-12 lg:pb-16">
             <PlaceTabFlagsProvider value={flags}>{children}</PlaceTabFlagsProvider>
           </main>
         </div>

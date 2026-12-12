@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, Pencil, Plus, Search, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { usePlaceContext } from "./PlaceContext";
-import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
+import { ROW_ACTION_CLASS } from "./SettingsRows";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 import type { PlaceFamilyOption } from "./actions";
 import { useT } from "@/i18n/useT";
@@ -69,9 +70,9 @@ export function PlaceFamilyPicker({
   };
 
   return (
-    <div className="-mx-1.5 flex-1 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Read-only chips: removing is unchecking in the Edit modal (MESITA-2934). */}
-      <ul className="flex flex-wrap items-center gap-1.5">
+      <ul className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-1.5">
         {ordered.map((slug) => (
           <li key={slug}>
             <span className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium">
@@ -79,27 +80,24 @@ export function PlaceFamilyPicker({
             </span>
           </li>
         ))}
-        <li>
-          <button
-            type="button"
-            disabled={disabled || families.length === 0}
-            onClick={() => {
-              if (disabled) return;
-              setOpen(true);
-              setQuery("");
-            }}
-            className={`inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50 ${FOCUS_RING_CLASS} ${TOUCH_TARGET_CLASS}`}
-          >
-            {value.length > 0 ? <Pencil className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-            {value.length > 0 ? "Edit" : "Add families"}
-          </button>
-        </li>
         {ordered.length === 0 ? (
           <li className="text-muted-foreground text-xs">
             {t("profile.familiesNone")}
           </li>
         ) : null}
       </ul>
+      <button
+        type="button"
+        disabled={disabled || families.length === 0}
+        onClick={() => {
+          if (disabled) return;
+          setOpen(true);
+          setQuery("");
+        }}
+        className={ROW_ACTION_CLASS}
+      >
+        {value.length > 0 ? "Change" : "Add families"}
+      </button>
 
       {open ? (
         <FamiliesModal

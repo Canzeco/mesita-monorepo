@@ -58,5 +58,8 @@
   "giftTo": "{{from}} a {{to}}",
   "lockedTitle": "Configura los pagos para abrir esta página",
   "lockedBody": "Visitas, vales, pujas, regalos y pagos se abren cuando Stripe acepte tarjetas y la Cuenta de Crédito esté firmada. Perfil, Clientes, Vistas, General y Premier ya funcionan.",
-  "lockedCta": "Configurar pagos"
+  "lockedCta": "Configurar pagos",
+  "owedNote": "crédito que los clientes tienen aquí",
+  "availableNote": "listo para enviar",
+  "pendingNote": "aún en proceso"
 }

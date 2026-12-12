@@ -12,12 +12,11 @@
 // never a staff member's email.
 
 import { useRef, useState } from "react";
-import { SignatureIcon } from "@phosphor-icons/react/dist/ssr";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { useLanguage, useT } from "@/i18n/useT";
 import type { TFunction } from "i18next";
-import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT } from "../payments/rows";
-import { FOCUS_RING_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
+import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { day } from "@/lib/format";
 import { type LoyaltyCardsContract, signLoyaltyCardsContract } from "@/lib/business-api";
@@ -94,7 +93,6 @@ export function AgreementRow({
   next,
   flow,
   onView,
-  mark = false,
 }: {
   contract: LoyaltyCardsContract;
   canEdit: boolean;
@@ -103,8 +101,6 @@ export function AgreementRow({
   flow: UseAgreement;
   /** MESITA-5604: opens the signed text; the link shows only with a signature. */
   onView?: () => void;
-  /** The 36px tile (the Credit page); off on Onboard, whose step number leads. */
-  mark?: boolean;
 }) {
   const t = useT();
   const { language } = useLanguage();
@@ -113,33 +109,21 @@ export function AgreementRow({
   // sign amber, never signed grey), the date of the signature under it.
   const date = contract.signed_at && (contract.signed || resign) ? day(contract.signed_at, undefined, language) : null;
   return (
-    <li id="loyalty-cards-agreement" className={cn(ROW, STACK)} data-place-state="loyalty_cards_contract">
-      <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        {mark ? (
-          <span className={MARK}>
-            <SignatureIcon size={20} weight="bold" aria-hidden />
-          </span>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">Credit Account</p>
-          <p className="text-muted-foreground break-words">
-            {resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}
-            {onView && hasSignature(contract) ? (
-              <>
-                {" "}
-                <button type="button" className={cn("underline underline-offset-2", FOCUS_RING_CLASS)} onClick={onView} data-agreement-view>
-                  View agreement
-                </button>
-              </>
-            ) : null}
-          </p>
-        </div>
+    <li id="loyalty-cards-agreement" className={ACCOUNT_ROW} data-place-state="loyalty_cards_contract">
+      <span className={LABEL}>Credit Account</span>
+      <div className="min-w-0">
+        <p className="break-words">{resign ? t("credit.agreementNewVersion") : t("credit.agreementAbout")}</p>
+        {date ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem] tabular-nums">{date}</p> : null}
       </div>
       <div className={CONTROLS}>
-        <div className="flex flex-col items-start gap-1 sm:items-end" data-agreement-state={contract.signed ? "signed" : resign ? "resign" : "unsigned"}>
+        <span data-agreement-state={contract.signed ? "signed" : resign ? "resign" : "unsigned"}>
           <StatusBox label={contract.signed ? "Signed" : resign ? "New version" : "Not signed"} color={contract.signed ? "green" : resign ? "amber" : "grey"} />
-          {date ? <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">{date}</span> : null}
-        </div>
+        </span>
+        {onView && hasSignature(contract) ? (
+          <button type="button" className={cn(ACTION, QUIET)} onClick={onView} data-agreement-view>
+            View agreement
+          </button>
+        ) : null}
         {contract.signed ? null : (
           <button type="button" className={cn(ACTION, !next && QUIET)} disabled={!canEdit || flow.signing} onClick={flow.open}>
             Sign

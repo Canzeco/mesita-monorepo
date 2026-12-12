@@ -52,5 +52,6 @@
   "hoursSubtitleZone": "Cuándo abre. Horarios en {{zone}}.",
   "reviewCount_many": "{{n}} reseñas",
   "reviewsShort_many": "{{n}} reseñas",
-  "followersWord_many": "seguidores"
+  "followersWord_many": "seguidores",
+  "linksSubtitle": "Dónde te encuentran los clientes fuera de Mesita."
 }

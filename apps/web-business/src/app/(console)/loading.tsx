@@ -3,7 +3,7 @@
 // loading.tsx keep theirs.
 export default function ConsoleLoading() {
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading">
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading">
       <div className="bg-muted h-7 w-48 animate-pulse rounded-lg" />
       {[3, 2].map((rows, n) => (
         <div key={n} className="border-border bg-card divide-border divide-y rounded-2xl border">

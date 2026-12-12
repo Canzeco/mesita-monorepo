@@ -1,13 +1,13 @@
 {
   "inbox": "What needs you now: live bids, payments and payouts.",
-  "views": "Who saw your place online.",
-  "visits": "Every bill at your place and how it was paid.",
-  "vouchers": "Vouchers guests bought here.",
-  "bids": "Guests offer to pay now for credits. The first place to accept gets the money.",
-  "gifts": "Credit a guest sent a friend.",
+  "views": "Guests who viewed, liked or shared your place.",
+  "visits": "Bills guests paid here, in cash or credit.",
+  "vouchers": "Credit guests bought ahead to spend here.",
+  "bids": "Bids guests are sending you right now.",
+  "gifts": "Credit guests sent each other to spend here.",
   "money": "Card payments through Stripe.",
-  "payouts": "Money Stripe sent to your bank.",
-  "customers": "Guests who saved, visited or hold credit here.",
+  "payouts": "Money Stripe sends to your bank.",
+  "customers": "Guests who saved, visited or bought here.",
   "profile": "What guests read about your place.",
   "premier": "Premier: shows up higher on Home and Search, marked Promoted.",
   "onboard": "Three steps before guests can prepay here: Stripe, your Credit Account, your first credit line.",
@@ -16,5 +16,6 @@
   "reservations": "Whether guests can ask for a table here.",
   "all": "Mesita Suite is the Shopify for independent restaurants: one platform for marketing, payments and operations.",
   "settings": "Place and team.",
-  "admin": "Mesita staff only."
+  "admin": "Mesita staff only.",
+  "past-bids": "Amounts guests offered to pay up front."
 }

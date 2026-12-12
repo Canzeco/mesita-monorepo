@@ -1,36 +1,40 @@
 "use client";
 
 import { authSignOut } from "@/app/auth/actions";
-import { Card, QUIET_PILL_CLASS } from "@/components/shell/Page";
+import { PlainCard, ROW_ACTION_CLASS, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
+import { TagBox } from "@/components/place-manage/VoucherBadge";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { useT } from "@/i18n/useT";
 import type { MyPlace } from "@/lib/business-api";
-import { placeTabHref } from "@/lib/routes";
-import { PILL_BUTTON_CLASS } from "@/lib/ui-classes";
+import { placeHomeHref } from "@/lib/routes";
+import { usePlaceTabFlags } from "@/lib/place-tab";
 
 // The signed-in Google account, in the place's Settings (MESITA-3120). An
 // account is one person; places and accounts are the only layers. Its
 // sentences come from the console's catalogs (MESITA-5825); the Sign out
 // button stays English in every language.
 //
-// The Business sweep (MESITA-5811), from the Account pass's findings: the
-// card leads with the email, since the band above already says Account, and
-// Sign out is the kit's quiet 44 px pill with its focus ring.
-export function AccountCard({ email }: { email: string | null }) {
+// Settings rows since MESITA-6781: the email with Sign out, then Language.
+export function AccountCard({ email, children }: { email: string | null; children?: React.ReactNode }) {
   const t = useT();
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
+    <SettingsCard title="Your account">
+      <SettingsRow
+        label="Google account"
+        action={
+          <form action={authSignOut}>
+            <button type="submit" className={ROW_ACTION_CLASS}>
+              Sign out
+            </button>
+          </form>
+        }
+      >
         <p className="font-semibold break-all">{email ?? t("account.signedIn")}</p>
-        <p className="text-muted-foreground text-sm">{t("account.about")}</p>
-      </div>
-      <form action={authSignOut}>
-        <button type="submit" className={QUIET_PILL_CLASS}>
-          Sign out
-        </button>
-      </form>
-    </Card>
+        <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{t("account.about")}</p>
+      </SettingsRow>
+      {children}
+    </SettingsCard>
   );
 }
 
@@ -44,16 +48,19 @@ const CONSUMER_URL = "https://mesita.ai";
 export function SwitchToGuestCard() {
   const t = useT();
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">
-        <p className="font-semibold">Mesita Guest</p>
-        <p className="text-muted-foreground text-sm">{t("account.guestAbout")}</p>
-      </div>
-      <a href={CONSUMER_URL} className={PILL_BUTTON_CLASS}>
-        <ArrowsLeftRightIcon size={16} aria-hidden />
-        Switch to Mesita Guest
-      </a>
-    </Card>
+    <SettingsCard title="Mesita Guest">
+      <SettingsRow
+        label="Guest app"
+        action={
+          <a href={CONSUMER_URL} className={ROW_ACTION_CLASS}>
+            <ArrowsLeftRightIcon size={16} aria-hidden />
+            Switch to Mesita Guest
+          </a>
+        }
+      >
+        {t("account.guestAbout")}
+      </SettingsRow>
+    </SettingsCard>
   );
 }
 
@@ -63,30 +70,57 @@ export function SwitchToGuestCard() {
  *  yours yet and shows only on Switch place. */
 export function AccountPlaces({ places }: { places: MyPlace[] }) {
   const t = useT();
+  const { bids } = usePlaceTabFlags();
   const mine = places.filter((p) => p.state === "owner").sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
   return (
-    <Card className="flex flex-col gap-3">
-      <p className="font-semibold">{t("account.placesTitle")}</p>
+    <PlainCard
+      title={
+        <>
+          {t("account.placesTitle")} <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{mine.length}</span>
+        </>
+      }
+    >
       {mine.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("account.placesNone")}</p>
+        <p className="text-muted-foreground border-hairline border-t px-4 py-4 text-sm sm:px-6">{t("account.placesNone")}</p>
       ) : (
-        <ul className="divide-border -my-1 divide-y">
-          {mine.map((p) => (
-            <li key={p.place_id}>
-              <Link href={placeTabHref(p.place_id, "inbox")} className="flex items-center gap-3 py-2.5">
-                {p.photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photo} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-                ) : (
-                  <span className="bg-muted size-10 shrink-0 rounded-lg" aria-hidden />
-                )}
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name ?? t("places.unnamed")}</span>
-                <span className="text-muted-foreground shrink-0 text-sm">{p.role === "owner" ? "Owner" : "Editor"}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <table className="border-hairline w-full table-fixed border-collapse border-t text-sm">
+          <thead className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
+            <tr>
+              <th scope="col" className="px-4 py-3 font-medium sm:px-6">Place</th>
+              <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">Role</th>
+              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">Open</th>
+            </tr>
+          </thead>
+          <tbody className="divide-hairline border-hairline divide-y border-t">
+            {mine.map((p) => {
+              const name = p.name ?? t("places.unnamed");
+              return (
+                <tr key={p.place_id}>
+                  <th scope="row" className="px-4 py-3.5 text-left sm:px-6">
+                    <span className="flex min-w-0 items-center gap-3">
+                      {p.photo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={p.photo} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className="bg-muted size-10 shrink-0 rounded-xl" aria-hidden />
+                      )}
+                      <span className="line-clamp-2 min-w-0 font-semibold break-words">{name}</span>
+                    </span>
+                  </th>
+                  <td className="px-1 py-3.5 sm:px-3">
+                    <TagBox>{p.role === "owner" ? "Owner" : "Editor"}</TagBox>
+                  </td>
+                  <td className="px-4 py-3.5 text-right sm:px-6">
+                    <Link href={placeHomeHref(p.place_id, bids)} aria-label={`Open ${name}`} className={ROW_ACTION_CLASS}>
+                      Open
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
-    </Card>
+    </PlainCard>
   );
 }

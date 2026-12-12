@@ -33,7 +33,6 @@
     "below_minimum": "Este monto es muy pequeño para pagar con tarjeta usando un código."
   },
   "codeUnchecked": "No pudimos revisar el código",
-  "savedCodeLabel": "Código de referido",
   "withSavedCode": "{{percent}}% de descuento con tu código guardado",
   "savedCodeNote": "Guardado para este lugar: cada compra de Premier aquí lo aplica sola.",
   "codeSaved": "Guardado para este lugar. La próxima vez se aplica solo.",
@@ -64,12 +63,13 @@
       "3": "Se ordena igual que todos los lugares",
       "4": "Reservaciones",
       "5": "Pagos de clientes: cuentas, vouchers y bids",
-      "6": "Analytics: clientes, vistas, visitas y depósitos",
+      "6": "Performance: clientes, vistas, visitas y depósitos",
       "7": "Tu equipo"
     },
     "pro": {
       "1": "Todo lo de Gratis",
-      "2": "Alta visibilidad en Home y Search"
+      "2": "Alta visibilidad en Home y Search",
+      "3": "Marcado como Promoted ante los clientes"
     },
     "max": {
       "1": "Todo lo de Premier",

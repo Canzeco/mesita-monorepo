@@ -58,5 +58,8 @@
   "giftTo": "{{from}} to {{to}}",
   "lockedTitle": "Set up payments to open this page",
   "lockedBody": "Visits, vouchers, bids, gifts and payouts open once Stripe takes cards and the Credit Account is signed. Profile, Customers, Views, General and Premier work now.",
-  "lockedCta": "Set up payments"
+  "lockedCta": "Set up payments",
+  "owedNote": "credit guests hold here",
+  "availableNote": "ready to send",
+  "pendingNote": "still clearing"
 }

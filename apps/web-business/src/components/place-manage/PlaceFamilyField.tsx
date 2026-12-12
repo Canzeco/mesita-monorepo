@@ -1,6 +1,6 @@
 "use client";
 
-import { ReadField } from "@/components/ui/manage";
+import { SettingsRow } from "./SettingsRows";
 import { PlaceFamilyPicker } from "./PlaceFamilyPicker";
 import { usePlaceContext } from "./PlaceContext";
 
@@ -25,22 +25,13 @@ export function PlaceFamilyField({
   labelRight?: React.ReactNode;
 }) {
   const max = usePlaceContext().profile.fieldLimits.familiesPerPlaceMax;
-  // Editable, so no "auto" lock; the counter sits on the label row beside
-  // Reset, like Mesita presentation's (MESITA-2929).
   return (
-    <ReadField
-      label="Mesita families"
-      boxed
-      labelRight={
-        <span className="inline-flex items-center gap-3">
-          {labelRight}
-          <span className="text-muted-foreground type-label tabular-nums" aria-live="polite">
-            {value.length} / {max}
-          </span>
-        </span>
-      }
-    >
+    <SettingsRow label="Mesita families">
       <PlaceFamilyPicker value={value} onChange={onChange} disabled={disabled} />
-    </ReadField>
+      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums" aria-live="polite">
+        {value.length} of {max}
+        {labelRight}
+      </p>
+    </SettingsRow>
   );
 }
