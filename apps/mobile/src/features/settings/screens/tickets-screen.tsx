@@ -126,7 +126,8 @@ export function TicketsScreen({
     if (row.kind === "bids") return onBid((row.from as Bid).id);
     if (row.kind === "vouchers") {
       const voucher = row.from as WalletLine;
-      return onVoucher(voucher.placeId, voucher.entryKey);
+      // A purchase with no credit yet has no entry (MESITA-6776): its place.
+      return voucher.entryKey ? onVoucher(voucher.placeId, voucher.entryKey) : onPlace(voucher.placeId);
     }
     const visit = row.from as Ticket;
     if (visit.kind === "visit") onVisit(visit.id);

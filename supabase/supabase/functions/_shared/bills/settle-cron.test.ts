@@ -4,7 +4,7 @@
 // config overrides the defaults.
 
 import { assertEquals } from "jsr:@std/assert@1";
-import { type BatchRow, runSettleTick, SETTLE_DEFAULTS, settleConfigFrom, settleRow } from "./settle-cron.ts";
+import { type BatchRow, REVIEW_LOOKBACK_MS, type ReviewRow, runSettleTick, SETTLE_DEFAULTS, settleConfigFrom, settleReviewRow, settleRow } from "./settle-cron.ts";
 import { fakeAdmin } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 
@@ -187,7 +187,7 @@ Deno.test("the tick ends no visit ticket: it never reads pay_bills and never cal
   assertEquals(r.outcomes.paid + r.outcomes.credited, 2);
   assertEquals(fake.ops.filter((o) => o.table === "pay_bills"), []);
   assertEquals(fake.rpcs.filter((c) => c.name.startsWith("pay_bill_")), []);
-  assertEquals(Object.keys(r).sort(), ["credit_ready_notified", "ms", "needs_review_total", "outcomes", "outside_expired", "rows"]);
+  assertEquals(Object.keys(r).sort(), ["credit_ready_notified", "ms", "needs_review_total", "outcomes", "outside_expired", "review", "rows"]);
 });
 
 // ── An in-app card part settles by its PaymentIntent (MESITA-3568) ─────────
@@ -413,4 +413,204 @@ Deno.test("bid timeout: a voucher's opening row is not a bid: still pending at 3
   assertEquals(await settleRow(deps, SETTLE_DEFAULTS, at(11 * 60_000)), "failed_stale");
   const upd = fake.ops.find((o) => o.kind === "update");
   assertEquals((upd?.payload as { stripe_error: string }).stripe_error, "no_session");
+});
+
+// ── An unpaid needs_review purchase ends on its own (MESITA-6776, money) ──
+
+type ReviewPurchase = {
+  id: string;
+  status: string;
+  voucher: string;
+  stripe_account_id: string;
+  stripe_checkout_session_id: null;
+  stripe_payment_intent_id: string;
+  basket_lead_id: null;
+  stripe_error: string | null;
+  paid_at: string | null;
+  uncovered_cents: number;
+  created_at: string;
+  amount_cents: number;
+  bonus_cents: number;
+  pay_source: string;
+  fee_collected: string;
+  application_fee_cents: number;
+  pay_window_minutes: number;
+};
+
+/** One unpaid needs_review purchase behind a fake that applies the review
+ *  close's guarded update (needs_review, unpaid, nothing uncovered, this
+ *  PaymentIntent → failed) and the credit RPC (→ paid, entries written). */
+function reviewFixture(over: Partial<ReviewPurchase> = {}) {
+  let r: ReviewPurchase = {
+    id: row(5).id,
+    status: "needs_review",
+    voucher: "voucher_200",
+    stripe_account_id: "acct_place",
+    stripe_checkout_session_id: null,
+    stripe_payment_intent_id: "pi_rev",
+    basket_lead_id: null,
+    stripe_error: "give_up",
+    paid_at: null,
+    uncovered_cents: 0,
+    created_at: new Date(T0 - 5 * 60 * 60_000).toISOString(),
+    amount_cents: 20000,
+    bonus_cents: 4000,
+    pay_source: "card",
+    fee_collected: "invoice",
+    application_fee_cents: 0,
+    pay_window_minutes: 10,
+    ...over,
+  };
+  const entries: string[] = [];
+  const fake = fakeAdmin({
+    table: (op) => {
+      if (op.table !== "wallet_purchases") return { data: null, count: 0 };
+      if (op.kind === "update") {
+        const p = op.payload as { status: string; stripe_error: string };
+        const f = op.filters;
+        const ok = f.id === r.id && f.status === r.status && f["paid_at:is"] === null && r.paid_at === null &&
+          f.uncovered_cents === r.uncovered_cents && f.stripe_payment_intent_id === r.stripe_payment_intent_id;
+        if (ok) r = { ...r, status: p.status, stripe_error: p.stripe_error };
+        return { data: ok ? [{ id: r.id }] : [] };
+      }
+      if (op.count) return { data: null, count: r.status === "needs_review" ? 1 : 0 };
+      // The review pass's list read.
+      if (op.filters.status === "needs_review") {
+        const listed = r.status === "needs_review" && r.paid_at === null && r.uncovered_cents === 0 &&
+          Date.parse(r.created_at) >= Date.parse(String(op.filters["created_at:gte"]));
+        return { data: listed ? [{ ...r }] : [] };
+      }
+      return { data: { ...r } };
+    },
+    rpc: (name, args) => {
+      if (name === "wallet_settle_batch") return { data: [] };
+      if (name === "wallet_expire_outside") return { data: 0 };
+      if (name === "wallet_credit_purchase") {
+        // As the RPC (MESITA-6205): an unpaid needs_review row is credited.
+        if (r.paid_at) return { data: { ok: true, outcome: "already_paid" } };
+        assertEquals(args.p_payment_intent, r.stripe_payment_intent_id);
+        r = { ...r, status: "paid", paid_at: new Date(T0).toISOString() };
+        entries.push("voucher", "bonus");
+        return { data: { ok: true, outcome: "credited", consumer_id: "c", place_id: "p" } };
+      }
+      return { data: null };
+    },
+  });
+  const reviewRow: ReviewRow = {
+    id: r.id,
+    stripe_account_id: r.stripe_account_id,
+    stripe_payment_intent_id: r.stripe_payment_intent_id,
+    basket_lead_id: null,
+    created_at: r.created_at,
+    voucher: r.voucher,
+  };
+  return { fake, reviewRow, now: () => r, entries };
+}
+
+function reviewStripe(statusOf: (method: string) => string | Error) {
+  const calls: string[] = [];
+  const stripe: StripeCall = (method, path) => {
+    calls.push(`${method} ${path}`);
+    const s = statusOf(method);
+    if (s instanceof Error) return Promise.reject(s);
+    return Promise.resolve({ id: "pi_rev", status: s, amount: 20000, application_fee_amount: null, metadata: { purchase_id: row(5).id } });
+  };
+  return { stripe, calls };
+}
+
+Deno.test("review: the tick closes an unpaid needs_review purchase whose PaymentIntent Stripe reports canceled; no cancel, no credit", async () => {
+  const f = reviewFixture();
+  const { stripe, calls } = reviewStripe(() => "canceled");
+  const r = await runSettleTick({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(r.review.failed, 1);
+  assertEquals(f.now().status, "failed");
+  assertEquals(f.now().stripe_error, "pi_canceled");
+  assertEquals(calls, ["GET payment_intents/pi_rev"]);
+  assertEquals(f.entries, []);
+  assertEquals(f.fake.rpcs.filter((c) => c.name === "wallet_credit_purchase"), []);
+  // Only this key's universe, only unpaid rows with nothing uncovered.
+  const list = f.fake.ops.find((o) => o.table === "wallet_purchases" && o.filters.status === "needs_review" && !o.count && o.kind === "select");
+  assertEquals([list?.filters.livemode, list?.filters["paid_at:is"], list?.filters.uncovered_cents], [false, null, 0]);
+  // A second tick finds nothing left to read.
+  const again = await runSettleTick({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(again.review, { credited: 0, already_paid: 0, failed: 0, kept: 0, error: 0 });
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("review: the tick credits an unpaid needs_review purchase whose PaymentIntent succeeded, once", async () => {
+  const f = reviewFixture();
+  const { stripe, calls } = reviewStripe(() => "succeeded");
+  const r = await runSettleTick({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(r.review.credited, 1);
+  assertEquals(f.now().status, "paid");
+  assertEquals(f.entries, ["voucher", "bonus"]);
+  assertEquals(calls.every((c) => c.startsWith("GET ")), true);
+  // Never closed failed on the way.
+  assertEquals(f.fake.ops.filter((o) => o.kind === "update" && (o.payload as { status?: string }).status === "failed"), []);
+  const again = await runSettleTick({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(again.review.credited, 0);
+  assertEquals(f.entries, ["voucher", "bonus"]);
+});
+
+Deno.test("review: requires_payment_method is cancelled first, then closed; never closed while Stripe has not answered canceled", async () => {
+  const f = reviewFixture();
+  const { stripe, calls } = reviewStripe((m) => (m === "POST" ? "canceled" : "requires_payment_method"));
+  assertEquals(await settleReviewRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, f.reviewRow), "failed");
+  assertEquals(calls, ["GET payment_intents/pi_rev", "POST payment_intents/pi_rev/cancel"]);
+  assertEquals(f.now().status, "failed");
+
+  const g = reviewFixture();
+  const s2 = reviewStripe((m) => (m === "POST" ? new StripeError("x", "api_error", "", 500, "boom") : "requires_payment_method"));
+  let threw = false;
+  try {
+    await settleReviewRow({ admin: g.fake.client, stripe: s2.stripe, livemode: false, now: () => T0 }, g.reviewRow);
+  } catch {
+    threw = true;
+  }
+  assertEquals(threw, true);
+  assertEquals(g.now().status, "needs_review");
+});
+
+Deno.test("review: a cancel refused because the PaymentIntent just succeeded credits instead", async () => {
+  const f = reviewFixture();
+  let reads = 0;
+  const { stripe } = reviewStripe((m) => {
+    if (m === "POST") return new StripeError("cancel", "invalid_request_error", "payment_intent_unexpected_state", 400, "succeeded");
+    reads++;
+    return reads === 1 ? "requires_payment_method" : "succeeded";
+  });
+  assertEquals(await settleReviewRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, f.reviewRow), "credited");
+  assertEquals(f.now().status, "paid");
+  assertEquals(f.entries, ["voucher", "bonus"]);
+});
+
+Deno.test("review: the truly unknown stay for staff: processing, a bank check, a PaymentIntent Stripe does not know", async () => {
+  for (const status of ["processing", "requires_action", "requires_confirmation", "requires_capture"]) {
+    const f = reviewFixture();
+    const { stripe, calls } = reviewStripe(() => status);
+    assertEquals(await settleReviewRow({ admin: f.fake.client, stripe, livemode: false, now: () => T0 }, f.reviewRow), "kept", status);
+    assertEquals(calls, ["GET payment_intents/pi_rev"], status);
+    assertEquals(f.now().status, "needs_review", status);
+  }
+  const g = reviewFixture();
+  const gone = reviewStripe(() => new StripeError("x", "invalid_request_error", "resource_missing", 404, "gone"));
+  assertEquals(await settleReviewRow({ admin: g.fake.client, stripe: gone.stripe, livemode: false, now: () => T0 }, g.reviewRow), "kept");
+  assertEquals(g.now().status, "needs_review");
+});
+
+Deno.test("review: a paid needs_review row (a refund shortfall) is never closed, and an old one is left to staff", async () => {
+  const paid = reviewFixture({ paid_at: new Date(T0 - 60_000).toISOString(), uncovered_cents: 500 });
+  const { stripe, calls } = reviewStripe(() => "canceled");
+  const r = await runSettleTick({ admin: paid.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(r.review.failed, 0);
+  assertEquals(paid.now().status, "needs_review");
+  // Even handed straight to the row, the guarded update refuses it.
+  assertEquals(await settleReviewRow({ admin: paid.fake.client, stripe, livemode: false, now: () => T0 }, paid.reviewRow), "kept");
+  assertEquals(paid.now().status, "needs_review");
+
+  const old = reviewFixture({ created_at: new Date(T0 - REVIEW_LOOKBACK_MS - 60_000).toISOString() });
+  const o = await runSettleTick({ admin: old.fake.client, stripe, livemode: false, now: () => T0 }, SETTLE_DEFAULTS);
+  assertEquals(o.review.failed, 0);
+  assertEquals(old.now().status, "needs_review");
+  assertEquals(calls.length, 1);
 });

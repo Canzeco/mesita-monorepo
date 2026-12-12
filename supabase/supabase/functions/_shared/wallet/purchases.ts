@@ -87,6 +87,20 @@ export async function releasePurchase(admin: SupabaseClient, id: string, stripeE
   return opts?.onlyUncharged ? await q.is("stripe_payment_intent_id", null) : await q;
 }
 
+/** MESITA-6776: needs_review → failed with the Stripe code, for a purchase the
+ *  settle gave up on that was never paid, whose PaymentIntent Stripe now
+ *  reports cancelled (nothing was charged). Only while it is still unpaid,
+ *  owes nothing uncovered and names this PaymentIntent, so a credit or a
+ *  staff retry landing first keeps its row. A late success can still move it
+ *  to paid (the one door out of failed, ticket_final_status). */
+export async function failUnpaidReviewPurchase(admin: SupabaseClient, id: string, pi: string, stripeError: string) {
+  return await admin.from("wallet_purchases")
+    .update({ status: "failed", stripe_error: stripeError, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("status", "needs_review").is("paid_at", null).eq("uncovered_cents", 0)
+    .eq("stripe_payment_intent_id", pi)
+    .select("id");
+}
+
 /** The wallet that paid an express purchase, on the row and every follower. */
 export async function setPurchasePayWith(admin: SupabaseClient, id: string, wallet: "apple_pay" | "google_pay") {
   return await admin.from("wallet_purchases")

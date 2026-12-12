@@ -26,6 +26,7 @@ import {
 } from "./wallet.ts";
 import { readPayMethod, readSavedCards } from "./cards.ts";
 import { guestSell } from "./vouchers.ts";
+import { voucherTicketStatus } from "../tickets/catalog.ts";
 import { type GiftEntryRow, giftPeopleIds, type GiftRow, giftTickets, type PersonRow } from "./wallet-gifts.ts";
 import { paymentsLivemode, paymentsStripeKey, stripeClient } from "../integrations/stripe/stripe.ts";
 
@@ -56,10 +57,61 @@ function readLedger(admin: SupabaseClient, userId: string, livemode: boolean) {
   ]);
 }
 
-const PURCHASE_COLUMNS = "id, refunded_cents, status, dispute_status, paid_at";
+const PURCHASE_COLUMNS = "id, refunded_cents, status, dispute_status, paid_at, place_id, voucher, amount_cents, bonus_cents, currency, created_at";
 
-/** A wallet_purchases row as the Wallet reads it. */
-export type PurchaseRow = PurchaseStatusRow & { refunded_cents: number | null };
+/** A wallet_purchases row as the Wallet reads it. The purchase's own facts
+ *  (MESITA-6776) are absent on a row built in memory. */
+export type PurchaseRow = PurchaseStatusRow & {
+  refunded_cents: number | null;
+  place_id?: string;
+  voucher?: string | null;
+  amount_cents?: number;
+  bonus_cents?: number;
+  currency?: string;
+  created_at?: string;
+};
+
+/** MESITA-6776: how long a Failed purchase stays on Tickets › Vouchers. */
+export const FAILED_PURCHASE_SHOWN_MS = 7 * 24 * 60 * 60_000;
+
+/** A purchase with no credit yet, as Tickets › Vouchers lists it. */
+export type PurchaseTicket = {
+  purchase_id: string;
+  place_id: string;
+  voucher: string | null;
+  amount_cents: number;
+  bonus_cents: number;
+  currency: string;
+  created_at: string;
+  ticket_status: "processing" | "failed";
+};
+
+/** MESITA-6776: THE PURCHASES NO LEDGER LINE SHOWS. A purchase that was never
+ *  credited has no entry, so Tickets › Vouchers (built from entries) would
+ *  never show it: every one still Processing (opening, open, or under review
+ *  and never paid), and every one Failed in the last 7 days, newest first,
+ *  by the catalog's own mapper. A bid's purchase is its bid's ticket, never
+ *  here. Pure. */
+export function uncreditedPurchases(rows: PurchaseRow[], nowMs: number): PurchaseTicket[] {
+  const out: PurchaseTicket[] = [];
+  for (const r of rows) {
+    if (r.voucher === "bid" || !r.place_id || !r.created_at) continue;
+    const s = voucherTicketStatus(r, nowMs);
+    if (s !== "processing" && s !== "failed") continue;
+    if (s === "failed" && nowMs - Date.parse(r.created_at) > FAILED_PURCHASE_SHOWN_MS) continue;
+    out.push({
+      purchase_id: r.id,
+      place_id: r.place_id,
+      voucher: r.voucher ?? null,
+      amount_cents: r.amount_cents ?? 0,
+      bonus_cents: r.bonus_cents ?? 0,
+      currency: r.currency ?? MONEY_CURRENCY,
+      created_at: r.created_at,
+      ticket_status: s,
+    });
+  }
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
 type Rows<T> = { data: T[]; error: { message: string } | null };
 
@@ -194,8 +246,11 @@ export async function readWallet(
   // status is read by id, so every gift line has its catalog status.
   const listed = new Set(giftIds);
   const olderGiftIds = [...new Set(entries.flatMap((e) => (e.gift_id && !listed.has(e.gift_id) ? [e.gift_id] : [])))];
+  // MESITA-6776: what was bought and never credited, from the newest page
+  // (read again after settling), and its places' names.
+  const uncredited = uncreditedPurchases(purchaseRows, Date.now());
   const ids = [
-    ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id)]),
+    ...new Set([...balances.map((b) => b.place_id), ...gifts.map((g) => g.place_id), ...uncredited.map((p) => p.place_id)]),
   ];
   const empty = { data: [], error: null };
 
@@ -300,6 +355,8 @@ export async function readWallet(
       can_share: Boolean((g as GiftRow & { token_sealed?: string | null }).token_sealed),
     })),
     gifts: giftList.map((g) => ({ ...g, place: places.get(g.place_id) ?? null })),
+    // MESITA-6776: Tickets › Vouchers' Processing and Failed rows.
+    purchases: uncredited.map((p) => ({ ...p, place: places.get(p.place_id) ?? null })),
     can_send: sendingOn(moneyConfig, livemode),
     // MESITA-5655: the voucher ticket's two legal lines, the same
     // money_config.checkout_copy Buy Credits prints (consumer-vouchers-list),

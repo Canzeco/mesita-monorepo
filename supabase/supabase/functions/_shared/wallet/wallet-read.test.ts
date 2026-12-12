@@ -3,7 +3,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { ID_CHUNK } from "../core/postgrest.ts";
-import { type PurchaseRow, readByIds, readShownPurchases } from "./wallet-read.ts";
+import { FAILED_PURCHASE_SHOWN_MS, type PurchaseRow, readByIds, readShownPurchases, uncreditedPurchases } from "./wallet-read.ts";
 import { balancesOf, type Entry, ticketStatusesOf, withTicketStatus } from "./wallet.ts";
 
 type Row = { id: string };
@@ -96,4 +96,54 @@ Deno.test("no ids, no request; one failed request fails the whole read", async (
   // A purchase read that fails is an error, never a line with no refund.
   const res = await readShownPurchases(failing.admin, [{ purchase_id: `p${ID_CHUNK}` }], []);
   assertEquals(res.error, { message: "boom" });
+});
+
+// MESITA-6776: a purchase with no credit has no ledger line; the read lists it
+// so the guest's Tickets show it (money may be gone while it is unsettled).
+Deno.test("an uncredited purchase reaches Tickets: Processing while open or never paid under review, Failed for 7 days", () => {
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  const ago = (ms: number) => new Date(now - ms).toISOString();
+  const p = (id: string, status: string, over: Partial<PurchaseRow> = {}): PurchaseRow => ({
+    id,
+    status,
+    refunded_cents: null,
+    dispute_status: null,
+    paid_at: null,
+    place_id: "pl",
+    voucher: "voucher_200",
+    amount_cents: 20000,
+    bonus_cents: 4000,
+    currency: "mxn",
+    created_at: ago(60_000),
+    ...over,
+  });
+  const out = uncreditedPurchases([
+    p("open", "open", { created_at: ago(1000) }),
+    p("opening", "opening", { created_at: ago(2000) }),
+    p("review", "needs_review", { created_at: ago(30 * 24 * 3_600_000) }),
+    p("review_paid", "needs_review", { paid_at: ago(1) }),
+    p("failed", "failed"),
+    p("expired", "expired"),
+    p("old_failed", "failed", { created_at: ago(FAILED_PURCHASE_SHOWN_MS + 1) }),
+    p("paid", "paid", { paid_at: ago(1) }),
+    p("refunded", "refunded", { paid_at: ago(1) }),
+    p("bid", "open", { voucher: "bid" }),
+  ], now);
+  assertEquals(out.map((t) => [t.purchase_id, t.ticket_status]), [
+    ["open", "processing"],
+    ["opening", "processing"],
+    ["failed", "failed"],
+    ["expired", "failed"],
+    ["review", "processing"],
+  ]);
+  assertEquals(out[0], {
+    purchase_id: "open",
+    place_id: "pl",
+    voucher: "voucher_200",
+    amount_cents: 20000,
+    bonus_cents: 4000,
+    currency: "mxn",
+    created_at: ago(1000),
+    ticket_status: "processing",
+  });
 });

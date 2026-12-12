@@ -20,7 +20,7 @@ flowchart LR
 
 | Status | Colour | When |
 | --- | --- | --- |
-| Processing | Amber | The card is still going through, or the purchase is under review and was never paid |
+| Processing | Amber | The card is still going through, or the purchase is under review, was never paid, and Stripe has not said how its charge ended |
 | Paid, bonus pending | Blue | What the guest paid is spendable; the bonus is on its 3-hour wait |
 | Completed | Green | All of it is spendable |
 | Failed | Red | The payment did not go through or the pay window ran out; nothing was issued |
@@ -30,6 +30,8 @@ flowchart LR
 Completed is not final: a refund or the bank can still reach it.
 
 **How a stored row reads** (`voucherTicketStatus`): `opening` and `open` are Processing; `failed` and `expired` are Failed; `paid` is Paid, bonus pending while its bonus entry is still in the future, else Completed; a `paid` purchase with an open or lost dispute is Disputed; `refunded` is Refunded; `partly_refunded` is Refunded, or Disputed while a dispute is open; `needs_review` is Processing if it was never paid, else Refunded or Disputed. A purchase never reads more bought than its money says.
+
+**Where the guest sees it.** Tickets › Vouchers lists every purchase. A credited one is a line of the guest's ledger (its bonus folded in). One with no credit yet has no ledger line, so the Wallet read (`consumer-wallet-get`) lists it apart as `purchases` (`uncreditedPurchases` in `_shared/wallet/wallet-read.ts`): every one still Processing, and every Failed one for 7 days, newest first, at the top of the tab. A bid's purchase is its bid's ticket, never here. Such a row has no credit page to open: a tap opens its place. So a guest whose charge is still being confirmed sees a Processing ticket after closing the app, and a Failed one if it fails.
 
 **What the guest is told.** When the ticket becomes Paid, bonus pending (or Completed, with no bonus) the guest gets one Me › Notifications row and a push, "MX$2,000 in credits at (place). Bonus of MX$400 in 3 hours." (switch `voucher_principal_credited`); when the bonus lands and it becomes Completed, one more, "MX$400 is ready to spend" (switch `bonus_credited`). A basket is one ticket for its charge. Failed and Refunded tell nothing.
 
