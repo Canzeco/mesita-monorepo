@@ -1,6 +1,6 @@
 # How a bid works
 
-A bid is a guest's offer of cash for a place's credit, sent to the places the guest picks, with a bonus that falls while it waits. This page covers the offer, the falling bonus, which places can receive a bid, the guest taking it back, the expiry cron, the doors and the tables. What happens when a place presses Accept is [Accepting a bid and the charge](accepting.md).
+A bid is a guest's offer of cash for a place's credit, sent to the places the guest picks, with a bonus that falls while it waits. This page covers the offer, the falling bonus, which places can receive a bid, the guest taking it back, the expiry cron, the doors and the tables. What happens when a place presses Accept is [Accepting a bid and the charge](accepting.md); the whole lifecycle on one page is [The bid lifecycle](lifecycle.md).
 
 ## Why it exists
 
@@ -78,5 +78,3 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 The place screen's Bid Credits button follows `consumer-place-get`'s `bids` field: true only with the flag on, the place's `place_settings.bids` on and no unpaid fee (`placeTakesBids` in `_shared/places/place-detail.ts`; a failed read is false). It does not check every Send rule; Send and Accept still do.
 
 The tables `bid_config` (kept by a database reset), `wallet_bids`, `wallet_bid_places` and `wallet_bid_team_pushes` are service role only. The SQL lives in the `*bid*` migrations, from `20270129150000_bids.sql` on. The tests: `_shared/wallet/bids.test.ts`, `bid-charge.test.ts`, `bid-team-push.test.ts` and `bid-fee.test.ts`.
-
-**Known gaps.** The guest gets no push when the charge on their card fails at Accept; they see it on the bid's ticket. The one wallet read (`consumer-wallet-get`) does not filter `voucher = 'bid'`, so a won bid's purchase also shows among the guest's voucher purchases.
