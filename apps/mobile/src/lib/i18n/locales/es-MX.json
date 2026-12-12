@@ -184,7 +184,8 @@
       "placeCap": "Este lugar llegó a su límite de crédito.",
       "priceChanged": "El precio cambió.",
       "priceChangedTo": "El precio cambió: {{price}}.",
-      "stays": "{{left}} + {{bonus}} de bono se quedan en {{place}} para tu próxima visita"
+      "stays": "{{left}} + {{bonus}} de bono se quedan en {{place}} para tu próxima visita",
+      "chargedTo": "Se cobra a {{card}}"
     },
     "claim": {
       "openFailed": "No pudimos abrir este link",
@@ -308,13 +309,33 @@
     },
     "billCard": {
       "paying": "Pagando…",
-      "atTable": "Pagué {{amount}} en la mesa",
       "declined": "Tarjeta rechazada, prueba otra tarjeta o paga en la mesa",
       "needsAuth": "Tu banco necesita revisar esta tarjeta. Paga en la mesa.",
       "off": "Este lugar cobra la cuenta en la mesa. Paga ahí.",
       "minimum": "Este monto es muy bajo para pagar con tarjeta. Paga en la mesa.",
       "inProgress": "Tu pago sigue en proceso. Espera un momento.",
       "failed": "La tarjeta no pasó. Intenta de nuevo o paga en la mesa."
+    },
+    "choice": {
+      "credits": "Pay con mis créditos",
+      "card": "Pay {{amount}}",
+      "table": "Voy a pagar {{amount}} en la mesa",
+      "choose": "Elige cómo pagar",
+      "how": "¿Cómo pagas los {{amount}}?",
+      "howTip": "¿Cómo pagas la propina de {{amount}}?",
+      "cashOrTerminal": "Efectivo o terminal",
+      "toWaiter": "Págale {{amount}} a tu mesero. En efectivo o con su terminal.",
+      "yourDefault": "Tu tarjeta guardada",
+      "cardsLoading": "Cargando tus tarjetas",
+      "cardsFailed": "No pudimos cargar tus tarjetas. Intenta de nuevo",
+      "addCard": "Agregar una tarjeta",
+      "cardGone": "Esa tarjeta ya no está guardada. Elige cómo pagar.",
+      "placeStopped": "Este lugar acaba de dejar de aceptar tarjetas. Paga en la mesa.",
+      "waiterTook": "Tu mesero ya recibió este pago.",
+      "lost": "Estamos revisando tu pago. No pagues otra vez todavía.",
+      "lostAsk": "Aún no vemos tu pago. Confirma con tu mesero antes de pagar.",
+      "bankCheck": "Seguir con la revisión del banco",
+      "bankWait": "Si dejas la revisión del banco, podrás pagar de otra forma en hasta diez minutos."
     },
     "seeAll": "Ver todo",
     "myCredits": "My Credits",

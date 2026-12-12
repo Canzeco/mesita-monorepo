@@ -34,7 +34,7 @@ With no topic, or when the join fails or the socket closes, each screen keeps it
 | Screen | When | Every |
 | --- | --- | --- |
 | Phone | a live bill, joined to the topic or not | 5 s (`BILL_READ_MS`) |
-| Phone | the QR waiting for its scan, or an ended ticket waiting for the next scan | 3 s |
+| Phone | the QR waiting for its scan, or an ended ticket waiting for the next scan | 3 s; an ended one 15 s after a minute (`idleReadEvery`) |
 | Phone | the ticket's clock has reached 0, until the server answers | 1 s |
 | Waiter's page | a live bill | 5 s (`LISTEN_READ_MS`) |
 

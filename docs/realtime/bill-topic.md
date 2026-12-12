@@ -35,7 +35,7 @@ The waiter's page has no Supabase session, so the topic cannot be private. Its n
 - It re-reads on every `{ version }` and every rejoin.
 - It tracks presence under key `guest` and shows the waiter's `typing` as the Bill step's live digits. "Show my QR" over the live digits lasts until the next change (new digits or a new bill version).
 - It shows "Reconnecting…" when the waiter's presence has been gone for 1 second. A channel the app closed is never joined again.
-- The code screen (`features/pay/screens/code-screen.tsx`) reads a live bill every 5 seconds (`BILL_READ_MS`) whether or not the topic is joined, as the guest's heartbeat, and reads the QR before a scan and an ended ticket every 3 seconds.
+- The code screen (`features/pay/screens/code-screen.tsx`) reads a live bill every 5 seconds (`BILL_READ_MS`) whether or not the topic is joined, as the guest's heartbeat, and reads the QR before a scan and an ended ticket every 3 seconds (an ended one every 15 after a minute).
 - A guest whose join failed sees the QR and "waiting for your waiter" while the waiter types, and the bill at the next read once it is sent.
 - An ended ticket stays followed, because `consumer-pay-code-get` returns an ended bill only to a read that names it.
 
