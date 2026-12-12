@@ -7,7 +7,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidFeeCents, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidFee, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -36,8 +36,8 @@ Deno.test("bids: Pato's worked example, MX$1,000 at 70.42%", () => {
   assertEquals(bidPlaceCents(100000), 90000);
   assertEquals(bidPlaceCents(20000), 18000);
   // MESITA-6768: the place receives the whole price and owes Mesita 10%.
-  assertEquals(bidFeeCents(100000), 10000);
-  assertEquals(bidFeeCents(20000), 2000);
+  assertEquals(bidFee(100000), 10000);
+  assertEquals(bidFee(20000), 2000);
   assertEquals(bidBonusCents(20000, 2000), 4000);
   assertEquals(bidBonusCents(50000, 9999), 49900);
 });

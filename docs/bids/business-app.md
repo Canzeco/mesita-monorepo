@@ -39,7 +39,7 @@ Opened by a row or by `?open=<bidId>` (the link the team's pushes use): "Bid fro
 - `live` answers `{ place_credit, live }`;
 - `full` adds `history` (bids not live or accepting, `(created_at, id)` descending), `next` (the cursor, or null) and `stats` (`live`, `sent`, `ended`, `accepted`, `received_cents` (the sum of prices), `fee_cents` (the sum of Mesita's 10%, owed), `credit_cents`, `bonus_cents`, read page by page to the end).
 
-Each bid carries `amount_cents` (the price: what the place receives now, before Stripe's fee), `fee_cents` (Mesita's 10%, owed and billed monthly, `bidFeeCents`), `credit_cents`, `fits` (the room holds it), `places_count` (read past the 1,000-row cap), the `timeline` and the guest. Times read in `America/Mexico_City`: bids are pesos only and the list carries no timezone. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it. Accept's 200 answers the won bid with the same `fee_cents`.
+Each bid carries `amount_cents` (the price: what the place receives now, before Stripe's fee), `fee_cents` (Mesita's 10%, owed and billed monthly, `bidFee`), `credit_cents`, `fits` (the room holds it), `places_count` (read past the 1,000-row cap), the `timeline` and the guest. Times read in `America/Mexico_City`: bids are pesos only and the list carries no timezone. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it. Accept's 200 answers the won bid with the same `fee_cents`.
 
 `place_cents` (price − 10%) and `give_cents` (credit − that) are still answered, deprecated: phone builds already in stores read them, no current screen does, and nobody is paid MX$900. They go once those builds are gone.
 
@@ -47,5 +47,5 @@ Each bid carries `amount_cents` (the price: what the place receives now, before 
 
 - Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Bid row of Payments › Switches (`places/[id]/payments/SwitchesTable.tsx`, drawn by `PaymentsPanel.tsx`).
 - Phone: `apps/mobile/src/features/business/bids/` (`accept-sheet`, `bid-pie`, `bid-ticket-sheet`, `live-bid-block`, `api`) and `features/business/screens/bids-screen.tsx`.
-- Server: `_shared/wallet/bids.ts` (`listPlaceBids`, `placeBidStats`, `bidFeeCents`, `parseBidListBody`, `bidTimeline`).
+- Server: `_shared/wallet/bids.ts` (`listPlaceBids`, `placeBidStats`, `bidFee`, `parseBidListBody`, `bidTimeline`).
 - The Inbox's live-bid cards (web `places/[id]/inbox/page.tsx`, phone `screens/inbox-screen.tsx`) read the same `amount_cents` for You receive.

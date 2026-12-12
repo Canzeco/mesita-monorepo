@@ -88,11 +88,12 @@ export function bidBonusCents(amountCents: number, bps: number): number {
   return Math.floor((amountCents * bps) / 10000 / 100) * 100;
 }
 
-/** Mesita's 10% of a bid's price (MESITA-6645): owed by the place and
+/** Mesita's 10% of a bid's price, in cents, from fee.ts's saleSplit (the
+ *  fee's one home) (MESITA-6645): owed by the place and
  *  billed monthly, never taken at the charge (docs/bids/mesitas-fee.md).
  *  The place receives the whole price now, less Stripe's fee.
  *  MX$1,000 → MX$100. Pure. */
-export function bidFeeCents(amountCents: number): number {
+export function bidFee(amountCents: number): number {
   return saleSplit(amountCents, MESITA_FEE_BPS_BID).fee_cents;
 }
 
@@ -101,7 +102,7 @@ export function bidFeeCents(amountCents: number): number {
  *  out read; current screens read `amount_cents` and `fee_cents`.
  *  MX$1,000 → MX$900. Pure. */
 export function bidPlaceCents(amountCents: number): number {
-  return amountCents - bidFeeCents(amountCents);
+  return amountCents - bidFee(amountCents);
 }
 
 export type BidRow = {
@@ -627,7 +628,7 @@ export function placeBidStats(rows: PlaceBidStatRow[], placeId: string, nowMs: n
     const b = r.bonus_cents ?? 0;
     accepted++;
     received += r.amount_cents;
-    fee += bidFeeCents(r.amount_cents);
+    fee += bidFee(r.amount_cents);
     credit += r.amount_cents + b;
     bonus += b;
   }
@@ -726,7 +727,7 @@ export async function listPlaceBids(
       ...view,
       // MESITA-6768: the place receives `amount_cents` now (less Stripe's
       // fee) and owes Mesita `fee_cents`, billed monthly.
-      fee_cents: bidFeeCents(b.amount_cents),
+      fee_cents: bidFee(b.amount_cents),
       // Deprecated (MESITA-6768): read by phone builds already out; no
       // current screen reads them. Removed once those builds are gone.
       place_cents: placeCents,
@@ -849,7 +850,7 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
     }
     const after = await readBid(admin, bidId);
     console.log("[business-bid-accept]", JSON.stringify({ outcome: "accepted", bid_id: bidId, place_id: placeId, purchase_id: purchaseId }));
-    return json({ ok: true, status: "accepted", bid: after ? { ...bidView(after, nowMs, placeId), fee_cents: bidFeeCents(after.amount_cents), place_cents: bidPlaceCents(after.amount_cents) } : null });
+    return json({ ok: true, status: "accepted", bid: after ? { ...bidView(after, nowMs, placeId), fee_cents: bidFee(after.amount_cents), place_cents: bidPlaceCents(after.amount_cents) } : null });
   };
   const lost = async (code: string) => {
     const closed = await close("failed", code);

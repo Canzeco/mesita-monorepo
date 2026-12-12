@@ -27,7 +27,7 @@
   "processing": "O pagamento do cliente ainda está em andamento.",
   "unknown": "Não tivemos resposta da Mesita. Verificando se o lance foi aceito…",
   "gone": "Este lance não está mais aqui.",
-  "pieLabel": "Créditos {{credit}}: {{amount}} que você recebe agora, o bônus de {{bonus}} que você deve em comida",
+  "pieLabel": "Credits {{credit}}: {{amount}} que você recebe agora, o bônus de {{bonus}} que você deve em comida",
   "clockLabel": "Faltam {{time}} neste lance",
   "creditOwe": "Crédito que você deve a {{name}}",
   "stepSent": "Chegou",

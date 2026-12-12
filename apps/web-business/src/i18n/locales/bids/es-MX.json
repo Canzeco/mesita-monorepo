@@ -27,7 +27,7 @@
   "processing": "El pago del cliente aún se está procesando.",
   "unknown": "No recibimos respuesta de Mesita. Revisando si la oferta se aceptó…",
   "gone": "Esta oferta ya no está aquí.",
-  "pieLabel": "Créditos {{credit}}: {{amount}} que recibes ahora, el bono de {{bonus}} que debes en comida",
+  "pieLabel": "Credits {{credit}}: {{amount}} que recibes ahora, el bono de {{bonus}} que debes en comida",
   "clockLabel": "Quedan {{time}} en esta oferta",
   "creditOwe": "Crédito que le debes a {{name}}",
   "stepSent": "Llegó",
