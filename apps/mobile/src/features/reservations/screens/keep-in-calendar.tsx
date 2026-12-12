@@ -64,8 +64,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
   if (query.isError && !query.data) {
     return (
       <View style={styles.box} testID="keep-in-calendar">
-        <Text role="heading">{t("bookings.calendar.keepTitle")}</Text>
-        <Text role="small" tone="danger" accessibilityRole="alert">{t("bookings.calendar.loadFailedTitle")}</Text>
+          <Text role="small" tone="danger" accessibilityRole="alert">{t("bookings.calendar.loadFailedTitle")}</Text>
         <Button label="Try again" kind="secondary" busy={query.isFetching} disabled={query.isFetching} onPress={() => void refetch()} />
       </View>
     );
@@ -73,7 +72,6 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
 
   return (
     <View style={styles.box} testID="keep-in-calendar">
-      <Text role="heading">{t("bookings.calendar.keepTitle")}</Text>
       {live.length > 0 ? (
         <>
           {live.map((row) => (
@@ -84,7 +82,7 @@ export function KeepInCalendar({ onCalendars }: { onCalendars: () => void }) {
           ))}
           <Text role="caption" tone="muted">{t("bookings.calendar.updatesThere")}</Text>
           {/* Once one is connected, the way to manage them (the web's
-              "Calendars" link, MESITA-6292): Bookings › Calendar. */}
+              "Calendars" link, MESITA-6292): Integrations. */}
           <Pressable accessibilityRole="link" onPress={onCalendars} style={styles.link}>
             <Text role="caption" tone="muted" style={styles.linkText}>{t("bookings.calendar.calendarsLink")}</Text>
           </Pressable>

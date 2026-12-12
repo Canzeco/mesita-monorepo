@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState } from "@/components/empty-state";
@@ -74,6 +74,10 @@ export function TicketsScreen({
   const t = useT();
   const router = useRouter();
   const [chosen, setTab] = useState<Tab>(initialTab);
+  const filters = useRef<ComponentRef<typeof ScrollView>>(null);
+  const firstX = useRef(0);
+  // After the pills are measured, so the last one can come fully into view.
+  const showFirst = () => requestAnimationFrame(() => filters.current?.scrollTo({ x: firstX.current, animated: false }));
   // A new ?tab link reaching a Tickets screen already open moves it to that
   // tab (adjusted during render, never in an effect).
   const [linked, setLinked] = useState<Tab>(initialTab);
@@ -152,7 +156,7 @@ export function TicketsScreen({
     <View style={styles.fill}>
       <TaskHeader title="Tickets" back={() => (router.canGoBack() ? router.back() : router.replace("/me"))} />
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
+        <ScrollView ref={filters} onContentSizeChange={showFirst} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} accessibilityRole="tablist">
           {TABS.filter((row) => row.id !== "bids" || bidsOn).map((row) => {
             const on = row.id === tab;
             return (
@@ -161,6 +165,8 @@ export function TicketsScreen({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 onPress={() => setTab(row.id)}
+                // A link may pick a filter past the edge (Me's Reservations).
+                onLayout={row.id === initialTab ? (e) => { firstX.current = Math.max(0, e.nativeEvent.layout.x - space.xl); } : undefined}
                 style={({ pressed }) => [styles.filter, on && styles.filterOn, pressed && pressedStyle]}
               >
                 <Text role="label" tone={on ? "onInk" : "ink"}>{row.label}</Text>
@@ -303,8 +309,8 @@ const styles = StyleSheet.create({
   open: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: 6, paddingLeft: 6, paddingRight: space.md },
   photo: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.bone },
   words: { flex: 1, minWidth: 0 },
-  side: { alignItems: "flex-end", gap: space.xs },
-  state: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  side: { alignItems: "flex-end", gap: space.xs, maxWidth: "60%" },
+  state: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.xs },
   capped: { textAlign: "center" },
   takeBack: { minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.border },
   missing: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space.md },

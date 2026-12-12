@@ -752,10 +752,10 @@
       "findPlace": "Find a place"
     },
     "note": {
-      "retryAt": "We call the place again {{when}}.",
+      "retryAt": "Next call to the place: {{when}}.",
       "retrySoon": "We call the place again soon.",
       "asking": "We're asking them to move your table. Until they say yes, it stays as it was.",
-      "callsAt": "We call the place {{when}}.",
+      "callsAt": "Next call to the place: {{when}}.",
       "working": "We're on it. You'll see the answer here.",
       "aboutToCall": "We're about to call the place.",
       "callingMove": "We're asking them to move your table. Until they say yes, it stays as it was.",

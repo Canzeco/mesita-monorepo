@@ -187,7 +187,7 @@ function Ticket({ row, onBack, onReschedule, onPlace, onBookAgain, onCalendars }
         <Happened title={t("tickets.look.happened")} events={reservationEvents(row, now).map((e) => ({ what: t(e.key, e.values ?? {}), when: e.when ?? (e.waiting ? t("tickets.look.waiting") : null), state: e.state }))} />
       </TicketPage>
       <Sheet open={calendar} onClose={() => setCalendar(false)} flush>
-        <TaskHeader inSheet title={t("bookings.look.addCalendar")} back={() => setCalendar(false)} />
+        <TaskHeader inSheet title={t("bookings.calendar.keepTitle")} back={() => setCalendar(false)} />
         <ScrollView contentContainerStyle={styles.sheet}>
           <KeepInCalendar
             onCalendars={() => {

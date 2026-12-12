@@ -756,10 +756,10 @@
       "findPlace": "Encontrar um lugar"
     },
     "note": {
-      "retryAt": "Ligamos de novo para o lugar: {{when}}.",
+      "retryAt": "Próxima ligação para o lugar: {{when}}.",
       "retrySoon": "Ligamos de novo para o lugar em breve.",
       "asking": "Estamos pedindo para mudar sua mesa. Até dizerem sim, ela fica como estava.",
-      "callsAt": "Ligamos para o lugar: {{when}}.",
+      "callsAt": "Próxima ligação para o lugar: {{when}}.",
       "working": "Estamos cuidando disso. Você verá a resposta aqui.",
       "aboutToCall": "Estamos prestes a ligar para o lugar.",
       "callingMove": "Estamos pedindo para mudar sua mesa. Até dizerem sim, ela fica como estava.",

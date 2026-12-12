@@ -128,7 +128,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
   });
 }
 
-/** A reservation: the place, the table's time and its people, its day where
+/** A reservation: the place and its people, the table's day and time where
  *  the others put their amount (MESITA-6795). */
 export function reservationTicketRows(rows: readonly Reservation[], nowMs: number): TicketRow[] {
   return rows.map((r) => {
@@ -138,9 +138,9 @@ export function reservationTicketRows(rows: readonly Reservation[], nowMs: numbe
       key: `reservation-${r.id}`,
       kind: "reservations",
       title: "Reservation",
-      detail: join(r.placeName, timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
+      detail: join(r.placeName, r.party != null && i18n.t("bookings.list.people", { count: r.party })),
       photo: r.placePhoto,
-      amount: Number.isNaN(at.getTime()) ? "" : at.toLocaleDateString(guestTag(), { month: "short", day: "numeric", timeZone: placeTz(r.timezone) }),
+      amount: Number.isNaN(at.getTime()) ? "" : `${at.toLocaleDateString(guestTag(), { month: "short", day: "numeric", timeZone: placeTz(r.timezone) })}, ${timeLine(r.when, r.timezone)}`,
       status,
       at: r.when || null,
       open: !isOver(status.key),

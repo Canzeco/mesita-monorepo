@@ -1,6 +1,6 @@
 import type { Reservation } from "./api";
 import { isOver, reservationStatus } from "./status";
-import { momentLine, whenLine } from "./when";
+import { momentLine } from "./when";
 
 // THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO (the web's
 // lib/reservations-adapter.ts toReservationItem): the one sentence the status
@@ -39,13 +39,13 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
       // A retry after no answer, an outage or the place's daily call cap
       // (MESITA-5009), on the place's clock.
       if (r.callAttempts > 0 && r.attemptsState === "scheduled") {
-        const when = r.nextAttemptAt ? whenLine(r.nextAttemptAt, tz) : "";
+        const when = momentLine(r.nextAttemptAt, tz, nowMs);
         return when ? note("retryAt", { when }) : note("retrySoon");
       }
       if (r.modificationOf) return note("asking");
       // The first call waits until the place opens (MESITA-3626).
       const at = r.attemptsState === "scheduled" && r.nextAttemptAt ? Date.parse(r.nextAttemptAt) : NaN;
-      if (Number.isFinite(at) && at > nowMs + 60_000) return note("callsAt", { when: whenLine(r.nextAttemptAt ?? "", tz) });
+      if (Number.isFinite(at) && at > nowMs + 60_000) return note("callsAt", { when: momentLine(r.nextAttemptAt, tz, nowMs) ?? "" });
       if (r.callAttempts > 0) return note("working");
       return note("aboutToCall");
     }
