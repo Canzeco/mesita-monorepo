@@ -230,6 +230,10 @@ export async function readWallet(
   const refunded = new Map(
     purchaseRows.filter((r) => (r.refunded_cents ?? 0) > 0).map((r) => [r.id, r.refunded_cents as number]),
   );
+  // MESITA-6769: each line carries its purchase's voucher key, so Tickets ›
+  // Vouchers can leave out a won bid's credit (Tickets › Bids shows it). The
+  // credit still counts in the balance.
+  const voucherOf = new Map(purchaseRows.flatMap((r) => (r.voucher ? [[r.id, r.voucher] as const] : [])));
   // A pinned place with no entries reads as a $0 card after the ones
   // holding money, never twice.
   if (!pinsRes.ok) return json({ ok: false, error: pinsRes.error }, 500);
@@ -340,7 +344,10 @@ export async function readWallet(
       place: places.get(place_id) ?? null,
       place_id,
       ...b,
-      entries: b.entries.map((e) => withTicketStatus(e, ticketStatuses)),
+      entries: b.entries.map((e) => ({
+        ...withTicketStatus(e, ticketStatuses),
+        voucher: (e.purchase_id ? voucherOf.get(e.purchase_id) : undefined) ?? null,
+      })),
       offers: offersById.get(place_id) ?? { sell: [] },
     })),
     sent_links: sentLinks.map((g) => ({

@@ -418,7 +418,7 @@ export type WalletLine = {
 
 const BOUGHT = new Set(["prepay", "voucher"]);
 
-type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null };
+type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null; voucher?: string | null };
 
 /** When a held bonus turns spendable, in the guest's own clock (the web's
  *  landsWhen, MESITA-5229): "at 18:40" today, "on Dec 2" later, "soon"
@@ -436,14 +436,17 @@ type LineBalance = { place_id: string; place?: { id?: string | null; name?: stri
  *  folds into it (same purchase, else the same instant), a refund turns it
  *  Refunded, and a bonus with no purchase beside it is its own line. The
  *  amount is the whole credit the voucher gives; the line says what was paid
- *  and, while it is on hold, when the bonus lands. */
+ *  and, while it is on hold, when the bonus lands. A won bid's credit and
+ *  bonus (voucher `bid`) are left out: Tickets › Bids shows that bid once
+ *  (MESITA-6769). */
 export function voucherLines(balances: LineBalance[]): WalletLine[] {
   const out: WalletLine[] = [];
   for (const balance of balances) {
     const placeId = balance.place_id || balance.place?.id || "";
     const place = balance.place?.name ?? i18n.t("pay.code.aPlace");
     const cur = balance.currency;
-    const bonuses = balance.entries.filter((e) => e.kind === "bonus");
+    const shown = balance.entries.filter((e) => e.voucher !== "bid");
+    const bonuses = shown.filter((e) => e.kind === "bonus");
     const used = new Set<LineEntry>();
     const line = (entry: LineEntry, index: number, words: string, amount: string, state: TicketStatus) => ({
       id: entry.id ?? `${placeId}-${entry.kind}-${entry.at}-${index}`,
@@ -456,7 +459,7 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
       state,
       at: entry.at,
     });
-    balance.entries.forEach((entry, index) => {
+    shown.forEach((entry, index) => {
       if (!BOUGHT.has(entry.kind)) return;
       const bonus = bonuses.find(
         (x) => !used.has(x) && (entry.purchase_id && x.purchase_id ? x.purchase_id === entry.purchase_id : x.at === entry.at),
