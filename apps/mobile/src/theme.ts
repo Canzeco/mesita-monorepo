@@ -360,6 +360,8 @@ export const colors = {
    *  wash, edge and destructive word; a card's row line; a live bid's clock
    *  track; the ink menu's open row, card, pill, edges and soft words. */
   wine: "#940543",
+  /** The setup step that asks for something now. */
+  wineWash: "#fcf5f8",
   wineSoft: "#f6e9ee",
   onWineSoft: "#f6dce7",
   onWineWash: "rgba(255, 255, 255, 0.16)",

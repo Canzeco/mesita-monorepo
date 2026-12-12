@@ -7,16 +7,13 @@
 // newest card (business-fee-card-sync), whether it came back or was closed.
 
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-
-import { Icon } from "@/components/icon";
-import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { AccountRow } from "./account-row";
 import { type PlaceBidFee, startFeeCardSetup, syncFeeCard } from "./api";
 import { attempt } from "./rules";
 
@@ -85,53 +82,21 @@ export function MesitaFeeRow({
   const quiet = !!card && !fee.paused;
 
   return (
-    <>
-      <View style={styles.head}>
-        <View style={styles.mark}>
-          <Icon name="card" size={22} />
-        </View>
-        <View style={styles.flex}>
-          <Text role="strong" accessibilityRole="header">
-            Mesita fee
-          </Text>
-          <Text role="small" tone={line.red ? "danger" : "muted"}>
-            {busy === "sync"
-              ? t("offers.feeSaving")
-              : t(line.key, line.amount === undefined ? {} : { amount: moneyLabel(line.amount, fee.currency) })}
-          </Text>
-          {card || paid ? (
-            <Text role="small" tone="muted">
-              {[card, paid].filter(Boolean).join(" · ")}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.controls}>
-        <StatusBox status={pill} />
-        {canEdit ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: busy !== null, disabled: busy !== null }}
-            disabled={busy !== null}
-            onPress={() => void addCard()}
-            style={({ pressed }) => [styles.action, quiet && styles.quiet, (pressed || busy !== null) && styles.dim]}
-          >
-            <Text role="button" tone={quiet ? undefined : "onBusiness"}>
-              {busy === "open" ? "Opening…" : card ? "Change card" : "Add card"}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-    </>
+    <AccountRow
+      label="Mesita fee"
+      status={pill}
+      actions={
+        canEdit ? <Pill label={busy === "open" ? "Opening…" : card ? "Change card" : "Add card"} primary={!quiet} disabled={busy !== null} onPress={() => void addCard()} /> : null
+      }
+    >
+      <Text role="small" tone={line.red ? "statusRedInk" : "ink"}>
+        {busy === "sync" ? t("offers.feeSaving") : t(line.key, line.amount === undefined ? {} : { amount: moneyLabel(line.amount, fee.currency) })}
+      </Text>
+      {card || paid ? (
+        <Text role="voucherNote" tone="muted">
+          {[card, paid].filter(Boolean).join(" · ")}
+        </Text>
+      ) : null}
+    </AccountRow>
   );
 }
-
-const styles = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", gap: space.md },
-  mark: { width: 40, height: 40, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
-  flex: { flex: 1, minWidth: 0 },
-  controls: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
-  action: { height: 36, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.business },
-  quiet: { backgroundColor: colors.fill },
-  dim: { opacity: disabledOpacity },
-});
