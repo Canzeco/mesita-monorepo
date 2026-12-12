@@ -11,7 +11,7 @@ import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { PayCode } from "../api";
 import type { BillNotice } from "../bill-notice";
-import { cardShort } from "../method";
+import { cardDots } from "../method";
 import type { PayChoice, PayPick } from "../pay-choice";
 import { hasCredits, type PayPlace } from "../places";
 import type { GuestBill } from "../visit";
@@ -199,7 +199,7 @@ export function HowToPay({ choice, left, currency, busy, onPick, onChange, onRet
         <Text role="payLine" style={styles.boxTitle}>{t(choice.tipOnly ? "pay.choice.howTip" : "pay.choice.how", { amount })}</Text>
         {card?.state === "ready" ? (
           <View style={[styles.beside, styles.ruled]}>
-            {option(choice.chosen?.kind === "card", cardShort(card.card), t("pay.bill.onPhone"), "card", () => onPick({ kind: "card", id: card.card.id }), true)}
+            {option(choice.chosen?.kind === "card", cardDots(card.card), t("pay.bill.onPhone"), "card", () => onPick({ kind: "card", id: card.card.id }), true)}
             <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} accessibilityState={{ disabled: off }} disabled={off} onPress={onChange} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
               <Text role="label" style={styles.underlined}>{t("bids.card.change")}</Text>
             </Pressable>

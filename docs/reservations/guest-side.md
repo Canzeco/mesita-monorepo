@@ -18,32 +18,32 @@ A row says the place, the people, the day and time, and the status. It stays und
 
 ## A reservation's page
 
-`/reservations/<id>` (`features/reservations/screens/reservation-screen.tsx`) wears the one ticket design: the steps, the card with the time, the note, the day, people and reference code (with a copy button), then **What happened** (`reservationEvents` in `notes.ts`). An event the server keeps no time for, like each call, shows none. At most two buttons follow, by the moment:
+`/reservations/<id>` (`features/reservations/screens/reservation-screen.tsx`) wears the one ticket design: the steps, the card with the time, the note, the day, people and reference code (a tap copies it), then **What happened** (`reservationEvents` in `notes.ts`). An event the server keeps no time for, like each call, shows none. At most two buttons follow, by the moment:
 
 | Moment | Under the card | Buttons |
 | --- | --- | --- |
-| Pending or Calling | Ask for another time | Cancel reservation |
-| The place offered times | **Pick a time**: the offered times, the first one chosen, and the deadline to answer | Take 20:00 · Cancel reservation |
-| Confirmed, still ahead | In your calendar, once one reads the feed | Add to calendar (until then) · Change or cancel |
-| The place asks a change | What it asks, the old value over the new, in the place's words | Accept 21:00 · Keep 20:30 |
-| Completed or Cancelled | | Book again |
-| Declined | | Try another time |
-| Expired | | Try again |
+| Pending or Calling | What happened | Cancel reservation, which also offers Ask for another time |
+| The place offered times | **Pick a time**: the offered times, the first one chosen, and the deadline to answer | Take 8:00 PM · Cancel reservation |
+| Confirmed, still ahead | What happened | Add to calendar (until one reads the feed) · Change or cancel |
+| The place asks a change | What it asks, in the place's words, and that the table stays until the guest answers | Accept 9:00 PM · Keep 8:30 PM |
+| Completed or Cancelled | What happened | Book again |
+| Declined | What happened | Try another time |
+| Expired | What happened | Try again |
 
 - **Take** confirms the chosen time at once (`consumer-reservation-confirm`), with no call needed.
 - **Accept** moves the table; **Keep** leaves it and Mesita tells the place.
 - **I saw it**, a link on a confirmed table whose guest chose app-only news, says the news was read.
-- **View place** is always a link at the end.
+- **The place's name** in the header opens the place. A table that ended without one (Declined, Cancelled, Expired), or that waits for the guest, shows no code.
 
-**Cancel** asks first ("Yes, cancel it" · "Keep it") and is instant (`consumer-reservation-cancel`). **Ask for another time**, also inside Change or cancel, opens "Move your table" (`/reservations/<id>/reschedule`, `reschedule-screen.tsx`), which sends only what the guest changed: time, party or note (`rescheduleChanges` in `features/reservations/api.ts`). With nothing changed its button waits, so an unchanged move never puts a confirmed table back to pending. A reschedule goes through `consumer-reservation-update` and asks the place again ([The paths, end to end](paths-end-to-end.md)).
+**Cancel** asks first ("Yes, cancel it" · "Keep it") and is instant (`consumer-reservation-cancel`). **Ask for another time**, inside Cancel reservation and Change or cancel, opens "Move your table" (`/reservations/<id>/reschedule`, `reschedule-screen.tsx`), which sends only what the guest changed: time, party or note (`rescheduleChanges` in `features/reservations/api.ts`). With nothing changed its button waits, so an unchanged move never puts a confirmed table back to pending. A reschedule goes through `consumer-reservation-update` and asks the place again ([The paths, end to end](paths-end-to-end.md)).
 
-Times are 24-hour, on the place's clock.
+Times are on the place's clock, written as the guest's language writes them ("8:30 PM").
 
 ## What the guest reads
 
-One status from the shared ticket catalog: Pending · Calling · Confirmed · Declined · Cancelled · Expired · Completed ([The reservation ticket](ticket.md)). What a status does not say is the note under it (`features/reservations/notes.ts`): the place offered other times, the old table holds during a move, the next try is parked until a time, the place cancelled.
+One status from the shared ticket catalog: Pending · Calling · Confirmed · Declined · Cancelled · Expired · Completed ([The reservation ticket](ticket.md)). What a status does not say is the note under it (`features/reservations/notes.ts`): the place offered other times, the old table holds during a move, the next try is parked until a time, the place cancelled. After a call with no answer the note says the place did not pick up and when Mesita calls again. A guest who cancels a confirmed table reads that Mesita tells the restaurant; one who cancels a request does not, since no call is made.
 
-**A confirmed table shows the time the place booked**, which can differ from the one asked: when the place offers another time inside the guest's window (How flexible?), a1 takes it and the ticket's `reserved_at` moves to it. Every surface reads `reserved_at`; the asked time is not kept. When a1 accepted terms for the guest (a time limit at the table, a tolerance), the confirmed note reads "The place's terms: …" in the place's words (`confirmed_terms`).
+**A confirmed table shows the time the place booked**, which can differ from the one asked: when the place offers another time inside the guest's window (How flexible?), a1 takes it and the ticket's `reserved_at` moves to it. Every surface reads `reserved_at`; the asked time is not kept. When a1 accepted terms for the guest (a time limit at the table, a tolerance), the confirmed note reads "Their terms: …" in the place's words (`confirmed_terms`).
 
 ## The screens follow the calls live
 

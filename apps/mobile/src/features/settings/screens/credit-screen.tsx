@@ -3,20 +3,19 @@ import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { CopyId } from "@/components/copy-id";
 import { Happened } from "@/components/happened";
 import type { FootButton } from "@/components/task-foot";
 import { Text } from "@/components/text";
-import { TicketCard, type TicketFact } from "@/components/ticket-card";
-import { TicketPage, type TicketLink } from "@/components/ticket-page";
+import { TicketCard } from "@/components/ticket-card";
+import { TicketPage } from "@/components/ticket-page";
 import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
-import { sayCopied } from "@/lib/copied";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
+import { space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
-import { TicketFailed, TicketGone, TicketLoading } from "../components/ticket-frame";
+import { TicketFailed, TicketGone, TicketLoading, TicketNumber } from "../components/ticket-frame";
 import { creditFrom, type Credit } from "../credit";
 
 /** THE VOUCHER TICKET (the Pay canvas, MESITA-6794): what was paid, its bonus
@@ -27,8 +26,7 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   const t = useT();
   const router = useRouter();
   const locale = useLocale();
-  const { here, kind, placeId } = credit;
-  const loyaltyCard = () => router.push({ pathname: "/wallet/place/[id]", params: { id: placeId } });
+  const { kind, placeId } = credit;
   const payBill: FootButton[] = credit.canPay ? [{ label: t("pay.payBill"), onPress: () => router.push({ pathname: "/pay/code", params: { placeId } }) }] : [];
   const gift: FootButton[] = credit.canGift
     ? [{ label: t("tickets.look.giftCredits"), kind: "line", onPress: () => router.push({ pathname: "/wallet/place/[id]/send", params: { id: placeId } }) }]
@@ -36,56 +34,26 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
   const buy = (label: string): FootButton[] =>
     credit.placeLinkId ? [{ label, onPress: () => router.push({ pathname: "/place/[id]/offers", params: { id: placeId } }) }] : [];
   const buttons: FootButton[] = {
-    processing: [{ label: t("pay.bill.done"), onPress: onBack }],
+    processing: [{ label: t("pay.bill.done"), kind: "line" as const, onPress: onBack }],
     ready: [...payBill, ...gift],
     failed: buy(t("tickets.look.tryAgain")),
-    disputed: [{ label: t("tickets.look.getHelp"), onPress: () => router.push("/me/contact") }],
+    disputed: [{ label: t("tickets.look.getHelp"), kind: "line" as const, onPress: () => router.push("/me/contact") }],
     refunded: buy(t("tickets.look.buyAgain")),
     line: [...payBill, ...gift],
   }[kind];
-  const links: TicketLink[] = [
-    ...(credit.placeLinkId ? [{ label: t("tickets.look.openPlace"), onPress: () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) }] : []),
-  ];
-  const facts: TicketFact[] = [
-    ...credit.facts,
-    ...(here
-      ? [
-          {
-            label: t("tickets.look.creditsHere"),
-            value: here.spendable,
-            sub:
-              [
-                here.available ? `${t("tickets.credit.available")} ${here.available}` : null,
-                here.pending ? t("pay.row.pending", { amount: `+${here.pending}` }) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ") || null,
-            onPress: loyaltyCard,
-          },
-        ]
-      : []),
-    ...(credit.purchaseId
-      ? [
-          {
-            label: t("tickets.credit.number"),
-            value: credit.purchaseId.slice(0, 8).toUpperCase(),
-            trailing: <CopyId id={credit.purchaseId} label={t("tickets.credit.copyNumber")} onDone={sayCopied} />,
-          },
-        ]
-      : []),
-  ];
   const legal = credit.legal ? checkoutLines(credit.legal.copy, locale) : null;
   return (
-    <TicketPage title={credit.title} line={credit.place} onBack={onBack} steps={credit.steps ? stepsOf(credit.steps.names, credit.steps.at) : null} links={links} buttons={buttons}>
+    <TicketPage title={credit.title} line={credit.place} onBack={onBack} steps={credit.steps ? stepsOf(credit.steps.names, credit.steps.at) : null} buttons={buttons} onLine={credit.placeLinkId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}>
       {credit.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
-      <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={facts} />
+      <TicketCard status={credit.state} big={credit.big} lines={credit.lines} facts={credit.facts} />
       <Happened title={t("tickets.look.happened")} events={credit.events} />
       {legal ? (
-        <View testID="credit-legal">
+        <View testID="credit-legal" style={{ paddingHorizontal: space.lg }}>
           <Text role="caption" tone="muted">{legal.noRefund}</Text>
           <Text role="caption" tone="muted">{legal.invoice}</Text>
         </View>
       ) : null}
+      {credit.purchaseId ? <TicketNumber id={credit.purchaseId} label={t("tickets.credit.number")} spoken={t("tickets.credit.copyNumber")} /> : null}
     </TicketPage>
   );
 }

@@ -3,9 +3,9 @@ import type { TicketStatus } from "@/components/status-box";
 import { paidWithLabel } from "@/features/pay";
 import type { WalletBalance, WalletEntry, WalletPurchase, WalletRead } from "@/features/wallet";
 import { checkoutCopyFrom } from "@/generated/shared/lib/credits-help";
-import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
 import { creditEntryStatus, landsWhen } from "./hub";
@@ -32,7 +32,7 @@ const LABEL_KEY: Record<string, string> = {
   gift_in: "tickets.entry.giftIn",
 };
 
-export type CreditFact = { label: string; value: string; sub?: string | null; strong?: boolean };
+export type CreditFact = { label: string; value: string; strong?: boolean };
 
 export type Credit = {
   title: "Voucher" | "Bid" | "Credits";
@@ -51,8 +51,6 @@ export type Credit = {
   testMode: boolean;
   /** The whole purchase id, for its copy button (MESITA-6292). */
   purchaseId: string | null;
-  /** The credit at the place now; null when the read holds no card there. */
-  here: { spendable: string; pending: string | null; available: string | null } | null;
   /** A gift line whose gift the read holds is that gift's page
    *  (MESITA-4066): the ticket forwards there. */
   giftId: string | null;
@@ -63,8 +61,6 @@ export type Credit = {
    *  older server) prints the defaults. Null on every other line. */
   legal: { copy: ReturnType<typeof checkoutCopyFrom> } | null;
 };
-
-const at = (iso: string | null | undefined): string | null => (iso ? clockTime(iso, undefined, guestTag()) || null : null);
 
 /** The line a /me/credit link names: its ledger id, else (a link made
  *  before MESITA-5989) its kind and millisecond, the biggest on a tie; else
@@ -95,7 +91,7 @@ export function creditFrom(wallet: WalletRead, placeId: string, entryKey: string
   const entry = balance ? findEntry(balance.entries, entryKey) : undefined;
   if (!balance || !entry) {
     const purchase = wallet.purchases.find((row) => row.purchase_id === entryKey);
-    return purchase ? waiting(wallet, purchase, balance) : null;
+    return purchase ? waiting(wallet, purchase, now) : null;
   }
   const bought = BOUGHT.has(entry.kind)
     ? entry
@@ -110,17 +106,11 @@ export function creditFrom(wallet: WalletRead, placeId: string, entryKey: string
 }
 
 function base(wallet: WalletRead, balance: WalletBalance) {
-  const cur = balance.currency;
   return {
     place: balance.place?.name ?? i18n.t("pay.code.aPlace"),
     placeId: balance.place_id,
     placeLinkId: balance.place?.id || null,
     testMode: wallet.test_mode,
-    here: {
-      spendable: moneyLabel(balance.spendable_cents, cur),
-      pending: balance.pending_cents > 0 ? moneyLabel(balance.pending_cents, cur) : null,
-      available: balance.available_cents !== balance.spendable_cents ? moneyLabel(balance.available_cents, cur) : null,
-    },
     canPay: balance.spendable_cents > 0,
     canGift: wallet.can_send && balance.spendable_cents > 0,
   };
@@ -129,6 +119,7 @@ function base(wallet: WalletRead, balance: WalletBalance) {
 /** The purchase, whole. `bought` is null when the read holds only its refund. */
 function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry | null, now: number, refundOf?: string): Credit {
   const t = i18n.t.bind(i18n);
+  const at = (iso: string | null | undefined) => moment(iso, now);
   const cur = balance.currency;
   const pid = bought?.purchase_id ?? refundOf ?? null;
   const bonus = bought
@@ -161,30 +152,32 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
       : kind === "failed"
         ? [t("tickets.look.failedLine")]
         : kind === "refunded"
-          ? [t("tickets.credit.refundedToCard")]
+          ? [t("tickets.look.refundedLine")]
           : kind === "disputed"
-            ? [t("bids.ended.disputedLine")]
+            ? [t("tickets.look.disputedLine")]
             : done
               ? [t("tickets.look.allReady")]
               : [t("tickets.look.readyMore", { amount: moneyLabel(extra, cur), when: landsWhen(bonus?.available_at, new Date(now)) })];
-  // The card Stripe charged (MESITA-6798); a refund's line says it too.
+  // The card Stripe charged (MESITA-6798): an event of the purchase, and where
+  // a refund went.
   const card = paidWithLabel((bought ?? refund)?.paid_with);
   const facts: CreditFact[] = [
-    ...(bought ? [{ label: t("tickets.visit.youPaid"), value: moneyLabel(paid, cur) }] : []),
-    ...(card ? [{ label: t("tickets.look.paidWith"), value: card }] : []),
+    ...(bought && kind !== "refunded" ? [{ label: t("tickets.visit.youPaid"), value: moneyLabel(paid, cur) }] : []),
     ...(bonus && kind !== "refunded" ? [{ label: t("tickets.look.bonusPct", { pct: share(extra, paid) }), value: moneyLabel(extra, cur) }] : []),
     ...(bought && kind !== "refunded" ? [{ label: t("tickets.look.yourCredits"), value: moneyLabel(paid + extra, cur), strong: true }] : []),
     ...(refund
       ? [
-          { label: t("tickets.look.toCard"), value: moneyLabel(refunded, cur), strong: true },
-          { label: t("tickets.credit.takenBack"), value: moneyLabel(taken, cur) },
+          { label: t("tickets.look.toCard"), value: moneyLabel(refunded, cur) },
+          { label: t("tickets.look.creditsRemoved"), value: moneyLabel(taken, cur) },
+          ...(card ? [{ label: t("tickets.visit.partCard"), value: card }] : []),
         ]
       : []),
   ];
   const events: TicketEvent[] = [
     ...(bought ? [{ what: t("tickets.look.bought"), when: at(bought.at) }] : []),
+    ...(bought && card && kind === "ready" ? [{ what: t("tickets.look.paidWith", { card }), when: at(bought.at) }] : []),
     ...(bonus && (landed || kind === "ready" || kind === "processing")
-      ? [{ what: t("tickets.look.bonusReady"), when: at(bonus.available_at) ?? (landed ? null : t("tickets.lands.soon")), state: landed ? ("done" as const) : ("next" as const) }]
+      ? [{ what: t("tickets.look.bonusReady"), when: at(bonus.available_at) ?? (landed ? null : t("tickets.look.soon")), state: landed ? ("done" as const) : ("next" as const) }]
       : []),
     ...(refund ? [{ what: "Refunded", when: at(refund.at) }] : []),
     ...(kind === "disputed"
@@ -212,7 +205,7 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
 
 /** A purchase with no credit yet (MESITA-6776): the bank is still confirming
  *  it, or it did not go through. */
-function waiting(wallet: WalletRead, purchase: WalletPurchase, balance: WalletBalance | undefined): Credit {
+function waiting(wallet: WalletRead, purchase: WalletPurchase, now: number): Credit {
   const t = i18n.t.bind(i18n);
   const cur = purchase.currency;
   const state = statusFrom("voucher", purchase.ticket_status, () => "processing");
@@ -223,7 +216,6 @@ function waiting(wallet: WalletRead, purchase: WalletPurchase, balance: WalletBa
     placeId: purchase.place_id,
     placeLinkId: purchase.place_id || null,
     testMode: wallet.test_mode,
-    here: balance ? base(wallet, balance).here : null,
     canPay: false,
     canGift: false,
     title: purchase.voucher === "bid" ? "Bid" : "Voucher",
@@ -235,17 +227,17 @@ function waiting(wallet: WalletRead, purchase: WalletPurchase, balance: WalletBa
     big: moneyLabel(purchase.amount_cents, cur),
     lines: [t(failed ? "tickets.look.failedLine" : "tickets.look.bankConfirming")],
     facts: failed
-      ? [{ label: t("tickets.look.yourCredits"), value: moneyLabel(0, cur) }]
+      ? [{ label: t("tickets.look.yourCredits"), value: t("tickets.look.none") }]
       : [
           { label: t("pay.bill.youPay"), value: moneyLabel(purchase.amount_cents, cur) },
           ...(bonus > 0 ? [{ label: t("tickets.look.bonusPct", { pct: share(bonus, purchase.amount_cents) }), value: moneyLabel(bonus, cur) }] : []),
         ],
     events: [
-      { what: t("tickets.look.bought"), when: at(purchase.created_at) },
+      { what: t("tickets.look.bought"), when: moment(purchase.created_at, now) },
       ...(failed
         ? [{ what: t("tickets.look.payFailed"), state: "bad" as const }]
         : [
-            { what: t("tickets.look.bankConfirms"), when: t("tickets.lands.soon"), state: "next" as const },
+            { what: t("tickets.look.bankConfirms"), when: t("tickets.look.soon"), state: "next" as const },
             ...(bonus > 0 ? [{ what: t("tickets.look.bonusReady"), state: "next" as const }] : []),
           ]),
     ],
@@ -291,7 +283,7 @@ function line(wallet: WalletRead, balance: WalletBalance, entry: WalletEntry, no
       { label: i18n.t("tickets.credit.type"), value: name },
       ...(held ? [{ label: i18n.t("tickets.gift.readyToSpend"), value: held }] : []),
     ],
-    events: [{ what: name, when: at(entry.at) }],
+    events: [{ what: name, when: moment(entry.at, now) }],
     purchaseId: entry.purchase_id ?? null,
     giftId: GIFT_KINDS.has(entry.kind) && gift ? gift.gift_id : null,
     canPay: entry.kind !== "gift_out" && entry.kind !== "gift_back" && shared.canPay,

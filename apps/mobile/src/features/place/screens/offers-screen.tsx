@@ -1,3 +1,4 @@
+import { clock } from "@/lib/clock";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -13,7 +14,6 @@ import { Text } from "@/components/text";
 import { checkoutLines, creditsHelp } from "@/generated/shared/lib/credits-help";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 import { ALWAYS_SHOWN, offerLockWord, RETIRED_VOUCHERS, OFFERS_PAGE_TONE, placeCreditWords, prepayRowWords } from "@/generated/shared/lib/offers";
 import type { PlaceDetail, PlaceMoney, VoucherKey } from "@/generated/shared/place-detail";
 import { useRequireAccount } from "@/features/auth";
@@ -72,9 +72,8 @@ function creditParts(box: PlaceMoney | undefined): { ready: string; pending: str
   const currency = box?.currency ?? "mxn";
   const ready = moneyLabel(balance.spendable_cents, currency);
   if (balance.pending_cents <= 0) return { ready, pending: null };
-  const at = balance.next_ready_at ? new Date(balance.next_ready_at) : null;
-  // In the guest's language (MESITA-5954): "+MX$150 llega a las 18:40".
-  const when = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString(guestTag(), { hour: "numeric", minute: "2-digit" }) : "";
+  // In the guest's language (MESITA-5954): "+MX$150 llega a las 6:40 pm".
+  const when = clock(balance.next_ready_at);
   const amount = `+${moneyLabel(balance.pending_cents, currency)}`;
   return { ready, pending: when ? i18n.t("pay.offersCredit.landsAt", { amount, time: when }) : i18n.t("pay.offersCredit.landsSoon", { amount }) };
 }

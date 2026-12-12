@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import type { TicketEvent } from "@/components/happened";
-import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import { paidWithLabel } from "@/features/pay";
 import { paidWithSchema } from "@/features/wallet";
 import type { CatalogTicketStatus } from "@/lib/ticket-status";
 import { visitCancelGuestSentence } from "@/generated/shared/lib/ticket-catalog";
 import { callEdge } from "@/lib/edge";
+import { clock, moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { guestTag } from "@/lib/i18n/date-tag";
 
 import { visitStatus } from "./hub";
 
@@ -41,7 +41,7 @@ export function partState(p: VisitPart | undefined, guestTab: boolean, tabPaid: 
   if (!p) return { words: i18n.t("tickets.visit.notCharged"), grey: true };
   switch (p.status) {
     case "paid":
-      return { words: tabPaid ? null : p.paidAt ? `Paid · ${clockTime(p.paidAt)}` : "Paid", grey: false };
+      return { words: tabPaid ? null : p.paidAt ? `Paid · ${clock(p.paidAt)}` : "Paid", grey: false };
     case "partly_refunded":
       return { words: "Partly refunded", grey: false };
     case "refunded":
@@ -63,31 +63,33 @@ export function partState(p: VisitPart | undefined, guestTab: boolean, tabPaid: 
 
 const PART_NAME: Record<string, string> = { card: "tickets.visit.partCard", outside: "pay.code.cashOrCard" };
 
-/** What happened on a visit, oldest first (MESITA-6794): each with the time
- *  the server gave it. A payment that started says so only until it ends, and
- *  a visit with one payment says Paid once. */
-export function visitEvents(v: Visit): TicketEvent[] {
+/** What happened on a visit, oldest first (MESITA-6794): the scan, the bill,
+ *  each payment that failed, and how it ended, each with the time the server
+ *  gave it. */
+export function visitEvents(v: Visit, now: number = Date.now()): TicketEvent[] {
   const events: (TicketEvent & { at: string })[] = [];
   const add = (at: string | null, what: string, state?: TicketEvent["state"]) => {
-    if (at) events.push({ at, what, when: clockTime(at, undefined, guestTag()) || null, state });
+    if (at) events.push({ at, what, when: moment(at, now), state });
   };
   add(v.openedAt, i18n.t("tickets.visit.opened"));
-  add(v.billedAt, i18n.t(v.guestTyped ? "tickets.visit.billed" : "tickets.visit.billedByWaiter"));
-  add(v.payingAt, i18n.t("tickets.visit.chose"));
+  add(v.billedAt, i18n.t("tickets.visit.billed"));
   for (const p of v.parts) {
     const name = PART_NAME[p.part ?? ""] ? i18n.t(PART_NAME[p.part ?? ""]) : "Payment";
-    if (p.paidAt) {
-      if (v.parts.length > 1 || !v.paidAt) add(p.paidAt, i18n.t("tickets.visit.partPaid", { name }));
-    } else if (p.status === "failed") add(p.createdAt, i18n.t("tickets.visit.partFailed", { name }), "bad");
-    else add(p.createdAt, i18n.t("tickets.visit.partStarted", { name }));
+    if (p.status === "failed" && !p.paidAt) add(p.createdAt, i18n.t("tickets.visit.partFailed", { name }), "bad");
   }
-  add(v.paidAt, "Paid");
-  add(v.verifiedAt, i18n.t("pay.guest.confirmedByStaff"));
+  add(v.paidAt, i18n.t("tickets.visit.youPaid"));
   if (v.state.key === "cancelled") {
     if (v.cancelReason === "timed_out") add(v.expiresAt, i18n.t("tickets.look.timeRanOut"), "bad");
     else add(v.updatedAt, v.state.label, "bad");
   }
-  return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(({ what, when, state }) => ({ what, when, state }));
+  const said: TicketEvent[] = events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map(({ what, when, state }) => ({ what, when, state }));
+  return v.state.key === "in_progress" ? [...said, { what: i18n.t("pay.bill.youPay"), when: i18n.t("tickets.look.waiting"), state: "next" }] : said;
+}
+
+/** "8:52": what is left to pay an open bill; null once it ran out. */
+export function timeLeft(expiresAt: string | null, now: number): string | null {
+  const s = expiresAt ? Math.ceil((Date.parse(expiresAt) - now) / 1000) : 0;
+  return s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : null;
 }
 
 export type Visit = {
@@ -137,8 +139,6 @@ export type Visit = {
   /** Each payment of the bill, oldest first, as the server sends them. */
   parts: VisitPart[];
   photo: string | null;
-  /** What buying credits here would have saved (MESITA-4878), the server's. */
-  prepayTip: { voucher: string; priceCents: number; creditCents: number; savingCents: number } | null;
 };
 
 /** Where a bill read by its id stands (the web's GuestTabView): `live` is
@@ -210,10 +210,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         })
         .nullish()
         .catch(null),
-      prepay_tip: z
-        .object({ voucher: z.string(), price_cents: z.number(), credit_cents: z.number(), saving_cents: z.number() })
-        .nullish()
-        .catch(null),
     }),
     { signal },
   ).then((answer) => {
@@ -276,9 +272,6 @@ export function getVisit(id: string, signal?: AbortSignal): Promise<Visit | null
         paidWith: paidWithLabel(p.paid_with),
       })),
       photo: tab.place?.photo_url ?? null,
-      prepayTip: answer.prepay_tip
-        ? { voucher: answer.prepay_tip.voucher, priceCents: answer.prepay_tip.price_cents, creditCents: answer.prepay_tip.credit_cents, savingCents: answer.prepay_tip.saving_cents }
-        : null,
     };
   });
 }

@@ -1,6 +1,6 @@
 import type { Reservation } from "./api";
 import { isOver, reservationStatus } from "./status";
-import { momentLine } from "./when";
+import { momentLine, whenLine } from "./when";
 
 // THE NOTE UNDER A BOOKING, AND WHAT THE GUEST MAY STILL DO (the web's
 // lib/reservations-adapter.ts toReservationItem): the one sentence the status
@@ -32,7 +32,6 @@ export function changeWaits(r: Reservation, nowMs: number): boolean {
 /** The one sentence under the status, or null. */
 export function reservationNote(r: Reservation, nowMs: number): ReservationNote | null {
   if (offerWaits(r) && r.alternatives.length > 0) return note("offered");
-  if (changeWaits(r, nowMs)) return note("changeAsked");
   const tz = r.timezone;
   switch (reservationStatus(r, nowMs).key) {
     case "pending": {
@@ -57,7 +56,8 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
       return terms ? note("terms", { terms }) : note("booked");
     }
     case "cancelled":
-      return r.cancelledBy === "business" ? note("placeCancelled") : r.cancelledBy === "consumer" ? note("youCancelled") : null;
+      // A table the place agreed to is owed the news; a request is not.
+      return r.cancelledBy === "business" ? note("placeCancelled") : r.cancelledBy === "consumer" ? note(r.confirmedAt ? "youCancelledTold" : "youCancelled") : null;
     case "declined":
       return note("declined");
     case "expired":
@@ -69,7 +69,7 @@ export function reservationNote(r: Reservation, nowMs: number): ReservationNote 
   }
 }
 
-export type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name. */ waiting?: boolean; state?: "done" | "next" | "bad" };
+export type ReservationEvent = { key: string; values?: Record<string, string | number>; when?: string | null; /** Still to come, with no time to name: the key of what it says. */ waiting?: string; state?: "done" | "next" | "bad" };
 
 /** WHAT HAPPENED, oldest first, from what the server sent: when it was asked,
  *  confirmed and cancelled, and the next call. A past call has no time here,
@@ -79,32 +79,28 @@ export function reservationEvents(r: Reservation, nowMs: number): ReservationEve
   const at = (iso: string | null) => momentLine(iso, r.timezone, nowMs);
   const key = reservationStatus(r, nowMs).key;
   const asked = ev("asked", { when: at(r.askedAt) });
-  const called = r.callAttempts > 0 ? [ev("called", { values: { count: r.callAttempts } })] : [];
+  const called = r.callAttempts > 1 ? [ev("called", { values: { count: r.callAttempts } })] : [];
+  const missed = r.callAttempts > 0 ? [...called, ev("noAnswer")] : [];
   const yes = r.confirmedAt ? [ev("saidYes", { when: at(r.confirmedAt) })] : [];
+  const table = (state: ReservationEvent["state"]) => ev("table", { when: whenLine(r.when, r.timezone) || null, state });
   switch (key) {
     case "pending": {
       const move = r.modificationOf ? [ev("askedMove")] : [];
-      if (offerWaits(r)) return [asked, ...move, ev("offered"), ev("youPick", { waiting: true, state: "next" })];
       const next = r.attemptsState === "scheduled" && r.nextAttemptAt && Date.parse(r.nextAttemptAt) > nowMs ? at(r.nextAttemptAt) : null;
-      return [asked, ...move, ...called, ev(r.callAttempts > 0 ? "callAgain" : "call", { when: next, waiting: true, state: "next" })];
+      return [asked, ...move, ...missed, ev(r.callAttempts > 0 ? "callAgain" : "call", { when: next, waiting: "tickets.look.waiting", state: "next" })];
     }
     case "calling":
-      return [asked, ...(r.modificationOf ? [ev("askedMove")] : []), ev("calling"), ev("theyAnswer", { waiting: true, state: "next" })];
+      return [asked, ...(r.modificationOf ? [ev("askedMove")] : []), ev("calling"), ev("theyAnswer", { waiting: "bookings.event.inAMinute", state: "next" })];
     case "confirmed":
-      return [
-        asked,
-        ...yes,
-        ...(changeWaits(r, nowMs) ? [ev("askChange"), ev("youAnswer", { when: at(r.changeExpiresAt), state: "next" })] : []),
-        ev("table", { when: at(r.when), state: Date.parse(r.when) > nowMs ? "next" : "done" }),
-      ];
+      return [asked, ...yes, table(Date.parse(r.when) > nowMs ? "next" : "done")];
     case "completed":
-      return [asked, ...yes, ev("table", { when: at(r.when) })];
+      return [...yes, table("done")];
     case "cancelled":
       return [asked, ...yes, ev(r.cancelledBy === "business" ? "placeCancelled" : r.cancelledBy === "consumer" ? "youCancelled" : "cancelled", { when: at(r.cancelledAt) })];
     case "declined":
-      return [asked, ...called, ev("saidNo", { state: "bad" })];
+      return [asked, ev("saidNo", { state: "bad" })];
     case "expired":
-      return [asked, ...called, r.state === "unreachable" ? ev("noAnswer", { state: "bad" }) : r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
+      return [asked, ...called, r.state === "unreachable" ? ev("noAnswer") : r.state === "unresolved" ? ev("noTable", { state: "bad" }) : ev("timeCame", { when: at(r.when) })];
   }
 }
 

@@ -15,13 +15,14 @@ export type TicketLink = { label: string; onPress: () => void };
 export function TicketPage({
   title,
   line,
+  onLine,
   onBack,
   steps,
   links = [],
   buttons = [],
   whole = false,
   children,
-}: Pick<TaskHeaderProps, "title" | "line" | "steps"> & {
+}: Pick<TaskHeaderProps, "title" | "line" | "onLine" | "steps"> & {
   onBack: () => void;
   links?: readonly TicketLink[];
   buttons?: readonly FootButton[];
@@ -30,7 +31,7 @@ export function TicketPage({
 }) {
   return (
     <View style={styles.page}>
-      <TaskHeader title={title} line={line} back={onBack} steps={steps} />
+      <TaskHeader title={title} line={line} onLine={onLine} back={onBack} steps={steps} />
       {whole ? (
         <View style={styles.page}>{children}</View>
       ) : (

@@ -6,13 +6,13 @@ The Reserve page is where a guest asks for a table. It is a full page on the pho
 
 The one header of Pay, Tickets and Reserve (`TaskHeader`): **Cancel**, "Reserve" over the place's name, and the steps When · People · Details on the band's lower edge. Cancel leaves the page. Closing a page the guest has not touched asks nothing; closing after a change asks before discarding it.
 
-A pinned red button at the foot carries the summary ("Next · Thu 19 20:00 · 2 people", then on the last step "Reserve · Thu 19 20:00 · 2 people"). From the second step a round arrow beside it, and Android's Back, go one step back. What went wrong, or why the button is closed, is said over it.
+A pinned red button at the foot carries the summary ("Next · Thu 19, 8:00 PM · 2 people", then on the last step "Reserve · Thu 19, 8:00 PM · 2 people"). From the second step a round arrow beside it, and Android's Back, go one step back. What went wrong, or why the button is closed, is said over it.
 
 ## The steps
 
 Every question is a white box on the grey page.
 
-- **When.** *Date* is a month calendar, Monday to Sunday, of every bookable day; today wears a dot and a day with no times is dead. *Time* is one grid of every time still ahead on the place's clock, five chips a row. *How flexible?* sits under it: the range it means (20:00 at ± 30 min is 19:30–20:30), then **Exact · ± 30 min · ± 1 hour** (default ± 30 min). Last, "N of M reservations left this month."
+- **When.** *Date* is a month calendar, Monday to Sunday, of every bookable day; today wears a dot and a day with no times is dead. *Time* is one grid of every time still ahead on the place's clock, five chips a row, with AM and PM said once over their own times (Portuguese uses the 24-hour clock and says neither). *How flexible?* sits under it: the range it means (8:00 PM at ± 30 min is 7:30 PM – 8:30 PM), then **Exact · ± 30 min · ± 1 hour** (default ± 30 min). Last, "N of M reservations left this month."
 - **People.** *How many people?*, 1 to 10 in two rows of five, and *Anything they should know?*, an optional note with no length limit.
 - **Details.** First and last name, prefilled from the profile and editable. **Call me back at**: the profile's phone, editable for this request only. With no phone the page says answers come in the app, and the request goes out with app news only. With a phone, **How should we tell you?** follows, once for *If they say yes* and once for *If they can't*, each **App** or **App + call**.
 - **Test**, only while the console points calls away from the place (`test_call` from `consumer-plan-get`; a failed read leaves the step out) and only on a new booking: a yellow warning that Mesita will call the guest's own number instead of the place, and the guest should answer as the waiter.
@@ -54,7 +54,7 @@ The page reads the guest's plan once (`consumer-plan-get`, rules in `features/re
 
 When none are left and Mesita One would help (a Free guest with no personal cap), the last button reads **Get more reservations** and opens the Mesita One step (When offers it too, under its line): how many were used and when more come, the Mesita One card with its price, "Your table is saved here" with the half-made table, then **Upgrade to Mesita One** over **Not now**. Upgrade opens Stripe Checkout in an auth sheet (`startPlan` in `features/reservations/plan.ts`, `consumer-plan-start`). The page stays mounted under the sheet, so the half-made booking is still there when Checkout returns with `?plan=cs_…`, read as paid, pending, failed or check failed. While a payment is being checked, **Try again** is the only button, so a second Checkout is never offered. When Mesita One would not help, the last step reads "You've used your N reservations this month. More on [day]." over a disabled "No reservations left this month".
 
-A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and opens the Mesita One step when it helps, otherwise shows the error with "See your plan" (Me › Plan). The daily limit is said as today's, with the time it frees on the 24-hour clock and no Mesita One offer. The funnel events are `reserve_you_view`, `reserve_pro_shown` and `reserve_upgrade_tap`.
+A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and opens the Mesita One step when it helps, otherwise shows the error with "See your plan" (Me › Plan). The daily limit is said as today's, with the time it frees and no Mesita One offer. The funnel events are `reserve_you_view`, `reserve_pro_shown` and `reserve_upgrade_tap`.
 
 ## Sent
 

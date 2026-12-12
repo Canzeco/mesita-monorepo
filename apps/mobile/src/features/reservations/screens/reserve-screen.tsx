@@ -11,6 +11,7 @@ import { Text } from "@/components/text";
 import { useGate, useMyProfile } from "@/features/auth";
 import { getPlaceDetail, mergeMoney, usePlaceMoney } from "@/features/place";
 import { placeInstantIso } from "@/generated/shared/lib/place-time";
+import { slotClock } from "@/lib/clock";
 import { EdgeError } from "@/lib/edge";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
@@ -372,7 +373,7 @@ export function ReserveScreen({
   );
   const day = options.find((option) => option.iso === draft.date);
   const dayLabel = day ? (day.weekday === "Today" ? "Today" : `${day.weekday} ${day.day}`) : "";
-  const asked = `${[dayLabel, draft.time].filter(Boolean).join(" ")} · ${t("bookings.reserve.party", { count: party })}`;
+  const asked = `${[dayLabel, draft.time && slotClock(draft.time)].filter(Boolean).join(", ")} · ${t("bookings.reserve.party", { count: party })}`;
 
   if (existing) {
     // ONE LIVE TABLE PER PLACE (MESITA-3640/5383): never a second one.
@@ -528,9 +529,9 @@ export function ReserveScreen({
   );
 }
 
-/** When a daily slot frees, on the guest's own clock: "Thu 18:30". */
+/** When a daily slot frees, on the guest's own clock: "Thu 6:30 PM". */
 function retryLabel(iso: string, locale: string): string {
-  return new Date(iso).toLocaleString(locale === "en" ? "en-US" : locale, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return new Date(iso).toLocaleString(locale === "en" ? "en-US" : locale, { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 const styles = StyleSheet.create({

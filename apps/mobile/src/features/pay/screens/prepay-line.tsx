@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { billOfferWords } from "../bill-offer";
-import { cardShort } from "../method";
+import { cardDots } from "../method";
 import type { BillOfferState } from "../use-bill-offer";
 import { Line } from "./bill-pieces";
 
@@ -79,7 +79,7 @@ export function PrepayLine({ offer, place, outsideCents }: { offer: BillOfferSta
         <Line label={t("pay.bill.paysThisBill")} value={money(part)} />
         <Line label={t("pay.bill.leftOnBill")} value={money(Math.max(0, outsideCents - part))} />
         <Text role="small" tone="muted">{`${stays + bonus > 0 ? `${words.stays}. ` : ""}${words.bonusWhen}`}</Text>
-        <Text role="small" tone="muted">{`${t("pay.offer.chargedTo", { card: cardShort(view.card) })}. ${t("pay.buy.spentInPerson")}`}</Text>
+        <Text role="small" tone="muted">{`${t("pay.offer.chargedTo", { card: cardDots(view.card) })}. ${t("pay.buy.spentInPerson")}`}</Text>
         {view.line ? <Text role="label" tone="danger" accessibilityLiveRegion="polite">{view.line}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={words.button} onPress={offer.buy} style={({ pressed }) => [styles.go, pressed && pressedStyle]}>
           <Text role="payLine" tone="onPay">{words.button}</Text>

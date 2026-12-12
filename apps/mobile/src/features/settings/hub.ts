@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { clock, day } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
 
-import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
+import { moneyLabel } from "@/generated/shared/lib/money";
 import type { TicketStatus } from "@/components/status-box";
 import { catalogStatus, statusFrom, type CatalogTicketStatus } from "@/lib/ticket-status";
 import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/generated/shared/lib/ticket-catalog";
@@ -421,13 +422,13 @@ const BOUGHT = new Set(["prepay", "voucher"]);
 type LineEntry = { id?: string | null; kind: string; amount_cents: number; at: string; pending: boolean; available_at?: string | null; purchase_id?: string | null; payment_id?: string | null; ticket_status?: string | null; voucher?: string | null };
 
 /** When a held bonus turns spendable, in the guest's own clock (the web's
- *  landsWhen, MESITA-5229): "at 18:40" today, "on Dec 2" later, "soon"
+ *  landsWhen, MESITA-5229): "at 6:40 PM" today, "on Dec 2" later, "soon"
  *  when the read has no time or it has passed. */
 export function landsWhen(at: string | null | undefined, now: Date = new Date()): string {
   const d = at ? new Date(at) : null;
   if (!d || Number.isNaN(d.getTime()) || d.getTime() <= now.getTime()) return i18n.t("tickets.lands.soon");
-  if (d.toDateString() === now.toDateString()) return i18n.t("tickets.lands.at", { time: timeOfDay(d) });
-  return i18n.t("tickets.lands.on", { date: d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" }) });
+  if (d.toDateString() === now.toDateString()) return i18n.t("tickets.lands.at", { time: clock(d) });
+  return i18n.t("tickets.lands.on", { date: day(d) });
 }
 
 type LineBalance = { place_id: string; place?: { id?: string | null; name?: string | null; photo?: string | null } | null; currency: string; entries: LineEntry[] };

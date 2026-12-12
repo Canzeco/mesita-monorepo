@@ -69,15 +69,27 @@
     },
     {
       "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
-      "key": "tickets.credit.refundedToCard",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+      "key": "tickets.look.creditsRemoved",
+      "term": "Credits",
+      "reason": "The money on a ticket's row, not the Credits screen's name (MESITA-6803)."
+    },
+    {
+      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
+      "key": "bookings.event.calling",
+      "term": "Calling",
+      "reason": "A verb on a ticket's list of events, not the ticket status; the status chip stays Calling (MESITA-6803)."
     },
     {
       "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
-      "key": "tickets.credit.refundedToCard",
-      "term": "Refunded",
-      "reason": "A participle in a sentence or a row label, not the ticket status; the status chip stays Refunded (MESITA-5821)."
+      "key": "tickets.look.creditsRemoved",
+      "term": "Credits",
+      "reason": "The money on a ticket's row, not the Credits screen's name (MESITA-6803)."
+    },
+    {
+      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
+      "key": "bookings.event.calling",
+      "term": "Calling",
+      "reason": "A verb on a ticket's list of events, not the ticket status; the status chip stays Calling (MESITA-6803)."
     },
     {
       "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
