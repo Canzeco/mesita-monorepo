@@ -56,7 +56,6 @@ select is(
     'premier_refill_purchases.consumer_id',
     'premier_subscriptions.payer_id',
     'reservations.consumer_id',
-    'saved_locations.consumer_id',
     'share_codes.consumer_id',
     'share_signups.consumer_id',
     'share_signups.sharer_id',

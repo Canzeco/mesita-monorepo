@@ -8,7 +8,7 @@ What Mesita holds about a guest, where, and who can see it. In short: the person
 
 **On `consumer_instagram`:** the handle, when it was saved (`instagram_verified_at`), a message proof (`instagram_proved_at`), an optional old follower count with the time it was read, `instagram_handle_shown`, and the photo yes with its last ask. See [Instagram on the account](instagram.md).
 
-**Not held:** live location or saved pins. Search's camera and bias are per request; saved locations are retired and their table holds no rows ([Map › Saved locations](../map/saved-locations.md)).
+**Not held:** live location or saved pins. Search's camera and bias are per request; saved locations are retired and their table is dropped ([Map › Saved locations](../map/saved-locations.md)).
 
 **Copies on other records:** a reservation keeps the guest's name for the booking, the callback phone (`consumer_phone`), the place's phone and notes; a bill keeps a guest label. A place learns about a reservation only what the voice agent says on the call: the name, the party, the slot and the requests ([Reservations](../reservations/README.md)).
 
