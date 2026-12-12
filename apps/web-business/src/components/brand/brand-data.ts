@@ -85,7 +85,7 @@ export const BRAND_ACTIONS = [
     on: "#ffffff",
     contrast: 4.56,
     means: "Booking a table for later.",
-    use: "The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive.",
+    use: "The Reserve button and the reservation pickers. White words on it. Never an error: that is each app's --destructive.",
   },
   {
     token: "--action-business",

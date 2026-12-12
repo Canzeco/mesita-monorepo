@@ -36,7 +36,7 @@
   /* Bidding for credits: a guest names an amount and the places that want it answer with a bonus. The Bid Credits tile, Send bid, the live bid's card and the Pick places pins. White words on it. Yellow is Premier's, red is Reserve's. (5.17:1) */
   --action-bid-credits: #2563eb;
   --action-bid-credits-foreground: #ffffff;
-  /* Booking a table for later. The Reserve button, the reservation pickers and the Reserve page's step bar. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
+  /* Booking a table for later. The Reserve button and the reservation pickers. White words on it. Never an error: that is each app's --destructive. (4.56:1) */
   --action-reserve: #da3743;
   --action-reserve-foreground: #ffffff;
   /* The owner's side: the main action of a Mesita Business page. The primary buttons of Mesita Business (Save, Continue, sign in) and its ON switches. Its page-ground colour for the words on it. (18.21:1) */
