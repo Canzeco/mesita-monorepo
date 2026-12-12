@@ -117,7 +117,7 @@ grant execute on function public.wallet_bid_ended_notice(uuid) to service_role;
 comment on function public.wallet_bid_ended_notice(uuid) is
   'MESITA-6767: the one Me › Notifications bid_ended row of a bid that closed unwon (failed: the card declined at Accept, naming that place; expired: no place accepted). One row per bid (consumer_notifications_bid_ended_key). Nothing for a live, accepting, accepted or cancelled bid, nor for a guest who closed their account. Answers the new row''s id, or null. Called by the wallet_bids_ended_notice trigger. Service role only.';
 
-create or replace function public.wallet_bids_ended_notice_trg()
+create or replace function internal.wallet_bids_ended_notice_trg()
  returns trigger
  language plpgsql
  security definer
@@ -133,14 +133,14 @@ begin
   return null;
 end;
 $function$;
-revoke all on function public.wallet_bids_ended_notice_trg() from public, anon, authenticated;
+revoke all on function internal.wallet_bids_ended_notice_trg() from public, anon, authenticated;
 
 drop trigger if exists wallet_bids_ended_notice on public.wallet_bids;
 create trigger wallet_bids_ended_notice
   after update of status on public.wallet_bids
   for each row
   when (new.status in ('failed', 'expired') and old.status is distinct from new.status)
-  execute function public.wallet_bids_ended_notice_trg();
+  execute function internal.wallet_bids_ended_notice_trg();
 
 -- ── 3. What the cron still owes ──────────────────────────────────────────────
 create or replace function public.wallet_bid_guest_pushes_due(p_livemode boolean, p_limit integer default 200)
