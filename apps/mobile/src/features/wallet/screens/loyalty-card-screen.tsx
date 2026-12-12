@@ -2,16 +2,16 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
+import { PageHead } from "@/components/page-head";
 import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
-import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
 import { usePlaceT } from "@/lib/i18n/place-catalog";
@@ -19,11 +19,10 @@ import { useLocale, useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import {
-  availableIn,
   canRemoveCard,
-  entryLabel,
-  entryPath,
+  landsIn,
   listVisits,
+  nextLanding,
   toWallet,
   walletQuery,
   giftAction,
@@ -35,21 +34,29 @@ import {
 } from "../api";
 import { giftRows, visitRows, voucherRows, type PlaceTicketRow, type PlaceTicketTab } from "../place-tickets";
 
-// A PLACE'S LOYALTY CARD (the web's /wallet/place/<id>, WalletPlaceScreen +
-// PlaceCredit, MESITA-5428). Top to bottom, as the web: the dark box with the
-// pink card and four round buttons (View Place · Buy Credits · Pay Bill ·
-// Send Gift), the held-credit line, Pending Bonuses, this place's tickets
-// (Vouchers · Visits · Gifts, MESITA-6292, the web's scoped TicketsBoard),
-// and Remove from Wallet for a pinned empty card. One read paints it: the
-// Wallet. No card here: back to Pay.
+// THE GUEST'S CREDITS AT ONE PLACE (MESITA-5428; the canvas Pato approved,
+// MESITA-6779). Top to bottom: a round Back and the place's name; the black
+// box with the pink card (the amount, CREDITS, the next bonus and its clock)
+// and up to five round buttons (Buy Credits · Bid Credits · Pay Bill · Send
+// Gift · View Place); this place's tickets (Vouchers · Bids · Visits ·
+// Gifts); Remove from Wallet for a pinned empty card; How it works. The
+// Wallet paints it; the bids come from the route, since features/pay reads
+// them. No card here: back to Pay.
 
-/** One tick every 30 seconds for the pending countdowns. */
-const TICK_MS = 30_000;
+/** The bonus clock's tick. */
+const TICK_MS = 1_000;
 
-export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
+/** This place's bids (features/pay), null while the `bids` flag is off or
+ *  they are not read yet. `takesBids`: the place can take one now. */
+export type PlaceBids = { rows: PlaceTicketRow[]; takesBids: boolean } | null;
+
+export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: PlaceBids }) {
   const t = useT();
   const router = useRouter();
   const client = useQueryClient();
+  const insets = useSafeAreaInsets();
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/pay"));
+  const frame = [styles.content, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm }];
   // A purchase still confirming (the web's useWallet `confirming`): said on
   // the page and read again until the server settles it.
   const wallet = useQuery({
@@ -59,7 +66,7 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   const card = wallet.data?.cards.find((c) => c.placeId === placeId) ?? null;
   const settling = wallet.data?.settling === true;
   const [now, setNow] = useState(() => Date.now());
-  const counting = card?.entries.some((e) => e.pending) ?? false;
+  const counting = card ? nextLanding(card.entries, now) !== null : false;
   useEffect(() => {
     if (!counting) return;
     const id = setInterval(() => setNow(Date.now()), TICK_MS);
@@ -87,18 +94,19 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
   }
   if (!card || !wallet.data) {
     return (
-      <Screen>
+      <ScrollView style={styles.page} contentContainerStyle={frame}>
+        <PageHead title={card?.name ?? "Credits"} onBack={back} />
         {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
         <View style={styles.dark}>
           <Skeleton style={styles.cardBone} />
           <View style={styles.actions}>
-            {[0, 1, 2, 3].map((i) => (
+            {[0, 1, 2, 3, 4].map((i) => (
               <Skeleton key={i} style={styles.roundBone} />
             ))}
           </View>
         </View>
         <Skeleton style={styles.listBone} />
-      </Screen>
+      </ScrollView>
     );
   }
 
@@ -123,18 +131,18 @@ export function LoyaltyCardScreen({ placeId }: { placeId: string }) {
     ]);
 
   return (
-    <Screen>
-      <Top card={card} canSend={wallet.data.canSend} go={(path) => router.push(path as Href)} />
+    <ScrollView style={styles.page} contentContainerStyle={frame}>
+      <PageHead title={card.name} onBack={back} />
+      <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} go={(path) => router.push(path as Href)} />
       {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
-      <Pending card={card} now={now} go={(path) => router.push(path as Href)} />
-      <Tickets card={card} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
+      <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
       {canRemoveCard(card) ? (
         <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
           <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
         </Pressable>
       ) : null}
       <HowItWorks />
-    </Screen>
+    </ScrollView>
   );
 }
 
@@ -176,62 +184,58 @@ function HowItWorks() {
   );
 }
 
-function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (path: string) => void }) {
+function Top({ card, now, canSend, takesBids, go }: { card: LoyaltyCard; now: number; canSend: boolean; takesBids: boolean; go: (path: string) => void }) {
   const t = useT();
-  const muted = card.availableCents <= 0;
   const amount = moneyLabel(Math.max(0, card.availableCents), card.currency);
-  const coming = card.pendingCents > 0 ? t("pay.card.pendingPlus", { amount: moneyLabel(card.pendingCents, card.currency) }) : null;
+  const next = nextLanding(card.entries, now);
+  const coming = next
+    ? t("pay.landing", { amount: `+${moneyLabel(next.cents, card.currency)}`, time: landsIn(next.at, now) })
+    : card.pendingCents > 0
+      ? t("pay.card.pendingPlus", { amount: moneyLabel(card.pendingCents, card.currency) })
+      : null;
   const held = card.spendableCents < card.availableCents;
   const gift = giftAction(canSend, card);
   return (
     <View style={styles.dark}>
       <View
+        accessible
         accessibilityRole="image"
         accessibilityLabel={`${t("pay.card.label", { place: card.name, amount })}${coming ? `, ${coming}` : ""}`}
         style={styles.card}
       >
-        {/* The web's bank-card gradient + diagonal sheen (PlaceCredit.tsx,
-         *  MESITA-4353): pink-500 to pink-800, a soft light band across it. */}
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="loyaltyCardFill" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={colors.cardGradientStart} />
-              <Stop offset="1" stopColor={colors.cardGradientEnd} />
-            </LinearGradient>
-            <LinearGradient id="loyaltyCardSheen" x1="0" y1="0" x2="1" y2="0.47">
-              <Stop offset="0.35" stopColor={colors.onInk} stopOpacity={0} />
-              <Stop offset="0.5" stopColor={colors.onInk} stopOpacity={0.14} />
-              <Stop offset="0.65" stopColor={colors.onInk} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#loyaltyCardFill)" />
-          <Rect width="100%" height="100%" fill="url(#loyaltyCardSheen)" />
-        </Svg>
         <View style={styles.cardTop}>
           <View style={styles.cardPlace}>
-            <Mark card={card} size={28} />
-            <Text role="label" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
+            <Mark card={card} size={32} square />
+            <Text role="strong" tone="onInk" numberOfLines={2} style={styles.flex}>{card.name}</Text>
           </View>
-          <Text role="label" tone="onInkSoft">Mesita</Text>
+          <Text role="label" tone="creditCardSoft">Mesita</Text>
         </View>
         <View>
-          <Text role="cover" tone={muted ? "onInkSoft" : "onInk"}>{amount}</Text>
-          {coming ? <Text role="label" tone="onInkSoft">{coming}</Text> : null}
-          <Text role="tag" tone="onInkSoft" style={styles.eyebrow}>LOYALTY CARD</Text>
+          <Text role="cardAmount" tone="onInk" numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
+          <View style={styles.cardFoot}>
+            <Text role="button" tone="creditCardSoft" style={styles.creditsWord}>CREDITS</Text>
+            {coming ? (
+              <View style={styles.coming}>
+                <Icon name="clock" size={13} strokeWidth={2.25} color={colors.onInk} />
+                <Text role="button" tone="onInk" numberOfLines={1} style={styles.digits}>{coming}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </View>
       {card.gone ? (
         <Text role="small" tone="onInkSoft">{t("pay.card.gone")}</Text>
       ) : (
         <View style={styles.actions}>
-          <Round icon="store" label="View Place" onPress={() => go(`/place/${card.placeId}`)} />
           {card.sells ? <Round icon="percent" label="Buy Credits" onPress={() => go(`/place/${card.placeId}/offers`)} /> : null}
+          {takesBids ? <Round icon="gavel" label="Bid Credits" onPress={() => go("/pay/bid")} /> : null}
           <Round icon="qr" label="Pay Bill" onPress={() => go(`/pay/code?placeId=${encodeURIComponent(card.placeId)}`)} />
           {gift === "open" ? (
             <Round icon="gift" label="Send Gift" onPress={() => go(`/wallet/place/${card.placeId}/send`)} />
           ) : gift ? (
             <Round icon="gift" label="Send Gift" dim onPress={() => Alert.alert(t(gift.blocked))} />
           ) : null}
+          <Round icon="store" label="View Place" onPress={() => go(`/place/${card.placeId}`)} />
         </View>
       )}
       {held ? (
@@ -243,40 +247,20 @@ function Top({ card, canSend, go }: { card: LoyaltyCard; canSend: boolean; go: (
   );
 }
 
-function Pending({ card, now, go }: { card: LoyaltyCard; now: number; go: (path: string) => void }) {
-  const pending = card.entries.filter((e) => e.pending);
-  if (pending.length === 0) return null;
-  return (
-    <View style={styles.panel}>
-      <Text role="strong">Pending Bonuses</Text>
-      {pending.map((e, i) => {
-        const words = `${moneyLabel(e.amount_cents, card.currency)} ${entryLabel(e).toLocaleLowerCase()} · ${availableIn(e.available_at, now)}`;
-        const to = entryPath(card.placeId, e);
-        return (
-          <Pressable key={`${e.kind}-${e.at}-${i}`} accessibilityRole={to ? "link" : undefined} disabled={!to} onPress={() => to && go(to)} style={styles.pendingBox}>
-            <Icon name="clock-3" size={16} color={colors.statusBlueInk} />
-            <Text role="label" style={[styles.flex, { color: colors.statusBlueInk }]}>{words}</Text>
-            {to ? <Icon name="chevron-right" size={16} color={colors.statusBlueInk} /> : null}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const TABS: { kind: PlaceTicketTab; label: string }[] = [
   { kind: "vouchers", label: "Vouchers" },
+  { kind: "bids", label: "Bids" },
   { kind: "visits", label: "Visits" },
   { kind: "gifts", label: "Gifts" },
 ];
 
 /** THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard with a place,
- *  MESITA-4279): Me › Tickets' three lists filtered to this place, Visits
- *  first. Visits reads consumer-visits-list (newest 50, Load more for the
+ *  MESITA-4279): Me › Tickets' three lists filtered to this place, Vouchers
+ *  first; Bids only while the flag is on. Visits reads consumer-visits-list (newest 50, Load more for the
  *  next 50, MESITA-4595) and keeps this place's; the rest is the wallet. */
-function Tickets({ card, gifts, now, go }: { card: LoyaltyCard; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
+function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: PlaceTicketRow[] | null; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
   const t = useT();
-  const [kind, setKind] = useState<PlaceTicketTab>("visits");
+  const [kind, setKind] = useState<PlaceTicketTab>("vouchers");
   const visits = useInfiniteQuery({
     queryKey: ["visits-list"],
     queryFn: ({ pageParam, signal }) => listVisits(pageParam, signal),
@@ -296,12 +280,14 @@ function Tickets({ card, gifts, now, go }: { card: LoyaltyCard; gifts: WalletGif
   let rows: PlaceTicketRow[] | null;
   if (kind === "vouchers") rows = voucherRows(card, now);
   else if (kind === "gifts") rows = giftRows(gifts);
+  else if (kind === "bids") rows = bids ?? [];
   else rows = visits.data ? visitRows(card, mine, cutoff) : null;
 
   return (
     <View style={styles.panel}>
+      <Text role="payTitle" accessibilityRole="header">Tickets</Text>
       <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((tab) => (
+        {TABS.filter((tab) => tab.kind !== "bids" || bids !== null).map((tab) => (
           <Pressable
             key={tab.kind}
             accessibilityRole="tab"
@@ -309,7 +295,7 @@ function Tickets({ card, gifts, now, go }: { card: LoyaltyCard; gifts: WalletGif
             onPress={() => setKind(tab.kind)}
             style={[styles.tab, kind === tab.kind && styles.tabOn]}
           >
-            <Text role="label" tone={kind === tab.kind ? "onInk" : "ink"}>{tab.label}</Text>
+            <Text role="label" numberOfLines={1} adjustsFontSizeToFit tone={kind === tab.kind ? "onInk" : "ink"}>{tab.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -339,6 +325,9 @@ function Tickets({ card, gifts, now, go }: { card: LoyaltyCard; gifts: WalletGif
 
 function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => void }) {
   const to = row.path;
+  // The row's line says its state unless all went well or it is under way
+  // (a bonus on its clock, a visit still open: the line or amount says it).
+  const state = row.status.tone === "green" || row.status.tone === "blue" ? null : row.status.label;
   return (
     <Pressable
       accessibilityRole={to ? "link" : undefined}
@@ -348,14 +337,10 @@ function TicketRow({ row, go }: { row: PlaceTicketRow; go: (path: string) => voi
       style={({ pressed }) => [styles.row, pressed && pressedStyle]}
     >
       <View style={styles.flex}>
-        <Text role="label" tone={row.muted ? "muted" : "ink"}>{row.title}</Text>
-        {row.line ? <Text role="caption" tone="muted">{row.line}</Text> : null}
+        <Text role="strong" tone={row.muted ? "muted" : "ink"} numberOfLines={1}>{row.title}</Text>
+        <Text role="small" tone="muted" style={styles.digits}>{[row.line, state].filter(Boolean).join(" · ")}</Text>
       </View>
-      <View style={styles.rowEnd}>
-        <Text role="numeric" tone={row.muted ? "muted" : "ink"}>{`${row.sign ?? ""}${row.big}`}</Text>
-        <StatusBox status={row.status} />
-      </View>
-      {to ? <Icon name="chevron-right" size={16} color={colors.muted} /> : null}
+      <Text role="payLine" tone={row.muted ? "muted" : "ink"}>{`${row.sign ?? ""}${row.big}`}</Text>
     </Pressable>
   );
 }
@@ -364,15 +349,16 @@ function Round({ icon, label, onPress, dim = false }: { icon: IconName; label: s
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.round, dim && styles.dim, pressed && pressedStyle]}>
       <View style={styles.roundFace}>
-        <Icon name={icon} size={20} strokeWidth={2.25} />
+        {icon === "percent" ? <Text role="payTitle">%</Text> : <Icon name={icon} size={22} strokeWidth={2.25} />}
       </View>
-      <Text role="caption" tone="onInk" style={styles.roundLabel}>{label}</Text>
+      {/* Two words, two lines, on every phone. */}
+      <Text role="caption" tone="onInk" style={styles.roundLabel}>{label.replace(" ", "\n")}</Text>
     </Pressable>
   );
 }
 
-export function Mark({ card, size = 32 }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number }) {
-  const box = { width: size, height: size, borderRadius: size / 2 };
+export function Mark({ card, size = 32, square = false }: { card: Pick<LoyaltyCard, "photo" | "name">; size?: number; square?: boolean }) {
+  const box = { width: size, height: size, borderRadius: square ? 8 : size / 2 };
   if (card.photo) return <Image source={{ uri: card.photo }} style={[styles.mark, box]} contentFit="cover" />;
   return (
     <View style={[styles.mark, box]}>
@@ -383,32 +369,28 @@ export function Mark({ card, size = 32 }: { card: Pick<LoyaltyCard, "photo" | "n
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  dark: { backgroundColor: colors.ink, borderRadius: radius.panel, padding: 20, gap: space.lg },
-  card: {
-    alignSelf: "center",
-    width: "80%",
-    aspectRatio: 1.586,
-    borderRadius: radius["2xl"],
-    overflow: "hidden",
-    padding: space.lg,
-    justifyContent: "space-between",
-  },
+  digits: { fontVariant: ["tabular-nums"] },
+  page: { flex: 1, backgroundColor: colors.page },
+  content: { flexGrow: 1, paddingHorizontal: space.sm, gap: space.sm },
+  dark: { backgroundColor: colors.meHero, borderRadius: radius.panel, padding: 20, gap: 20 },
+  // A bank card's shape, flat pink, as wide as the box.
+  card: { width: "100%", aspectRatio: 1.586, borderRadius: 20, padding: 18, justifyContent: "space-between", backgroundColor: colors.creditCard },
   cardTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: space.sm },
-  cardPlace: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.sm },
-  eyebrow: { marginTop: space.xs, letterSpacing: 1 },
-  actions: { flexDirection: "row", justifyContent: "space-around", gap: space.xs },
-  round: { width: 72, alignItems: "center", gap: 6 },
+  cardPlace: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  cardFoot: { marginTop: 6, minHeight: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  creditsWord: { letterSpacing: 1.5 },
+  coming: { flexShrink: 1, minHeight: 26, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, borderRadius: 13, backgroundColor: colors.onInkWash },
+  actions: { flexDirection: "row", gap: 2 },
+  round: { flex: 1, alignItems: "center", gap: 6 },
   roundFace: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   roundLabel: { textAlign: "center" },
   dim: { opacity: 0.5 },
   mark: { backgroundColor: colors.fill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   panel: { backgroundColor: colors.paper, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  pendingBox: { flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: colors.statusBlue, borderRadius: radius.xl, padding: space.md },
-  row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 56, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  rowEnd: { alignItems: "flex-end", gap: 2 },
-  tabs: { flexDirection: "row", gap: space.xs },
-  tab: { flex: 1, minHeight: 40, borderRadius: radius.lg, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  tabOn: { backgroundColor: colors.ink },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56, paddingVertical: space.xs, borderTopWidth: 1, borderTopColor: colors.border },
+  tabs: { flexDirection: "row", gap: 6 },
+  tab: { flex: 1, minHeight: 40, paddingHorizontal: space.xs, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  tabOn: { backgroundColor: colors.meHero },
   more: { alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: space.md },
   failed: { gap: space.xs },
   rowsBone: { height: 112, borderRadius: radius.xl },
@@ -417,7 +399,7 @@ const styles = StyleSheet.create({
   inPerson: { gap: space.xs, padding: space.md, backgroundColor: colors.fill, borderRadius: radius.xl },
   rule: { flexDirection: "row", gap: space.sm },
   ruleNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  cardBone: { alignSelf: "center", width: "80%", aspectRatio: 1.586, borderRadius: radius["2xl"] },
+  cardBone: { width: "100%", aspectRatio: 1.586, borderRadius: 20 },
   roundBone: { width: 52, height: 52, borderRadius: 26 },
   listBone: { height: 200, borderRadius: radius.panel },
 });

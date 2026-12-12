@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Header } from "@/components/header";
 import { Icon } from "@/components/icon";
+import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
@@ -13,14 +15,14 @@ import { matchPlaces, type BidPlace } from "../bids";
 import { placeWhere } from "../places";
 import { PlacePhoto } from "./photo";
 
-/** PICK PLACES (Pato's mockup, 2026-12-09, MESITA-6543): a tall sheet over
- *  Send a bid, never a page of its own. A grab bar, the title, "N picked"
- *  and ✕; a search; a map of the places that take bids, a pin and a name
- *  tag each, with a "Select all N" pill; then the list, a heart on the
- *  places the guest saved. No categories and no "add nearby" or "add
- *  saved" buttons. Done · N places returns to Send a bid. The places are
- *  the server's (consumer-bids-list): active, in pesos, Payments › Bids on,
- *  Stripe charging. */
+/** PICK PLACES (MESITA-6543; the canvas Pato approved, MESITA-6779): a page
+ *  over Bid Credits. A search; a map of the places that take bids, a dot and
+ *  a name tag each, with a "Select all N" pill; "N picked" and the most it
+ *  allows; then the list, a heart on the places the guest saved. Searching
+ *  hides the map, counts the results and shows the typed words in bold.
+ *  Done · N places returns to Bid Credits. The places are the server's
+ *  (consumer-bids-list): active, in pesos, Payments › Bids on, Stripe
+ *  charging. */
 export function PickPlacesSheet({
   open,
   places,
@@ -44,6 +46,13 @@ export function PickPlacesSheet({
   const t = useT();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const searching = focused || query.trim() !== "";
+  const stopSearch = () => {
+    setQuery("");
+    setFocused(false);
+    Keyboard.dismiss();
+  };
   const shown = useMemo(() => matchPlaces(places, query), [places, query]);
   const pinned = shown.filter((p) => p.lat !== null && p.lng !== null);
   const region = useMemo(() => regionOf(pinned, at), [pinned, at]);
@@ -65,37 +74,43 @@ export function PickPlacesSheet({
   };
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.scrim}>
-        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={[styles.sheet, { marginTop: insets.top + space.xl, paddingBottom: insets.bottom + space.sm }]} accessibilityViewIsModal>
-          <View style={styles.grab} />
-          <View style={styles.head}>
-            <View style={styles.headWords}>
-              <Text role="title">{t("bids.pick.title")}</Text>
-              <Text role="small" tone="muted">{t("bids.pick.picked", { count: picked.size })}</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => [styles.close, pressed && pressedStyle]}>
-              <Icon strokeWidth={2.25} name="x" size={20} />
-            </Pressable>
-          </View>
-          <View style={styles.searchBox}>
-            <Icon strokeWidth={2.25} name="search" size={16} color={colors.muted} />
+    <Sheet open={open} onClose={onClose} flush>
+      <Header inSheet title={t("bids.pick.title")} onBack={onClose} />
+      <View style={styles.page}>
+        <View style={styles.searchLine}>
+          <View style={[styles.searchBox, searching && styles.searchOn]}>
+            <Icon strokeWidth={2.25} name="search" size={18} color={colors.muted} />
             <TextInput
               value={query}
               onChangeText={setQuery}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
               placeholder={t("bids.pick.search")}
               accessibilityLabel={t("bids.pick.search")}
               placeholderTextColor={colors.muted}
               style={styles.search}
               autoCorrect={false}
             />
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t("bids.pick.clear")} hitSlop={12} onPress={() => setQuery("")}>
+                <Icon strokeWidth={2.25} name="x" size={18} color={colors.muted} />
+              </Pressable>
+            ) : null}
           </View>
-          <FlatList
-            data={shown}
-            keyExtractor={(p) => p.place_id}
-            keyboardShouldPersistTaps="handled"
-            ListHeaderComponent={
+          {searching ? (
+            <Pressable accessibilityRole="button" onPress={stopSearch} hitSlop={8} style={({ pressed }) => [styles.cancel, pressed && pressedStyle]}>
+              <Text role="strong" tone="bid">{t("bids.pick.cancel")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <FlatList
+          data={shown}
+          keyExtractor={(p) => p.place_id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ListHeaderComponent={
+            <View style={styles.above}>
+              {searching ? null : (
               <View style={styles.mapBox} accessibilityLabel={t("bids.pick.map")}>
                 {open && region ? (
                   <MapView
@@ -134,21 +149,45 @@ export function PickPlacesSheet({
                   </Pressable>
                 ) : null}
               </View>
-            }
-            ListEmptyComponent={<Text role="body" tone="muted" style={styles.empty}>{t(query.trim() ? "bids.pick.noMatch" : "bids.pick.none")}</Text>}
-            renderItem={({ item }) => <PlaceRow place={item} on={picked.has(item.place_id)} onPress={() => toggle(item.place_id)} />}
-            contentContainerStyle={styles.list}
-          />
-          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.done, pressed && pressedStyle]}>
-            <Text role="strong" tone="onInk">{t("bids.pick.done", { count: picked.size })}</Text>
-          </Pressable>
-        </View>
+              )}
+              <View style={styles.counts}>
+                <Text role="paySmall" style={styles.grow}>{searching ? t("bids.pick.results", { count: shown.length }) : t("bids.pick.picked", { count: picked.size })}</Text>
+                <Text role="small" tone="muted">{searching ? t("bids.pick.picked", { count: picked.size }) : t("bids.pick.upTo", { count: max })}</Text>
+              </View>
+            </View>
+          }
+          ListEmptyComponent={<Text role="body" tone="muted" style={styles.empty}>{t(query.trim() ? "bids.pick.noMatch" : "bids.pick.none")}</Text>}
+          renderItem={({ item, index }) => (
+            <PlaceRow place={item} words={query.trim()} on={picked.has(item.place_id)} first={index === 0} last={index === shown.length - 1} onPress={() => toggle(item.place_id)} />
+          )}
+          contentContainerStyle={styles.list}
+        />
       </View>
-    </Modal>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space.md }]}>
+        <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.done, pressed && pressedStyle]}>
+          <Text role="payLine" tone="onBid">{t("bids.pick.done", { count: picked.size })}</Text>
+        </Pressable>
+        <Text role="caption" tone="muted" style={styles.wins}>{t("bids.pick.wins")}</Text>
+      </View>
+    </Sheet>
   );
 }
 
-/** A pin with its name tag: blue when picked, black otherwise. */
+/** The name, the typed words in bold while searching. */
+function Name({ name, words }: { name: string; words: string }) {
+  const at = words ? name.toLowerCase().indexOf(words.toLowerCase()) : -1;
+  if (!words) return <Text role="payLine" numberOfLines={1} style={styles.name}>{name}</Text>;
+  if (at < 0) return <Text role="body" numberOfLines={1} style={styles.name}>{name}</Text>;
+  return (
+    <Text role="body" numberOfLines={1} style={styles.name}>
+      {name.slice(0, at)}
+      <Text role="payLine">{name.slice(at, at + words.length)}</Text>
+      {name.slice(at + words.length)}
+    </Text>
+  );
+}
+
+/** A dot with its name tag: blue when picked, white otherwise. */
 function MapPin({ place, on }: { place: BidPlace; on: boolean }) {
   return (
     <View style={styles.pinWrap}>
@@ -162,7 +201,7 @@ function MapPin({ place, on }: { place: BidPlace; on: boolean }) {
 
 /** One place in the list: the photo, the name (a heart if saved), where it
  *  is, and the tick. */
-function PlaceRow({ place, on, onPress }: { place: BidPlace; on: boolean; onPress: () => void }) {
+function PlaceRow({ place, words, on, first, last, onPress }: { place: BidPlace; words: string; on: boolean; first: boolean; last: boolean; onPress: () => void }) {
   const t = useT();
   const where = placeWhere(place);
   return (
@@ -171,12 +210,12 @@ function PlaceRow({ place, on, onPress }: { place: BidPlace; on: boolean; onPres
       accessibilityState={{ checked: on }}
       accessibilityLabel={`${place.name ?? ""}${place.saved ? `, ${t("bids.pick.saved")}` : ""}${where ? `, ${where}` : ""}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, first && styles.rowFirst, last && styles.rowLast, pressed && pressedStyle]}
     >
       <PlacePhoto place={place} size={40} />
       <View style={styles.rowWords}>
         <View style={styles.nameLine}>
-          <Text role="strong" numberOfLines={1} style={styles.name}>{place.name ?? ""}</Text>
+          <Name name={place.name ?? ""} words={words} />
           {place.saved ? <Icon name="heart-filled" size={14} color={colors.premier} /> : null}
         </View>
         {where ? <Text role="small" tone="muted" numberOfLines={1}>{where}</Text> : null}
@@ -203,30 +242,34 @@ function regionOf(pins: BidPlace[], at: { lat: number; lng: number } | null) {
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: colors.scoreScrim },
-  // The tall sheet: from just under the status bar to the bottom.
-  sheet: { flex: 1, backgroundColor: colors.paper, borderTopLeftRadius: radius["2xl"], borderTopRightRadius: radius["2xl"], overflow: "hidden" },
-  grab: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginTop: space.sm },
-  head: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.sm, gap: space.md },
-  headWords: { flex: 1, gap: 2 },
-  close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
-  searchBox: { marginHorizontal: space.lg, marginBottom: space.sm, flexDirection: "row", alignItems: "center", gap: space.sm, height: 44, paddingHorizontal: space.md, borderRadius: radius.xl, backgroundColor: colors.fill },
-  search: { flex: 1, height: 44, color: colors.ink },
-  list: { paddingBottom: space.lg },
-  mapBox: { height: 220, marginHorizontal: space.lg, marginBottom: space.sm, borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.mapWait },
+  page: { flex: 1, gap: space.md, paddingTop: space.lg, backgroundColor: colors.page },
+  grow: { flex: 1 },
+  searchLine: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg },
+  searchBox: { flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.md, borderRadius: 10, borderWidth: 2, borderColor: colors.paper, backgroundColor: colors.paper },
+  searchOn: { borderColor: colors.bid },
+  search: { flex: 1, height: 40, color: colors.ink },
+  cancel: { minHeight: 44, justifyContent: "center" },
+  list: { paddingHorizontal: space.lg, paddingBottom: space.lg },
+  above: { gap: space.md, paddingBottom: space.md },
+  mapBox: { height: 200, borderRadius: 10, overflow: "hidden", backgroundColor: colors.mapWait },
   mapWait: { backgroundColor: colors.mapWait },
-  allPill: { position: "absolute", left: space.sm, bottom: space.sm, flexDirection: "row", alignItems: "center", gap: space.xs, height: 32, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.ink },
+  allPill: { position: "absolute", left: 10, bottom: 10, flexDirection: "row", alignItems: "center", gap: space.xs, height: 32, paddingHorizontal: space.md, borderRadius: radius.full, backgroundColor: colors.payBill },
+  counts: { flexDirection: "row", alignItems: "center", gap: space.md },
   pinWrap: { alignItems: "center", maxWidth: 140 },
-  tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.md, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
+  tag: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border },
   tagOn: { backgroundColor: colors.bid, borderColor: colors.bid },
-  tagText: { maxWidth: 128 },
+  tagText: { maxWidth: 124 },
   dot: { width: 12, height: 12, borderRadius: 6, marginTop: 2, borderWidth: 2, borderColor: colors.paper },
-  row: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowWords: { flex: 1, gap: 2 },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.fill, backgroundColor: colors.paper },
+  rowFirst: { borderTopWidth: 0, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+  rowLast: { borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+  rowWords: { flex: 1, minWidth: 0 },
   nameLine: { flexDirection: "row", alignItems: "center", gap: space.xs },
   name: { flexShrink: 1 },
-  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.ringRest, alignItems: "center", justifyContent: "center" },
   tickOn: { backgroundColor: colors.bid, borderColor: colors.bid },
-  empty: { paddingHorizontal: space.lg, paddingVertical: space.lg },
-  done: { marginHorizontal: space.lg, marginTop: space.sm, height: 52, borderRadius: radius.xl, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  empty: { paddingVertical: space.lg },
+  foot: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
+  done: { height: 48, borderRadius: radius.full, backgroundColor: colors.bid, alignItems: "center", justifyContent: "center" },
+  wins: { textAlign: "center" },
 });

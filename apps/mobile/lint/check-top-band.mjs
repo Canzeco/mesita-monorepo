@@ -24,6 +24,9 @@ export const OWN_TOP_BAND = {
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
   // Me keeps the stack header for a member; before that it is Sign.
   "(tabs)/me/index.tsx": ["features/auth/components/cover-page.tsx", "features/identity/screens/onboarding-screen.tsx"],
+  // The Pay canvas's pages: a round Back and the title on the grey ground.
+  "(tabs)/me/tickets.tsx": "features/settings/screens/tickets-screen.tsx",
+  "wallet/place/[id]/index.tsx": "features/wallet/screens/loyalty-card-screen.tsx",
   // Sign in, on the photo.
   "sign-in/index.tsx": "features/auth/components/cover-page.tsx",
   "sign-in/code.tsx": "features/auth/components/cover-page.tsx",

@@ -4,16 +4,17 @@ import { giftTicketStatus, visitTicketStatus, voucherTicketStatus } from "@/gene
 import i18n from "@/lib/i18n/config";
 import { catalogStatus, statusFrom } from "@/lib/ticket-status";
 
-import { availableIn, entryDate, entryPath, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
+import { availableIn, entryDate, entryPath, landsIn, type GuestVisit, type LoyaltyCard, type WalletEntry, type WalletGift } from "./api";
 
 // THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard scoped to a
 // place on the Loyalty Card, MESITA-4279; rows from lib/ticket-rows.ts):
-// Vouchers · Visits · Gifts, one row per thing done here. A voucher carries
+// Vouchers · Bids · Visits · Gifts, one row per thing done here (the bids
+// come from features/pay, which this feature cannot read). A voucher carries
 // its bonus; a payment that paid a visit is written on that visit (one meal,
 // one ticket); a gift is the server's gift, sender to receiver. Every amount
 // is the server's; this file only groups and formats.
 
-export type PlaceTicketTab = "vouchers" | "visits" | "gifts";
+export type PlaceTicketTab = "vouchers" | "bids" | "visits" | "gifts";
 
 export type PlaceTicketRow = {
   key: string;
@@ -29,6 +30,13 @@ export type PlaceTicketRow = {
   muted?: boolean;
 };
 
+/** "Bonus lands in 2:41"; with no time yet, "available soon". */
+function bonusLands(bonus: WalletEntry, now: number): string {
+  return bonus.available_at && Date.parse(bonus.available_at) > now
+    ? i18n.t("tickets.row.bonusIn", { time: landsIn(bonus.available_at, now) })
+    : availableIn(bonus.available_at, now);
+}
+
 const BOUGHT_KINDS = new Set(["prepay", "voucher"]);
 const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ");
 const newestFirst = (a: PlaceTicketRow, b: PlaceTicketRow) => b.at.localeCompare(a.at);
@@ -43,12 +51,9 @@ function voucherStatus(e: WalletEntry, refunded: boolean, bonus: WalletEntry | n
   });
 }
 
-function bonusWords(bonus: WalletEntry, currency: string, refunded: boolean, now: number): string {
-  const amount = i18n.t("tickets.row.bonusAmount", { amount: `+${moneyLabel(bonus.amount_cents, currency)}` });
-  return bonus.pending && !refunded ? `${amount} ${availableIn(bonus.available_at, now)}` : amount;
-}
-
-/** Vouchers: each purchase with its bonus, then any bonus with no purchase. */
+/** Vouchers: each purchase with its bonus, then any bonus with no purchase.
+ *  The amount is the whole credit it gives; the line says when the bonus
+ *  lands, or the day, and what was paid (MESITA-6779). */
 export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
   const out: PlaceTicketRow[] = [];
   const bonuses = card.entries.filter((e) => e.kind === "bonus");
@@ -62,9 +67,12 @@ export function voucherRows(card: LoyaltyCard, now: number): PlaceTicketRow[] {
     out.push({
       key: `b-${e.at}-${i}`,
       title: "Voucher",
-      big: moneyLabel(e.amount_cents, card.currency),
+      big: moneyLabel(e.amount_cents + (bonus && !refunded ? bonus.amount_cents : 0), card.currency),
       sign: refunded ? null : "+",
-      line: join(bonus && bonusWords(bonus, card.currency, refunded, now), entryDate(e.at)),
+      line: join(
+        bonus?.pending && !refunded ? bonusLands(bonus, now) : entryDate(e.at),
+        i18n.t("tickets.row.paid", { amount: moneyLabel(e.amount_cents, card.currency) }),
+      ),
       status: voucherStatus(e, refunded, bonus, now),
       at: e.at,
       path: entryPath(card.placeId, e),

@@ -204,21 +204,21 @@
       "loading": "Cargando lugares.",
       "buyAt": "Comprar créditos en {{place}}",
       "payAt": "Pagar la cuenta en {{place}}",
-      "bonusAt": "Bono en {{place}}",
       "loadFailed": "No pudimos cargar los lugares",
       "noOffers": "Sin ofertas",
       "searchPlace": "Busca un lugar",
-      "tip": "Consejo: compra créditos antes de pagar la cuenta para ganar bono.",
+      "tip": "Compra créditos antes de pagar la cuenta para recibir un bono.",
       "turnOnLocation": "Activa tu ubicación para ver lugares cerca de ti",
       "noneNearby": "No hay lugares de Mesita cerca de ti",
       "noMatch": "Ningún lugar coincide con “{{query}}”",
-      "notOn": "No está en"
+      "notOn": "No está en",
+      "tipWord": "Consejo:",
+      "notSold": "No se vende aquí"
     },
     "checkConnection": "Revisa tu conexión e inténtalo de nuevo.",
     "checkoutRetry": "Reintentar",
     "pending": {
       "yourBill": "Tu cuenta",
-      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}",
       "waitingWaiter": "Esperando al mesero"
     },
     "row": {
@@ -227,10 +227,9 @@
       "pending": "{{amount}} pendiente"
     },
     "tile": {
-      "pay": "Efectivo, tarjeta o Credits",
-      "prepay": "Prepay para ganar bono",
-      "seeBill": "Ver tu cuenta",
-      "atTable": "En la mesa"
+      "pay": "Efectivo, tarjeta o créditos",
+      "prepay": "Prepaga y recibe un bono",
+      "seeBill": "Ver tu cuenta"
     },
     "wallet": {
       "title": "Credits",
@@ -241,8 +240,7 @@
       "noCards": "Aún no tienes Loyalty Cards",
       "removeFailed": "No pudimos quitarla. Inténtalo de nuevo.",
       "sendingClosed": "El envío de crédito aún no está abierto",
-      "walletFailed": "No pudimos cargar tu Wallet",
-      "box": "Cartera"
+      "walletFailed": "No pudimos cargar tu Wallet"
     },
     "gift": {
       "emptyHere": "Aún no hay crédito aquí para enviar",
@@ -318,7 +316,16 @@
       "inProgress": "Tu pago sigue en proceso. Espera un momento.",
       "failed": "La tarjeta no pasó. Intenta de nuevo o paga en la mesa."
     },
-    "title": "Pay"
+    "seeAll": "Ver todo",
+    "myCredits": "My Credits",
+    "emptyTitle": "Aún no tienes créditos",
+    "emptyLine": "Compra créditos en un lugar y aparecen aquí",
+    "anotherPlace": "En otro lugar",
+    "landing": "{{amount}} en {{time}}",
+    "method": {
+      "title": "Método",
+      "add": "Agregar método"
+    }
   },
   "settings": {
     "language": "Idioma",
@@ -1263,7 +1270,10 @@
       "giftsAction": "Enviar regalo",
       "bids": "Aún no hay pujas",
       "bidsLine": "Puja por créditos y deja que los lugares compitan por aceptar.",
-      "bidsAction": "Enviar una puja"
+      "bidsAction": "Enviar una puja",
+      "all": "Aún no tienes tickets",
+      "allLine": "Lo que pagas, compras, pujas y regalas llega aquí.",
+      "allAction": "Abrir Pay"
     },
     "moved": "Puede que haya cambiado desde que se cargó la lista.",
     "days": "{{n}} días",
@@ -1274,8 +1284,9 @@
       "takenBack": "Crédito retirado · {{amount}}",
       "givenBack": "Crédito devuelto · {{amount}}",
       "pending": "pendiente",
-      "bonusAmount": "{{amount}} de bono",
-      "bonusWhen": "Bono {{when}}"
+      "bonusWhen": "Bono {{when}}",
+      "paid": "pagaste {{amount}}",
+      "bonusIn": "El bono llega en {{time}}"
     },
     "step": {
       "open": "Esperando la cuenta.",
@@ -1333,8 +1344,10 @@
     },
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar",
-    "paymentsFailed": "No pudimos cargar tus pagos. Visits muestra solo tus mesas.",
-    "loadMoreFailed": "No pudimos cargar más. Inténtalo de nuevo."
+    "loadMoreFailed": "No pudimos cargar más. Inténtalo de nuevo.",
+    "today": "Hoy",
+    "earlier": "Antes",
+    "someFailed": "No pudimos cargar algunos de tus tickets."
   },
   "place": {
     "photos": {
@@ -1566,31 +1579,17 @@
   "bids": {
     "tile": "Bid Credits",
     "tileLine": "Los lugares compiten",
-    "title": "Enviar una puja",
     "amount": "Monto",
-    "bonusTitle": "El bono empieza en {{start}}",
-    "bonusLine_one": "Baja {{count}} punto por minuto hasta {{floor}} y ahí se queda {{hold}} minutos.",
-    "bonusLine_other": "Baja {{count}} puntos por minuto hasta {{floor}} y ahí se queda {{hold}} minutos.",
-    "bonusLineEnd_one": "Baja {{count}} punto por minuto hasta {{floor}}. La puja termina a los {{minutes}} minutos.",
-    "bonusLineEnd_other": "Baja {{count}} puntos por minuto hasta {{floor}}. La puja termina a los {{minutes}} minutos.",
-    "waitLine_one": "El bono llega {{count}} hora después de que un lugar acepte.",
-    "waitLine_other": "El bono llega {{count}} horas después de que un lugar acepte.",
     "sendTo": "Enviar a",
     "sendToEmpty": "Aún no hay lugares",
-    "pickPlaces": "Elegir lugares",
-    "changePlaces": "Cambiar",
     "placeCount_one": "{{count}} lugar",
     "placeCount_other": "{{count}} lugares",
     "showProfile": "Mostrar mi perfil",
-    "showProfileLine": "Hace más probable que los lugares acepten",
+    "showProfileLine": "Los lugares aceptan más seguido",
     "send": "Enviar puja",
-    "payWith": "Se cobra a {{card}} solo cuando un lugar acepta.",
-    "noCard": "Una puja necesita una tarjeta guardada.",
     "addCard": "Agregar una tarjeta",
     "loadFailed": "No se pudieron cargar las pujas.",
     "notAvailable": "Las pujas aún no están disponibles.",
-    "pending": "Tu puja",
-    "pendingLine": "{{pct}} de bono · quedan {{time}}",
     "pick": {
       "title": "Elegir lugares",
       "picked_one": "{{count}} elegido",
@@ -1599,30 +1598,36 @@
       "selectAll": "Elegir los {{count}}",
       "clearAll": "Quitar todos",
       "max": "Elige hasta {{count}} lugares.",
-      "min": "Elige al menos {{count}} lugares. Gana el primero que acepte.",
+      "min": "Elige al menos {{count}} lugares",
       "none": "Aún no hay lugares que acepten pujas.",
       "noMatch": "Ningún lugar coincide.",
       "saved": "Guardado",
       "done_one": "Listo · {{count}} lugar",
       "done_other": "Listo · {{count}} lugares",
-      "map": "Mapa de los lugares que aceptan pujas"
+      "map": "Mapa de los lugares que aceptan pujas",
+      "clear": "Borrar",
+      "cancel": "Cancelar",
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "upTo": "Hasta {{count}}",
+      "wins": "El primer lugar en aceptar gana."
     },
     "live": {
-      "title": "Tu puja está activa",
-      "bonusNow": "Bono ahora",
-      "creditNow": "{{credit}} en crédito si un lugar acepta ahora",
-      "minutesLeft_one": "Queda {{count}} minuto",
-      "minutesLeft_other": "Quedan {{count}} minutos",
-      "sentTo": "Lugares",
-      "bonusLands": "El bono llega",
-      "bonusLandsValue_one": "{{count}} hora después de que un lugar acepte",
-      "bonusLandsValue_other": "{{count}} horas después de que un lugar acepte",
-      "youPay": "Pagas",
+      "title": "Puja en vivo",
       "cancel": "Cancelar puja",
       "cancelAsk": "¿Cancelar esta puja?",
       "cancelBody": "Ningún lugar podrá aceptarla. No se cobra nada.",
       "keep": "Mantenerla",
-      "cancelled": "Puja cancelada."
+      "cancelled": "Puja cancelada.",
+      "ifNow": "Bono si aceptan ahora",
+      "pay": "Paga {{amount}}",
+      "getNow": "Recibe {{amount}} ahora mismo",
+      "getBonus_one": "+ Recibe {{amount}} de bono en {{count}} hora",
+      "getBonus_other": "+ Recibe {{amount}} de bono en {{count}} horas",
+      "left": "Quedan {{time}}",
+      "waiting_one": "Esperando a {{count}} lugar",
+      "waiting_other": "Esperando a {{count}} lugares",
+      "waitingLine": "El primero en aceptar gana. Te avisamos."
     },
     "card": {
       "title": "Cambiar tarjeta",
@@ -1670,10 +1675,7 @@
       "bonusLands": "Llega el bono",
       "reserve": "Reservar una mesa",
       "aPlace": "Un lugar",
-      "notFound": "No se encontró esta puja.",
-      "rowLive": "{{amount}} · {{pct}} de bono ahora",
-      "rowWon": "{{amount}} · {{credit}} en crédito",
-      "rowEnded": "Puja de {{amount}}"
+      "notFound": "No se encontró esta puja."
     },
     "refusal": {
       "liveBid": "Ya tienes una puja activa. Cancélala o espera a que termine.",
@@ -1686,6 +1688,36 @@
       "notAvailable": "Las pujas aún no están disponibles.",
       "notLive": "Esta puja ya no se puede cancelar.",
       "failed": "No se pudo enviar la puja. Inténtalo de nuevo."
+    },
+    "row": {
+      "time": "Puja en vivo · quedan {{time}}",
+      "bonus": "Bono ahora {{pct}}"
+    },
+    "yourBid": "Tu puja",
+    "atLeast": "Recibe al menos {{amount}}",
+    "upTo": "Hasta {{amount}}",
+    "bonusFrom": "Bono de",
+    "range": "{{floor}} a {{start}}",
+    "drops": "Baja {{pct}} cada minuto",
+    "dropsLine": "El bono baja {{pct}} cada minuto.",
+    "onlyWhen": "Pagas solo cuando un lugar acepta.",
+    "how": {
+      "title": "Cómo funciona",
+      "yourBonus": "Tu bono",
+      "starts": "Empieza en {{start}} y baja {{pct}} cada minuto",
+      "now": "Ahora",
+      "send": "Envía tu puja",
+      "sendLine": "Elige un monto y tus lugares",
+      "compete": "Los lugares compiten",
+      "competeLine": "El primero en aceptar gana",
+      "credits": "Recibes tus créditos",
+      "creditsLine": "Para gastar solo en ese lugar",
+      "bonus": "Llega tu bono",
+      "bonusLine_one": "{{count}} hora después de que el lugar acepta",
+      "bonusLine_other": "{{count}} horas después de que el lugar acepta",
+      "none": "Si ningún lugar acepta",
+      "noneLine": "No pagas nada y la puja se cancela",
+      "gotIt": "Entendido"
     }
   },
   "guest": {

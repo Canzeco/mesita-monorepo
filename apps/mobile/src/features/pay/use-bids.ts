@@ -1,0 +1,88 @@
+import { useQuery } from "@tanstack/react-query";
+import { useIsFocused } from "expo-router";
+import { useEffect, useState } from "react";
+
+import { useActiveLocation } from "@/features/discovery";
+import { landsIn, type PlaceTicketRow } from "@/features/wallet";
+import { moneyLabel } from "@/generated/shared/lib/money";
+import i18n from "@/lib/i18n/config";
+import { guestTag } from "@/lib/i18n/date-tag";
+import { catalogStatus } from "@/lib/ticket-status";
+
+import { readPayMethod } from "./api";
+import { BIDS_KEY, liveBid, readBids, wholePct, type Bid } from "./bids";
+
+/** How often a live bid is read again while the screen is in front: a place
+ *  that accepts shows within this. */
+const LIVE_READ_MS = 5_000;
+
+/** The one query of the bid screens: the rules, the places and the bids. */
+export function useBids(enabled = true) {
+  const location = useActiveLocation();
+  const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
+  const focused = useIsFocused();
+  const query = useQuery({
+    queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
+    queryFn: ({ signal }) => readBids(at, signal),
+    enabled,
+    refetchInterval: (q) => (focused && q.state.data && liveBid(q.state.data.bids) ? LIVE_READ_MS : false),
+  });
+  return { query, at };
+}
+
+/** The guest's saved cards, read again when the screen comes back to the
+ *  front: a card just added on Add card is there. */
+export function useSavedCards() {
+  const focused = useIsFocused();
+  return useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: focused, staleTime: 0 });
+}
+
+/** A clock that ticks every `ms` (a second) while `on`. */
+export function useNow(on: boolean, ms = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const id = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(id);
+  }, [on, ms]);
+  return now;
+}
+
+/** One place's bids for its credits page (MESITA-6779): the ones it won, and
+ *  the ones sent to it that no other place won. Null while the `bids` flag is
+ *  off or they are not read yet: no Bids tab and no Bid Credits there. */
+export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBids: boolean } | null {
+  const { query } = useBids(!!placeId);
+  const now = useNow(false);
+  if (!query.data) return null;
+  return {
+    rows: query.data.bids.filter((b) => (b.accepted_place_id ? b.accepted_place_id === placeId : b.place_ids.includes(placeId))).map((b) => placeBidRow(b, now)),
+    takesBids: query.data.places.some((p) => p.place_id === placeId),
+  };
+}
+
+function placeBidRow(b: Bid, now: number): PlaceTicketRow {
+  const won = b.status === "paid_bonus_pending" || b.status === "completed";
+  const live = b.status === "live";
+  const waits = b.status === "paid_bonus_pending" && !!b.bonus_available_at && Date.parse(b.bonus_available_at) > now;
+  const day = new Date(b.created_at).toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
+  const line = live
+    ? i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) })
+    : [
+        waits && b.bonus_available_at ? i18n.t("tickets.row.bonusIn", { time: landsIn(b.bonus_available_at, now) }) : day,
+        won ? i18n.t("tickets.row.paid", { amount: moneyLabel(b.amount_cents, b.currency) }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+  return {
+    key: `bid-${b.id}`,
+    title: "Bid",
+    big: moneyLabel(won ? b.credit_cents : b.amount_cents, b.currency),
+    sign: won ? "+" : null,
+    line,
+    status: catalogStatus("bid", b.status ?? "expired"),
+    at: b.created_at,
+    path: `/me/bid?id=${encodeURIComponent(b.id)}`,
+    muted: !won && !live,
+  };
+}

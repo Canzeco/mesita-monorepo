@@ -1,17 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
-import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useNavigation } from "expo-router";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ErrorState } from "@/components/error-state";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
-import { useActiveLocation } from "@/features/discovery";
 import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useErrorCopy } from "@/lib/error-copy";
@@ -20,76 +19,22 @@ import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space, text } from "@/theme";
 
-import { readPayMethod } from "../api";
 import { runCardCheck } from "../bank-check";
-import {
-  BID_AMOUNTS,
-  BID_REFUSAL,
-  BIDS_KEY,
-  bidMinutes,
-  bonusBpsAt,
-  bonusCentsAt,
-  cancelBid,
-  cardActionOf,
-  clockLabel,
-  liveBid,
-  pctLabel,
-  readBids,
-  secondsLeftAt,
-  sendBid,
-  wholePct,
-  type Bid,
-  type BidRules,
-  type BidsRead,
-} from "../bids";
+import { BID_AMOUNTS, BID_REFUSAL, BIDS_KEY, bidMinutes, bonusCentsAt, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidRules, type BidsRead } from "../bids";
 import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
-import { cardTitle } from "../method";
-import { ChangeCardSheet } from "./change-card-sheet";
+import { cardDots } from "../method";
+import { useBids, useSavedCards } from "../use-bids";
+import { LiveBid } from "./bid-live";
+import { PickCardSheet } from "./change-card-sheet";
 import { PickPlacesSheet } from "./pick-places-sheet";
 
-/** How often a live bid is read again while the screen is in front: a place
- *  that accepts shows within this. */
-const LIVE_READ_MS = 5_000;
-
-/** The one query of the bid screens: the rules, the places and the bids. */
-export function useBids(enabled = true) {
-  const location = useActiveLocation();
-  const at = location.location ? { lat: location.location.lat, lng: location.location.lng } : null;
-  const focused = useIsFocused();
-  const query = useQuery({
-    queryKey: [...BIDS_KEY, at ? Math.round(at.lat * 1000) : null, at ? Math.round(at.lng * 1000) : null],
-    queryFn: ({ signal }) => readBids(at, signal),
-    enabled,
-    refetchInterval: (q) => (focused && q.state.data && liveBid(q.state.data.bids) ? LIVE_READ_MS : false),
-  });
-  return { query, at };
-}
-
-/** The guest's saved cards, read again when the screen comes back to the
- *  front: a card just added on Add card is there. */
-function useSavedCards() {
-  const focused = useIsFocused();
-  return useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: focused, staleTime: 0 });
-}
-
-/** A clock that ticks every second while `on`. */
-export function useNow(on: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!on) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [on]);
-  return now;
-}
-
-/** BID CREDITS (Pato's mockup, 2026-12-09, MESITA-6543): Send a bid, then
+/** BID CREDITS (MESITA-6543; the canvas Pato approved, MESITA-6779): Send a bid, then
  *  the bid itself as it lives (the bonus falling every second, Cancel),
  *  is accepted (who, the credit, when the bonus is ready, See the ticket) or
- *  ends (no place in 15 minutes; nothing charged). The blue is Bid Credits'
+ *  ends (no place in time; nothing charged). The blue is Bid Credits'
  *  everywhere. Behind the `bids` flag: off, the screen says Bids are not
  *  available yet. */
-export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTicket: (bidId: string) => void }) {
+export function BidScreen({ onAddCard, onHow, onTicket }: { onAddCard: () => void; onHow: () => void; onTicket: (bidId: string) => void }) {
   const t = useT();
   const { query, at } = useBids();
   const copy = useErrorCopy(query.error);
@@ -102,6 +47,13 @@ export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTi
   // instead of showing Accepted or Ended.
   const arrivedLive = followId === null && data ? liveBid(data.bids) : null;
   if (arrivedLive) setFollowId(arrivedLive.id);
+  const followed = data ? ((followId ? data.bids.find((b) => b.id === followId) : null) ?? liveBid(data.bids)) : null;
+  // The header names what is on the screen.
+  const navigation = useNavigation();
+  const title = followed?.status === "live" ? t("bids.live.title") : "Bid Credits";
+  useLayoutEffect(() => {
+    navigation.setOptions({ title });
+  }, [navigation, title]);
 
   if (query.isPending) return <Skeleton style={styles.fill} />;
   if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
@@ -112,16 +64,15 @@ export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTi
       </View>
     );
   }
-  const followed = (followId ? data.bids.find((b) => b.id === followId) : null) ?? liveBid(data.bids);
   if (followed) {
     return <BidFollow bid={followed} read={data} onAgain={() => setFollowId("")} onTicket={() => onTicket(followed.id)} onAddCard={onAddCard} />;
   }
-  return <SendBid read={data} at={at} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} />;
+  return <SendBid read={data} at={at} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} onHow={onHow} />;
 }
 
 // ── Send a bid ──────────────────────────────────────────────────────────────
 
-function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: number; lng: number } | null; onSent: (id: string) => void; onAddCard: () => void }) {
+function SendBid({ read, at, onSent, onAddCard, onHow }: { read: BidsRead; at: { lat: number; lng: number } | null; onSent: (id: string) => void; onAddCard: () => void; onHow: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
@@ -131,13 +82,16 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [showProfile, setShowProfile] = useState(false);
   const [picking, setPicking] = useState(false);
+  // The card picked here; none picked, the guest's usual one.
+  const [chosenCard, setChosenCard] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   // One request id per bid: a retry after a lost answer is the same bid.
   const requestId = useRef(Crypto.randomUUID());
   const method = useSavedCards();
   const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   const cards = method.data?.cards ?? [];
   const cardId = method.data ? defaultCardId(cards, lastCard.data ?? null) : null;
-  const card = cards.find((c) => c.id === cardId) ?? null;
+  const card = cards.find((c) => c.id === chosenCard) ?? cards.find((c) => c.id === cardId) ?? null;
   // A place the server no longer lists drops out of the pick.
   const listed = new Set(read.places.map((p) => p.place_id));
   const pickedIds = [...picked].filter((id) => listed.has(id));
@@ -182,15 +136,27 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
   // A bid is a race: it goes to at least min_places places (MESITA-6646).
   const enough = pickedIds.length >= rules.min_places;
   const ready = enough && card !== null && !send.isPending;
-  const hours = Math.round(rules.bonus_after_sec / 3600);
+  const least = t("bids.pick.min", { count: rules.min_places });
+  const sendTo = enough ? names.join(", ") : [pickedIds.length > 0 ? t("bids.placeCount", { count: pickedIds.length }) : null, least].filter(Boolean).join(" · ");
+  const money = (cents: number) => moneyLabel(cents, rules.currency);
 
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.body}>
-        <Text role="title">{t("bids.title")}</Text>
-        <View style={styles.card}>
-          <Text role="strong">{t("bids.amount")}</Text>
-          <View style={styles.amounts} accessibilityRole="radiogroup">
+        <View style={styles.blue}>
+          <View style={styles.offer}>
+            <View style={styles.grow}>
+              <Text role="voucherSize" tone="onBid" style={styles.kicker}>{t("bids.yourBid")}</Text>
+              <Text role="payLine" tone="onBid">{t("bids.live.pay", { amount: money(amount) })}</Text>
+              <Text role="payLine" tone="onBid">{t("bids.atLeast", { amount: money(amount + bonusCentsAt(amount, rules.floor_bps)) })}</Text>
+              <Text role="payLine" tone="onBid">{t("bids.upTo", { amount: money(amount + bonusCentsAt(amount, rules.start_bps)) })}</Text>
+            </View>
+            <View style={styles.range}>
+              <Text role="voucherBonus" tone="onBid">{t("bids.bonusFrom")}</Text>
+              <Text role="payTitle" tone="onBid" numberOfLines={1} adjustsFontSizeToFit>{t("bids.range", { floor: wholePct(rules.floor_bps), start: wholePct(rules.start_bps) })}</Text>
+            </View>
+          </View>
+          <View style={styles.amounts} accessibilityRole="radiogroup" accessibilityLabel={t("bids.amount")}>
             {amounts.map((cents) => {
               const on = cents === amount;
               return (
@@ -201,75 +167,59 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
                   onPress={() => setAmount(cents)}
                   style={({ pressed }) => [styles.amount, on && styles.amountOn, pressed && pressedStyle]}
                 >
-                  <Text role="strong" tone={on ? "onBid" : "ink"}>{moneyLabel(cents, rules.currency)}</Text>
+                  <Text role="payLine" tone="onBid" numberOfLines={1} adjustsFontSizeToFit>{money(cents)}</Text>
                 </Pressable>
               );
             })}
           </View>
         </View>
-        <View style={[styles.card, styles.bonusCard]}>
-          <Text role="strong" tone="bidSoftInk">{t("bids.bonusTitle", { start: wholePct(rules.start_bps) })}</Text>
-          <Text role="small" tone="bidSoftInk">
-            {t(rules.hold_min > 0 ? "bids.bonusLine" : "bids.bonusLineEnd", {
-              count: Math.round(rules.decay_bps_per_min / 100),
-              floor: wholePct(rules.floor_bps),
-              hold: rules.hold_min,
-              minutes: bidMinutes(rules),
-            })}{" "}
-            {t("bids.waitLine", { count: hours })}
-          </Text>
-          <Text role="small" tone="bidSoftInk">
-            {moneyLabel(amount, rules.currency)} → {moneyLabel(amount + bonusCentsAt(amount, rules.start_bps), rules.currency)} … {moneyLabel(amount + bonusCentsAt(amount, rules.floor_bps), rules.currency)}
-          </Text>
+        <View style={styles.rows}>
+          <Row icon="map-pin" title={t("bids.sendTo")} line={sendTo} onPress={() => setPicking(true)} />
+          <Row icon="user" rule title={t("bids.showProfile")} line={t("bids.showProfileLine")} end={<Switch on={showProfile} onPress={() => setShowProfile((v) => !v)} label={t("bids.showProfile")} />} />
+          <Row
+            icon="card"
+            rule
+            title={t("pay.method.title")}
+            line={card ? cardDots(card) : method.isSuccess ? t("bids.addCard") : ""}
+            onPress={card ? () => setChoosing(true) : onAddCard}
+          />
         </View>
-        <View style={styles.card}>
-          <Text role="strong">{t("bids.sendTo")}</Text>
-          {pickedIds.length === 0 ? (
-            <Pressable accessibilityRole="button" onPress={() => setPicking(true)} style={({ pressed }) => [styles.black, pressed && pressedStyle]}>
-              <Icon strokeWidth={2.25} name="map-pin" size={16} color={colors.onInk} />
-              <Text role="strong" tone="onInk">{t("bids.pickPlaces")}</Text>
-            </Pressable>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={() => setPicking(true)} style={({ pressed }) => [styles.pickedRow, pressed && pressedStyle]}>
-              <View style={styles.grow}>
-                <Text role="label">{t("bids.placeCount", { count: pickedIds.length })}</Text>
-                <Text role="small" tone="muted" numberOfLines={2}>{names.join(", ")}</Text>
-              </View>
-              <Text role="label" tone="bid">{t("bids.changePlaces")}</Text>
-            </Pressable>
-          )}
-          {enough ? null : <Text role="small" tone="muted">{t("bids.pick.min", { count: rules.min_places })}</Text>}
+        <View style={styles.how}>
+          <Text role="small" tone="muted" style={styles.center}>{t("bids.dropsLine", { pct: wholePct(rules.decay_bps_per_min) })}</Text>
+          <Pressable accessibilityRole="button" onPress={onHow} style={({ pressed }) => [styles.howPill, pressed && pressedStyle]}>
+            <Icon strokeWidth={2.5} name="trending-down" size={18} color={colors.bidDeep} />
+            <Text role="payLine" tone="bidDeep">{t("bids.how.title")}</Text>
+          </Pressable>
         </View>
-        <View style={[styles.card, styles.switchRow]}>
-          <View style={styles.grow}>
-            <Text role="strong">{t("bids.showProfile")}</Text>
-            <Text role="small" tone="muted">{t("bids.showProfileLine")}</Text>
-          </View>
-          <Switch on={showProfile} onPress={() => setShowProfile((v) => !v)} label={t("bids.showProfile")} />
-        </View>
-        {method.isSuccess && !card ? (
-          <View style={styles.card}>
-            <Text role="small" tone="muted">{t("bids.noCard")}</Text>
-            <Pressable accessibilityRole="button" onPress={onAddCard} style={({ pressed }) => [styles.black, pressed && pressedStyle]}>
-              <Icon strokeWidth={2.25} name="plus" size={16} color={colors.onInk} />
-              <Text role="strong" tone="onInk">{t("bids.addCard")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {card ? <Text role="small" tone="muted" style={styles.center}>{t("bids.payWith", { card: cardTitle(card) })}</Text> : null}
       </ScrollView>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
-        {/* Grey until enough places are picked (the mockup; MESITA-6646). */}
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space.md }]}>
+        {/* Faint until enough places are picked and a card is set. */}
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !ready, busy: send.isPending }}
           disabled={!ready}
           onPress={() => send.mutate()}
-          style={({ pressed }) => [styles.send, ready ? styles.sendOn : styles.sendOff, pressed && pressedStyle]}
+          style={({ pressed }) => [styles.send, styles.sendOn, !ready && { opacity: disabledOpacity }, pressed && pressedStyle]}
         >
-          <Text role="strong" tone={ready ? "onBid" : "muted"}>{t("bids.send")}</Text>
+          <Text role="payLine" tone="onBid">{t("bids.send")}</Text>
         </Pressable>
+        <Text role="caption" tone="muted" style={styles.center}>{t("bids.onlyWhen")}</Text>
       </View>
+      {choosing ? (
+        <PickCardSheet
+          cards={cards}
+          current={card?.id ?? null}
+          onAddCard={() => {
+            setChoosing(false);
+            onAddCard();
+          }}
+          onPick={(id) => {
+            setChosenCard(id);
+            setChoosing(false);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      ) : null}
       <PickPlacesSheet
         open={picking}
         places={read.places}
@@ -291,6 +241,27 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
   );
 }
 
+/** One row of the white card: an icon, a bold name over one quiet line, and
+ *  a chevron or the row's own control. */
+function Row({ icon, title, line, rule = false, end, onPress }: { icon: IconName; title: string; line: string; rule?: boolean; end?: ReactNode; onPress?: () => void }) {
+  const body = (
+    <>
+      <Icon strokeWidth={2.25} name={icon} size={20} />
+      <View style={styles.grow}>
+        <Text role="payLine">{title}</Text>
+        {line ? <Text role="small" tone="muted" numberOfLines={1}>{line}</Text> : null}
+      </View>
+      {end ?? <Icon strokeWidth={2.25} name="chevron-right" size={18} color={colors.muted} />}
+    </>
+  );
+  if (!onPress) return <View style={[styles.row, rule && styles.rowRule]}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, rule && styles.rowRule, pressed && pressedStyle]}>
+      {body}
+    </Pressable>
+  );
+}
+
 // ── The bid as it lives and ends ────────────────────────────────────────────
 
 function BidFollow({ bid, read, onAgain, onTicket, onAddCard }: { bid: Bid; read: BidsRead; onAgain: () => void; onTicket: () => void; onAddCard: () => void }) {
@@ -301,104 +272,6 @@ function BidFollow({ bid, read, onAgain, onTicket, onAddCard }: { bid: Bid; read
 
 function placeName(read: BidsRead, id: string | null | undefined, fallback: string): string {
   return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
-}
-
-function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; onAddCard: () => void }) {
-  const t = useT();
-  const insets = useSafeAreaInsets();
-  const client = useQueryClient();
-  const now = useNow(true);
-  const bps = bonusBpsAt(bid, read.readAt, now);
-  const left = Math.floor(secondsLeftAt(bid, read.readAt, now));
-  const credit = bid.amount_cents + bonusCentsAt(bid.amount_cents, bps);
-  const hours = Math.round(read.rules.bonus_after_sec / 3600);
-  // The card a place's Accept will charge, and the sheet that changes it
-  // while the bid stays live (MESITA-6762).
-  const method = useSavedCards();
-  const cards = method.data?.cards ?? [];
-  const card = cards.find((c) => c.id === bid.card_pm_id) ?? null;
-  const [changing, setChanging] = useState(false);
-  const [changed, setChanged] = useState(false);
-  const cancel = useMutation({
-    mutationFn: () => cancelBid(bid.id),
-    onSuccess: () => toast(t("bids.live.cancelled")),
-    onError: (err) => toast(t(BID_REFUSAL[err instanceof EdgeError ? err.code : ""] ?? "bids.refusal.failed")),
-    onSettled: () => void client.invalidateQueries({ queryKey: BIDS_KEY }),
-  });
-  const ask = () =>
-    Alert.alert(t("bids.live.cancelAsk"), t("bids.live.cancelBody"), [
-      { text: t("bids.live.keep"), style: "cancel" },
-      { text: t("bids.live.cancel"), style: "destructive", onPress: () => cancel.mutate() },
-    ]);
-  return (
-    <View style={styles.fill}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.titleRow}>
-          <Text role="title" style={styles.grow}>{t("bids.live.title")}</Text>
-          <StatusBox status={catalogStatus("bid", "live")} />
-        </View>
-        <View style={[styles.card, styles.liveCard]} accessibilityLiveRegion="polite">
-          <Text role="small" tone="onBid">{t("bids.live.bonusNow")}</Text>
-          <Text role="heading" tone="onBid" style={text["4xl"]}>{pctLabel(bps)}</Text>
-          <Text role="small" tone="onBid">{t("bids.live.creditNow", { credit: moneyLabel(credit, bid.currency) })}</Text>
-          <View style={styles.liveClock}>
-            <Icon strokeWidth={2.25} name="clock" size={14} color={colors.onBid} />
-            <Text role="label" tone="onBid">{clockLabel(left)} · {t("bids.live.minutesLeft", { count: Math.ceil(left / 60) })}</Text>
-          </View>
-        </View>
-        <Lines
-          rows={[
-            { label: t("bids.live.youPay"), value: moneyLabel(bid.amount_cents, bid.currency) },
-            { label: t("bids.live.sentTo"), value: bid.place_ids.map((id) => placeName(read, id, t("bids.ticket.aPlace"))).join(", ") },
-            { label: t("bids.live.bonusLands"), value: t("bids.live.bonusLandsValue", { count: hours }) },
-          ]}
-        />
-        {bid.card_pm_id && method.isSuccess ? (
-          <View style={[styles.card, styles.switchRow]}>
-            <Icon strokeWidth={2.25} name="card" size={20} />
-            <View style={styles.grow} accessibilityLiveRegion="polite">
-              <Text role="label">{card ? cardTitle(card) : t("bids.card.saved")}</Text>
-              <Text role="small" tone="muted">{t(changed ? "bids.card.changed" : "bids.card.chargedOnly")}</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} onPress={() => setChanging(true)} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
-              <Text role="label">{t("bids.card.change")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </ScrollView>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ busy: cancel.isPending }}
-          disabled={cancel.isPending}
-          onPress={ask}
-          style={({ pressed }) => [styles.send, styles.grey, pressed && pressedStyle, cancel.isPending && { opacity: disabledOpacity }]}
-        >
-          <Text role="strong">{t("bids.live.cancel")}</Text>
-        </Pressable>
-      </View>
-      {changing ? (
-        <ChangeCardSheet
-          bid={bid}
-          cards={cards}
-          onAddCard={() => {
-            setChanging(false);
-            onAddCard();
-          }}
-          onChanged={(cardId) => {
-            // The new card shows at once, before the next read.
-            client.setQueriesData<BidsRead | null>({ queryKey: BIDS_KEY }, (prev) =>
-              prev ? { ...prev, bids: prev.bids.map((b) => (b.id === bid.id ? { ...b, card_pm_id: cardId } : b)) } : prev,
-            );
-            setChanged(true);
-            setChanging(false);
-            void client.invalidateQueries({ queryKey: BIDS_KEY });
-          }}
-          onClose={() => setChanging(false)}
-        />
-      ) : null}
-    </View>
-  );
 }
 
 function AcceptedBid({ bid, read, onTicket }: { bid: Bid; read: BidsRead; onTicket: () => void }) {
@@ -412,7 +285,7 @@ function AcceptedBid({ bid, read, onTicket }: { bid: Bid; read: BidsRead; onTick
           <Text role="title" style={styles.grow}>{t("bids.accepted.title", { place })}</Text>
           {bid.status ? <StatusBox status={catalogStatus("bid", bid.status)} /> : null}
         </View>
-        <View style={[styles.card, styles.liveCard]}>
+        <View style={[styles.card, styles.wonCard]}>
           <Text role="small" tone="onBid">{t("bids.accepted.credit")}</Text>
           <Text role="heading" tone="onBid" style={text["4xl"]}>{moneyLabel(bid.credit_cents, bid.currency)}</Text>
           <Text role="small" tone="onBid">
@@ -482,24 +355,28 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.page },
   center: { alignItems: "center", justifyContent: "center", textAlign: "center" },
   body: { padding: space.lg, gap: space.md },
-  grow: { flex: 1 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  grow: { flex: 1, minWidth: 0 },
+  // The blue card: what is paid and what comes, then the three amounts.
+  blue: { gap: space.lg, padding: space.lg, borderRadius: 10, backgroundColor: colors.bid },
+  offer: { flexDirection: "row", alignItems: "center", gap: space.md },
+  kicker: { marginBottom: space.xs },
+  range: { width: 136, height: 96, borderRadius: 6, paddingHorizontal: space.xs, alignItems: "center", justifyContent: "center", gap: space.xs, backgroundColor: colors.payBill },
   amounts: { flexDirection: "row", gap: space.sm },
-  amount: { flex: 1, height: 52, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper },
-  amountOn: { backgroundColor: colors.bid, borderColor: colors.bid },
-  bonusCard: { backgroundColor: colors.bidSoft, borderColor: colors.bidSoft },
-  black: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, height: 48, borderRadius: radius.xl, backgroundColor: colors.ink },
-  pickedRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 48 },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  foot: { paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
-  send: { height: 52, borderRadius: radius.xl, alignItems: "center", justifyContent: "center" },
+  amount: { flex: 1, height: 44, paddingHorizontal: space.xs, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.onBidWash },
+  amountOn: { backgroundColor: colors.payBill },
+  rows: { borderRadius: 10, backgroundColor: colors.paper },
+  row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.xs },
+  rowRule: { borderTopWidth: 1, borderTopColor: colors.fill },
+  how: { alignItems: "center", gap: space.md, paddingTop: space.xs },
+  howPill: { height: 44, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: 20, borderRadius: radius.full, backgroundColor: colors.onBidSoft },
+  foot: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
+  send: { height: 48, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
   sendOn: { backgroundColor: colors.bid },
-  sendOff: { backgroundColor: colors.fill },
-  grey: { backgroundColor: colors.fill },
-  change: { height: 44, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
-  liveCard: { backgroundColor: colors.bid, borderColor: colors.bid, alignItems: "flex-start" },
-  liveClock: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xs },
+  black: { backgroundColor: colors.payBill },
+  // The bid once it is accepted or over, and its ticket's rows.
+  titleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  card: { backgroundColor: colors.paper, borderRadius: 10, padding: space.lg, gap: space.sm },
+  wonCard: { backgroundColor: colors.bid, alignItems: "flex-start" },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space.md, paddingVertical: space.xs },
   lineRule: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm },
   lineValue: { flex: 1, textAlign: "right" },
