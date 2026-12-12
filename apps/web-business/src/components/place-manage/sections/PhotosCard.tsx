@@ -277,7 +277,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
             {photos.length > 1 ? (
               <GripVertical
                 aria-hidden
-                className="pointer-events-none absolute top-2 left-1/2 size-4 -translate-x-1/2 text-white drop-shadow sm:opacity-0 sm:group-hover:opacity-100"
+                className="pointer-events-none absolute top-2 left-1/2 hidden size-4 -translate-x-1/2 text-white opacity-0 drop-shadow group-hover:opacity-100 sm:block"
               />
             ) : null}
           </div>

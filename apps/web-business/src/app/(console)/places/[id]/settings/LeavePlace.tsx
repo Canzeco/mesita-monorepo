@@ -7,7 +7,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
+import { PlainCard, ROW_PAD } from "@/components/place-manage/SettingsRows";
 import { ConfirmDialog } from "@/components/ui/manage";
 import { useT } from "@/i18n/useT";
 import { leavePlace } from "@/lib/business-api";
@@ -41,29 +41,27 @@ export function LeavePlace({ placeId, owner }: { placeId: string; owner: boolean
 
   return (
     <>
-      <SettingsCard title="Leave place">
-        <SettingsRow
-          label="This place"
-          action={
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setAsking(true);
-              }}
-              className={cn(
-                "border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-                FOCUS_RING_CLASS,
-              )}
-            >
-              Leave place
-            </button>
-          }
-        >
-          <p>{t("general.leaveAbout")}</p>
-          {owner ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{t("general.leaveOwnerAbout")}</p> : null}
-        </SettingsRow>
-      </SettingsCard>
+      <PlainCard title="Leave place">
+        <div className={cn("border-hairline flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t text-sm", ROW_PAD)}>
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p>{t("general.leaveAbout")}</p>
+            {owner ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{t("general.leaveOwnerAbout")}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAsking(true);
+            }}
+            className={cn(
+              "border-destructive/40 text-destructive hover:bg-destructive/10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
+              FOCUS_RING_CLASS,
+            )}
+          >
+            Leave place
+          </button>
+        </div>
+      </PlainCard>
       <ConfirmDialog
         open={asking}
         danger

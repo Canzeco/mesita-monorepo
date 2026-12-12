@@ -1,6 +1,6 @@
 # The console
 
-business.mesita.ai is a Next.js app, `apps/web-business`, that frames every page the same way: a thin bar pointing to the phone app, a dark side menu that is the only navigation, and a white header band on each page. This file explains that frame, how the console picks the place you are working on, how its pages load, and its routes. Each page's own content has its own file in this folder.
+business.mesita.ai is a Next.js app, `apps/web-business`, that frames every page the same way: a thin bar pointing to the phone app, a dark side menu that is the only navigation, and a wine header band on each page. This file explains that frame, how the console picks the place you are working on, how its pages load, and its routes. Each page's own content has its own file in this folder.
 
 ## Two faces, one product
 
@@ -8,21 +8,21 @@ The phone app has a Business side that is a functional twin of this console: the
 
 ## The menu
 
-The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; the Analytics pages alone add a tab strip. Top to bottom:
+The side menu (`components/shell/BusinessShell.tsx`) is the only navigation; the Performance pages and Profile add a row of pills under their header. Top to bottom:
 
 - **Mesita**, the word as the guest app draws it.
 - **The place card**: the current place's photo, its name on up to two lines and your role (Owner, Editor or Mesita staff). The card opens `/places`. Under it one pill, **Switch place** (`/places`, MESITA-6720).
-- **One flat list, no group labels** (MESITA-6731, Pato 2026-12-11): **Inbox · Analytics · Profile · Premier · Payments · General**, and **Admin** for Mesita super-admins only.
-  - **Inbox** (`/places/<id>/inbox`) is where a place opens (after sign-in, from Account and from the Places search). It holds only what needs the owner now, most urgent first: each **live bid** as a big wine-bordered card (the guest, time left, You receive, Credit you owe, **Accept or pass**, which opens the bid on Bids), the **payments setup** step while the place is not onboarded (one button to Payments), and the last three **payouts** (See all opens Payouts). Nothing else; nothing pending reads "Nothing needs you right now." With the `bids` flag on, the row wears a green "N live" box while bids wait.
-  - **Analytics** is the old Monitor group in one row, lit on any of its pages; a strip of pills under the header (`components/shell/AnalyticsTabs.tsx`) moves between Customers · Views · Visits · Vouchers · Bids (with its flag) · Gifts · Payouts, and the header reads "Analytics" with the page's own line ([Analytics](monitor.md)).
+- **One flat list, no group labels** (MESITA-6731, Pato 2026-12-11): **Bids · Performance · Profile · Premier · Payments · General**, and **Admin** for Mesita super-admins only.
+  - **Bids** (`/places/<id>/bids`, with the `bids` flag) is where a place opens: after sign-in, from Account and from the Places search (`placeHomeHref` in `lib/routes.ts`; Customers while the flag is off). It holds the **live bids** only, one wide row each with the time left, what the guest pays, the falling bonus, what the place receives and what it owes in food, and **Accept**; then How it works, in four steps. The row wears a wine count while bids wait. Past bids are on Performance.
+  - **Performance** is every record page in one row, lit on any of them; pills under the header (`components/shell/PerformanceTabs.tsx`; one black select on a phone) move between Customers · Views · Visits · Vouchers · Bids (the past ones, `/past-bids`, with the flag) · Gifts · Payouts, and the header reads "Performance" with the page's own line ([Performance](monitor.md)).
   - **Payments** wears a blue **Complete** box while the payments onboarding is unfinished (payments off, or no credit line yet; MESITA-6729), so the next step is always obvious. Otherwise it carries one quiet dot while the place's Stripe account cannot charge ("Connect Stripe"), or while Mesita's decision on a credit line request is unread; the decision wins over both.
 
 ## The console grows with the place
 
 Pato 2026-12-11 (MESITA-6729): no single giant onboarding. Two states stay apart. **Owner** is the verified claim and never changes, even if Stripe disconnects later. **Payments on** means Stripe takes charges AND the Credit Account is signed (`paymentsOn` in `lib/onboarding.ts`, read from business-place-get's `onboarding.stripe_ready` and `credit_account_signed`; an unread step counts as on).
 
-- **Day one:** Inbox, Customers, Views, Profile, Premier, General (team, reservations) and Payments open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
-- **Locked until payments are on:** Visits, Vouchers, Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`). Their pills in the Analytics strip wear a lock. Opening one, from the strip or by URL, shows none of the page: only one **Set up payments** panel, the same on every locked page, with a button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
+- **Day one:** Customers, Views, Profile, Premier, General (team, reservations) and Payments open as soon as the place is claimed. Premier stays open: the owner pays for it, apart from the place's payments.
+- **Locked until payments are on:** Visits, Vouchers, Bids, Gifts, Card payments and Payouts (`PAYMENTS_LOCKED_TABS` in `lib/routes.ts`). Their pills on Performance wear a lock. Opening one, from a pill or by URL, shows none of the page: only one **Set up payments** panel, the same on every locked page, with a button to Payments (`components/shell/PaymentsLock.tsx`, which the place layout wraps around every page).
 - **Not one-way:** a Stripe account that stops charging re-locks the same pages and brings back the blue box; the signature stays done. The lock follows the place layout's read, and Payments' fresh read after its Stripe refresh (`ShellPayments`) wins over it on the same load.
 - **Display only:** every money door still asks the server; the lock only decides what the console draws. The phone does the same ([The business side](../mobile-app/business-side.md)).
 - **At the foot**, under a hairline, one row: **Account** (`/account`). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
@@ -33,7 +33,7 @@ The menu is dark grey (`#18181b`, MESITA-6691, Pato: "that wine is repulsive …
 
 **On a phone** (below the `lg` breakpoint) a top bar holds the menu button, the open page's name and the current place's photo (which opens `/places`). The button slides the same side menu in from the left over the page, behind a dim scrim; a row, the scrim, Esc or any navigation closes it. The button wears a row's dot so its news still shows.
 
-**Every page starts with the same header**: a white band with the page's name and one grey line (`PageHeader`; on a place page `PlaceTabTitle` fills it). Page actions sit at its top right (`HeaderActions`); below `lg` they wrap into a row under the title, each 44 px tall. The shared kits behind these pieces are described in [Design](../design/README.md).
+**Every page starts with the same header** (MESITA-6781, Pato's canvas): a wine band (`#940543`) with the page's name in the display serif and one line, both white (`PageHeader`; on a place page `PlaceTabTitle` fills it). Page actions sit at its top right (`HeaderActions`); below `lg` they wrap into a row under the title, each 44 px tall. The shared kits behind these pieces are described in [Design](../design/README.md).
 
 ## How the console loads
 
@@ -46,10 +46,10 @@ The menu is dark grey (`#18181b`, MESITA-6691, Pato: "that wine is repulsive …
 
 ## Routes
 
-The pages are `/`, `/auth/post-signin`, `/places`, `/add`, `/account`, `/claim/<id>` and, under `/places/<id>/`: customers, views, visits, vouchers, bids, gifts, payouts, money, profile, premier, payments, general, all and admin. Every link, router call and Stripe return URL builds its path in `src/lib/routes.ts`.
+The pages are `/`, `/auth/post-signin`, `/places`, `/add`, `/account`, `/claim/<id>` and, under `/places/<id>/`: bids, past-bids, customers, views, visits, vouchers, gifts, payouts, money, profile, premier, payments, general, all and admin. Every link, router call and Stripe return URL builds its path in `src/lib/routes.ts`.
 
-Old addresses redirect in one hop, query kept, from the `REDIRECTS` table in `next.config.ts`: `/more`, `/products`, `/settings`, `/payments`, `/prepayments`, `/rewards`, `/claim`, `/internal` and `/admin` go to `/places`; `/places/<id>` and …/preview go to Profile; …/billing to Premier; …/future, …/products and …/soon to All; …/rewards, …/discounts and …/stories to Payments; …/transactions to Card payments; …/internal to Admin. A few page files redirect themselves: …/credits to Payments' Credit card, …/onboard to Payments, …/reviews to Profile's reviews, …/reservations and …/settings to General's sections.
+Old addresses redirect in one hop, query kept, from the `REDIRECTS` table in `next.config.ts`: `/more`, `/products`, `/settings`, `/payments`, `/prepayments`, `/rewards`, `/claim`, `/internal` and `/admin` go to `/places`; `/places/<id>` and …/preview go to Profile; …/billing to Premier; …/future, …/products and …/soon to All; …/rewards, …/discounts and …/stories to Payments; …/transactions to Card payments; …/internal to Admin. A few page files redirect themselves: …/inbox to the page a place opens on (Bids, or Customers while the `bids` flag is off), …/credits to Payments' Credit card, …/onboard to Payments, …/reviews to Profile's reviews, …/reservations and …/settings to General's sections.
 
 ## Gone
 
-Do not rebuild: Billing (Mesita never bills a place for the console), the Soon page, Rewards and Discounts, the Wallet mock, the Table QR, the place code, Stories, the Onboard page and the cross-place claim requests page.
+Do not rebuild: the Inbox (its live bids are the Bids page, its setup step is Payments, its payouts are Performance › Payouts; MESITA-6781), Billing (Mesita never bills a place for the console), the Soon page, Rewards and Discounts, the Wallet mock, the Table QR, the place code, Stories, the Onboard page and the cross-place claim requests page.

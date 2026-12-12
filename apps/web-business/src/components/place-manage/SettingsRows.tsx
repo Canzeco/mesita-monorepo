@@ -53,7 +53,7 @@ export function PlainCard({
 export function SettingsCard({ children, ...card }: Parameters<typeof PlainCard>[0]) {
   return (
     <PlainCard {...card}>
-      <ul className="divide-hairline border-hairline divide-y border-t">{children}</ul>
+      <ul className="@container divide-hairline border-hairline divide-y border-t">{children}</ul>
     </PlainCard>
   );
 }
@@ -72,14 +72,16 @@ export function SettingsRow({
     <li
       {...rest}
       className={cn(
-        "grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-center",
+        // Sized by the card, not the window: General puts two cards side by
+        // side. Narrow, the label and its control share the first line.
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 text-sm @md:grid-cols-[7.5rem_minmax(0,1fr)_auto] @2xl:grid-cols-[11rem_minmax(0,1fr)_auto] @2xl:gap-x-6",
         ROW_PAD,
         rest.className,
       )}
     >
       <span className="text-muted-foreground">{label}</span>
-      <div className="min-w-0">{children}</div>
-      {action ? <div className="flex flex-wrap items-center gap-2 sm:justify-end">{action}</div> : <span className="hidden sm:block" />}
+      <div className={cn("order-last col-span-2 min-w-0 @md:order-none", action && "@md:col-span-1")}>{children}</div>
+      {action ? <div className="flex flex-wrap items-center justify-end gap-2">{action}</div> : null}
     </li>
   );
 }

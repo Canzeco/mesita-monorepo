@@ -1,10 +1,10 @@
-# Analytics
+# Performance
 
-Analytics (Monitor until MESITA-6731) is the group of read-only pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every Analytics page is the same three things: a header with Export, one row of exactly four numbers, and one table. There are no charts. Only the owner and Mesita staff see the data; an editor is told the pages are the owner's. The records start before the claim: guests' views, likes and shares are kept for every Mesita place, owned or not, and no page filters by the claim date, so a newly claimed place opens with its history. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (views and likes), [Tickets](../tickets/README.md) (statuses and colours).
+Performance (Analytics until MESITA-6781, Monitor before that) is the group of read-only pages that show a place's records: who its guests are, who looked at it, what they paid, what they bought and gave, and what reached the bank. Every Performance page is the same three things: a header with Export, one row of exactly four numbers, and one table. There are no charts. Only the owner and Mesita staff see the data; an editor is told the pages are the owner's. The records start before the claim: guests' views, likes and shares are kept for every Mesita place, owned or not, and no page filters by the claim date, so a newly claimed place opens with its history. What each record means belongs to its own system: [Pay bill](../pay-bill/README.md) (visits), [Vouchers](../vouchers/README.md), [Gifts](../gifts/README.md), [Bids](../bids/README.md), [Social](../social/README.md) (views and likes), [Tickets](../tickets/README.md) (statuses and colours).
 
 ## The pages
 
-One menu row, **Analytics**, opens Customers; a strip of pills under the header moves between **Customers · Views · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on. **Card payments** (`/places/<id>/money`) has no menu row; links reach it.
+One menu row, **Performance**, opens Customers; a row of pills under the header (one black select on a phone) moves between **Customers · Views · Visits · Vouchers · Gifts · Payouts**, with **Bids** after Vouchers while the `bids` flag is on: the past ones, at `/places/<id>/past-bids`; live bids have their own menu row. **Card payments** (`/places/<id>/money`) has no menu row; links reach it.
 
 - **Customers**: a guest is the place's customer when they have any money row here (bill, payment, voucher or credit, gifted credit included) or liked the place, even before a visit. Quiet likes and closed accounts don't count, and signed-out visitors never do.
 - **Views**: the log of every open of the place, every like and every share, from `place_events` (written by triggers on `place_activity` and `place_shares`, never overwritten). Every open is a view, a reload included; Likes and Shares count guests. A signed-out open is an **Anonymous user** row, "Anonymous user · 4F2A91", from the phone's per-launch `anonymous_id`, with no face, handle or customer key; a reopen by the same id within 30 minutes is one view. Who is named is Social's rule, in SQL (`place_views_log`): the first name and photo always, the Instagram handle only for a verified account whose owner chose to show it. The owner sees that handle in full, since masking is a rule between guests. An unlike removes that guest's likes from the log.
@@ -20,7 +20,7 @@ One row of four (`AnalyticsCard`): label over number, four across from `lg`, a 2
 
 | Page | Numbers |
 |---|---|
-| Customers | Customers · Visits · Spent · You owe (the credit guests hold here) |
+| Customers | Customers · Visits · Spent · You owe in food (the credit guests hold here) |
 | Views | Views · Guests who viewed · Likes · Shares |
 | Visits | Visits · Bills · Paid in credit · Tips |
 | Vouchers | Vouchers sold · Guests paid ("you got …" under it: the price less Mesita's recorded share) · Bonus given · Refunded |
@@ -31,11 +31,11 @@ Card payments has no numbers.
 
 ## The period
 
-A segmented control sits over the numbers (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
+A round select sits at the right of the pills (MESITA-6728, Pato 2026-12-11: "a quick selector"): **This week · This month · Last 90 days · All time** (`components/place-manage/PeriodPicker.tsx`). The numbers, the table, the later pages and the Export all follow it. This week starts Monday at midnight and This month on the 1st, both on the place's own calendar. Last 90 days counts back from now.
 
 - **The server cuts, never the page.** The page sends `period` (`week`, `month`, `90d` or `all`) to `business-place-monitor-list`. The function filters the rows and the raw rows behind the four numbers (`_shared/business/monitor-period.ts`). Rows come newest first, so once one is older than the period the list ends there.
 - **Remembered per browser.** The pick lives in the `mesita.monitor.period` cookie, so the server reads it on the first frame; a `?period=` in the address wins over it. With no pick yet, the page opens on This month. A caller that sends no period (the phone today) gets all time.
-- **Every Analytics page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
+- **Every Performance page** has it (MESITA-6753, then MESITA-6754 for the rest and the phone):
   - Visits, Vouchers, Gifts and Card payments: `business-place-monitor-list`.
   - **Customers** (decision, reversible): the guests seen in the period (`last_seen` in it); what the place owes each stays as of now. The list is ordered by what is owed, so a period reads every customer once and answers one page.
   - **Views:** the totals, the analytics (`place_views_summary(p_place_id, p_since)`) and the log follow it; the 30-day chart does not.

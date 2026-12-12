@@ -858,7 +858,7 @@ function Tier({
         ) : null}
       </div>
       {/* An empty slot keeps the checklists level across the three cards. */}
-      <div className="min-h-12">{cta}</div>
+      <div className="lg:min-h-12">{cta}</div>
       <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
         {features.map(([key, on]) => (
           <li key={key} className={cn("flex items-start gap-2.5", !on && muted)}>

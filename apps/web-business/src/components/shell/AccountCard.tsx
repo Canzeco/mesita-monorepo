@@ -87,8 +87,8 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
           <thead className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium sm:px-6">Place</th>
-              <th scope="col" className="w-20 px-3 py-3 font-medium sm:w-1/5">Role</th>
-              <th scope="col" className="w-24 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">Open</th>
+              <th scope="col" className="w-18 px-1 py-3 font-medium sm:w-1/5 sm:px-3">Role</th>
+              <th scope="col" className="w-26 px-4 py-3 text-right font-medium sm:w-1/5 sm:px-6">Open</th>
             </tr>
           </thead>
           <tbody className="divide-hairline border-hairline divide-y border-t">
@@ -104,10 +104,10 @@ export function AccountPlaces({ places }: { places: MyPlace[] }) {
                       ) : (
                         <span className="bg-muted size-10 shrink-0 rounded-xl" aria-hidden />
                       )}
-                      <span className="min-w-0 truncate font-semibold">{name}</span>
+                      <span className="line-clamp-2 min-w-0 font-semibold break-words">{name}</span>
                     </span>
                   </th>
-                  <td className="px-3 py-3.5">
+                  <td className="px-1 py-3.5 sm:px-3">
                     <TagBox>{p.role === "owner" ? "Owner" : "Editor"}</TagBox>
                   </td>
                   <td className="px-4 py-3.5 text-right sm:px-6">

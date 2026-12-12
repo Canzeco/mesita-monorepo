@@ -29,12 +29,10 @@
 // the tab and once a minute while it is in view; when a line is approved it
 // calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
-// THE TIMELINE (MESITA-6730, Pato on the first cut: "a ton of information,
-// it looks dirty — do it as we agreed"): the board one to one. A rail of
-// circles down the left; only the step asking for something now is a card
-// (wine border, "STEP n OF 3", its title, one line, one button); every other
-// step is its title and one line; a done step wears a dark tick. No nested
-// rows, no status boxes, no repeated sentence.
+// ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
+// MESITA-6730): each step is its circle, its title and one line; the step
+// asking for something now is tinted and carries the one button; a done step
+// wears a dark tick and says Done.
 // Explanations read in the owner's language (the `onboard` catalog keys);
 // product names, status words and buttons stay English (MESITA-5825).
 
@@ -282,7 +280,7 @@ export function OnboardingView({
                 >
                   {done ? <CheckIcon size={18} weight="bold" /> : n}
                 </span>
-                <div className="min-w-0 flex-[1_1_220px]">
+                <div className={cn("min-w-0", now ? "flex-[1_1_220px]" : "flex-1")}>
                   <h3 className="font-sans text-[1.0625rem] font-semibold">
                     <span className="sr-only">Step {n}: </span>
                     {title}

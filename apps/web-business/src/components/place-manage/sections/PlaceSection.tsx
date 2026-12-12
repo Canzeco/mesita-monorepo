@@ -633,7 +633,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
         <PlainCard title="Location" sub={t("profile.locationSubtitle")}>
           {/* The address and Place ID are Google's; the zone is Mesita's,
               inferred on every Create and Enrich (MESITA-2937). */}
-          <ul className="divide-hairline border-hairline divide-y border-t">
+          <ul className="@container divide-hairline border-hairline divide-y border-t">
             <SettingsRow label="Google address" action={<FromNote />}>
               {locationAddress(place)}
             </SettingsRow>
