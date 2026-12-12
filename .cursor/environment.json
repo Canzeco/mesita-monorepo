@@ -1,4 +1,0 @@
-{
-  "name": "mesita-dev",
-  "install": "bash scripts/cursor-install.sh"
-}

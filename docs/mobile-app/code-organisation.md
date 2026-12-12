@@ -18,7 +18,7 @@ apps/mobile/
   assets/                app icon, splash, fonts, icons
   locales/               the system permission strings in Spanish and Portuguese
   test/                  jest setup and the tests that span the app
-  CLAUDE.md              package law (AGENTS.md is generated from it)
+  CLAUDE.md              package law
   src/
     app/                 ROUTES ONLY. Each file reads its params and renders one screen
     features/            THE PRODUCT. One folder per noun
