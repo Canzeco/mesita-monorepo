@@ -104,6 +104,23 @@ export const colors = {
   /** The blue's soft ground (blue-50) and its words on it (blue-800). */
   bidSoft: "#eff6ff",
   bidSoftInk: "#1e40af",
+  /** THE PAY CANVAS (MESITA-6779): the one-place credit card's flat pink and
+   *  its small word; the pending-bonus pill on a My Credits row; the line
+   *  under Buy Credits on green; the soft line on blue, also the soft-blue
+   *  pill's ground, and the words on that pill; the white washes over blue
+   *  and over black; a radio ring at rest; a voucher that is not sold. */
+  creditCard: "#c0265e",
+  creditCardSoft: "#fbe3ec",
+  bonusPill: "#e6f9ef",
+  bonusPillInk: "#0b6b3a",
+  onPrepaySoft: "#0b3d22",
+  onBidSoft: "#dce7ff",
+  bidDeep: "#1d4ed8",
+  onBidWash: "rgba(255, 255, 255, 0.17)",
+  onBidRest: "rgba(255, 255, 255, 0.45)",
+  onInkWash: "rgba(255, 255, 255, 0.16)",
+  ringRest: "#c9c9c9",
+  offInk: "#767676",
   /** Home's photo: the black box Prepay and Pay sit in (MESITA-5125), and
    *  the Premier pill's edge and seal. */
   offerBox: "#141414",
@@ -460,6 +477,14 @@ export const type = {
   // The Buy Credits tier boxes, the web's text-xs over text-base (MESITA-5278).
   /** A ticket's status box: the web's text-xs semibold. */
   status: { ...text.xs, fontWeight: weight.semibold },
+  /** The credit at one place, on its card (MESITA-6779). */
+  cardAmount: { fontFamily, fontSize: 40, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -0.8, fontVariant: ["tabular-nums"] },
+  /** A Pay page's bold line (MESITA-6779): 20, 16 and 14. */
+  payTitle: { ...text.xl, fontWeight: weight.bold },
+  payLine: { ...text.base, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  paySmall: { ...text.sm, fontWeight: weight.bold },
+  /** The live bid's falling percent, one width per digit. */
+  payPct: { ...text["3xl"], fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
   tileLabel: { fontFamily, fontSize: 12, lineHeight: 14, fontWeight: weight.semibold },
   /** The photos' "n / m" (text-xs leading-none font-semibold): a 12pt
    *  line, so its pill is 16pt (MESITA-6373). */

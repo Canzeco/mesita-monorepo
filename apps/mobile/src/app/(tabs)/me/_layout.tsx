@@ -17,7 +17,6 @@ const TITLE: Record<string, string> = {
   reservations: "Reservations",
   bookings: "Reservations",
   notifications: "Notifications",
-  tickets: "Tickets",
   visit: "Visit",
   gift: "Gift",
   credit: "Credit",
@@ -44,9 +43,11 @@ export default function MeLayout() {
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ title: "Me", headerShown: member, statusBarStyle: member ? "dark" : "light" }} />
       <Stack.Protected guard={member}>
-        {ME_PAGES.map((name) => (
+        {ME_PAGES.filter((name) => name !== "tickets").map((name) => (
           <Stack.Screen key={name} name={name} options={{ title: TITLE[name] ?? name }} />
         ))}
+        {/* Tickets draws its own round Back and title (MESITA-6779). */}
+        <Stack.Screen name="tickets" options={{ title: "Tickets", headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

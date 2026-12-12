@@ -5,7 +5,7 @@ import { catalogMap } from "@/lib/i18n/catalog-map";
 import type { MoneyCode } from "@/generated/shared/money-codes";
 import { cardExpired } from "@/lib/card";
 import { callEdge } from "@/lib/edge";
-import { shownBalances, type WalletRead } from "@/features/wallet";
+import { shownBalances, type WalletEntry, type WalletRead } from "@/features/wallet";
 
 import { defaultCardId, readLastCard } from "./last-card";
 import type { MethodCard } from "./method";
@@ -20,6 +20,8 @@ const offers = z
     returning_pct: z.number().nullish().catch(null),
     returning_vip_pct: z.number().nullish().catch(null),
     voucher_pct: z.record(z.string(), z.number()).optional().catch(undefined),
+    // MESITA-6779: each voucher's price here; absent from an older server.
+    voucher_cents: z.record(z.string(), z.number()).optional().catch(undefined),
     // MESITA-5158: Admin › Offers' preview order (previewVoucherOf reads it).
     preview_order: z.array(z.string()).nullish().catch(null),
   })
@@ -75,6 +77,8 @@ export type Credit = {
   spendableCents: number;
   gone: boolean;
   canGift: boolean;
+  /** The lines still landing, for the row's bonus pill (MESITA-6779). */
+  pending: Pick<WalletEntry, "pending" | "available_at" | "amount_cents">[];
 };
 
 export function listPayPlaces(at: { lat: number; lng: number } | null, signal?: AbortSignal): Promise<PayPlace[]> {
@@ -129,6 +133,7 @@ export function creditsFrom(answer: WalletRead): Credit[] {
       spendableCents: row.spendable_cents,
       gone,
       canGift: !gone && answer.can_send && row.spendable_cents > 0,
+      pending: gone ? [] : row.entries.filter((e) => e.pending),
     };
   });
 }

@@ -204,21 +204,21 @@
       "loading": "Loading places.",
       "buyAt": "Buy credits at {{place}}",
       "payAt": "Pay bill at {{place}}",
-      "bonusAt": "Bonus at {{place}}",
       "loadFailed": "Couldn't load the places",
       "noOffers": "No offers",
       "searchPlace": "Search a place",
-      "tip": "Tip: Buy credits before paying bill to get bonus.",
+      "tip": "Buy credits before paying bill to get bonus.",
       "turnOnLocation": "Turn on location to see places near you",
       "noneNearby": "No Mesita place near you",
       "noMatch": "No place matches “{{query}}”",
-      "notOn": "Not on"
+      "notOn": "Not on",
+      "tipWord": "Tip:",
+      "notSold": "Not sold here"
     },
     "checkConnection": "Check your connection and try again.",
     "checkoutRetry": "Try again",
     "pending": {
       "yourBill": "Your bill",
-      "rowLabel": "Pending Tickets · {{place}}, {{line}}, {{amount}}",
       "waitingWaiter": "Waiting for the waiter"
     },
     "row": {
@@ -227,10 +227,9 @@
       "pending": "{{amount}} pending"
     },
     "tile": {
-      "pay": "Cash, Card, or Credits",
-      "prepay": "Prepay to Get Bonus",
-      "seeBill": "See your bill",
-      "atTable": "At the table"
+      "pay": "Cash, card, or credits",
+      "prepay": "Prepay to get a bonus",
+      "seeBill": "See your bill"
     },
     "wallet": {
       "title": "Credits",
@@ -241,8 +240,7 @@
       "noCards": "No Loyalty Cards yet",
       "removeFailed": "Couldn't remove it. Try again.",
       "sendingClosed": "Sending credit isn't open yet",
-      "walletFailed": "Couldn't load your Wallet",
-      "box": "Wallet"
+      "walletFailed": "Couldn't load your Wallet"
     },
     "gift": {
       "emptyHere": "No credit here to send yet",
@@ -318,7 +316,16 @@
       "inProgress": "Your payment is still going through. Wait a moment.",
       "failed": "The card did not go through. Try again or pay at the table."
     },
-    "title": "Pay"
+    "seeAll": "See all",
+    "myCredits": "My Credits",
+    "emptyTitle": "No credits yet",
+    "emptyLine": "Buy Credits at a place and they show here",
+    "anotherPlace": "At another place",
+    "landing": "{{amount}} in {{time}}",
+    "method": {
+      "title": "Method",
+      "add": "Add method"
+    }
   },
   "settings": {
     "language": "Language",
@@ -1254,7 +1261,10 @@
       "giftsAction": "Send Gift",
       "bids": "No bids yet",
       "bidsLine": "Bid for credits and let places compete to accept.",
-      "bidsAction": "Send a bid"
+      "bidsAction": "Send a bid",
+      "all": "No tickets yet",
+      "allLine": "What you pay, buy, bid and gift lands here.",
+      "allAction": "Open Pay"
     },
     "moved": "It may have moved since the list loaded.",
     "days": "{{n}} days",
@@ -1265,8 +1275,9 @@
       "takenBack": "Credit taken back · {{amount}}",
       "givenBack": "Credit given back · {{amount}}",
       "pending": "pending",
-      "bonusAmount": "{{amount}} bonus",
-      "bonusWhen": "Bonus {{when}}"
+      "bonusWhen": "Bonus {{when}}",
+      "paid": "paid {{amount}}",
+      "bonusIn": "Bonus lands in {{time}}"
     },
     "step": {
       "open": "Waiting for the bill.",
@@ -1324,8 +1335,10 @@
     },
     "copied": "Copied",
     "copyFailed": "Couldn't copy",
-    "paymentsFailed": "Couldn't load your payments. Visits shows your tables only.",
-    "loadMoreFailed": "Couldn't load more. Try again."
+    "loadMoreFailed": "Couldn't load more. Try again.",
+    "today": "Today",
+    "earlier": "Earlier",
+    "someFailed": "Some of your tickets couldn't load."
   },
   "place": {
     "photos": {
@@ -1556,31 +1569,17 @@
   "bids": {
     "tile": "Bid Credits",
     "tileLine": "Places compete",
-    "title": "Send a bid",
     "amount": "Amount",
-    "bonusTitle": "Bonus starts at {{start}}",
-    "bonusLine_one": "Drops {{count}} point a minute down to {{floor}}, then stays there for {{hold}} minutes.",
-    "bonusLine_other": "Drops {{count}} points a minute down to {{floor}}, then stays there for {{hold}} minutes.",
-    "bonusLineEnd_one": "Drops {{count}} point a minute down to {{floor}}. The bid ends at {{minutes}} minutes.",
-    "bonusLineEnd_other": "Drops {{count}} points a minute down to {{floor}}. The bid ends at {{minutes}} minutes.",
-    "waitLine_one": "The bonus lands {{count}} hour after a place accepts.",
-    "waitLine_other": "The bonus lands {{count}} hours after a place accepts.",
     "sendTo": "Send to",
     "sendToEmpty": "No places yet",
-    "pickPlaces": "Pick places",
-    "changePlaces": "Change",
     "placeCount_one": "{{count}} place",
     "placeCount_other": "{{count}} places",
     "showProfile": "Show my profile",
-    "showProfileLine": "Makes places more likely to accept",
+    "showProfileLine": "Places accept more often",
     "send": "Send bid",
-    "payWith": "{{card}} is charged only when a place accepts.",
-    "noCard": "A bid needs a saved card.",
     "addCard": "Add a card",
     "loadFailed": "Couldn't load bids.",
     "notAvailable": "Bids are not available yet.",
-    "pending": "Your bid",
-    "pendingLine": "{{pct}} bonus · {{time}} left",
     "pick": {
       "title": "Pick places",
       "picked_one": "{{count}} picked",
@@ -1589,30 +1588,36 @@
       "selectAll": "Select all {{count}}",
       "clearAll": "Clear all",
       "max": "Pick up to {{count}} places.",
-      "min": "Pick at least {{count}} places. The first to accept wins.",
+      "min": "Pick at least {{count}} places",
       "none": "No place takes bids yet.",
       "noMatch": "No place matches.",
       "saved": "Saved",
       "done_one": "Done · {{count}} place",
       "done_other": "Done · {{count}} places",
-      "map": "Map of the places that take bids"
+      "map": "Map of the places that take bids",
+      "clear": "Clear",
+      "cancel": "Cancel",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "upTo": "Up to {{count}}",
+      "wins": "The first place to accept wins."
     },
     "live": {
-      "title": "Your bid is live",
-      "bonusNow": "Bonus now",
-      "creditNow": "{{credit}} in credit if a place accepts now",
-      "minutesLeft_one": "{{count}} minute left",
-      "minutesLeft_other": "{{count}} minutes left",
-      "sentTo": "Places",
-      "bonusLands": "Bonus lands",
-      "bonusLandsValue_one": "{{count}} hour after a place accepts",
-      "bonusLandsValue_other": "{{count}} hours after a place accepts",
-      "youPay": "You pay",
+      "title": "Live bid",
       "cancel": "Cancel bid",
       "cancelAsk": "Cancel this bid?",
       "cancelBody": "No place will be able to accept it. Nothing is charged.",
       "keep": "Keep it",
-      "cancelled": "Bid cancelled."
+      "cancelled": "Bid cancelled.",
+      "ifNow": "Bonus if accepted now",
+      "pay": "Pay {{amount}}",
+      "getNow": "Get {{amount}} right now",
+      "getBonus_one": "+ Get {{amount}} bonus in {{count}} hour",
+      "getBonus_other": "+ Get {{amount}} bonus in {{count}} hours",
+      "left": "{{time}} left",
+      "waiting_one": "Waiting for {{count}} place",
+      "waiting_other": "Waiting for {{count}} places",
+      "waitingLine": "The first to accept wins. We'll notify you."
     },
     "card": {
       "title": "Change card",
@@ -1660,10 +1665,7 @@
       "bonusLands": "Bonus lands",
       "reserve": "Reserve a table",
       "aPlace": "A place",
-      "notFound": "This bid could not be found.",
-      "rowLive": "{{amount}} · {{pct}} bonus now",
-      "rowWon": "{{amount}} · {{credit}} in credit",
-      "rowEnded": "{{amount}} bid"
+      "notFound": "This bid could not be found."
     },
     "refusal": {
       "liveBid": "You already have a live bid. Cancel it or wait for it to end.",
@@ -1676,6 +1678,36 @@
       "notAvailable": "Bids are not available yet.",
       "notLive": "This bid can't be cancelled any more.",
       "failed": "Couldn't send the bid. Try again."
+    },
+    "row": {
+      "time": "Live bid · {{time}} left",
+      "bonus": "Bonus now {{pct}}"
+    },
+    "yourBid": "Your bid",
+    "atLeast": "Get at least {{amount}}",
+    "upTo": "Up to {{amount}}",
+    "bonusFrom": "Bonus from",
+    "range": "{{floor}} to {{start}}",
+    "drops": "Drops {{pct}} every minute",
+    "dropsLine": "The bonus drops {{pct}} every minute.",
+    "onlyWhen": "You pay only when a place accepts.",
+    "how": {
+      "title": "How it works",
+      "yourBonus": "Your bonus",
+      "starts": "Starts at {{start}}, drops {{pct}} every minute",
+      "now": "Now",
+      "send": "Send your bid",
+      "sendLine": "Pick an amount and your places",
+      "compete": "Places compete",
+      "competeLine": "The first to accept wins",
+      "credits": "You get your credits",
+      "creditsLine": "To spend at that place only",
+      "bonus": "Your bonus lands",
+      "bonusLine_one": "{{count}} hour after the place accepts",
+      "bonusLine_other": "{{count}} hours after the place accepts",
+      "none": "If no place accepts",
+      "noneLine": "You pay nothing and the bid is canceled",
+      "gotIt": "Got it"
     }
   },
   "guest": {

@@ -46,6 +46,7 @@ export function Header({
   onBack,
   right,
   bare = false,
+  inSheet = false,
 }: {
   title: string;
   /** Null: no back, a spacer keeps the title centred. */
@@ -53,10 +54,12 @@ export function Header({
   right?: ReactNode;
   /** No hairline: the page's own top menu closes it. */
   bare?: boolean;
+  /** Inside a <Sheet>, which already starts under the status bar. */
+  inSheet?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: insets.top + space.sm }, !bare && styles.rule]}>
+    <View style={[styles.header, { paddingTop: (inSheet ? 0 : insets.top) + space.sm }, !bare && styles.rule]}>
       <View style={styles.side}>
         {onBack ? <HeaderButton icon="chevron-left" label="Back" onPress={onBack} /> : <View style={styles.spacer} />}
       </View>
