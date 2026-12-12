@@ -79,7 +79,9 @@ const EN = {
   "reservation.other.unnamed": "The place updated your reservation.",
   // Money (MESITA-5757, MESITA-5809): the place's name is the title.
   "credit.paid": "{amount} in credits arrived.",
-  "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in 3 hours.",
+  // {wait} is waitText's, read from the row's bonus_wait_minutes (MESITA-6767),
+  // so the sentence never disagrees with when the bonus lands.
+  "credit.paid_with_bonus": "{amount} in credits arrived. Bonus of {bonus} in {wait}.",
   "credit.bonus": "Your bonus of {amount} in credits arrived.",
   "bill.paid": "{amount} paid.",
   // Premier billing (MESITA-6472): the place's name is the title.
@@ -96,6 +98,17 @@ const EN = {
   "bid.team_new": "New bid · {amount} at {percent} · {minutes} minutes",
   "bid.team_sixty": "Bid now at {percent} · {credit} credit",
   "bid.team_last": "Last 5 minutes: {amount} at {percent}",
+  // Bids (MESITA-6767), to the guest who bid: the place's name is the title
+  // where there is one. accepted is the won bid's credit_arrived push.
+  "bid.accepted": "Accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
+  "bid.accepted.unnamed": "A place accepted your bid. {amount} in credits now, {bonus} bonus in {wait}.",
+  "bid.failed": "Your card was declined, so your bid is closed. Nothing was charged.",
+  "bid.expired": "No place accepted your bid. Nothing was charged.",
+  // {count} minutes or hours: waitText.
+  "wait.minute": "{count} minute",
+  "wait.minutes": "{count} minutes",
+  "wait.hour": "{count} hour",
+  "wait.hours": "{count} hours",
 } as const;
 
 export type PushTextKey = keyof typeof EN;
@@ -122,7 +135,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "reservation.other": "Actualizó tu reservación.",
     "reservation.other.unnamed": "El lugar actualizó tu reservación.",
     "credit.paid": "Llegaron {amount} en créditos.",
-    "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en 3 horas.",
+    "credit.paid_with_bonus": "Llegaron {amount} en créditos. Bono de {bonus} en {wait}.",
     "credit.bonus": "Llegó tu bono de {amount} en créditos.",
     "bill.paid": "{amount} pagados.",
     "premier.renewal_failed": "No se pudo cobrar la renovación de Premier. Stripe lo intentará de nuevo; el lugar conserva Premier mientras tanto.",
@@ -132,6 +145,14 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.team_new": "Nueva oferta · {amount} al {percent} · {minutes} minutos",
     "bid.team_sixty": "La oferta va en {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} al {percent}",
+    "bid.accepted": "Aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",
+    "bid.accepted.unnamed": "Un lugar aceptó tu oferta. {amount} en créditos ahora, bono de {bonus} en {wait}.",
+    "bid.failed": "Tu tarjeta fue rechazada, así que tu oferta se cerró. No se cobró nada.",
+    "bid.expired": "Ningún lugar aceptó tu oferta. No se cobró nada.",
+    "wait.minute": "{count} minuto",
+    "wait.minutes": "{count} minutos",
+    "wait.hour": "{count} hora",
+    "wait.hours": "{count} horas",
   },
   "pt-BR": {
     "reservation.made": "Está recebendo seu pedido de mesa.",
@@ -153,7 +174,7 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "reservation.other": "Atualizou sua reserva.",
     "reservation.other.unnamed": "O lugar atualizou sua reserva.",
     "credit.paid": "Chegaram {amount} em créditos.",
-    "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em 3 horas.",
+    "credit.paid_with_bonus": "Chegaram {amount} em créditos. Bônus de {bonus} em {wait}.",
     "credit.bonus": "Chegou seu bônus de {amount} em créditos.",
     "bill.paid": "{amount} pagos.",
     "premier.renewal_failed": "O pagamento da renovação do Premier não foi aprovado. O Stripe vai tentar de novo; o lugar mantém o Premier enquanto isso.",
@@ -163,12 +184,20 @@ export const PUSH_TEXT: Readonly<Record<PushLocale, Readonly<Record<PushTextKey,
     "bid.team_new": "Nova oferta · {amount} a {percent} · {minutes} minutos",
     "bid.team_sixty": "A oferta está em {percent} · {credit} de crédito",
     "bid.team_last": "Últimos 5 minutos: {amount} a {percent}",
+    "bid.accepted": "Aceitou sua oferta. {amount} em créditos agora, bônus de {bonus} em {wait}.",
+    "bid.accepted.unnamed": "Um lugar aceitou sua oferta. {amount} em créditos agora, bônus de {bonus} em {wait}.",
+    "bid.failed": "Seu cartão foi recusado, então sua oferta foi encerrada. Nada foi cobrado.",
+    "bid.expired": "Nenhum lugar aceitou sua oferta. Nada foi cobrado.",
+    "wait.minute": "{count} minuto",
+    "wait.minutes": "{count} minutos",
+    "wait.hour": "{count} hora",
+    "wait.hours": "{count} horas",
   },
 };
 
 /** The values a sentence's slots take: amounts as moneyLabel wrote them, a
  *  day as the sender wrote it, a tier's English name. */
-export type PushTextSlot = "amount" | "bonus" | "date" | "tier" | "percent" | "minutes" | "credit";
+export type PushTextSlot = "amount" | "bonus" | "date" | "tier" | "percent" | "minutes" | "credit" | "wait" | "count";
 export type PushTextValues = Partial<Record<PushTextSlot, string>>;
 
 /** One sentence in one language, its slots filled. A slot with no value is
@@ -176,5 +205,19 @@ export type PushTextValues = Partial<Record<PushTextSlot, string>>;
  *  guessed number. English is the fallback for a key a catalog lacks. */
 export function pushText(locale: PushLocale, key: PushTextKey, values: PushTextValues = {}): string {
   const sentence = PUSH_TEXT[locale]?.[key] ?? EN[key];
-  return sentence.replace(/\{(amount|bonus|date|tier|percent|minutes|credit)\}/g, (slot, name: PushTextSlot) => values[name] ?? slot);
+  return sentence.replace(/\{(amount|bonus|date|tier|percent|minutes|credit|wait|count)\}/g, (slot, name: PushTextSlot) => values[name] ?? slot);
+}
+
+/** How long until a bonus lands, in one language, from the row's
+ *  bonus_wait_minutes (MESITA-6767): whole hours as hours ("1 hour",
+ *  "3 hours"), anything else as minutes ("45 minutes"). Null for a wait that
+ *  is not a whole number of minutes above zero: the caller then says no
+ *  wait at all, never a guessed one. */
+export function waitText(locale: PushLocale, minutes: unknown): string | null {
+  if (typeof minutes !== "number" || !Number.isInteger(minutes) || minutes <= 0) return null;
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return pushText(locale, hours === 1 ? "wait.hour" : "wait.hours", { count: String(hours) });
+  }
+  return pushText(locale, minutes === 1 ? "wait.minute" : "wait.minutes", { count: String(minutes) });
 }

@@ -50,6 +50,7 @@ const PUSH_DEFAULTS = {
   premier_renewal_reminder: true,
   premier_billing: true,
   bid_team: true,
+  bid_guest: true,
   other: false,
 };
 

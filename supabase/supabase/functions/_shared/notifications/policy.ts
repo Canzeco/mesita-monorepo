@@ -76,6 +76,12 @@ export const PUSH_EVENTS = {
     label: "Bids: a place's team hears about a bid (new, halfway down, last 5 minutes)",
     default: true,
   },
+  // MESITA-6767: the guest who bid hears how it ended: accepted (the won
+  // bid's credit push), card declined at Accept, or expired.
+  bid_guest: {
+    label: "Bids: the guest hears how their bid ended (accepted, card declined, expired)",
+    default: true,
+  },
   other: {
     label: "Likes, feed activity and everything else",
     default: false,
