@@ -484,9 +484,33 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
   return out;
 }
 
-/** Tickets › Vouchers, from the one wallet read. */
-export function voucherTickets(answer: Pick<WalletRead, "balances">): WalletLine[] {
-  return voucherLines(answer.balances);
+/** MESITA-6776: a purchase with no credit yet (still being confirmed, or it
+ *  failed) has no ledger line, so the read lists it apart: one row each, the
+ *  amount and its bonus, Processing or Failed as the server's catalog status
+ *  says. No entry to open (`entryKey` empty): the row opens its place. */
+export function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
+  return purchases.map((p) => ({
+    id: p.purchase_id,
+    place: p.place?.name ?? i18n.t("pay.code.aPlace"),
+    placeId: p.place_id,
+    photo: p.place?.photo ?? null,
+    entryKey: "",
+    line: [
+      money(p.amount_cents, p.currency),
+      p.bonus_cents > 0 ? i18n.t("tickets.row.bonusAmount", { amount: `+${money(p.bonus_cents, p.currency)}` }) : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    amount: moneyLabel(p.amount_cents, p.currency),
+    state: statusFrom("voucher", p.ticket_status, () => "processing"),
+    at: p.created_at,
+  }));
+}
+
+/** Tickets › Vouchers, from the one wallet read: the purchases with no credit
+ *  yet first (MESITA-6776), then one line per voucher credited. */
+export function voucherTickets(answer: Pick<WalletRead, "balances" | "purchases">): WalletLine[] {
+  return [...purchaseLines(answer.purchases ?? []), ...voucherLines(answer.balances)];
 }
 
 /** One row of Tickets › Gifts: the place, who it is with, the signed
