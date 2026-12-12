@@ -9,13 +9,17 @@
 //   cancel    the guest's ✕ (MESITA-5236): ends the ticket for both sides in
 //             any live state, through endTicket; an accepted bill's held
 //             credits come back
+//   other_way the guest left the bank's check of a card Pay (MESITA-6799):
+//             the charge is cancelled at Stripe, then the bill is open again.
+//             outcome: released | paid | already
 //
 //   accept + tender card (MESITA-6653, DORMANT behind the place's pay_cards):
 //             the guest's Pay by a saved card, a direct charge on the place's
 //             account with no Mesita fee (_shared/bills/bill-card.ts): the
 //             credit first, the card for the rest and the tip
 //
-// Body: { bill_id, action: accept | decline | not_mine | cancel, version?,
+// Body: { bill_id, action: accept | decline | not_mine | cancel | other_way,
+//         version?,
 //         tender?: "card", card_pm_id?: pm_… (with tender card) }
 // Response: { ok: true, outcome, attempt_id?, tab_id?, status?, card? }
 //   card: { status: succeeded | processing | requires_action, payment_intent_id,
@@ -31,7 +35,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/http.ts";
 import { requireConsumerRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
-import { answerBill, answerBillCard } from "../_shared/bills/guest-bill.ts";
+import { answerBill, answerBillCard, leaveCard } from "../_shared/bills/guest-bill.ts";
 import { isPaymentMethodId } from "../_shared/bills/tab-card.ts";
 
 serveJson("consumer-bill-answer", async (req) => {
@@ -44,7 +48,7 @@ serveJson("consumer-bill-answer", async (req) => {
   const versioned = action === "accept" || action === "decline";
   const card = action === "accept" && tender === "card";
   if (
-    !isUuid(billId) || !["accept", "decline", "not_mine", "cancel"].includes(String(action)) ||
+    !isUuid(billId) || !["accept", "decline", "not_mine", "cancel", "other_way"].includes(String(action)) ||
     (versioned && !Number.isInteger(version)) ||
     (tender !== undefined && tender !== null && !card) || (card && !isPaymentMethodId(cardPmId))
   ) {
@@ -53,6 +57,7 @@ serveJson("consumer-bill-answer", async (req) => {
 
   try {
     if (card) return await answerBillCard(admin, user, { billId, version: version as number, cardPmId: cardPmId as string });
+    if (action === "other_way") return await leaveCard(admin, user, billId);
     return await answerBill(admin, user, { billId, action, version });
   } catch (err) {
     return failWithRequestId("consumer-bill-answer", "Couldn't send your answer. Try again.", err);

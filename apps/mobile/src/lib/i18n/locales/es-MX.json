@@ -327,7 +327,9 @@
       "lost": "Estamos revisando tu pago. No pagues otra vez todavía.",
       "lostAsk": "Aún no vemos tu pago. Confirma con tu mesero antes de pagar.",
       "bankCheck": "Seguir con la revisión del banco",
-      "bankWait": "Si dejas la revisión del banco, podrás pagar de otra forma en hasta diez minutos."
+      "bankWait": "Termina la verificación del banco o paga de otra forma. Se te cobra una sola vez.",
+      "otherWay": "Pagar de otra forma",
+      "otherWayFailed": "No pudimos detener el pago con tarjeta. Intenta de nuevo."
     },
     "seeAll": "Ver todo",
     "myCredits": "My Credits",

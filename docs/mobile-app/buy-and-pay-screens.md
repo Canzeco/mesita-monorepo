@@ -50,7 +50,7 @@ Pay Bill is waiter-led: the guest opens the QR for a place, the waiter scans it 
 | Bill, sent back | "You said the amount is wrong", waiting for the fix | none |
 | Payment | Bill, Tip, Your credits and **You pay** on black; how to pay it ([Paying by card](../pay-bill/paying-by-card.md)); the green Prepay line; Wrong amount and Not my bill as links | Pay MX$X · I'll pay MX$X at the table · Pay with my credits |
 | Waiting | What the waiter takes, then who said yes and who has not | Show my QR |
-| Confirming | The amount and a spinner | Continue the bank check, when one was left open |
+| Confirming | The amount and a spinner | Continue the bank check and Pay another way, when one was left open |
 | Receipt | "Paid" on green, how it was paid, the lines, Credits left here from a fresh read | Done · See ticket |
 | Ended | "Checkout ended" on red, why, what happened to the money | Show a new QR · Back to Pay |
 

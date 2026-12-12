@@ -13,7 +13,7 @@ import { awayBill, type BillRow, billRefusal, billState, endTicket, guestBillVie
 import { tellPlace } from "../business/place-live.ts";
 import { runInBackground } from "../core/background.ts";
 import { billPaidBy, sendBillPaidPush } from "./bill-paid-push.ts";
-import { billCardGate, billCardStore, pollBillCard, runBillCard } from "./bill-card.ts";
+import { billCardGate, billCardStore, leaveBillCard, pollBillCard, runBillCard } from "./bill-card.ts";
 import { ownCard } from "./tab-card.ts";
 import { readAccount, readSettings } from "../business/payments.ts";
 import { readCustomer } from "../premier/boost.ts";
@@ -208,6 +208,21 @@ async function cardPayHere(admin: SupabaseClient, bill: BillRow): Promise<boolea
     console.error("consumer-pay-code-get: card_pay read failed", String(err).slice(0, 200));
     return false;
   }
+}
+
+/** PAY ANOTHER WAY (MESITA-6799): the guest left the bank's check and wants
+ *  the bill back now, not when the cron cancels it ten minutes later. */
+export async function leaveCard(admin: SupabaseClient, user: { id: string }, billId: string): Promise<Response> {
+  const bill = await readBill(admin, billId);
+  if (!bill || bill.consumer_id !== user.id || bill.livemode !== paymentsLivemode()) return json({ ok: false, code: "gone", error: "This bill is gone" }, 404);
+  const key = paymentsStripeKey();
+  if (!key) return json({ ok: false, code: "try_again", error: "Card payments are unavailable. Try again." }, 503);
+  const outcome = await leaveBillCard(admin, stripeClient(key), bill, Date.now());
+  console.log("[consumer-bill-answer]", JSON.stringify({ action: "other_way", bill_id: bill.id, outcome }));
+  if (outcome === "confirming") return json({ ok: false, code: "confirming", error: "Your bank is confirming this payment. Wait a moment." }, 409);
+  // A paid one was told by settlePaidPayment.
+  if (outcome === "released") await tellPlace(admin, "bill", bill.id);
+  return json({ ok: true, outcome });
 }
 
 /** The guest's Pay by card (MESITA-6653), DORMANT: refused (card_off) unless

@@ -70,7 +70,7 @@ export function CodeScreen({
   const [kept, setKept] = useState<PayCode | null>(null);
   const [misses, setMisses] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | "card" | null>(null);
+  const [busy, setBusy] = useState<"accept" | "decline" | "cancel" | "card" | "other_way" | null>(null);
   // HOW THIS BILL IS PAID (MESITA-6785): the pick, the last refusal and a
   // payment with no answer yet, for the bill on screen (pay-choice.ts).
   const [memory, remember] = useReducer(payMemory, "", emptyPay);
@@ -408,6 +408,23 @@ export function CodeScreen({
     return () => clearTimeout(id);
   }, [confirmingId, bankOpen, charge]);
 
+  // PAY ANOTHER WAY (MESITA-6799): the server cancels the charge at Stripe
+  // first, and the bill comes back open. The bank's yes may win: then it is paid.
+  const otherWay = async (id: string) => {
+    if (busy || charging.current) return;
+    setBusy("other_way");
+    setNote(null);
+    try {
+      await answerBill(id, "other_way");
+      sentCardPays.clear(id);
+      if (alive.current) setBankOpen(null);
+    } catch (error) {
+      if (alive.current) setNote(error instanceof EdgeError && error.kind === "refusal" ? error.message : i18n.t("pay.choice.otherWayFailed"));
+    }
+    await refresh();
+    if (alive.current) setBusy(null);
+  };
+
   // A payment nobody can see for half a minute: said once, codes only.
   const lostAsk = choice?.locked === true && memory.lostAt !== null && now - memory.lostAt >= LOST_ASK_MS;
   useEffect(() => {
@@ -529,8 +546,15 @@ export function CodeScreen({
     if (phase === "over") return [{ label: t("pay.bill.newQr"), onPress: () => void newQr() }, backToPay];
     if (phase === "paid") return [{ label: t("pay.bill.done"), onPress: onClose }, ...(receiptId ? [{ label: t("pay.bill.seeTicket"), kind: "line" as const, onPress: () => openReceipt(receiptId) }] : [])];
     if (phase === "confirming") {
-      if (!bill || bankOpen !== bill.id || bill.checking) return [];
-      return [{ label: t("pay.choice.bankCheck"), busy: charged, onPress: () => { const sent = sentCardPays.get(bill.id); if (sent) void charge(sent); } }];
+      if (!bill || bill.checking || charged) return [];
+      const sent = sentCardPays.get(bill.id);
+      const open = bankOpen === bill.id;
+      // A phone that no longer holds the Pay it sent has no check to continue.
+      if (!open && (sent || slowFor !== bill.id)) return [];
+      return [
+        ...(open && sent ? [{ label: t("pay.choice.bankCheck"), disabled: busy !== null, onPress: () => void charge(sent) }] : []),
+        { label: t("pay.choice.otherWay"), kind: "line" as const, busy: busy === "other_way", onPress: () => void otherWay(bill.id) },
+      ];
     }
     if (phase === "accepted") return [myQr];
     if (phase === "sent" && quote && choice && !stale) {

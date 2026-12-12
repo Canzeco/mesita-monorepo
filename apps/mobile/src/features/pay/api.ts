@@ -428,7 +428,7 @@ export function awayPayBill(billId: string): void {
 
 export function answerBill(
   billId: string,
-  action: "accept" | "decline" | "not_mine" | "cancel",
+  action: "accept" | "decline" | "not_mine" | "cancel" | "other_way",
   version?: number,
 ): Promise<void> {
   const body: Record<string, string | number> = { bill_id: billId, action };
