@@ -32,7 +32,7 @@ const STATE_KEY: Record<MyPlaceState, string> = {
 };
 
 const PRIMARY =
-  "bg-foreground text-background inline-flex h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90";
+  "bg-action-business text-action-business-foreground inline-flex h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90";
 const SECONDARY =
   "border-border hover:bg-muted/60 inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-5 text-sm font-semibold transition-colors";
 
