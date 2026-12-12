@@ -34,13 +34,14 @@ Sign-in opens on the ways in (Apple on iPhone, Google, phone). On the phone step
 
 | Screen | State | What the guest sees |
 | --- | --- | --- |
-| `pay/code` | Waiting | The code, large, on a white field, with the time it has left; the screen stays awake |
+| `pay/code` | Waiting | The QR, large, on white; the screen stays awake until the bill is paid |
 | `pay/code` | No signal, code already minted | The same code until it expires: it was minted online, and the waiter's scan needs the waiter's signal |
-| `pay/code` | No signal, nothing minted | "No connection. Your code needs one." Try again, and "You can also pay the waiter directly." |
+| `pay/code` | No signal, nothing minted | Try again, where the QR goes |
 | `pay/code` | Expired | A new code, minted at once when online |
 | `pay/code` | Bill arrives | The bill opens on the same screen with a haptic; there is no separate bill route |
-| `pay/code` | Waiting on either side | Who has confirmed and who has not; it re-reads while open, follows the bill's Realtime topic and re-reads on return to the front |
-| `pay/code` | Paid | The receipt |
+| `pay/code` | Waiting on either side | Who has said yes and who has not; it re-reads while open, follows the bill's Realtime topic and re-reads on return to the front |
+| `pay/code` | No signal on a sent bill | "Reconnecting…" in place of the total, which may be old, and no Pay button |
+| `pay/code` | Paid | "Paid" until the guest taps Done or See ticket, which opens the visit's ticket |
 
 The receipt shows date and time in the market zone (America/Mexico_City), because `consumer-payment-get` sends no place time zone. Every status and the Paid/Refunded lines come from the catalog, never the raw server word. What Pay Bill is and how the handshake works is [Pay bill](../pay-bill/README.md).
 

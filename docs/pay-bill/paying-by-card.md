@@ -46,7 +46,9 @@ Stripe's answer can come by the Connect webhook receiver, the settle cron (`cron
 
 ## The screens
 
-- **The guest.** The poll answers `card_pay` on the Payment step: the place takes cards now. The phone then asks "How do you pay the MX$X?" with two options, the saved card (the default one at first) and "Cash or card terminal", and one button: "Pay MX$X" or "I'll pay MX$X at the table". The card is offered only from Stripe's minimum up and never once the waiter took the bill.
+The whole screen, state by state, is [The money screens](../mobile-app/buy-and-pay-screens.md).
+
+- **The guest.** The poll answers `card_pay` on the Payment step: the place takes cards now. Under the total the phone then asks "How do you pay the MX$X?" with two options, the saved card (the default one at first) and "Cash or card terminal", and one button: "Pay MX$X" or "I'll pay MX$X at the table". The card is offered only from Stripe's minimum up and never once the waiter took the bill.
   - **One answer.** `payChoice` (`apps/mobile/src/features/pay/pay-choice.ts`) gives the options, the one on, the button, the card to send and the message; the screen draws and sends only that. It never moves to another card by itself. After a refusal nothing is on until the guest taps. The table comes on by itself only while no card was on for this bill: the place takes none, the guest has none, or the cards did not load in 3 seconds.
   - **A lost answer** (`card-charge.ts`). The same Pay is sent again when its answer is lost and when the bank's check closes, at most 3 more times, 2 seconds apart: the server answers the same payment. Still nothing: both options close and the page says "Checking your payment. Don't pay again yet." until a read that started after the loss; after 30 seconds it says to check with the waiter. A check left open offers "Continue the bank check". A guest who comes back to a bill still confirming has its Pay asked once more, when this phone sent it.
   - **Add a card** opens over the bill and the new card is the one that bill uses.
