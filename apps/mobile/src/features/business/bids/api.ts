@@ -11,7 +11,7 @@ import { callBusiness, EdgeError } from "@/lib/edge";
 
 // MONITOR › BIDS ON THE PHONE (MESITA-6544; the web's lib/business-api.ts
 // getLiveBids, getBids, acceptBid and lib/bids.ts). Every figure is the
-// server's (business-bid-list: place_cents, give_cents, credit_cents…); the
+// server's (business-bid-list: amount_cents, fee_cents, credit_cents…); the
 // phone only formats. Behind the `bids` flag: off, the list answers 404
 // not_available and this reads null.
 
@@ -34,8 +34,8 @@ const bid = z.object({
   bonus_bps: z.number().catch(0),
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
-  place_cents: z.number().catch(0),
-  give_cents: z.number().catch(0),
+  // Mesita's 10% of the price, owed and billed monthly (MESITA-6768).
+  fee_cents: z.number().catch(0),
   created_at: z.string(),
   expires_at: z.string(),
   seconds_left: z.number().catch(0),
@@ -57,6 +57,7 @@ const stats = z.object({
   ended: z.number().catch(0),
   accepted: z.number().catch(0),
   received_cents: z.number().catch(0),
+  fee_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   bonus_cents: z.number().catch(0),
 });
@@ -65,7 +66,7 @@ const liveRead = z.object({ place_credit: credit, live: z.array(bid).catch([]) }
 const fullRead = liveRead.extend({
   history: z.array(bid).catch([]),
   next: cursor,
-  stats: stats.catch({ live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, credit_cents: 0, bonus_cents: 0 }),
+  stats: stats.catch({ live: 0, sent: 0, ended: 0, accepted: 0, received_cents: 0, fee_cents: 0, credit_cents: 0, bonus_cents: 0 }),
 });
 export type PlaceBidsLive = z.infer<typeof liveRead> & { readAt: number };
 export type PlaceBids = z.infer<typeof fullRead> & { readAt: number };

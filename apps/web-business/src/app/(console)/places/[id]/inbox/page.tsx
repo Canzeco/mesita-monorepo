@@ -81,7 +81,7 @@ export default async function InboxPage({ params }: { params: Promise<{ id: stri
               <div className="flex gap-8">
                 <div className="flex flex-col">
                   <span className="text-muted-foreground text-xs font-semibold">You receive</span>
-                  <span className="text-status-green-foreground text-xl font-bold tabular-nums">{bidMoney(b.place_cents, b.currency)}</span>
+                  <span className="text-status-green-foreground text-xl font-bold tabular-nums">{bidMoney(b.amount_cents, b.currency)}</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-muted-foreground text-xs font-semibold">Credit you owe</span>

@@ -14,7 +14,8 @@ import { BidPie } from "./bid-pie";
 
 // THE BID TICKET, BUSINESS SIDE, ON A PHONE (MESITA-6544, the web's
 // bids/BidTicket): "Bid from Ana" and its status box; The deal (the pie,
-// Guest paid · Bonus · Credit you owe Ana in red · You receive in green);
+// Guest paid · Bonus · Credit you owe Ana in red · You receive in green, the
+// whole price · Mesita's fee, billed monthly; MESITA-6768);
 // What happened, the server's timeline. No "credit used" line (decision on
 // MESITA-6544: a spend is tied to a payment, not to the bid's purchase).
 
@@ -41,17 +42,18 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
         </Text>
         <View style={styles.deal}>
           <BidPie
-            placeCents={bid.place_cents}
+            cashCents={bid.amount_cents}
             creditCents={bid.credit_cents}
             currency={cur}
             size={120}
-            label={t("bids.pieLabel", { credit: money(bid.credit_cents, cur), cash: money(bid.place_cents, cur), give: money(bid.give_cents, cur) })}
+            label={t("bids.pieLabel", { credit: money(bid.credit_cents, cur), amount: money(bid.amount_cents, cur), bonus: money(bid.bonus_cents, cur) })}
           />
           <View style={styles.lines}>
             <Line label="Guest paid" value={money(bid.amount_cents, cur)} />
             <Line label="Bonus" value={`${money(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
             <Line label={t("bids.creditOwe", { name })} value={money(bid.credit_cents, cur)} ink="statusRedInk" />
-            <Line label="You receive" value={money(bid.place_cents, cur)} ink="statusGreenInk" top />
+            <Line label="You receive" value={money(bid.amount_cents, cur)} ink="statusGreenInk" top />
+            <Line label="Mesita's fee, billed monthly" value={money(bid.fee_cents, cur)} />
           </View>
         </View>
       </View>

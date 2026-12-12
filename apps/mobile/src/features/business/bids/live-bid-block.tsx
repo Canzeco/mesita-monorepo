@@ -10,8 +10,9 @@ import type { BusinessT } from "../access/words";
 import { guestName, type PlaceBid } from "./api";
 
 // ONE LIVE BID ON A PHONE (MESITA-6544, the web's BidsPanel block below lg):
-// the guest and the time left; You receive (green) and Credit you owe (red)
-// side by side; then the bold amber "N places competing" beside a
+// the guest and the time left; You receive now (green, the whole price,
+// with Mesita's fee, billed monthly, under it; MESITA-6768) and You owe in
+// food (red) side by side; then the bold amber "N places competing" beside a
 // full-height green Accept. Accept is left out for an editor.
 
 const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
@@ -61,15 +62,18 @@ export function LiveBidBlock({
       <View style={styles.pair}>
         <View style={styles.flex}>
           <Text role="caption" tone="muted">
-            You receive
+            {t("bids.receiveNow")}
           </Text>
           <Text role="strong" tone="statusGreenInk" style={styles.num}>
-            {money(bid.place_cents, bid.currency)}
+            {money(bid.amount_cents, bid.currency)}
+          </Text>
+          <Text role="caption" tone="muted">
+            {t("bids.feeMonthly", { amount: money(bid.fee_cents, bid.currency) })}
           </Text>
         </View>
         <View style={styles.flex}>
           <Text role="caption" tone="muted">
-            Credit you owe
+            {t("bids.oweInFood")}
           </Text>
           <Text role="strong" tone="statusRedInk" style={styles.num}>
             {money(bid.credit_cents, bid.currency)}

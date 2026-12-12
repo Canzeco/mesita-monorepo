@@ -6,9 +6,10 @@
 // (Live · Paid, bonus pending · Completed · Expired · Cancelled · Failed ·
 // Taken by another place), the falling bonus now, what the place receives
 // now (the price) and Mesita's 10% it owes, billed monthly, whether its full
-// credit fits the place's room now, how many places it was sent to, its timeline (sent · accepted · bonus · ended) and
-// the guest: first name, last initial and photo when they chose to show
-// their profile, else "Private guest".
+// credit fits the place's room now, how many places it was sent to, its
+// timeline (sent · accepted · bonus · ended) and the guest: first name, last
+// initial and photo when they chose to show their profile, else "Private
+// guest".
 //
 // Body: { place_id: uuid, scope?: "live" | "full" (default),
 //   before?: { created_at, id } (the `next` of the page before),

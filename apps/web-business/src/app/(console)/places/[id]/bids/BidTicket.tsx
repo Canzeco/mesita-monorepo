@@ -3,7 +3,8 @@
 // The bid ticket, Business side (MESITA-6544): the Monitor row modal
 // (RowModal, opened by ?open=<bidId>, as every Monitor row) for one bid.
 // "Bid from Ana" and its status box, The deal (the pie and its rows: Guest
-// paid · Bonus · Credit you owe Ana in red · You receive in green), then
+// paid · Bonus · Credit you owe Ana in red · You receive in green, the whole
+// price · Mesita's fee, billed monthly; MESITA-6768), then
 // What happened, the server's timeline. No "Credit Ana has used" line: a
 // spend is tied to a payment, not to the purchase a bid made, so the figure
 // cannot be exact (decision on MESITA-6544).
@@ -38,18 +39,19 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
         <h3 className="text-sm font-semibold">The deal</h3>
         <div className="flex flex-wrap items-center gap-5">
           <BidPie
-            placeCents={bid.place_cents}
-            giveCents={bid.give_cents}
+            cashCents={bid.amount_cents}
+            bonusCents={bid.bonus_cents}
             creditCents={bid.credit_cents}
             currency={cur}
-            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), cash: bidMoney(bid.place_cents, cur), give: bidMoney(bid.give_cents, cur) })}
+            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), amount: bidMoney(bid.amount_cents, cur), bonus: bidMoney(bid.bonus_cents, cur) })}
             size={120}
           />
           <dl className="min-w-48 flex-1">
             <Line label="Guest paid" value={bidMoney(bid.amount_cents, cur)} />
             <Line label="Bonus" value={`${bidMoney(bid.bonus_cents, cur)} · ${pctLabel(bid.bonus_bps)}`} />
             <Line label={t("bids.creditOwe", { name })} value={<span className="text-status-red-foreground font-semibold">{bidMoney(bid.credit_cents, cur)}</span>} />
-            <Line label="You receive" value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.place_cents, cur)}</span>} top />
+            <Line label="You receive" value={<span className="text-status-green-foreground font-semibold">{bidMoney(bid.amount_cents, cur)}</span>} top />
+            <Line label="Mesita's fee, billed monthly" value={bidMoney(bid.fee_cents, cur)} muted />
           </dl>
         </div>
       </section>

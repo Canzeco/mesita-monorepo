@@ -13,8 +13,9 @@ import { BidPie } from "./bid-pie";
 import { acceptStyle } from "./live-bid-block";
 
 // ACCEPT A BID ON A PHONE (MESITA-6544, the web's bids/AcceptDialog): the
-// question, the falling bonus, the pie with You get now (green) and You give
-// away (red), the sentence with its two bold amounts, then Accept. Every
+// question, the falling bonus, the pie with You receive MX$1,000 now (green),
+// Mesita's fee MX$100, billed monthly, and You owe the guest MX$1,410 in food
+// (red) (MESITA-6768), the sentence with its two bold amounts, then Accept. Every
 // figure is the server's. The press never repeats itself: while it is out
 // the sheet cannot close, and a lost answer reads the list, not a failure.
 
@@ -31,12 +32,12 @@ export type AcceptState =
 const money = (c: number, cur: string) => moneyLabel(c, cur.toUpperCase());
 
 /** "<b>…</b>" in a catalog sentence, drawn bold. */
-function Bold({ text }: { text: string }) {
+function Bold({ text, tone }: { text: string; tone?: "statusGreenInk" }) {
   const parts = text.split(/<b>|<\/b>/);
   return (
-    <Text role="body">
+    <Text role="body" tone={tone}>
       {parts.map((p, i) => (
-        <Fragment key={i}>{i % 2 === 1 ? <Text role="body" style={styles.bold}>{p}</Text> : p}</Fragment>
+        <Fragment key={i}>{i % 2 === 1 ? <Text role="body" tone={tone} style={styles.bold}>{p}</Text> : p}</Fragment>
       ))}
     </Text>
   );
@@ -80,28 +81,29 @@ export function AcceptSheet({
         </View>
         <View style={styles.deal}>
           <BidPie
-            placeCents={bid.place_cents}
+            cashCents={bid.amount_cents}
             creditCents={bid.credit_cents}
             currency={cur}
             size={140}
-            label={t("bids.pieLabel", { credit: money(bid.credit_cents, cur), cash: money(bid.place_cents, cur), give: money(bid.give_cents, cur) })}
+            label={t("bids.pieLabel", { credit: money(bid.credit_cents, cur), amount: money(bid.amount_cents, cur), bonus: money(bid.bonus_cents, cur) })}
           />
           <View style={styles.lines}>
-            <Text role="strong" tone="statusGreenInk" style={styles.num}>
-              {t("bids.youGetNow", { amount: money(bid.place_cents, cur) })}
+            <Bold text={t("bids.youReceiveNow", { amount: money(bid.amount_cents, cur) })} tone="statusGreenInk" />
+            <Text role="small" tone="muted" style={styles.num}>
+              {t("bids.feeMonthly", { amount: money(bid.fee_cents, cur) })}
             </Text>
             <Text role="strong" tone="statusRedInk" style={styles.num}>
-              {t("bids.youGiveAway", { amount: money(bid.give_cents, cur) })}
+              {t("bids.youOweFood", { amount: money(bid.credit_cents, cur) })}
             </Text>
           </View>
         </View>
         <Bold
           text={t("bids.acceptSentence", {
             count: BONUS_HOURS,
-            cash: money(bid.place_cents, cur),
+            amount: money(bid.amount_cents, cur),
             credit: money(bid.credit_cents, cur),
-            now: money(bid.amount_cents, cur),
             bonus: money(bid.bonus_cents, cur),
+            fee: money(bid.fee_cents, cur),
           })}
         />
         {bid.fits === false ? (

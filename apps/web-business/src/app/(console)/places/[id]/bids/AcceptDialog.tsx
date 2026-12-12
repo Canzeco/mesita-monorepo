@@ -2,8 +2,10 @@
 
 // The Accept window (MESITA-6544, Pato's mockup: "simple, not SaaS"). A
 // native <dialog>, RowModal's shape. "Accept Ana's bid?", the falling bonus,
-// the pie of what the place gets (green) and gives away (red), one sentence
-// that says it all, then Not now · Accept at 70.42%.
+// the pie of what the place receives now (green) and the bonus it owes in
+// food (red), three lines (You receive MX$1,000 now · Mesita's fee MX$100,
+// billed monthly · You owe the guest MX$1,410 in food; MESITA-6768), one
+// sentence that says it all, then Not now · Accept at 70.42%.
 //
 // ACCEPT MOVES REAL MONEY. Every figure is the server's, and refreshes with
 // every 5 s read while the window is open. The answer decides what shows:
@@ -109,16 +111,19 @@ export function AcceptDialog({
 
         <div className="flex flex-wrap items-center gap-5">
           <BidPie
-            placeCents={bid.place_cents}
-            giveCents={bid.give_cents}
+            cashCents={bid.amount_cents}
+            bonusCents={bid.bonus_cents}
             creditCents={bid.credit_cents}
             currency={cur}
-            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), cash: bidMoney(bid.place_cents, cur), give: bidMoney(bid.give_cents, cur) })}
+            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), amount: bidMoney(bid.amount_cents, cur), bonus: bidMoney(bid.bonus_cents, cur) })}
             size={140}
           />
-          <div className="flex min-w-0 flex-col gap-2 text-base font-semibold tabular-nums">
-            <p className="text-status-green-foreground">{t("bids.youGetNow", { amount: bidMoney(bid.place_cents, cur) })}</p>
-            <p className="text-status-red-foreground">{t("bids.youGiveAway", { amount: bidMoney(bid.give_cents, cur) })}</p>
+          <div className="flex min-w-0 flex-col gap-2 text-base tabular-nums">
+            <p className="text-status-green-foreground">
+              <Trans i18nKey="bids.youReceiveNow" values={{ amount: bidMoney(bid.amount_cents, cur) }} components={{ b: <strong /> }} />
+            </p>
+            <p className="text-muted-foreground text-sm">{t("bids.feeMonthly", { amount: bidMoney(bid.fee_cents, cur) })}</p>
+            <p className="text-status-red-foreground font-semibold">{t("bids.youOweFood", { amount: bidMoney(bid.credit_cents, cur) })}</p>
           </div>
         </div>
 
@@ -127,10 +132,10 @@ export function AcceptDialog({
             i18nKey="bids.acceptSentence"
             count={BONUS_HOURS}
             values={{
-              cash: bidMoney(bid.place_cents, cur),
+              amount: bidMoney(bid.amount_cents, cur),
               credit: bidMoney(bid.credit_cents, cur),
-              now: bidMoney(bid.amount_cents, cur),
               bonus: bidMoney(bid.bonus_cents, cur),
+              fee: bidMoney(bid.fee_cents, cur),
             }}
             components={{ b: <strong /> }}
           />

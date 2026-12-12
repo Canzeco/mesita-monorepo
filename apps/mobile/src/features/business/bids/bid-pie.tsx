@@ -6,27 +6,28 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { colors } from "@/theme";
 
 // THE BID'S PIE (MESITA-6544, the web's bids/BidPie.tsx): one donut of the
-// credit the place gives. Green, the cash it gets now (place_cents); red,
-// the rest (give_cents); "Credits MX$1,704" in the middle. The arcs are
+// credit the place gives. Green, what it receives now (amount_cents, the
+// whole price, MESITA-6768); red, the rest, the bonus it owes in food;
+// "Credits MX$1,704" in the middle. The arcs are
 // drawing only; every amount is the server's. One label says all three.
 
 const R = 42;
 const C = 2 * Math.PI * R;
 
 export function BidPie({
-  placeCents,
+  cashCents,
   creditCents,
   currency,
   label,
   size = 140,
 }: {
-  placeCents: number;
+  cashCents: number;
   creditCents: number;
   currency: string;
   label: string;
   size?: number;
 }) {
-  const cash = creditCents > 0 ? Math.min(1, Math.max(0, placeCents / creditCents)) : 0;
+  const cash = creditCents > 0 ? Math.min(1, Math.max(0, cashCents / creditCents)) : 0;
   const green = cash * C;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
