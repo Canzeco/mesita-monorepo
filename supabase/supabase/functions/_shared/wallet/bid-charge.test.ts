@@ -8,7 +8,7 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
-import { type BidChargeArgs, chargeBidPurchase, PLACE_SIDE } from "./bid-charge.ts";
+import { ACCEPT_TIMEOUT, type BidChargeArgs, chargeBidPurchase, PLACE_SIDE, timeOutBidAccept } from "./bid-charge.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC } from "./money.ts";
 
@@ -357,4 +357,43 @@ Deno.test("bid charge: a confirm and its read both refused by a disconnected acc
   const res = await chargeBidPurchase(s.store, stripe, ARGS);
   assertEquals(res, { outcome: "place_refused", code: "permission_error" });
   assertEquals(s.log, ["openPi:pi_14", `release:${PLACE_SIDE}permission_error`]);
+});
+
+// ── MESITA-6765: an Accept that never finished ─────────────────────────────
+
+Deno.test("bid timeout: a PaymentIntent already canceled with no card error (a place-side cancel whose press died) is released place-side", async () => {
+  const s = fakeStore(row({ status: "open", stripe_payment_intent_id: "pi_1" }));
+  const { stripe, calls } = fakeStripe(() => ({ id: "pi_1", status: "canceled" }));
+  assertEquals(await timeOutBidAccept(s.store, stripe, PURCHASE), "released");
+  assertEquals(calls.map((c) => c.method), ["GET"]);
+  assertEquals(s.log, [`release:${ACCEPT_TIMEOUT}`]);
+});
+
+Deno.test("bid timeout: a bank check the absent guest cannot pass is cancelled, then the guest's (card_declined)", async () => {
+  const s = fakeStore(row({ status: "open", stripe_payment_intent_id: "pi_1" }));
+  const { stripe, calls } = fakeStripe((c) => ({ id: "pi_1", status: c.method === "POST" ? "canceled" : "requires_action" }));
+  assertEquals(await timeOutBidAccept(s.store, stripe, PURCHASE), "declined");
+  assertEquals(calls.map((c) => `${c.method} ${c.path}`), ["GET payment_intents/pi_1", "POST payment_intents/pi_1/cancel"]);
+  assertEquals(calls[1].opts?.idempotencyKey, `bid-accept-timeout-cancel:${PURCHASE}:pi_1`);
+  assertEquals(s.log, ["release:card_declined:authentication_required"]);
+});
+
+Deno.test("bid timeout: an opening row a twin press named a PaymentIntent on meanwhile is not released", async () => {
+  const s = fakeStore(row());
+  const inner = s.store.release;
+  s.store.release = async (id, code, opts) => {
+    await s.store.openPi(id, "pi_twin");
+    return inner(id, code, opts);
+  };
+  const { stripe, calls } = fakeStripe(() => ({}));
+  assertEquals(await timeOutBidAccept(s.store, stripe, PURCHASE), "pending");
+  assertEquals(calls, []);
+  assertEquals(s.now().status, "open");
+});
+
+Deno.test("bid timeout: a row already decided is left alone", async () => {
+  const s = fakeStore(row({ status: "paid", stripe_payment_intent_id: "pi_1" }));
+  const { stripe, calls } = fakeStripe(() => ({}));
+  assertEquals(await timeOutBidAccept(s.store, stripe, PURCHASE), "pending");
+  assertEquals([calls, s.log], [[], []]);
 });

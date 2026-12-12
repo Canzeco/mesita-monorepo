@@ -310,3 +310,106 @@ async function confirm(
   }
   return await settle(store, stripe, row, account, confirmed, args);
 }
+
+// ── An Accept that never finished (MESITA-6765) ────────────────────────────
+
+/** How long a bid's purchase may stay unpaid before the settle cron frees
+ *  the bid: an Accept is one request, and one that has not paid (and is not
+ *  `processing` at Stripe) after 2 minutes died on the way. */
+export const BID_ACCEPT_TIMEOUT_MS = 2 * 60_000;
+
+/** The stripe_error of a row the settle cron released because its Accept
+ *  never finished: place-side, so the bid goes back to live (or expired). */
+export const ACCEPT_TIMEOUT = `${PLACE_SIDE}accept_timeout`;
+
+/** Where the cron leaves a timed-out bid purchase:
+ *  - `settle`: Stripe says succeeded; the caller's normal settle credits it;
+ *  - `pending`: processing at Stripe, or something moved under us; read
+ *    again next tick, never released;
+ *  - `released`: released place-side (`bid_place:accept_timeout`);
+ *  - `declined`: the guest's card refused (Stripe card_error), released
+ *    `card_declined:<code>`, the bid fails. */
+export type BidTimeoutOutcome = "settle" | "pending" | "released" | "declined";
+
+/** The decline code of a PaymentIntent the guest's card refused, or null
+ *  when nothing on it says the card refused. A bank check (requires_action)
+ *  the absent guest cannot pass is a card refusal, as on the press. Pure. */
+export function cardDeclineCode(pi: Record<string, unknown>): string | null {
+  const last = pi.last_payment_error as Record<string, unknown> | null | undefined;
+  if (last && typeof last === "object" && last.type === "card_error") {
+    return String(last.decline_code ?? last.code ?? "declined").slice(0, 48);
+  }
+  if (pi.status === "requires_action") return "authentication_required";
+  return null;
+}
+
+/** MESITA-6765: a bid's purchase still unpaid BID_ACCEPT_TIMEOUT_MS after it
+ *  opened (the server died between the open and the confirm, or before any
+ *  PaymentIntent). Never releases a row whose PaymentIntent could still
+ *  succeed: the PaymentIntent is cancelled first, and the row is released
+ *  only when Stripe answers `canceled`. A PaymentIntent that succeeded is
+ *  credited by the caller (`settle`); one still processing is left alone.
+ *  Only a card error fails the bid; anything else frees it place-side. */
+export async function timeOutBidAccept(store: PurchaseStore, stripe: StripeCall, purchaseId: string): Promise<BidTimeoutOutcome> {
+  const row = await store.read(purchaseId);
+  if (!row || (row.status !== "opening" && row.status !== "open")) return "pending";
+  if (row.stripe_checkout_session_id || !row.stripe_account_id) return "settle";
+  const account = row.stripe_account_id;
+
+  if (!row.stripe_payment_intent_id) {
+    // No PaymentIntent was ever stored, so none can be confirmed: a twin
+    // press creating one now finds the row failed (openPi refuses) and
+    // cancels it. Released only while it still names none.
+    await store.release(row.id, ACCEPT_TIMEOUT, { onlyUncharged: true });
+    const after = await store.read(row.id);
+    return after?.status === "failed" && !after.stripe_payment_intent_id ? "released" : "pending";
+  }
+
+  const piId = row.stripe_payment_intent_id;
+  const path = `payment_intents/${encodeURIComponent(piId)}`;
+  const pi = await stripe("GET", path, undefined, { stripeAccount: account });
+  const ended = await endedAs(store, row.id, pi);
+  if (ended) return ended;
+
+  // Unconfirmed, declined or waiting on a bank check: cancel, read the
+  // answer, then release.
+  let after: Record<string, unknown>;
+  try {
+    after = await stripe("POST", `${path}/cancel`, { cancellation_reason: "abandoned" }, {
+      stripeAccount: account,
+      idempotencyKey: `bid-accept-timeout-cancel:${row.id}:${piId}`,
+    });
+  } catch (err) {
+    // The PaymentIntent moved under us (a late confirm): read it again.
+    if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
+    after = await stripe("GET", path, undefined, { stripeAccount: account });
+  }
+  // A card refusal read before the cancel still names the guest's card.
+  const code = cardDeclineCode(after) ?? cardDeclineCode(pi);
+  return (await endedAs(store, row.id, after, code)) ?? "pending";
+}
+
+/** A PaymentIntent that took (or is taking) money, or was cancelled; null
+ *  while it could still be confirmed. */
+async function endedAs(
+  store: PurchaseStore,
+  id: string,
+  pi: Record<string, unknown>,
+  code: string | null = cardDeclineCode(pi),
+): Promise<BidTimeoutOutcome | null> {
+  switch (pi.status) {
+    case "succeeded":
+      return "settle";
+    case "processing":
+      return "pending";
+    case "canceled":
+      if (code) {
+        await store.release(id, `card_declined:${code}`);
+        return "declined";
+      }
+      await store.release(id, ACCEPT_TIMEOUT);
+      return "released";
+    default:
+      return null;
+  }
+}

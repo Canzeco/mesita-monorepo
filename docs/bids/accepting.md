@@ -1,6 +1,6 @@
 # Accepting a bid and the charge
 
-A place accepts a bid by hand, and only its owner can: `business-bid-accept` answers 403 `owner_only` to an editor. The Accept locks the bid, opens a purchase row, charges the guest's saved card off-session on the place's own Stripe account, and only then marks the bid won. No place ever reads a win that was not paid. The rule that decides everything below: a refusal by the guest's card fails the bid; a refusal by the place's own side puts the bid back to live for every place.
+A place accepts a bid by hand, and only its owner can: `business-bid-accept` answers 403 `owner_only` to an editor. The Accept locks the bid, opens a purchase row, charges the guest's saved card off-session on the place's own Stripe account, and only then marks the bid won. No place ever reads a win that was not paid. The rule that decides everything below: a refusal by the guest's card fails the bid; a refusal by the place's own side, or an Accept that never finished, puts the bid back to live for every place. A `failed` bid means one thing: Stripe answered `card_error` (the bank declined, or asked for a check the absent guest cannot pass).
 
 ## The steps
 
@@ -30,7 +30,7 @@ The card was already checked with its bank when the guest sent the bid ([The car
 
 Where the PaymentIntent lands: `succeeded` credits the row; `processing` is left to the settle paths; anything else cancels the PaymentIntent and fails the row `card_declined:<code>`.
 
-**Idempotency.** Every Stripe call carries a key named after the purchase row: `bid-accept-clone:<purchase_id>`, `bid-accept-pi:<purchase_id>`, `bid-accept-confirm:<purchase_id>`. Two presses on one row make one clone, one PaymentIntent and one confirm. A twin request still talking to Stripe answers `in_progress`. A throw (Stripe unreachable) leaves the row as it is; the next press replays it, and the settle cron fails a row left `opening` past its pay window. A press that finds the PaymentIntent created but never confirmed confirms it under the same key.
+**Idempotency.** Every Stripe call carries a key named after the purchase row: `bid-accept-clone:<purchase_id>`, `bid-accept-pi:<purchase_id>`, `bid-accept-confirm:<purchase_id>`. Two presses on one row make one clone, one PaymentIntent and one confirm. A twin request still talking to Stripe answers `in_progress`. A throw (Stripe unreachable) leaves the row as it is; the next press replays it, and the settle cron frees a row still unpaid after 2 minutes ([An Accept that never finishes](#an-accept-that-never-finishes)). A press that finds the PaymentIntent created but never confirmed confirms it under the same key.
 
 ## A refusal on the place's side
 
@@ -44,10 +44,22 @@ The place reads about its own side: `needs_stripe`, "Finish connecting Stripe be
 
 `wallet_bid_accept_close` takes the press's purchase id and moves the bid only while the bid still names that purchase. A stale press replaying a released row can never fail, or win, a bid that went back to live and was taken on another purchase. The minute cron also returns a bid released place-side to live, so a press that died after the release still frees the bid.
 
+## An Accept that never finishes
+
+An Accept is one request. If the server dies between opening the purchase and Stripe's answer, the purchase is left `opening` (no PaymentIntent yet) or `open` (a PaymentIntent created but never confirmed). The settle cron (`cron-wallet-settle`, every 5 minutes) frees it: a bid's purchase (`voucher = 'bid'`) not paid 2 minutes after it opened (`BID_ACCEPT_TIMEOUT_MS`) goes through `timeOutBidAccept` in `_shared/wallet/bid-charge.ts`, before the 10-minute `opening` rule and before the give-up. So the bid is free again 2 to 7 minutes after the Accept, out of its 15.
+
+- **No PaymentIntent:** the row is released `bid_place:accept_timeout`, only while it still names none. A twin press that creates one afterwards finds the row failed, cannot store it and cancels it, so it is never confirmed.
+- **A PaymentIntent:** it is read on Stripe. `succeeded` is credited like any charge, and the minute cron makes the bid `accepted`. `processing` is left alone, and a bid row is never given up while Stripe still says processing. Anything else is **cancelled first**, and the row is released only when Stripe answers `canceled` (key `bid-accept-timeout-cancel:<purchase_id>:<pi>`). A cancel Stripe refuses because the PaymentIntent moved is read again and decided by that answer; Stripe unreachable leaves the row for the next tick. Never a release of a row whose PaymentIntent could still succeed.
+- **Which release:** a PaymentIntent the guest's card refused (`last_payment_error` of type `card_error`, or `requires_action`) is released `card_declined:<code>` and the bid fails. Everything else is released `bid_place:accept_timeout`, place-side: the minute cron (`wallet_bids_expire`) puts the bid back to `live`, or `expired` past its time.
+
+The belt: `wallet_bids_expire` also returns to live (or expired) an `accepting` bid whose purchase is `needs_review` and was never paid, so `accepting` always has an exit, whatever the settle cron did. An accepting bid holds the guest's one live bid (`wallet_bids_one_live_idx`) and cannot be cancelled, so a bid stuck there would lock the guest out of bids.
+
+The owner pressing Accept again on a row the cron released reads `try_again`, "This Accept didn't go through and nothing was charged. The bid is still open: try again." (the `bid_place:*` release rule above). Once the minute cron has freed the bid, the press is a fresh Accept on a new purchase row.
+
 ## Refusals of Accept
 
 All are English sentences from the server that Business on the web and the phone show as answered: 404 `not_found` · 409 `needs_stripe`, `taken`, `expired`, `cancelled`, `failed`, `place_off`, `place_cap` ("Your credit line has not enough credit available for this bid."), `card_declined`, `try_again`, `in_progress`, `paused` · 403 `owner_only` · 503 when payments are not configured.
 
 ## Code
 
-`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270130140000_fee_rates_zero_and_ten.sql`). Tests: `bid-charge.test.ts`, `bids.test.ts` and `tests/database/bid_place_release.test.sql`.
+`supabase/supabase/functions/business-bid-accept/index.ts`, `_shared/wallet/bids.ts` (`acceptBid`, `acceptRefusal`), `_shared/wallet/bid-charge.ts`, and the SQL `wallet_bid_accept_open`, `wallet_bid_accept_release`, `wallet_bid_accept_close` (latest in `20270130061537_bid_place_side_release.sql` and `20270130140000_fee_rates_zero_and_ten.sql`), `wallet_bids_expire` (latest in `20270131183000_bid_accept_timeout.sql`), and the settle cron's bid timeout in `_shared/bills/settle-cron.ts`. Tests: `bid-charge.test.ts`, `bids.test.ts`, `settle-cron.test.ts`, `tests/database/bid_place_release.test.sql` and `tests/database/bid_accept_timeout.test.sql`.
