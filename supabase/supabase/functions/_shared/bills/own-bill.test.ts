@@ -59,7 +59,11 @@ function rows(table: string, q: URLSearchParams): unknown[] {
   return [];
 }
 
-async function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  return Promise.resolve(answer(input, init));
+}
+
+function answer(input: string | URL | Request, init?: RequestInit): Response {
   const req = input instanceof Request ? input : new Request(input, init);
   const url = new URL(req.url);
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
