@@ -2,7 +2,7 @@
 @source "../../../../packages/place-profile/src";
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
   /* BRAND-TOKENS:START (generated — do not hand-edit; run: deno task sync-brand) */
   /* --- Mesita brand · generated from assets/brand/brand.json --- */

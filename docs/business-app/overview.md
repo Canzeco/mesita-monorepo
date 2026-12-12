@@ -27,7 +27,7 @@ Pato 2026-12-11 (MESITA-6729): no single giant onboarding. Two states stay apart
 - **Display only:** every money door still asks the server; the lock only decides what the console draws. The phone does the same ([The business side](../mobile-app/business-side.md)).
 - **At the foot**, under a hairline, one row: **Account** (`/account`). The switch to the guest web (https://mesita.ai, same tab) is on the Account page.
 
-The menu is dark grey (`#18181b`, MESITA-6691, Pato: "that wine is repulsive … not black but dark") for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 40 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
+The menu is ink (`#141414`, MESITA-6781, Pato's canvas; dark grey before) for everyone, with white rows and monochrome Phosphor icons; the open page is a white-tinted pill. The colours are swapped inside the menu only (`.business-rail` in `globals.css`); the pages stay light. The menu is 288 px wide, every row 40 px tall. On a short window the groups scroll and the Account row stays pinned. Each page's name and icon come from one table, `components/shell/place-tab-meta.ts`, which the menu and the page header both read.
 
 **Which place is current.** The one in the URL, else the last place you opened this visit, else the first place you run. The menu is never empty: with no place at all, the card reads "Choose a place" and every row still shows, every row greyed and not a link.
 
