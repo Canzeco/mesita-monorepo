@@ -7,7 +7,7 @@ Every event kind, who sends it and which screens listen, topic by topic. The gue
 ### `reservation`
 
 - **Sent by** the reservation write door (`_shared/reservations/reservation-doc.ts`; every write goes through `reservation_write`): `{ kind: "reservation", id }` to the ticket's guest once a write lands that changes what the guest sees. That is the stored status, the booking call starting or ending (`attempts_state`; Calling is a call on the line), the table's time, the place's offer, or a change the place asked for. A write whose guards failed, or one that touches only claims, call logs, counters or notes, sends nothing.
-- **Heard by** `useReservationsLive` (`apps/mobile/src/features/reservations/live.ts`), mounted once in the root layout. Each event, or a resync, drops every cached `reservations` read, so Me › Bookings, an open reservation and the reserve screen re-read `consumer-reservations-list`.
+- **Heard by** `useReservationsLive` (`apps/mobile/src/features/reservations/live.ts`), mounted once in the root layout. Each event, or a resync, drops every cached `reservations` read, so Me › Tickets, an open reservation and the reserve screen re-read `consumer-reservations-list`.
 - **Fallback.** A reservation waiting on the place is read every 10 seconds (`BOOKING_POLL_MS`, `features/reservations/queries.ts`); the timer stops while the channel is joined.
 
 ### `balance` and `purchase`

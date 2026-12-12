@@ -68,7 +68,7 @@ A file exists only when it has content; a small feature has `api.ts`, `screens/`
 | `identity` | Onboarding and editing my profile |
 | `discovery` | Home's catalog, families, Search, the active location and cities, Liked places, Find your place |
 | `place` | The place screen and its Menu, Contact, Offers and Upgrade pages; Add a place |
-| `reservations` | Reserve, a reservation, Reschedule, the Bookings list, calendar links |
+| `reservations` | Reserve, a reservation, Reschedule, the reads behind Tickets' Reservations filter, calendar links |
 | `wallet` | A place's Loyalty Card, Send Gift and its picker |
 | `pay` | The Pay tab, its place lists, the guest QR and the bill, the receipt, Buy, a gift link, Bid Credits |
 | `social` | The feed, a person, a report |
@@ -83,7 +83,7 @@ Where a route's feature is not obvious:
 | `(tabs)/pay/*`, `wallet/place/[id]/buy`, `me/bid` | `pay` |
 | `wallet/place/[id]`, `wallet/place/[id]/send`, `wallet/send` | `wallet` |
 | `place/upgrade` (Find your place), `me/saved` | `discovery` |
-| `(tabs)/me/bookings` | `reservations`, with `settings`' calendar screen as its Calendar half |
+| `(tabs)/me/tickets` | `settings`, reading `wallet`, `pay` and `reservations` through their index |
 | `(tabs)/me` | `settings`' Me screen; signed out it holds `auth`'s phone sign-in, mid-onboarding `identity`'s onboarding |
 | `me/profile`, `onboarding` | `identity` |
 | `me/notifications` | `notifications` |

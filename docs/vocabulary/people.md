@@ -4,7 +4,7 @@ Who is who. Mesita has guests, the people who run a place, the waiter at the tab
 
 - **consumer** — the guest side, in code and data: the `consumers` table, the `consumer-*` Edge Functions, `apps/mobile`. Never in copy. [Consumers](../consumers/README.md).
 - **guest** — the same person, in the copy they read. A warmth word, not an account type.
-- **visitor** — a person who has not signed in. The phone app shows a visitor three tabs, **Home · Search · Sign**; Pay, Bookings and Me wait for an account. The guest web is visitor-only. Code says `anonymous`: the phone gates on `useGate().member`, and the shared rules for what a visitor may call are in `packages/place-profile/src/lib/anonymous-gate.ts`.
+- **visitor** — a person who has not signed in. The phone app shows a visitor three tabs, **Home · Search · Sign**; Pay and Me wait for an account. The guest web is visitor-only. Code says `anonymous`: the phone gates on `useGate().member`, and the shared rules for what a visitor may call are in `packages/place-profile/src/lib/anonymous-gate.ts`.
 - **member** — a signed-in guest, in code (`member`); a "member" read or view counts only signed-in guests.
 - **owner** — the person who claimed a place and runs it in Mesita Business. One per place. How a claim is proved is in [Verifications](../verifications/README.md).
 - **editor** — a person the owner added to the place. An editor reads and edits the place but does not decide money: money calls answer `owner_only`. Owner and editor are the two `place_members` roles.

@@ -146,7 +146,7 @@ function Root() {
   useOpenTappedPush(gate === "open" && member);
   // The bank's page of a 3-D Secure check returns to Stripe (MESITA-5992).
   useStripeReturn();
-  // Bookings and the balance follow the guest's channel (MESITA-5814).
+  // Reservations and the balance follow the guest's channel (MESITA-5814).
   useReservationsLive();
   useWalletLive();
 

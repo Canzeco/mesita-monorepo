@@ -52,7 +52,7 @@ The receipt shows date and time in the market zone (America/Mexico_City), becaus
 - **Add a place** waits 250 ms before looking a name up, drops answers older than the latest, and disables its rows while an add runs.
 - **The menu viewer** lays the image out at zoom size inside scroll views in both directions, so a zoomed menu pans on both platforms.
 - **Contact links** open https only, and each service row opens only its own domain or a subdomain. The phone row opens `tel:` with digits only.
-- **Bookings** read a live clock (`useNow`) that updates on focus, on return to the front and every 60 s. Rows are buttons labelled with place, time and status. A failed action shows as a danger alert.
+- **Reservations**, in Tickets and on their own page, read a live clock (`useNow`) that updates on focus, on return to the front and every 60 s. A failed action shows as a danger alert.
 - **Keep in your calendar** shows an error when a calendar fails to open, marks a calendar added only after it opened, and shows a danger line with Try again when its first read fails.
 - **A place's sheets** (Off and More) have a scrim behind the card, so tapping the card does not close them.
 

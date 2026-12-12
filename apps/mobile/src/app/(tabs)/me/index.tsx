@@ -20,7 +20,7 @@ export default function Route() {
       signIn={signedIn ? <OnboardingScreen /> : <PhoneScreen onSent={sent} />}
       nav={{
         onPartners: () => go("/me/partners"),
-        onBookings: () => router.push({ pathname: "/me/tickets", params: { tab: "reservations" } }),
+        onReservations: () => router.push({ pathname: "/me/tickets", params: { tab: "reservations" } }),
         onProfile: () => go("/me/profile"),
         onPhone: () => go("/me/phone"),
         onInstagram: () => go("/me/instagram"),

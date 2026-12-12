@@ -24,8 +24,8 @@ export type MeState =
   | { kind: "profile"; profile: Profile; lastUpdated: number | null };
 
 export type MeNav = {
-  /** Me › Bookings (MESITA-6688: it left the bar). */
-  onBookings: () => void;
+  /** Tickets on its Reservations filter (MESITA-6795). */
+  onReservations: () => void;
   onProfile: () => void;
   onPlan: () => void;
   onInstagram: () => void;
@@ -44,8 +44,8 @@ type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: Icon
 
 /** THE GRID IS TEN CELLS IN PATO'S PAIRS (MESITA-6716): Profile · Plan,
  *  Instagram · Phone, Notifications · Reservations, Liked · Tickets,
- *  Business · Settings. Reservations is the old Bookings (its page stays
- *  /me/bookings); Business is a cell now, opening the app's own Business
+ *  Business · Settings. Reservations opens Tickets on that
+ *  filter; Business is a cell now, opening the app's own Business
  *  side. Referrals is the one box under the grid. */
 export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
@@ -53,7 +53,7 @@ export const ME_TILES: readonly Tile[] = [
   { key: "onInstagram", label: "Instagram", icon: "instagram" },
   { key: "onPhone", label: "Phone", icon: "phone" },
   { key: "onNotifications", label: "Notifications", icon: "bell" },
-  { key: "onBookings", label: "Reservations", icon: "calendar-check" },
+  { key: "onReservations", label: "Reservations", icon: "calendar-check" },
   { key: "onSaved", label: "Liked", icon: "heart" },
   { key: "onTickets", label: "Tickets", icon: "ticket" },
   { key: "onBusiness", label: "Business", icon: "store" },

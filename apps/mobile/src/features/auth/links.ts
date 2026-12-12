@@ -245,7 +245,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (payPlace) return { kind: "path", path: `/pay/code?placeId=${segment(payPlace[1])}` };
   const payBill = bare.match(/^\/pay\/bill\/([^/]+)$/);
   if (payBill) return { kind: "path", path: `/pay/code?billId=${segment(payBill[1])}` };
-  // The web's new addresses (MESITA-5438): Pay at /wallet, Bookings at
+  // The web's new addresses (MESITA-5438): Pay at /wallet, reservations at
   // /reservations/<chip>, Integrations and ticket chips under Me. Each opens
   // the native screen its old address opened; the chips come before the
   // native /reservations/<id> pattern, which would read "past" as an id.
@@ -281,7 +281,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (ticketCredit) return { kind: "path", path: `/me/credit?placeId=${segment(ticketCredit[1])}&entry=${segment(ticketCredit[2])}` };
   const ticketGift = bare.match(/^\/me\/tickets\/gifts\/([^/]+)$/);
   if (ticketGift) return { kind: "path", path: `/me/gift?id=${segment(ticketGift[1])}` };
-  // Bookings' chips (LEGACY): "past" is never a reservation's id.
+  // The old reservation chips (LEGACY): "past" is never a reservation's id.
   if (LEGACY[bare]) return { kind: "path", path: LEGACY[bare] };
   if (bare === "/me/settings/integrations") return { kind: "path", path: "/me/integrations" };
   // A Tickets chip keeps its kind (the web's ticketTabOf: gifts-in and

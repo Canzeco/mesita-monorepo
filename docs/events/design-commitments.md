@@ -19,7 +19,7 @@ An RSVP is a reservation with an optional `event_id`. There is no separate event
 ## Surfaces are reused, not added
 
 - The place's **Overview** gets a "Tonight / upcoming" rail, next to the hours, not next to the menu.
-- **Reserve** can bind a reservation to an instance, and the phone's **Bookings** tab lists those reservations like any other.
+- **Reserve** can bind a reservation to an instance, and the phone's **Tickets** lists those reservations like any other.
 - **Search** may later prefer places with an event on; that is a later stage.
 - No Home Events pill, no Me tile, no second action button on the place.
 - **Cover is display-only.** It is paid in cash at the door; Mesita never holds that money.

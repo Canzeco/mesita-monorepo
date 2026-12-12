@@ -13,8 +13,7 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 | **Home** tab (`/`) | The location box, Nearby · Popular · Social, the families row, one column of place cards |
 | **Search** tab | A full-screen Google map with a search bar, family chips and a card rail |
 | **Pay** tab | Pay Bill, Buy Credits (and Bid Credits with the `bids` flag), Method, Tickets, My Credits (one row per place) |
-| **Bookings** tab | Calendar · Upcoming · Past (members only) |
-| **Me** tab | The guest's card and eight tiles (Profile, Plan, Instagram, Phone, Notifications, Tickets, Liked, Settings), Referrals, Mesita Business. Signed out it is **Sign**, the phone sign-in |
+| **Me** tab | The guest's card and ten tiles (Profile, Plan, Instagram, Phone, Notifications, Reservations, Liked, Tickets, Business, Settings), then Referrals. Signed out it is **Sign**, the phone sign-in |
 | Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a Loyalty Card, Buy, Send Gift; a person; Add a place |
 | Windows | Categories, Location, Welcome |
 | Gate screens | Sign-in, Onboarding, Update required, Suspended |

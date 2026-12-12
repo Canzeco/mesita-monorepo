@@ -2,7 +2,7 @@
 
 The words for booking a table. A guest asks in the app; Mesita's voice agent phones the place; the answer comes back to the guest. The flow end to end is in [Reservations](../reservations/README.md), the agents in [Voice agent](../voice-agent/README.md).
 
-- **reservation** — a guest holding a table (`reservations`). Requested by the guest on the place screen's **Reserve**, placed by the **Reservationist** on the phone. No bonus and no credit, deliberately. The guest's reservations live on the **Bookings** tab.
+- **reservation** — a guest holding a table (`reservations`). Requested by the guest on the place screen's **Reserve**, placed by the **Reservationist** on the phone. No bonus and no credit, deliberately. The guest's reservations live inside **Tickets**, under its Reservations filter.
 - **Reserve** — the place screen's button and the page it opens. Shown only where the place takes reservations; once the guest holds one, the button reads **Booking** or **Booked** with the time.
 - **monthly cap** — how many reservation requests a guest may make in a calendar month, by Plan: **Free 3**, **Mesita One 10** (`RESERVATION_CAP_BY_PLAN`, `_shared/reservations/reservation-cap.ts`), unless an operator set a per-guest override.
 - **Plan** — the guest's plan: **Free · Mesita One**, on Me › Plan (`consumer-plan-get`, `consumer-plan-start`, `consumer-plan-cancel`). [Consumers](../consumers/README.md).
