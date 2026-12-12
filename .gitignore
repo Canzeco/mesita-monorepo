@@ -10,6 +10,9 @@ node_modules/
 .env.*
 !.env.example
 
+# a local editor's settings; Cursor is not in the pipeline (MESITA-6758)
+.cursor/
+
 # local-only agent config (and the copy Redeye takes before it arms)
 .claude/settings.local.json
 .claude/.redeye-backup.json
