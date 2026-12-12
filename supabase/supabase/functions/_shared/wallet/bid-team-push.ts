@@ -3,11 +3,11 @@
 // every live seat of that place with "New bid" on gets three pushes while the
 // bid is live:
 //
-//   1  at the start                "New bid · MX$1,000 at 50% · 60 minutes"
+//   1  at the start                "New bid · MX$1,000 at 50% · 15 minutes"
 //   2  halfway down the fall       "Bid now at 35% · MX$1,350 credit"
-//      (bonus <= start - trunc((start - floor) / 2): 35%, minute 15)
-//   3  in the last 10 minutes      "Last 10 minutes: MX$1,000 at 20%"
-//      (the bid's last 10 minutes, which are at the floor: MESITA-6646)
+//      (bonus <= start - trunc((start - floor) / 2): 35%, minute 7.5)
+//   3  in the last 5 minutes       "Last 5 minutes: MX$1,000 at 30%"
+//      (from minute 10, still falling: MESITA-6762)
 //
 // THE RULES
 //   · Only the cron sends (cron-bid-pushes, every minute, job push-bids).
@@ -24,7 +24,7 @@
 //     the stage is the one due now; wallet_bid_team_push_done writes it down.
 //     A late tick sends only the highest stage due; the lower ones are closed
 //     skipped (wallet_bid_team_pushes_due), so a stale "New bid" never
-//     follows the 60% push.
+//     follows the halfway push.
 //   · Recipients and their devices are read before the claim. Nobody to tell
 //     closes the row no_device, with no retry. The bid's status is read again
 //     just before Expo is called: a bid accepted meanwhile gets nothing.
@@ -56,7 +56,7 @@ import { bidBonusBps, bidBonusCents } from "./bids.ts";
 export type BidTeamStage = 1 | 2 | 3;
 
 /** Stage 3 starts when this many minutes or fewer are left. */
-export const LAST_MINUTES = 10;
+export const LAST_MINUTES = 5;
 /** At most this many pushes a tick; the rest wait for the next. */
 export const DUE_PER_TICK = 200;
 /** At most this many bids are worked on at once. */

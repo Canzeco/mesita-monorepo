@@ -1,7 +1,7 @@
 // Supabase Edge Function — cron-bid-pushes (internal)
 //
 // MESITA-6545: a place's team gets three pushes per bid (at the start, at
-// 60%, in the last 10 minutes). pg_cron calls it every minute (job
+// halfway down, in the last 5 minutes). pg_cron calls it every minute (job
 // `push-bids`), and only while the `bids` flag is on and a bid is live: the
 // job's own command checks both before it makes the request. One tick sends
 // every push owed now (_shared/wallet/bid-team-push.ts runBidPushes): the

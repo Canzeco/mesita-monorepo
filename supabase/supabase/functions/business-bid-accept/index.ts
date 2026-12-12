@@ -8,7 +8,7 @@
 //   1. the place's Stripe account is charging (409 needs_stripe);
 //   2. wallet_bid_accept_open, under the bid's row lock: the bid is live,
 //      before its time and was sent to this place; the bonus is read now
-//      (50% falling 1 point a minute, never under 20%), in whole pesos;
+//      (50% falling 2 points a minute, never under 20%), in whole pesos;
 //      the purchase row opens only if the place's credit lines have room for
 //      the full credit, paid amount + bonus (409 place_cap); the bid reads
 //      accepting, so every other place reads "Taken by another place";

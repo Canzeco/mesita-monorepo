@@ -6,11 +6,11 @@ A place learns about a bid from a phone push. Each place a bid was sent to hears
 
 | Stage | When | English text (`_shared/notifications/push-text.ts`) |
 | --- | --- | --- |
-| 1 | at the start | "New bid · MX$1,000 at 50% · 60 minutes" (`bid.team_new`) |
-| 2 | when the bonus is halfway down its fall: at or under start − (start − floor) / 2, as integers, which is 35% and minute 15 with today's numbers | "Bid now at 35% · MX$1,350 credit" (`bid.team_sixty`) |
-| 3 | in the bid's last 10 minutes, which are at the floor (`LAST_MINUTES`) | "Last 10 minutes: MX$1,000 at 20%" (`bid.team_last`) |
+| 1 | at the start | "New bid · MX$1,000 at 50% · 15 minutes" (`bid.team_new`) |
+| 2 | when the bonus is halfway down its fall: at or under start − (start − floor) / 2, as integers, which is 35% and minute 7.5 with today's numbers | "Bid now at 35% · MX$1,350 credit" (`bid.team_sixty`) |
+| 3 | in the bid's last 5 minutes (`LAST_MINUTES`), from minute 10 | "Last 5 minutes: MX$1,000 at 30%" (`bid.team_last`) |
 
-Every number is the bid's own at the moment of the push: the amount, the bonus now as a whole percent rounded down, the credit, the minutes left. The title is the place's name ("Mesita" without one). The sentences exist in en, es-MX ("Nueva oferta…", "La oferta va en…", "Últimos 10 minutos…") and pt-BR; each member gets their own language, as for every push.
+Every number is the bid's own at the moment of the push: the amount, the bonus now as a whole percent rounded down, the credit, the minutes left. The title is the place's name ("Mesita" without one). The sentences exist in en, es-MX ("Nueva oferta…", "La oferta va en…", "Últimos 5 minutos…") and pt-BR; each member gets their own language, as for every push.
 
 ## Who hears it
 
@@ -32,4 +32,4 @@ The push's `data` is `{ kind: "bid_team", place_id, bid_id }`: never an amount, 
 
 **Kill switches.** The console's `bid_team` switch (next tick), or a forward migration with `select cron.unschedule('push-bids')`; reverting the migration file does not unschedule the job.
 
-Code: `_shared/wallet/bid-team-push.ts`, `supabase/supabase/functions/cron-bid-pushes/`, migration `20270129204500_bid_team_pushes.sql`. Test: `tests/database/bid_team_push_claim.test.sql`.
+Code: `_shared/wallet/bid-team-push.ts`, `supabase/supabase/functions/cron-bid-pushes/`, migrations `20270129204500_bid_team_pushes.sql` and `20270131170000_bid_fifteen_minutes_and_card_change.sql` (the last 5 minutes). Test: `tests/database/bid_team_push_claim.test.sql`.

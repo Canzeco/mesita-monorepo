@@ -1572,6 +1572,8 @@
     "bonusTitle": "El bono empieza en {{start}}",
     "bonusLine_one": "Baja {{count}} punto por minuto hasta {{floor}} y ahí se queda {{hold}} minutos.",
     "bonusLine_other": "Baja {{count}} puntos por minuto hasta {{floor}} y ahí se queda {{hold}} minutos.",
+    "bonusLineEnd_one": "Baja {{count}} punto por minuto hasta {{floor}}. La puja termina a los {{minutes}} minutos.",
+    "bonusLineEnd_other": "Baja {{count}} puntos por minuto hasta {{floor}}. La puja termina a los {{minutes}} minutos.",
     "waitLine_one": "El bono llega {{count}} hora después de que un lugar acepte.",
     "waitLine_other": "El bono llega {{count}} horas después de que un lugar acepte.",
     "sendTo": "Enviar a",
@@ -1622,6 +1624,22 @@
       "cancelBody": "Ningún lugar podrá aceptarla. No se cobra nada.",
       "keep": "Mantenerla",
       "cancelled": "Puja cancelada."
+    },
+    "card": {
+      "title": "Cambiar tarjeta",
+      "change": "Cambiar",
+      "saved": "Tu tarjeta guardada",
+      "chargedOnly": "Se cobra solo si un lugar acepta",
+      "changed": "Aprobada. Tu puja ya la usa",
+      "keeps": "Tu puja sigue activa. Conserva {{card}} hasta que tu banco apruebe la nueva tarjeta.",
+      "current": "En tu puja ahora",
+      "declined": "Tu banco la rechazó",
+      "pick": "Elige otra tarjeta",
+      "use": "Usar {{card}}",
+      "checking": "Consultando a tu banco…",
+      "free": "La revisión del banco no cuesta nada.",
+      "notLive": "Esta puja ya terminó o un lugar la aceptó.",
+      "failed": "No se pudo cambiar la tarjeta. Tu puja conserva la que tiene."
     },
     "accepted": {
       "title": "{{place}} aceptó",

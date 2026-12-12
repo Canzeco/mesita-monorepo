@@ -44,6 +44,7 @@ import {
 } from "../bids";
 import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardTitle } from "../method";
+import { ChangeCardSheet } from "./change-card-sheet";
 import { PickPlacesSheet } from "./pick-places-sheet";
 
 /** How often a live bid is read again while the screen is in front: a place
@@ -64,6 +65,13 @@ export function useBids(enabled = true) {
   return { query, at };
 }
 
+/** The guest's saved cards, read again when the screen comes back to the
+ *  front: a card just added on Add card is there. */
+function useSavedCards() {
+  const focused = useIsFocused();
+  return useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: focused, staleTime: 0 });
+}
+
 /** A clock that ticks every second while `on`. */
 export function useNow(on: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -78,7 +86,7 @@ export function useNow(on: boolean): number {
 /** BID CREDITS (Pato's mockup, 2026-12-09, MESITA-6543): Send a bid, then
  *  the bid itself as it lives (the bonus falling every second, Cancel),
  *  is accepted (who, the credit, when the bonus is ready, See the ticket) or
- *  ends (no place in 60 minutes; nothing charged). The blue is Bid Credits'
+ *  ends (no place in 15 minutes; nothing charged). The blue is Bid Credits'
  *  everywhere. Behind the `bids` flag: off, the screen says Bids are not
  *  available yet. */
 export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTicket: (bidId: string) => void }) {
@@ -106,7 +114,7 @@ export function BidScreen({ onAddCard, onTicket }: { onAddCard: () => void; onTi
   }
   const followed = (followId ? data.bids.find((b) => b.id === followId) : null) ?? liveBid(data.bids);
   if (followed) {
-    return <BidFollow bid={followed} read={data} onAgain={() => setFollowId("")} onTicket={() => onTicket(followed.id)} />;
+    return <BidFollow bid={followed} read={data} onAgain={() => setFollowId("")} onTicket={() => onTicket(followed.id)} onAddCard={onAddCard} />;
   }
   return <SendBid read={data} at={at} onSent={(id) => setFollowId(id)} onAddCard={onAddCard} />;
 }
@@ -125,7 +133,7 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
   const [picking, setPicking] = useState(false);
   // One request id per bid: a retry after a lost answer is the same bid.
   const requestId = useRef(Crypto.randomUUID());
-  const method = useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal) });
+  const method = useSavedCards();
   const lastCard = useQuery({ queryKey: LAST_CARD_KEY, queryFn: readLastCard, staleTime: Infinity });
   const cards = method.data?.cards ?? [];
   const cardId = method.data ? defaultCardId(cards, lastCard.data ?? null) : null;
@@ -202,7 +210,13 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
         <View style={[styles.card, styles.bonusCard]}>
           <Text role="strong" tone="bidSoftInk">{t("bids.bonusTitle", { start: wholePct(rules.start_bps) })}</Text>
           <Text role="small" tone="bidSoftInk">
-            {t("bids.bonusLine", { count: Math.round(rules.decay_bps_per_min / 100), floor: wholePct(rules.floor_bps), hold: rules.hold_min })} {t("bids.waitLine", { count: hours })}
+            {t(rules.hold_min > 0 ? "bids.bonusLine" : "bids.bonusLineEnd", {
+              count: Math.round(rules.decay_bps_per_min / 100),
+              floor: wholePct(rules.floor_bps),
+              hold: rules.hold_min,
+              minutes: bidMinutes(rules),
+            })}{" "}
+            {t("bids.waitLine", { count: hours })}
           </Text>
           <Text role="small" tone="bidSoftInk">
             {moneyLabel(amount, rules.currency)} → {moneyLabel(amount + bonusCentsAt(amount, rules.start_bps), rules.currency)} … {moneyLabel(amount + bonusCentsAt(amount, rules.floor_bps), rules.currency)}
@@ -279,8 +293,8 @@ function SendBid({ read, at, onSent, onAddCard }: { read: BidsRead; at: { lat: n
 
 // ── The bid as it lives and ends ────────────────────────────────────────────
 
-function BidFollow({ bid, read, onAgain, onTicket }: { bid: Bid; read: BidsRead; onAgain: () => void; onTicket: () => void }) {
-  if (bid.status === "live") return <LiveBid bid={bid} read={read} />;
+function BidFollow({ bid, read, onAgain, onTicket, onAddCard }: { bid: Bid; read: BidsRead; onAgain: () => void; onTicket: () => void; onAddCard: () => void }) {
+  if (bid.status === "live") return <LiveBid bid={bid} read={read} onAddCard={onAddCard} />;
   if (bid.status === "paid_bonus_pending" || bid.status === "completed") return <AcceptedBid bid={bid} read={read} onTicket={onTicket} />;
   return <EndedBid bid={bid} rules={read.rules} onAgain={onAgain} />;
 }
@@ -289,7 +303,7 @@ function placeName(read: BidsRead, id: string | null | undefined, fallback: stri
   return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
 }
 
-function LiveBid({ bid, read }: { bid: Bid; read: BidsRead }) {
+function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; onAddCard: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
@@ -298,6 +312,13 @@ function LiveBid({ bid, read }: { bid: Bid; read: BidsRead }) {
   const left = Math.floor(secondsLeftAt(bid, read.readAt, now));
   const credit = bid.amount_cents + bonusCentsAt(bid.amount_cents, bps);
   const hours = Math.round(read.rules.bonus_after_sec / 3600);
+  // The card a place's Accept will charge, and the sheet that changes it
+  // while the bid stays live (MESITA-6762).
+  const method = useSavedCards();
+  const cards = method.data?.cards ?? [];
+  const card = cards.find((c) => c.id === bid.card_pm_id) ?? null;
+  const [changing, setChanging] = useState(false);
+  const [changed, setChanged] = useState(false);
   const cancel = useMutation({
     mutationFn: () => cancelBid(bid.id),
     onSuccess: () => toast(t("bids.live.cancelled")),
@@ -332,6 +353,18 @@ function LiveBid({ bid, read }: { bid: Bid; read: BidsRead }) {
             { label: t("bids.live.bonusLands"), value: t("bids.live.bonusLandsValue", { count: hours }) },
           ]}
         />
+        {bid.card_pm_id && method.isSuccess ? (
+          <View style={[styles.card, styles.switchRow]}>
+            <Icon strokeWidth={2.25} name="card" size={20} />
+            <View style={styles.grow} accessibilityLiveRegion="polite">
+              <Text role="label">{card ? cardTitle(card) : t("bids.card.saved")}</Text>
+              <Text role="small" tone="muted">{t(changed ? "bids.card.changed" : "bids.card.chargedOnly")}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} onPress={() => setChanging(true)} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
+              <Text role="label">{t("bids.card.change")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
         <Pressable
@@ -344,6 +377,26 @@ function LiveBid({ bid, read }: { bid: Bid; read: BidsRead }) {
           <Text role="strong">{t("bids.live.cancel")}</Text>
         </Pressable>
       </View>
+      {changing ? (
+        <ChangeCardSheet
+          bid={bid}
+          cards={cards}
+          onAddCard={() => {
+            setChanging(false);
+            onAddCard();
+          }}
+          onChanged={(cardId) => {
+            // The new card shows at once, before the next read.
+            client.setQueriesData<BidsRead | null>({ queryKey: BIDS_KEY }, (prev) =>
+              prev ? { ...prev, bids: prev.bids.map((b) => (b.id === bid.id ? { ...b, card_pm_id: cardId } : b)) } : prev,
+            );
+            setChanged(true);
+            setChanging(false);
+            void client.invalidateQueries({ queryKey: BIDS_KEY });
+          }}
+          onClose={() => setChanging(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -444,6 +497,7 @@ const styles = StyleSheet.create({
   sendOn: { backgroundColor: colors.bid },
   sendOff: { backgroundColor: colors.fill },
   grey: { backgroundColor: colors.fill },
+  change: { height: 44, paddingHorizontal: space.lg, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   liveCard: { backgroundColor: colors.bid, borderColor: colors.bid, alignItems: "flex-start" },
   liveClock: { flexDirection: "row", alignItems: "center", gap: space.xs, marginTop: space.xs },
   line: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space.md, paddingVertical: space.xs },

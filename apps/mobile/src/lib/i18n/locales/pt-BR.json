@@ -1572,6 +1572,8 @@
     "bonusTitle": "O bônus começa em {{start}}",
     "bonusLine_one": "Cai {{count}} ponto por minuto até {{floor}} e fica aí por {{hold}} minutos.",
     "bonusLine_other": "Cai {{count}} pontos por minuto até {{floor}} e fica aí por {{hold}} minutos.",
+    "bonusLineEnd_one": "Cai {{count}} ponto por minuto até {{floor}}. O lance termina aos {{minutes}} minutos.",
+    "bonusLineEnd_other": "Cai {{count}} pontos por minuto até {{floor}}. O lance termina aos {{minutes}} minutos.",
     "waitLine_one": "O bônus chega {{count}} hora depois que um lugar aceita.",
     "waitLine_other": "O bônus chega {{count}} horas depois que um lugar aceita.",
     "sendTo": "Enviar para",
@@ -1622,6 +1624,22 @@
       "cancelBody": "Nenhum lugar poderá aceitá-lo. Nada é cobrado.",
       "keep": "Manter",
       "cancelled": "Lance cancelado."
+    },
+    "card": {
+      "title": "Trocar cartão",
+      "change": "Trocar",
+      "saved": "Seu cartão salvo",
+      "chargedOnly": "Só é cobrado se um lugar aceitar",
+      "changed": "Aprovado. Seu lance já usa este cartão",
+      "keeps": "Seu lance continua ativo. Ele mantém {{card}} até seu banco aprovar o novo cartão.",
+      "current": "No seu lance agora",
+      "declined": "Seu banco o recusou",
+      "pick": "Escolha outro cartão",
+      "use": "Usar {{card}}",
+      "checking": "Consultando seu banco…",
+      "free": "A verificação do banco não custa nada.",
+      "notLive": "Este lance já terminou ou um lugar o aceitou.",
+      "failed": "Não foi possível trocar o cartão. Seu lance mantém o que tem."
     },
     "accepted": {
       "title": "{{place}} aceitou",

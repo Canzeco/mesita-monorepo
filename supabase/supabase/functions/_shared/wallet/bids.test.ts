@@ -7,7 +7,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -485,4 +485,74 @@ Deno.test("bids: a failed confirmation is a decline; Stripe failing is never sho
   assertEquals(w.opened, []);
   const down: StripeCall = () => Promise.reject(new StripeError("setup_intents", "api_error", "", 500, "down"));
   await assertRejects(() => checkCard(down, { customer: "cus", paymentMethod: "pm", consumerId: "c", requestId: REQUEST }), StripeError);
+});
+
+// MESITA-6762 (money): a live bid's card changes only after the new card's
+// bank said yes; a refused card, or a bid that stopped being live, moves
+// nothing.
+function cardWorld(si: () => Record<string, unknown>, over: Partial<BidRow> = {}, owner = "cus_guest") {
+  const rpcs: Array<Record<string, unknown>> = [];
+  const calls: string[] = [];
+  const tables: Record<string, unknown> = {
+    app_config: { feature_flags: { bids: true } },
+    consumer_stripe_customers: { stripe_customer: "cus_guest" },
+    wallet_bids: bid({ id: BID_ID, consumer_id: "c", livemode: false, status: "live", expires_at: new Date(T0 + 60_000).toISOString(), ...over }),
+  };
+  const admin = {
+    from(table: string) {
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq"]) q[m] = () => q;
+      q.maybeSingle = () => Promise.resolve({ data: tables[table] ?? null, error: null });
+      return q;
+    },
+    rpc(name: string, args: Record<string, unknown>) {
+      rpcs.push({ name, ...args });
+      return Promise.resolve({ data: { ok: true, status: "live" }, error: null });
+    },
+  } as unknown as SupabaseClient;
+  const stripe: StripeCall = (method, path) => {
+    calls.push(`${method} ${path}`);
+    if (path.startsWith("payment_methods/")) return Promise.resolve({ id: "pm_newcard12345", customer: owner, type: "card" });
+    try {
+      return Promise.resolve(si());
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  };
+  const change = () =>
+    changeBidCard(admin, "c", { requestId: REQUEST, bidId: BID_ID, cardPmId: "pm_newcard12345" }, { stripe, livemode: false, nowMs: T0, publishableKey: "pk_test_x" });
+  return { rpcs, calls, change };
+}
+
+Deno.test("bids: a new card goes on a live bid once its bank approves it", async () => {
+  const w = cardWorld(() => ({ id: "seti_1", status: "succeeded" }));
+  const res = await w.change();
+  assertEquals([res.status, (await res.json()).card_pm_id], [200, "pm_newcard12345"]);
+  assertEquals(w.calls, ["GET payment_methods/pm_newcard12345", "POST setup_intents"]);
+  assertEquals(w.rpcs, [{ name: "wallet_bid_set_card", p_consumer_id: "c", p_bid_id: BID_ID, p_card_pm_id: "pm_newcard12345" }]);
+});
+
+Deno.test("bids: a refused card, one the bank still asks about, or someone else's leaves the bid's card alone", async () => {
+  const refused = cardWorld(() => {
+    throw new StripeError("setup_intents", "card_error", "card_declined", 402, "declined");
+  });
+  assertEquals((await (await refused.change()).json()).code, "card_declined");
+  const asks = cardWorld(() => ({ id: "seti_1", status: "requires_action", client_secret: "seti_1_secret" }));
+  assertEquals((await (await asks.change()).json()).code, "card_action_required");
+  const foreign = cardWorld(() => ({ id: "seti_1", status: "succeeded" }), {}, "cus_other");
+  assertEquals((await (await foreign.change()).json()).code, "card_not_found");
+  assertEquals([refused.rpcs, asks.rpcs, foreign.rpcs], [[], [], []]);
+});
+
+Deno.test("bids: no bank is asked for a bid that is not the guest's or not live", async () => {
+  for (const [over, code] of [
+    [{ status: "accepting" }, "not_live"],
+    [{ expires_at: new Date(T0).toISOString() }, "not_live"],
+    [{ consumer_id: "someone" }, "not_found"],
+    [{ livemode: true }, "not_found"],
+  ] as Array<[Partial<BidRow>, string]>) {
+    const w = cardWorld(() => ({ id: "seti_1", status: "succeeded" }), over);
+    assertEquals((await (await w.change()).json()).code, code);
+    assertEquals([w.calls, w.rpcs], [[], []]);
+  }
 });

@@ -428,6 +428,10 @@ verify_jwt = true
 [functions.consumer-bid-send]
 verify_jwt = true
 
+# MESITA-6762: another card on a live bid, approved by its bank first.
+[functions.consumer-bid-card]
+verify_jwt = true
+
 [functions.consumer-bid-cancel]
 verify_jwt = true
 

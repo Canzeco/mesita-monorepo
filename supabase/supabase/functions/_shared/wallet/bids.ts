@@ -1,8 +1,8 @@
 // BIDS (MESITA-6542, Bids 1; Pato, 2026-12-09): a guest bids MX$200, MX$500
 // or MX$1,000 for credits and sends it to the places they pick (pull only:
 // places never push offers; at least two places, MESITA-6646). The bonus
-// starts at 50%, falls 1 point a minute down to 20% and stays there 30
-// minutes (bid_config; MESITA-6646), so a bid lives 60 minutes. A place
+// starts at 50% and falls 2 points a minute down to 20%, where the bid ends:
+// it lives 15 minutes (bid_config; MESITA-6762). A place
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
@@ -11,8 +11,8 @@
 // receives the price less Stripe's fee and owes Mesita the 10%, charged
 // monthly (MESITA-6648; docs/bids/mesitas-fee.md).
 //
-// The doors: consumer-bid-send, consumer-bid-cancel, consumer-bids-list,
-// business-bid-list, business-bid-accept. Behind the `bids` flag.
+// The doors: consumer-bid-send, consumer-bid-card, consumer-bid-cancel,
+// consumer-bids-list, business-bid-list, business-bid-accept. Behind the `bids` flag.
 // The money rules live in SQL (wallet_bid_* in 20270129150000_bids.sql) and
 // the charge in bid-charge.ts. This file is the doors' bodies and the pure
 // reads the screens show.
@@ -27,7 +27,7 @@ import { readCustomer } from "../premier/boost.ts";
 import { readAccount, stripeStateOf } from "../business/payments.ts";
 import { paymentsLivemode, paymentsPublishableKey, paymentsStripeKey, stripeClient, type StripeCall } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC, MESITA_FEE_BPS_BID } from "./money.ts";
-import { checkCard } from "./card-check.ts";
+import { type CardCheck, checkCard } from "./card-check.ts";
 import { saleSplit } from "./fee.ts";
 import { readMoneyConfig } from "./money-config.ts";
 import { purchaseStore, type PurchaseStore } from "./purchase-pi.ts";
@@ -187,7 +187,7 @@ async function readRules(admin: SupabaseClient) {
   return {
     amounts_cents: [...BID_AMOUNTS_CENTS],
     currency: BID_CURRENCY,
-    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 100, hold_min: 30, min_places: 2, max_places: 10 }),
+    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 200, hold_min: 0, min_places: 2, max_places: 10 }),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
@@ -217,6 +217,25 @@ export function parseBidSend(body: Record<string, unknown>):
     cardPmId: body.card_pm_id as string,
     showProfile: body.show_profile === true,
   };
+}
+
+/** What a guest's door answers when the bank did not approve the card, or
+ *  null when it did. */
+function cardRefusal(door: string, check: CardCheck, publishableKey: string | null): Response | null {
+  if (check.status === "ok") return null;
+  if (check.status === "declined") {
+    console.log(`[${door}]`, JSON.stringify({ outcome: "card_declined", code: check.code }));
+    return json({ ok: false, code: "card_declined", error: SEND_DECLINED_LINE }, 409);
+  }
+  if (!publishableKey) return json({ ok: false, error: "Payments are not available right now" }, 503);
+  console.log(`[${door}]`, JSON.stringify({ outcome: "card_action_required" }));
+  return json({
+    ok: false,
+    code: "card_action_required",
+    client_secret: check.client_secret,
+    publishable_key: publishableKey,
+    error: "Your bank wants you to confirm this card.",
+  }, 409);
 }
 
 /** consumer-bid-send's body after the door's checks. */
@@ -258,23 +277,12 @@ export async function sendBid(
   // MESITA-6760: the bank checks the card for MX$0 before any place sees the
   // bid. Accept charges with the guest gone, so a dead card, or one whose bank
   // wants the guest, is settled here.
-  const check = await checkCard(stripe, { customer, paymentMethod: input.cardPmId, consumerId: userId, requestId: input.requestId });
-  if (check.status === "declined") {
-    console.log("[consumer-bid-send]", JSON.stringify({ outcome: "card_declined", code: check.code }));
-    return json({ ok: false, code: "card_declined", error: SEND_DECLINED_LINE }, 409);
-  }
-  if (check.status === "requires_action") {
-    const publishableKey = deps.publishableKey ?? paymentsPublishableKey(livemode);
-    if (!publishableKey) return json({ ok: false, error: "Payments are not available right now" }, 503);
-    console.log("[consumer-bid-send]", JSON.stringify({ outcome: "card_action_required" }));
-    return json({
-      ok: false,
-      code: "card_action_required",
-      client_secret: check.client_secret,
-      publishable_key: publishableKey,
-      error: "Your bank wants you to confirm this card.",
-    }, 409);
-  }
+  const refused = cardRefusal(
+    "consumer-bid-send",
+    await checkCard(stripe, { customer, paymentMethod: input.cardPmId, consumerId: userId, requestId: input.requestId }),
+    deps.publishableKey ?? paymentsPublishableKey(livemode),
+  );
+  if (refused) return refused;
 
   const { data, error } = await admin.rpc("wallet_bid_open", {
     p_consumer_id: userId,
@@ -309,9 +317,67 @@ export async function sendBid(
   console.log("[consumer-bid-send]", JSON.stringify({ outcome: "sent", bid_id: bid.id, places: input.placeIds.length }));
   return json({
     ok: true,
-    bid: { ...bidView(bid, deps.nowMs ?? Date.now()), place_ids: input.placeIds, show_profile: bid.show_profile },
+    bid: { ...bidView(bid, deps.nowMs ?? Date.now()), place_ids: input.placeIds, show_profile: bid.show_profile, card_pm_id: bid.card_pm_id },
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   });
+}
+
+/** The card change's body, checked. */
+export function parseBidCard(body: Record<string, unknown>):
+  | { ok: true; requestId: string; bidId: string; cardPmId: string }
+  | { ok: false; field: string; error: string } {
+  if (!isUuid(body.request_id)) return { ok: false, field: "request_id", error: "request_id must be a uuid" };
+  if (!isUuid(body.bid_id)) return { ok: false, field: "bid_id", error: "bid_id must be a uuid" };
+  if (!isPaymentMethodId(body.card_pm_id)) return { ok: false, field: "card_pm_id", error: "Pick a saved card" };
+  return { ok: true, requestId: body.request_id as string, bidId: body.bid_id as string, cardPmId: body.card_pm_id as string };
+}
+
+/** Why a bid's card or the bid itself can no longer be touched. */
+function notLive(status: string | null | undefined): Response {
+  const why = status === "accepting" || status === "accepted" ? "A place already accepted this bid." : "This bid already ended.";
+  return json({ ok: false, code: "not_live", status: status ?? null, error: why }, 409);
+}
+
+/** consumer-bid-card's body (MESITA-6762): another card on the guest's live
+ *  bid. The bank approves the new card first; until then, and whenever it
+ *  refuses, the bid keeps the card it has. */
+export async function changeBidCard(
+  admin: SupabaseClient,
+  userId: string,
+  input: { requestId: string; bidId: string; cardPmId: string },
+  deps: { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number; publishableKey?: string | null } = {},
+): Promise<Response> {
+  if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const key = paymentsStripeKey();
+  const stripe = deps.stripe ?? (key ? stripeClient(key) : null);
+  if (!stripe) return json({ ok: false, error: "Payments are not available right now" }, 503);
+  const livemode = deps.livemode ?? paymentsLivemode();
+
+  // Read ahead so a bid that ended asks no bank; the SQL below decides.
+  const bid = await readBid(admin, input.bidId);
+  if (!bid || bid.consumer_id !== userId || bid.livemode !== livemode) return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  if (bid.status !== "live") return notLive(bid.status);
+  if (Date.parse(bid.expires_at) <= (deps.nowMs ?? Date.now())) return notLive("expired");
+
+  const customer = await readCustomer(admin, userId, livemode);
+  if (!customer || !(await ownCard(stripe, customer, input.cardPmId))) {
+    return json({ ok: false, code: "card_not_found", error: "That card is not saved on your account" }, 404);
+  }
+  const refused = cardRefusal(
+    "consumer-bid-card",
+    await checkCard(stripe, { customer, paymentMethod: input.cardPmId, consumerId: userId, requestId: input.requestId }),
+    deps.publishableKey ?? paymentsPublishableKey(livemode),
+  );
+  if (refused) return refused;
+
+  const { data, error } = await admin.rpc("wallet_bid_set_card", { p_consumer_id: userId, p_bid_id: input.bidId, p_card_pm_id: input.cardPmId });
+  if (error) throw new Error(`wallet_bid_set_card: ${error.message}`);
+  const res = data as { ok: boolean; code?: string; status?: string };
+  if (!res.ok) {
+    return res.code === "not_live" ? notLive(res.status) : json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
+  }
+  console.log("[consumer-bid-card]", JSON.stringify({ outcome: "changed", bid_id: input.bidId }));
+  return json({ ok: true, bid_id: input.bidId, card_pm_id: input.cardPmId });
 }
 
 /** consumer-bid-cancel's body: the guest takes back their own live bid. */
@@ -321,10 +387,7 @@ export async function cancelBid(admin: SupabaseClient, userId: string, bidId: st
   const res = data as { ok: boolean; code?: string; status?: string };
   if (res.ok) return json({ ok: true, status: "cancelled" });
   if (res.code === "not_found") return json({ ok: false, code: "not_found", error: "Bid not found" }, 404);
-  const why = res.status === "accepting" || res.status === "accepted"
-    ? "A place already accepted this bid."
-    : "This bid already ended.";
-  return json({ ok: false, code: "not_live", status: res.status ?? null, error: why }, 409);
+  return notLive(res.status);
 }
 
 /** A place the guest may pick on Pick places (MESITA-6543): its name,
@@ -446,6 +509,8 @@ export async function listGuestBids(admin: SupabaseClient, userId: string, nowMs
       place_ids: places.get(b.id) ?? [],
       accepted_place_id: b.accepted_place_id,
       show_profile: b.show_profile,
+      // The guest's own read only (MESITA-6762): a place never sees it.
+      card_pm_id: b.card_pm_id,
     })),
   });
 }

@@ -110,9 +110,9 @@ export const FLAGS = {
   // MESITA-6542 (Bids 1): a guest bids for credits; places accept by hand.
   // Turning it on with real money is Pato's (needs-human).
   bids: {
-    about: "Bids: a guest bids MX$200, MX$500 or MX$1,000 for credits to at least two places they pick; the bonus falls from 50% to 20% over 30 minutes and stays there 30 more; the first place to accept gets the money.",
+    about: "Bids: a guest bids MX$200, MX$500 or MX$1,000 for credits to at least two places they pick; the bonus falls from 50% to 20% over 15 minutes and the bid ends there; the first place to accept gets the money.",
     reader:
-      "consumer-bid-send, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bids.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
+      "consumer-bid-send, consumer-bid-card, consumer-bids-list, business-bid-list and business-bid-accept (_shared/wallet/bids.ts): off, each answers 404 not_available before any read or Stripe call; consumer-bid-cancel is never gated, so a guest can always take back a live bid (MESITA-6542); consumer-place-get (_shared/places/place-detail.ts placeTakesBids): the place read's `bids` is true only with the flag on and place_settings.bids on, and the place screen draws Bid Credits only then (MESITA-6568); cron-bid-pushes (_shared/wallet/bid-team-push.ts): off, it answers due 0 and sends the place's team no push, and the push-bids cron job makes no request (MESITA-6545)",
   },
   // MESITA-6648: Mesita's 10% on bids, charged to the place's card monthly.
   // Ships dark; turning it on charges real cards, so it is Pato's.

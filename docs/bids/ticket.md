@@ -4,10 +4,10 @@ Every bid has a ticket: the record the guest sees in Tickets › Bids and the pl
 
 ```mermaid
 flowchart LR
-  SEND["Send a bid"] --> LIVE["LIVE: the bonus falls 1 point a minute from 50% to 20%, then holds"]
+  SEND["Send a bid"] --> LIVE["LIVE: the bonus falls 2 points a minute from 50% to 20%"]
   LIVE -->|"a place accepts and the card is charged"| BONUS["PAID, BONUS PENDING"]
   BONUS -->|"1 hour later"| COMPLETED["COMPLETED"]
-  LIVE -->|"60 minutes, no place"| EXPIRED["EXPIRED"]
+  LIVE -->|"15 minutes, no place"| EXPIRED["EXPIRED"]
   LIVE -->|"the guest takes it back"| CANCELLED["CANCELLED"]
   LIVE -->|"the card is declined at accept"| FAILED["FAILED"]
   LIVE -.->|"Business only: another place accepted"| TAKEN["TAKEN BY ANOTHER PLACE"]
@@ -18,7 +18,7 @@ flowchart LR
 | Live | Amber | Sent and not yet won; also while the winning place's charge is going through |
 | Paid, bonus pending | Blue | A place accepted and the card was charged; the bonus lands 1 hour later |
 | Completed | Green | The bonus landed |
-| Expired | Grey | 60 minutes passed with no place, or the bid is past its time and not yet swept |
+| Expired | Grey | 15 minutes passed with no place, or the bid is past its time and not yet swept |
 | Cancelled | Grey | The guest took it back, or closed their account |
 | Failed | Red | The guest's card was declined (or its saved card was gone) when a place accepted |
 | Taken by another place | Grey | Business only: another place accepted it, or is charging it |
