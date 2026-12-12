@@ -21,7 +21,7 @@ The agents are config-as-code: every prompt, setting, tool, workflow, guardrail 
 
 A change to the facts text needs a `KB_VERSION` bump, because the knowledge doc is named with it (`a1-kb-v<N>`).
 
-**The mirror:** `elevenlabs/` at the repo root is generated from the source: `fleet.json` (the three agents, their tools, workflow steps and tests at a glance), `agents/a1.json` to `a3.json`, `tools.json`, `tests.json`, plus the package's `CLAUDE.md` and generated `AGENTS.md`. Never hand-edited: `deno task sync-elevenlabs` rewrites it, and `mirror.test.ts` fails CI when it drifts, so a change to an agent shows in the PR as a diff of this folder.
+**The mirror:** `elevenlabs/` at the repo root is generated from the source: `fleet.json` (the three agents, their tools, workflow steps and tests at a glance), `agents/a1.json` to `a3.json`, `tools.json`, `tests.json`, plus the package's `CLAUDE.md`. Never hand-edited: `deno task sync-elevenlabs` rewrites it, and `mirror.test.ts` fails CI when it drifts, so a change to an agent shows in the PR as a diff of this folder.
 
 ## The sync function
 
