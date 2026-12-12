@@ -20,10 +20,10 @@ export function PlaceTabTitle({ right }: { right?: React.ReactNode }) {
   const tab = usePlaceTab();
   const placeId = placeIdFromPathname(usePathname() ?? "");
   if (!tab) return null;
-  // The Performance pages (MESITA-6731; Analytics until MESITA-6781) share
+  // The Activity pages (MESITA-6731; Performance until MESITA-6807) share
   // one name and the pills; each keeps its own line.
   const performance = MONITOR_TABS.includes(tab);
-  const label = performance ? "Performance" : PLACE_TAB_META[tab].label;
+  const label = performance ? "Activity" : PLACE_TAB_META[tab].label;
   // The name stays English; its one line reads in the owner's language (MESITA-5832).
   const sub = t(`tabs.${tab}`);
   // The slot a page portals its actions into (HeaderActions, MESITA-4555).

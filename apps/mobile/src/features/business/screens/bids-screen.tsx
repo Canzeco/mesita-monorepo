@@ -27,7 +27,7 @@ import { FreeRow, PlainCard } from "../components/settings-card";
 // BIDS ON A PHONE (MESITA-6782, the web's places/[id]/bids): the menu's first
 // row, the bids guests are sending now, each with its clock, its figures and
 // Accept (greyed for an editor, MESITA-6771), then How it works. Ended bids and the
-// numbers are Performance › Bids (past-bids-screen). The live list is read
+// numbers are Activity › Bids (past-bids-screen). The live list is read
 // every 5 s while the screen is open and the app in front, never while an
 // Accept is out; a bid that leaves it reads the page again. Every figure is
 // the server's (business-bid-list).

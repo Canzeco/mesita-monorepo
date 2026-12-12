@@ -1,6 +1,6 @@
 "use client";
 
-// The Performance pages' period (MESITA-6728, Pato 2026-12-11): one select at
+// The Activity pages' period (MESITA-6728, Pato 2026-12-11): one select at
 // the end of the pills (MESITA-6781; a row of its own before). A pick is remembered on this
 // browser (a year-long cookie the server reads) and the page reads again;
 // the server cuts the rows and the numbers.

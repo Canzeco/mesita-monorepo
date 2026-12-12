@@ -3,7 +3,7 @@
 // BIDS, the live page (MESITA-6781, Pato's canvas 2026-12-11; one page with
 // the history until then, MESITA-6544). The menu's first row: the bids guests
 // are sending now, then How it works. Ended bids and the numbers are
-// Performance › Bids (past-bids).
+// Activity › Bids (past-bids).
 //
 //   A live bid: the guest and how many places compete · the clock and its bar
 //   · Guest pays · the falling bonus (wine) · You receive now (green) · You

@@ -8,9 +8,10 @@
 //              only with the bids flag). Why a switch is locked or vouchers
 //              are not selling sits above the table.
 // No Analytics here since MESITA-6731 (Pato: "avoid redundancies, no
-// Analytics on the Payments page"): the numbers live under the Analytics row.
+// Analytics on the Payments page"): the numbers live under Activity.
 //   Accounts   ./AccountsCard: Stripe account, Credit Account, Credit line,
 //              then the bid fee card with its flag
+//   Activity   ./ActivityBanner: See activity, See payouts (MESITA-6807)
 // No "cash payments to mark Received" (Pato: "that doesn't happen"): a cash
 // payment still waiting shows under the table only if one exists.
 // FIXED RATES, ONE SWITCH EACH (MESITA-5134): the numbers are Mesita's, the
@@ -33,6 +34,7 @@ import { ACTION, QUIET, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { MesitaFeeRow } from "./MesitaFeeRow";
 import { AccountsCard } from "./AccountsCard";
+import { ActivityBanner } from "./ActivityBanner";
 import { PAYMENT_NAMES, type SwitchRow, SwitchesTable } from "./SwitchesTable";
 import { ERROR_BOX_CLASS, PILL_BUTTON_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
@@ -333,6 +335,9 @@ export function PaymentsPanel({
         stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />}
         feeRow={initial.bid_fee ? <MesitaFeeRow placeId={placeId} initial={initial.bid_fee} canEdit={canEdit} cardBack={feeCardBack} onError={setError} /> : null}
       />
+
+      {/* ACTIVITY */}
+      <ActivityBanner placeId={placeId} />
 
       {askingOff ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onClick={() => setAskingOff(null)}>

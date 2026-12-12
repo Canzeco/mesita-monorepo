@@ -1,10 +1,10 @@
 # Bids on the Business side
 
-Where a place sees the bids guests send it and accepts one: two pages, the same on the web (business.mesita.ai, `apps/web-business`) and on the phone's Business side (`apps/mobile`): **Bids** (`/bids`) holds the live bids, **Performance › Bids** (`/past-bids`) the four numbers and every bid sent. Any team member sees the list; only the owner can accept. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/past-bids` are a 404 and the phone goes to Performance › Customers. The place switches bids on or off in Payments › Bids (`place_settings.bids`, on by default).
+Where a place sees the bids guests send it and accepts one: two pages, the same on the web (business.mesita.ai, `apps/web-business`) and on the phone's Business side (`apps/mobile`): **Bids** (`/bids`) holds the live bids, **Activity › Bids** (`/past-bids`) the four numbers and every bid sent. Any team member sees the list; only the owner can accept. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/past-bids` are a 404 and the phone goes to Activity › Customers. The place switches bids on or off in Payments › Bids (`place_settings.bids`, on by default).
 
 ## Where it sits
 
-Bids is the first menu row, where a place opens; past bids are a choice of Performance, after Vouchers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
+Bids is the first menu row, where a place opens; past bids are a choice of Activity, after Vouchers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
 
 ## The pages
 

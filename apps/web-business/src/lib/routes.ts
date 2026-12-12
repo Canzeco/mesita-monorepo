@@ -47,13 +47,13 @@ export const ADD_PLACE = "/add";
 // Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag the
 // same way as Onboard: off, no menu row and its page answers 404.
 // Bids is the live page, the menu's first row; past bids and their numbers are
-// Performance's own page, `past-bids` (MESITA-6781). Inbox is gone: its
+// Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
 export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
-/** The Performance pages (Monitor until MESITA-6731, Analytics until
- *  MESITA-6781): records, not configuration. One menu row, Performance; the
+/** The Activity pages (Monitor until MESITA-6731, Analytics until
+ *  MESITA-6781): records, not configuration. One menu row, Activity; the
  *  pills under the header move between them. */
 export const MONITOR_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts"];
 
@@ -72,7 +72,7 @@ export function placeTabHref(placeId: string, tab: PlaceTab): string {
 }
 
 /** The page a place opens on: the menu's first row, so Bids while the `bids`
- *  flag is on, else Performance (MESITA-6781; Inbox before). */
+ *  flag is on, else Activity (MESITA-6781; Inbox before). */
 export function placeHomeHref(placeId: string, bidsOn: boolean): string {
   return placeTabHref(placeId, bidsOn ? "bids" : "customers");
 }

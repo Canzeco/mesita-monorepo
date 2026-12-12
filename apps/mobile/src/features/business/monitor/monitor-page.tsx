@@ -16,7 +16,7 @@ import { PageHead } from "../components/page-head";
 import { PerformanceStrip } from "../components/performance-strip";
 import { CurrencyMissing } from "./api";
 
-/** A Performance page (MESITA-6782): the wine header, named Performance with
+/** An Activity page (MESITA-6782): the wine header, named Activity with
  *  the page's one line and its action; the page and period selects; then the
  *  body; bones while it loads; the owner-only card, a currency still being
  *  updated, or "These didn't load." with Try again. Pulls to refresh. */
@@ -58,7 +58,7 @@ export function MonitorPage({
   }
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-      <PageHead title="Performance" sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
+      <PageHead title="Activity" sub={t(`tabs.${TAB_META[tab].line}`)} right={action} />
       {placeId ? <PerformanceStrip placeId={placeId} tab={tab} /> : null}
       {body}
     </ScrollView>
