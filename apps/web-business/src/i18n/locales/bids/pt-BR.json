@@ -20,6 +20,8 @@
   "stepAccepted": "Você aceitou",
   "stepBonus": "O bônus chega",
   "stepEnded": "Encerrado",
+  "refundedNote": "O dinheiro do cliente voltou para o cartão dele e o crédito foi retirado.",
+  "disputedNote": "O banco do cliente abriu uma contestação desta cobrança.",
   "competing_one": "{{count}} concorrendo",
   "competing_other": "{{count}} concorrendo",
   "upFront": "adiantado",

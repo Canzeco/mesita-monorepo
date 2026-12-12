@@ -20,6 +20,8 @@
   "stepAccepted": "You accepted",
   "stepBonus": "Bonus lands",
   "stepEnded": "Ended",
+  "refundedNote": "The guest's money went back to their card, and the credit was taken back.",
+  "disputedNote": "The guest's bank opened a dispute on this charge.",
   "competing_one": "{{count}} competing",
   "competing_other": "{{count}} competing",
   "upFront": "up front",

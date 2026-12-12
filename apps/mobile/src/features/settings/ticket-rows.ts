@@ -1,6 +1,6 @@
 import type { TicketStatus } from "@/components/status-box";
 import type { Bid, BidsRead } from "@/features/pay";
-import { wholePct } from "@/features/pay";
+import { bidCredited, bidWon, wholePct } from "@/features/pay";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
@@ -95,7 +95,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
   const name = (id: string | null | undefined) => (id ? read.names[id]?.name : null) ?? i18n.t("bids.ticket.aPlace");
   const photo = (id: string | null | undefined) => read.places.find((p) => p.place_id === id)?.photo ?? null;
   return read.bids.map((b) => {
-    const won = b.status === "paid_bonus_pending" || b.status === "completed";
+    const won = bidWon(b.status);
     const places = b.place_ids.length === 1 ? name(b.place_ids[0]) : i18n.t("bids.placeCount", { count: b.place_ids.length });
     const live = b.status === "live";
     return {
@@ -108,7 +108,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
         day(b.created_at),
       ),
       photo: photo(won ? b.accepted_place_id : b.place_ids[0]),
-      amount: won ? `+${moneyLabel(b.credit_cents, b.currency)}` : moneyLabel(b.amount_cents, b.currency),
+      amount: bidCredited(b.status) ? `+${moneyLabel(b.credit_cents, b.currency)}` : moneyLabel(b.amount_cents, b.currency),
       status: b.status ? catalogStatus("bid", b.status) : null,
       at: b.created_at,
       open: live,

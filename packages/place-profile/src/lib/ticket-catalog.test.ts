@@ -314,6 +314,25 @@ describe("today's stored values", () => {
     expect(ticketStatus("bid", "taken")?.label).toBe("Taken by another place");
   });
 
+  it("reads a won bid's purchase as the voucher does: Refunded or Disputed (MESITA-6766)", () => {
+    const mine = "place-a";
+    const won = { status: "accepted", expires_at: hours(-1), accepted_place_id: mine, bonus_available_at: hours(-1), purchase_paid_at: hours(-2) };
+    expect(bidTicketStatus({ ...won, purchase_status: "paid" }, NOW)).toBe("completed");
+    expect(bidTicketStatus({ ...won, purchase_status: "refunded" }, NOW)).toBe("refunded");
+    expect(bidTicketStatus({ ...won, purchase_status: "partly_refunded" }, NOW)).toBe("refunded");
+    expect(bidTicketStatus({ ...won, purchase_status: "needs_review" }, NOW)).toBe("refunded");
+    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "needs_response" }, NOW)).toBe("disputed");
+    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "lost" }, NOW)).toBe("disputed");
+    expect(bidTicketStatus({ ...won, purchase_status: "paid", purchase_dispute_status: "won" }, NOW)).toBe("completed");
+    // A whole refund outranks a dispute; the place reads what the guest reads, every other place Taken.
+    expect(bidTicketStatus({ ...won, purchase_status: "refunded", purchase_dispute_status: "under_review" }, NOW)).toBe("refunded");
+    expect(bidTicketStatus({ ...won, purchase_status: "refunded", viewer_place_id: mine }, NOW)).toBe("refunded");
+    expect(bidTicketStatus({ ...won, purchase_status: "refunded", viewer_place_id: "place-b" }, NOW)).toBe("taken");
+    expect(ticketStatus("bid", "refunded")).toMatchObject({ label: "Refunded", color: "grey", final: true });
+    expect(ticketStatus("bid", "disputed")).toMatchObject({ label: "Disputed", color: "red", final: false });
+    expect(canMove("bid", "completed", "refunded")).toBe(true);
+  });
+
   it("maps into the catalog only, and answers null for a value no table holds", () => {
     const mapped: Record<TicketType, (status: string) => string | null> = {
       reservation: (status) => reservationTicketStatus({ status, reserved_at: hours(24) }, NOW),

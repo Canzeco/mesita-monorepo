@@ -61,4 +61,4 @@ Two moves come only from the clock: a pending table whose time came reads Expire
 
 ## Bid (`/me/bid`)
 
-A bid is a guest's offer of cash for credit, sent to the places they picked. Its ticket and its steps: [Bid Credits on the phone](../bids/mobile-app.md).
+A bid is a guest's offer of cash for credit, sent to the places they picked. Its ticket shows its one catalog status (Live, Paid, bonus pending, Completed, Expired, Cancelled, Failed, and, once won, Refunded or Disputed read from its purchase as a voucher's), the place, what was paid, the bonus and the credit, and a timeline Bid made → Accepted → Paid → Bonus lands; a refunded or disputed bid ends its timeline at that status, with one line on the money. Its statuses: [The bid ticket](../bids/ticket.md); its screens: [Bid Credits on the phone](../bids/mobile-app.md).

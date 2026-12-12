@@ -1186,7 +1186,7 @@ export async function listPlaceViewsLog(
 
 export type BidGuest = { private: true; label: string } | { private: false; name: string; avatar_url: string | null };
 
-export type BidStatus = "live" | "paid_bonus_pending" | "completed" | "expired" | "cancelled" | "failed" | "taken";
+export type BidStatus = "live" | "paid_bonus_pending" | "completed" | "expired" | "cancelled" | "failed" | "taken" | "refunded" | "disputed";
 
 export type BidTimelineStep = { key: "sent" | "accepted" | "bonus" | "ended"; at: string };
 

@@ -25,6 +25,8 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
   const cur = bid.currency;
   const name = guestFirst(bid.guest);
   const box = bidBox(bid.status, secondsLeft);
+  // MESITA-6766: what happened to the money after the win, under the badge.
+  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : null;
   return (
     <DetailSheet
       open
@@ -35,6 +37,11 @@ export function BidTicketSheet({ bid, secondsLeft, t, lng, onClose }: { bid: Pla
       sub={when(bid.created_at, BID_TIMEZONE, lng)}
       id={bid.id.slice(0, 8)}
     >
+      {note ? (
+        <Text role="small" tone="muted">
+          {note}
+        </Text>
+      ) : null}
       <View accessibilityLabel="The deal" style={styles.section}>
         <Text role="label" accessibilityRole="header">
           The deal
