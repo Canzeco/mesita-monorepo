@@ -5,13 +5,12 @@ import { Text } from "@/components/text";
 import { TicketCard } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { useT } from "@/lib/i18n/useT";
-import { stepsOf } from "@/lib/steps";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
 import { reservationNote } from "../notes";
 import { prepayNudge } from "../prepay-nudge";
 import { useReservation } from "../queries";
-import { reservationStatus, stepsFor } from "../status";
+import { reservationStatus } from "../status";
 import { useNow } from "../use-now";
 import { dayLine, timeLine } from "../when";
 
@@ -45,13 +44,11 @@ export function ReserveSent({ booked, placeName, tz, money, onOpen, onOffers, on
   const parked = row && row.attemptsState === "scheduled" && Date.parse(row.nextAttemptAt ?? "") > now + 60_000;
   const note = row && (parked || !waits) ? reservationNote(row, now) : null;
   const lines = [note ? t(note.key, note.values ?? {}) : calls, ...(waits ? [t("bookings.reserve.willUpdate")] : [])];
-  const steps = row && status ? stepsFor(row, status.key) : null;
   return (
     <TicketPage
       title="Reservation"
       line={placeName}
       onBack={onDone}
-      steps={steps ? stepsOf(steps.names, steps.at) : null}
       buttons={[
         { label: t("bookings.reserve.seeReservation"), onPress: onOpen },
         { label: "Done", kind: "line", onPress: onDone },

@@ -43,7 +43,6 @@ export type Credit = {
   state: TicketStatus;
   /** What the ticket offers next: a voucher by its status, else a plain line. */
   kind: "processing" | "ready" | "failed" | "disputed" | "refunded" | "line";
-  steps: { names: string[]; at: number } | null;
   big: string;
   lines: string[];
   facts: CreditFact[];
@@ -135,16 +134,7 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
     ? catalogStatus("voucher", "refunded")
     : statusFrom("voucher", bought?.ticket_status, () => (bought?.pending ? "processing" : bonus?.pending ? "paid_bonus_pending" : "completed"));
   const landed = bonus ? !bonus.pending : false;
-  const reached = [t("tickets.visit.partCard"), "Paid"];
   const kind = state.key === "paid_bonus_pending" || state.key === "completed" ? "ready" : state.key;
-  const steps =
-    kind === "processing"
-      ? { names: [...reached, ...(bonus ? [t("tickets.look.bonusReady")] : [])], at: 1 }
-      : kind === "ready"
-        ? { names: [...reached, ...(bonus ? [t("tickets.look.bonusReady")] : [])], at: landed ? 3 : 2 }
-        : kind === "failed"
-          ? { names: [reached[0], state.label], at: 2 }
-          : { names: [...reached, ...(landed ? [t("tickets.look.bonusReady")] : []), state.label], at: landed ? 4 : 3 };
   const done = kind === "ready" && !bonus?.pending;
   const lines =
     kind === "processing"
@@ -192,7 +182,6 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
     title: bought?.voucher === "bid" ? "Bid" : "Voucher",
     state,
     kind,
-    steps,
     big: moneyLabel(kind === "refunded" && refund ? refunded : done ? paid + extra : paid, cur),
     lines,
     facts,
@@ -221,9 +210,6 @@ function waiting(wallet: WalletRead, purchase: WalletPurchase, now: number): Cre
     title: purchase.voucher === "bid" ? "Bid" : "Voucher",
     state,
     kind: failed ? "failed" : "processing",
-    steps: failed
-      ? { names: [t("tickets.visit.partCard"), state.label], at: 2 }
-      : { names: [t("tickets.visit.partCard"), "Paid", ...(bonus > 0 ? [t("tickets.look.bonusReady")] : [])], at: 1 },
     big: moneyLabel(purchase.amount_cents, cur),
     lines: [t(failed ? "tickets.look.failedLine" : "tickets.look.bankConfirming")],
     facts: failed
@@ -276,7 +262,6 @@ function line(wallet: WalletRead, balance: WalletBalance, entry: WalletEntry, no
     title: "Credits",
     state: creditEntryStatus(entry, { gift: gift ?? null, refunded: false, bonusPending: false }),
     kind: "line",
-    steps: null,
     big: `${out ? "−" : entry.kind === "bonus" || entry.kind === "gift_in" ? "+" : ""}${amount}`,
     lines: note ? [note] : [],
     facts: [

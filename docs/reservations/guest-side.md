@@ -18,7 +18,7 @@ A row says the place, the people, the day and time, and the status. It stays und
 
 ## A reservation's page
 
-`/reservations/<id>` (`features/reservations/screens/reservation-screen.tsx`) wears the one ticket design: the steps, the card with the time, the note, the day, people and reference code (a tap copies it), then **What happened** (`reservationEvents` in `notes.ts`). An event the server keeps no time for, like each call, shows none. At most two buttons follow, by the moment:
+`/reservations/<id>` (`features/reservations/screens/reservation-screen.tsx`) wears the one ticket design: the card with the time, the note, the day, people and reference code (a tap copies it), then **What happened** (`reservationEvents` in `notes.ts`). An event the server keeps no time for, like each call, shows none. At most two buttons follow, by the moment:
 
 | Moment | Under the card | Buttons |
 | --- | --- | --- |

@@ -1787,7 +1787,6 @@
       "dropped_other": "{{count}} places no longer take bids, so we left them out."
     },
     "ticket": {
-      "accepted": "Accepted",
       "reserve": "Reserve a table",
       "aPlace": "A place",
       "notFound": "This bid could not be found."

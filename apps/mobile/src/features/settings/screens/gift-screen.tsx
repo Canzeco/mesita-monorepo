@@ -13,7 +13,6 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { copy } from "@/lib/copied";
 import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
-import { stepsOf } from "@/lib/steps";
 import { toast } from "@/lib/toast";
 
 import { backToTickets } from "../back-to-tickets";
@@ -96,7 +95,7 @@ function Body({ gift, onBack }: { gift: Gift; onBack: () => void }) {
     ...(here && view.next === "spend" ? [{ label: t("tickets.look.creditsHere"), value: moneyLabel(here.spendableCents, here.currency), strong: true, onPress: card }] : []),
   ];
   return (
-    <TicketPage title="Gift" line={gift.place} onBack={onBack} onLine={gift.placeId && !here?.gone ? () => router.push({ pathname: "/place/[id]", params: { id: gift.placeId } }) : null} steps={stepsOf(view.steps.names, view.steps.at)} buttons={buttons}>
+    <TicketPage title="Gift" line={gift.place} onBack={onBack} onLine={gift.placeId && !here?.gone ? () => router.push({ pathname: "/place/[id]", params: { id: gift.placeId } }) : null} buttons={buttons}>
       {gift.testMode ? <Text role="small">{t("tickets.testModeLine")}</Text> : null}
       <TicketCard status={gift.state} big={view.big} lines={view.lines} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={view.events} />

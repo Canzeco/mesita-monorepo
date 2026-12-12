@@ -11,7 +11,6 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage } from "@/components/ticket-page";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useT } from "@/lib/i18n/useT";
-import { stepsOf } from "@/lib/steps";
 import { space } from "@/theme";
 
 import { backToTickets } from "../back-to-tickets";
@@ -57,7 +56,6 @@ export function VisitScreen({ id }: { id: string }) {
   }, [unbilled, visit, router]);
 
   const onBack = () => backToTickets(router, "visits");
-  const bar = ["QR", t("pay.strip.bill"), t("pay.strip.payment"), t("pay.strip.receipt")];
   if (query.isPending) return <TicketLoading title="Visit" onBack={onBack} />;
   if (query.isError && !visit) return <TicketFailed title="Visit" error={query.error} onBack={onBack} onRetry={() => void query.refetch()} />;
   if (!visit) return <TicketGone title="Visit" icon="receipt" what={t("tickets.visit.loadFailed")} action={t("tickets.backToTickets")} onBack={onBack} />;
@@ -65,7 +63,7 @@ export function VisitScreen({ id }: { id: string }) {
   if (phase === "confirming") {
     const slow = visit.updatedAt ? now - Date.parse(visit.updatedAt) > CONFIRM_SLOW_MS : false;
     return (
-      <TicketPage title="Visit" line={visit.place} onBack={onBack} steps={stepsOf(bar, 3)} whole>
+      <TicketPage title="Visit" line={visit.place} onBack={onBack} whole>
         <View style={styles.centered} accessibilityLiveRegion="polite">
           <Spinner />
           <Text role="title">Confirming…</Text>
@@ -153,7 +151,6 @@ export function VisitScreen({ id }: { id: string }) {
       title="Visit"
       line={visit.place}
       onBack={onBack}
-      steps={live ? stepsOf(bar, 3) : paid ? stepsOf(bar, 4) : stepsOf([...bar.slice(0, visit.bill ? 2 : 1), visit.state.label], visit.bill ? 3 : 2)}
       onLine={placeId ? () => router.push({ pathname: "/place/[id]", params: { id: placeId } }) : null}
       buttons={buttons}
     >

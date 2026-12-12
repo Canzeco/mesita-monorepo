@@ -8,8 +8,8 @@ import { colors, pressedStyle, space } from "@/theme";
 
 export type TicketLink = { label: string; onPress: () => void };
 
-/** A ticket's page (MESITA-6794): the one header, the ticket and what
- *  happened, quiet links for everything that is not the next thing to do, and
+/** A ticket's page (MESITA-6794): the one header with no steps (the band says
+ *  the status, MESITA-6805), the ticket and what happened, quiet links for everything that is not the next thing to do, and
  *  at most two buttons, the next thing first. `whole` is a page with no
  *  ticket to scroll: loading, an error, nothing found. */
 export function TicketPage({
@@ -17,12 +17,11 @@ export function TicketPage({
   line,
   onLine,
   onBack,
-  steps,
   links = [],
   buttons = [],
   whole = false,
   children,
-}: Pick<TaskHeaderProps, "title" | "line" | "onLine" | "steps"> & {
+}: Pick<TaskHeaderProps, "title" | "line" | "onLine"> & {
   onBack: () => void;
   links?: readonly TicketLink[];
   buttons?: readonly FootButton[];
@@ -31,7 +30,7 @@ export function TicketPage({
 }) {
   return (
     <View style={styles.page}>
-      <TaskHeader title={title} line={line} onLine={onLine} back={onBack} steps={steps} />
+      <TaskHeader title={title} line={line} onLine={onLine} back={onBack} />
       {whole ? (
         <View style={styles.page}>{children}</View>
       ) : (

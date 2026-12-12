@@ -22,8 +22,8 @@ const refund = { id: "e3", kind: "reversal", amount_cents: -240000, at: lands, p
 const values = (c: ReturnType<typeof creditFrom>) => c?.facts.map((f) => f.value);
 
 test("a held bonus is not in the big value until it lands", () => {
-  expect(creditFrom(read([paid, bonus]), "p1", "e1", NOW)).toMatchObject({ kind: "ready", big: "MX$2,000", steps: { at: 2 } });
-  expect(creditFrom(read([paid, { ...bonus, pending: false }]), "p1", "e1", NOW)).toMatchObject({ kind: "ready", big: "MX$2,400", steps: { at: 3 } });
+  expect(creditFrom(read([paid, bonus]), "p1", "e1", NOW)).toMatchObject({ kind: "ready", big: "MX$2,000" });
+  expect(creditFrom(read([paid, { ...bonus, pending: false }]), "p1", "e1", NOW)).toMatchObject({ kind: "ready", big: "MX$2,400" });
 });
 
 test("a purchase, its bonus and its refund open one ticket, with what went back to the card", () => {

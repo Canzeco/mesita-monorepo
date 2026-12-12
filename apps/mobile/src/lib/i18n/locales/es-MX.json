@@ -1798,7 +1798,6 @@
       "dropped_other": "{{count}} lugares ya no aceptan pujas, así que los quitamos."
     },
     "ticket": {
-      "accepted": "Aceptada",
       "reserve": "Reservar una mesa",
       "aPlace": "Un lugar",
       "notFound": "No se encontró esta puja."

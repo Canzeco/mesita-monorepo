@@ -8,7 +8,7 @@ import { callEdge } from "@/lib/edge";
 import { giftStatus, readyIn } from "./hub";
 import { moment } from "@/lib/clock";
 import i18n from "@/lib/i18n/config";
-import { catalogStatus, type CatalogTicketStatus } from "@/lib/ticket-status";
+import { type CatalogTicketStatus } from "@/lib/ticket-status";
 
 export type Gift = {
   id: string;
@@ -56,7 +56,6 @@ function nameOf(person: { name: string } | null, none: string): string {
 }
 
 export type GiftView = {
-  steps: { names: string[]; at: number };
   big: string;
   lines: string[];
   facts: { label: string; value: string; strong?: boolean }[];
@@ -79,10 +78,8 @@ export function giftView(gift: Gift, now: number = Date.now()): GiftView {
   const back = gift.state.key === "taken_back";
   const held = gift.availableAt && Date.parse(gift.availableAt) > now ? gift.availableAt : null;
   const sent = { what: mine ? t("tickets.look.madeGift") : t("tickets.look.nameSent", { name: sender }), when: at(gift.createdAt) };
-  const sentLabel = catalogStatus("gift", "sent").label;
   if (open) {
     return {
-      steps: { names: [sentLabel, catalogStatus("gift", "received").label], at: 1 },
       big: amount,
       lines: [t(mine ? "tickets.look.sendLink" : "tickets.gift.waitingTake")],
       facts: mine ? [{ label: t("tickets.look.fromCredits"), value: amount }] : [{ label: t("tickets.gift.from"), value: sender }],
@@ -92,7 +89,6 @@ export function giftView(gift: Gift, now: number = Date.now()): GiftView {
   }
   if (back) {
     return {
-      steps: { names: [sentLabel, gift.state.label], at: 2 },
       big: amount,
       lines: [mine ? t("tickets.look.backYours") : t("tickets.gift.theyTookBack", { name: sender })],
       facts: mine ? [{ label: t("tickets.look.backToCredits"), value: amount }, { label: t("tickets.look.link"), value: t("tickets.look.linkDead") }] : [{ label: t("tickets.gift.from"), value: sender }],
@@ -101,7 +97,6 @@ export function giftView(gift: Gift, now: number = Date.now()): GiftView {
     };
   }
   return {
-    steps: { names: [sentLabel, gift.state.label], at: 2 },
     big: toMe ? `+${amount}` : amount,
     lines: toMe
       ? [t("tickets.look.giftFrom", { name: sender }), held ? t("tickets.gift.readyIn", { time: readyIn(held, now) }) : t("tickets.look.readySpend")]

@@ -12,7 +12,6 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { clock, moment } from "@/lib/clock";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
-import { stepsOf } from "@/lib/steps";
 import { catalogStatus } from "@/lib/ticket-status";
 import { toast } from "@/lib/toast";
 
@@ -89,14 +88,6 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
       { text: t("bids.live.cancel"), style: "destructive", onPress: () => cancel.mutate() },
     ]);
 
-  const first = catalogStatus("bid", "live").label;
-  const steps =
-    live || status === "paid_bonus_pending" || landed
-      ? stepsOf([first, t("bids.ticket.accepted"), t("tickets.look.bonusReady")], live ? 1 : landed ? 3 : 2)
-      : won
-        ? stepsOf([first, t("bids.ticket.accepted"), state.label], 3)
-        : stepsOf([first, state.label], 2);
-
   const lines: Record<BidStatus, string[]> = {
     live: [
       t(bps > bid.floor_bps ? "tickets.look.bonusFalling" : "tickets.look.bonusNow", { pct: wholePct(bps) }),
@@ -152,7 +143,7 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
           ];
 
   return (
-    <TicketPage title="Bid" line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} steps={steps} buttons={buttons}>
+    <TicketPage title="Bid" line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} buttons={buttons}>
       <TicketCard status={state} big={m(landed ? bid.amount_cents + bonus : bid.amount_cents)} lines={lines[status]} facts={facts} />
       <Happened title={t("tickets.look.happened")} events={events()} />
     </TicketPage>
