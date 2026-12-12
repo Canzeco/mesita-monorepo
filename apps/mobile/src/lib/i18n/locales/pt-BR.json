@@ -1661,6 +1661,10 @@
       "cancelledLine": "Você retirou o lance. Nada foi cobrado.",
       "failedTitle": "O cartão foi recusado",
       "failedLine": "Um lugar aceitou, mas seu cartão foi recusado. Nada foi cobrado.",
+      "refundedTitle": "Seu dinheiro voltou",
+      "refundedLine": "O dinheiro deste lance voltou para o seu cartão e o crédito que ele comprou foi retirado.",
+      "disputedTitle": "Seu banco está analisando esta cobrança",
+      "disputedLine": "Seu banco abriu uma contestação desta cobrança. O crédito fica retido até o banco decidir.",
       "again": "Enviar outro lance"
     },
     "ticket": {

@@ -323,3 +323,29 @@ Deno.test("the Payments view: owed = unstated + open; failed or no card is pause
   assertEquals(bidFeeViewOf({ unstated_cents: 0, open: { amount_cents: 60_000, status: "pending" } }).paused, false);
   assertEquals(bidFeeViewOf(null).owed_cents, 0);
 });
+
+// MESITA-6766 (money): a fully refunded bid owes Mesita no fee and a partly
+// refunded one owes the fee on what the place kept. The sum is SQL's
+// (place_bid_fee_owed, run by bid_fee.test.sql); this pins the newest
+// definition, so a later migration cannot put refunded rows back in the
+// monthly charge without failing here too.
+Deno.test("money: the monthly fee sum skips a refunded bid and charges a partly refunded one on what was kept", async () => {
+  const dir = new URL("../../../migrations/", import.meta.url);
+  const names: string[] = [];
+  for await (const e of Deno.readDir(dir)) if (e.isFile && e.name.endsWith(".sql")) names.push(e.name);
+  let body = "";
+  for (const name of names.sort()) {
+    const src = await Deno.readTextFile(new URL(name, dir));
+    const at = src.search(/create or replace function public\.place_bid_fee_owed\(/i);
+    if (at >= 0) body = src.slice(at, src.indexOf("$function$;", at));
+  }
+  const sql = body.replace(/\s+/g, " ");
+  // Only a paid or partly refunded row owes: refunded, needs_review, failed
+  // and every row still opening owe nothing; a lost dispute owes nothing.
+  assertEquals(sql.includes("when p.status not in ('paid', 'partly_refunded') or p.dispute_status = 'lost'"), true, sql);
+  // A partly refunded row owes its stored fee times what was kept.
+  assertEquals(sql.includes("greatest(p.amount_cents - coalesce(p.refunded_cents, 0), 0) / p.amount_cents"), true, sql);
+  // The statement and the Payments page both sum that function, nothing else.
+  const charge = await Deno.readTextFile(new URL("20270130150000_bid_fee_monthly_charge.sql", dir));
+  assertEquals((charge.match(/sum\(public\.place_bid_fee_owed\(w\)\)/g) ?? []).length, 2);
+});

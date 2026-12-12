@@ -90,9 +90,15 @@ export const TICKET_CATALOG = {
     // Accept is being charged still reads Live to the guest and to itself).
     { key: "live", label: "Live", color: "amber", final: false, to: ["paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] },
     // A place accepted and the charge went through; the bonus lands 1 hour later.
-    { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed"] },
-    // Everything is credited.
-    { key: "completed", label: "Completed", color: "green", final: true, to: [] },
+    { key: "paid_bonus_pending", label: "Paid, bonus pending", color: "blue", final: false, to: ["completed", "disputed", "refunded"] },
+    // Everything is credited. Not final: a refund or the cardholder's bank
+    // can still reach it, as on a voucher (MESITA-6766).
+    { key: "completed", label: "Completed", color: "green", final: false, to: ["disputed", "refunded"] },
+    // MESITA-6766: the won bid's purchase is disputed by the cardholder's bank
+    // (open, or lost before the credit is taken back), as a voucher's.
+    { key: "disputed", label: "Disputed", color: "red", final: false, to: ["paid_bonus_pending", "completed", "refunded"] },
+    // MESITA-6766: the won bid's money went back to the card, whole or in part.
+    { key: "refunded", label: "Refunded", color: "grey", final: true, to: [] },
     // Its time ran out with no place accepting.
     { key: "expired", label: "Expired", color: "grey", final: true, to: [] },
     // The guest took it back.
@@ -437,7 +443,16 @@ export function giftTicketStatus(g: { status: string }): TicketStatusKey<"gift">
  *  absent, the guest reads it. A bid another place accepted, or is being
  *  charged for, reads Taken by another place to every other place. A live
  *  bid past `expires_at` reads Expired before the minute cron writes it.
- *  `bonus_available_at` is when the won bid's bonus lands. */
+ *  `bonus_available_at` is when the won bid's bonus lands.
+ *
+ *  MESITA-6766: a won bid's money is a wallet_purchases row, so an `accepted`
+ *  bid reads its purchase (`purchase_status`, `purchase_dispute_status`,
+ *  `purchase_paid_at`) by the voucher's rule: Refunded once money went back,
+ *  whole or in part (`refunded`, `partly_refunded`, `needs_review` after
+ *  payment); Disputed while the bank has not decided on a purchase that
+ *  still holds money, or once it decided against the place on a `paid` one.
+ *  A whole refund outranks a dispute. An accepted bid was charged, so a
+ *  purchase that names no paid_at is read as paid at accept. */
 export function bidTicketStatus(
   b: {
     status: string;
@@ -445,6 +460,9 @@ export function bidTicketStatus(
     accepted_place_id?: string | null;
     bonus_available_at?: string | null;
     viewer_place_id?: string | null;
+    purchase_status?: string | null;
+    purchase_dispute_status?: string | null;
+    purchase_paid_at?: string | null;
   },
   nowMs: number,
 ): TicketStatusKey<"bid"> | null {
@@ -458,6 +476,14 @@ export function bidTicketStatus(
       return otherPlace ? "taken" : "live";
     case "accepted": {
       if (otherPlace) return "taken";
+      if (b.purchase_status) {
+        const money = voucherTicketStatus({
+          status: b.purchase_status,
+          dispute_status: b.purchase_dispute_status ?? null,
+          paid_at: b.purchase_paid_at ?? "accepted",
+        }, nowMs);
+        if (money === "refunded" || money === "disputed") return money;
+      }
       const bonusAt = b.bonus_available_at ? Date.parse(b.bonus_available_at) : NaN;
       return Number.isFinite(bonusAt) && bonusAt > nowMs ? "paid_bonus_pending" : "completed";
     }

@@ -314,7 +314,11 @@ function EndedBid({ bid, rules, onAgain }: { bid: Bid; rules: BidRules; onAgain:
   const [title, line] =
     bid.status === "cancelled"
       ? [t("bids.ended.cancelledTitle"), t("bids.ended.cancelledLine")]
-      : bid.status === "failed"
+      : bid.status === "refunded"
+        ? [t("bids.ended.refundedTitle"), t("bids.ended.refundedLine")]
+        : bid.status === "disputed"
+          ? [t("bids.ended.disputedTitle"), t("bids.ended.disputedLine")]
+          : bid.status === "failed"
         ? [t("bids.ended.failedTitle"), t("bids.ended.failedLine")]
         : [t("bids.ended.title"), t("bids.ended.line", { minutes: bidMinutes(rules) })];
   return (

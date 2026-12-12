@@ -7,7 +7,7 @@
 
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
+import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
@@ -92,6 +92,39 @@ Deno.test("bids: a live bid shows the falling numbers now; a won bid the numbers
   // Past its time and not yet swept: Expired, nothing left.
   const late = bidView(bid(), T0 + 41 * 60_000);
   assertEquals([late.status, late.seconds_left], ["expired", 0]);
+});
+
+// MESITA-6766 (money): a won bid's purchase decides Refunded and Disputed,
+// for the guest and the winning place, by the voucher's rule.
+Deno.test("bids: a refunded, partly refunded, disputed or paid-then-needs_review bid reads Refunded / Disputed on both tickets", () => {
+  const acceptedAt = new Date(T0 + 5 * 60_000).toISOString();
+  const later = Date.parse(acceptedAt) + BID_BONUS_WAIT_SEC * 1000 + 1;
+  const won = (purchase: BidRow["wallet_purchases"]) =>
+    bid({ status: "accepted", accepted_place_id: "p1", accepted_at: acceptedAt, accepted_bonus_bps: 9000, bonus_cents: 90000, purchase_id: "pu", wallet_purchases: purchase });
+  const paid = { status: "paid", dispute_status: null, paid_at: acceptedAt };
+  const cases: Array<[BidRow["wallet_purchases"], string]> = [
+    [paid, "completed"],
+    [null, "completed"], // a read that carries no purchase keeps today's word
+    [{ ...paid, status: "refunded" }, "refunded"],
+    [{ ...paid, status: "partly_refunded" }, "refunded"],
+    [{ ...paid, status: "needs_review" }, "refunded"], // paid, then a refund the credit could not cover
+    [{ ...paid, dispute_status: "needs_response" }, "disputed"],
+    [{ ...paid, dispute_status: "lost" }, "disputed"],
+    [{ ...paid, dispute_status: "won" }, "completed"],
+    [{ ...paid, status: "partly_refunded", dispute_status: "under_review" }, "disputed"],
+    [{ ...paid, status: "refunded", dispute_status: "under_review" }, "refunded"],
+  ];
+  for (const [purchase, want] of cases) {
+    const b = won(purchase);
+    assertEquals(bidView(b, later).status, want, `guest ${JSON.stringify(purchase)}`);
+    assertEquals(bidView(b, later, "p1").status, want, `place ${JSON.stringify(purchase)}`);
+    assertEquals(bidView(b, later, "p2").status, "taken");
+  }
+  // Refunded before the bonus landed: still Refunded, and no bonus step is promised.
+  const early = won({ ...paid, status: "refunded" });
+  const view = bidView(early, Date.parse(acceptedAt) + 60_000, "p1");
+  assertEquals([view.status, view.bonus_available_at], ["refunded", null]);
+  assertEquals(bidTimeline(early, view).map((s) => s.key), ["sent", "accepted"]);
 });
 
 // MESITA-6544: Monitor › Bids' four numbers are money an owner reads.

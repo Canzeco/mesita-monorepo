@@ -1651,6 +1651,10 @@
       "cancelledLine": "You took the bid back. Nothing was charged.",
       "failedTitle": "The card was declined",
       "failedLine": "A place accepted, but your card was declined. Nothing was charged.",
+      "refundedTitle": "Your money went back",
+      "refundedLine": "The money for this bid went back to your card, and the credit it bought was taken back.",
+      "disputedTitle": "Your bank is reviewing this charge",
+      "disputedLine": "Your bank opened a dispute on this charge. Its credit is on hold until the bank decides.",
       "again": "Send a new bid"
     },
     "ticket": {

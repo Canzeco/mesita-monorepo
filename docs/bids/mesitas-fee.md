@@ -6,7 +6,7 @@ The monthly charge sits behind the `bid_fee_charge` flag, off until Pato turns i
 
 ## What a bid row owes
 
-At Accept, `wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 10%) on the purchase row, and the row keeps `fee_collected = invoice`: owed, not taken. Example: MX$1,000 accepted gives the place MX$1,000 at the charge; it owes Mesita MX$100, so it nets MX$900 before Stripe's fee (`bidPlaceCents`). A row owes its fee less the share refunded (`place_bid_fee_owed`); a full refund or a lost dispute owes nothing.
+At Accept, `wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 10%) on the purchase row, and the row keeps `fee_collected = invoice`: owed, not taken. Example: MX$1,000 accepted gives the place MX$1,000 at the charge; it owes Mesita MX$100, so it nets MX$900 before Stripe's fee (`bidPlaceCents`). A row owes its fee less the share refunded (`place_bid_fee_owed`): only a `paid` or `partly_refunded` row owes, so a full refund (`refunded`), a `needs_review` row and a lost dispute owe nothing, and a partly refunded bid owes the fee on what the place kept (MX$500 half refunded owes MX$25). pgTAP checks the sums (`bid_fee.test.sql`); `bid-fee.test.ts` pins the function. A statement keeps the fee each row owed when it was cut (`place_bid_fee_lines.fee_cents`): a refund that lands after the cut does not lower a charge already stated.
 
 ## The monthly statement
 

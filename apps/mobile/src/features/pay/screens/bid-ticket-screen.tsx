@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n/useT";
 import { catalogStatus } from "@/lib/ticket-status";
 import { colors, pressedStyle, radius, space } from "@/theme";
 
-import { bonusBpsAt, bonusCentsAt, pctLabel, type Bid, type BidsRead } from "../bids";
+import { bidCredited, bidWon, bonusBpsAt, bonusCentsAt, pctLabel, type Bid, type BidsRead } from "../bids";
 import { useBids, useNow } from "../use-bids";
 import { Lines } from "./bid-screen";
 
@@ -39,7 +39,10 @@ export function BidTicketScreen({ bidId, onReserve }: { bidId: string; onReserve
       </View>
     );
   }
-  const won = bid.status === "paid_bonus_pending" || bid.status === "completed";
+  const won = bidWon(bid.status);
+  // MESITA-6766: a refunded or disputed bid was won; one line says what
+  // happened to the money, the status box the catalog's word.
+  const note = bid.status === "refunded" ? t("bids.ended.refundedLine") : bid.status === "disputed" ? t("bids.ended.disputedLine") : null;
   const place = won ? bidPlaceLabel(read, bid.accepted_place_id, t("bids.ticket.aPlace")) : bid.place_ids.map((id) => bidPlaceLabel(read, id, t("bids.ticket.aPlace"))).join(", ");
   const bps = bonusBpsAt(bid, read.readAt, Math.max(now, read.readAt));
   const bonus = won ? bid.bonus_cents : bonusCentsAt(bid.amount_cents, bps);
@@ -50,6 +53,11 @@ export function BidTicketScreen({ bidId, onReserve }: { bidId: string; onReserve
           <Text role="title" style={styles.grow}>{moneyLabel(bid.amount_cents, bid.currency)}</Text>
           {bid.status ? <StatusBox status={catalogStatus("bid", bid.status)} /> : null}
         </View>
+        {note ? (
+          <View style={styles.card}>
+            <Text role="body">{note}</Text>
+          </View>
+        ) : null}
         <Lines
           rows={[
             { label: t("bids.ticket.place"), value: place },
@@ -76,7 +84,7 @@ export function BidTicketScreen({ bidId, onReserve }: { bidId: string; onReserve
           ))}
         </View>
       </ScrollView>
-      {won && bid.accepted_place_id ? (
+      {bidCredited(bid.status) && bid.accepted_place_id ? (
         <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
           <Pressable accessibilityRole="button" onPress={() => onReserve(bid.accepted_place_id as string)} style={({ pressed }) => [styles.reserve, pressed && pressedStyle]}>
             <Text role="strong" tone="onInk">{t("bids.ticket.reserve")}</Text>
@@ -95,10 +103,19 @@ export function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fal
 /** Sent → accepted → paid → bonus lands; a bid that ended without a place
  *  ends at its status. */
 function timeline(bid: Bid, t: (key: string) => string): { label: string; at: string | null; done: boolean }[] {
-  const won = bid.status === "paid_bonus_pending" || bid.status === "completed";
+  const won = bidWon(bid.status);
   const sent = { label: t("bids.ticket.sent"), at: bid.created_at, done: true };
   if (bid.status === "expired" || bid.status === "cancelled" || bid.status === "failed") {
     return [sent, { label: catalogStatus("bid", bid.status).label, at: null, done: true }];
+  }
+  if (bid.status === "refunded" || bid.status === "disputed") {
+    // Won, then the money went back or the bank disputes it: no bonus step.
+    return [
+      sent,
+      { label: t("bids.ticket.accepted"), at: bid.accepted_at ?? null, done: true },
+      { label: t("bids.ticket.charged"), at: bid.accepted_at ?? null, done: true },
+      { label: catalogStatus("bid", bid.status).label, at: null, done: true },
+    ];
   }
   return [
     sent,

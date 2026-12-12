@@ -32,6 +32,8 @@
   "stepAccepted": "La aceptaste",
   "stepBonus": "Llega el bono",
   "stepEnded": "Terminó",
+  "refundedNote": "El dinero del cliente regresó a su tarjeta y se retiró el crédito.",
+  "disputedNote": "El banco del cliente abrió una disputa por este cargo.",
   "takeBidsOn": "Los clientes pueden enviarte ofertas por créditos.",
   "takeBidsOff": "Los clientes no pueden enviarte ofertas.",
   "notifications": "Las notificaciones llegan a: la app de Mesita en tu teléfono",

@@ -10,7 +10,7 @@ import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
 
 import { readPayMethod } from "./api";
-import { BIDS_KEY, liveBid, readBids, wholePct, type Bid } from "./bids";
+import { BIDS_KEY, bidCredited, bidWon, liveBid, readBids, wholePct, type Bid } from "./bids";
 
 /** How often a live bid is read again while the screen is in front: a place
  *  that accepts shows within this. */
@@ -62,7 +62,7 @@ export function usePlaceBids(placeId: string): { rows: PlaceTicketRow[]; takesBi
 }
 
 function placeBidRow(b: Bid, now: number): PlaceTicketRow {
-  const won = b.status === "paid_bonus_pending" || b.status === "completed";
+  const won = bidWon(b.status);
   const live = b.status === "live";
   const waits = b.status === "paid_bonus_pending" && !!b.bonus_available_at && Date.parse(b.bonus_available_at) > now;
   const day = new Date(b.created_at).toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
@@ -77,7 +77,7 @@ function placeBidRow(b: Bid, now: number): PlaceTicketRow {
   return {
     key: `bid-${b.id}`,
     title: "Bid",
-    big: moneyLabel(won ? b.credit_cents : b.amount_cents, b.currency),
+    big: moneyLabel(bidCredited(b.status) ? b.credit_cents : b.amount_cents, b.currency),
     sign: won ? "+" : null,
     line,
     status: catalogStatus("bid", b.status ?? "expired"),

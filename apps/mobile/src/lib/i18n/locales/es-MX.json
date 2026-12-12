@@ -1661,6 +1661,10 @@
       "cancelledLine": "Retiraste la puja. No se cobró nada.",
       "failedTitle": "La tarjeta fue rechazada",
       "failedLine": "Un lugar aceptó, pero tu tarjeta fue rechazada. No se cobró nada.",
+      "refundedTitle": "Tu dinero regresó",
+      "refundedLine": "El dinero de esta puja regresó a tu tarjeta y se retiró el crédito que compró.",
+      "disputedTitle": "Tu banco está revisando este cargo",
+      "disputedLine": "Tu banco abrió una disputa por este cargo. Su crédito queda retenido hasta que el banco decida.",
       "again": "Enviar otra puja"
     },
     "ticket": {
