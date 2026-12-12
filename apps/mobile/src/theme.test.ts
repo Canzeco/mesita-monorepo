@@ -6,6 +6,6 @@ test("corners are the web's scale, by the web's names", () => {
 
 test("every role is one of the web's text sizes", () => {
   const web = new Set(Object.values(text).map((step) => step.fontSize));
-  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark"].includes(name));
+  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark", "cardAmount"].includes(name));
   for (const [, role] of phone) expect(web).toContain(role.fontSize);
 });

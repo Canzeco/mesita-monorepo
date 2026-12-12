@@ -181,7 +181,7 @@ function SendBid({ read, at, onSent, onAddCard, onHow }: { read: BidsRead; at: {
             rule
             title={t("pay.method.title")}
             line={card ? cardDots(card) : method.isSuccess ? t("bids.addCard") : ""}
-            onPress={card ? () => setChoosing(true) : onAddCard}
+            onPress={card ? () => setChoosing(true) : method.isPending ? undefined : onAddCard}
           />
         </View>
         <View style={styles.how}>
