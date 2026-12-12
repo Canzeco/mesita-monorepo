@@ -57,6 +57,11 @@ export type Reservation = {
    *  needs the in-app "confirm in app" ack. */
   guestNotify: "app" | "call";
   guestConfirmedAt: string | null;
+  /** When the guest asked, the place said yes, and it was cancelled: the
+   *  ticket's What happened. Null when the server did not say. */
+  askedAt: string | null;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
 };
 
 /** A raw alternative, string or object (the web's normalizeClientAlternatives):
@@ -105,6 +110,9 @@ const rowSchema = z
     change_note: text,
     consumer_notify: text,
     consumer_confirmed_at: text,
+    created_at: text,
+    confirmed_at: text,
+    cancelled_at: text,
     cancelled_by: text,
     modification_of: text,
     place: z
@@ -147,6 +155,9 @@ const rowSchema = z
       changeNote: row.change_note ?? null,
       guestNotify: row.consumer_notify === "app" ? "app" : "call",
       guestConfirmedAt: row.consumer_confirmed_at ?? null,
+      askedAt: row.created_at ?? null,
+      confirmedAt: row.confirmed_at ?? null,
+      cancelledAt: row.cancelled_at ?? null,
     }),
   );
 

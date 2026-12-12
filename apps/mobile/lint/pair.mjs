@@ -46,7 +46,7 @@ const ROUTES = [
   { key: "/", phone: "/", web: "/home/nearby" },
   { key: "/search", phone: "/search", web: "/search" },
   { key: "/pay", phone: "/pay", web: "/pay" },
-  { key: "/me/bookings", phone: "/me/bookings", web: "/me/reservations" },
+  { key: "/me/tickets?tab=reservations", phone: "/me/tickets?tab=reservations", web: "/me/reservations" },
   { key: "/me", phone: "/me", web: "/me" },
   { key: "/me/profile", phone: "/me/profile", web: "/me/profile" },
   {

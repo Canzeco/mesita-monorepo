@@ -25,11 +25,10 @@ export const reservationKeys = {
   one: (id: string) => ["reservations", "one", id] as const,
 };
 
-/** One half of Bookings: the newest RESERVATIONS_PAGE rows of the scope. */
-export function useReservationHalf(scope: "upcoming" | "past", enabled = true) {
+/** One half of Tickets' reservations: RESERVATIONS_PAGE rows of the scope. */
+export function useReservationHalf(scope: "upcoming" | "past") {
   return useQuery({
     queryKey: reservationKeys.half(scope),
-    enabled,
     queryFn: ({ signal }) => listReservations({ scope, limit: RESERVATIONS_PAGE }, signal),
   });
 }

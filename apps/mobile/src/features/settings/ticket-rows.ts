@@ -1,7 +1,9 @@
 import type { TicketStatus } from "@/components/status-box";
 import type { Bid, BidsRead } from "@/features/pay";
 import { bidCredited, bidWon, wholePct } from "@/features/pay";
-import { moneyLabel } from "@/generated/shared/lib/money";
+import { changeWaits, isOver, offerWaits, reservationStatus, timeLine, type Reservation } from "@/features/reservations";
+import { moneyLabel, timeOfDay } from "@/generated/shared/lib/money";
+import { placeTz } from "@/generated/shared/lib/place-time";
 import i18n from "@/lib/i18n/config";
 import { guestTag } from "@/lib/i18n/date-tag";
 import { catalogStatus } from "@/lib/ticket-status";
@@ -12,7 +14,7 @@ import type { GiftLine, Ticket, WalletLine } from "./hub";
 // is, the place and one fact, the signed amount and its one status box. Every
 // list of Me › Tickets is made of these, so All can put them in one order.
 
-export type TicketKind = "visits" | "vouchers" | "bids" | "gifts";
+export type TicketKind = "visits" | "vouchers" | "bids" | "gifts" | "reservations";
 
 export type TicketRow = {
   key: string;
@@ -22,12 +24,17 @@ export type TicketRow = {
   photo: string | null;
   amount: string;
   status: TicketStatus | null;
-  /** When it happened; null sorts last. */
+  /** When it happened, a reservation's table time; null sorts last. */
   at: string | null;
-  /** Still under way: it leads the list whatever its time. */
+  /** Still under way: it stands under Now whatever its time. */
   open: boolean;
-  from: Ticket | WalletLine | GiftLine | Bid;
+  /** It waits for the guest's answer. */
+  asks?: boolean;
+  from: Ticket | WalletLine | GiftLine | Bid | Reservation;
 };
+
+const PROCESSING = catalogStatus("voucher", "processing").label;
+const SENT = catalogStatus("gift", "sent").label;
 
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
@@ -36,11 +43,14 @@ export function isToday(at: string | null, now: Date = new Date()): boolean {
   return !!at && new Date(at).toDateString() === now.toDateString();
 }
 
-/** "Dec 9" for an earlier row; nothing today, its heading says it. */
-function day(at: string | null): string | null {
-  if (!at || isToday(at)) return null;
+/** "Today 18:40", or "Dec 9" for an earlier row. Nothing on a row still under
+ *  way: its status says where it stands. */
+function day(at: string | null, open = false): string | null {
+  if (!at || open) return null;
   const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
+  if (Number.isNaN(d.getTime())) return null;
+  if (isToday(at)) return i18n.t("tickets.todayAt", { time: timeOfDay(d) });
+  return d.toLocaleDateString(guestTag(), { month: "short", day: "numeric" });
 }
 
 export function visitTicketRows(visits: Ticket[]): TicketRow[] {
@@ -49,7 +59,7 @@ export function visitTicketRows(visits: Ticket[]): TicketRow[] {
     kind: "visits",
     title: v.kind === "payment" ? "Payment" : "Visit",
     // No amount yet: the headline is words ("Waiting for the bill").
-    detail: join(v.place, v.amount ? v.line : v.headline, day(v.at)),
+    detail: join(v.place, v.amount ? v.line : v.headline, day(v.at, v.state.key === "in_progress")),
     photo: v.photo,
     amount: v.amount ? v.headline : "",
     status: v.state,
@@ -64,12 +74,12 @@ export function voucherTicketRows(lines: WalletLine[]): TicketRow[] {
     key: `voucher-${v.id}`,
     kind: "vouchers",
     title: "Voucher",
-    detail: join(v.place, v.line, day(v.at)),
+    detail: join(v.place, v.line, day(v.at, v.state.label === PROCESSING)),
     photo: v.photo,
     amount: v.amount,
     status: v.state,
     at: v.at,
-    open: false,
+    open: v.state.label === PROCESSING,
     from: v,
   }));
 }
@@ -79,12 +89,13 @@ export function giftTicketRows(lines: GiftLine[]): TicketRow[] {
     key: `gift-${g.id}`,
     kind: "gifts",
     title: "Gift",
-    detail: join(g.line, g.place, day(g.at)),
+    detail: join(g.line, g.place, day(g.at, g.state.label === SENT)),
     photo: g.photo,
     amount: g.amount,
     status: g.state,
     at: g.at,
-    open: false,
+    // A gift nobody took yet.
+    open: g.state.label === SENT,
     from: g,
   }));
 }
@@ -105,7 +116,7 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
       detail: join(
         won ? i18n.t("bids.accepted.title", { place: name(b.accepted_place_id) }) : places,
         live && i18n.t("bids.row.bonus", { pct: wholePct(b.bonus_bps) }),
-        day(b.created_at),
+        day(b.created_at, live),
       ),
       photo: photo(won ? b.accepted_place_id : b.place_ids[0]),
       amount: bidCredited(b.status) ? `+${moneyLabel(b.credit_cents, b.currency)}` : moneyLabel(b.amount_cents, b.currency),
@@ -117,16 +128,47 @@ export function bidTicketRows(read: BidsRead): TicketRow[] {
   });
 }
 
-/** Newest first, what is still under way before the rest. */
-export function inOrder(rows: TicketRow[]): TicketRow[] {
-  const t = (r: TicketRow) => (r.at ? Date.parse(r.at) || 0 : 0);
-  return [...rows].sort((a, b) => Number(b.open) - Number(a.open) || t(b) - t(a));
+/** A reservation: the place, the table's time and its people, its day where
+ *  the others put their amount (MESITA-6795). */
+export function reservationTicketRows(rows: readonly Reservation[], nowMs: number): TicketRow[] {
+  return rows.map((r) => {
+    const status = reservationStatus(r, nowMs);
+    const at = new Date(r.when);
+    return {
+      key: `reservation-${r.id}`,
+      kind: "reservations",
+      title: "Reservation",
+      detail: join(r.placeName, timeLine(r.when, r.timezone), r.party != null && i18n.t("bookings.list.people", { count: r.party })),
+      photo: r.placePhoto,
+      amount: Number.isNaN(at.getTime()) ? "" : at.toLocaleDateString(guestTag(), { month: "short", day: "numeric", timeZone: placeTz(r.timezone) }),
+      status,
+      at: r.when || null,
+      open: !isOver(status.key),
+      asks: !isOver(status.key) && (offerWaits(r) || changeWaits(r, nowMs)),
+      from: r,
+    };
+  });
 }
 
-/** While older visits are unread (`cutoff`, the oldest one held), nothing
- *  older shows, so a fetched page never lands among rows already on screen. */
+/** Where an open row stands under Now: what waits for the guest, the visit in
+ *  progress, live bids, tables, then the rest. */
+function rank(r: TicketRow): number {
+  if (!r.open) return 5;
+  if (r.asks) return 0;
+  return r.kind === "visits" ? 1 : r.kind === "bids" ? 2 : r.kind === "reservations" ? 3 : 4;
+}
+
+/** What is under way first (the soonest table first), then newest first. */
+export function inOrder(rows: TicketRow[]): TicketRow[] {
+  const t = (r: TicketRow) => (r.at ? Date.parse(r.at) || 0 : 0);
+  return [...rows].sort((a, b) => rank(a) - rank(b) || (a.open && a.kind === "reservations" && b.kind === "reservations" ? t(a) - t(b) : t(b) - t(a)));
+}
+
+/** While older visits are unread (`cutoff`, the oldest one held), no money row
+ *  older shows, so a fetched page never lands among rows already on screen. A
+ *  reservation has its own read and never hides. */
 export function since(rows: TicketRow[], cutoff: string | null): TicketRow[] {
   if (!cutoff) return rows;
   const cut = Date.parse(cutoff);
-  return rows.filter((r) => r.open || !r.at || Date.parse(r.at) >= cut);
+  return rows.filter((r) => r.open || r.kind === "reservations" || !r.at || Date.parse(r.at) >= cut);
 }

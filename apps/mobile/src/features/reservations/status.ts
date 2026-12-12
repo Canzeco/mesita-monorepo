@@ -35,19 +35,21 @@ export function canCancel(r: Pick<StatusFacts, "state" | "when" | "pendingUntil"
 }
 
 /** Nothing more happens to it: the catalog's final flag (the web's isOver).
- *  The list files a table under Past and dims its row by this, never by its
- *  colour: Completed is green and Declined red, and both are over. */
+ *  Tickets files a table under Earlier by this, never by its colour: Completed is green and Declined red, and both are over. */
 export function isOver(key: ReservationStatusKey): boolean {
   return ticketStatus("reservation", key)?.final === true;
 }
 
-/** The happy path, in the catalog's order (the web's RESERVATION_FLOW): the
- *  detail ticket draws it as a stepper, each step under the catalog's label. */
-export const RESERVATION_FLOW: readonly ReservationStatusKey[] = ["pending", "calling", "confirmed", "completed"];
-
-/** A step's word: the catalog's label. */
-export function stepLabel(key: ReservationStatusKey): string {
-  return catalogStatus("reservation", key).label;
+/** The header's steps in the catalog's words, and the current one from 1: the
+ *  happy path while it can still be reached; one that ended early shows the
+ *  steps it took, then how it ended. */
+export function stepsFor(r: { callAttempts: number; confirmedAt: string | null }, key: ReservationStatusKey): { names: string[]; at: number } {
+  const word = (k: ReservationStatusKey) => catalogStatus("reservation", k).label;
+  const path: ReservationStatusKey[] = ["pending", "calling", "confirmed", "completed"];
+  const on = path.indexOf(key);
+  if (on >= 0) return { names: path.map(word), at: on + 1 };
+  const took = path.slice(0, r.confirmedAt ? 3 : r.callAttempts > 0 ? 2 : 1);
+  return { names: [...took, key].map(word), at: took.length + 1 };
 }
 
 /** The reservation's one status at this instant (the web's

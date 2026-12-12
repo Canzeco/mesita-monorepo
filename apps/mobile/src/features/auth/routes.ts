@@ -28,7 +28,7 @@ export const ME_PAGES: readonly string[] = [
   "phone",
   "partners",
   "reservations",
-  // Bookings left the bar for a Me tile (MESITA-6688).
+  // A redirect: reservations are inside Tickets (MESITA-6795).
   "bookings",
   "notifications",
   "tickets",

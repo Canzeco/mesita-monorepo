@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { SettingsGroup, SettingsRow } from "@/components/settings-row";
@@ -14,8 +14,9 @@ import { colors, space } from "@/theme";
 import { CALENDARS_KEY, type Feed, type Kind, loadCalendars, ROWS, subscribeUrl, synced } from "@/features/reservations";
 import { openExternal } from "@/lib/open-external";
 
-/** Google, Apple, and Outlook. A calendar that has read its link switches on and off. */
-export function CalendarScreen() {
+/** Google, Apple and Outlook, the first rows of Integrations (MESITA-6795). A
+ *  calendar that has read its link switches on and off. */
+export function Calendars() {
   const t = useT();
   const query = useQuery({ queryKey: CALENDARS_KEY, queryFn: ({ signal }) => loadCalendars({}, signal) });
   const copy = useErrorCopy(query.error);
@@ -23,7 +24,7 @@ export function CalendarScreen() {
   const [pending, setPending] = useState<Kind | null>(null);
   // A catalog key and its values (MESITA-5833), read on screen.
   const [said, setSaid] = useState<{ key: string; app?: string } | null>(null);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
+  if (query.isPending) return <Skeleton style={styles.bone} />;
   if (query.isError) return <ErrorState title={t("bookings.calendar.loadFailedTitle")} message={t("bookings.calendar.tryAgainLine")} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
   const rows = query.data.calendars;
 
@@ -68,7 +69,7 @@ export function CalendarScreen() {
   };
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={styles.page}>
+    <View style={styles.page}>
       <SettingsGroup title={t("bookings.calendar.yours")}>
         {ROWS.map((row) => (
           <CalendarRow
@@ -90,7 +91,7 @@ export function CalendarScreen() {
         <Text role="caption" tone="muted">Make new links</Text>
       </Pressable>
       {said ? <Text role="small">{t(said.key, { app: said.app })}</Text> : null}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -139,8 +140,8 @@ function CalendarRow({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
-  page: { padding: space.lg, gap: space.md },
+  bone: { height: 200 },
+  page: { gap: space.sm },
   row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
   words: { flex: 1, gap: 2 },
   reset: { alignSelf: "center", minHeight: 44, justifyContent: "center" },

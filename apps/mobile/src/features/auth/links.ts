@@ -111,14 +111,14 @@ const LEGACY: Record<string, string> = {
   "/me/transactions": "/me/tickets",
   "/me/tickets/stories": "/me/tickets",
   "/me/tickets/refunds": "/me/refunds",
-  // Bookings' chips (the tab reads ?half=past|calendar; Upcoming is bare).
-  "/me/reservations/past": "/me/bookings?half=past",
-  "/me/reservations/calendar": "/me/bookings?half=calendar",
-  "/me/integrations/calendar": "/me/bookings?half=calendar",
-  "/reservations/upcoming": "/me/bookings",
-  "/reservations/past": "/me/bookings?half=past",
-  "/reservations/calendar": "/me/bookings?half=calendar",
-  "/saved/reservations": "/me/bookings",
+  // Reservations live inside Tickets, the calendars inside Integrations.
+  "/me/reservations/past": "/me/tickets?tab=reservations",
+  "/me/reservations/calendar": "/me/integrations",
+  "/me/integrations/calendar": "/me/integrations",
+  "/reservations/upcoming": "/me/tickets?tab=reservations",
+  "/reservations/past": "/me/tickets?tab=reservations",
+  "/reservations/calendar": "/me/integrations",
+  "/saved/reservations": "/me/tickets?tab=reservations",
   // Home's and Search's retired addresses: Nearby, or Search.
   "/get-the-app": "/?lens=nearby",
   "/places": "/?lens=nearby",
@@ -351,7 +351,7 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   }
   // The Saved list's old addresses, and its held ?tab=reservations.
   if (bare === "/saved" || bare === "/me/favorites") {
-    return { kind: "path", path: url.searchParams.get("tab") === "reservations" ? "/me/bookings" : "/me/saved" };
+    return { kind: "path", path: url.searchParams.get("tab") === "reservations" ? "/me/tickets?tab=reservations" : "/me/saved" };
   }
   // Home's retired lenses: Popular kept its ?row=all, the rest are Nearby.
   if (bare === "/home/places" && url.searchParams.get("row") === "all") return { kind: "path", path: "/?lens=popular" };

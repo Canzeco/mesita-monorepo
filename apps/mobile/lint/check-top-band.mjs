@@ -48,6 +48,7 @@ export const OWN_TOP_BAND = {
   "update.tsx": null,
   "suspended.tsx": null,
   "reservations/index.tsx": null,
+  "reservations/[id]/index.tsx": "components/task-header.tsx",
   // THE BUSINESS SIDE (docs/mobile-app/business-side.md): the frame draws the top bar over every page
   // but the Google step, which pads its own.
   "business/google.tsx": "features/business/screens/google-screen.tsx",

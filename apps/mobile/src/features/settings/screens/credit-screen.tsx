@@ -3,6 +3,7 @@ import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { CopyId } from "@/components/copy-id";
 import { Happened } from "@/components/happened";
 import type { FootButton } from "@/components/task-foot";
 import { Text } from "@/components/text";
@@ -10,11 +11,11 @@ import { TicketCard, type TicketFact } from "@/components/ticket-card";
 import { TicketPage, type TicketLink } from "@/components/ticket-page";
 import { SETTLING_READ_MS, walletQuery } from "@/features/wallet";
 import { checkoutLines } from "@/generated/shared/lib/credits-help";
+import { sayCopied } from "@/lib/copied";
 import { useLocale, useT } from "@/lib/i18n/useT";
 import { stepsOf } from "@/lib/steps";
 
 import { backToTickets } from "../back-to-tickets";
-import { CopyId } from "../components/copy-id";
 import { TicketFailed, TicketGone, TicketLoading } from "../components/ticket-frame";
 import { creditFrom, type Credit } from "../credit";
 
@@ -68,7 +69,7 @@ function Body({ credit, onBack }: { credit: Credit; onBack: () => void }) {
           {
             label: t("tickets.credit.number"),
             value: credit.purchaseId.slice(0, 8).toUpperCase(),
-            trailing: <CopyId id={credit.purchaseId} label={t("tickets.credit.copyNumber")} />,
+            trailing: <CopyId id={credit.purchaseId} label={t("tickets.credit.copyNumber")} onDone={sayCopied} />,
           },
         ]
       : []),
