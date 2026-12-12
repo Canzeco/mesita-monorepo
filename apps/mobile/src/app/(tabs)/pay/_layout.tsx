@@ -12,6 +12,8 @@ export default function PayLayout() {
       <Stack.Screen name="receipt" options={{ title: "Receipt" }} />
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
       <Stack.Screen name="bid" options={{ title: "Bid Credits" }} />
+      {/* Add a card from a bid; Back returns to the bid (MESITA-6763). */}
+      <Stack.Screen name="add-card" options={{ title: "Add card" }} />
       {/* A friend's gift link (MESITA-5387): the title Send Gift's web page uses. */}
       <Stack.Screen name="gift/[token]" options={{ title: "Credit from a friend" }} />
     </Stack>
