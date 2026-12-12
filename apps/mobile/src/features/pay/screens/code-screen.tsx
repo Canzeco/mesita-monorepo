@@ -30,6 +30,7 @@ import { useBillOffer } from "../use-bill-offer";
 import { dropKeptCode, readKeptCode, writeKeptCode } from "../kept-code";
 import { billNotice } from "../bill-notice";
 import { BigBox, BillLines, EndedPage, FootLine, HowToPay, Links, Notice, PaidPage, QrBox, Sides, TypingBox, YourCredits } from "./bill-pieces";
+import { PickCardSheet } from "./change-card-sheet";
 import { PrepayLine } from "./prepay-line";
 import { awayCountdown, canCancel, clockSkew, codePhase, connectionLine, endedSentence, hidePayable, isEnded, isLive, ticketClock } from "../visit";
 import i18n from "@/lib/i18n/config";
@@ -346,6 +347,9 @@ export function CodeScreen({
   const keep = pickToKeep(choice, memory);
   if (keep) remember({ type: "on", pick: keep });
 
+  // Which bill the card sheet is open on.
+  const [changing, setChanging] = useState<string | null>(null);
+  const addCard = () => router.push({ pathname: "/pay/add-card", params: { billId } });
   // The card just added from this bill is the one it uses.
   useFocusEffect(
     useCallback(() => {
@@ -588,8 +592,9 @@ export function CodeScreen({
             currency={currency}
             busy={busy !== null}
             onPick={(pick) => remember({ type: "tap", pick })}
+            onChange={() => setChanging(billId)}
             onRetry={cards.refetch}
-            onAdd={() => router.push({ pathname: "/pay/add-card", params: { billId } })}
+            onAdd={addCard}
           />
           <PrepayLine key={billId} offer={offer} place={placeName ?? t("pay.code.aPlace")} outsideCents={quote.outsideCents} />
           <Links
@@ -623,6 +628,24 @@ export function CodeScreen({
       {/* A Prepay still running when the bill window ended stays on screen
           (MESITA-6292). */}
       {phase !== "sent" && offer.processing ? <PrepayLine offer={offer} place={placeName ?? t("pay.code.aPlace")} outsideCents={0} /> : null}
+      {/* CHANGE (MESITA-6797): another saved card, for this bill only. It
+          closes with the question it answers. */}
+      {changing === billId && phase === "sent" && !stale && !busy && cards.read.state === "read" && choice?.card?.state === "ready" && !choice.locked ? (
+        <PickCardSheet
+          bill
+          cards={cards.read.cards}
+          current={choice.card.card.id}
+          onPick={(id) => {
+            setChanging(null);
+            remember({ type: "tap", pick: { kind: "card", id } });
+          }}
+          onAddCard={() => {
+            setChanging(null);
+            addCard();
+          }}
+          onClose={() => setChanging(null)}
+        />
+      ) : null}
       {bill?.testMode ? <FootLine>{t("me.methods.testMode")}</FootLine> : null}
       <Ask open={cancelOpen && cancellable} title={t("pay.code.cancelTitle")} body={t(bill?.state === "accepted" ? "pay.code.cancelBodyHeld" : "pay.code.cancelBody")} keep="Keep ticket" go="Cancel ticket" busy={cancelling} onKeep={() => setCancelOpen(false)} onGo={() => void cancelTicket()} />
       <Ask open={notMineOpen && phase === "sent"} title={t("pay.bill.notMineTitle")} body={t("pay.bill.notMineBody", { place: placeName ?? t("pay.code.aPlace"), amount: money((bill?.billCents ?? 0) + (bill?.tipCents ?? 0)) })} keep={t("pay.bill.notMineKeep")} go={t("pay.bill.notMine")} busy={busy === "decline"} onKeep={() => setNotMineOpen(false)} onGo={() => void answer("not_mine")} />

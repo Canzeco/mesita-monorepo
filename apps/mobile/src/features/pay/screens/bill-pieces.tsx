@@ -144,7 +144,7 @@ export function BillLines({ bill }: { bill: GuestBill }) {
 
 /** THE QUESTION (MESITA-6785): the saved card or the table, as payChoice has
  *  it, with each option's own line. */
-export function HowToPay({ choice, left, currency, busy, onPick, onRetry, onAdd }: { choice: PayChoice; left: string | null; currency: string; busy: boolean; onPick: (pick: PayPick) => void; onRetry: () => void; onAdd: () => void }) {
+export function HowToPay({ choice, left, currency, busy, onPick, onChange, onRetry, onAdd }: { choice: PayChoice; left: string | null; currency: string; busy: boolean; onPick: (pick: PayPick) => void; onChange: () => void; onRetry: () => void; onAdd: () => void }) {
   const t = useT();
   const said = choice.message;
   const amount = moneyLabel(choice.cents, currency);
@@ -170,14 +170,14 @@ export function HowToPay({ choice, left, currency, busy, onPick, onRetry, onAdd 
       </>
     );
   }
-  const option = (on: boolean, title: string, small: string, at: "card" | "table", onPress: () => void) => (
+  const option = (on: boolean, title: string, small: string, at: "card" | "table", onPress: () => void, beside = false) => (
     <Pressable
       accessibilityRole="radio"
       accessibilityLabel={`${title}. ${said?.at === at ? said.text : small}`}
       accessibilityState={{ checked: on, disabled: off }}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, styles.ruled, pressed && pressedStyle]}
+      style={({ pressed }) => [styles.row, beside ? styles.grow : styles.ruled, pressed && pressedStyle]}
     >
       <View style={[styles.ring, on && styles.ringOn]} />
       <View style={styles.grow}>
@@ -197,7 +197,14 @@ export function HowToPay({ choice, left, currency, busy, onPick, onRetry, onAdd 
       {covered}
       <View style={[styles.box, off && styles.off]} accessibilityRole="radiogroup">
         <Text role="payLine" style={styles.boxTitle}>{t(choice.tipOnly ? "pay.choice.howTip" : "pay.choice.how", { amount })}</Text>
-        {card?.state === "ready" ? option(choice.chosen?.kind === "card", cardShort(card.card), t("pay.bill.onPhone"), "card", () => onPick({ kind: "card", id: card.card.id })) : null}
+        {card?.state === "ready" ? (
+          <View style={[styles.beside, styles.ruled]}>
+            {option(choice.chosen?.kind === "card", cardShort(card.card), t("pay.bill.onPhone"), "card", () => onPick({ kind: "card", id: card.card.id }), true)}
+            <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} accessibilityState={{ disabled: off }} disabled={off} onPress={onChange} style={({ pressed }) => [styles.change, pressed && pressedStyle]}>
+              <Text role="label" style={styles.underlined}>{t("bids.card.change")}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {card?.state === "loading" ? (
           <View style={[styles.row, styles.ruled]}>
             <Spinner />
@@ -358,6 +365,9 @@ const styles = StyleSheet.create({
   ruled: { borderTopWidth: 1, borderTopColor: colors.page },
   parts: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm },
   grow: { flex: 1, minWidth: 0 },
+  beside: { flexDirection: "row", alignItems: "stretch" },
+  change: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space.lg },
+  underlined: { textDecorationLine: "underline" },
   value: { textAlign: "right", flexShrink: 1 },
   line: { flexDirection: "row", justifyContent: "space-between", gap: space.md },
   lines: { gap: space.sm },
