@@ -4,8 +4,9 @@ import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 
-// One header on every page (Pato, MESITA-3232): a white band across the whole
-// page, the name and one line. The negative margins undo <main>'s padding in
+// One header on every page (Pato, MESITA-3232): a band across the whole page,
+// the name and one line. Wine since MESITA-6781; `.business-header` swaps the
+// tokens, so an outlined pill in it reads white on wine. The negative margins undo <main>'s padding in
 // BusinessShell, and the space below matches its top padding.
 export function PageHeader({
   title,
@@ -19,10 +20,10 @@ export function PageHeader({
   return (
     // Below `lg` (MESITA-6550) the title and its grey line stand alone and the
     // page's buttons wrap in a row under them; from `lg` they sit at the right.
-    <header className="border-border bg-card -mx-4 -mt-6 mb-6 flex flex-col gap-3 border-b px-4 py-5 sm:-mx-6 sm:-mt-8 sm:mb-8 sm:px-6 lg:-mx-8 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-8">
+    <header className="business-header bg-wine text-foreground -mx-4 -mt-6 mb-4 flex flex-col gap-4 px-4 pt-6 pb-5 sm:-mx-8 sm:mb-6 sm:px-8 sm:pt-7 sm:pb-6 lg:-mx-12 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:px-12 lg:pt-9 lg:pb-8">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold">{title}</h1>
-        {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        {sub ? <p className="text-muted-foreground mt-1.5 text-sm sm:text-[0.9375rem]">{sub}</p> : null}
       </div>
       {right}
     </header>
@@ -49,10 +50,13 @@ export function Card({
   );
 }
 
+/** A card's title: the display serif, one size on every page (MESITA-6781). */
+export const CARD_TITLE_CLASS = "font-display text-xl font-semibold leading-tight sm:text-[1.375rem]";
+
 /** The quiet outlined pill every page uses for a secondary action (Sign out,
  *  All products, Try again): 44 px tall, with the kit's focus ring. */
 export const QUIET_PILL_CLASS = cn(
-  "border-border bg-card hover:bg-muted/60 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors",
+  "border-border bg-card text-foreground hover:bg-muted/60 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-5 text-sm font-semibold whitespace-nowrap transition-colors",
   FOCUS_RING_CLASS,
 );
 

@@ -28,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // Analytics on top (MESITA-4677): first, unfiltered page only.
   const analytics = r.data.analytics ? ({ kind: "visits" as const, ...r.data.analytics } as Parameters<typeof MonitorAnalytics>[0]["analytics"]) : null;
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>

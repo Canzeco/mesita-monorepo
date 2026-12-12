@@ -4,7 +4,7 @@ Profile (`/places/<id>/profile`) is the place editor: what guests see about the 
 
 ## What it shows
 
-Cards in up to two columns, in this order: **Basics** (name, family and tags pickers and the other descriptive fields), **Photos**, **Profile picture**, **Location**, **Hours**, **Links** and **Google Reviews**. Profile has no read of its own: the place layout's `business-place-get` gates and fills it. Hours names the place's timezone under its title.
+One box at a time, picked by a row of pills under the header (MESITA-6781; one black select on a phone): **Basics** (name, family and tags pickers and the other descriptive fields), **Photos** (the gallery and the **Profile picture**), **Location**, **Hours**, **Links** and **Reviews**. Every box stays mounted, so moving between them keeps the draft, and an address ending in a box's `#id` opens it. Profile has no read of its own: the place layout's `business-place-get` gates and fills it. Hours names the place's timezone under its title.
 
 **Preview** is a button in the header that opens the guest place inside a phone frame, drawn by `packages/place-profile`, the same module as the guest place screen; its buttons are drawn but do nothing. Notes on it say what is still being filled in and that unsaved edits are not shown. `/places/<id>/preview` redirects to Profile.
 
@@ -30,9 +30,9 @@ Hours keeps every range of a day; each later shift can be edited or removed. A h
 
 ## Links and reviews
 
-The **Links** card shows each link with its number in a box beside it, two per row: Google Maps the rating and review count, Instagram and Facebook the followers; a missing number reads "—". Saving a changed Instagram or Facebook link starts a reviews update in the background.
+The **Links** box has one row per link, the field with its number under it and Open at the right: Google Maps the rating and review count, Instagram and Facebook the followers; a missing number reads "—". Saving a changed Instagram or Facebook link starts a reviews update in the background.
 
-**Google Reviews** is the last card, read-only, for the whole team. It shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
+**Reviews** is the last box, read-only, for the whole team. It shows the three newest reviews; **See all N reviews** opens a modal with Newest · Highest · Lowest, ten a page. The list is anonymous, as guests read it: `business-place-get` passes `google_reviews` through `_shared/places/anonymous-reviews.ts`, so only stars, comment and date reach Business. `/places/<id>/reviews` redirects to `/profile#reviews`. Syncing reviews is a staff action on [Admin](admin.md).
 
 ## Enriching
 

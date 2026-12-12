@@ -58,5 +58,8 @@
   "giftTo": "{{from}} para {{to}}",
   "lockedTitle": "Configure os pagamentos para abrir esta página",
   "lockedBody": "Visitas, vales, lances, presentes e repasses abrem quando o Stripe aceitar cartões e a Conta de Crédito estiver assinada. Perfil, Clientes, Visualizações, Geral e Premier já funcionam.",
-  "lockedCta": "Configurar pagamentos"
+  "lockedCta": "Configurar pagamentos",
+  "owedNote": "crédito que os clientes têm aqui",
+  "availableNote": "pronto para enviar",
+  "pendingNote": "ainda em processamento"
 }

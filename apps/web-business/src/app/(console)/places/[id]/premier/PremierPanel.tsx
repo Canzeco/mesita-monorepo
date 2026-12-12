@@ -24,7 +24,7 @@
 // place from the Mesita app.
 //
 // With genesis_partners on too (MESITA-5763; the read's `partner_codes`) an
-// optional Partner code field sits above the plans. The code is upper-cased
+// optional Partner code field sits under the plans. The code is upper-cased
 // as typed and checked after a pause (business-partner-code-check, for this
 // place): a valid one shows a tick and the discount, and every plan shows
 // the server's price with a code (`with_code_cents`) beside the struck list
@@ -35,7 +35,7 @@
 // The place keeps its code (MESITA-6554, Pato 2026-12-09: "not being required
 // to input code every time"): the first code that checks valid here is saved
 // for the place (business-partner-code-check with save), and from then on the
-// field gives way to a strip above the plans: the code, a green "20% off"
+// field gives way to a strip in the same card: the code, a green "20% off"
 // box, Change and Remove. Pro and Max say "20% off with your saved code" and
 // show the code's price; every Buy, Upgrade and Renew sends it, and the start
 // checks it again (the server also applies it by itself when the owner sends
@@ -81,7 +81,9 @@ import {
   upgradePremierToMax,
 } from "@/lib/business-api";
 import { INPUT_BASE } from "@/components/ui/manage";
-import { Card, LoadFailed } from "@/components/shell/Page";
+import { Card, CARD_TITLE_CLASS, LoadFailed } from "@/components/shell/Page";
+import { HeaderActions } from "@/components/shell/HeaderActions";
+import { PlainCard } from "@/components/place-manage/SettingsRows";
 import { useLanguage, useT } from "@/i18n/useT";
 import { day } from "@/lib/format";
 import { REFILL_ORIGIN } from "@/lib/premier-origin";
@@ -236,8 +238,17 @@ export function PremierPanel({
   // subscription tier you can get"): Free · Pro · Max side by side, full
   // width, the current one marked, then
   // the Upgrades.
+  // The plan running now, said in the header too (MESITA-6781).
+  const until = level > 0 ? data.upgrades.filter((u) => levelOf(u.tier) === level).map((u) => u.ends_at).sort().at(-1) : undefined;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {until ? (
+        <HeaderActions>
+          <span className="border-border text-foreground inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold tabular-nums">
+            {t("premier.until", { date: day(until, undefined, language) })}
+          </span>
+        </HeaderActions>
+      ) : null}
       {data.subscription ? (
         <SubscriptionCard placeId={placeId} sub={data.subscription} onChanged={(next) => setData({ ...data, subscription: next })} />
       ) : null}
@@ -260,13 +271,13 @@ export function PremierPanel({
         footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")}
       />
 
-      <Card className="overflow-hidden p-0 sm:p-0">
+      <PlainCard title="Upgrades">
         {data.upgrades.length > 0 ? (
           <>
             {/* A phone: one stacked row per Upgrade, nothing scrolls sideways. */}
-            <ul className="divide-border divide-y sm:hidden">
+            <ul className="divide-hairline border-hairline divide-y border-t sm:hidden">
               {data.upgrades.map((u) => (
-                <li key={`${u.starts_at}-${u.ends_at}-${u.tier}`} className="px-5 py-3">
+                <li key={`${u.starts_at}-${u.ends_at}-${u.tier}`} className="px-4 py-3.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</span>
                     <span className="text-muted-foreground min-w-0 text-right text-sm">
@@ -279,22 +290,22 @@ export function PremierPanel({
                 </li>
               ))}
             </ul>
-            <table className="hidden w-full border-collapse text-sm sm:table">
+            <table className="border-hairline hidden w-full border-collapse border-t text-sm sm:table">
               <thead>
-                <tr className="text-muted-foreground bg-muted/40 text-left">
-                  <th scope="col" className="px-6 py-2.5 font-normal">Upgrade</th>
-                  <th scope="col" className="px-3 py-2.5 font-normal">From</th>
-                  <th scope="col" className="px-3 py-2.5 font-normal">Until</th>
-                  <th scope="col" className="px-6 py-2.5 font-normal">From whom</th>
+                <tr className="bg-thead text-muted-foreground text-left text-[0.8125rem]">
+                  <th scope="col" className="px-6 w-1/4 py-3 font-medium">Upgrade</th>
+                  <th scope="col" className="px-3 w-1/4 py-3 font-medium">From</th>
+                  <th scope="col" className="px-3 w-1/4 py-3 font-medium">Until</th>
+                  <th scope="col" className="px-6 w-1/4 py-3 font-medium">From whom</th>
                 </tr>
               </thead>
-              <tbody className="divide-border divide-y">
+              <tbody className="divide-hairline border-hairline divide-y border-t">
                 {data.upgrades.map((u) => (
                   <tr key={`${u.starts_at}-${u.ends_at}-${u.tier}`}>
-                    <td className="px-6 py-3 font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</td>
-                    <td className="px-3 py-3 tabular-nums">{day(u.starts_at, undefined, language)}</td>
-                    <td className="px-3 py-3 tabular-nums">{day(u.ends_at, undefined, language)}</td>
-                    <td className="px-6 py-3">
+                    <td className="px-6 py-4 font-semibold">{LEVEL_NAME[levelOf(u.tier)]}</td>
+                    <td className="px-3 py-4 tabular-nums">{day(u.starts_at, undefined, language)}</td>
+                    <td className="px-3 py-4 tabular-nums">{day(u.ends_at, undefined, language)}</td>
+                    <td className="px-6 py-4">
                       {/* The read tells the owner's purchase from a guest's (MESITA-5893). */}
                       {t(`premier.origin.${u.origin in REFILL_ORIGIN ? u.origin : "mesita"}`)}
                     </td>
@@ -304,21 +315,21 @@ export function PremierPanel({
             </table>
           </>
         ) : (
-          <p className="text-muted-foreground px-5 py-4 text-sm sm:px-6">
+          <p className="text-muted-foreground border-hairline border-t px-4 py-4 text-sm sm:px-6">
             {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
           </p>
         )}
-      </Card>
+      </PlainCard>
     </div>
   );
 }
 
 /** What each plan gives, as checklist rows: [key, included]. Pro and Max
- *  name exactly two perks each (MESITA-6553, Pato: "it's just publicity"). */
+ *  name their perks only (MESITA-6553, Pato: "it's just publicity"). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
   free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
-  pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
+  pro: [1, 2, 3].map((n) => [`premier.feat.pro.${n}`, true]),
   max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
 
@@ -502,7 +513,7 @@ function PlanTiers({
           type="button"
           onClick={() => buy(tier)}
           disabled={busy !== null || polling}
-          className={cn(CTA_BUTTON_CLASS, "h-11 w-full justify-center disabled:opacity-60", dark && "bg-[#E9C46A] text-neutral-950")}
+          className={cn(CTA_BUTTON_CLASS, "h-12 w-full justify-center disabled:opacity-60", dark && "bg-[#E9C46A] text-neutral-950")}
         >
           {busy === tier ? "Opening checkout…" : `Subscribe to ${LEVEL_NAME[tier]}`}
         </button>
@@ -518,7 +529,7 @@ function PlanTiers({
           disabled={busy !== null || polling || codeBlocks}
           className={cn(
             CTA_BUTTON_CLASS,
-            "h-11 w-full justify-center disabled:opacity-60",
+            "h-12 w-full justify-center disabled:opacity-60",
             dark && "bg-[#E9C46A] text-neutral-950",
           )}
         >
@@ -553,7 +564,7 @@ function PlanTiers({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {purchase ? (
         <p className="bg-muted/60 rounded-xl px-3.5 py-2.5 text-sm font-medium" role="status" aria-live="polite">
           {purchase.line}
@@ -566,39 +577,7 @@ function PlanTiers({
         </p>
       ) : null}
 
-      {showCode ? (
-        <div className="flex flex-col gap-1.5">
-          {strip && savedCode ? (
-            <SavedCodeStrip
-              saved={savedCode}
-              disabled={busy !== null || polling || removing}
-              onChange={() => {
-                setEditing(true);
-                setCodeNote(null);
-              }}
-              onRemove={remove}
-            />
-          ) : (
-            <PartnerCodeField
-              value={typed}
-              state={codeState}
-              disabled={busy !== null || polling}
-              onChange={onType}
-              onCancel={savedCode
-                ? () => {
-                  setEditing(false);
-                  setTyped("");
-                  setCodeState({ kind: "empty" });
-                  setCodeNote(null);
-                }
-                : null}
-            />
-          )}
-          {codeNote ? <p className="text-muted-foreground text-sm" role="status">{codeNote}</p> : null}
-        </div>
-      ) : null}
-
-      <ul className="grid items-stretch gap-4 lg:grid-cols-2">
+      <ul className="grid items-stretch gap-4 sm:gap-6 lg:grid-cols-2">
         <Tier
           name={t("premier.free")}
           blurb={visibility(t, 0)}
@@ -635,6 +614,40 @@ function PlanTiers({
         <p className="text-muted-foreground text-sm">{footnote}</p>
         {noRefund ? <p className="text-muted-foreground text-xs">{noRefund}</p> : null}
       </div>
+
+      {showCode ? (
+        <PlainCard title="Referral code">
+          <div className="border-hairline flex flex-col gap-1.5 border-t px-4 py-4 sm:px-6">
+          {strip && savedCode ? (
+            <SavedCodeStrip
+              saved={savedCode}
+              disabled={busy !== null || polling || removing}
+              onChange={() => {
+                setEditing(true);
+                setCodeNote(null);
+              }}
+              onRemove={remove}
+            />
+          ) : (
+            <PartnerCodeField
+              value={typed}
+              state={codeState}
+              disabled={busy !== null || polling}
+              onChange={onType}
+              onCancel={savedCode
+                ? () => {
+                  setEditing(false);
+                  setTyped("");
+                  setCodeState({ kind: "empty" });
+                  setCodeNote(null);
+                }
+                : null}
+            />
+          )}
+          {codeNote ? <p className="text-muted-foreground text-sm" role="status">{codeNote}</p> : null}
+          </div>
+        </PlainCard>
+      ) : null}
     </div>
   );
 }
@@ -778,7 +791,7 @@ function CurrentMark({ dark = false }: { dark?: boolean }) {
   return (
     <span
       className={cn(
-        "flex h-11 w-full items-center justify-center rounded-full text-sm font-semibold",
+        "flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold",
         dark ? "bg-white/10 text-neutral-200" : "bg-muted text-muted-foreground",
       )}
     >
@@ -820,7 +833,7 @@ function Tier({
   return (
     <li
       className={cn(
-        "relative flex flex-col gap-5 rounded-3xl border p-6 sm:p-7",
+        "relative flex flex-col gap-4.5 rounded-2xl border p-5 sm:p-7",
         dark ? "border-[#141414] bg-[#141414] text-neutral-50" : "border-border bg-card",
       )}
     >
@@ -830,12 +843,12 @@ function Tier({
         </span>
       ) : null}
       <div>
-        <p className="font-display text-2xl font-semibold tracking-tight">{name}</p>
+        <p className={CARD_TITLE_CLASS}>{name}</p>
         <p className={cn("text-sm", muted)}>{blurb}</p>
       </div>
       <div>
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-5xl font-semibold tracking-tight tabular-nums">{amount}</span>
+          <span className="font-display text-[2.75rem] leading-tight font-semibold tabular-nums">{amount}</span>
           {was ? <span className={cn("text-sm tabular-nums line-through", muted)}>{was}</span> : null}
           <span className={cn("text-sm", muted)}>{period}</span>
         </p>
@@ -845,7 +858,7 @@ function Tier({
         ) : null}
       </div>
       {/* An empty slot keeps the checklists level across the three cards. */}
-      <div className="min-h-11">{cta}</div>
+      <div className="lg:min-h-12">{cta}</div>
       <ul className={cn("flex flex-col gap-2.5 border-t pt-5 text-sm", dark ? "border-white/10" : "border-border")}>
         {features.map(([key, on]) => (
           <li key={key} className={cn("flex items-start gap-2.5", !on && muted)}>
@@ -882,12 +895,11 @@ function SavedCodeStrip({
   const t = useT();
   const ok = saved.status === "ok";
   return (
-    <div className="border-border bg-card flex flex-col gap-2 rounded-2xl border px-4 py-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-muted-foreground text-sm">{t("premier.savedCodeLabel")}</span>
         <span className="font-mono text-base font-semibold tracking-wider">{saved.code}</span>
         {ok ? (
-          <span className="bg-status-green text-status-green-foreground rounded-lg px-2 py-0.5 text-sm font-semibold">
+          <span className="bg-status-green text-status-green-foreground rounded-full px-2.5 py-0.5 text-sm font-semibold">
             {t("premier.percentOff", { percent: saved.discount_percent ?? 0 })}
           </span>
         ) : null}
@@ -938,7 +950,7 @@ function PartnerCodeField({
   return (
     <div className="flex flex-col gap-1.5 sm:max-w-xs">
       <label htmlFor="partner-code" className="text-sm font-medium">
-        Referral code <span className="text-muted-foreground font-normal">(optional)</span>
+        Code <span className="text-muted-foreground font-normal">(optional)</span>
       </label>
       <div className="flex items-center gap-2">
       <input

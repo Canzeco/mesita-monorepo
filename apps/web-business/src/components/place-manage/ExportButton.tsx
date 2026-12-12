@@ -145,7 +145,7 @@ export function ExportButton({
         // A secondary action beside the page's title: outlined, never the
         // near-black of a main action; a 44 px touch target (MESITA-5673).
         className={cn(
-          "bg-card border-border text-foreground hover:bg-muted inline-flex h-11 items-center gap-1.5 rounded-full border px-4 lg:h-9 lg:px-3.5 text-sm font-semibold disabled:opacity-50",
+          "bg-card border-border text-foreground hover:bg-muted inline-flex h-11 items-center gap-1.5 rounded-full border px-5 lg:h-12 text-sm font-semibold disabled:opacity-50",
           FOCUS_RING_CLASS,
           TOUCH_TARGET_CLASS,
         )}

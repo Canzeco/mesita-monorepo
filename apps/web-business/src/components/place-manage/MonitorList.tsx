@@ -13,7 +13,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLivePage } from "@/lib/realtime/live-page";
-import { Card, LoadFailed } from "@/components/shell/Page";
+import { Card, CARD_TITLE_CLASS, LoadFailed, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { listMonitor } from "@/lib/business-api";
 import {
   customerCode,
@@ -241,9 +241,9 @@ export function GuestName({
   const line = [customer ? customerCode(customer) : null, sub].filter(Boolean).join(" · ");
   return (
     <span className="flex items-start gap-2.5 lg:items-center">
-      {avatar ?? <GuestAvatar face={face} size={28} />}
+      {avatar ?? <GuestAvatar face={face} size={32} />}
       <span className="flex min-w-0 flex-col">
-        <span className={cn("font-medium break-words lg:max-w-[12rem] lg:truncate", !customer && "text-muted-foreground")}>{name}</span>
+        <span className={cn("font-semibold break-words lg:max-w-[12rem] lg:truncate", !customer && "text-muted-foreground")}>{name}</span>
         {line ? <span className="text-muted-foreground text-xs break-words tabular-nums">{line}</span> : null}
       </span>
     </span>
@@ -261,8 +261,8 @@ export function knownTotal(server: number | null | undefined, shown: number, mor
 /** The table card's top (MESITA-6549): its title and how many rows there are. */
 export function TableHead({ title, total }: { title: string; total: number | null }) {
   return (
-    <div className="border-border flex items-baseline justify-between gap-3 border-b px-5 py-3.5 sm:px-6">
-      <h2 className="font-semibold">{title}</h2>
+    <div className="flex items-baseline gap-2 px-4 pt-4.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
+      <h2 className={CARD_TITLE_CLASS}>{title}</h2>
       {total !== null ? <span className="text-muted-foreground text-sm tabular-nums">{total.toLocaleString("en-US")}</span> : null}
     </div>
   );
@@ -295,8 +295,8 @@ export function TableFoot({
           {error}
         </p>
       ) : null}
-      <div className="border-border flex min-h-11 items-center justify-between gap-3 border-t px-5 py-1.5 sm:px-6">
-        <p className="text-muted-foreground text-sm tabular-nums">
+      <div className="border-hairline flex min-h-11 items-center justify-between gap-3 border-t px-4 py-3 sm:px-6 sm:py-3.5">
+        <p className="text-muted-foreground text-[0.8125rem] tabular-nums">
           {total !== null
             ? t("monitor.shown", { n: shown.toLocaleString("en-US"), m: total.toLocaleString("en-US") })
             : t("monitor.shownSome", { n: shown.toLocaleString("en-US") })}
@@ -304,10 +304,7 @@ export function TableFoot({
         {more ? (
           <button
             type="button"
-            className={cn(
-              "text-muted-foreground hover:text-foreground hover:bg-muted/40 -mr-3 min-h-11 rounded-md px-3 text-sm font-semibold disabled:opacity-60",
-              FOCUS_RING_CLASS,
-            )}
+            className={cn(QUIET_PILL_CLASS, "disabled:opacity-60")}
             disabled={busy}
             aria-busy={busy}
             onClick={onOlder}
@@ -343,7 +340,7 @@ export function serverTotal(kind: MonitorKind, page: MonitorPage): number | null
  *  word before). */
 export function FilterBanner({ text, clearHref }: { text: string; clearHref: string }) {
   return (
-    <div className="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
+    <div className="border-hairline bg-thead flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
       <p className="text-sm font-medium">{text}</p>
       <Link
         href={clearHref}
@@ -362,8 +359,8 @@ export function FilterBanner({ text, clearHref }: { text: string; clearHref: str
 /** A card's title row: the title on the left, one quiet action on the right. */
 export function CardHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-3.5 sm:px-6">
-      <h2 className="font-semibold">{title}</h2>
+    <div className="flex items-center justify-between gap-3 px-4 pt-4.5 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
+      <h2 className={CARD_TITLE_CLASS}>{title}</h2>
       {action}
     </div>
   );
@@ -479,7 +476,7 @@ export function MonitorCard({ children }: { children: React.ReactNode }) {
  *  in the card, the same on every Monitor page. */
 export function MonitorEmpty({ text }: { text: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+    <div className="border-hairline flex flex-col items-center gap-3 border-t px-6 py-12 text-center">
       <span className="bg-muted text-muted-foreground grid size-11 place-items-center rounded-full">
         <TrayIcon size={20} aria-hidden />
       </span>
@@ -495,7 +492,7 @@ export function MonitorError({ code, error, retryHref }: { code?: string | null;
   const t = useT();
   const owner = code === "owner_only" || code === "forbidden";
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {owner ? (
         <Card>
           <p className="font-semibold">{t("monitor.ownerOnlyTitle")}</p>

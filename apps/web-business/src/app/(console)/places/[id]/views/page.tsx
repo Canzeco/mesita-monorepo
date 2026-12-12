@@ -27,7 +27,7 @@ export default async function ViewsPage({ params, searchParams }: { params: Prom
   if (!log.ok) return <MonitorError code={log.code} error={log.error} retryHref={monitorPageHref(id, "views", { customer })} />;
   const timezone = views.ok ? views.data.timezone : "America/Mexico_City";
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <MonitorToolbar>
         <ExportButton placeId={id} kind="views" filter={{ customer, period }} name="views" timezone={timezone} />
       </MonitorToolbar>

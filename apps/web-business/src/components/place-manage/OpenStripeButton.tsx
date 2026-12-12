@@ -22,7 +22,7 @@ export function OpenStripeButton({ placeId }: { placeId: string }) {
       <button
         type="button"
         className={cn(
-          "inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#635BFF] px-5 text-base font-semibold whitespace-nowrap text-white hover:opacity-90 disabled:opacity-50 sm:px-6",
+          "inline-flex h-11 lg:h-12 shrink-0 items-center gap-2 rounded-full bg-[#635BFF] px-5 text-sm font-semibold whitespace-nowrap text-white hover:opacity-90 disabled:opacity-50",
           FOCUS_RING_CLASS,
         )}
         disabled={busy}
@@ -36,9 +36,9 @@ export function OpenStripeButton({ placeId }: { placeId: string }) {
           else setError(r.error);
         }}
       >
-        <StripeLogoIcon size={20} weight="bold" aria-hidden />
+        <StripeLogoIcon size={18} weight="bold" aria-hidden />
         {busy ? "Opening…" : "Open Stripe"}
-        <ArrowSquareOutIcon size={18} weight="bold" aria-hidden />
+        <ArrowSquareOutIcon size={16} weight="bold" aria-hidden />
       </button>
       {error ? (
         <span className="text-destructive max-w-64 text-right text-xs" role="alert">

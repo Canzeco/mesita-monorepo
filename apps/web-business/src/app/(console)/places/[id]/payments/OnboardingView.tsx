@@ -29,12 +29,10 @@
 // the tab and once a minute while it is in view; when a line is approved it
 // calls router.refresh(), and Payments (./page) draws the management view in
 // place of this one, with no reload.
-// THE TIMELINE (MESITA-6730, Pato on the first cut: "a ton of information,
-// it looks dirty — do it as we agreed"): the board one to one. A rail of
-// circles down the left; only the step asking for something now is a card
-// (wine border, "STEP n OF 3", its title, one line, one button); every other
-// step is its title and one line; a done step wears a dark tick. No nested
-// rows, no status boxes, no repeated sentence.
+// ONE CARD OF THREE ROWS (MESITA-6781, Pato's canvas; a timeline since
+// MESITA-6730): each step is its circle, its title and one line; the step
+// asking for something now is tinted and carries the one button; a done step
+// wears a dark tick and says Done.
 // Explanations read in the owner's language (the `onboard` catalog keys);
 // product names, status words and buttons stay English (MESITA-5825).
 
@@ -42,6 +40,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TestBand } from "@mesita/place-profile";
 import { CheckIcon, InfoIcon } from "@phosphor-icons/react/dist/ssr";
+import { PlainCard } from "@/components/place-manage/SettingsRows";
+import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import { accountCopy, openStripe } from "./StripeRow";
 import { useCreditLines } from "./CreditLineRow";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
@@ -55,9 +55,8 @@ import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 
 /** The board's wine (#940543), the one colour on the page. */
-const WINE = "#940543";
 const BUTTON = cn(
-  "inline-flex h-12 shrink-0 items-center rounded-full px-6 text-base font-semibold text-paper transition hover:opacity-90 disabled:opacity-50",
+  "inline-flex h-12 shrink-0 items-center rounded-full px-6 text-base font-semibold bg-wine text-white transition hover:opacity-90 disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
 const CIRCLE = "flex size-10 shrink-0 items-center justify-center rounded-full font-bold tabular-nums";
@@ -99,19 +98,6 @@ function currentStep(three: Three): StepKey | null {
     return status === "open" || status === "review" || status === "rejected" || status === "accept" ? s.key : null;
   }
   return null;
-}
-
-/** One row of the timeline: its circle on the rail, then its body. */
-function Step({ mark, last = false, children, n, status }: { mark: ReactNode; last?: boolean; children: ReactNode; n?: number; status?: StepStatus }) {
-  return (
-    <li className="flex gap-5" data-onboard-step={n} data-onboard-status={status}>
-      <div aria-hidden className="flex w-10 flex-none flex-col items-center">
-        {mark}
-        {last ? null : <span className="w-0.5 flex-1 bg-border" />}
-      </div>
-      <div className={cn("min-w-0 flex-1", last ? "pt-2" : "pb-6")}>{children}</div>
-    </li>
-  );
 }
 
 /** While a request waits on Mesita, ask again when the owner comes back to
@@ -246,18 +232,18 @@ export function OnboardingView({
   // The current step's one button.
   const action: Record<StepKey, ReactNode> = {
     stripe: (
-      <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || opening} onClick={() => void stripe()}>
+      <button type="button" className={BUTTON} disabled={!canEdit || opening} onClick={() => void stripe()}>
         {opening ? "Opening…" : (stripeCopy.button ?? "Connect Stripe")}
       </button>
     ),
     credits:
       three.credits === "review" ? null : three.credits === "accept" ? (
         // MESITA-6751: Mesita approved it; the owner's one recorded click makes it live.
-        <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
+        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.askAccept}>
           {flow.busy === "accept" ? "Accepting…" : "Accept"}
         </button>
       ) : (
-        <button type="button" className={BUTTON} style={{ background: WINE }} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
+        <button type="button" className={BUTTON} disabled={!canEdit || !catalog || flow.busy !== null} onClick={flow.openDialog}>
           {three.credits === "rejected" ? "Request again" : "Open account"}
         </button>
       ),
@@ -265,7 +251,7 @@ export function OnboardingView({
   };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {testMode ? <TestBand className="rounded-2xl px-5 sm:px-6" detail={t("offers.testBand")} /> : null}
       {!canEdit ? (
         <p className="bg-muted text-muted-foreground flex items-start gap-2 rounded-2xl px-5 py-3 text-sm sm:px-6" data-onboard-owner-only>
@@ -274,54 +260,39 @@ export function OnboardingView({
         </p>
       ) : null}
 
-      <h2 className="font-sans text-2xl leading-tight font-bold tracking-[-0.02em] text-pretty" data-onboard-title>
-        {t("offers.setupTitle")}
-      </h2>
-
-      <ol className="flex flex-col">
-        {STEPS.map(({ n, key, title }) => {
-          const status = three[key];
-          const done = status === "done";
-          const now = key === current;
-          const mark = done ? (
-            <span className={cn(CIRCLE, "bg-foreground text-paper")}>
-              <CheckIcon size={18} weight="bold" />
-            </span>
-          ) : now ? (
-            <span className={cn(CIRCLE, "text-white")} style={{ background: WINE }}>
-              {n}
-            </span>
-          ) : (
-            <span className={cn(CIRCLE, "text-muted-foreground border-2 border-border bg-white")}>{n}</span>
-          );
-          return (
-            <Step key={key} n={n} status={status} mark={mark} last={n === STEPS.length}>
-              <div id={`onboard-step-${n}`} className="scroll-mt-24">
-                {now ? (
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[20px] border-2 bg-white px-7 py-[22px]" style={{ borderColor: WINE }}>
-                    <div className="min-w-0 flex-[1_1_360px]">
-                      <span className="text-xs font-bold" style={{ color: WINE }}>
-                        STEP {n} OF 3
-                      </span>
-                      <h2 className="mt-1 font-sans text-xl font-semibold">{title}</h2>
-                      <p className="mt-1.5 text-base leading-normal text-foreground/80">{say[key]}</p>
-                    </div>
-                    {action[key]}
-                  </div>
-                ) : (
-                  <div className="pt-2">
-                    <h2 className={cn("font-sans text-lg font-semibold", done ? "text-foreground" : "text-foreground/80")}>
-                      <span className="sr-only">Step {n}: </span>
-                      {title}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{say[key]}</p>
-                  </div>
-                )}
-              </div>
-            </Step>
-          );
-        })}
-      </ol>
+      <PlainCard title={<span data-onboard-title>{t("offers.setupTitle")}</span>}>
+        <ol className="divide-hairline border-hairline divide-y border-t">
+          {STEPS.map(({ n, key, title }) => {
+            const status = three[key];
+            const done = status === "done";
+            const now = key === current;
+            return (
+              <li
+                key={key}
+                id={`onboard-step-${n}`}
+                data-onboard-step={n}
+                data-onboard-status={status}
+                className={cn("flex scroll-mt-24 flex-wrap items-center gap-4 px-4 py-5 sm:px-6 sm:py-6", now && "bg-[#FCF5F8]")}
+              >
+                <span
+                  aria-hidden
+                  className={cn(CIRCLE, done ? "bg-foreground text-paper" : now ? "bg-wine text-white" : "text-muted-foreground border-border border-2")}
+                >
+                  {done ? <CheckIcon size={18} weight="bold" /> : n}
+                </span>
+                <div className={cn("min-w-0", now ? "flex-[1_1_220px]" : "flex-1")}>
+                  <h3 className="font-sans text-[1.0625rem] font-semibold">
+                    <span className="sr-only">Step {n}: </span>
+                    {title}
+                  </h3>
+                  <p className="text-muted-foreground mt-1 text-sm leading-normal">{say[key]}</p>
+                </div>
+                {done ? <StatusBox label="Done" color="green" /> : now ? action[key] : null}
+              </li>
+            );
+          })}
+        </ol>
+      </PlainCard>
 
       {flow.open && catalog ? (
         <CreditLineRequestDialog

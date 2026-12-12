@@ -12,7 +12,6 @@
 // `?fee_card=saved`, and the row then stores the card (business-fee-card-sync).
 
 import { useEffect, useRef, useState } from "react";
-import { CreditCardIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { placeTabHref, returnUrl } from "@/lib/routes";
@@ -21,7 +20,7 @@ import { money } from "@/lib/credit-lines";
 import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
-import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT } from "./rows";
+import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 
 /** "Visa •••• 4242"; the brand alone, or null with no card. */
 export function cardLabel(card: PlaceBidFee["card"]): string | null {
@@ -94,20 +93,15 @@ export function MesitaFeeRow({
     : { label: "No card", color: "grey" as const };
 
   return (
-    <div className={cn(ROW, STACK)} data-place-state="mesita-fee">
-      <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        <span className={MARK}>
-          <CreditCardIcon size={20} weight="bold" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-sans text-base font-semibold tracking-[-0.015em]">Mesita fee</h2>
-          <p className={line.red ? "text-status-red-foreground" : "text-muted-foreground"}>
-            {busy === "sync"
-              ? t("offers.feeSaving")
-              : t(line.key, line.amount === undefined ? {} : { amount: money(line.amount, fee.currency) })}
-          </p>
-          {card || paid ? <p className="text-muted-foreground">{[card, paid].filter(Boolean).join(" · ")}</p> : null}
-        </div>
+    <div className={ACCOUNT_ROW} data-place-state="mesita-fee">
+      <span className={LABEL}>Mesita fee</span>
+      <div className="min-w-0">
+        <p className={line.red ? "text-status-red-foreground" : undefined}>
+          {busy === "sync"
+            ? t("offers.feeSaving")
+            : t(line.key, line.amount === undefined ? {} : { amount: money(line.amount, fee.currency) })}
+        </p>
+        {card || paid ? <p className="text-muted-foreground mt-0.5 text-[0.8125rem]">{[card, paid].filter(Boolean).join(" · ")}</p> : null}
       </div>
       <div className={CONTROLS}>
         <StatusBox label={pill.label} color={pill.color} />

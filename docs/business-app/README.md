@@ -2,9 +2,9 @@
 
 Mesita Business is where a restaurant's own people run their place on Mesita. It has two faces that do the same things: the web console `apps/web-business` at business.mesita.ai, and the Business side of the phone app `apps/mobile` (its build is described in [Mobile app](../mobile-app/README.md)). Both are optional for a place; guests never see them. Everyone who uses them signs in with Google and is either the place's **owner**, one of its **editors**, or **Mesita staff**, who can open any place. Every page reads and writes through a `business-*` Edge Function, and each of those asks the server who you are at that place before it answers; hiding a menu row is never the lock.
 
-**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Payments** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Payments turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Monitor** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
+**The owner's journey.** An owner signs in with Google, types the place's name as Google Maps writes it, and either claims the place Mesita already holds or adds it from Google in one tap. Then they prove it is theirs: a phone call to the place with a 6-digit code, or a person at Mesita checking by hand. Once the place is theirs, they look over its **Profile** (what guests see), then open **Payments** and walk three steps: connect a Stripe account, sign the Credit Account agreement with Mesita, and request a first credit line. When Mesita approves the line, the place is onboarded: Payments turns into the management view, the owner switches the vouchers on, and guests can buy credit at the place. From then on **Bids** shows the offers waiting now, and **Performance** shows who came, what they paid and what reached the bank; **Premier** sells the paid visibility plans; **General** holds reservations, notifications and the team.
 
-**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit. *Onboarded* means the place has held an approved credit line. *Monitor* is the group of read-only record pages; *Manage* is the group of pages that change things.
+**Key words.** *Place* is a restaurant on Mesita. *Claim* is the request to run it; *verified* means the claim passed. *Owner* holds the one owner seat; *editors* help edit. *Onboarded* means the place has held an approved credit line. *Performance* is the group of read-only record pages (Monitor in the code).
 
 ## Map of every page
 
@@ -19,7 +19,8 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 | `/places/<id>/views` | Views | owner, staff | Every open, like and share of the place |
 | `/places/<id>/visits` | Visits | owner, staff | Bills and how they were paid |
 | `/places/<id>/vouchers` | Vouchers | owner, staff | Vouchers guests bought |
-| `/places/<id>/bids` | Bids | owner, staff | Guests' bids for credit (flag `bids`) |
+| `/places/<id>/bids` | Bids | owner, staff | Live bids, waiting for an answer (flag `bids`); where a place opens |
+| `/places/<id>/past-bids` | Past bids | owner, staff | Every bid sent and the four numbers (flag `bids`) |
 | `/places/<id>/gifts` | Gifts | owner, staff | Credit guests sent to friends here |
 | `/places/<id>/payouts` | Payouts | owner, staff | Stripe payouts to the bank |
 | `/places/<id>/money` | Card payments | owner, staff | Stripe card charges (no menu row) |
@@ -40,7 +41,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 - [Onboarding](onboarding.md)
 - [Onboarding: the claim](onboarding-claim.md)
 - [Onboarding: Payments](onboarding-payments.md)
-- [Monitor](monitor.md)
+- [Performance](monitor.md)
 - [Profile](profile.md)
 - [Payments](payments.md)
 - [Premier](premier.md)

@@ -2,8 +2,8 @@
 
 // The Accept window (MESITA-6544, Pato's mockup: "simple, not SaaS"). A
 // native <dialog>, RowModal's shape. "Accept Ana's bid?", the falling bonus,
-// the pie of what the place gets (green) and gives away (red), one sentence
-// that says it all, then Not now · Accept at 70.42%.
+// what the place receives now (green) and owes in food (red), one sentence
+// each (MESITA-6781; a pie before), then Not now · Accept at 70.42%.
 //
 // ACCEPT MOVES REAL MONEY. Every figure is the server's, and refreshes with
 // every 5 s read while the window is open. The answer decides what shows:
@@ -22,10 +22,10 @@ import { Trans } from "react-i18next";
 import { XIcon } from "@phosphor-icons/react/dist/ssr";
 import type { PlaceBid } from "@/lib/business-api";
 import { bidMoney, guestFirst, pctLabel } from "@/lib/bids";
+import { CARD_TITLE_CLASS, QUIET_PILL_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
-import { BidPie } from "./BidPie";
 
 /** What the window shows under the sentence. */
 export type AcceptState =
@@ -39,7 +39,7 @@ export type AcceptState =
 const BONUS_HOURS = 1;
 
 export const ACCEPT_BUTTON =
-  "bg-status-green-foreground hover:bg-status-green-foreground/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50";
+  "bg-action-business hover:bg-action-business/90 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold text-white disabled:opacity-50";
 
 export function AcceptDialog({
   bid,
@@ -88,10 +88,10 @@ export function AcceptDialog({
         "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
       )}
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className={CARD_TITLE_CLASS}>
               {t("bids.acceptTitle", { name })}
             </h2>
             <p className="text-muted-foreground mt-0.5 text-sm">{t("bids.bonusFalling", { pct })}</p>
@@ -107,32 +107,15 @@ export function AcceptDialog({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5">
-          <BidPie
-            placeCents={bid.place_cents}
-            giveCents={bid.give_cents}
-            creditCents={bid.credit_cents}
-            currency={cur}
-            label={t("bids.pieLabel", { credit: bidMoney(bid.credit_cents, cur), cash: bidMoney(bid.place_cents, cur), give: bidMoney(bid.give_cents, cur) })}
-            size={140}
-          />
-          <div className="flex min-w-0 flex-col gap-2 text-base font-semibold tabular-nums">
-            <p className="text-status-green-foreground">{t("bids.youGetNow", { amount: bidMoney(bid.place_cents, cur) })}</p>
-            <p className="text-status-red-foreground">{t("bids.youGiveAway", { amount: bidMoney(bid.give_cents, cur) })}</p>
-          </div>
-        </div>
-
-        <p className="text-sm leading-relaxed">
+        <p className="text-[0.9375rem] leading-relaxed">
+          <Trans i18nKey="bids.acceptGet" values={{ paid: bidMoney(bid.amount_cents, cur), cash: bidMoney(bid.place_cents, cur) }} components={{ b: <strong className="text-status-green-foreground" /> }} />
+        </p>
+        <p className="text-[0.9375rem] leading-relaxed">
           <Trans
-            i18nKey="bids.acceptSentence"
+            i18nKey="bids.acceptOwe"
             count={BONUS_HOURS}
-            values={{
-              cash: bidMoney(bid.place_cents, cur),
-              credit: bidMoney(bid.credit_cents, cur),
-              now: bidMoney(bid.amount_cents, cur),
-              bonus: bidMoney(bid.bonus_cents, cur),
-            }}
-            components={{ b: <strong /> }}
+            values={{ credit: bidMoney(bid.credit_cents, cur), now: bidMoney(bid.amount_cents, cur), bonus: bidMoney(bid.bonus_cents, cur) }}
+            components={{ b: <strong className="text-status-red-foreground" /> }}
           />
         </p>
 
@@ -156,7 +139,7 @@ export function AcceptDialog({
             type="button"
             onClick={onClose}
             disabled={state.kind === "submitting"}
-            className={cn("bg-muted hover:bg-muted/70 inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold disabled:opacity-50", FOCUS_RING_CLASS)}
+            className={cn(QUIET_PILL_CLASS, "disabled:opacity-50")}
           >
             Not now
           </button>

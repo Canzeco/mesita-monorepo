@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Views">
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading Views">
       <div className="flex justify-end">
         <div className={cn(BONE_CLASS, "h-11 w-28 rounded-full")} />
       </div>

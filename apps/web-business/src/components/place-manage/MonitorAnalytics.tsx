@@ -46,6 +46,7 @@ export function MonitorAnalytics({ analytics, currency }: { analytics: Analytics
 }
 
 export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics; currency: string }) {
+  const t = useT();
   return (
     <AnalyticsCard
       rows={[
@@ -53,7 +54,7 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
         ["Visits", count(a.visits)],
         ["Spent", money(a.spent_cents, currency)],
         // The credit guests hold here: what the place owes them.
-        ["You owe", money(a.owed_cents, currency)],
+        ["You owe in food", money(a.owed_cents, currency), t("monitor.owedNote")],
       ]}
     />
   );
@@ -62,11 +63,12 @@ export function CustomersAnalyticsCard({ a, currency }: { a: CustomersAnalytics;
 // Every amount in the Stripe account's own currency, one line per currency
 // (MESITA-5868): the place's currency is no input here.
 export function PayoutsAnalyticsCard({ a }: { a: PayoutsAnalytics }) {
+  const t = useT();
   return (
     <AnalyticsCard
       rows={[
-        ["Available", moneyLines(a.available)],
-        ["Pending", moneyLines(a.pending)],
+        ["Available", moneyLines(a.available), t("monitor.availableNote")],
+        ["Pending", moneyLines(a.pending), t("monitor.pendingNote")],
         ["On the way", moneyLines(a.in_transit)],
         ["Paid out", moneyLines(a.paid)],
       ]}
