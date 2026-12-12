@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { linkGoogle } from "../access/google";
 

@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import type { PlacePayments } from "./api";

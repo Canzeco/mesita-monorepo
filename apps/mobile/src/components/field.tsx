@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
+import { usePalette } from "@/components/palette";
 import { Text } from "@/components/text";
 import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
@@ -8,29 +9,31 @@ import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 type Props = TextInputProps & { label: string; error?: string | null; prefix?: string };
 
 export function Field({ label, error, prefix, ...input }: Props) {
+  const palette = usePalette();
+  const ground = { color: palette.ink, borderColor: error ? palette.danger : palette.border };
   return (
     <View style={styles.field}>
       <Text role="tag" tone="muted">
         {label}
       </Text>
       {prefix ? (
-        <View style={[styles.input, styles.row, error ? styles.wrong : null]}>
+        <View style={[styles.input, styles.row, ground]}>
           <Text tone="muted">{prefix}</Text>
           <TextInput
             accessibilityLabel={label}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={palette.muted}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             {...input}
-            style={styles.bare}
+            style={[styles.bare, { color: palette.ink }]}
           />
         </View>
       ) : (
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={palette.muted}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           {...input}
-          style={[styles.input, error ? styles.wrong : null]}
+          style={[styles.input, ground]}
         />
       )}
       {error ? <FieldError>{error}</FieldError> : null}
@@ -55,13 +58,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
     minHeight: 44,
     paddingHorizontal: space.md,
-    color: colors.ink,
     backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.xl,
   },
-  wrong: { borderColor: colors.danger },
   row: { flexDirection: "row", alignItems: "center", gap: 2 },
-  bare: { ...type.small, letterSpacing: 0, flex: 1, minHeight: 44, color: colors.ink },
+  bare: { ...type.small, letterSpacing: 0, flex: 1, minHeight: 44 },
 });

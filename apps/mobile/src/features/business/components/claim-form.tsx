@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { TextArea } from "@/components/text-area";
 import { EdgeError } from "@/lib/edge";
-import { colors, disabledOpacity, fontMono, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
+import { businessColors as colors, disabledOpacity, fontMono, maxFontSizeMultiplier, pressedStyle, radius, space, type } from "@/theme";
 
 import { PLACES, placeHref } from "../access/menu";
 import type { BusinessT } from "../access/words";

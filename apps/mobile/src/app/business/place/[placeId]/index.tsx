@@ -1,10 +1,10 @@
-import { Redirect, useLocalSearchParams, type Href } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 
-import { placeHref } from "@/features/business";
+import { PlaceHome } from "@/features/business/screens/place-frame";
 
 export { RouteError as ErrorBoundary } from "@/features/auth";
 
 export default function Route() {
   const { placeId } = useLocalSearchParams<{ placeId: string }>();
-  return <Redirect href={placeHref(placeId, "inbox") as Href} />;
+  return <PlaceHome placeId={placeId} />;
 }

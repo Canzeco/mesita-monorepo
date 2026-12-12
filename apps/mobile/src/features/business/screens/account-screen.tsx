@@ -6,9 +6,9 @@ import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
 import { signOut } from "@/features/auth";
 import { LanguageRow } from "@/features/settings";
-import { colors, space } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
-import { placeHref } from "../access/menu";
+import { placeRoot } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT } from "../access/words";
 import { Box } from "../components/box";
@@ -74,7 +74,7 @@ export function AccountScreen() {
                 key={p.place_id}
                 accessibilityRole="link"
                 accessibilityLabel={`${p.name ?? t("places.unnamed")}, ${p.role === "owner" ? "Owner" : "Editor"}`}
-                onPress={() => router.push(placeHref(p.place_id, "inbox") as Href)}
+                onPress={() => router.push(placeRoot(p.place_id) as Href)}
                 style={[styles.placeRow, i > 0 && styles.divider]}
               >
                 <PlacePhoto photo={p.photo ?? null} size={40} />

@@ -15,7 +15,7 @@ import { TEST_BAND_TEXT } from "@/generated/shared/lib/test-band";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { colors, disabledOpacity, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";

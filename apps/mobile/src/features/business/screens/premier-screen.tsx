@@ -11,12 +11,13 @@ import { useSession } from "@/features/auth";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
+import { FreeRow, PlainCard } from "../components/settings-card";
 import { day } from "../monitor/model";
 import { getPremier, type PlacePremier, type PremierPack, type PremierSubscription, turnOffPremierRenewal } from "../premier/api";
 
@@ -29,11 +30,11 @@ const ORIGINS = new Set(["mesita", "guest", "owner"]);
 const REFUSED = new Set(["archived", "unlisted", "paid_higher", "cap_reached", "upgrade_needed", "no_pro", "in_progress", "stripe_unavailable", "not_available", "owner_only", "below_minimum"]);
 
 /** What each plan gives, as checklist rows: [key, included]. Pro and Max
- *  name exactly two perks each (MESITA-6553). */
+ *  name their perks only (MESITA-6553). */
 const FEATURES: Record<"free" | "pro" | "max", [string, boolean][]> = {
   // Free lists everything a place gets (MESITA-6731, Pato: "in free mention all shit included").
   free: [1, 2, 3, 4, 5, 6, 7].map((n) => [`premier.feat.free.${n}`, true]),
-  pro: [1, 2].map((n) => [`premier.feat.pro.${n}`, true]),
+  pro: [1, 2, 3].map((n) => [`premier.feat.pro.${n}`, true]),
   max: [1, 2].map((n) => [`premier.feat.max.${n}`, true]),
 };
 
@@ -45,10 +46,9 @@ function packPeriod(t: BusinessT, p: PremierPack, lng: string): { period: string
   return { period: p.days >= 365 && p.days <= 366 ? t("premier.perYear") : t("premier.forDays", { count: p.days }), until };
 }
 
-/** MANAGE › PREMIER (web PremierPanel): four numbers (Your plan · Days left
- *  · Shown as an ad · Taps on the ad, two by two), Free · Pro · Max stacked
- *  (Free white, Pro and Max the same dark card, MESITA-6553), the footnote,
- *  then the Upgrade days. The phone never
+/** PREMIER (web PremierPanel, MESITA-6782): the running plan's end date as a
+ *  pill in the header; Free (white) over Premier (the dark card with its gold
+ *  mark), the footnote, then the Upgrades card. The phone never
  *  sells Premier nor points to where it is sold (docs/mobile-app/
  *  business-side.md): where the web has Buy, Upgrade or Renew, the phone says
  *  the web's own "not available here" line, and the Referral code, which
@@ -69,9 +69,24 @@ export function PremierScreen({ placeId }: { placeId: string }) {
   const read = useQuery({ queryKey: ["business", "premier", guestId, placeId], queryFn: ({ signal }) => getPremier(placeId, signal) });
   const said = useErrorCopy(read.error);
   const meta = TAB_META.premier;
+  // The plan running now, said in the header too (MESITA-6782).
+  const level = levelOf(read.data?.level ?? 0);
+  const until = level > 0 ? read.data?.upgrades.filter((u) => levelOf(u.tier) === level).map((u) => u.ends_at).sort().at(-1) : undefined;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={read.isRefetching} onRefresh={() => void read.refetch()} />}>
-      <PageHead title={meta.label} sub={t(`tabs.${meta.line}`)} />
+      <PageHead
+        title={meta.label}
+        sub={t(`tabs.${meta.line}`)}
+        right={
+          until ? (
+            <View style={styles.until}>
+              <Text role="label" style={styles.num}>
+                {t("premier.until", { date: day(until, "UTC", lng) })}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
       {read.isPending ? (
         <>
           <Skeleton style={styles.bone} />
@@ -97,10 +112,10 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
 
       <Tiers data={{ ...data, shop }} t={t} lng={lng} footnote={sells ? t("premier.aboutPlans") : t("premier.aboutGuests")} />
 
-      <View style={styles.table}>
+      <PlainCard title="Upgrades">
         {data.upgrades.length > 0 ? (
-          data.upgrades.map((u, i) => (
-            <View key={`${u.starts_at}-${u.ends_at}-${u.tier}`} style={[styles.upgrade, i > 0 && styles.divider]}>
+          data.upgrades.map((u) => (
+            <FreeRow key={`${u.starts_at}-${u.ends_at}-${u.tier}`} style={styles.upgrade}>
               <View style={styles.between}>
                 <Text role="label">{LEVEL_NAME[levelOf(u.tier)]}</Text>
                 <Text role="small" tone="muted" style={styles.right}>
@@ -110,14 +125,16 @@ function Panel({ data, t, lng, placeId }: { data: PlacePremier; t: BusinessT; ln
               <Text role="small" tone="muted" style={styles.num}>
                 {day(u.starts_at, "UTC", lng)} – {day(u.ends_at, "UTC", lng)}
               </Text>
-            </View>
+            </FreeRow>
           ))
         ) : (
-          <Text role="small" tone="muted" style={styles.upgrade}>
-            {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
-          </Text>
+          <FreeRow>
+            <Text role="small" tone="muted">
+              {sells ? t("premier.noUpgradeShop") : t("premier.noUpgrade")}
+            </Text>
+          </FreeRow>
         )}
-      </View>
+      </PlainCard>
     </>
   );
 }
@@ -216,7 +233,7 @@ function SubscriptionCard({ placeId, sub, t, lng }: { placeId: string; sub: Prem
   const date = sub.period_end ? day(sub.period_end, "UTC", lng) : null;
   return (
     <View style={styles.card}>
-      <Text role="heading">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</Text>
+      <Text role="boxTitle">{t("premier.sub.title", { plan: `Premier ${LEVEL_NAME[sub.tier]}` })}</Text>
       {date ? (
         <Text role="small" style={styles.bold}>
           {t(sub.renews ? "premier.sub.renewsOn" : "premier.sub.endsOn", { date })}
@@ -313,7 +330,7 @@ function Tier({
         </View>
       ) : null}
       <View>
-        <Text role="heading" style={{ color: ink }}>
+        <Text role="boxTitle" style={{ color: ink }}>
           {name}
         </Text>
         <Text role="small" style={{ color: soft }}>
@@ -322,7 +339,7 @@ function Tier({
       </View>
       <View>
         <View style={styles.priceRow}>
-          <Text role="hero" style={[styles.num, { color: ink }]}>
+          <Text role="planPrice" style={[styles.num, { color: ink }]}>
             {amount}
           </Text>
           <Text role="small" style={{ color: soft }}>
@@ -364,19 +381,18 @@ const styles = StyleSheet.create({
   right: { flexShrink: 1, textAlign: "right" },
   counts: { flexDirection: "row", gap: space.md, marginTop: space.sm },
   count: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: colors.fillSoft },
-  table: { borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, overflow: "hidden" },
-  upgrade: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: 2 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  upgrade: { paddingVertical: 14, gap: 2 },
+  until: { height: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: radius.full, borderWidth: 1, borderColor: colors.onInk },
   between: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
-  tier: { gap: space.lg, padding: space.xl, borderRadius: radius["3xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
+  tier: { gap: 18, padding: 20, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
   tierDark: { borderColor: colors.offerBox, backgroundColor: colors.offerBox },
   flagged: { marginTop: space.sm },
   flag: { position: "absolute", top: -12, left: space.xl, paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1, borderColor: colors.offerBox, backgroundColor: colors.premierGold },
   priceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: space.sm },
-  cta: { minHeight: 44, justifyContent: "center" },
-  current: { height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
+  cta: { justifyContent: "center" },
+  current: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, backgroundColor: colors.fill },
   currentDark: { backgroundColor: colors.onInkLine },
   line: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
-  features: { gap: 10, paddingTop: space.lg, borderTopWidth: 1 },
+  features: { gap: 10, paddingTop: 20, borderTopWidth: 1 },
   tick: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });

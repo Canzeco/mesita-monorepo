@@ -14,9 +14,9 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { EdgeError } from "@/lib/edge";
 import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
-import { claimHref, placeHref } from "../access/menu";
+import { claimHref, placeRoot } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { Box } from "../components/box";
@@ -282,7 +282,7 @@ export function AddScreen() {
               if (p.id && p.mine === "owner") {
                 const id = p.id;
                 return (
-                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeHref(id, "inbox") as Href)}>
+                  <Row key={key} first={i === 0} photo={p.photo ?? null} name={p.name ?? unnamed} sub={t(MINE_KEY.owner)} onPress={() => router.push(placeRoot(id) as Href)}>
                     <Tag label="Open" />
                   </Row>
                 );

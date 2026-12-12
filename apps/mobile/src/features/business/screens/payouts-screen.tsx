@@ -14,7 +14,7 @@ import { StatGrid } from "@/components/stat-grid";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useLocale } from "@/lib/i18n/useT";
-import { colors, disabledOpacity, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import { useBusinessIdentity } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";

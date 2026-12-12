@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { SectionCard } from "@/components/section-card";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import type { ProfilePlace } from "./api";
 import {

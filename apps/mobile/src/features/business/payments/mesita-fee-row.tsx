@@ -14,7 +14,7 @@ import { StatusBox } from "@/components/status-box";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
-import { colors, disabledOpacity, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { type PlaceBidFee, startFeeCardSetup, syncFeeCard } from "./api";

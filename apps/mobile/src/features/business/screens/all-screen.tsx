@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { StatusBox } from "@/components/badges";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 import { placeHref, TAB_META } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";

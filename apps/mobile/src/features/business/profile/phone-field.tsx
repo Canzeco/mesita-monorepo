@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { COUNTRIES, CountryChip, type CountryCode } from "@/features/auth";
-import { colors, maxFontSizeMultiplier, radius, space } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, radius, space } from "@/theme";
 
 /** Split "+52 81 8378 2164" into the country whose dial code leads it and
  *  the rest; Mexico when nothing matches. */

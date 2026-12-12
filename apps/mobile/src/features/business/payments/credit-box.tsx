@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { StatusBox, type StatusTone } from "@/components/status-box";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import { businessColors as colors, disabledOpacity, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { acceptLine, attemptCredit, markDecisionSeen, requestLine, signContract, withdrawLine, type LoyaltyCardsContract } from "./credit-api";

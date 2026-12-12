@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, radius, space, type } from "@/theme";
 
 /** A multi-line field (web-business ui/manage TextArea): the label, its
  *  right slot, and "len / max" when `max` is given; typing stops at max. */

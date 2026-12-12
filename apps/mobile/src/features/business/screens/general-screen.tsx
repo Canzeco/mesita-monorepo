@@ -5,7 +5,6 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "
 
 import { ErrorState } from "@/components/error-state";
 import { Field } from "@/components/field";
-import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { StatusBox } from "@/components/status-box";
 import { Switch } from "@/components/switch";
@@ -13,23 +12,22 @@ import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, pressedStyle, radius, space } from "@/theme";
 
 import { PLACES, TAB_META, placeHref } from "../access/menu";
 import { businessKeys, useBusinessIdentity } from "../access/queries";
 import { forgetPlace } from "../access/side";
 import { useBusinessT, type BusinessT } from "../access/words";
-import { Box } from "../components/box";
 import { PageHead } from "../components/page-head";
 import { Pill } from "../components/pill";
+import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
 import { getGeneral, leavePlace, saveGeneral, type GeneralPlace } from "../general/api";
-import { Card, Divider, ErrorLine, Row } from "../general/rows";
 import { NotificationsCard } from "../general/notifications-card";
 import { TeamCard } from "../general/team-card";
 import { attempt } from "../payments/rules";
 
 // MANAGE › GENERAL (web-business places/[id]/general, MESITA-4528, 6301,
-// 6552): the place's configuration as plain cards of rows, in the web's
+// 6552, 6782): the place's configuration as plain cards of rows, in the web's
 // order: Reservations (the switch saves at once; the booking phone opens
 // its field on Change), Visibility's status box in its own card (MESITA-6693), Notifications
 // (your own switch per event, then Phone settings with Open; none for Mesita
@@ -99,17 +97,16 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
 
   return (
     <>
-    <Card title="Reservations">
-      <Row label="Table requests" action={<Switch on={place.reservationsOn} pending={pending !== null} onPress={() => void save("switch", { reservations_enabled: !place.reservationsOn })} label={`Reservations: ${place.reservationsOn ? "on" : "off"}`} />}>
+    <PlainCard title="Reservations">
+      <SettingsRow label="Table requests" action={<Switch on={place.reservationsOn} pending={pending !== null} onPress={() => void save("switch", { reservations_enabled: !place.reservationsOn })} label={`Reservations: ${place.reservationsOn ? "on" : "off"}`} />}>
         <Text role="label" accessibilityLiveRegion="polite">
           {pending === "switch" ? "Saving…" : place.reservationsOn ? "On" : "Off"}
         </Text>
         <Text role="small" tone="muted">
           {place.reservationsOn ? t("general.reservationsAbout") : t("general.reservationsOffAbout")}
         </Text>
-      </Row>
-      <Divider />
-      <Row label="Booking phone" action={editing ? null : <Pill label={number ? "Change" : "Add"} onPress={() => pending === null && setEditing(true)} />}>
+      </SettingsRow>
+      <SettingsRow label="Booking phone" action={editing ? null : <Pill label={number ? "Change" : "Add"} hint={number ? "Change booking phone" : "Add booking phone"} onPress={() => pending === null && setEditing(true)} />}>
         {editing ? (
           <View style={styles.edit}>
             <Field
@@ -124,7 +121,7 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
               onSubmitEditing={savePhone}
             />
             <View style={styles.buttons}>
-              <Pill primary label={pending === "phone" ? "Saving…" : "Save"} onPress={savePhone} />
+              <Pill primary label={pending === "phone" ? "Saving…" : "Save"} disabled={!draft.trim() || pending !== null} onPress={savePhone} />
               <Pill
                 label="Cancel"
                 onPress={() => {
@@ -152,17 +149,17 @@ function Reservations({ place, queryKey, t }: { place: GeneralPlace; queryKey: u
             </Text>
           </>
         )}
-      </Row>
-      <ErrorLine text={error} />
-    </Card>
+      </SettingsRow>
+      <ErrorLine row text={error} />
+    </PlainCard>
     {/* Visibility, a card of its own (MESITA-6693, as the web). */}
-    <Card title="Visibility">
-      <Row label="Visibility">
+    <PlainCard title="Visibility">
+      <SettingsRow label="On Mesita">
         <View style={styles.start}>
           <StatusBox status={{ label: place.listed ? t("general.visible") : t("general.hidden"), tone: place.listed ? "green" : "amber" }} />
         </View>
-      </Row>
-    </Card>
+      </SettingsRow>
+    </PlainCard>
     </>
   );
 }
@@ -199,24 +196,26 @@ function LeaveCard({ placeId, owner, t }: { placeId: string; owner: boolean; t: 
   }
 
   return (
-    <Box style={[styles.card, styles.leave]}>
-      <View style={styles.cardHead}>
-        <Text role="strong" accessibilityRole="header">
-          Leave place
-        </Text>
-        <Text role="small" tone="muted">
-          {t("general.leaveAbout")}
-          {owner ? ` ${t("general.leaveOwnerAbout")}` : ""}
-        </Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={ask} style={({ pressed }) => [styles.leaveButton, (pressed || busy) && pressedStyle]}>
-        <Icon name="log-out" size={16} color={colors.danger} />
-        <Text role="button" tone="danger">
-          Leave place
-        </Text>
-      </Pressable>
+    <>
+      <PlainCard title="Leave place">
+        <FreeRow style={styles.leave}>
+          <View style={styles.cardHead}>
+            <Text role="small">{t("general.leaveAbout")}</Text>
+            {owner ? (
+              <Text role="voucherNote" tone="muted">
+                {t("general.leaveOwnerAbout")}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={ask} style={({ pressed }) => [styles.leaveButton, (pressed || busy) && pressedStyle]}>
+            <Text role="label" tone="danger">
+              Leave place
+            </Text>
+          </Pressable>
+        </FreeRow>
+      </PlainCard>
       <ErrorLine text={error} />
-    </Box>
+    </>
   );
 }
 
@@ -224,13 +223,12 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   body: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   bone: { height: 160, borderRadius: radius["2xl"] },
-  card: { gap: space.md },
   cardHead: { gap: 2 },
   edit: { gap: space.sm, marginTop: space.xs },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   underline: { textDecorationLine: "underline" },
   num: { fontVariant: ["tabular-nums"] },
   start: { flexDirection: "row", marginTop: 2 },
-  leave: { borderColor: colors.danger },
-  leaveButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm, height: 40, borderRadius: radius.full, borderWidth: 1, borderColor: colors.danger, alignSelf: "flex-start", paddingHorizontal: 16 },
+  leave: { gap: space.md },
+  leaveButton: { height: 40, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", paddingHorizontal: 16, borderRadius: radius.full, borderWidth: 1, borderColor: colors.danger },
 });

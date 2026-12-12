@@ -4,7 +4,7 @@ import { FlatList, Pressable, SectionList, StyleSheet, TextInput, View } from "r
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import type { FamilyOption, TagFacet, TagOption } from "./api";

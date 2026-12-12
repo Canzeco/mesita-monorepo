@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Switch } from "@/components/switch";
 import { Text } from "@/components/text";
-import { colors, radius, space, weight } from "@/theme";
+import { businessColors as colors, radius, space, weight } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 

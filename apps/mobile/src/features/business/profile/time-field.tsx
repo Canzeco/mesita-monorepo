@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from 
 import { Platform, Pressable, StyleSheet } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors, pressedStyle, radius } from "@/theme";
+import { businessColors as colors, pressedStyle, radius } from "@/theme";
 
 const toDate = (hhmm: string) => {
   const [h, m] = (hhmm || "09:00").split(":").map(Number);

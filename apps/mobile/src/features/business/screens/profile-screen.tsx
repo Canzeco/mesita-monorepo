@@ -19,7 +19,7 @@ import { currencyPrefix } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
-import { colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
+import { businessColors as colors, maxFontSizeMultiplier, radius, searchMapStyle, space } from "@/theme";
 
 import { TAB_META } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";

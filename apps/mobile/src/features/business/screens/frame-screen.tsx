@@ -1,22 +1,23 @@
 import { useNavigation, usePathname, useRouter, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
 
+import { PaletteProvider } from "@/components/palette";
 import { SideMenu, type MenuItem } from "@/components/side-menu";
 import { Spinner } from "@/components/spinner";
 import { TopBar } from "@/components/top-bar";
-import { colors } from "@/theme";
+import { businessColors as colors, space } from "@/theme";
 
 import { doorOf } from "../access/door";
 import { useProviders } from "../access/google";
-import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, isAnalytics, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
+import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, isPerformance, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
 import { forgetPlace, useLastPlace, writeSide } from "../access/side";
 import { useBusinessT } from "../access/words";
-import { AnalyticsStrip } from "../components/analytics-strip";
+import { PageHead } from "../components/page-head";
+import { PerformanceStrip } from "../components/performance-strip";
 import { SetUpPayments } from "../components/set-up-payments";
-import { PeriodPicker } from "../components/period-picker";
 import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
@@ -24,8 +25,17 @@ import { guardLeave } from "../profile/leave";
 // then the top bar over the page and the side menu. It covers the guest
 // tabs; Switch to Mesita closes it and the guest lands where they left.
 // While it is open the app remembers Business as the side to reopen on.
+// Everything inside wears the web console's colours (MESITA-6782).
 
 export function BusinessFrame({ children }: { children: ReactNode }) {
+  return (
+    <PaletteProvider value={colors}>
+      <Frame>{children}</Frame>
+    </PaletteProvider>
+  );
+}
+
+function Frame({ children }: { children: ReactNode }) {
   const router = useRouter();
   const navigation = useNavigation();
   const pathname = usePathname();
@@ -79,9 +89,11 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
           role: mine?.role ?? (read?.role === "owner" || read?.role === "editor" ? read.role : null),
         }
       : null;
-  // Bids' "N live" (MESITA-6544): the light read every 30 s; a 404 (off) no badge.
+  // The live count on Bids (MESITA-6544): the light read every 30 s; a 404
+  // (off) no count. The Bids page polls the same read itself, faster.
   const bidsOn = data?.flags.bids === true;
-  const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS }).data?.live.length ?? 0;
+  const onBids = tabOf(pathname) === "bids";
+  const liveBids = useLiveBids(placeId, { enabled: bidsOn, intervalMs: BIDS_BADGE_POLL_MS, paused: onBids }).data?.live.length ?? 0;
   const creditDot = read?.creditDecision ? (read.creditDecision.decision === "approved" ? "Credit line approved" : "Credit line not approved") : null;
   // MESITA-6729: the money pages lock until Stripe charges and the Credit
   // Account is signed; Payments wears "Complete" until onboarding is done.
@@ -114,7 +126,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
     return () => sub.remove();
   });
   const openTab = tabOf(pathname);
-  const lockedTab = openTab !== null && PAYMENTS_LOCKED_TABS.includes(openTab);
   const go = (href: string | null) => (href ? () => router.replace(href as Href) : null);
   const item = (row: MenuRow): MenuItem => ({ ...row, onPress: go(row.href) });
 
@@ -137,15 +148,13 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
         onMenu={() => setOpenOn(pathname)}
         onPlace={() => router.replace(PLACES as Href)}
       />
-      {/* Analytics' pages share one name and this strip (MESITA-6735). */}
-      {placeId && isAnalytics(tabOf(pathname)) ? (
-        <AnalyticsStrip tab={tabOf(pathname)} bidsOn={bidsOn} locked={locked} onPick={(k) => router.replace(placeHref(placeId, k) as Href)} />
-      ) : null}
-      {/* MESITA-6754: one period over every Analytics page (none on a locked one). */}
-      {placeId && isAnalytics(tabOf(pathname)) && !(locked && lockedTab) ? <PeriodPicker /> : null}
       <View style={styles.page}>
-        {placeId && locked && lockedTab ? (
-          <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
+        {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) ? (
+          <ScrollView style={styles.page} contentContainerStyle={styles.locked}>
+            <PageHead title={isPerformance(openTab) ? "Performance" : TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
+            {isPerformance(openTab) ? <PerformanceStrip placeId={placeId} tab={openTab} locked /> : null}
+            <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
+          </ScrollView>
         ) : (
           children
         )}
@@ -164,5 +173,6 @@ export function BusinessFrame({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
+  locked: { padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   wait: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.page },
 });

@@ -9,7 +9,7 @@ import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { photoUrl } from "@/generated/shared/photo-url";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
 import { uploadPlacePhoto, type ProfilePlace } from "./api";

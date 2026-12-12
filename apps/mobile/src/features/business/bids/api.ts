@@ -9,7 +9,7 @@ import { useSession } from "@/features/auth";
 import { ticketStatus, type StatusColor } from "@/generated/shared/lib/ticket-catalog";
 import { callBusiness, EdgeError } from "@/lib/edge";
 
-// MONITOR › BIDS ON THE PHONE (MESITA-6544; the web's lib/business-api.ts
+// BIDS ON THE PHONE (MESITA-6544; the web's lib/business-api.ts
 // getLiveBids, getBids, acceptBid and lib/bids.ts). Every figure is the
 // server's (business-bid-list: place_cents, give_cents, credit_cents…); the
 // phone only formats. Behind the `bids` flag: off, the list answers 404
@@ -32,6 +32,8 @@ const bid = z.object({
   amount_cents: z.number(),
   currency: z.string().catch("mxn"),
   bonus_bps: z.number().catch(0),
+  /** The bonus stops falling here; null when the server does not say. */
+  floor_bps: z.number().nullish().catch(null).transform((v) => v ?? null),
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   place_cents: z.number().catch(0),

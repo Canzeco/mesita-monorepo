@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { businessColors as colors, radius, space } from "@/theme";
 
 /** A read-only field (web-business ui/manage ReadField): the label, an
  *  "auto" lock when Mesita fills it, and the value, boxed or plain, with a

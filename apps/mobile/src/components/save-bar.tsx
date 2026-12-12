@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 /** Profile's one save (web-business PlaceSaveBar): what is unsaved, or
  *  Saving…, or Saved; Discard and Save changes. */

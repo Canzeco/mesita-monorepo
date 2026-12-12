@@ -15,7 +15,7 @@ import { TwoTapButton } from "@/components/two-tap-button";
 import { useSession } from "@/features/auth";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
-import { colors, fontMono, pressedStyle, radius, space } from "@/theme";
+import { businessColors as colors, fontMono, pressedStyle, radius, space } from "@/theme";
 
 import { TAB_META, placeHref } from "../access/menu";
 import { useBusinessIdentity } from "../access/queries";
