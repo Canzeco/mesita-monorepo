@@ -4,7 +4,7 @@ An owner reaches their place in Mesita Business through one search, **Find your 
 
 ## Places
 
-`/places`, titled **Switch place** (`src/app/(console)/places/page.tsx`), is one page (Pato: "add a place and select … must be the same page"): the search (`ClaimSearch`) on top, then `PlacesBoard`, the places you are connected to: an ink **Working on** card for the place the menu is working on (photo, name, role, Edit profile), and **Your places**, one row per place you run, asked to run, or lost. The working place's row says **Working on it**; the others say Select. A new owner with no place sees only the search.
+`/places`, titled **Switch place** (`src/app/(console)/places/page.tsx`), is one page (Pato: "add a place and select … must be the same page"): the search (`ClaimSearch`) on top, then `PlacesBoard`, the places you are connected to: an ink **Working on** card for the place the menu is working on (photo, name, role, Edit profile), and **Your places**, one row per place you run, asked to run, or lost. The working place's row says **Working on it**; the others say Select. Open is wine, the Business action colour ([Colour](../brand/colour.md)). A new owner with no place sees only the search.
 
 Each Your places row has a state from `business-identity-get` and one next action:
 
@@ -25,7 +25,7 @@ A new owner with no place and no request is sent from `/places` to `/add`. Mesit
 
 **The budget.** Each search, and each Google preview, takes a slot from `business_search_take` before Google is called: 200 a rolling day per account (`SEARCHES_PER_DAY` in `_shared/business/claim-search.ts`). Past it the search says to try tomorrow.
 
-**A result row** shows the photo, the name over its address, a tag from the `sm` breakpoint and one action:
+**A result row** shows the photo, the name over its address, a tag from the `sm` breakpoint and one action, wine unless it reads Claimed (the claim form's and the add dialog's main buttons are wine too):
 
 | Row | Tag | Action |
 |---|---|---|
