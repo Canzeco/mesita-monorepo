@@ -52,8 +52,9 @@ create or replace function pg_temp.send(p_guest text, p_request text) returns uu
     array['00000000-0000-4000-8000-000000016765'::uuid, '00000000-0000-4000-8000-000000026765'::uuid],
     'pm_test6765card', false, false) ->> 'bid_id')::uuid
 $$;
-create or replace function pg_temp.accept(p_bid uuid) returns jsonb language sql as $$
-  select public.wallet_bid_accept_open(p_bid, '00000000-0000-4000-8000-000000016765'::uuid, 'acct_test_6765a')
+create or replace function pg_temp.accept(p_bid uuid, p_place text default '00000000-0000-4000-8000-000000016765')
+returns jsonb language sql as $$
+  select public.wallet_bid_accept_open(p_bid, p_place::uuid, 'acct_test_6765')
 $$;
 create or replace function pg_temp.purchase(p_bid uuid) returns uuid language sql as $$
   select purchase_id from public.wallet_bids where id = p_bid
@@ -93,8 +94,10 @@ select is((select status from public.wallet_bids where id = (select id from bid_
   'accepting on a paid purchase is accepted, as before');
 select is((select array[status, failure_code] from public.wallet_bids where id = (select id from bid_d)),
   array['live', null], 'the settle cron''s accept_timeout release puts the bid back to live, never failed');
-select is(pg_temp.accept((select id from bid_a)) ->> 'status', 'accepting',
-  'the place can accept the freed bid again');
+-- Another place: the unpaid needs_review row still holds this guest's
+-- purchases at place 1 for 24 hours (wallet_open_purchase, MESITA-5906).
+select is(pg_temp.accept((select id from bid_a), '00000000-0000-4000-8000-000000026765') ->> 'status', 'accepting',
+  'another place can accept the freed bid');
 select is((select count(*)::int from public.wallet_purchases
             where consumer_id = '00000000-0000-4000-8000-0000000a6765' and voucher = 'bid'), 2,
   'on a new purchase row beside the one given up');
