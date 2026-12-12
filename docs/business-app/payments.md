@@ -1,6 +1,6 @@
 # Payments
 
-Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Performance](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
+Payments (`/places/<id>/payments`, the menu's Payments row) is where a place sets up and switches its money products: Stripe, the Credit Account and credit lines, the vouchers guests buy, paying the bill through Mesita, and bids. It is configuration only; the money itself and its log are on [Activity](monitor.md). Mesita never bills a place for using the console. Each money system's full story is in its own folder: [Stripe Connect](../stripe-connect/README.md), [Credit lines](../credit-lines/README.md), [Offers](../offers/README.md), [Vouchers](../vouchers/README.md), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md) and [Credits](../credits/README.md).
 
 ## Two views
 
@@ -13,7 +13,7 @@ Above either view, a notice shows Mesita's latest decision on a credit line requ
 
 ## The management view
 
-One full-width column with two sections, top to bottom (MESITA-6713, restyled on Pato's canvas in MESITA-6781; the numbers are under Performance):
+One full-width column, top to bottom (MESITA-6713, restyled on Pato's canvas in MESITA-6781; the numbers are under Activity):
 
 1. **Switches** (`SwitchesTable.tsx`, `#prepaid-vouchers`): one table, Payment · Explanation · Mesita fee · On (below `md` one stacked row per payment). Settings only, never money totals. The rows, each with a coloured mark tile and a one-paragraph explanation:
    - **Bill** (black): the guest pays the bill by card in the app, and the money goes to the place's Stripe account. The `pay_cards` switch; On needs Stripe, and Mesita's own switch (`admin_pay_off`) locks it.
@@ -22,6 +22,7 @@ One full-width column with two sections, top to bottom (MESITA-6713, restyled on
 
    The Mesita fee column reads `fee_rates` from `business-payments-get` (bill, voucher and bid basis points; the voucher rate is the place's own when its credit line fixed one), never a number typed in the page: Free for bills and vouchers, 10% for bids. Above the table an amber strip says why a switch can't turn on (Connect Stripe, sign the Credit Account) and why vouchers that are On aren't selling (no credit line, the line is used up, Mesita paused sales, Stripe stopped charging), each with a link to the Accounts row that fixes it. A cash payment still waiting for **Received** (`business-cash-receive`) shows under the table only if one exists; the page has no cash switch.
 2. **Accounts** (`AccountsCard.tsx`): one box, its rows in this order: the **Stripe account** (`StripeRow.tsx`, `#stripe-account`: its stage and one button, Connect Stripe, Continue setup, Finish setup or Open Stripe), the **Credit Account** agreement row (`#loyalty-cards-agreement`), the **Credit line** row (`#credit-lines`; the limit is the sum of the live lines, and sales use the oldest line first) with the lines table and the request dialog, then, with the `bid_fee_charge` flag on, the **Mesita fee** row (`MesitaFeeRow.tsx`, `#mesita-fee`): the card Mesita charges once a month for its 10% on accepted bids. **Add card** / **Change card** opens Stripe Checkout in setup mode (`business-fee-card-setup`), which returns with `?fee_card=saved` for `business-fee-card-sync` to store. An unpaid charge pauses the place's bids and the row says so in red.
+3. **Activity and payouts** (`ActivityBanner.tsx`, MESITA-6807): a banner with one line and two buttons, **See activity** (Customers, the first Activity page) and **See payouts**. No numbers.
 
 ## How the switches behave
 

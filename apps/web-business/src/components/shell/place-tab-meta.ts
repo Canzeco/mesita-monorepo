@@ -37,7 +37,7 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   vouchers: { label: "Vouchers", icon: TicketIcon },
   // Bids (MESITA-6544): guests offer to pay now for credits; a hand of coins.
   bids: { label: "Bids", icon: HandCoinsIcon },
-  // Performance's Bids: the ended ones and the numbers (MESITA-6781).
+  // Activity's Bids: the ended ones and the numbers (MESITA-6781).
   "past-bids": { label: "Bids", icon: HandCoinsIcon },
   gifts: { label: "Gifts", icon: GiftIcon },
   // Payments and Payouts are two pages (MESITA-4679, Pato: "Customers, Views,

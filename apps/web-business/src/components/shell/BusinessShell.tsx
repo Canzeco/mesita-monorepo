@@ -8,11 +8,11 @@
 //   │         <role>         a 52px photo, the name on up to two lines, the
 //   │ [⇄ Switch place]       role; one pill to /places (MESITA-6720): your
 //   └                        places and a search that finds or creates one
-//   Bids · Performance · Profile · Premier · Payments · General · Admin
+//   Bids · Activity · Profile · Premier · Payments · General · Admin
 //     one flat list (MESITA-6781, Pato's canvas 2026-12-11; Inbox gone).
 //     Bids: the bids live now, behind the `bids` flag; their number sits in
 //     a wine dot on the row.
-//     Performance: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
+//     Activity: Customers, Views, Visits, Vouchers, Bids, Gifts, Payouts,
 //     one row lit on any of them; the pills on the page move between them.
 //     Payments shows the onboarding steps until the place is onboarded
 //     (MESITA-6353) and wears a blue "Complete" box until then; the money
@@ -143,18 +143,18 @@ function menu(
     switcher,
     add,
     place: {
-      // Pato's canvas, 2026-12-11 (MESITA-6781): Bids, Performance, Profile,
-      // Premier, Payments, General (and Admin). No group labels. Performance
+      // Pato's canvas, 2026-12-11 (MESITA-6781): Bids, Activity, Profile,
+      // Premier, Payments, General (and Admin). No group labels. Activity
       // folds the Monitor rows (Customers first, MESITA-5411; Bids with its flag,
       // MESITA-6544); every page shows even when its capability is off
       // (MESITA-4732).
       rows: [
         // Bids first, where a place opens (MESITA-6781), with how many are live.
         ...(bids.on ? [{ ...tab("bids"), live: bids.live }] : []),
-        // Performance: the old Monitor pages as one row (MESITA-6731).
+        // Activity: the old Monitor pages as one row (MESITA-6731).
         {
           key: "performance",
-          label: "Performance",
+          label: "Activity",
           icon: ChartBarIcon,
           href: placeId ? placeTabHref(placeId, "customers") : null,
           active: !!placeId && MONITOR_TABS.some((k) => under(placeTabHref(placeId, k))),

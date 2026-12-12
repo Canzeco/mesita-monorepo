@@ -1,6 +1,6 @@
 "use client";
 
-// Performance's pills (MESITA-6781, Pato's canvas 2026-12-11; a strip of
+// Activity's pills (MESITA-6781, Pato's canvas 2026-12-11; a strip of
 // loose tabs since MESITA-6731). The old Monitor pages keep their own
 // addresses; one menu row lights on all of them and this row moves between
 // them, with the page's period at its end (PeriodPicker portals into
@@ -40,7 +40,7 @@ export function PerformanceTabs({ placeId }: { placeId: string }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
       <nav
-        aria-label="Performance"
+        aria-label="Activity"
         className={PILL_ROW_CLASS}
       >
         {tabs.map((k) => {

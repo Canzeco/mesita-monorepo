@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -17,7 +18,7 @@ import { useLocale } from "@/lib/i18n/useT";
 import { openCheckout, webReturnUrl } from "@/lib/web-return";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
-import { TAB_META } from "../access/menu";
+import { placeHref, TAB_META } from "../access/menu";
 import { businessKeys, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { useBusinessT, type BusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
@@ -41,7 +42,7 @@ import { afterReceive, attempt, CARDS_KEY, OFFER_KEYS, PACKAGE_SEED, pausedWhy, 
 // Account · Credit line and its lines · Mesita fee with its flag). A switch
 // saves at once, one key a call; the decisions are ../payments/rules
 // (saveSwitch, afterReceive) and ../payments/credit. No numbers here: those
-// live under Performance.
+// live under Activity.
 // TWO VIEWS (web payments/page, MESITA-6353): a place whose first credit
 // line was never approved sees the three setup steps instead; one-way, and
 // an unread step counts as onboarded.
@@ -149,6 +150,7 @@ function Panel({
   /** Scrolls the page to a y inside its content (the step links). */
   scrollTo: (y: number) => void;
 }) {
+  const router = useRouter();
   const client = useQueryClient();
   const [bidsBusy, setBidsBusy] = useState(false);
   const [busy, setBusy] = useState<SwitchKey | "stripe" | null>(null);
@@ -519,6 +521,15 @@ function Panel({
         </PlainCard>
       </View>
 
+      {/* ACTIVITY (the web's ActivityBanner, MESITA-6807): the way from
+          settings to the money. */}
+      <PlainCard title={t("offers.activityTitle")} sub={t("offers.activityLine")}>
+        <View style={styles.activity}>
+          <Pill head label="See activity" onPress={() => router.push(placeHref(placeId, "customers") as Href)} />
+          <Pill head primary label="See payouts" onPress={() => router.push(placeHref(placeId, "payouts") as Href)} />
+        </View>
+      </PlainCard>
+
       {checking && !error ? (
         <Text role="small" tone="muted">
           {t("onboard.stripeChecking")}
@@ -543,6 +554,7 @@ const styles = StyleSheet.create({
   testBand: { gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius["2xl"], backgroundColor: colors.testBanner },
   notes: { gap: space.xs, paddingVertical: space.md, backgroundColor: colors.statusAmber },
   cashRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.md },
+  activity: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.lg },
   flex: { flex: 1, minWidth: 0 },
   stripe: { height: 40, flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.stripe },
   dim: { opacity: disabledOpacity },

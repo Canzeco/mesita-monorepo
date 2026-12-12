@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 export const HEADER_ACTIONS_ID = "place-header-actions";
-/** The end of Performance's pill row, where a page puts its period. */
+/** The end of Activity's pill row, where a page puts its period. */
 export const PERIOD_SLOT_ID = "performance-period";
 
 const noop = () => () => {};

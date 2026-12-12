@@ -12,7 +12,7 @@ import { PastBidsPanel } from "./PastBidsPanel";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Bids" };
 
-// Performance › Bids (MESITA-6781): every bid sent here and what the accepted
+// Activity › Bids (MESITA-6781): every bid sent here and what the accepted
 // ones brought in. Behind the `bids` flag, as the Bids page: off, a 404. The
 // numbers and the ended bids follow the period (MESITA-6754).
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {

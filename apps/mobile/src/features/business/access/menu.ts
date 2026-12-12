@@ -33,7 +33,7 @@ export const TAB_META: Record<PlaceTab, { label: string; icon: IconName; line: s
   vouchers: { label: "Vouchers", icon: "ticket", line: "vouchers" },
   // MESITA-6544: the web's HandCoinsIcon, behind the `bids` flag.
   bids: { label: "Bids", icon: "hand-coins", line: "bids" },
-  // Performance's Bids: the past ones and the numbers (MESITA-6782).
+  // Activity's Bids: the past ones and the numbers (MESITA-6782).
   "past-bids": { label: "Bids", icon: "hand-coins", line: "past-bids" },
   gifts: { label: "Gifts", icon: "gift", line: "gifts" },
   "card-payments": { label: "Card payments", icon: "card", line: "money" },
@@ -62,7 +62,7 @@ export function placeRoot(placeId: string): string {
 }
 
 /** Where a place opens (MESITA-6782, the web's placeHomeHref): its live
- *  bids, or Performance › Customers while the `bids` flag is off. */
+ *  bids, or Activity › Customers while the `bids` flag is off. */
 export function homeTab(bidsOn: boolean): PlaceTab {
   return bidsOn ? "bids" : "customers";
 }
@@ -93,7 +93,7 @@ export type Switcher = { href: string; active: boolean; name: string; photo: str
 
 export type Menu = { account: MenuRow; switcher: Switcher; add: MenuRow; rows: MenuRow[] };
 
-/** Performance's pages (the web's MONITOR_TABS): one menu row lights on all
+/** Activity's pages (the web's MONITOR_TABS): one menu row lights on all
  *  of them, and one select moves between them. */
 export const PERFORMANCE_TABS: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "card-payments", "payouts"];
 
@@ -162,14 +162,14 @@ export function menuOf(input: {
     switcher,
     add,
     // Pato's canvas, 2026-12-11 (MESITA-6782, the web's MESITA-6781): Bids,
-    // Performance, Profile, Premier, Payments, General and Admin.
+    // Activity, Profile, Premier, Payments, General and Admin.
     rows: [
       // Live bids first, behind the flag, with how many are live.
       ...(input.bidsOn ? [{ ...tab("bids"), live: input.liveBids ?? 0 }] : []),
-      // Performance: the old Monitor pages as one row, opening Customers.
+      // Activity: the old Monitor pages as one row, opening Customers.
       {
         key: "performance",
-        label: "Performance",
+        label: "Activity",
         icon: "chart-column" as const,
         href: placeId ? placeHref(placeId, "customers") : null,
         active: placeId !== null && PERFORMANCE_TABS.some((k) => under(placeHref(placeId, k))),

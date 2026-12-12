@@ -151,7 +151,7 @@ function Frame({ children }: { children: ReactNode }) {
       <View style={styles.page}>
         {placeId && locked && openTab && PAYMENTS_LOCKED_TABS.includes(openTab) ? (
           <ScrollView style={styles.page} contentContainerStyle={styles.locked}>
-            <PageHead title={isPerformance(openTab) ? "Performance" : TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
+            <PageHead title={isPerformance(openTab) ? "Activity" : TAB_META[openTab].label} sub={t(`tabs.${TAB_META[openTab].line}`)} />
             {isPerformance(openTab) ? <PerformanceStrip placeId={placeId} tab={openTab} locked /> : null}
             <SetUpPayments t={t} onOpen={() => router.replace(placeHref(placeId, "payments") as Href)} />
           </ScrollView>

@@ -20,7 +20,7 @@ Build a Business page from the web's code on the day: when this doc and `apps/we
 - **Google guests enter.** The device reads the account's providers from the session. A guest signed in with Apple or a phone number sees one screen, `business/google`: "Continue with Google" **links** Google to the same account (`supabase.auth.linkIdentity`, `access/google.ts`), so one person holds both roles and switching sides never switches accounts. If that Google account is already another Mesita user, the screen says so and offers to sign in with it instead. Manual linking is on (`enable_manual_linking = true` in `supabase/supabase/config.toml`, and in the cloud's Auth settings).
 - **Sign in as Business** is a plain line under the ways in on sign-in: Google sign-in, landing on `/business`. Onboarding (name, sex, year) waits until that person opens the guest side.
 - A `google_only` answer from any call opens `business/google`; auth does not read it as a dead session. The door's rule is pure and tested (`access/door.test.ts`). Linking cannot help an account that has Google plus a password identity, or Google under another email: that screen loops for it.
-- **Inside.** `/business` follows the web's rule: exactly one place you own opens it; otherwise Places. Every "open this place" (Places, Account, Add a place, a place link with no page) lands on Bids, or on Performance › Customers while the `bids` flag is off. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
+- **Inside.** `/business` follows the web's rule: exactly one place you own opens it; otherwise Places. Every "open this place" (Places, Account, Add a place, a place link with no page) lands on Bids, or on Activity › Customers while the `bids` flag is off. Which places a person sees is the server's (`business-identity-get`: the places they run; any place for Mesita staff).
 - Linking a phone or Apple identity to a staff Google account ends its admin access, since `admin-*` functions take only a Google-only account (`isGoogleOnlyAccount`).
 
 ## Routes
@@ -36,8 +36,8 @@ src/app/business/
     index.tsx                → bids, or customers without the flag
     bids                                                     live bids, behind the bids flag
     customers · views · visits · vouchers · past-bids ·
-    gifts · payouts                                          Performance
-    card-payments                                            Performance, by link only (the web's /money)
+    gifts · payouts                                          Activity
+    card-payments                                            Activity, by link only (the web's /money)
     profile · premier · payments · general
     all                                                      from General's All products
     admin                                                    Mesita staff only
@@ -55,11 +55,11 @@ src/app/business/
 The web's phone layout, drawn natively, never the system drawer. `features/business/screens/frame-screen.tsx` holds the door, the top bar and `components/side-menu.tsx`; the menu model is `access/menu.ts`, the web's `menu()` row for row.
 
 - **Which place:** the URL's, else the remembered one (while you run it; for staff until `business-place-get` answers 404), else the first you run.
-- **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name ("Performance" on every Performance page), the place photo (opens Places).
-- **Performance picker** (`components/performance-strip.tsx`, the web's PerformanceTabs): on every Performance page, an ink pill that opens Customers · Views · Visits · Vouchers · Bids (past bids, with its flag) · Gifts · Payouts; Card payments shows only while it is open.
-- **Period picker** (MESITA-6754, the web's): a white pill beside it, This week · This month · Last 90 days · All time (`components/period-picker.tsx`). One pick for every Performance page, remembered on the device, This month until the first pick; every read and its query key carries it, and Export reads it too ([Performance](../business-app/monitor.md)).
+- **Top bar,** 56pt (`components/top-bar.tsx`): the menu button (a grey dot and a spoken line when a row has news), the page's name ("Activity" on every Activity page), the place photo (opens Places).
+- **Activity picker** (`components/performance-strip.tsx`, the web's PerformanceTabs): on every Activity page, an ink pill that opens Customers · Views · Visits · Vouchers · Bids (past bids, with its flag) · Gifts · Payouts; Card payments shows only while it is open.
+- **Period picker** (MESITA-6754, the web's): a white pill beside it, This week · This month · Last 90 days · All time (`components/period-picker.tsx`). One pick for every Activity page, remembered on the device, This month until the first pick; every read and its query key carries it, and Export reads it too ([Activity](../business-app/monitor.md)).
 - **Money pages lock until payments are on** (MESITA-6729, the web's rule in [Overview](../business-app/overview.md)): while Stripe does not charge or the Credit Account is unsigned (`paymentsOn` in `access/menu.ts`), Bids, Visits, Vouchers, past bids, Gifts, Card payments and Payouts lock and the frame draws one **Set up payments** panel (`components/set-up-payments.tsx`) in place of the page, with a button to Payments. Customers, Views, Profile, Premier and General open on day one. Payments wears a blue **Complete** box while the payments onboarding is unfinished.
-- **Side menu,** 288pt from the left over a 40% scrim, ink `#141414` for everyone: the wordmark; the place as a card (photo, name, role) with one **Switch place** pill (the Add screen, which now lists your places under its search); then one flat list, the web's (MESITA-6731, phone MESITA-6735): **Bids** (a wine count while bids are live) · **Performance** · Profile · Premier · Payments · General · Admin (staff only), with no group labels; a pinned **Account** row under a hairline; Account holds your places and **Switch to Mesita Guest** (MESITA-6720).
+- **Side menu,** 288pt from the left over a 40% scrim, ink `#141414` for everyone: the wordmark; the place as a card (photo, name, role) with one **Switch place** pill (the Add screen, which now lists your places under its search); then one flat list, the web's (MESITA-6731, phone MESITA-6735): **Bids** (a wine count while bids are live) · **Activity** · Profile · Premier · Payments · General · Admin (staff only), with no group labels; a pinned **Account** row under a hairline; Account holds your places and **Switch to Mesita Guest** (MESITA-6720).
 - **Page header** under the bar: a wine band with the page's English label and its one line, then its actions (Export, Open Stripe, All products, Preview, Enriching) in a wrapping row, each 44pt and white on wine (`features/business/components/page-head.tsx`).
 - **Shared states:** page-shaped bones; "These didn't load." with Try again; the owner-only card on 403; "Not your place" on 404, which forgets the remembered place. Lists pull to refresh.
 
