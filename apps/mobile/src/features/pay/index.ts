@@ -5,6 +5,6 @@ export { acceptsCredits } from "./places";
 export type { PayPlace } from "./places";
 export { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "./last-card";
 export { legacyPayTarget } from "./legacy-address";
-export { BIDS_KEY, bonusBpsAt, clockLabel, liveBid, pctLabel, readBids, wholePct } from "./bids";
+export { BIDS_KEY, bidCredited, bidWon, bonusBpsAt, clockLabel, liveBid, pctLabel, readBids, wholePct } from "./bids";
 export { usePlaceBids } from "./use-bids";
 export type { Bid, BidPlace, BidsRead, BidStatus } from "./bids";

@@ -15,7 +15,7 @@ import { callBusiness, EdgeError } from "@/lib/edge";
 // phone only formats. Behind the `bids` flag: off, the list answers 404
 // not_available and this reads null.
 
-const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken"] as const;
+const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed", "taken", "refunded", "disputed"] as const;
 export type PlaceBidStatus = (typeof STATUSES)[number];
 
 const guest = z.union([

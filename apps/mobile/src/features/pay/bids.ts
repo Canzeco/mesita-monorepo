@@ -31,8 +31,19 @@ const rulesSchema = z.object({
 });
 export type BidRules = z.infer<typeof rulesSchema>;
 
-const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed"] as const;
+const STATUSES = ["live", "paid_bonus_pending", "completed", "expired", "cancelled", "failed", "refunded", "disputed"] as const;
 export type BidStatus = (typeof STATUSES)[number];
+
+/** A place won the bid and charged the card: its credit is out, or was, if
+ *  the money went back or the bank disputes it (MESITA-6766). */
+export function bidWon(status: BidStatus | null | undefined): boolean {
+  return status === "paid_bonus_pending" || status === "completed" || status === "refunded" || status === "disputed";
+}
+
+/** The won bid's credit still stands: not refunded, not disputed. */
+export function bidCredited(status: BidStatus | null | undefined): boolean {
+  return status === "paid_bonus_pending" || status === "completed";
+}
 
 const bidSchema = z.object({
   id: z.string(),

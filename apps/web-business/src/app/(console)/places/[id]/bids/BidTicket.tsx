@@ -25,6 +25,8 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
   const cur = bid.currency;
   const name = guestFirst(bid.guest);
   const box = bidBox(bid.status, secondsLeft);
+  // MESITA-6766: what happened to the money after the win, under the badge.
+  const note = bid.status === "refunded" ? t("bids.refundedNote") : bid.status === "disputed" ? t("bids.disputedNote") : null;
   return (
     <RowModal
       face={<GuestAvatar face={bid.guest.private ? null : { avatar_url: bid.guest.avatar_url, instagram: false }} size={40} />}
@@ -34,6 +36,7 @@ export function BidTicket({ bid, secondsLeft, onClose }: { bid: PlaceBid; second
       id={bid.id.slice(0, 8)}
       onClose={onClose}
     >
+      {note ? <p className="text-muted-foreground mb-3 text-sm">{note}</p> : null}
       <section aria-label="The deal" className="flex flex-col gap-3">
         <h3 className="text-sm font-semibold">The deal</h3>
         <div className="flex flex-wrap items-center gap-5">
