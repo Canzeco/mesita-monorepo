@@ -1617,7 +1617,8 @@
       "left": "{{time}} left",
       "waiting_one": "Waiting for {{count}} place",
       "waiting_other": "Waiting for {{count}} places",
-      "waitingLine": "The first to accept wins. We'll notify you."
+      "waitingLine": "The first to accept wins. We'll notify you.",
+      "accepting": "A place is accepting your bid…"
     },
     "card": {
       "title": "Change card",
@@ -1655,7 +1656,10 @@
       "refundedLine": "The money for this bid went back to your card, and the credit it bought was taken back.",
       "disputedTitle": "Your bank is reviewing this charge",
       "disputedLine": "Your bank opened a dispute on this charge. Its credit is on hold until the bank decides.",
-      "again": "Send a new bid"
+      "again": "Send a new bid",
+      "sendAgain": "Send it again",
+      "dropped_one": "{{count}} place no longer takes bids, so we left it out.",
+      "dropped_other": "{{count}} places no longer take bids, so we left them out."
     },
     "ticket": {
       "place": "Place",
@@ -1681,6 +1685,7 @@
       "paused": "Buying credits is paused for now.",
       "notAvailable": "Bids are not available yet.",
       "notLive": "This bid can't be cancelled any more.",
+      "accepting": "A place is accepting your bid right now.",
       "failed": "Couldn't send the bid. Try again."
     },
     "row": {

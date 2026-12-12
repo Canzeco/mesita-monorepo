@@ -58,6 +58,9 @@ const bidSchema = z.object({
   created_at: z.string(),
   expires_at: z.string(),
   seconds_left: z.number().catch(0),
+  /** A place's Accept is running (MESITA-6770): the status stays live, the
+   *  screen says so and hides Cancel and Change card. */
+  accepting: z.boolean().catch(false),
   accepted_at: z.string().nullish().catch(null),
   bonus_available_at: z.string().nullish().catch(null),
   place_ids: z.array(z.string()).catch([]),
@@ -171,6 +174,25 @@ export const BID_CARD_REFUSAL: Record<string, string> = {
 /** Take back a live bid. Never behind the flag. */
 export function cancelBid(bidId: string): Promise<void> {
   return callEdge("consumer-bid-cancel", { bid_id: bidId }, z.object({ ok: z.literal(true) }), { mutation: true }).then(() => undefined);
+}
+
+/** What Cancel bid's refusal says (an i18n key): a bid a place is
+ *  accepting right now says so (MESITA-6770). */
+export function cancelRefusal(err: unknown): string {
+  if (err instanceof EdgeError && err.code === "not_live" && err.body.status === "accepting") return "bids.refusal.accepting";
+  return BID_REFUSAL[err instanceof EdgeError ? err.code : ""] ?? "bids.refusal.failed";
+}
+
+/** Send it again (MESITA-6770): an expired or failed bid's amount and
+ *  places, for Send a bid. Places that no longer take bids drop out, and
+ *  `dropped` counts them; a failed bid asks for another card. Pure. */
+export type BidAgain = { bidId: string; amountCents: number; placeIds: string[]; dropped: number; newCard: boolean };
+
+export function bidAgain(bid: Bid, read: Pick<BidsRead, "places" | "rules">): BidAgain | null {
+  if (bid.status !== "expired" && bid.status !== "failed") return null;
+  const listed = new Set(read.places.map((p) => p.place_id));
+  const placeIds = bid.place_ids.filter((id) => listed.has(id)).slice(0, read.rules.max_places);
+  return { bidId: bid.id, amountCents: bid.amount_cents, placeIds, dropped: bid.place_ids.length - placeIds.length, newCard: bid.status === "failed" };
 }
 
 /** The refusals Send a bid says in words (i18n keys). */

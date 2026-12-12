@@ -1627,7 +1627,8 @@
       "left": "Quedan {{time}}",
       "waiting_one": "Esperando a {{count}} lugar",
       "waiting_other": "Esperando a {{count}} lugares",
-      "waitingLine": "El primero en aceptar gana. Te avisamos."
+      "waitingLine": "El primero en aceptar gana. Te avisamos.",
+      "accepting": "Un lugar está aceptando tu puja…"
     },
     "card": {
       "title": "Cambiar tarjeta",
@@ -1665,7 +1666,10 @@
       "refundedLine": "El dinero de esta puja regresó a tu tarjeta y se retiró el crédito que compró.",
       "disputedTitle": "Tu banco está revisando este cargo",
       "disputedLine": "Tu banco abrió una disputa por este cargo. Su crédito queda retenido hasta que el banco decida.",
-      "again": "Enviar otra puja"
+      "again": "Enviar otra puja",
+      "sendAgain": "Enviarla de nuevo",
+      "dropped_one": "{{count}} lugar ya no acepta pujas, así que lo quitamos.",
+      "dropped_other": "{{count}} lugares ya no aceptan pujas, así que los quitamos."
     },
     "ticket": {
       "place": "Lugar",
@@ -1691,6 +1695,7 @@
       "paused": "La compra de créditos está en pausa por ahora.",
       "notAvailable": "Las pujas aún no están disponibles.",
       "notLive": "Esta puja ya no se puede cancelar.",
+      "accepting": "Un lugar está aceptando tu puja en este momento.",
       "failed": "No se pudo enviar la puja. Inténtalo de nuevo."
     },
     "row": {

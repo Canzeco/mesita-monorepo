@@ -1627,7 +1627,8 @@
       "left": "Faltam {{time}}",
       "waiting_one": "Esperando {{count}} lugar",
       "waiting_other": "Esperando {{count}} lugares",
-      "waitingLine": "O primeiro a aceitar ganha. A gente avisa."
+      "waitingLine": "O primeiro a aceitar ganha. A gente avisa.",
+      "accepting": "Um lugar está aceitando seu lance…"
     },
     "card": {
       "title": "Trocar cartão",
@@ -1665,7 +1666,10 @@
       "refundedLine": "O dinheiro deste lance voltou para o seu cartão e o crédito que ele comprou foi retirado.",
       "disputedTitle": "Seu banco está analisando esta cobrança",
       "disputedLine": "Seu banco abriu uma contestação desta cobrança. O crédito fica retido até o banco decidir.",
-      "again": "Enviar outro lance"
+      "again": "Enviar outro lance",
+      "sendAgain": "Enviar de novo",
+      "dropped_one": "{{count}} lugar não aceita mais lances, então o tiramos.",
+      "dropped_other": "{{count}} lugares não aceitam mais lances, então os tiramos."
     },
     "ticket": {
       "place": "Lugar",
@@ -1691,6 +1695,7 @@
       "paused": "A compra de créditos está pausada por enquanto.",
       "notAvailable": "Os lances ainda não estão disponíveis.",
       "notLive": "Este lance não pode mais ser cancelado.",
+      "accepting": "Um lugar está aceitando seu lance agora.",
       "failed": "Não foi possível enviar o lance. Tente de novo."
     },
     "row": {

@@ -1,19 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { moneyLabel } from "@/generated/shared/lib/money";
-import { EdgeError } from "@/lib/edge";
 import { useT } from "@/lib/i18n/useT";
 import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
-import { BID_REFUSAL, BIDS_KEY, bidMinutes, bonusBpsAt, bonusBpsExact, bonusCentsAt, cancelBid, clockLabel, fallShare, pctExact, secondsLeftAt, wholePct, type Bid, type BidsRead } from "../bids";
+import { BIDS_KEY, bidMinutes, bonusBpsAt, bonusBpsExact, bonusCentsAt, cancelBid, cancelRefusal, clockLabel, fallShare, pctExact, secondsLeftAt, wholePct, type Bid, type BidsRead } from "../bids";
 import { cardDots } from "../method";
 import { placeWhere } from "../places";
 import { useNow, useSavedCards } from "../use-bids";
@@ -28,7 +27,10 @@ const DRIFT_BPS = 10;
 
 /** LIVE BID (the canvas Pato approved, MESITA-6779): the bonus if a place
  *  accepts now, falling; what is paid and what comes; the fall drawn, with
- *  the time left; the places it waits for; the card, its Change, and Cancel. */
+ *  the time left; the places it waits for; the card, its Change, and Cancel.
+ *  While a place's Accept runs (`accepting`, MESITA-6770) it says so under
+ *  the bonus, holds the bonus there, and hides Change and Cancel; the reads
+ *  go on until it turns Accepted or Failed. */
 export function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; onAddCard: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -43,7 +45,7 @@ export function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; on
   const cancel = useMutation({
     mutationFn: () => cancelBid(bid.id),
     onSuccess: () => toast(t("bids.live.cancelled")),
-    onError: (err) => toast(t(BID_REFUSAL[err instanceof EdgeError ? err.code : ""] ?? "bids.refusal.failed")),
+    onError: (err) => toast(t(cancelRefusal(err))),
     onSettled: () => void client.invalidateQueries({ queryKey: BIDS_KEY }),
   });
   const ask = () =>
@@ -55,6 +57,12 @@ export function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; on
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.body}>
         <BonusClock bid={bid} read={read} />
+        {bid.accepting ? (
+          <View style={styles.accepting} accessibilityLiveRegion="polite">
+            <ActivityIndicator color={colors.bidDeep} />
+            <Text role="payLine" tone="bidDeep" style={styles.grow}>{t("bids.live.accepting")}</Text>
+          </View>
+        ) : null}
         <View style={styles.places}>
           <View style={styles.waiting}>
             <Text role="payLine">{t("bids.live.waiting", { count: bid.place_ids.length })}</Text>
@@ -73,6 +81,7 @@ export function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; on
           })}
         </View>
       </ScrollView>
+      {bid.accepting ? null : (
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.md }]}>
         {bid.card_pm_id && method.isSuccess ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t("bids.card.title")} onPress={() => setChanging(true)} style={({ pressed }) => [styles.card, pressed && pressedStyle]}>
@@ -96,7 +105,8 @@ export function LiveBid({ bid, read, onAddCard }: { bid: Bid; read: BidsRead; on
           <Text role="payLine">{t("bids.live.cancel")}</Text>
         </Pressable>
       </View>
-      {changing ? (
+      )}
+      {changing && !bid.accepting ? (
         <ChangeCardSheet
           bid={bid}
           cards={cards}
@@ -133,9 +143,10 @@ function BonusClock({ bid, read }: { bid: Bid; read: BidsRead }) {
   const base = agrees ? from : { bid, readAt: read.readAt };
 
   const rules = { ...read.rules, floor_bps: bid.floor_bps, decay_bps_per_min: bid.decay_bps_per_min };
-  const exact = bonusBpsExact(base.bid, base.readAt, now);
+  // A place accepting holds the bonus it read (MESITA-6770): it stops falling.
+  const exact = bid.accepting ? bid.bonus_bps : bonusBpsExact(base.bid, base.readAt, now);
   const left = secondsLeftAt(base.bid, base.readAt, now);
-  const bonus = bonusCentsAt(bid.amount_cents, bonusBpsAt(base.bid, base.readAt, now));
+  const bonus = bid.accepting ? bonusCentsAt(bid.amount_cents, bid.bonus_bps) : bonusCentsAt(bid.amount_cents, bonusBpsAt(base.bid, base.readAt, now));
   const money = (cents: number) => moneyLabel(cents, bid.currency);
 
   // The line runs from (7, 7) to (295, 53) in a 302 by 60 box.
@@ -201,5 +212,6 @@ const styles = StyleSheet.create({
   foot: { gap: 6, paddingHorizontal: space.lg, paddingTop: 10, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
   card: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.md, paddingBottom: space.xs },
   change: { height: 32, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: colors.onBidSoft },
+  accepting: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 10, backgroundColor: colors.onBidSoft },
   cancel: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper },
 });
