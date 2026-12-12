@@ -4,8 +4,9 @@
 // client_secret and frees nothing, a twin request changes nothing, and the
 // switch (pay_cards) keeps it dormant.
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { fakeAdmin } from "../testing/fake-admin.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
-import { type BillCardArgs, billCardGate, billCardIntentParams, type BillCardStore, runBillCard } from "./bill-card.ts";
+import { type BillCardArgs, billCardGate, billCardIntentParams, type BillCardStore, leaveBillCard, runBillCard } from "./bill-card.ts";
 
 const BILL = "11111111-1111-4111-8111-111111111111";
 const PAY = "22222222-2222-4222-8222-222222222222";
@@ -270,4 +271,72 @@ Deno.test("MESITA-6660: a PI still unconfirmed after a confirm never hands out a
   assertEquals(r.code, "confirming");
   assertEquals(calls.filter((c) => c.path.endsWith("/confirm")).length, 1, "confirmed once, never in a loop");
   assertEquals(log, ["accept"]);
+});
+
+// MESITA-6799: the guest leaves the bank's check to pay another way. The bill
+// is free only once Stripe says canceled; a charge that won the race is paid.
+const CHARGING = { id: BILL, status: "accepted", tender: "card", charging_at: "2026-12-12T12:00:00Z" } as never;
+const NOW = Date.parse("2026-12-12T12:00:30Z");
+const moneyRpcs = (fake: ReturnType<typeof fakeAdmin>) => fake.rpcs.map((r) => r.name).filter((n) => n.startsWith("wallet_"));
+function openRow(over: Record<string, unknown> = {}) {
+  return fakeAdmin({
+    table: (op) =>
+      op.table === "wallet_payments"
+        ? { data: { id: PAY, status: "open", stripe_payment_intent_id: "pi_1", stripe_account_id: "acct_place", created_at: "2026-12-12T12:00:00Z", expires_at: null, ...over } }
+        : { data: null },
+    rpc: (name) => ({ data: { ok: true, outcome: name === "wallet_settle_payment" ? "paid" : "released" } }),
+  });
+}
+const pi = (status: string) => ({ id: "pi_1", status, metadata: { payment_id: PAY } });
+
+Deno.test("MESITA-6799: leaving the bank's check cancels at Stripe first, then frees the bill at once", async () => {
+  const fake = openRow();
+  const { stripe, calls } = fakeStripe((c) => c.method === "GET" ? pi("requires_action") : pi("canceled"));
+  assertEquals(await leaveBillCard(fake.client, stripe, CHARGING, NOW), "released");
+  assertEquals(calls.map((c) => [c.method, c.path, c.account]), [["GET", "payment_intents/pi_1", "acct_place"], ["POST", "payment_intents/pi_1/cancel", "acct_place"]]);
+  assertEquals(moneyRpcs(fake), ["wallet_release_payment"]);
+});
+
+Deno.test("MESITA-6799: the bank said yes before the cancel: paid, never freed", async () => {
+  const fake = openRow();
+  let reads = 0;
+  const { stripe } = fakeStripe((c) => {
+    if (c.method === "GET") return pi(reads++ === 0 ? "requires_action" : "succeeded");
+    throw new StripeError("cancel", "invalid_request_error", "payment_intent_unexpected_state", 400, "already succeeded");
+  });
+  assertEquals(await leaveBillCard(fake.client, stripe, CHARGING, NOW), "paid");
+  assertEquals(moneyRpcs(fake), ["wallet_settle_payment"]);
+});
+
+Deno.test("MESITA-6799: a charge Stripe is working on is neither cancelled nor freed", async () => {
+  for (const status of ["processing", "requires_confirmation"]) {
+    const fake = openRow();
+    const { stripe, calls } = fakeStripe(() => pi(status));
+    assertEquals(await leaveBillCard(fake.client, stripe, CHARGING, NOW), "confirming");
+    assertEquals(calls.length, 1);
+    assertEquals(moneyRpcs(fake), []);
+  }
+});
+
+Deno.test("MESITA-6799: Stripe unreachable on the cancel frees nothing", async () => {
+  const fake = openRow();
+  const { stripe } = fakeStripe((c) => {
+    if (c.method === "GET") return pi("requires_action");
+    throw new TypeError("network");
+  });
+  let threw = false;
+  try {
+    await leaveBillCard(fake.client, stripe, CHARGING, NOW);
+  } catch {
+    threw = true;
+  }
+  assert(threw);
+  assertEquals(moneyRpcs(fake), []);
+});
+
+Deno.test("MESITA-6799: a bill no card is charging, or a row with no PaymentIntent, calls Stripe never", async () => {
+  const { stripe, calls } = fakeStripe(() => pi("requires_action"));
+  assertEquals(await leaveBillCard(openRow().client, stripe, { id: BILL, status: "sent", tender: null, charging_at: null } as never, NOW), "already");
+  assertEquals(await leaveBillCard(openRow({ stripe_payment_intent_id: null }).client, stripe, CHARGING, NOW), "confirming");
+  assertEquals(calls, []);
 });

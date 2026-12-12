@@ -327,7 +327,9 @@
       "lost": "Checking your payment. Don't pay again yet.",
       "lostAsk": "We can't see your payment yet. Check with your waiter before paying.",
       "bankCheck": "Continue the bank check",
-      "bankWait": "If you leave the bank check, you can pay another way in up to ten minutes."
+      "bankWait": "Finish the bank check, or pay another way. You're charged once.",
+      "otherWay": "Pay another way",
+      "otherWayFailed": "Couldn't stop the card payment. Try again."
     },
     "seeAll": "See all",
     "myCredits": "My Credits",

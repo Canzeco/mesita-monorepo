@@ -111,13 +111,15 @@ export async function settlePayment(
  *  the connected account. succeeded → settle; canceled → release; still in
  *  flight → pending for PI_TTL_MS, then cancel it FIRST and release only when
  *  Stripe answers canceled (a PI that succeeded meanwhile settles, never
- *  fails). */
+ *  fails). `letGo`: its guest asked to pay another way (MESITA-6799), so one
+ *  that waits on THEM is cancelled now, the same way; one Stripe is working
+ *  on still waits. */
 export async function settleByPaymentIntent(
   admin: SupabaseClient,
   stripe: StripeCall,
   payment: OpenPayment,
   nowMs: number,
-  opts?: { signal?: AbortSignal },
+  opts?: { signal?: AbortSignal; letGo?: boolean },
 ): Promise<PaymentSettleOutcome> {
   const piId = payment.stripe_payment_intent_id as string;
   const account = payment.stripe_account_id as string;
@@ -140,7 +142,8 @@ export async function settleByPaymentIntent(
   if (first) return first;
   // A held card (MESITA-3856) waits: no bill captures one since MESITA-4708.
   if (pi.status === "requires_capture") return "pending";
-  if (pi.status === "processing" || nowMs - Date.parse(payment.created_at) < PI_TTL_MS) return "pending";
+  const letGo = opts?.letGo === true && (pi.status === "requires_action" || pi.status === "requires_payment_method");
+  if (pi.status === "processing" || (!letGo && nowMs - Date.parse(payment.created_at) < PI_TTL_MS)) return "pending";
 
   let after: Record<string, unknown>;
   try {

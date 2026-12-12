@@ -327,7 +327,9 @@
       "lost": "Estamos verificando seu pagamento. Não pague de novo ainda.",
       "lostAsk": "Ainda não vemos seu pagamento. Confirme com o garçom antes de pagar.",
       "bankCheck": "Continuar a verificação do banco",
-      "bankWait": "Se você sair da verificação do banco, poderá pagar de outra forma em até dez minutos."
+      "bankWait": "Termine a verificação do banco ou pague de outra forma. Você é cobrado uma só vez.",
+      "otherWay": "Pagar de outra forma",
+      "otherWayFailed": "Não conseguimos parar o pagamento com cartão. Tente de novo."
     },
     "seeAll": "Ver tudo",
     "myCredits": "My Credits",

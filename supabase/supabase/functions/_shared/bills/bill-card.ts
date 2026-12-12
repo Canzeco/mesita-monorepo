@@ -34,7 +34,8 @@
 // so a new try is a new key and a new row. A twin request still talking to
 // Stripe (key_in_use, key_mismatch) answers in_progress and changes nothing.
 //
-// A 3-D Secure the guest leaves is the settle cron's (settle-payment.ts): ten
+// A 3-D Secure the guest leaves is theirs to drop at once (leaveBillCard,
+// MESITA-6799), else the settle cron's (settle-payment.ts): ten
 // minutes unfinished, the PaymentIntent is cancelled first and the row
 // released only once Stripe says canceled. The bill outlives its ten-minute
 // clock while it charges; a release past the clock ends it as the timer's.
@@ -45,7 +46,7 @@ import { toStripeAmount } from "../wallet/money.ts";
 import { inFlight } from "../wallet/voucher-card.ts";
 import type { AccountRow, PaymentSettings } from "../business/payments.ts";
 import type { CardStep } from "./tab-card.ts";
-import { type PaymentSettleOutcome, settlePaidPayment, settlePayment } from "./settle-payment.ts";
+import { type OpenPayment, type PaymentSettleOutcome, settleByPaymentIntent, settlePaidPayment, settlePayment } from "./settle-payment.ts";
 import type { BillRow } from "./pay-bill.ts";
 import { attachBillCardIntent } from "./pay.ts";
 
@@ -352,6 +353,46 @@ export function billCardIntentParams(args: {
   };
 }
 
+/** The bill's card payment while it is open on Stripe: its newest card row,
+ *  with the PaymentIntent it names. Null when nothing is open there. */
+async function openBillCard(admin: SupabaseClient, billId: string): Promise<OpenPayment | null> {
+  const { data, error } = await admin.from("wallet_payments")
+    .select("id, status, stripe_payment_intent_id, stripe_account_id, created_at, expires_at")
+    .eq("bill_id", billId).eq("part", "card").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error(`payment_read: ${error.message}`);
+  const row = data as (OpenPayment & { status: string }) | null;
+  if (!row || (row.status !== "open" && row.status !== "opening") || !row.stripe_payment_intent_id || !row.stripe_account_id) return null;
+  return {
+    id: row.id,
+    stripe_checkout_session_id: null,
+    stripe_account_id: row.stripe_account_id,
+    stripe_payment_intent_id: row.stripe_payment_intent_id,
+    created_at: row.created_at,
+    expires_at: row.expires_at,
+  };
+}
+
+/** THE GUEST LEAVES THE BANK'S CHECK (MESITA-6799) to pay another way: the
+ *  PaymentIntent is cancelled first, and the credit and the bill are free only
+ *  once Stripe says canceled, so no bill is ever charged twice.
+ *    released    the bill is open again, at version + 1
+ *    paid        the bank said yes meanwhile: the bill is paid
+ *    confirming  Stripe is working on it, or holds nothing to cancel yet
+ *    already     no card is charging this bill: read it */
+export async function leaveBillCard(
+  admin: SupabaseClient,
+  stripe: StripeCall,
+  bill: Pick<BillRow, "id" | "status" | "tender" | "charging_at">,
+  nowMs: number,
+): Promise<"released" | "paid" | "confirming" | "already"> {
+  if (bill.status !== "accepted" || bill.tender !== "card" || !bill.charging_at) return "already";
+  const payment = await openBillCard(admin, bill.id);
+  if (!payment) return "confirming";
+  const outcome = await settleByPaymentIntent(admin, stripe, payment, nowMs, { letGo: true });
+  if (outcome === "paid" || outcome === "already_paid") return "paid";
+  return outcome === "expired" ? "released" : "confirming";
+}
+
 /** THE GUEST'S POLL AS A BACKSTOP: a card bill still confirming is read on
  *  Stripe now (settlePayment, by its PaymentIntent), under a short budget,
  *  so the phone that finished a 3-D Secure sees it paid without waiting for
@@ -367,22 +408,8 @@ export async function pollBillCard(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), budgetMs);
   try {
-    const { data, error } = await admin.from("wallet_payments")
-      .select("id, status, stripe_payment_intent_id, stripe_account_id, created_at, expires_at")
-      .eq("bill_id", bill.id).eq("part", "card").order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (error) throw new Error(`payment_read: ${error.message}`);
-    const row = data as
-      | { id: string; status: string; stripe_payment_intent_id: string | null; stripe_account_id: string | null; created_at: string; expires_at: string | null }
-      | null;
-    if (!row || (row.status !== "open" && row.status !== "opening") || !row.stripe_payment_intent_id || !row.stripe_account_id) return null;
-    return await settlePayment(admin, stripe, {
-      id: row.id,
-      stripe_checkout_session_id: null,
-      stripe_account_id: row.stripe_account_id,
-      stripe_payment_intent_id: row.stripe_payment_intent_id,
-      created_at: row.created_at,
-      expires_at: row.expires_at,
-    }, nowMs, { signal: controller.signal });
+    const payment = await openBillCard(admin, bill.id);
+    return payment ? await settlePayment(admin, stripe, payment, nowMs, { signal: controller.signal }) : null;
   } catch (err) {
     if (!controller.signal.aborted) console.error("[bill-card] poll", JSON.stringify({ bill_id: bill.id, error: String(err).slice(0, 200) }));
     return null;
