@@ -18,7 +18,7 @@ export function ActivityBanner({ placeId }: { placeId: string }) {
   const t = useT();
   const button = "h-11 flex-1 justify-center sm:flex-none";
   return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between" data-payments-activity>
+    <Card className="flex flex-col gap-4 p-4 sm:p-6 md:flex-row md:items-center md:justify-between">
       <div className="flex min-w-0 items-center gap-4">
         <span aria-hidden className="bg-action-business text-action-business-foreground grid size-11 shrink-0 place-items-center rounded-xl">
           <ChartBarIcon size={24} weight="bold" />
