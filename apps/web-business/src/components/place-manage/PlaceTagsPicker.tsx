@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, Pencil, Plus, Search, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { usePlaceContext } from "./PlaceContext";
-import { FOCUS_RING_CLASS, TOUCH_TARGET_CLASS } from "@/lib/ui-classes";
+import { ROW_ACTION_CLASS } from "./SettingsRows";
+import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useModalKeys, useReturnFocus } from "@/lib/use-modal-keys";
 import type { PlaceTagFacet, PlaceTagOption } from "./actions";
 import { useLanguage, useT } from "@/i18n/useT";
@@ -93,9 +94,9 @@ export function PlaceTagsPicker({
   };
 
   return (
-    <div className="-mx-1.5 flex-1 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Read-only chips: removing is unchecking in the Edit modal (MESITA-2934). */}
-      <ul className="flex flex-wrap items-center gap-1.5">
+      <ul className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-1.5">
         {value.map((slug) => (
           <li key={slug}>
             <span className="border-border bg-foreground/[0.06] text-foreground/90 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium">
@@ -103,18 +104,15 @@ export function PlaceTagsPicker({
             </span>
           </li>
         ))}
-        <li>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={openModal}
-            className={`inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:border-foreground/40 hover:text-foreground disabled:opacity-50 ${FOCUS_RING_CLASS} ${TOUCH_TARGET_CLASS}`}
-          >
-            {value.length > 0 ? <Pencil className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-            {value.length > 0 ? "Edit" : "Add tags"}
-          </button>
-        </li>
       </ul>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={openModal}
+        className={ROW_ACTION_CLASS}
+      >
+        {value.length > 0 ? "Change" : "Add tags"}
+      </button>
 
       {open ? (
         <TagsModal

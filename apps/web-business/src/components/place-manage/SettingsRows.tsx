@@ -1,41 +1,60 @@
-// General's one card pattern (MESITA-6301, Pato's design review of
-// 2026-12-07): a card is a Fraunces title (and at most one grey line), then
-// hairline rows of label · value · at most one quiet action. The label column
-// has one width from sm, so values line up across every card on the page; on
-// a phone the label sits above the value and the action under it.
+// The console's one settings card (MESITA-6301; Profile, Payments and Account
+// wear it too since MESITA-6781): a Fraunces title (at most one grey line, one
+// quiet action at its end), then hairline rows of label · value · at most one
+// quiet action. The label column has one width from sm, so values line up
+// across every card; on a phone the label sits above the value and the action
+// under it.
 
-import { Card } from "@/components/shell/Page";
+import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
 /** The quiet outlined pill a row's action wears (Change, Invite editor). */
 export const ROW_ACTION_CLASS = cn(
-  "border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
+  "border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50",
   FOCUS_RING_CLASS,
 );
 
 /** A row's padding, shared with rows that draw their own content (people). */
-export const ROW_PAD = "px-5 py-4 sm:px-6";
+export const ROW_PAD = "px-4 py-4 sm:px-6";
 
-export function SettingsCard({
+/** The card and its title; `children` draw their own rows or table. */
+export function PlainCard({
+  id,
   title,
   sub,
+  right,
   children,
   className,
 }: {
-  title: string;
+  id?: string;
+  title: React.ReactNode;
   sub?: React.ReactNode;
+  right?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <Card className={cn("flex flex-col p-0 sm:p-0", className)}>
-      <div className="px-5 pt-5 pb-3 sm:px-6">
-        <h2 className="font-display text-base font-semibold">{title}</h2>
-        {sub ? <p className="text-muted-foreground mt-0.5 text-sm">{sub}</p> : null}
-      </div>
-      <ul className="divide-border border-border divide-y border-t">{children}</ul>
-    </Card>
+    <div id={id} className="scroll-mt-4">
+      <Card className={cn("flex flex-col overflow-hidden p-0 sm:p-0", className)}>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4">
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className={CARD_TITLE_CLASS}>{title}</h2>
+            {sub ? <p className="text-muted-foreground mt-1 text-sm">{sub}</p> : null}
+          </div>
+          {right}
+        </div>
+        {children}
+      </Card>
+    </div>
+  );
+}
+
+export function SettingsCard({ children, ...card }: Parameters<typeof PlainCard>[0]) {
+  return (
+    <PlainCard {...card}>
+      <ul className="divide-hairline border-hairline divide-y border-t">{children}</ul>
+    </PlainCard>
   );
 }
 
@@ -45,7 +64,7 @@ export function SettingsRow({
   action,
   ...rest
 }: {
-  label: string;
+  label: React.ReactNode;
   children: React.ReactNode;
   action?: React.ReactNode;
 } & React.HTMLAttributes<HTMLLIElement>) {
@@ -63,4 +82,9 @@ export function SettingsRow({
       {action ? <div className="flex flex-wrap items-center gap-2 sm:justify-end">{action}</div> : <span className="hidden sm:block" />}
     </li>
   );
+}
+
+/** A value Mesita reads from elsewhere and the owner can't edit: whose it is. */
+export function FromNote({ whose = "Google" }: { whose?: "Google" | "Mesita" | "Foursquare" }) {
+  return <span className="text-muted-foreground text-[0.8125rem]">From {whose}</span>;
 }

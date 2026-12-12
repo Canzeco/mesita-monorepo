@@ -1,6 +1,4 @@
 {
-  "previewTitle": "Veja seu perfil como os clientes veem",
-  "previewLine": "O perfil salvo, exatamente como aparece no app da Mesita.",
   "previewHeading": "Como os clientes veem",
   "previewEnriching": "A Mesita ainda está completando este perfil com fontes públicas. Os clientes o veem como está agora.",
   "previewUnsaved": "Mostrando o perfil salvo. Suas alterações não salvas aparecem aqui depois que você salvar.",
@@ -47,10 +45,10 @@
   "followersSpoken": "Seguidores no {{network}}: {{n}}",
   "followersWord_one": "seguidor",
   "followersWord_other": "seguidores",
-  "noNumber": "Ainda sem número",
   "hoursSubtitle": "Quando abre.",
   "hoursSubtitleZone": "Quando abre. Horários em {{zone}}.",
   "reviewCount_many": "{{n}} avaliações",
   "reviewsShort_many": "{{n}} avaliações",
-  "followersWord_many": "seguidores"
+  "followersWord_many": "seguidores",
+  "linksSubtitle": "Onde os clientes encontram você fora da Mesita."
 }

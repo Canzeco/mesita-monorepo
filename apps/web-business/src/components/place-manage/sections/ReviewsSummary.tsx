@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Star, X } from "lucide-react";
-import { SectionCard } from "@/components/ui/manage";
+import { PillSelect } from "@/components/shell/PerformanceTabs";
+import { cn } from "@/lib/utils";
+import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { day } from "@/lib/format";
 import { usePlaceContext } from "../PlaceContext";
 import { useLanguage } from "@/i18n/useT";
@@ -86,18 +88,21 @@ export function ReviewsSummary({ staff = true }: { staff?: boolean } = {}) {
   const reviewsState = reviewBoxState(hasGoogle, stored.google_reviews);
   const shownAt = stored.lastSyncedAt;
   const reviews = storedReviews(place.google_reviews);
+  const [sort, setSort] = useState<ReviewSort>("newest");
 
   return (
-    <ReviewBox
-      id="reviews"
-      mark="/channels/google.svg"
-      title="Google Reviews"
-      state={reviewsState}
-      hint={hintFor(reviewsState, reviews.length > 0 ? "on file" : "No reviews on file.", stored.errors.google_reviews, shownAt)}
-      value={reviews.length > 0 ? String(reviews.length) : "—"}
-      muted={reviews.length === 0}
-      extra={reviews.length > 0 ? <GoogleReviewList reviews={reviews} /> : null}
-    />
+    <PlainCard
+      title={
+        <>
+          Google reviews
+          {reviews.length > 0 ? <span className="text-muted-foreground ml-2 font-sans text-sm font-medium tabular-nums">{reviews.length}</span> : null}
+        </>
+      }
+      sub={hintFor(reviewsState, reviews.length > 0 ? "on file" : "No reviews on file.", stored.errors.google_reviews, shownAt)}
+      right={reviews.length > 1 ? <PillSelect label="Sort reviews" value={sort} options={SORTS.map((o) => [o.key, o.label])} onPick={setSort} /> : null}
+    >
+      {reviews.length > 0 ? <GoogleReviewList reviews={reviews} sort={sort} /> : null}
+    </PlainCard>
   );
 }
 
@@ -236,71 +241,75 @@ function reviewDate(raw: string | null, lng?: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? day(iso, "UTC", lng) : day(iso, undefined, lng);
 }
 
-/** One review: stars, date, the quote clamped to three lines with More. */
+/** One review: stars · the quote, clamped to three lines with More · date. */
 function ReviewItem({ review }: { review: StoredReview }) {
   const [expanded, setExpanded] = useState(false);
   const { language } = useLanguage();
   const long = review.quote.length > 240 || review.quote.includes("\n");
   const when = reviewDate(review.date, language);
   return (
-    <li className="flex min-w-0 flex-col gap-1 py-3">
-      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    <li className={cn(REVIEW_ROW, "py-4")}>
+      <span role="img" aria-label={review.rating != null ? `${review.rating} stars` : undefined}>
         {review.rating != null ? <Stars value={review.rating} /> : null}
-        {when ? <span className="text-muted-foreground type-label">{when}</span> : null}
-      </p>
-      <p
-        className={
-          "text-muted-foreground text-sm leading-relaxed whitespace-pre-line " + (expanded ? "" : "line-clamp-3")
-        }
-      >
-        {review.quote}
-      </p>
-      {long ? (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="text-foreground self-start text-xs font-semibold"
-        >
-          {expanded ? "Less" : "More"}
-        </button>
-      ) : null}
+      </span>
+      <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
+        <p className={"text-sm leading-relaxed whitespace-pre-line " + (expanded ? "" : "line-clamp-3")}>{review.quote}</p>
+        {long ? (
+          <button type="button" onClick={() => setExpanded((v) => !v)} className="text-foreground mt-1 text-xs font-semibold">
+            {expanded ? "Less" : "More"}
+          </button>
+        ) : null}
+      </div>
+      <span className="text-muted-foreground text-right text-sm whitespace-nowrap sm:text-left">{when}</span>
     </li>
   );
 }
+
+const REVIEW_ROW = "grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-2 px-4 sm:px-6 sm:grid-cols-[6rem_minmax(0,1fr)_7rem]";
 
 /** Not every review at once (Pato, MESITA-3393: "don't show all the google
  *  Reviews in one run … click a button to show more and then open modal"):
  *  the card shows the newest few; the button opens a native <dialog> with
  *  the sort and 10 a page. showModal() makes the page behind inert and
  *  Escape closes it. */
-function GoogleReviewList({ reviews }: { reviews: StoredReview[] }) {
+function GoogleReviewList({ reviews, sort }: { reviews: StoredReview[]; sort: ReviewSort }) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   // The full list renders only while the modal is open.
   const [open, setOpen] = useState(false);
-  const preview = sortReviews(reviews, "newest").slice(0, PREVIEW);
+  const preview = sortReviews(reviews, sort).slice(0, PREVIEW);
 
   return (
-    <div className="mt-3 flex min-w-0 flex-col gap-3">
-      <ul className="divide-border flex min-w-0 flex-col divide-y">
-        {preview.map((review, i) => (
-          <ReviewItem key={i} review={review} />
+    <>
+      <div aria-hidden className={cn(REVIEW_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium sm:grid")}>
+        <span>Stars</span>
+        <span>Review</span>
+        <span>Date</span>
+      </div>
+      <ul className="divide-hairline border-hairline divide-y border-t">
+        {preview.map((review) => (
+          <ReviewItem key={review.quote} review={review} />
         ))}
       </ul>
-      {reviews.length > PREVIEW ? (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-            dialog.current?.showModal();
-          }}
-          className="inline-flex h-9 items-center self-start rounded-full border px-4 text-sm font-semibold"
-        >
-          See all {reviews.length} reviews
-        </button>
-      ) : null}
+      <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
+        <span className="text-muted-foreground text-[0.8125rem] tabular-nums">
+          Showing {preview.length} of {reviews.length}
+        </span>
+        {reviews.length > PREVIEW ? (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              dialog.current?.showModal();
+            }}
+            className={ROW_ACTION_CLASS}
+          >
+            See all reviews
+          </button>
+        ) : null}
+      </div>
       <dialog
         ref={dialog}
-        aria-label="Google Reviews"
+        aria-label="Google reviews"
         onClose={() => setOpen(false)}
         onClick={(e) => {
           // p-0 + inner wrapper: a click on the <dialog> itself is the backdrop.
@@ -310,7 +319,7 @@ function GoogleReviewList({ reviews }: { reviews: StoredReview[] }) {
       >
         <div className="flex h-full flex-col gap-3 p-4 sm:p-5">
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <p className="font-semibold">Google Reviews · {reviews.length}</p>
+            <p className="font-semibold">Google reviews · {reviews.length}</p>
             <button
               type="button"
               onClick={() => dialog.current?.close()}
@@ -323,7 +332,7 @@ function GoogleReviewList({ reviews }: { reviews: StoredReview[] }) {
           {open ? <AllReviews reviews={reviews} /> : null}
         </div>
       </dialog>
-    </div>
+    </>
   );
 }
 
@@ -358,7 +367,7 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <ul className="divide-border flex min-w-0 flex-col divide-y">
+        <ul className="divide-hairline -mx-4 flex min-w-0 flex-col divide-y sm:-mx-6">
           {shown.map((review, i) => (
             <ReviewItem key={`${sort}-${i}`} review={review} />
           ))}
@@ -374,50 +383,5 @@ function AllReviews({ reviews }: { reviews: StoredReview[] }) {
         ) : null}
       </div>
     </>
-  );
-}
-
-function ReviewBox({
-  id,
-  mark,
-  title,
-  state,
-  hint,
-  value,
-  muted,
-  extra,
-}: {
-  id?: string;
-  mark: string;
-  title: string;
-  state: BoxState;
-  hint: string;
-  value: string;
-  muted: boolean;
-  extra?: ReactNode;
-}) {
-  return (
-    <SectionCard
-      id={id}
-      icon={
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mark} alt="" aria-hidden className="size-5" />
-      }
-      title={title}
-      subtitle={hint}
-      action={<span className="text-muted-foreground type-label">{boxStateLabel(state)}</span>}
-    >
-      <div className="mt-5 flex min-w-0 flex-col gap-1.5">
-        <p
-          className={
-            "text-2xl leading-none font-semibold tracking-tight tabular-nums " +
-            (muted ? "text-muted-foreground" : "text-foreground")
-          }
-        >
-          {value}
-        </p>
-        {extra}
-      </div>
-    </SectionCard>
   );
 }

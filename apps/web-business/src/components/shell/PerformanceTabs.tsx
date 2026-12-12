@@ -21,6 +21,16 @@ import { PLACE_TAB_META } from "./place-tab-meta";
 
 const STRIP: readonly PlaceTab[] = ["customers", "views", "visits", "vouchers", "past-bids", "gifts", "payouts"];
 
+/** A row of pills on one white capsule; below `md` a PillSelect stands in. */
+export const PILL_ROW_CLASS = "scrollbar-none border-border bg-card hidden min-w-0 gap-0.5 overflow-x-auto rounded-full border p-1 md:flex";
+export const pillClass = (on: boolean) =>
+  cn(
+    "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
+    on ? "bg-foreground text-paper" : "text-foreground/80 hover:bg-muted",
+    FOCUS_RING_CLASS,
+    "focus-visible:ring-inset focus-visible:ring-offset-0",
+  );
+
 export function PerformanceTabs({ placeId }: { placeId: string }) {
   const router = useRouter();
   const tab = usePlaceTab();
@@ -31,7 +41,7 @@ export function PerformanceTabs({ placeId }: { placeId: string }) {
     <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6 md:gap-6">
       <nav
         aria-label="Performance"
-        className="scrollbar-none border-border bg-card hidden min-w-0 gap-0.5 overflow-x-auto rounded-full border p-1 md:flex"
+        className={PILL_ROW_CLASS}
       >
         {tabs.map((k) => {
           const on = k === tab;
@@ -41,12 +51,7 @@ export function PerformanceTabs({ placeId }: { placeId: string }) {
               key={k}
               href={placeTabHref(placeId, k)}
               aria-current={on ? "page" : undefined}
-              className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
-                on ? "bg-foreground text-paper" : "text-foreground/80 hover:bg-muted",
-                FOCUS_RING_CLASS,
-                "focus-visible:ring-inset focus-visible:ring-offset-0",
-              )}
+              className={pillClass(on)}
             >
               {lock ? <LockSimpleIcon size={14} weight="bold" aria-label="Locked" /> : null}
               {PLACE_TAB_META[k].label}

@@ -13,10 +13,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ImagesIcon } from "@phosphor-icons/react/dist/ssr";
 import { ArrowLeft, ArrowRight, GripVertical, ImagePlus, Loader2, X } from "lucide-react";
 import { photoUrl } from "@mesita/place-profile";
-import { SectionCard } from "@/components/ui/manage";
+import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { resizeImageFile } from "@/lib/image-resize";
 import { type AdminPlace, updatePlace, uploadPlacePhoto } from "../actions";
 import { usePlaceContext } from "../PlaceContext";
@@ -135,12 +134,15 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
     "inline-flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:opacity-40";
 
   return (
-    <SectionCard
-      icon={<ImagesIcon size={20} />}
-      title="Photos"
-      subtitle={t("profile.photosLine", { max })}
-      action={
-        <span className="inline-flex items-center gap-3">
+    <PlainCard
+      title={
+        <>
+          Photos <span className="text-muted-foreground ml-1 font-sans text-sm font-medium tabular-nums">{photos.length} of {max}</span>
+        </>
+      }
+      sub={t("profile.photosLine", { max })}
+      right={
+        <span className="inline-flex flex-wrap items-center gap-3">
           {owned ? (
             <span className="inline-flex items-center gap-2">
               <span className="text-muted-foreground type-meta">Enrich keeps it</span>
@@ -154,9 +156,9 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
               </button>
             </span>
           ) : null}
-          <span className="text-muted-foreground type-label tabular-nums">
-            {photos.length} / {max}
-          </span>
+          <button type="button" onClick={() => input.current?.click()} disabled={busy || room <= 0} className={ROW_ACTION_CLASS}>
+            {uploading > 0 ? "Uploading…" : "Add photos"}
+          </button>
         </span>
       }
     >
@@ -174,7 +176,8 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
         }}
       />
 
-      <div className="mt-5 grid grid-cols-3 gap-3">
+      <div className="border-hairline border-t px-4 py-4 sm:px-6 sm:py-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
         {photos.map((src, i) => (
           <div
             key={src}
@@ -301,6 +304,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
           {error}
         </p>
       ) : null}
+      </div>
       {open !== null && photos[open] ? (
         <PhotoDialog
           place={place}
@@ -312,7 +316,7 @@ export function PhotosCard({ place, staff = false }: { place: AdminPlace; staff?
           onClose={() => setOpen(null)}
         />
       ) : null}
-    </SectionCard>
+    </PlainCard>
   );
 }
 

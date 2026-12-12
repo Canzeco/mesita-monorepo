@@ -161,8 +161,11 @@ export function PhoneField({
   onChange,
   placeholder = "55 1234 5678",
   disabled,
+  bare = false,
 }: {
   label: string;
+  /** In a settings row, which draws the label itself. */
+  bare?: boolean;
   /** Optional leading mark next to the label (brand SVG or lucide). */
   icon?: React.ReactNode;
   /** Optional trailing accessory in the label row (e.g. a tel: link). */
@@ -198,7 +201,7 @@ export function PhoneField({
 
   return (
     <label htmlFor={inputId} className="flex flex-col gap-1.5">
-      <span className="flex min-h-4 items-center justify-between gap-2">
+      <span className={bare ? "hidden" : "flex min-h-4 items-center justify-between gap-2"}>
         <span className="text-foreground/90 flex items-center gap-1.5 type-body font-medium">
           {icon}
           {label}
@@ -488,7 +491,7 @@ export function OpenLink({ href }: { href: string }) {
       href={url}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       onClick={(e) => e.stopPropagation()}
-      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 type-label font-medium transition"
+      className="border-border bg-card hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors"
     >
       Open
       <ExternalLink className="h-3 w-3" />
