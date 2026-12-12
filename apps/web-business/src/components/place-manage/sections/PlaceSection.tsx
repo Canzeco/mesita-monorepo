@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, useMemo, useState } from "react";
-import { ClockIcon, GlobeIcon, MapPinIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr";
+import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
 import { Globe, MapPin, Star, type LucideIcon } from "lucide-react";
 import {
   type AdminPlace,
@@ -14,14 +13,11 @@ import {
   PlaceMesitaTagsField,
 } from "../PlaceCategoryListFields";
 import { googleFormattedAddress } from "../google-location";
-import {
-  OpenLink,
-  PhoneField,
-  ReadField,
-  SectionCard,
-  TextArea,
-  TextField,
-} from "@/components/ui/manage";
+import { INPUT_BASE, OpenLink, PhoneField } from "@/components/ui/manage";
+import { Switch } from "@/components/ui/config";
+import { PILL_ROW_CLASS, PillSelect, pillClass } from "@/components/shell/PerformanceTabs";
+import { cn } from "@/lib/utils";
+import { FromNote, PlainCard, SettingsCard, SettingsRow } from "../SettingsRows";
 import { usePlaceContext } from "../PlaceContext";
 import { ReviewsSummary } from "./ReviewsSummary";
 import { PhotosCard } from "./PhotosCard";
@@ -56,6 +52,27 @@ function weekdayName(day: Day, language: string): string {
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** Profile's boxes, one shown at a time. An address may name one (#reviews). */
+const VIEWS = [
+  ["basics", "Basics"],
+  ["photos", "Photos"],
+  ["location", "Location"],
+  ["hours", "Hours"],
+  ["links", "Links"],
+  ["reviews", "Reviews"],
+] as const satisfies readonly (readonly [string, string])[];
+type View = (typeof VIEWS)[number][0];
+const VIEW_OPTIONS = VIEWS.map(([k, l]): [View, string] => [k, l]);
+
+const onHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+const readHash = () => window.location.hash.slice(1);
+
+/** A day's row: day · times · switch; on a phone the times drop under. */
+const HOURS_ROW = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 px-4 sm:px-6 md:grid-cols-[11rem_minmax(0,1fr)_4rem]";
 
 /** The Basics fields an operator may own (MESITA-2829, families MESITA-2893). */
 type OperatorField = "description" | "tags" | "family_keys";
@@ -191,13 +208,9 @@ function compactCount(n: number, language: string): string {
   return new Intl.NumberFormat(locale, { notation: "compact", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
 }
 
-/** The number a link earns, in its own box beside it (Pato, MESITA-3401 and
- *  MESITA-3404: "two boxes per line … in their own boxes, not floating in
- *  the parent box"). The box shows even with no number, a muted "—", so the
- *  three rows keep one width. Update Reviews fills the numbers. HALF THE ROW
- *  (Pato, MESITA-3433: "the left must be 50% and right 50%"): flex-1 beside
- *  the field's flex-1; a fixed 128/168px box until then. Its words and
- *  numbers read in the console's language (MESITA-5955). */
+/** The number a link earns, on a quiet line under it (MESITA-6781; its own
+ *  box beside it since MESITA-3401). Update Reviews fills the numbers. Its
+ *  words and numbers read in the console's language (MESITA-5955). */
 function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: AdminPlace }) {
   const t = useT();
   const { language } = useLanguage();
@@ -255,14 +268,10 @@ function ChannelStat({ channel, place }: { channel: keyof AdminPlace; place: Adm
   } else {
     return null;
   }
+  if (!body) return null;
   return (
-    <span
-      role="img"
-      aria-label={spoken || t("profile.noNumber")}
-      title={spoken || undefined}
-      className="bg-muted/60 border-border/60 text-muted-foreground flex h-10 min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-xl border px-3.5 text-sm whitespace-nowrap tabular-nums"
-    >
-      {body ?? <span className="text-muted-foreground/60">—</span>}
+    <span role="img" aria-label={spoken} title={spoken} className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-[0.8125rem] tabular-nums">
+      {body}
     </span>
   );
 }
@@ -453,6 +462,9 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
         </button>
       </span>
     ) : undefined;
+  const hash = useSyncExternalStore(onHash, readHash, () => "");
+  const [picked, setPicked] = useState<View | null>(null);
+  const view: View = picked ?? VIEWS.find(([k]) => k === hash)?.[0] ?? "basics";
   const limits = profile.fieldLimits;
   const [form, setForm] = useState<Form>(() => placeToForm(place));
   const [saved, setSaved] = useState<Form>(form);
@@ -494,7 +506,7 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
   );
   const placeDirty = dirtyBasics || dirtyTime || dirtyChannels;
 
-  // Four boxes, ONE patch. Only the dirty ones contribute, so a save never
+  // Three boxes, ONE patch. Only the dirty ones contribute, so a save never
   // rewrites columns nobody touched — which matters for Basics in particular,
   // where re-sending an untouched `description` would count as an operator
   // overwrite of Enricher output.
@@ -545,329 +557,232 @@ export function PlaceSection({ place, staff = false }: { place: AdminPlace; staf
     }));
 
   return (
-    // Masonry, not a grid: CSS columns pack the cards top-down, so a short
-    // card never strands empty space beside a tall neighbour — columns don't
-    // row-align by design (MESITA-399). Every card roots as a <section>
-    // (SectionCard) and gets the gutter margin + break-inside-avoid via
-    // [&>section]; the fixed photo dialog is a <div>, exempt and out of flow.
-    // lg (not xl): admin content + sidebar rarely reaches 1280px of free width.
-// Two columns at most (Pato, MESITA-3144: "make it max two columns, not 3";
-// xl:columns-3 since MESITA-1558 is gone).
-    <div className="columns-1 gap-4 pb-8 [&>section]:mb-4 [&>section]:break-inside-avoid [&>details]:mb-4 [&>details]:break-inside-avoid lg:columns-2 lg:gap-5 lg:pb-10 lg:[&>section]:mb-5 lg:[&>details]:mb-5">
-      {/* Box order (MESITA-547 / MESITA-720 / MESITA-834 / MESITA-900;
-          Basics, Location and Hours are separate cards — Pato, 2026-08-29):
-          Basics → Photos → Profile picture (MESITA-3528) → Location → Hours → Links. Photos is the gallery
-          editor again (MESITA-3504; gone since MESITA-2794).
-          Google Reviews is the last card, one column like the rest (Pato,
-          MESITA-3403: "google must be one column, not two").
-          Menus is unwired (MESITA-2175). Mesita-internal cards live on Admin,
-          Actions on Settings (MESITA-3236);
-          Team on Controls; the reputation rail on Activity. */}
-      <SectionCard
-        icon={<StorefrontIcon size={20} />}
-        title="Basics"
-        subtitle={t("profile.aboutSubtitle")}
-      >
-        {/* The six Basics rows, in Pato's order (2026-10-27, "things to
-            save": Google Name · Google Price · Google Category · Mesita
-            Families · Mesita Presentation · Mesita Tags). One list, so a
-            reorder or a restored row is one edit. One field per row. The
-            name is Google's and nobody edits it (MESITA-6669). Families,
+    // One box at a time behind a row of pills (MESITA-6781, Pato's canvas; a
+    // two-column masonry of every box until then). Every box stays mounted, so
+    // a draft survives a pill and the one Save still sends them all.
+    // Order: Basics · Photos (with the Profile picture, MESITA-3528) ·
+    // Location · Hours · Links · Reviews.
+    <div className="flex flex-col">
+      <div className="mb-4 sm:mb-6">
+        <nav aria-label="Profile" className={cn(PILL_ROW_CLASS, "md:inline-flex")}>
+          {VIEWS.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={k === view} onClick={() => setPicked(k)} className={pillClass(k === view)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <PillSelect dark label="Profile section" className="md:hidden" value={view} options={VIEW_OPTIONS} onPick={setPicked} />
+      </div>
+
+      <div hidden={view !== "basics"}>
+        {/* The six Basics rows, in Pato's order (2026-10-27): Google name ·
+            price · category · Mesita families · presentation · tags. The name
+            is Google's and nobody edits it (MESITA-6669). Families,
             presentation and tags are the operator's to edit; an edit sticks
             through Enrich until its Reset (MESITA-2829, families since
             MESITA-2893). */}
-        <div className="mt-5 grid gap-4">
-          {[
-            <ReadField key="google-name" label="Google name" auto boxed>
-              {(place.google_name ?? "").trim() || "—"}
-            </ReadField>,
-            <ReadField key="google-price" label="Google price" auto boxed>
-              <PriceDisplay level={place.price_level} currency={place.currency} />
-            </ReadField>,
-            <PlaceGoogleCategoriesField key="google-category" />,
-            <PlaceFamilyField
-              key="families"
-              labelRight={resetControl("family_keys")}
-              value={form.family_keys}
-              onChange={(families) =>
-                set("family_keys", families.slice(0, limits.familiesPerPlaceMax))
-              }
-              disabled={anyPending}
-            />,
-            <TextArea
-              key="presentation"
-              label="Mesita presentation"
-              labelRight={
-                <span className="inline-flex items-center gap-3">
-                  {resetControl("description")}
-                  <span className="text-muted-foreground type-label tabular-nums">
-                    {form.description.length} / {limits.descriptionMax}
-                  </span>
-                </span>
-              }
+        <SettingsCard title="Basics" sub={t("profile.aboutSubtitle")}>
+          <SettingsRow label="Google name" action={<FromNote />}>
+            {(place.google_name ?? "").trim() || "—"}
+          </SettingsRow>
+          <SettingsRow label="Google price" action={<FromNote />}>
+            <PriceDisplay level={place.price_level} currency={place.currency} />
+          </SettingsRow>
+          <PlaceGoogleCategoriesField />
+          <PlaceFamilyField
+            labelRight={resetControl("family_keys")}
+            value={form.family_keys}
+            onChange={(families) => set("family_keys", families.slice(0, limits.familiesPerPlaceMax))}
+            disabled={anyPending}
+          />
+          <SettingsRow label="Mesita presentation" className="sm:items-start">
+            <textarea
+              aria-label="Mesita presentation"
               value={form.description}
-              onChange={(x) =>
-                set("description", x.slice(0, limits.descriptionMax))
-              }
-              rows={7}
+              onChange={(e) => set("description", e.target.value.slice(0, limits.descriptionMax))}
+              rows={5}
               maxLength={limits.descriptionMax}
               disabled={anyPending}
-            />,
-            <PlaceMesitaTagsField
-              key="tags"
-              labelRight={resetControl("tags")}
-              value={form.tags}
-              onChange={(tags) => set("tags", tags.slice(0, limits.tagsPerPlaceMax))}
-              disabled={anyPending}
-            />,
-          ]}
-          {resetError ? (
-            <p role="alert" className="text-destructive text-sm">
-              {resetError}
+              className={INPUT_BASE + " px-3.5 py-2.5 leading-relaxed"}
+            />
+            <p className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums">
+              {form.description.length} / {limits.descriptionMax}
+              {resetControl("description")}
             </p>
+          </SettingsRow>
+          <PlaceMesitaTagsField
+            labelRight={resetControl("tags")}
+            value={form.tags}
+            onChange={(tags) => set("tags", tags.slice(0, limits.tagsPerPlaceMax))}
+            disabled={anyPending}
+          />
+          {resetError ? (
+            <li role="alert" className="text-destructive px-4 py-3 text-sm sm:px-6">
+              {resetError}
+            </li>
           ) : null}
-        </div>
-      </SectionCard>
+        </SettingsCard>
+      </div>
 
-      <PhotosCard place={place} staff={staff} />
+      <div hidden={view !== "photos"} className="flex flex-col gap-4 sm:gap-6">
+        <PhotosCard place={place} staff={staff} />
+        <ProfilePictureCard place={place} />
+      </div>
 
-      <ProfilePictureCard place={place} />
-
-      <SectionCard
-        icon={<MapPinIcon size={20} />}
-        title="Location"
-        subtitle={t("profile.locationSubtitle")}
-      >
-        <div className="mt-5 grid gap-4">
-          <ReadField label="Google Place ID" auto boxed>
-            {place.google_place_id?.trim() ? place.google_place_id : "—"}
-          </ReadField>
-          <ReadField label="Google Address" auto boxed>
-            {locationAddress(place)}
-          </ReadField>
-          {/* Google Place ID and Google Address are Google's canonical
-              location; the Mesita Zone is Mesita's, inferred by the
-              Description step's LLM on every Create and Enrich, and the
-              fact the place header draws after the category (MESITA-2937). */}
-          <ReadField label="Mesita Zone" auto boxed>
-            {place.zone?.trim() ? place.zone : "—"}
-          </ReadField>
-        </div>
-        {place.lat != null && place.lng != null ? (
-          <div className="border-border/60 mt-4 overflow-hidden rounded-xl border">
+      <div hidden={view !== "location"}>
+        <PlainCard title="Location" sub={t("profile.locationSubtitle")}>
+          {/* The address and Place ID are Google's; the zone is Mesita's,
+              inferred on every Create and Enrich (MESITA-2937). */}
+          <ul className="@container divide-hairline border-hairline divide-y border-t">
+            <SettingsRow label="Google address" action={<FromNote />}>
+              {locationAddress(place)}
+            </SettingsRow>
+            <SettingsRow label="Google Place ID" action={<FromNote />}>
+              <span className="break-all">{place.google_place_id?.trim() || "—"}</span>
+            </SettingsRow>
+            <SettingsRow label="Mesita zone" action={<FromNote whose="Mesita" />}>
+              {place.zone?.trim() || "—"}
+            </SettingsRow>
+          </ul>
+          {place.lat != null && place.lng != null ? (
             <iframe
               src={`https://maps.google.com/maps?q=${place.lat},${place.lng}&z=15&output=embed`}
               title={`Map of ${place.name}`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="block h-[160px] w-full border-0"
+              className="border-hairline block h-80 w-full border-0 border-t"
             />
+          ) : null}
+        </PlainCard>
+      </div>
+
+      <div hidden={view !== "hours"}>
+        <PlainCard title="Hours" sub={hoursSubtitle(place.timezone, t)}>
+          <div aria-hidden className={cn(HOURS_ROW, "bg-thead border-hairline text-muted-foreground hidden border-t py-3 text-[0.8125rem] font-medium md:grid")}>
+            <span>Day</span>
+            <span className="grid grid-cols-2 gap-3">
+              <span>Opens</span>
+              <span>Closes</span>
+            </span>
+            <span className="text-right">Open</span>
           </div>
-        ) : null}
-      </SectionCard>
-
-      <SectionCard
-        icon={<ClockIcon size={20} />}
-        title="Hours"
-        subtitle={hoursSubtitle(place.timezone, t)}
-      >
-        <div className="border-border/60 divide-border/60 mt-5 divide-y overflow-hidden rounded-xl border">
-          {DAYS.map((d) => {
-            const h = form.hours[d];
-            return (
-              <div
-                key={d}
-                className={
-                  "flex items-center gap-3 px-3.5 py-2.5 transition " +
-                  (h.closed ? "bg-muted/30" : "")
-                }
-              >
-                <span
-                  className={
-                    "w-20 shrink-0 text-sm font-medium capitalize " +
-                    (h.closed ? "text-muted-foreground/70" : "")
-                  }
-                >
-                  {d}
-                </span>
-                {h.closed ? (
-                  <span className="text-muted-foreground/70 flex-1 text-xs italic">
-                    Closed
+          <div className="divide-hairline border-hairline divide-y border-t">
+            {DAYS.map((d) => {
+              const h = form.hours[d];
+              const ranges = [{ open: h.open, close: h.close }, ...h.more];
+              const setRange = (i: number, patch: Partial<{ open: string; close: string }>) =>
+                i === 0 ? setDay(d, patch) : setDay(d, { more: h.more.map((x, j) => (j === i - 1 ? { ...x, ...patch } : x)) });
+              return (
+                <div key={d} className={cn(HOURS_ROW, "py-3.5")}>
+                  <span className="text-[0.9375rem] font-semibold">{weekdayName(d, "en")}</span>
+                  <span className="col-span-2 row-start-2 flex flex-col gap-2 md:col-span-1 md:row-start-auto">
+                    {h.closed ? (
+                      <span className="text-muted-foreground flex h-10 items-center text-sm">Closed</span>
+                    ) : (
+                      ranges.map((r, i) => (
+                        <span key={i} className="grid grid-cols-2 gap-3">
+                          {(["open", "close"] as const).map((end) => (
+                            <span key={end} className="flex min-w-0 items-center gap-2">
+                              <input
+                                type="time"
+                                value={r[end]}
+                                disabled={anyPending}
+                                aria-label={`${d} ${end === "open" ? "opens" : "closes"}${i > 0 ? `, shift ${i + 1}` : ""}`}
+                                onChange={(e) => setRange(i, { [end]: e.target.value })}
+                                className={INPUT_BASE + " h-10 max-w-40 px-3 tabular-nums"}
+                              />
+                              {i > 0 && end === "close" ? (
+                                <button
+                                  type="button"
+                                  disabled={anyPending}
+                                  aria-label={`Remove ${d} shift ${i + 1}`}
+                                  onClick={() => setDay(d, { more: h.more.filter((_, j) => j !== i - 1) })}
+                                  className="text-muted-foreground hover:text-foreground text-xs font-medium disabled:opacity-50"
+                                >
+                                  Remove
+                                </button>
+                              ) : null}
+                            </span>
+                          ))}
+                        </span>
+                      ))
+                    )}
                   </span>
-                ) : (
-                  <div className="flex flex-1 flex-wrap items-center gap-2">
-                    <input
-                      type="time"
-                      aria-label={`${d} opens`}
-                      value={h.open}
-                      disabled={anyPending}
-                      onChange={(e) => setDay(d, { open: e.target.value })}
-                      className="bg-muted/60 border-border/60 focus:border-ring/60 focus:bg-card focus:ring-ring/10 h-8 rounded-lg border px-2 text-sm tabular-nums outline-none transition focus:ring-4"
+                  <span className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto">
+                    <Switch
+                      on={!h.closed}
+                      pending={anyPending}
+                      label={`${weekdayName(d, "en")} open`}
+                      // Re-enabling a day must never surface empty --:-- inputs:
+                      // seed the 9-to-9 default when no range was kept around.
+                      onClick={() =>
+                        setDay(d, h.closed ? { closed: false, open: h.open || "09:00", close: h.close || "21:00" } : { closed: true })
+                      }
                     />
-                    <span className="text-muted-foreground text-xs">–</span>
-                    <input
-                      type="time"
-                      aria-label={`${d} closes`}
-                      value={h.close}
-                      disabled={anyPending}
-                      onChange={(e) => setDay(d, { close: e.target.value })}
-                      className="bg-muted/60 border-border/60 focus:border-ring/60 focus:bg-card focus:ring-ring/10 h-8 rounded-lg border px-2 text-sm tabular-nums outline-none transition focus:ring-4"
-                    />
-                    {h.more.map((r, i) => (
-                      <span key={i} className="flex basis-full flex-wrap items-center gap-2">
-                        {(["open", "close"] as const).map((end) => (
-                          <input
-                            key={end}
-                            type="time"
-                            value={r[end]}
-                            disabled={anyPending}
-                            aria-label={`${d} ${end === "open" ? "opens" : "closes"}, shift ${i + 2}`}
-                            onChange={(e) =>
-                              setDay(d, { more: h.more.map((x, j) => (j === i ? { ...x, [end]: e.target.value } : x)) })
-                            }
-                            className="bg-muted/60 border-border/60 focus:border-ring/60 focus:bg-card focus:ring-ring/10 h-8 rounded-lg border px-2 text-sm tabular-nums outline-none transition focus:ring-4"
-                          />
-                        ))}
-                        <button
-                          type="button"
-                          disabled={anyPending}
-                          aria-label={`Remove ${d} shift ${i + 2}`}
-                          onClick={() => setDay(d, { more: h.more.filter((_, j) => j !== i) })}
-                          className="text-muted-foreground hover:text-foreground text-xs font-medium disabled:opacity-50"
-                        >
-                          Remove
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={!h.closed}
-                  aria-label={`${d} ${h.closed ? "closed" : "open"}`}
-                  disabled={anyPending}
-                  // Re-enabling a day must never surface empty --:-- inputs:
-                  // seed the 9-to-9 default when no range was kept around.
-                  onClick={() =>
-                    setDay(
-                      d,
-                      h.closed
-                        ? {
-                            closed: false,
-                            open: h.open || "09:00",
-                            close: h.close || "21:00",
-                          }
-                        : { closed: true },
-                    )
-                  }
-                  className={
-                    "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50 " +
-                    (h.closed ? "bg-border" : "bg-pink-gradient")
-                  }
-                >
-                  <span
-                    className={
-                      "absolute h-4 w-4 rounded-full bg-white shadow transition " +
-                      (h.closed ? "translate-x-0.5" : "translate-x-4")
-                    }
-                  />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </SectionCard>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </PlainCard>
+      </div>
 
-      <SectionCard
-        icon={<GlobeIcon size={20} />}
-        title="Links"
-      >
-        {/* One column, one list — links and contacts are all just channels;
-            no sub-grouping. grid-cols-1 (minmax(0,1fr)) bounds the column so a
-            long unbreakable URL truncates instead of blowing the card wider
-            than its masonry column. */}
-        <div className="mt-5 grid grid-cols-1 gap-3.5">
+      <div hidden={view !== "links"}>
+        <SettingsCard title="Links" sub={t("profile.linksSubtitle")}>
           {CHANNELS.map((c) => {
-            const val = form.channels[c.key as string] ?? "";
-            const mark = (
-              <ChannelLabelIcon logo={c.logo} Icon={c.Icon} />
-            );
-            if (c.readOnly) {
-              return (
-                <ReadField
-                  key={c.key as string}
-                  label={c.label}
-                  icon={mark}
-                  boxed
-                  auto
-                  labelRight={val.trim() ? <OpenLink href={val} /> : undefined}
-                  trailing={<ChannelStat channel={c.key} place={place} />}
-                >
-                  {val.trim() ? (
-                    <span className="min-w-0 truncate">{val}</span>
-                  ) : (
-                    "—"
-                  )}
-                </ReadField>
-              );
-            }
-            if (c.key === "whatsapp_url") {
-              // WhatsApp is a PHONE, not a link — same flag + dial-code picker
-              // as Phone. Storage stays a wa.me URL (the update EF validates it
-              // as a URL and consumers open it), so we convert on the edge:
-              // PhoneField parses the digits out of the stored wa.me URL and we
-              // re-wrap its E.164 output. Empty number clears the channel.
-              return (
-                <PhoneField
-                  key={c.key as string}
-                  label={c.label}
-                  icon={mark}
-                  value={val}
-                  onChange={(full) =>
-                    setChannel(
-                      c.key as string,
-                      full ? `https://wa.me/${full.replace(/\D/g, "")}` : "",
-                    )
-                  }
-                  placeholder="81 8378 2164"
-                  disabled={anyPending}
-                />
-              );
-            }
+            const key = c.key as string;
+            const val = form.channels[key] ?? "";
             return (
-              <TextField
-                key={c.key as string}
-                label={c.label}
-                icon={mark}
-                labelRight={linkAction(c.key as string, val)}
-                trailing={<ChannelStat channel={c.key} place={place} />}
-                value={val}
-                onChange={(x) => setChannel(c.key as string, x)}
-                placeholder="https://…"
-                disabled={anyPending}
-              />
+              <SettingsRow
+                key={key}
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    <ChannelLabelIcon logo={c.logo} Icon={c.Icon} />
+                    {c.label}
+                  </span>
+                }
+                action={val.trim() ? c.readOnly ? <OpenLink href={val} /> : linkAction(key, val) : undefined}
+              >
+                {c.readOnly ? (
+                  <span className="block truncate">{val.trim() || "—"}</span>
+                ) : c.key === "whatsapp_url" ? (
+                  // WhatsApp is a PHONE, not a link: the same flag and dial-code
+                  // picker as Phone. Storage stays a wa.me URL (the update EF
+                  // validates it as a URL and consumers open it), so the edge
+                  // converts. An empty number clears the channel.
+                  <PhoneField
+                    bare
+                    label={c.label}
+                    value={val}
+                    onChange={(full) => setChannel(key, full ? `https://wa.me/${full.replace(/\D/g, "")}` : "")}
+                    placeholder="81 8378 2164"
+                    disabled={anyPending}
+                  />
+                ) : (
+                  <input
+                    aria-label={c.label}
+                    value={val}
+                    onChange={(e) => setChannel(key, e.target.value)}
+                    placeholder="https://…"
+                    disabled={anyPending}
+                    className={INPUT_BASE + " h-11 px-3.5"}
+                  />
+                )}
+                <ChannelStat channel={c.key} place={place} />
+              </SettingsRow>
             );
           })}
           {/* Country code is mandatory (the update EF rejects phones without
-              +CC) — the flag picker bakes it in, so the field only asks for
-              the local number. */}
-          <PhoneField
-            label="Phone"
-            labelRight={
-              form.phone.trim() ? (
-                <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} />
-              ) : undefined
-            }
-            value={form.phone}
-            onChange={(x) => set("phone", x)}
-            placeholder="81 8378 2164"
-            disabled={anyPending}
-          />
-        </div>
-      </SectionCard>
+              +CC): the flag picker bakes it in. */}
+          <SettingsRow label="Phone" action={form.phone.trim() ? <OpenLink href={`tel:${form.phone.replace(/\s+/g, "")}`} /> : undefined}>
+            <PhoneField bare label="Phone" value={form.phone} onChange={(x) => set("phone", x)} placeholder="81 8378 2164" disabled={anyPending} />
+          </SettingsRow>
+        </SettingsCard>
+      </div>
 
-      <ReviewsSummary staff={staff} />
+      <div hidden={view !== "reviews"}>
+        <ReviewsSummary staff={staff} />
+      </div>
     </div>
   );
 }

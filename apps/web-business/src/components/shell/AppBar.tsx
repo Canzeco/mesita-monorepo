@@ -28,7 +28,7 @@ export function AppBar({ className }: { className?: string }) {
   const t = useT();
   return (
     <div role="region" aria-label="Mesita app" className={cn("bg-[#2563eb] text-white", className)}>
-      <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 py-1.5 sm:px-8 lg:px-12">
         <DeviceMobileIcon size={18} className="hidden shrink-0 sm:block" aria-hidden />
         <p className="min-w-0 flex-1 text-xs leading-snug font-medium sm:text-sm">{t("appbar.line")}</p>
         <a

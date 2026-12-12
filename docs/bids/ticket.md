@@ -1,6 +1,6 @@
 # The bid ticket
 
-Every bid has a ticket: the record the guest sees in Tickets › Bids and the place sees in Monitor › Bids. Its status is worked out on every read from the stored bid, its purchase and the clock, never stored itself. A bid is live while places can still take it, paid with the bonus pending once a place won it, and completed when the bonus lands; otherwise it ends expired, cancelled or failed. A won bid whose money went back reads refunded, and one the cardholder's bank disputes reads disputed, as a voucher does. The ticket rules shared by every kind of ticket are [Tickets](../tickets/README.md).
+Every bid has a ticket: the record the guest sees in Tickets › Bids and the place sees in Bids. Its status is worked out on every read from the stored bid, its purchase and the clock, never stored itself. A bid is live while places can still take it, paid with the bonus pending once a place won it, and completed when the bonus lands; otherwise it ends expired, cancelled or failed. A won bid whose money went back reads refunded, and one the cardholder's bank disputes reads disputed, as a voucher does. The ticket rules shared by every kind of ticket are [Tickets](../tickets/README.md).
 
 ```mermaid
 flowchart LR

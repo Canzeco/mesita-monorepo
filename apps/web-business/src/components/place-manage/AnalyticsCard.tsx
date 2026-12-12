@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 //
 // One row of exactly four numbers (MESITA-6549, Pato: every Monitor page is
 // one header, one row of four numbers, one table): label over number, four
-// across from `lg`, two by two below it (MESITA-6550: a 2×2 block in one card
+// across from `xl`, two by two below it (MESITA-6550: a 2×2 block in one card
 // on a phone and a narrow window alike). Each cell draws its right and
 // bottom hairline; the grid's -mr-px -mb-px lets the card's rounded edge clip
 // the outer ones. A total in two currencies is two lines in one cell
@@ -24,12 +24,12 @@ export const count = (n: number) => n.toLocaleString("en-US");
 export function AnalyticsCard({ rows }: { rows: FourNumbers }) {
   return (
     <Card className="min-w-0 overflow-hidden p-0 sm:p-0">
-      <dl className="-mr-px -mb-px grid grid-cols-2 lg:grid-cols-4">
+      <dl className="-mr-px -mb-px grid grid-cols-2 xl:grid-cols-4">
         {rows.map(([label, value, note, ink]) => (
-          <div key={label} className="border-border min-w-0 border-r border-b px-4 py-4 sm:px-5">
-            <dt className="text-muted-foreground text-sm">{label}</dt>
-            <dd className={cn("font-display mt-1 text-2xl font-semibold break-words whitespace-pre-line tabular-nums", ink && INK[ink])}>{value}</dd>
-            {note ? <dd className="text-muted-foreground mt-0.5 text-xs tabular-nums">{note}</dd> : null}
+          <div key={label} className="border-hairline flex min-w-0 flex-col gap-1.5 border-r border-b p-4 sm:px-6 sm:py-5.5">
+            <dt className="text-muted-foreground text-[0.8125rem]">{label}</dt>
+            <dd className={cn("font-display text-2xl font-semibold sm:text-[2rem] sm:leading-tight break-words whitespace-pre-line tabular-nums", ink && INK[ink])}>{value}</dd>
+            {note ? <dd className="text-muted-foreground text-[0.8125rem] tabular-nums">{note}</dd> : null}
           </div>
         ))}
       </dl>

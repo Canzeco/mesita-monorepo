@@ -2,7 +2,7 @@
 // card of six grey rows, so a chip tap never leaves the old screen painted.
 export function MonitorLoading({ label }: { label: string }) {
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label={`Loading ${label}`}>
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label={`Loading ${label}`}>
       <div className="border-border bg-card divide-border divide-y rounded-2xl border">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex flex-col gap-2 px-5 py-4">

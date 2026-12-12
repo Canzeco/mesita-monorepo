@@ -75,10 +75,10 @@ const STATUS_TONE: Record<StatusColor, string> = {
   red: "bg-status-red text-status-red-foreground",
 };
 
-/** The one chip shape of the console (MESITA-5811): a small square-cornered
- *  box with one word. Statuses wear StatusBox, plain tags TagBox; no page
+/** The one chip shape of the console (MESITA-5811): a small round pill
+ *  with one word (square-cornered until MESITA-6781). Statuses wear StatusBox, plain tags TagBox; no page
  *  draws its own. */
-const CHIP = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs leading-none font-semibold whitespace-nowrap";
+const CHIP = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap";
 
 /** A ticket's status box: the catalog's word in the catalog's colour. `dot`
  *  adds the live dot a state that is running wears (On, Visible). */

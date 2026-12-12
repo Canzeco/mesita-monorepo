@@ -49,5 +49,6 @@
   "followersWord_other": "followers",
   "noNumber": "No number yet",
   "hoursSubtitle": "When it opens.",
-  "hoursSubtitleZone": "When it opens. Times in {{zone}}."
+  "hoursSubtitleZone": "When it opens. Times in {{zone}}.",
+  "linksSubtitle": "Where guests find you outside Mesita."
 }

@@ -13,10 +13,9 @@
 // the photo opens the picker (MESITA-3531).
 
 import { useRef, useState } from "react";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr";
 import { Check, ImagePlus, Loader2 } from "lucide-react";
 import { photoUrl } from "@mesita/place-profile";
-import { SectionCard } from "@/components/ui/manage";
+import { PlainCard, ROW_ACTION_CLASS } from "../SettingsRows";
 import { resizeImageFile } from "@/lib/image-resize";
 import { type AdminPlace, uploadPlacePhoto } from "../actions";
 import { usePlaceContext } from "../PlaceContext";
@@ -94,11 +93,8 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
   };
 
   return (
-    <SectionCard
-      icon={<UserCircleIcon size={20} />}
-      title="Profile picture"
-      subtitle={t("profile.pictureSubtitle")}
-    >
+    <PlainCard title="Profile picture" sub={t("profile.pictureSubtitle")}>
+      <div className="border-hairline border-t px-4 py-4 sm:px-6">
       <input
         ref={input}
         type="file"
@@ -115,7 +111,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
       {/* THE PHOTO IS THE BUTTON (MESITA-3531, Pato: "remove the use the cover
           quick button and the change button ... you click on top of the
           image"): a tap opens the picker; the cover is its first circle. */}
-      <div className="mt-5 flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
           onClick={() => setChoosing((c) => !c)}
@@ -146,10 +142,13 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
             {pick ? t("profile.pictureKeeps") : t("profile.pictureFollows")}
           </p>
         </div>
+        <button type="button" onClick={() => setChoosing((c) => !c)} disabled={busy} className={ROW_ACTION_CLASS}>
+          {choosing ? "Close" : "Change"}
+        </button>
       </div>
 
       {choosing ? (
-        <div className="mt-4 grid grid-cols-4 gap-2">
+        <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-10">
           {gallery.map((src, i) => {
             const selected = (pick ?? cover) === src;
             return (
@@ -192,6 +191,7 @@ export function ProfilePictureCard({ place }: { place: AdminPlace }) {
           {error}
         </p>
       ) : null}
-    </SectionCard>
+      </div>
+    </PlainCard>
   );
 }

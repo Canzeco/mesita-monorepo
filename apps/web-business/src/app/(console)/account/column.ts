@@ -1,5 +1,3 @@
-// Account's body column (MESITA-5774), shared by the page and its loading
-// state so the cards land where their bones were: the Manage pages' centred
-// column (PlaceScroll, MESITA-4790), cards 16 px apart as in every console
-// list of cards.
-export const ACCOUNT_COLUMN = "mx-auto flex w-full max-w-3xl flex-col gap-4 pb-8";
+// Account's body column, shared by the page and its loading state: full width
+// like every page (MESITA-6781), cards one gap apart.
+export const ACCOUNT_COLUMN = "flex w-full flex-col gap-4 sm:gap-6";

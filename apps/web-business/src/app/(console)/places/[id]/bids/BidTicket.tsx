@@ -3,7 +3,7 @@
 // The bid ticket, Business side (MESITA-6544): the Monitor row modal
 // (RowModal, opened by ?open=<bidId>, as every Monitor row) for one bid.
 // "Bid from Ana" and its status box, The deal (the pie and its rows: Guest
-// paid · Bonus · Credit you owe Ana in red · You receive in green), then
+// paid · Bonus · You owe Ana in food, in red · You receive in green), then
 // What happened, the server's timeline. No "Credit Ana has used" line: a
 // spend is tied to a payment, not to the purchase a bid made, so the figure
 // cannot be exact (decision on MESITA-6544).

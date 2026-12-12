@@ -17,7 +17,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Card } from "@/components/shell/Page";
+import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { CreditLineRow, useCreditLines } from "./CreditLineRow";
 import { CreditLinesTable } from "./CreditLinesTable";
 import { CreditLineRequestDialog } from "./CreditLineRequestDialog";
@@ -31,7 +31,7 @@ import { getPlacePayments, type CreditLimit, type LoyaltyCardsContract, type Pla
 import { attempt } from "@/lib/attempt";
 import { useLanguage, useT } from "@/i18n/useT";
 
-const FOOT = "border-border bg-muted/40 text-muted-foreground space-y-1 border-t px-5 py-3 text-xs sm:px-6";
+const FOOT = "border-hairline text-muted-foreground border-t px-4 py-3.5 text-[0.8125rem] sm:px-6";
 
 export function AccountsCard({
   placeId,
@@ -112,19 +112,19 @@ export function AccountsCard({
     <>
       <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
         <section aria-labelledby="payments-accounts">
-          <h2 id="payments-accounts" className="px-5 py-3.5 font-sans text-lg font-semibold sm:px-6">
+          <h2 id="payments-accounts" className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4")}>
             {t("offers.accountsTitle")}
           </h2>
-          <div id="stripe-account" className="border-border scroll-mt-24 border-t">
+          <div id="stripe-account" className="border-hairline scroll-mt-24 border-t">
             {stripeRow}
           </div>
-          <ul id="credits-account" className="divide-border border-border scroll-mt-24 divide-y border-t">
-            <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} mark />
+          <ul id="credits-account" className="divide-hairline border-hairline scroll-mt-24 divide-y border-t">
+            <AgreementRow contract={contract} canEdit={canEdit} next={takesCards} flow={agreement} onView={() => setViewing(true)} />
             <CreditLineRow rowCase={rowCase} lines={lines} limit={creditLimit} room={room} currency={currency} flow={flow} catalog={catalog} />
           </ul>
           <CreditLinesTable lines={lines} />
           {feeRow ? (
-            <div id="mesita-fee" className="border-border scroll-mt-24 border-t">
+            <div id="mesita-fee" className="border-hairline scroll-mt-24 border-t">
               {feeRow}
             </div>
           ) : null}

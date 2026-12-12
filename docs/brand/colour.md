@@ -10,7 +10,7 @@ Mesita has one pink, five action colours (one per thing a person does), five sta
 - `--brand-pink-text` (600, `#e10069`, 4.77:1): pink text and links at body size.
 - `--brand-pink-deep` (700, `#bb0056`, 6.47:1): pressed states, pink on a tinted surface, print.
 
-Two darker steps are used as surfaces: 800 wine `#940543` (the guest web's phone header and bottom bar; the guest app icon) and 950 plum `#47071f` (Mesita Business's app icon). Mesita Business's side menu is not pink at all: it is dark grey `#18181b`.
+Two darker steps are used as surfaces: 800 wine `#940543` (the guest web's phone header and bottom bar; the guest app icon) and 950 plum `#47071f` (Mesita Business's app icon). Mesita Business's side menu is not pink at all: it is ink `#141414`.
 
 **The contrast rule that bites:** pink 500 passes AA only for large text and UI. White on pink needs at least 16px semibold or 19px regular. Pink text at body size is `--brand-pink-text`, never `--brand-pink`.
 
@@ -26,7 +26,7 @@ One colour per thing a person does, in `brand.json` `color.action`. The script w
 | `reserve` | Booking a table for later | red `#da3743` | white | 4.56:1 | The Reserve button, the reservation pickers, the Reserve page's step bar |
 | `business` | The owner's main action on a Mesita Business page | near-black `#1a0708` (`oklch(0.16 0.035 15)`) | the page ground `#fbf6f7` | 18.21:1 | Mesita Business's primary buttons (Save, Continue, sign in) and its ON switches |
 
-Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`.
+Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`. There the role is the wine `#940543` on white (MESITA-6781, Pato's canvas), set under the generated block of its `globals.css`; the phone keeps the near-black.
 
 ## Status colours
 

@@ -1,7 +1,7 @@
 "use client";
 
 // Profile's Preview (Pato, MESITA-3136: "put preview as a button with a modal
-// in profile"; the first box on Profile since MESITA-3144): the place as guests see it, in a native <dialog> over the
+// in profile"): the place as guests see it, in a native <dialog> over the
 // editor. showModal() makes the page behind inert and Escape closes it.
 
 import { useRef, useState } from "react";
@@ -11,7 +11,8 @@ import { usePlaceTab } from "@/lib/place-tab";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { useT } from "@/i18n/useT";
 import { PlacePreview } from "./PlacePreview";
-import { Card } from "@/components/shell/Page";
+import { HeaderActions } from "@/components/shell/HeaderActions";
+import { QUIET_PILL_CLASS } from "@/components/shell/Page";
 
 export function PreviewButton() {
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -23,32 +24,20 @@ export function PreviewButton() {
 
   return (
     <>
-      {/* The first box on Profile, not a corner button (Pato, MESITA-3144:
-          "must not be hidden at top right, but maybe the first box with the
-          button"). */}
-      {/* A phone: the glyph and the two lines, then Preview full width
-          under them, so a long Spanish line never squeezes the button. */}
-      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:p-5">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
-          <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-xl">
-            <EyeIcon size={20} aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t("profile.previewTitle")}</p>
-            <p className="text-muted-foreground text-sm">{t("profile.previewLine")}</p>
-          </div>
-        </div>
+      {/* In the header, as every page's action (MESITA-6781, Pato's canvas;
+          the first box on Profile since MESITA-3144). */}
+      <HeaderActions>
         <button
           type="button"
           onClick={() => {
             setOpen(true);
             dialog.current?.showModal();
           }}
-          className={`bg-action-business text-action-business-foreground inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:opacity-90 sm:w-auto ${FOCUS_RING_CLASS}`}
+          className={QUIET_PILL_CLASS}
         >
-          <EyeIcon size={16} aria-hidden /> Preview
+          <EyeIcon size={18} aria-hidden /> Preview
         </button>
-      </Card>
+      </HeaderActions>
       <dialog
         ref={dialog}
         aria-label="Preview"

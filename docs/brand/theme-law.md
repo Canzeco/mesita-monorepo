@@ -22,7 +22,7 @@ The menus are the one exception: each app's menu is a dark band, and each is its
 | App | Menu | Colour |
 | --- | --- | --- |
 | Admin | The rail (`components/Sidebar.tsx`) | `bg-foreground`, the console's near-black ink |
-| Mesita Business | The side menu, `.business-rail` in `globals.css` | dark grey `#18181b` |
+| Mesita Business | The side menu, `.business-rail` in `globals.css` | ink `#141414` |
 | Guest web | The phone header and the bottom bar below `md`, `.guest-dark` (the side menu from `md` is white) | wine `--brand-pink-800` `#940543` |
 | Phone app | Home's header band and the side menu | ink (`colors.ink`) |
 

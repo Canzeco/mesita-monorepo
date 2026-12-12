@@ -1,4 +1,5 @@
 import { getIdentityCached } from "@/lib/identity";
+import { getServerT } from "@/i18n/server";
 import { PageHeader } from "@/components/shell/Page";
 import { AccountCard, AccountPlaces, SwitchToGuestCard } from "@/components/shell/AccountCard";
 import { LanguageRow } from "@/components/shell/LanguageRow";
@@ -11,22 +12,21 @@ export const metadata = { title: "Account" };
 // are the only layers; each place's team lives in that place's Settings.
 // Nothing here is billed: Mesita never charges a place (MESITA-5423).
 //
-// Design pass (MESITA-5774): the cards sit in the Manage pages' centred
-// column, so on a wide screen the email and Sign out stay within one glance
-// instead of at the two ends of the window. A failed identity read still
+// Full width, the console's settings rows (MESITA-6781). A failed identity read still
 // draws the card ("Signed in") so Sign out is always reachable.
 export default async function AccountPage() {
-  const identity = await getIdentityCached();
+  const [identity, t] = await Promise.all([getIdentityCached(), getServerT()]);
   return (
     <>
-      <PageHeader title="Account" />
+      <PageHeader title="Account" sub={t("account.sub")} />
       <div className={ACCOUNT_COLUMN}>
-        <AccountCard email={identity.ok ? identity.data.email : null} />
+        <AccountCard email={identity.ok ? identity.data.email : null}>
+          {/* MESITA-5825: hidden while `business_language` is off. */}
+          <LanguageRow />
+        </AccountCard>
         {identity.ok ? <AccountPlaces places={identity.data.places} /> : null}
         {/* MESITA-6720: the switch that was a tile at the menu's foot. */}
         <SwitchToGuestCard />
-        {/* MESITA-5825: hidden while `business_language` is off. */}
-        <LanguageRow />
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReadField } from "@/components/ui/manage";
+import { FromNote, SettingsRow } from "./SettingsRows";
 import { usePlaceContext } from "./PlaceContext";
 import { PlaceTagsPicker } from "./PlaceTagsPicker";
 
@@ -99,9 +99,9 @@ export function PlaceGoogleCategoriesField() {
   const main = slugsOf(place.google_types).filter((s) => !GOOGLE_TABLE_B.has(s))[0] ??
     (typeof place.category === "string" ? place.category : null);
   return (
-    <ReadField label="Google category" auto boxed>
+    <SettingsRow label="Google category" action={<FromNote />}>
       <Chips slugs={main ? [main] : []} />
-    </ReadField>
+    </SettingsRow>
   );
 }
 
@@ -121,21 +121,13 @@ export function PlaceMesitaTagsField({
   labelRight?: React.ReactNode;
 }) {
   const max = usePlaceContext().profile.fieldLimits.tagsPerPlaceMax;
-  // Editable, so no "auto" lock; the counter sits on the label row (MESITA-2929).
   return (
-    <ReadField
-      label="Mesita tags"
-      boxed
-      labelRight={
-        <span className="inline-flex items-center gap-3">
-          {labelRight}
-          <span className="text-muted-foreground type-label tabular-nums" aria-live="polite">
-            {value.length} / {max}
-          </span>
-        </span>
-      }
-    >
+    <SettingsRow label="Mesita tags">
       <PlaceTagsPicker value={value} onChange={onChange} disabled={disabled} />
-    </ReadField>
+      <p className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 text-[0.8125rem] tabular-nums" aria-live="polite">
+        {value.length} of {max}
+        {labelRight}
+      </p>
+    </SettingsRow>
   );
 }

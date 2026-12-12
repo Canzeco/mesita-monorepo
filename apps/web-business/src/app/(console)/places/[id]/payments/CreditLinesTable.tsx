@@ -114,14 +114,14 @@ export function CreditLinesTable({ lines }: { lines: CreditLineView[] }) {
   };
 
   return (
-    <section className="border-border border-t px-5 pt-4 pb-2 text-sm sm:px-6" aria-labelledby="credit-lines-title">
+    <section className="border-hairline border-t px-4 pt-4 pb-2 text-sm sm:px-6" aria-labelledby="credit-lines-title">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h3 id="credit-lines-title" className="font-medium">
+        <h3 id="credit-lines-title" className="font-sans font-medium">
           {summary}
         </h3>
         {live.length > 0 ? <p className="text-muted-foreground text-xs">{t("credit.linesOldestFirst")}</p> : null}
       </div>
-      <ul className="divide-border border-border mt-2 divide-y border-t">
+      <ul className="divide-hairline border-hairline mt-2 divide-y border-t">
         {live.map((l) => row(l, false))}
         {history.map((l) => row(l, true))}
       </ul>

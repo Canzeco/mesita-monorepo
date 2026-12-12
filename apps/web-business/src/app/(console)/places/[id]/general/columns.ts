@@ -1,5 +1,5 @@
-/** Profile's masonry (MESITA-6313, Pato 2026-12-07: "use two columns, as in
- *  profile"): one column, two from lg, a card never split across columns.
- *  The loading skeleton lays its bones out in it too. */
-export const GENERAL_COLUMNS_CLASS =
-  "columns-1 gap-4 pb-8 [&>*]:mb-4 [&>*]:break-inside-avoid lg:columns-2 lg:gap-5 lg:pb-10 lg:[&>*]:mb-5";
+/** General's two columns (MESITA-6781; a masonry since MESITA-6313): the place
+ *  on the left, its people on the right. Below lg the columns dissolve into
+ *  one stack, Leave place last. */
+export const GENERAL_COLUMNS_CLASS = "flex flex-col gap-4 sm:gap-6 lg:grid lg:grid-cols-2 lg:items-start";
+export const GENERAL_COLUMN_CLASS = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6";

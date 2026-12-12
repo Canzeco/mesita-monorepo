@@ -22,14 +22,12 @@ export default async function PremierPage({
   const sessionId = typeof refill === "string" && refill ? refill : null;
   const res = await getPremier(id, sessionId);
   return (
-    <div className="pb-8">
-      <PremierPanel
+    <PremierPanel
         placeId={id}
         sessionId={sessionId}
         flowId={flowId}
         data={res.ok ? res.data : null}
         loadError={res.ok ? null : res.error}
-      />
-    </div>
+    />
   );
 }

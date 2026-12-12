@@ -9,11 +9,9 @@
 //   Voucher - Big    green tile   `voucher_5000` (one icon for both vouchers)
 //   Bid              blue tile    `bids`, only with the bids flag
 // Each explanation is one paragraph. The Mesita fee is the server's
-// (`fee_rates`), never typed here. The same table, every switch locked, ends
-// the not-onboarded steps (./OnboardingView). Presentational: the owner of the
-// state passes each row's switch.
+// (`fee_rates`), never typed here. Below md the rows stack (MESITA-6781).
+// Presentational: the owner of the state passes each row's switch.
 
-import { LockSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { Switch } from "@/components/ui/config";
 import { bpsPct } from "@/lib/credit-lines";
 import { cn } from "@/lib/utils";
@@ -69,69 +67,75 @@ export type SwitchRow = {
   onToggle?: () => void;
 };
 
-const TH = "text-muted-foreground px-4 py-3 text-xs font-semibold first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
-const TD = "px-4 py-4 align-middle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
+const TH = "px-3 py-3 text-[0.8125rem] font-medium first:pl-6 last:pr-6";
+const TD = "px-3 py-4.5 align-middle first:pl-6 last:pr-6";
 
-export function SwitchesTable({ rows, preview = false }: { rows: SwitchRow[]; /** Every switch locked, a lock in its knob (before onboarding). */ preview?: boolean }) {
+export function SwitchesTable({ rows }: { rows: SwitchRow[] }) {
   const t = useT();
+  const name = (r: SwitchRow) => (
+    <span className="flex min-w-0 items-center gap-3">
+      <Mark kind={r.kind} />
+      <span className="min-w-0 text-base font-semibold">
+        {r.name}
+        {r.bonus ? (
+          <span className="bg-status-green text-status-green-foreground ml-1.5 inline-block rounded-full px-2 py-0.5 align-[1px] text-xs font-bold">{r.bonus}</span>
+        ) : null}
+      </span>
+    </span>
+  );
+  const fee = (r: SwitchRow) =>
+    r.feeBps === null ? (
+      "—"
+    ) : r.feeBps === 0 ? (
+      <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap">{t("offers.feeFree")}</span>
+    ) : (
+      <span className="bg-muted rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums">{bpsPct(r.feeBps)}</span>
+    );
+  const control = (r: SwitchRow) => (
+    <span className="inline-flex shrink-0 items-center justify-end gap-2" aria-live="polite">
+      {r.saving ? <span className="text-muted-foreground text-xs">{t("offers.saving")}</span> : null}
+      <Switch on={r.on} pending={r.locked} onClick={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
+    </span>
+  );
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] text-sm" data-payments-switches>
-        <thead className="bg-muted/40">
+    <>
+      {/* Below md: one stacked row per payment, nothing scrolls sideways. */}
+      <ul className="divide-hairline divide-y md:hidden">
+        {rows.map((r) => (
+          <li key={r.key} className="flex flex-col gap-3 px-4 py-4 text-sm sm:px-6">
+            <div className="flex items-center justify-between gap-4">
+              {name(r)}
+              {control(r)}
+            </div>
+            <p className="text-muted-foreground leading-snug text-pretty">{r.explanation}</p>
+            <p className="text-muted-foreground flex items-center justify-between gap-4">
+              {t("offers.colFee")}
+              <span className="text-foreground">{fee(r)}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full border-collapse text-sm md:table" data-payments-switches>
+        <thead className="bg-thead text-muted-foreground">
           <tr>
-            <th scope="col" className={cn(TH, "w-[27%] text-left")}>{t("offers.colPayment")}</th>
-            <th scope="col" className={cn(TH, "w-[47%] text-left")}>{t("offers.colExplanation")}</th>
-            <th scope="col" className={cn(TH, "w-[14%] text-right")}>{t("offers.colFee")}</th>
-            <th scope="col" className={cn(TH, "w-[12%] text-right")}>{t("offers.colOn")}</th>
+            <th scope="col" className={cn(TH, "w-[28%] text-left")}>{t("offers.colPayment")}</th>
+            <th scope="col" className={cn(TH, "w-[48%] text-left")}>{t("offers.colExplanation")}</th>
+            <th scope="col" className={cn(TH, "w-[13%] text-right")}>{t("offers.colFee")}</th>
+            <th scope="col" className={cn(TH, "w-[11%] text-right")}>{t("offers.colOn")}</th>
           </tr>
         </thead>
-        <tbody className="divide-border divide-y">
+        <tbody className="divide-hairline border-hairline divide-y border-t">
           {rows.map((r) => (
             <tr key={r.key} data-place-state={r.key}>
-              <th scope="row" className={cn(TD, "text-left font-semibold")}>
-                <span className="flex items-center gap-3">
-                  <Mark kind={r.kind} />
-                  <span className="min-w-0 text-base">
-                    {r.name}
-                    {r.bonus ? (
-                      <span className="bg-status-green text-status-green-foreground ml-1.5 inline-block rounded-full px-2 py-0.5 align-[1px] text-xs font-bold">{r.bonus}</span>
-                    ) : null}
-                  </span>
-                </span>
-              </th>
+              <th scope="row" className={cn(TD, "text-left")}>{name(r)}</th>
               <td className={cn(TD, "text-muted-foreground leading-snug text-pretty")}>{r.explanation}</td>
-              <td className={cn(TD, "text-right")}>
-                {r.feeBps === null ? (
-                  "—"
-                ) : r.feeBps === 0 ? (
-                  <span className="bg-status-green text-status-green-foreground rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap">{t("offers.feeFree")}</span>
-                ) : (
-                  <span className="bg-muted rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap tabular-nums">{bpsPct(r.feeBps)}</span>
-                )}
-              </td>
-              <td className={cn(TD, "text-right")}>
-                <span className="inline-flex items-center justify-end gap-2" aria-live="polite">
-                  {r.saving ? <span className="text-muted-foreground text-xs">{t("offers.saving")}</span> : null}
-                  {preview ? (
-                    <span
-                      role="img"
-                      aria-label={`${r.name}: ${t("offers.lockedUntil")}`}
-                      className="bg-foreground/10 relative inline-flex h-7 w-12 shrink-0 items-center rounded-full"
-                    >
-                      <span className="bg-card text-muted-foreground absolute left-0.5 grid size-6 place-items-center rounded-full">
-                        <LockSimpleIcon size={12} weight="bold" aria-hidden />
-                      </span>
-                    </span>
-                  ) : (
-                    <Switch on={r.on} pending={r.locked} onClick={() => r.onToggle?.()} label={`${r.name}: ${r.on ? "on" : "off"}`} />
-                  )}
-                </span>
-              </td>
+              <td className={cn(TD, "text-right")}>{fee(r)}</td>
+              <td className={cn(TD, "text-right")}>{control(r)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }
 

@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const r = await listCustomers(id, customer, undefined, false, period);
   if (!r.ok) return <MonitorError code={r.code} error={r.error} retryHref={monitorPageHref(id, "customers", { id: customer })} />;
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* MESITA-5806: a place event re-reads this page; the list keeps its place. */}
       <LiveRefresh />
       <MonitorToolbar>

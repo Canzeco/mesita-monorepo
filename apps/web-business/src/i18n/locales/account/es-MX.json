@@ -3,5 +3,6 @@
   "signedIn": "Sesión iniciada",
   "guestAbout": "Usa Mesita como cliente con esta misma cuenta.",
   "placesTitle": "Tus lugares",
-  "placesNone": "Aún no tienes un lugar. Usa Switch place para encontrar el tuyo."
+  "placesNone": "Aún no tienes un lugar. Usa Switch place para encontrar el tuyo.",
+  "sub": "Tu inicio de sesión y tus lugares."
 }

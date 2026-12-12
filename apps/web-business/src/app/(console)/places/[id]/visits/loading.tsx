@@ -5,7 +5,7 @@
 // when the list lands.
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-4 pb-8" aria-busy="true" aria-label="Loading Visits">
+    <div className="flex flex-col gap-4 sm:gap-6" aria-busy="true" aria-label="Loading Visits">
       <div className="border-border bg-card overflow-hidden rounded-2xl border">
         <div className="-mr-px -mb-px grid grid-cols-2 sm:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (
