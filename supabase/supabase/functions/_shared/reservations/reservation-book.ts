@@ -410,7 +410,7 @@ export async function createReservation(ctx: UserRequest, input: CreateInput): P
     console.error("[consumer-reservation-create]", JSON.stringify({ outcome: "created_unread", reservation_id: inserted.reservationId, error: inserted.error }));
     await tellPlace(admin, "reservation", inserted.reservationId, placeId);
     await invokeInternalCaller(env, "consumer-reservation-create", "internal-reservation-call-place", { reservation_id: inserted.reservationId });
-    return json({ ok: false, error: "Your reservation was made but couldn't be shown. Check Bookings.", reservation_id: inserted.reservationId }, 500);
+    return json({ ok: false, error: "Your reservation was made but couldn't be shown. Check Tickets.", reservation_id: inserted.reservationId }, 500);
   }
   const reservation = inserted.row;
 
