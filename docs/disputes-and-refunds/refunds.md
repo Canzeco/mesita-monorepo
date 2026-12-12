@@ -40,6 +40,7 @@ Other answers: `nothing_to_refund`, `not_configured` (no Stripe key), `gone` (no
 
 - It takes back the purchase's bonus and whatever paid credit is still available, less what accepted bills hold.
 - Whatever it cannot take back is booked **uncovered**, and the purchase goes to `needs_review`, so it lists on Money issues.
+- Credit the guest moved into an open gift link is not available, so it is booked uncovered too. When the guest takes that link back, `wallet_take_back_gift` reverses the uncovered amount out of the returning credit (reason `gift_back`), oldest purchase first, and a purchase with nothing left uncovered moves to `refunded` or `partly_refunded` ([Sending credit › Take back](../gifts/sending-credit.md#take-back)).
 - An open bill is left alone: a waiter may be at the table.
 - It reads the wallet at `clock_timestamp()` once `wallet_lock` is held, as `wallet_send_credit` does, so a gift that won the lock first counts as spent and the ledger never goes below zero.
 
