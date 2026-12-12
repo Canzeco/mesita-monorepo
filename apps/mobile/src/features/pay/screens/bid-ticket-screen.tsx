@@ -138,7 +138,9 @@ function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgai
       : status === "disputed"
         ? [{ label: t("tickets.look.getHelp"), onPress: onHelp }]
         : [
-            { label: t("bids.ended.again"), onPress: () => (status === "expired" || status === "failed" ? onAgain(bid.id) : onBid()) },
+            status === "expired" || status === "failed"
+              ? { label: t("bids.ended.sendAgain"), onPress: () => onAgain(bid.id) }
+              : { label: t("bids.ended.again"), onPress: onBid },
             ...(status === "failed" ? [{ label: t("bids.card.title"), kind: "line" as const, onPress: onCards }] : []),
           ];
 

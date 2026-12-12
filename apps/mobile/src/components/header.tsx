@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/icon";
+import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { colors, pressedStyle, radius, space, text, tracking, weight } from "@/theme";
 
@@ -45,21 +46,15 @@ export function Header({
   title,
   onBack,
   right,
-  bare = false,
-  inSheet = false,
 }: {
   title: string;
   /** Null: no back, a spacer keeps the title centred. */
   onBack: (() => void) | null;
   right?: ReactNode;
-  /** No hairline: the page's own top menu closes it. */
-  bare?: boolean;
-  /** Inside a <Sheet>, which already starts under the status bar. */
-  inSheet?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.header, { paddingTop: (inSheet ? 0 : insets.top) + space.sm }, !bare && styles.rule]}>
+    <View style={[styles.header, { paddingTop: insets.top + space.sm }, styles.rule]}>
       <View style={styles.side}>
         {onBack ? <HeaderButton icon="chevron-left" label="Back" onPress={onBack} /> : <View style={styles.spacer} />}
       </View>
@@ -73,7 +68,7 @@ export function Header({
 
 /** The stack's `header`: reads the screen's title, its headerRight and
  *  headerBackVisible, and pops once per tap. */
-function StackHeader({ navigation, options, route, back }: NativeStackHeaderProps) {
+function StackHeader({ navigation, options, route, back, task }: NativeStackHeaderProps & { task?: boolean }) {
   const popping = useRef(false);
   // A TAB'S OWN PAGE HAS NO BACK (MESITA-6689): canGoBack() reaches past
   // this stack into the tab bar's history, so Me's own page showed a Back
@@ -94,7 +89,7 @@ function StackHeader({ navigation, options, route, back }: NativeStackHeaderProp
     : null;
   const title = typeof options.title === "string" ? options.title : route.name;
   const right = options.headerRight?.({ tintColor: colors.ink, canGoBack: canBack });
-  return <Header title={title} onBack={onBack} right={right} />;
+  return task ? <TaskHeader title={title} back={onBack} right={right} /> : <Header title={title} onBack={onBack} right={right} />;
 }
 
 /** What every Stack wears: the drawn header, the grey page under it. */
@@ -102,6 +97,13 @@ export const headerOptions = {
   contentStyle: { backgroundColor: colors.page },
   statusBarStyle: "dark",
   header: (props: NativeStackHeaderProps) => <StackHeader {...props} />,
+} as const;
+
+/** The same, in the one header of Pay, Tickets and Reserve (MESITA-6794): the
+ *  Pay and Wallet stacks, and Me's cards. */
+export const taskHeaderOptions = {
+  ...headerOptions,
+  header: (props: NativeStackHeaderProps) => <StackHeader {...props} task />,
 } as const;
 
 /** ONE HEADER HEIGHT (Pato, 2026-11-29, MESITA-5210: "standardize headers

@@ -17,7 +17,7 @@ flowchart LR
 
 A gift has no hold status of its own: the friend's credit lands the moment they take it.
 
-**The row.** On the phone (`giftTickets` in `features/settings/hub.ts`) open gifts come first. Each row names the place, says who the gift is with from where the guest stands ("From Ana", "Waiting for a friend", "To Ana", "Sent"), the amount with a minus for the sender and a plus for the recipient once taken, and a Take back action on the sender's own open link. The gift screen (`features/settings/screens/gift-screen.tsx`) shows the same status with the steps.
+**The row.** On the phone (`giftTickets` in `features/settings/hub.ts`) open gifts come first. Each row names the place, says who the gift is with from where the guest stands ("From Ana", "Waiting for a friend", "To Ana", "Sent"), the amount with a minus for the sender and a plus for the recipient once taken, and a Take back action on the sender's own open link. The gift screen (`features/settings/screens/gift-screen.tsx`) shows the same status with its steps, in the one ticket design ([Ticket pages](../tickets/ticket-steps.md)).
 
 **On the web** the link card at `mesita.ai/g/<key>` draws the same three statuses in the same colours ([Gift links](gift-links.md)).
 

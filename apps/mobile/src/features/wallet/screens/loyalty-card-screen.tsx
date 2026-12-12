@@ -9,7 +9,7 @@ import { creditsHelp } from "@/generated/shared/lib/credits-help";
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
-import { PageHead } from "@/components/page-head";
+import { TaskHeader } from "@/components/task-header";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
@@ -55,7 +55,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/pay"));
-  const frame = [styles.content, { paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm }];
+  const frame = [styles.content, { paddingTop: space.md, paddingBottom: insets.bottom + space.sm }];
   // A purchase still confirming (the web's useWallet `confirming`): said on
   // the page and read again until the server settles it.
   const wallet = useQuery({
@@ -81,9 +81,8 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   if (wallet.isError && !wallet.data) {
     const err = wallet.error;
     return (
-      <View style={[styles.page, ...frame]}>
-        {/* No stack header here, so the error keeps its own Back. */}
-        <PageHead title="Credits" onBack={back} />
+      <View style={styles.page}>
+        <TaskHeader title="Credits" back={back} />
         <ErrorState
           title={t("pay.wallet.creditFailed")}
           message={t("pay.checkConnection")}
@@ -95,19 +94,21 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   }
   if (!card || !wallet.data) {
     return (
-      <ScrollView style={styles.page} contentContainerStyle={frame}>
-        <PageHead title={card?.name ?? "Credits"} onBack={back} />
-        {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
-        <View style={styles.dark}>
-          <Skeleton style={styles.cardBone} />
-          <View style={styles.actions}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} style={styles.roundBone} />
-            ))}
+      <View style={styles.page}>
+        <TaskHeader title={card?.name ?? "Credits"} back={back} />
+        <ScrollView style={styles.page} contentContainerStyle={frame}>
+          {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
+          <View style={styles.dark}>
+            <Skeleton style={styles.cardBone} />
+            <View style={styles.actions}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} style={styles.roundBone} />
+              ))}
+            </View>
           </View>
-        </View>
-        <Skeleton style={styles.listBone} />
-      </ScrollView>
+          <Skeleton style={styles.listBone} />
+        </ScrollView>
+      </View>
     );
   }
 
@@ -132,18 +133,20 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
     ]);
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={frame}>
-      <PageHead title={card.name} onBack={back} />
-      <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} go={(path) => router.push(path as Href)} />
-      {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
-      <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
-      {canRemoveCard(card) ? (
-        <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
-          <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
-        </Pressable>
-      ) : null}
-      <HowItWorks />
-    </ScrollView>
+    <View style={styles.page}>
+      <TaskHeader title={card.name} back={back} />
+      <ScrollView style={styles.page} contentContainerStyle={frame}>
+        <Top card={card} now={now} canSend={wallet.data.canSend} takesBids={bids?.takesBids === true} go={(path) => router.push(path as Href)} />
+        {settling ? <Text role="small" tone="muted" accessibilityLiveRegion="polite">{t("pay.card.confirming")}</Text> : null}
+        <Tickets card={card} bids={bids?.rows ?? null} gifts={wallet.data.gifts.filter((g) => g.place_id === placeId)} now={now} go={(path) => router.push(path as Href)} />
+        {canRemoveCard(card) ? (
+          <Pressable accessibilityRole="button" onPress={remove} style={styles.remove}>
+            <Text role="small" tone="muted">{t("pay.card.removeLink")}</Text>
+          </Pressable>
+        ) : null}
+        <HowItWorks />
+      </ScrollView>
+    </View>
   );
 }
 

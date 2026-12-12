@@ -3,7 +3,7 @@ import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from "reac
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Header } from "@/components/header";
+import { TaskHeader } from "@/components/task-header";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
@@ -75,7 +75,7 @@ export function PickPlacesSheet({
 
   return (
     <Sheet open={open} onClose={onClose} flush>
-      <Header inSheet title={t("bids.pick.title")} onBack={onClose} />
+      <TaskHeader inSheet title={t("bids.pick.title")} back={onClose} />
       <View style={styles.page}>
         <View style={styles.searchLine}>
           <View style={[styles.searchBox, searching && styles.searchOn]}>
