@@ -72,8 +72,7 @@ The address carries the words: `/?q=<words>` opens with them in the field, filte
 
 The Maps JavaScript API through `@vis.gl/react-google-maps`, with raster markers and JSON styles (no `mapId`, no Places library). Each map load is a billed Google Dynamic Maps load.
 
-- **From `md`** (`SearchMapRatingPins.tsx`) the pins are white pills reading "★ 4.6"; the selected place is an ink pill with its name, on top. Below zoom 14 the others shrink to small white dots. A place with no rating shows its name. A Premier place wears an amber ring.
-- **Below `md`** the pins are disk markers with haloed names.
+- **The pins**, at every width, are disk markers with haloed names (`search-pins.ts`, `SearchMapPinLabels.tsx`; names from zoom 14). No pin carries a Google rating.
 - **The clear window** (`sight-frame.ts`): the field and the city menu at the top, and the carousel at the foot on a phone, cover parts of the map. They are measured live, so centring, the load point and "is it on screen" all use the clear part between them.
 
 The key is `NEXT_PUBLIC_GMP_KEY` on the `mesita-web-landing` Vercel project. It is inlined at build time, so a change needs a new build, and its Google Cloud HTTP referrers must allow `mesita.ai/*`. With no key the page shows a plain "The map isn't available" fallback and the cards still load from Distrito Tec or the stored city.

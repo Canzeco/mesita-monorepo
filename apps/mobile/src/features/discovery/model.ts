@@ -1,4 +1,3 @@
-import { formatCompactCount, formatRating } from "@/generated/shared/lib/format";
 import { googleTypeEmoji } from "@/generated/shared/lib/google-type-emoji";
 import { prepayPreviewPct, type OfferInput } from "@/generated/shared/lib/offers";
 import { formatPlacePriceLevelSymbols } from "@/generated/shared/lib/place-price";
@@ -126,8 +125,6 @@ export function uniquePlaces(pages: readonly (readonly CatalogPlace[])[]): Catal
 export type Facts = {
   kind: string | null;
   price: string | null;
-  rating: string | null;
-  reviews: string | null;
   open: { now: boolean; when: string | null } | null;
   /** Kilometres only. The neighborhood stays off the card (MESITA-5041). */
   distance: string | null;
@@ -166,8 +163,6 @@ export function factsOf(p: CatalogPlace): Facts {
   return {
     kind,
     price: formatPlacePriceLevelSymbols(p.priceLevel) || priceFromRange(p.priceRange),
-    rating: formatRating(p.rating),
-    reviews: p.reviews && p.reviews > 0 ? formatCompactCount(p.reviews) : null,
     open: now === null || now === undefined ? null : { now, when: hoursTail(now, now ? closes : opens) },
     distance,
   };

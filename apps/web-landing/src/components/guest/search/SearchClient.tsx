@@ -35,7 +35,7 @@
 //
 // FROM md, THE ROUND 4 BOARD (MESITA-6571, R4Search): a 390px list column
 // (the header block, "N places on the map", plain rows) docked beside the
-// map, which fills the rest; pins are rating pills; the city picker is the
+// map, which fills the rest; pins are dots, as on the phone; the city picker is the
 // only thing on the map, at its top left.
 
 import {
@@ -761,10 +761,6 @@ export function SearchClient({
           onMapFailed={onMapFailed}
           onUserViewport={onUserViewport}
           onCameraMoveStart={clearPendingReload}
-          // DOTS ON EVERY WIDTH (MESITA-6706, Pato: "pon con puntos Ubicacion
-          // actual y con puntos de otro color los lugares"): the places are
-          // coloured dots, the guest a blue one (#007aff).
-          pinLook="disk"
         />
         {/* THE CAROUSEL FLOATS OVER THE MAP (MESITA-2670); search mode hides
             it: its cards are the catalog, not the results. */}

@@ -9,7 +9,7 @@ import type { Place } from "@/lib/api/places";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
 import { formatPlacePriceLevelSymbols } from "@mesita/place-profile/lib/place-price";
 import { CARD_ACTIONS_ROW, CARD_BUTTON_BOX, GRID_BUTTON_BOX } from "./place-grid-classes";
-import { cn, formatCompactCount, formatKm, formatRating } from "@/lib/utils";
+import { cn, formatCompactCount, formatKm } from "@/lib/utils";
 
 // Imported from the old guest web's consumer/place-card.tsx for Home on
 // mesita.ai (MESITA-6436).
@@ -32,7 +32,6 @@ export type CardFacts = {
   /** The category alone, and the $$ alone (MESITA-2673). */
   kind: string | null;
   price: string | null;
-  rating: string | null;
   reviews: string | null;
   /** true open, false closed, null unknown (no Open or Closed on the card). */
   open: boolean | null;
@@ -50,7 +49,6 @@ export function cardFacts(place: Place): CardFacts {
   return {
     kind: readableKind(place),
     price: price || null,
-    rating: formatRating(o.google_rating),
     reviews:
       typeof o.google_count === "number" && o.google_count > 0
         ? formatCompactCount(o.google_count)

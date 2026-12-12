@@ -20,7 +20,7 @@ import { useT } from "@/i18n/useT";
 // right under the field: a place Mesita has opens its page; a new one goes
 // on to a preview of it in a modal (MESITA-6723, Pato: "show a preview of
 // the place in a modal, the preview actually fetches the image"): the
-// listing's photo, name, kind, rating and address, then the two ways to
+// listing's photo, name, kind and address, then the two ways to
 // create it, a referral code and Continue (CreateDialog, MESITA-6759). Back from Stripe, the shell's
 // AddPlaceDialog waits for the place and opens it. Under it, three reasons (Pato: "write great
 // uvps … built by ai, instantly seen by everyone on Mesita").
