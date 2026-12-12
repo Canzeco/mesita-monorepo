@@ -228,7 +228,7 @@
     },
     "tile": {
       "pay": "Dinheiro, cartão ou créditos",
-      "prepay": "Pague antes e ganhe um bônus",
+      "prepay": "Faça Prepay e ganhe um bônus",
       "seeBill": "Ver sua conta"
     },
     "wallet": {
@@ -319,7 +319,7 @@
     "seeAll": "Ver tudo",
     "myCredits": "My Credits",
     "emptyTitle": "Você ainda não tem créditos",
-    "emptyLine": "Compre créditos em um lugar e eles aparecem aqui",
+    "emptyLine": "Use Buy Credits em um lugar e eles aparecem aqui",
     "anotherPlace": "Em outro lugar",
     "landing": "{{amount}} em {{time}}",
     "method": {
@@ -1613,14 +1613,14 @@
       "wins": "O primeiro lugar a aceitar ganha."
     },
     "live": {
-      "title": "Lance ao vivo",
+      "title": "Live bid",
       "cancel": "Cancelar lance",
       "cancelAsk": "Cancelar este lance?",
       "cancelBody": "Nenhum lugar poderá aceitá-lo. Nada é cobrado.",
       "keep": "Manter",
       "cancelled": "Lance cancelado.",
       "ifNow": "Bônus se aceitarem agora",
-      "pay": "Pague {{amount}}",
+      "pay": "Pay {{amount}}",
       "getNow": "Receba {{amount}} agora mesmo",
       "getBonus_one": "+ Receba {{amount}} de bônus em {{count}} hora",
       "getBonus_other": "+ Receba {{amount}} de bônus em {{count}} horas",
@@ -1690,7 +1690,7 @@
       "failed": "Não foi possível enviar o lance. Tente de novo."
     },
     "row": {
-      "time": "Lance ao vivo · faltam {{time}}",
+      "time": "Live bid · faltam {{time}}",
       "bonus": "Bônus agora {{pct}}"
     },
     "yourBid": "Seu lance",

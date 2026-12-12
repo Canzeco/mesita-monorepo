@@ -19,7 +19,7 @@ The server stores only "pay by card". Which saved card is the default is this ph
 - **Prepay in the bill box.** A Prepay that gets no answer, a 5xx, an unreadable answer or `in_progress` is sent again under the same request id, up to 3 times (`buyUntilAnswered` in `features/pay/bill-offer.ts`). It never reads "card declined". Only a refusal that closes the purchase starts a new request id. When the card says "succeeded", the box reads the purchase and ends only on paid, failed or expired; `endPrepay` ends a Prepay once, so the poll and that read cannot both end it. The box stays on screen while a Prepay is processing.
 - **The paid bill** replaces the QR screen with its receipt (`/me/visit?id=<attemptId>`, footer "See receipt") and refreshes the wallet and tickets.
 - **The QR** re-mints a minute before the code expires by the server's clock, never sooner than 15 s after the last mint; the timer reads the clock skew without re-arming on it.
-- **Pending Tickets** re-reads every 10 s while the Pay tab is in front and counts down from the ticket's `deadlineAt`.
+- **The Pay Bill tile** re-reads every 10 s while the Pay tab is in front and counts down from the ticket's `deadlineAt`.
 - A failed saved-card read on Buy shows an error with Try again, never "add a card". A gift claim keeps Take the credit under any failure but the four final refusals.
 
 ## Apple Pay and Google Pay

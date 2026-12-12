@@ -41,6 +41,7 @@ src/app/
       code.tsx                the guest's QR, and the bill it opens (no bar)
       receipt.tsx             a paid bill (no bar)
       bid.tsx                 Bid Credits: send a bid, the live bid
+      bid-how.tsx             How it works, from Bid Credits
       add-card.tsx            Add card from a bid: Me's screen, so Back returns to the bid
       gift/[token].tsx        a gift link
     me/

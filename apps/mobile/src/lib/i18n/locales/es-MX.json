@@ -228,7 +228,7 @@
     },
     "tile": {
       "pay": "Efectivo, tarjeta o créditos",
-      "prepay": "Prepaga y recibe un bono",
+      "prepay": "Haz Prepay y recibe un bono",
       "seeBill": "Ver tu cuenta"
     },
     "wallet": {
@@ -319,7 +319,7 @@
     "seeAll": "Ver todo",
     "myCredits": "My Credits",
     "emptyTitle": "Aún no tienes créditos",
-    "emptyLine": "Compra créditos en un lugar y aparecen aquí",
+    "emptyLine": "Usa Buy Credits en un lugar y aparecen aquí",
     "anotherPlace": "En otro lugar",
     "landing": "{{amount}} en {{time}}",
     "method": {
@@ -1613,14 +1613,14 @@
       "wins": "El primer lugar en aceptar gana."
     },
     "live": {
-      "title": "Puja en vivo",
+      "title": "Live bid",
       "cancel": "Cancelar puja",
       "cancelAsk": "¿Cancelar esta puja?",
       "cancelBody": "Ningún lugar podrá aceptarla. No se cobra nada.",
       "keep": "Mantenerla",
       "cancelled": "Puja cancelada.",
       "ifNow": "Bono si aceptan ahora",
-      "pay": "Paga {{amount}}",
+      "pay": "Pay {{amount}}",
       "getNow": "Recibe {{amount}} ahora mismo",
       "getBonus_one": "+ Recibe {{amount}} de bono en {{count}} hora",
       "getBonus_other": "+ Recibe {{amount}} de bono en {{count}} horas",
@@ -1690,7 +1690,7 @@
       "failed": "No se pudo enviar la puja. Inténtalo de nuevo."
     },
     "row": {
-      "time": "Puja en vivo · quedan {{time}}",
+      "time": "Live bid · quedan {{time}}",
       "bonus": "Bono ahora {{pct}}"
     },
     "yourBid": "Tu puja",
