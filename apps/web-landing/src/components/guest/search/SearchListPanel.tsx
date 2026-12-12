@@ -51,18 +51,14 @@ export function SearchListPanel({
           </div>
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
-              <li key={i} className={cn("bg-card flex flex-col rounded-2xl", STEP_PAD, STEP_GAP)}>
-                <Skeleton className="h-[180px] rounded-[10px]" />
-                <span className="flex flex-col gap-2">
-                  <Skeleton className="h-4 w-3/4 rounded" />
-                  <Skeleton className="h-3.5 w-2/3 rounded" />
-                  <Skeleton className="h-3.5 w-1/2 rounded" />
+              <li key={i} className={cn("bg-card flex flex-col rounded-[20px] border border-[#ebebeb]", STEP_PAD, STEP_GAP)}>
+                <Skeleton className="h-[224px] rounded-xl" />
+                <span className="flex flex-col gap-2 px-1">
+                  <Skeleton className="h-5 w-3/4 rounded" />
+                  <Skeleton className="h-4 w-2/3 rounded" />
+                  <Skeleton className="h-4 w-1/3 rounded" />
                 </span>
-                <span className="grid grid-cols-3 gap-2">
-                  {[0, 1, 2].map((n) => (
-                    <Skeleton key={n} className="h-8 rounded-lg" />
-                  ))}
-                </span>
+                <Skeleton className="h-16 rounded-xl" />
                 <SearchRowButtonsSkeleton big />
               </li>
             ))}

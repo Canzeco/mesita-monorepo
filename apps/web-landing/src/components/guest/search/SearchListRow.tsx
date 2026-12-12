@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FacebookLogo, GoogleLogo, InstagramLogo, SizedImage } from "@mesita/place-profile";
+import { Star } from "lucide-react";
+import { FacebookLogo, GoogleMapsMark, InstagramLogo, SizedImage } from "@mesita/place-profile";
+import { toAmPm } from "@mesita/place-profile/lib/place-time";
 
 import { useT } from "@/i18n/useT";
 import { enrichPlaceOverview } from "@/lib/adapters/enrich-overview";
@@ -23,82 +25,60 @@ export function searchFactLine(place: Place): string | null {
   return placeFactLine({ ...place, distance_km: null });
 }
 
-// ONE PLACE IN DISCOVER'S PLACES COLUMN. MESITA-6789 (Pato 2026-12-12: "must
-// contain more info, like google and instagram followers and facebook ...
-// make design cleaner"): a white card, top to bottom —
-// - the photos: up to three side by side (the first twice as wide), 180px;
-// - the name, then two lines: `kind · area`, and Open or Closed with the
-//   hour and the price per person. No distance (MESITA-6609) and no `$`:
-//   the range says it;
-// - the three channels with the place profile's own logos: Google's rating
-//   and reviews, Instagram's and Facebook's followers (SocialNumbers). The
-//   rating is said there only;
-// - the pitch, else the description, two lines at most;
-// - Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
-// All but the buttons is one link that selects the place and opens it; the
-// buttons never do. The selected place's card wears an ink ring.
+// ONE PLACE IN DISCOVER'S PLACES COLUMN. MESITA-6792 (Pato 2026-12-12: "make
+// a better design", then "build A", the "One photo" board of the Mesita place
+// card canvas): a white card, top to bottom —
+// - ONE photo, 224px, with nothing on it ("put time not on the image");
+// - the name with ★ 4.7 at its right, then `kind · area · price` in
+//   grey, then Open or Closed and its hour. No distance (MESITA-6609);
+// - Google's reviews, Instagram's and Facebook's followers (MESITA-6789) as
+//   equal columns in one grey strip (SocialNumbers);
+// - Reserve · Discounts +X%, 48px (SearchRowButtons `big`).
+// No description: it was the messiest part. All but the buttons is one link
+// that selects the place and opens it; the buttons never do. The selected
+// place's card wears an ink ring.
 //
-// ONE STEP, EVERY WAY (MESITA-6749, Pato 2026-12-11: "take care of the grid
-// margins / vertical and horizontal must be the same with the buttons"):
-// 12px around the card, between the photos, between the photos and the
-// name, between the lines and the buttons, and between the two buttons. The
-// photos sit inside that margin, each with its own 10px corners, instead of
-// running to the card's edge.
+// 12px around the card and between the two buttons (MESITA-6749), 16px
+// between its blocks.
 
-/** The card's one spacing step: 12px (MESITA-6749). SearchListPanel's
- *  loading card reads it too. */
+/** The card's margin and the step between its blocks. SearchListPanel's
+ *  loading card reads them too. */
 export const STEP_PAD = "p-3";
-export const STEP_GAP = "gap-3";
-/** A photo cell's corners inside the card's 16px ones (16 − 12 + 6). */
-const PHOTO_CELL = "bg-muted relative block overflow-hidden rounded-[10px]";
+export const STEP_GAP = "gap-4";
 
-/** Google · Instagram · Facebook: the logo, the number, its one word. A
- *  channel with no number draws nothing; none at all draws no row. */
+/** Google · Instagram · Facebook in one strip: the logo and the number, its
+ *  one word under. A channel with no number draws nothing; none at all draws
+ *  no strip. */
 function SocialNumbers({ place }: { place: Place }) {
   const t = useT();
-  const { rating, reviews } = cardFacts(place);
   const followers = (n: number | null | undefined) =>
     typeof n === "number" && n > 0 ? formatCompactCount(n) : null;
-  const instagram = followers(place.instagram_followers_count);
-  const facebook = followers(place.facebook_followers);
-  const reviewsWord = t("home.card.reviews");
-  const followersWord = t("home.card.followers");
   const cells = [
-    rating || reviews
-      ? {
-          name: "Google",
-          logo: <GoogleLogo compact />,
-          value: rating ? `${rating} ★` : reviews,
-          word: rating ? (reviews ? `${reviews} ${reviewsWord}` : null) : reviewsWord,
-        }
-      : null,
-    instagram ? { name: "Instagram", logo: <InstagramLogo compact />, value: instagram, word: followersWord } : null,
-    facebook ? { name: "Facebook", logo: <FacebookLogo compact />, value: facebook, word: followersWord } : null,
-  ].filter((cell) => cell !== null);
+    { name: "Google", logo: <GoogleMapsMark />, value: cardFacts(place).reviews, word: t("home.card.reviews") },
+    {
+      name: "Instagram",
+      logo: <InstagramLogo tiny />,
+      value: followers(place.instagram_followers_count),
+      word: t("home.card.followers"),
+    },
+    {
+      name: "Facebook",
+      logo: <FacebookLogo tiny />,
+      value: followers(place.facebook_followers),
+      word: t("home.card.followers"),
+    },
+  ].filter((cell) => cell.value);
   if (cells.length === 0) return null;
   return (
-    <span
-      className={cn("@container flex items-center gap-2", cells.length === 3 ? "justify-between" : "gap-6")}
-      data-row-social
-    >
+    <span className="flex divide-x divide-[#e8e8e8] rounded-xl bg-[#f6f6f6] py-3" data-row-social>
       {cells.map((cell) => (
-        <span key={cell.name} className="flex min-w-0 items-center gap-1.5">
-          {cell.logo}
-          <span className="flex min-w-0 flex-col">
+        <span key={cell.name} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1">
+          <span className="text-foreground flex items-center gap-1.5 text-[17px] leading-[22px] font-bold">
+            {cell.logo}
             <span className="sr-only">{cell.name}</span>
-            <span className="text-foreground truncate text-sm leading-[18px] font-bold">{cell.value}</span>
-            {cell.word ? (
-              <span
-                className={cn(
-                  "text-muted-foreground truncate text-[11px] leading-[14px]",
-                  // The narrowest column: the logo says "followers" alone.
-                  cell.name !== "Google" && "hidden @min-[20rem]:block",
-                )}
-              >
-                {cell.word}
-              </span>
-            ) : null}
+            {cell.value}
           </span>
+          <span className="text-muted-foreground max-w-full truncate text-xs">{cell.word}</span>
         </span>
       ))}
     </span>
@@ -116,16 +96,12 @@ export function SearchListRow({
 }) {
   const pathname = usePathname() ?? "";
   const target = placeHref(place.slug || place.id);
-  const first = cardPhoto(place);
-  const photos = [first, ...(place.photos ?? []).filter((p) => p && p !== first)]
-    .filter((p): p is string => Boolean(p))
-    .slice(0, 3);
+  const photo = cardPhoto(place);
   const placeholder = placePlaceholder(place);
   const facts = cardFacts(place);
+  const price = enrichPlaceOverview(place).price_range?.replace(/ per person$/i, "") ?? facts.price;
   const what = [facts.kind, place.zone].filter(Boolean).join(" · ");
   const open = placeOpenFact(place);
-  const price = enrichPlaceOverview(place).price_range ?? facts.price;
-  const about = place.pitch || place.description;
   // FROM `/` A ROW IS A PLAIN LINK (MESITA-6437, as PhoneRowCard): `/` is
   // drawn outside the (guest) group, so a soft navigation would open the
   // place with an empty page behind it.
@@ -136,7 +112,7 @@ export function SearchListRow({
       data-place-id={place.id}
       data-selected={selected || undefined}
       className={cn(
-        "bg-card flex flex-col rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-shadow",
+        "bg-card @container flex flex-col rounded-[20px] border border-[#ebebeb]",
         STEP_PAD,
         STEP_GAP,
         selected && "ring-foreground ring-2",
@@ -146,27 +122,16 @@ export function SearchListRow({
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className={cn("focus-visible:ring-primary flex flex-col rounded-[10px] outline-none focus-visible:ring-2", STEP_GAP)}
+        className={cn("focus-visible:ring-primary flex flex-col rounded-xl outline-none focus-visible:ring-2", STEP_GAP)}
       >
-        <span
-          className={cn(
-            "grid h-[180px]",
-            STEP_GAP,
-            photos.length === 3 ? "grid-cols-[2fr_1fr] grid-rows-2" : photos.length === 2 ? "grid-cols-[2fr_1fr]" : "grid-cols-1",
-          )}
-          aria-hidden
-        >
-          {photos.length > 0 ? (
-            photos.map((src, i) => (
-              <span key={src} className={cn(PHOTO_CELL, i === 0 && photos.length === 3 && "row-span-2")}>
-                <SizedImage src={src} size="card" alt="" fill sizes={i === 0 ? "320px" : "160px"} className="object-cover object-center" />
-              </span>
-            ))
+        <span className="bg-muted relative block h-[224px] overflow-hidden rounded-xl">
+          {photo ? (
+            <SizedImage src={photo} size="card" alt="" fill sizes="460px" className="object-cover object-center" />
           ) : (
             <span
+              aria-hidden
               className={cn(
-                PHOTO_CELL,
-                "text-muted-foreground flex items-center justify-center leading-none select-none",
+                "text-muted-foreground flex h-full items-center justify-center leading-none select-none",
                 placeholder.kind === "emoji" ? "text-5xl" : "text-2xl font-bold tracking-tight",
               )}
             >
@@ -174,34 +139,33 @@ export function SearchListRow({
             </span>
           )}
         </span>
-        <span className="flex min-w-0 flex-col gap-1 leading-snug">
-          <span className="text-foreground line-clamp-1 text-[17px] font-bold">{place.name}</span>
-          {what ? (
-            <span className="text-muted-foreground line-clamp-1 text-[13px]" data-row-facts>
+        <span className="flex min-w-0 flex-col gap-1 px-1">
+          <span className="text-foreground flex items-baseline justify-between gap-3 leading-6 font-bold">
+            <span className="line-clamp-2 min-w-0 text-[17px] @min-[20rem]:text-[19px] tracking-[-0.01em]">{place.name}</span>
+            {facts.rating ? (
+              <span className="flex shrink-0 items-center gap-1 text-[17px]" data-row-rating>
+                <Star className="fill-foreground size-[15px]" aria-hidden />
+                {facts.rating}
+              </span>
+            ) : null}
+          </span>
+          {what || price ? (
+            <span className="text-muted-foreground line-clamp-2 text-sm leading-5" data-row-facts>
               {what}
+              {what && price ? " · " : null}
+              {price ? <span className="whitespace-nowrap">{price}</span> : null}
             </span>
           ) : null}
-          {open || price ? (
-            <span className="text-muted-foreground line-clamp-1 text-[13px]" data-row-open>
-              {open ? (
-                <>
-                  <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
-                    {open.open ? "Open" : "Closed"}
-                  </span>
-                  {open.tail ? ` ${open.tail}` : null}
-                </>
-              ) : null}
-              {open && price ? " · " : null}
-              {price}
+          {open ? (
+            <span className="text-muted-foreground truncate text-sm leading-5" data-row-open>
+              <span className={cn("font-semibold", open.open ? "text-fact-open" : "text-fact-closed")}>
+                {open.open ? "Open" : "Closed"}
+              </span>
+              {open.tail ? `${open.open ? " " : " · "}${toAmPm(open.tail)}` : null}
             </span>
           ) : null}
         </span>
         <SocialNumbers place={place} />
-        {about ? (
-          <span className="text-muted-foreground line-clamp-2 text-[13px] leading-snug" data-row-pitch>
-            {about}
-          </span>
-        ) : null}
       </Anchor>
       <SearchRowButtons place={place} big />
     </li>
