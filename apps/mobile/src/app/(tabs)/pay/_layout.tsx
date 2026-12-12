@@ -8,7 +8,8 @@ export default function PayLayout() {
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="code" options={{ title: "Pay" }} />
+      {/* Pay Bill draws its own small header (MESITA-6786). */}
+      <Stack.Screen name="code" options={{ headerShown: false }} />
       <Stack.Screen name="receipt" options={{ title: "Receipt" }} />
       {/* Bid Credits (MESITA-6543): Send a bid and the bid as it lives. */}
       <Stack.Screen name="bid" options={{ title: "Bid Credits" }} />

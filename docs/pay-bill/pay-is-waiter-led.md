@@ -4,14 +4,14 @@ Pay Bill is waiter-led: the guest shows a QR, the waiter scans it and types the 
 
 ## The steps
 
-QR, Guest, Bill, Payment, Receipt.
+QR, Guest, Bill, Payment, Receipt. The guest's phone names four of them in its header, QR · Bill · Payment · Receipt; the guest check is the waiter's alone.
 
 1. **QR.** The guest opens Pay Bill for a place on the phone and shows one QR. `consumer-pay-code-get` mints it (`mint: true`) and is also the guest's poll. `pay_codes` holds the QR's token hashes, place, expiry and scan time, and nothing the waiter types.
 2. **Scan.** The waiter scans the QR with any phone; it opens Mesita Service at `/pay/<token>`. `service-sign-in` trades the QR for a 3-hour scan token for that place ([The waiter's key and cancel](the-waiters-side.md)), and `service-bill-open` (`pay_bill_open`) writes the bill. The clock starts here.
 3. **Guest.** Every checkout opens on "Is this your guest?" with the guest's photo and first name. The keypad opens only after "Yes, this is my guest" (`GuestCheck` in `apps/web-service/src/components/BillEntry.tsx`). No switch skips it. "Not this guest" ends the checkout with the reason `not_same_person`.
 4. **Bill.** The waiter types the bill and the tip. The digits reach the guest's screen live as `typing` events on the bill's Realtime topic, display only ([Live screens and silence](live-screens.md)). Send bill (`service-bill-send`, `pay_bill_send`) sends it; the same door carries an edit until the guest pays. Once sent, the waiter sees what to collect at the table and how much credit the bill uses; the waiter never sees the guest's balance.
-5. **Payment.** The guest answers with `consumer-bill-answer`: **Pay** (`accept`, `pay_bill_accept`, on the version on screen), **decline** (back to the waiter to fix), **Not my bill** (`not_mine`, ends the checkout and kills that QR) or ✕ (`cancel`). Before Pay, one optional box may offer a voucher that covers what is left to pay (below). The waiter taps **Receive** (`service-bill-close`, `receive`, `pay_bill_receive`), and may take it back (`unreceive`) until the guest pays.
-6. **Receipt.** When both taps are in, `pay_bill_pay` pays the bill and both screens show the receipt; the waiter's page offers Next guest. The ticket is Completed ([The visit ticket](visit-ticket.md)).
+5. **Payment.** The guest answers with `consumer-bill-answer`: **Pay** (`accept`, `pay_bill_accept`, on the version on screen), **Wrong amount** (`decline`, back to the waiter to fix), **Not my bill** (`not_mine`, ends the checkout, kills that QR and shows a new one) or **Cancel** (`cancel`); the last two ask first. Before Pay, one optional line may offer a voucher that covers what is left to pay (below). The waiter taps **Receive** (`service-bill-close`, `receive`, `pay_bill_receive`), and may take it back (`unreceive`) until the guest pays.
+6. **Receipt.** When both taps are in, `pay_bill_pay` pays the bill and both screens show it paid, the phone until the guest taps Done or See ticket; the waiter's page offers Next guest. The ticket is Completed ([The visit ticket](visit-ticket.md)).
 
 A place's owner can also mark a guest's outside amount received from Business (`business-cash-receive`); it reaches the same `pay_bill_pay`.
 
@@ -32,11 +32,11 @@ What this does not stop: a call that drops the session. A waiter has no account,
 
 ## Prepay inside Pay Bill
 
-On the guest's Payment step, once the bill is known and before Pay, one optional box offers a voucher that covers what is left to pay (the bill before tip, minus spendable credit): the smallest voucher on sale whose price covers it, only when that price is at most twice the remainder. If the buy door refuses it with `place_cap`, the box tries the next larger voucher once, then hides. The rule lives once in `_shared/bills/bill-offer.ts`, copied byte for byte to `packages/place-profile/src/bill-offer.ts` and the phone. While a Prepay is processing, a card Pay waits.
+On the guest's Payment step, once the bill is known and before Pay, one optional green line offers a voucher that covers what is left to pay (the bill before tip, minus spendable credit): the smallest voucher on sale whose price covers it, only when that price is at most twice the remainder. If the buy door refuses it with `place_cap`, the phone tries the next larger voucher once, then hides the line. Buy on the line opens a sheet with the price, the credits, what is left on this bill, the card it charges and the legal line; nothing is charged before its button. The rule lives once in `_shared/bills/bill-offer.ts`, copied byte for byte to `packages/place-profile/src/bill-offer.ts` and the phone. While a Prepay is processing, a card Pay waits.
 
 ## Ten minutes
 
-A bill ends at `deadline_at`, its opening plus 10 minutes (`TICKET_MIN` in `_shared/bills/pay-bill.ts`); the clock never moves. Every ending without payment goes through `pay_bill_end` (via `endTicket`): the guest's ✕, the waiter's ✕, the clock, or a silent side. A payment already going through (`charging_at` set) is never ended; it finishes. A bill read past its clock reads Cancelled (Timed out) even before anything writes it.
+A bill ends at `deadline_at`, its opening plus 10 minutes (`TICKET_MIN` in `_shared/bills/pay-bill.ts`); the clock never moves. Every ending without payment goes through `pay_bill_end` (via `endTicket`): the guest's Cancel, the waiter's ✕, the clock, or a silent side. A payment already going through (`charging_at` set) is never ended; it finishes. A bill read past its clock reads Cancelled (Timed out) even before anything writes it.
 
 **The sweep.** `cron-bills-sweep` runs every minute and ends every bill past its clock or whose side went silent, through `pay_bill_end`. It then answers and stays on in the background until just before the next tick (`followBillsDue` in `_shared/bills/sweep-cron.ts`: up to 55 s and 30 sweeps), waking at the next bill's due moment (`nextBillDueMs`) plus half a second. So a bill ends within about a second of its stated time, and a held credit is freed with it. Each place hears one `{ kind: "bill" }` message per tick, not one per bill.
 

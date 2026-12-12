@@ -27,7 +27,7 @@ With no topic, or when the join fails or the socket closes, each screen keeps it
 ## What the screens show
 
 - **Amber "Reconnecting…".** On the phone it shows when the server answers `other_quiet`, when the phone's own reads fail, or when the waiter's presence has been gone for 1 s. The waiter's page shows the same amber line (`ReconnectingLine` in `TicketClock.tsx`) when the guest's presence has been gone for 1 s, when the server says the guest's phone is quiet, or when its own reads fail. It shows the server's countdown (`awayCountdown`) and never ends anything.
-- **Red "Checkout ended".** A cancelled or expired bill is a full red page: the stored `cancel_reason` as a sentence to the guest, each ending "Nothing was paid" (`endedSentence` in `apps/mobile/src/features/pay/visit.ts`, the catalog's `visitCancelGuestSentence`), the bill, the credit and cash-or-card facts, and one Back to Pay button. The phone's read carries `topic` and `cancel_reason`. The waiter's version is in [The waiter's key and cancel](the-waiters-side.md).
+- **Red "Checkout ended".** A cancelled or expired bill says so in a red box: the stored `cancel_reason` as a sentence to the guest, each ending "Nothing was paid" (`endedSentence` in `apps/mobile/src/features/pay/visit.ts`, the catalog's `visitCancelGuestSentence`), the bill, the credit and cash-or-card facts, then Show a new QR and Back to Pay. Show a new QR drops the ended bill first, so its read never comes back. The page is red only in its box. The phone's read carries `topic` and `cancel_reason`. The waiter's version is in [The waiter's key and cancel](the-waiters-side.md).
 
 ## How often each screen reads
 
@@ -35,6 +35,7 @@ With no topic, or when the join fails or the socket closes, each screen keeps it
 | --- | --- | --- |
 | Phone | a live bill, joined to the topic or not | 5 s (`BILL_READ_MS`) |
 | Phone | the QR waiting for its scan, or an ended ticket waiting for the next scan | 3 s; an ended one 15 s after a minute (`idleReadEvery`) |
+| Phone | a paid bill | never: Paid is final |
 | Phone | the ticket's clock has reached 0, until the server answers | 1 s |
 | Waiter's page | a live bill | 5 s (`LISTEN_READ_MS`) |
 

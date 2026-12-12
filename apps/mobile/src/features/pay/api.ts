@@ -324,6 +324,7 @@ const billSchema = z
     topic: z.string().nullish().catch(null),
     // MESITA-6656: the place takes Pay by card now (the Payment step only).
     card_pay: z.boolean().optional().catch(false),
+    test_mode: z.boolean().optional().catch(false),
     tender: z.enum(["credits", "card", "cash"]).nullish().catch(null),
     place: z
       .object({
@@ -355,6 +356,7 @@ const billSchema = z
       cancelReason: bill.cancel_reason ?? null,
       topic: bill.topic ?? null,
       cardPay: bill.card_pay === true,
+      testMode: bill.test_mode === true,
       tender: bill.tender ?? null,
       place: { id: bill.place.id ?? null, name: bill.place.name ?? null, photo: bill.place.photo_url ?? null },
       quote: bill.quote

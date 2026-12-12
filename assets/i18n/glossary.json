@@ -130,12 +130,6 @@
     },
     {
       "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
-      "key": "pay.code.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
-    },
-    {
-      "file": "apps/mobile/src/lib/i18n/locales/es-MX.json",
       "key": "pay.buy.spentInPerson",
       "term": "Credits",
       "reason": "The money in a sentence, not the Credits screen's name (MESITA-5833)."
@@ -169,12 +163,6 @@
       "key": "pay.pick.searchPlace",
       "term": "Search",
       "reason": "The act of searching named in a sentence or a field hint, not a screen name (MESITA-5821)."
-    },
-    {
-      "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",
-      "key": "pay.code.payWaiter",
-      "term": "Pay",
-      "reason": "A verb in a sentence (pay the waiter, pay by card), not the product name; the Pay tab and button stay English (MESITA-5821)."
     },
     {
       "file": "apps/mobile/src/lib/i18n/locales/pt-BR.json",

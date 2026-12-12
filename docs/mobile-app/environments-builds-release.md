@@ -50,7 +50,13 @@ Sentry starts only when the build has a DSN (`src/lib/report.ts`). It sends no d
 
 ## Rolling back
 
-Republish the previous update to the channel. A rollback does not touch `MOBILE_MIN_CONTRACT`: unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward. Rolling JavaScript back past the sealed-storage change signs guests out ([Stack](stack.md)).
+A bad update is taken back by publishing the one before it again; no server change is needed. It is a publish, so only when Pato asks. From `apps/mobile`:
+
+1. **Find it.** `pnpm dlx eas-cli@27.11.0 update:list --branch preview --limit 10 --non-interactive --json`. Each entry has its commit message, `platforms` and `group`. iPhone and Android are separate groups with different runtime versions; take the last good one of each, with the runtime version of the bad one.
+2. **Put it back**, once per group: `pnpm dlx eas-cli@27.11.0 update:republish --group <group> --message "Back to <commit>" --non-interactive --json`.
+3. **Check it.** The list shows the new entry first. On a phone, close the app fully and open it twice (the first open downloads it): the change is gone.
+
+It takes back everything merged since that update, not only the bad change; what must stay is sent again from a branch cut at the last good commit. A rollback does not touch `MOBILE_MIN_CONTRACT`: unset means old apps are still served. Lowering it lets older JavaScript back in, which is only safe if the backend change it could not read is reverted too. A bad binary is fixed forward. Rolling JavaScript back past the sealed-storage change signs guests out ([Stack](stack.md)).
 
 ## The test account
 

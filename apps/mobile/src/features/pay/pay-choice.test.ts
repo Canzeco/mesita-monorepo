@@ -11,7 +11,7 @@ const CARDS: CardsRead = { state: "read", cards: [VISA, AMEX], defaultId: VISA.i
 const bill = (o: Partial<GuestBill> = {}, quote: { outsideCents: number; creditCents: number } = { outsideCents: 26_300, creditCents: 45_000 }): GuestBill => ({
   id: "b1", state: "sent", version: 1, currency: "mxn", billCents: 62_000, tipCents: 9_300, expiresAt: "", attemptId: null, waiterReady: false,
   checking: false, tookCents: null, otherQuietS: null, leftBy: null, deadlineAt: "", endedBy: null, notMine: false, cancelReason: null, topic: null,
-  cardPay: true, tender: null, place: { id: "p1", name: "Casa Lola", photo: null }, quote: { ...quote, cashbackBps: 0, cashbackCents: 0 }, ...o,
+  cardPay: true, testMode: false, tender: null, place: { id: "p1", name: "Casa Lola", photo: null }, quote: { ...quote, cashbackBps: 0, cashbackCents: 0 }, ...o,
 });
 
 type Over = { bill?: GuestBill; cards?: CardsRead; memory?: PayMemory; prepayProcessing?: boolean; stale?: boolean; now?: number };
