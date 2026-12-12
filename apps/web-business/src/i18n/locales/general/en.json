@@ -35,5 +35,5 @@
   "notify_new_bid": "A guest sends you a bid.",
   "notify_voucher_sold": "A guest buys a voucher.",
   "notify_table_request": "A guest asks for a table.",
-  "notify_payout": "Sent or failed."
+  "notify_payout": "A payout reaches your bank, or fails."
 }

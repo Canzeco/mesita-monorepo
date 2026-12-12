@@ -1,4 +1,6 @@
 {
+  "previewTitle": "See your profile as guests do",
+  "previewLine": "The saved profile, exactly as it shows in the Mesita app.",
   "previewHeading": "As guests see it",
   "previewEnriching": "Mesita is still filling in this profile from public sources. Guests see it as it is now.",
   "previewUnsaved": "Showing the saved profile. Your unsaved edits show here after you save.",
@@ -45,6 +47,7 @@
   "followersSpoken": "{{network}} followers: {{n}}",
   "followersWord_one": "follower",
   "followersWord_other": "followers",
+  "noNumber": "No number yet",
   "hoursSubtitle": "When it opens.",
   "hoursSubtitleZone": "When it opens. Times in {{zone}}.",
   "linksSubtitle": "Where guests find you outside Mesita."

@@ -35,5 +35,5 @@
   "notify_new_bid": "Un cliente te envía una oferta.",
   "notify_voucher_sold": "Un cliente compra un voucher.",
   "notify_table_request": "Un cliente pide una mesa.",
-  "notify_payout": "Enviado o fallido."
+  "notify_payout": "Un depósito llega a tu banco, o falla."
 }

@@ -1,4 +1,6 @@
 {
+  "previewTitle": "Mira tu perfil como lo ven los clientes",
+  "previewLine": "El perfil guardado, tal como se ve en la app de Mesita.",
   "previewHeading": "Como lo ven los clientes",
   "previewEnriching": "Mesita todavía está completando este perfil con fuentes públicas. Los clientes lo ven tal como está ahora.",
   "previewUnsaved": "Se muestra el perfil guardado. Tus cambios sin guardar aparecerán aquí cuando guardes.",
@@ -45,6 +47,7 @@
   "followersSpoken": "Seguidores en {{network}}: {{n}}",
   "followersWord_one": "seguidor",
   "followersWord_other": "seguidores",
+  "noNumber": "Aún sin número",
   "hoursSubtitle": "Cuándo abre.",
   "hoursSubtitleZone": "Cuándo abre. Horarios en {{zone}}.",
   "reviewCount_many": "{{n}} reseñas",

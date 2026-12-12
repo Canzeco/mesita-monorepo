@@ -94,6 +94,7 @@
   "explainVoucher": "El cliente paga {{pays}} ahora. Le debes {{gets}} para gastar en tu lugar. El crédito nunca vence.",
   "explainBid": "El cliente puja un precio por una mesa. Lo paga por adelantado, antes de llegar.",
   "feeFree": "Gratis",
+  "lockedUntil": "Bloqueado hasta que se apruebe el paso 3",
   "setupTitle": "Tres pasos y tus pagos se activan.",
   "setupFinal": "Tus pagos se activan",
   "setupFine": "El crédito nunca vence y no es reembolsable. Stripe cobra su propia comisión de tarjeta en cada pago."
