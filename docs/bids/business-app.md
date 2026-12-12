@@ -1,25 +1,25 @@
 # Bids on the Business side
 
-Where a place sees the bids guests send it and accepts one: the **Bids** page on the web (business.mesita.ai, `apps/web-business`) and Analytics › Bids on the phone's Business side (`apps/mobile`). Since MESITA-6781 the web splits it: `/bids` holds the live bids, Performance › Bids (`/past-bids`) the four numbers and every bid sent. Any team member sees the list; only the owner can accept. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/past-bids` are a 404 and the phone's route goes to the place's first page. The place switches bids on or off in Payments › Bids (`place_settings.bids`, on by default).
+Where a place sees the bids guests send it and accepts one: two pages, the same on the web (business.mesita.ai, `apps/web-business`) and on the phone's Business side (`apps/mobile`): **Bids** (`/bids`) holds the live bids, **Performance › Bids** (`/past-bids`) the four numbers and every bid sent. Any team member sees the list; only the owner can accept. Every figure is the server's (`business-bid-list`); the clients only format. With the `bids` flag off the tab is not in the menu, `/places/<id>/bids` and `/past-bids` are a 404 and the phone goes to Performance › Customers. The place switches bids on or off in Payments › Bids (`place_settings.bids`, on by default).
 
 ## Where it sits
 
-On the web, the first menu row, where a place opens; on the phone, a pill after Vouchers. While bids are live at the place, the web's row wears a wine count and the phone's a green "N live" box: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
+Bids is the first menu row, where a place opens; past bids are a choice of Performance, after Vouchers. While bids are live at the place, the row wears a wine count: the web's rail and the phone's side menu each read `business-bid-list` with `scope: "live"` every 30 seconds while the app is in front. A 404 (the place does not take bids) hides only the box, never the row.
 
-## The page
+## The pages
 
-Top to bottom on the phone; the web draws Live now on `/bids`, with "How it works" under it, and the rest on `/past-bids`:
+Live now is `/bids`, with "How it works" under it; the rest is `/past-bids`:
 
-- **Header.** "Settings in Payments" (to Payments › Bids) and, on the web, Export: a CSV of both lists, paged through the History cursor, every cell passed through `safeCell`.
-- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after Mesita's 10% fee": the price less Mesita's 10%, before Stripe's fee); Credit you gave ("of it MX$… bonus"; "You owe in food" on the web). Accepted and the two sums leave out a refunded or partly refunded purchase.
-- **Live now.** Its header carries the credit room ("MX$… of MX$… credits available"). Each bid: the guest (name and photo only with Show profile on, else "Private guest"), what they pay, the bonus now with "falling", Credit you owe (red), You receive (green), the clock and a bold amber "N places competing". From the `lg` breakpoint the web draws a table; below it, and on the phone, a block with the amber box and Accept, green on the phone and wine on the web. Accept is left out for an editor, and disabled when the room does not hold the credit ("Not enough credit available"), when the time is up, or while another Accept is out.
+- **Header.** "Settings in Payments" (to Payments › Bids) and, on past bids, Export: a CSV of both lists, paged through the History cursor, every cell passed through `safeCell`.
+- **Four numbers.** Live now; Accepted ("of N sent to you"); You received (green, "after Mesita's 10% fee": the price less Mesita's 10%, before Stripe's fee); Credit you gave ("of it MX$… bonus"). Accepted and the two sums leave out a refunded or partly refunded purchase.
+- **Live now.** Its header carries the credit room ("MX$… of MX$… credits available"). Each bid: the guest (name and photo only with Show profile on, else "Private guest"), what they pay, the bonus now with "falling", Credit you owe (red), You receive (green), the clock and a bold amber "N places competing". From the `lg` breakpoint the web draws a table; below it, and on the phone, a stacked block with a wine Accept. Accept is left out for an editor, and disabled when the room does not hold the credit ("Not enough credit available"), when the time is up, or while another Accept is out.
 - **History.** Every other bid sent here, newest first, 50 at a time (Older); "Showing N of M", M being the server's `stats.ended`. Columns: When · Guest paid · Bonus · Credit you owe (red) · Status (the ticket catalog's word and colour). A row opens the ticket. The web's table lists the live bids above them.
 
 **Polling.** The page reads the live list every 5 seconds while visible (web) or focused with the app in front (phone), never while an Accept is out. The clock ticks locally from `seconds_left`; a bid at zero reads Expired before the server says so. A failed read keeps the last list and says "Couldn't refresh the bids". When a bid leaves the live list the whole page is read again.
 
 ## Accept
 
-A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling.", a pie (green: the cash; red: the rest; the credit inside), You get now (green), You give away (red), and one sentence: "You are accepting **MX$900 in cash** in exchange for **MX$1,352 of your credits**: MX$1,000 now and the MX$352 bonus in 1 hour. This cannot be undone." Then:
+A window (a `<dialog>` on the web, a sheet on the phone): "Accept Ana's bid?", "Bonus now 35.21%, still falling.", what the place gets (green) and what it owes in food, now and in 1 hour (red), each one sentence. An accepted bid cannot be undone. Then:
 
 - accepted: the window closes, the page reads again and the ticket opens;
 - 202 processing: "The guest's payment is still going through", and the window waits until the bid leaves the live list;
@@ -44,5 +44,5 @@ Each bid carries `place_cents`, `give_cents` (credit − place cents), `credit_c
 ## Files
 
 - Web: `apps/web-business/src/app/(console)/places/[id]/bids/` (`page.tsx`, `BidsPanel`, `AcceptDialog`, `BidTicket`, `BidPie`) and `…/past-bids/` (`PastBidsPanel`), `src/lib/bids.ts`, `src/lib/use-live-bids.ts`, the words in `src/i18n/locales/bids/`; the Bid row of Payments › Switches (`places/[id]/payments/SwitchesTable.tsx`, drawn by `PaymentsPanel.tsx`).
-- Phone: `apps/mobile/src/features/business/bids/` (`accept-sheet`, `bid-pie`, `bid-ticket-sheet`, `live-bid-block`, `api`) and `features/business/screens/bids-screen.tsx`.
+- Phone: `apps/mobile/src/features/business/bids/` (`accept-sheet`, `bid-pie`, `bid-ticket-sheet`, `live-bid-block`, `api`) and `features/business/screens/` (`bids-screen.tsx`, `past-bids-screen.tsx`).
 - Server: `_shared/wallet/bids.ts` (`listPlaceBids`, `placeBidStats`, `parseBidListBody`, `bidTimeline`).

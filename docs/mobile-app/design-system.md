@@ -1,6 +1,6 @@
 # Design system
 
-**The phone app sets the guest look, and the web copies it.** The look is achromatic (ink on white and grey, one font, Inter) with colour only where it names an action. The bottom bar and every header are Mesita's own, drawn; the system keeps its own pieces: alerts, the share sheet, push, permission prompts, the photo picker, the keyboard, picker wheels, swipe-back and Android Back, haptics and the map's tiles. The Business side keeps the web's function in this app's look ([Two sides](business-side.md)). The values are [Design tokens](design-tokens.md); loading and failure states are [Screen states](screen-states.md); the brand law is [Brand](../brand/README.md).
+**The phone app sets the guest look, and the web copies it.** The look is achromatic (ink on white and grey, one font, Inter) with colour only where it names an action. The bottom bar and every header are Mesita's own, drawn; the system keeps its own pieces: alerts, the share sheet, push, permission prompts, the photo picker, the keyboard, picker wheels, swipe-back and Android Back, haptics and the map's tiles. The Business side wears the web console's wine and settings cards in this app's font ([Two sides](business-side.md)). The values are [Design tokens](design-tokens.md); loading and failure states are [Screen states](screen-states.md); the brand law is [Brand](../brand/README.md).
 
 ## The rules
 

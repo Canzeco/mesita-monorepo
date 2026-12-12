@@ -26,7 +26,7 @@ One colour per thing a person does, in `brand.json` `color.action`. The script w
 | `reserve` | Booking a table for later | red `#da3743` | white | 4.56:1 | The Reserve button, the reservation pickers, the Reserve page's step bar |
 | `business` | The owner's main action on a Mesita Business page | near-black `#1a0708` (`oklch(0.16 0.035 15)`) | the page ground `#fbf6f7` | 18.21:1 | Mesita Business's primary buttons (Save, Continue, sign in) and its ON switches |
 
-Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`. There the role is the wine `#940543` on white (MESITA-6781, Pato's canvas), set under the generated block of its `globals.css`; the phone keeps the near-black.
+Yellow is Premier's colour, not an action colour. Reserve red is never an error: errors use each app's `--destructive`. In web-business the shell, the kit and the Monitor frame draw their main actions and ON switches with `bg-action-business text-action-business-foreground`. There the role is the wine `#940543` on white (MESITA-6781, Pato's canvas), set under the generated block of its `globals.css`, and the phone's Business side (MESITA-6782, `businessColors` in `apps/mobile/src/theme.ts`).
 
 ## Status colours
 
