@@ -10,7 +10,7 @@ A super-admin creates a place from Multiple Places › Mesita Create ([edit boxe
 
 The phone's **Add to Mesita**. It is get-or-create:
 
-1. An anonymous session is refused 401 `sign_in` before anything. Anonymous visitors never add a place in the app.
+1. An anonymous session is refused 401 `sign_in` before anything. A visitor with no account adds only by paying, through the anonymous doors below.
 2. A Google Place ID Mesita holds answers 200 `created: false` with the place, before any gate and any Google spend. A held place that is paused or archived answers 409 `place_not_listed`.
 3. **Create the profile on open · consumer app** must be on, else 403 `create_on_open_off`.
 4. While **Charge to add a place** is on, a new place answers 402 `payment_required` with the price and is never created here; the paid path is the only way in ([the paid add](paid-add.md)).
@@ -18,7 +18,7 @@ The phone's **Add to Mesita**. It is get-or-create:
 
 Success is 201 `created: true`. A created place writes `place_added` on the guest's add flow ([the add funnel](add-funnel.md)).
 
-**Where a guest starts Add.** Three doors on the phone lead to one page, `/place/add`: Home's promo card, Search's empty card (`search-card.tsx`) and the results panel's `AddPlaceRow` (`features/discovery/components/results-panel.tsx`). Each pushes the page with the active point or the map centre as `lat`/`lng` (and Search's typed name as `q`) through `memberPush`, so a visitor signs in first. The categories window has no Add row. Before Generate, the Add sheet shows a preview from one verdict (`_shared/places/consumer-create-verdict.ts`) that also guards the create, so the preview never offers Generate when Create would refuse.
+**Where a guest starts Add.** Three doors on the phone lead to one page, `/place/add`: Home's promo card, Search's empty card (`search-card.tsx`) and the results panel's `AddPlaceRow` (`features/discovery/components/results-panel.tsx`). Each pushes the page with the active point or the map centre as `lat`/`lng` (and Search's typed name as `q`) with no sign-in (MESITA-6761). The categories window has no Add row. Before Generate, the Add sheet shows a preview from one verdict (`_shared/places/consumer-create-verdict.ts`) that also guards the create, so the preview never offers Generate when Create would refuse.
 
 ## Business: `business-place-create`
 
@@ -31,9 +31,9 @@ Business › Claim your place › **Add and claim** (web-business `/add`; the ph
 
 It writes no `place_members` row: the owner goes on to the claim. With the `premier_subscriptions` flag on, the same EF also serves a tier step (`action: pricing | start | status`) that sells the add with Premier ([Premier at add](../premier/at-add.md)).
 
-## Guest web, with no sign-in
+## Guest web and the phone app, with no sign-in
 
-mesita.ai's Add a place pays without an account through `consumer-place-create-anonymous-start` and `consumer-place-create-anonymous-get`. It never creates a place directly: a paid row does ([the paid add](paid-add.md)).
+mesita.ai's Add a place, and the phone's Create a place for a visitor with no account, pay without an account through `consumer-place-create-anonymous-start` and `consumer-place-create-anonymous-get`. It never creates a place directly: a paid row does ([the paid add](paid-add.md)).
 
 ## The paid row
 

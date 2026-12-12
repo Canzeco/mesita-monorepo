@@ -25,12 +25,15 @@ export function AddDoneScreen({
   rowId,
   cancelled,
   gid = null,
+  visitor,
   onOpen,
   onSearch,
 }: {
   rowId: string;
   cancelled: boolean;
   gid?: string | null;
+  /** Paid with no account: read at the anonymous door (MESITA-6761). */
+  visitor: boolean;
   onOpen: (placeId: string) => void;
   onSearch: () => void;
 }) {
@@ -49,7 +52,7 @@ export function AddDoneScreen({
     let cancelSent = false;
     const ask = async () => {
       try {
-        const payment = await getPlaceCreate(rowId, { cancel: cancelled && !cancelSent });
+        const payment = await getPlaceCreate(rowId, { cancel: cancelled && !cancelSent, member: !visitor });
         cancelSent = true;
         if (!live) return;
         const view = placeCreateReturnView(payment, { elapsedMs: Date.now() - started, cancelled });
@@ -73,7 +76,7 @@ export function AddDoneScreen({
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [rowId, cancelled, gid]);
+  }, [rowId, cancelled, gid, visitor]);
 
   const view: Shown = rowId ? shown : { kind: "failed" };
   if (view.kind === "poll" || view.kind === "open") {

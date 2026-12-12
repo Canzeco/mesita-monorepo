@@ -116,7 +116,7 @@ const suggestionSchema = z.object({
   kind: z.string().nullish().catch(null),
 });
 
-/** Google places a member can add. Cities are left out: those set Search's centre. */
+/** Google places anyone can add, no account needed (MESITA-6761). Cities are left out: those set Search's centre. */
 export async function suggestPlaces(
   input: string,
   sessionToken: string,
@@ -127,6 +127,7 @@ export async function suggestPlaces(
     // Biased to the map's point Search opened Add from (the web's /search/add?lat&lng).
     { input, sessionToken, mode: "fast", ...(near ? { lat: near.lat, lng: near.lng } : {}) },
     z.object({ predictions: z.array(suggestionSchema) }),
+    { noAccount: true },
   );
   return answer.predictions.filter((row) => row.kind !== "location");
 }

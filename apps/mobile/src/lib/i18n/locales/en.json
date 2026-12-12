@@ -1061,7 +1061,6 @@
     "generate": {
       "closedLine": "Creating places isn't available in the app.",
       "notYetTitle": "Not on Mesita yet",
-      "signInToAdd": "Sign in to create a place.",
       "addFailed": "Could not create that place.",
       "addThis": "Create this place?",
       "adding": "Creating…",

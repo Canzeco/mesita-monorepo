@@ -28,7 +28,7 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 
 | Group | Routes |
 | --- | --- |
-| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Upgrade, `place/_layout` walls Add and Find your place, all to sign-in), `categories`, `location`, `kit`. Pay and Me show a sign-in invitation in place for an anonymous visitor |
+| Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Upgrade, `place/_layout` walls Find your place, all to sign-in; Create a place needs no account), `categories`, `location`, `kit`. Pay and Me show a sign-in invitation in place for an anonymous visitor |
 | Anonymous only | `sign-in`, `welcome` |
 | Members only | `reserve`, `reservations`, `social`, `wallet` |
 | Signed in | `business`: any signed-in account, onboarded or not; its own door asks for Google ([Two sides](business-side.md)) |

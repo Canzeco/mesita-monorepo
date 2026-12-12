@@ -19,7 +19,8 @@ import { useT } from "@/lib/i18n/useT";
  *  per pause, not one per letter. */
 const LOOKUP_REST_MS = 250;
 
-/** Members add a Google place Mesita does not have yet. A guest is sent to sign in. */
+/** Anyone adds a Google place Mesita does not have yet, paying with no account
+ *  (MESITA-6761). Only a free add (charging off) asks to sign in. */
 export function AddPlaceScreen({
   onSignIn,
   onCreated,
@@ -68,16 +69,6 @@ export function AddPlaceScreen({
     },
     [],
   );
-  if (!member) {
-    return (
-      <View style={styles.page}>
-        <Text role="body">{t("search.generate.signInToAdd")}</Text>
-        <Pressable onPress={onSignIn}>
-          <Text role="label">Sign in</Text>
-        </Pressable>
-      </View>
-    );
-  }
   const look = (value: string) => {
     setTerm(value);
     if (timer.current) clearTimeout(timer.current);
@@ -98,8 +89,14 @@ export function AddPlaceScreen({
     if (adding) return;
     const row = rows.find((r) => r.placeId === placeId);
     const target: PaidAddTarget = { gid: placeId, name: row?.mainText ?? "", address: row?.secondaryText ?? null };
-    if (paid) {
+    // A visitor whose price has not loaded still gets the paid card: it waits
+    // for the price, and Pay stays off until then.
+    if (paid || (!member && !pricing)) {
       setPaying(target);
+      return;
+    }
+    if (!member) {
+      onSignIn();
       return;
     }
     setAdding(true);

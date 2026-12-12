@@ -68,16 +68,15 @@ export function usePlaceMoney(placeId: string): MoneyRead {
 }
 
 /** What adding a new place costs now (MESITA-5180), or null while it is
- *  unknown (a guest, loading, or a failed read: today's free Add, and a 402
- *  from the create turns the add paid). */
+ *  unknown (loading, or a failed read: a member's free Add, and a 402 from
+ *  the create turns the add paid). A visitor reads it too (MESITA-6761). */
 export function useAddPricing(): PlaceCreatePricing | null {
   const member = useGate().member;
   // MESITA-6405: one price in every country, so one read serves every place.
   const pricing = useQuery({
-    queryKey: ["place-create-pricing"],
-    enabled: member,
+    queryKey: ["place-create-pricing", member],
     staleTime: 5 * 60_000,
-    queryFn: ({ signal }) => getPlaceCreatePricing(signal),
+    queryFn: ({ signal }) => getPlaceCreatePricing(member, signal),
   });
-  return member ? (pricing.data ?? null) : null;
+  return pricing.data ?? null;
 }

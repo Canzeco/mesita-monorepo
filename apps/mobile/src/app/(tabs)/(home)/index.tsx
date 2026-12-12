@@ -16,8 +16,8 @@ const isLens = (v: unknown): v is LinkLens => typeof v === "string" && LENSES.ha
 
 export default function Route() {
   const router = useRouter();
-  // Reserve, Offers, Add a place and a person ask a guest without an account
-  // to sign in first (MESITA-5511).
+  // Reserve, Offers and a person ask a guest without an account to sign in
+  // first (MESITA-5511); Create a place does not (MESITA-6761).
   const memberPush = useMemberPush();
   const welcome = useCallback(() => router.push("/welcome"), [router]);
   // Menu wears its open state while the Categories window is up.
@@ -46,7 +46,7 @@ export default function Route() {
         router.push("/categories");
       }}
       menuOpen={menuOpen}
-      onAdd={(at) => memberPush(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
+      onAdd={(at) => router.push(at ? `/place/add?${new URLSearchParams({ lat: String(at.lat), lng: String(at.lng) }).toString()}` : "/place/add")}
       onReferrals={() => memberPush("/me/partners")}
       onWelcome={welcome}
       tables={tables}

@@ -51,7 +51,10 @@ const appleMerchantId = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID?.trim() ?? "";
 // Me › Referrals opens this app when it is installed. The same prefixes as
 // the site's association files (apps/web-landing lib/app-association.ts
 // APP_LINK_PATHS); the site serves them only once the Apple Team ID and the
-// Android fingerprint are set (MESITA-5843). The store app only: the
+// Android fingerprint are set (MESITA-5843). iOS does not declare them yet
+// (MESITA-6761): Associated Domains needs a new Apple provisioning profile,
+// made at an Apple sign-in, and the links cannot work before MESITA-5843.
+// Add `associatedDomains: ["applinks:mesita.ai"]` to `ios` then. The store app only: the
 // development client has its own id, which the files do not name. Takes
 // effect in the next native build.
 const APP_LINK_HOST = "mesita.ai";
@@ -78,7 +81,6 @@ const config: ExpoConfig = {
     supportsTablet: false,
     // Continue with Apple (MESITA-5405): the Sign in with Apple capability.
     usesAppleSignIn: true,
-    ...(appLinks ? { associatedDomains: [`applinks:${APP_LINK_HOST}`] } : {}),
     // Each screen says its own status bar (statusBarStyle): the photo's is light.
     // Stripe's card scanner links the camera API, so App Store Connect rejects
     // the upload (ITMS-90683) without a camera purpose string (MESITA-5035).
