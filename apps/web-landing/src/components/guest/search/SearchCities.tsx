@@ -293,11 +293,20 @@ export function CityChips({
       window.removeEventListener("pointerdown", down);
     };
   }, [open]);
+  // The page's opening places the line on its city (a stored one arrives a
+  // moment late); from the first pick on, only the visitor scrolls it
+  // (MESITA-6801).
+  const picked = useRef(false);
   useEffect(() => {
+    if (picked.current) return;
     const el = line.current;
     const on = el?.querySelector<HTMLElement>('[aria-current="true"]');
     if (el && on) el.scrollLeft = Math.max(0, on.offsetLeft - el.offsetLeft - 8);
   }, [activeId]);
+  const pick = (c: City) => {
+    picked.current = true;
+    onPick(c);
+  };
   const pill =
     "shadow-float inline-flex h-11 shrink-0 items-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98]";
   return (
@@ -322,7 +331,7 @@ export function CityChips({
             <button
               key={c.id}
               type="button"
-              onClick={() => onPick(c)}
+              onClick={() => pick(c)}
               aria-current={on || undefined}
               className={cn(pill, "pr-4 pl-1.5", on ? "bg-[#141414] text-white" : "bg-card text-foreground hover:bg-soft")}
             >
@@ -359,7 +368,7 @@ export function CityChips({
                       role="menuitem"
                       aria-current={on || undefined}
                       onClick={() => {
-                        onPick(c);
+                        pick(c);
                         setOpen(false);
                       }}
                       className={cn(

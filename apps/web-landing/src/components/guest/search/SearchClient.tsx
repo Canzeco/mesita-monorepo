@@ -501,15 +501,9 @@ export function SearchClient({
   // tap selects, so no card is ringed until the guest picks one.
   const shownSelectedId = wide ? selectedId : railSelectedId;
 
-  // A PIN TAP SHOWS ITS CARD: from md the selected place's card scrolls into
-  // the column's view.
-  useEffect(() => {
-    if (!wide || !shownSelectedId) return;
-    const row = document.querySelector<HTMLElement>(
-      `[data-search-list] [data-place-id="${CSS.escape(shownSelectedId)}"]`,
-    );
-    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [wide, shownSelectedId]);
+  // THE PLACES COLUMN NEVER SCROLLS BY ITSELF (MESITA-6801, Pato 2026-12-12:
+  // "dont auto scroll places menu when i click"): a pin or card tap only rings
+  // the card.
 
   // A pin's last step before it opens: select it and fly there (MESITA-2488).
   const flyToPin = (id: string, at: { lat: number; lng: number }) => {

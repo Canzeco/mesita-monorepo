@@ -20,7 +20,7 @@ import { SearchRowButtons, SearchRowButtonsSkeleton } from "./SearchRowButtons";
 //
 //   ┌───────┐┌──────────────────────┐
 //   │[Promo]││ Name                 │
-//   │ photo ││ Kind · $$ · ★ 4.7    │  ← no distance (MESITA-6609)
+//   │ photo ││ Kind · $$            │  ← no distance (6609), no stars (6801)
 //   │       ││ Open · until 03:30   │
 //   │       ││ [Reserve ][Discounts] │  ← red, green; grey when not offered
 //   └───────┘└──────────────────────┘

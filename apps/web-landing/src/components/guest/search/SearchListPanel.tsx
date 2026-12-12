@@ -12,9 +12,9 @@ import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
 // a 480px column at the map's right, light grey. A count line first, "48
 // places on the map": what the view loaded, never a total (the answer is
-// capped by the operator, MESITA-6431). Then the places as half-photo cards
-// (SearchListRow), 16px apart; the selected pin's card is ringed and scrolls
-// into view. An area with none says so in one muted line. The phone keeps
+// capped by the operator, MESITA-6431). Then the places as cards
+// (SearchListRow), 16px apart; the selected pin's card is ringed; the
+// column never scrolls by itself (MESITA-6801). An area with none says so in one muted line. The phone keeps
 // the carousel.
 
 /** The count line: 14 / 20 / 6 with the scroller's 10px sides. */
@@ -52,13 +52,12 @@ export function SearchListPanel({
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className={cn("bg-card flex flex-col rounded-[20px] border border-[#ebebeb]", STEP_PAD, STEP_GAP)}>
-                <Skeleton className="h-[224px] rounded-xl" />
+                <Skeleton className="h-[144px] rounded-xl" />
                 <span className="flex flex-col gap-2 px-1">
                   <Skeleton className="h-5 w-3/4 rounded" />
                   <Skeleton className="h-4 w-2/3 rounded" />
                   <Skeleton className="h-4 w-1/3 rounded" />
                 </span>
-                <Skeleton className="h-16 rounded-xl" />
                 <SearchRowButtonsSkeleton big />
               </li>
             ))}

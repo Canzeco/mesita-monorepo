@@ -13,16 +13,16 @@ The map fills the space between the side menu and a **places column** at the rig
 Over the map's top float:
 
 - **The search field**, white, 48px tall, reading "Search places in {city}".
-- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city. **Menu** drops a list of every city with its country, under a heading per continent (MESITA-6746) (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
+- **The city line** (`CityChips` in `SearchCities.tsx`, MESITA-6739), under the field from `md`: **Menu** pinned first (MESITA-6743), then a line of city pills that scrolls sideways, opened on the current city; after that only the visitor scrolls it, a pick never does. **Menu** drops a list of every city with its country, under a heading per continent (MESITA-6746) (the current one bold with a check; Escape or a click outside closes it); then one pill per city, its round flag (the flag clipped to a circle, nothing on it, MESITA-6744) and its name. The city the map is in is the dark pill. A pick flies the map there. On a phone, the cities pop-up.
 
-**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). The card keeps 12px around its edge and between the two buttons, 16px between its blocks. Top to bottom:
+**The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). The card keeps 12px around its edge, between its blocks and between the two buttons. Top to bottom:
 
-- one photo, 224px tall, with nothing on it; a place with no photo shows its family emoji or initials;
-- the name (bold, two lines at most) with **★ 4.7** at its right, then `kind · area · price` in grey ("Taco restaurant · Tecnológico · MX$100–200"), with no distance (the map already says where), then **Open** in green or **Closed** in red with its hour ("Open until 4 AM");
-- one grey strip of equal columns: Google's review count, Instagram's followers, Facebook's followers; a channel with no number draws nothing;
-- the two buttons, 48px tall, Discounts naming its bonus ("Discounts +20%").
+- one photo, 144px tall, with nothing on it; a place with no photo shows its family emoji or initials;
+- the name (bold, two lines at most), then `kind · area · price` in grey ("Taco restaurant · Tecnológico · MX$100–200"), with no distance (the map already says where) and no Google stars;
+- one line: **Open** in green or **Closed** in red with its hour ("Open until 4 AM") at the left; at the right, each behind its logo, Google's review count, Instagram's followers and Facebook's followers. A channel with no number draws nothing, and on a narrow card the numbers go under the hour;
+- the two buttons, 44px tall, Discounts naming its bonus ("Discounts +20%").
 
-Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring and scrolls into view. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
+Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring; the column never scrolls by itself. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
 
 ## Below `md`: the map and the carousel
 
