@@ -8,5 +8,16 @@ export { RouteError as ErrorBoundary } from "@/features/auth";
 export default function Route() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  return <BidTicketScreen bidId={typeof id === "string" ? id : ""} onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })} onAgain={(again) => router.push({ pathname: "/pay/bid", params: { again } })} />;
+  return (
+    <BidTicketScreen
+      bidId={typeof id === "string" ? id : ""}
+      onBack={() => (router.canGoBack() ? router.back() : router.replace({ pathname: "/me/tickets", params: { tab: "bids" } }))}
+      onReserve={(placeId) => router.push({ pathname: "/reserve/[placeId]", params: { placeId } })}
+      onPayBill={(placeId) => router.push({ pathname: "/pay/code", params: { placeId } })}
+      onBid={() => router.push("/pay/bid")}
+      onAgain={(again) => router.push({ pathname: "/pay/bid", params: { again } })}
+      onCards={() => router.push("/me/card")}
+      onHelp={() => router.push("/me/contact")}
+    />
+  );
 }

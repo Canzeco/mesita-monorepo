@@ -47,7 +47,7 @@ export function TicketPage({
           ) : null}
         </ScrollView>
       )}
-      <TaskFoot buttons={buttons} />
+      {whole ? null : <TaskFoot buttons={buttons} />}
     </View>
   );
 }

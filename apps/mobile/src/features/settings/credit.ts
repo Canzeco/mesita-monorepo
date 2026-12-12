@@ -173,7 +173,7 @@ function voucher(wallet: WalletRead, balance: WalletBalance, bought: WalletEntry
     ...(refund
       ? [
           { label: t("tickets.look.toCard"), value: moneyLabel(refunded, cur), strong: true },
-          { label: t("tickets.look.creditsRemoved"), value: moneyLabel(taken, cur) },
+          { label: t("tickets.credit.takenBack"), value: moneyLabel(taken, cur) },
         ]
       : []),
   ];

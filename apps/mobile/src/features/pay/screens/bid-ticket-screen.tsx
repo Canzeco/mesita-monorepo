@@ -1,152 +1,184 @@
-import { Fragment } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert } from "react-native";
 
+import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { Happened, type TicketEvent } from "@/components/happened";
 import { Skeleton } from "@/components/skeleton";
-import { StatusBox } from "@/components/status-box";
-import { Text } from "@/components/text";
+import type { FootButton } from "@/components/task-foot";
+import { TicketCard, type TicketFact } from "@/components/ticket-card";
+import { TicketPage } from "@/components/ticket-page";
 import { clockTime, moneyLabel } from "@/generated/shared/lib/money";
 import { useErrorCopy } from "@/lib/error-copy";
+import { guestTag } from "@/lib/i18n/date-tag";
 import { useT } from "@/lib/i18n/useT";
+import { stepsOf } from "@/lib/steps";
 import { catalogStatus } from "@/lib/ticket-status";
-import { colors, pressedStyle, radius, space } from "@/theme";
+import { toast } from "@/lib/toast";
 
-import { bidCredited, bidWon, bonusBpsAt, bonusCentsAt, pctLabel, type Bid, type BidsRead } from "../bids";
-import { useBids, useNow } from "../use-bids";
-import { Lines } from "./bid-screen";
+import { BIDS_KEY, bidCredited, bidWon, bonusBpsAt, bonusCentsAt, cancelBid, cancelRefusal, wholePct, type Bid, type BidsRead, type BidStatus } from "../bids";
+import { cardDots } from "../method";
+import { useBids, useNow, useSavedCards } from "../use-bids";
 
-/** THE BID TICKET (Pato's mockup, 2026-12-09, MESITA-6543), Tickets › Bids'
- *  row opened: its one status box, the place, what was paid, the bonus and
- *  the credit, a timeline (sent → accepted → paid → bonus lands), and
- *  Reserve a table at the place that won it. The words of the status are
- *  the ticket catalog's (bid). An expired or failed bid offers Send it
- *  again: Send a bid with its amount and places (MESITA-6770). */
-export function BidTicketScreen({ bidId, onReserve, onAgain }: { bidId: string; onReserve: (placeId: string) => void; onAgain: (bidId: string) => void }) {
+export type BidTicketDoors = {
+  onBack: () => void;
+  onReserve: (placeId: string) => void;
+  onPayBill: (placeId: string) => void;
+  /** The bid screen: a live bid, or a new one. */
+  onBid: () => void;
+  /** A new bid with this one's amount and places (MESITA-6770). */
+  onAgain: (bidId: string) => void;
+  onCards: () => void;
+  onHelp: () => void;
+};
+
+/** THE BID TICKET (MESITA-6543, the Pay canvas, MESITA-6794), Tickets › Bids'
+ *  row opened: the one header with its steps, the ticket, what happened and
+ *  the next thing to do. The words of the status are the ticket catalog's. */
+export function BidTicketScreen({ bidId, ...doors }: { bidId: string } & BidTicketDoors) {
   const t = useT();
-  const insets = useSafeAreaInsets();
   const { query } = useBids();
   const copy = useErrorCopy(query.error);
-  const live = query.data?.bids.find((b) => b.id === bidId)?.status === "live";
-  const now = useNow(live);
-  if (query.isPending) return <Skeleton style={styles.fill} />;
-  if (query.isError) return <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />;
-  const read = query.data;
+  const read = query.data ?? null;
   const bid = read?.bids.find((b) => b.id === bidId) ?? null;
-  if (!read || !bid) {
-    return (
-      <View style={[styles.fill, styles.center]}>
-        <Text role="body" tone="muted">{t("bids.ticket.notFound")}</Text>
-      </View>
-    );
-  }
-  const won = bidWon(bid.status);
-  // MESITA-6766: a refunded or disputed bid was won; one line says what
-  // happened to the money, the status box the catalog's word.
-  const note = bid.status === "refunded" ? t("bids.ended.refundedLine") : bid.status === "disputed" ? t("bids.ended.disputedLine") : null;
-  const place = won ? bidPlaceLabel(read, bid.accepted_place_id, t("bids.ticket.aPlace")) : bid.place_ids.map((id) => bidPlaceLabel(read, id, t("bids.ticket.aPlace"))).join(", ");
-  const bps = bonusBpsAt(bid, read.readAt, Math.max(now, read.readAt));
-  const bonus = won ? bid.bonus_cents : bonusCentsAt(bid.amount_cents, bps);
+  // A status this build does not know is never drawn as another one.
+  if (read && bid?.status) return <Ticket bid={bid} status={bid.status} read={read} {...doors} />;
   return (
-    <View style={styles.fill}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.titleRow}>
-          <Text role="title" style={styles.grow}>{moneyLabel(bid.amount_cents, bid.currency)}</Text>
-          {bid.status ? <StatusBox status={catalogStatus("bid", bid.status)} /> : null}
-        </View>
-        {note ? (
-          <View style={styles.card}>
-            <Text role="body">{note}</Text>
-          </View>
-        ) : null}
-        <Lines
-          rows={[
-            { label: t("bids.ticket.place"), value: place },
-            { label: t("bids.ticket.paid"), value: won ? moneyLabel(bid.amount_cents, bid.currency) : "—" },
-            { label: t("bids.ticket.bonus"), value: `${pctLabel(won ? bid.bonus_bps : bps)} · ${moneyLabel(bonus, bid.currency)}` },
-            { label: t("bids.ticket.credit"), value: moneyLabel(bid.amount_cents + bonus, bid.currency) },
-          ]}
-        />
-        <View style={styles.card}>
-          <Text role="strong">{t("bids.ticket.timeline")}</Text>
-          {timeline(bid, t).map((step, i, all) => (
-            <Fragment key={step.label}>
-              <View style={styles.step}>
-                <View style={styles.rail}>
-                  <View style={[styles.dot, step.done ? styles.dotOn : null]} />
-                  {i < all.length - 1 ? <View style={[styles.bar, step.done && all[i + 1].done ? styles.barOn : null]} /> : null}
-                </View>
-                <View style={styles.stepWords}>
-                  <Text role="label" tone={step.done ? "ink" : "muted"}>{step.label}</Text>
-                  {step.at ? <Text role="small" tone="muted">{clockTime(step.at)}</Text> : null}
-                </View>
-              </View>
-            </Fragment>
-          ))}
-        </View>
-      </ScrollView>
-      {bidCredited(bid.status) && bid.accepted_place_id ? (
-        <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
-          <Pressable accessibilityRole="button" onPress={() => onReserve(bid.accepted_place_id as string)} style={({ pressed }) => [styles.reserve, pressed && pressedStyle]}>
-            <Text role="strong" tone="onInk">{t("bids.ticket.reserve")}</Text>
-          </Pressable>
-        </View>
-      ) : bid.status === "expired" || bid.status === "failed" ? (
-        <View style={[styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
-          <Pressable accessibilityRole="button" onPress={() => onAgain(bid.id)} style={({ pressed }) => [styles.reserve, styles.again, pressed && pressedStyle]}>
-            <Text role="strong" tone="onBid">{t("bids.ended.sendAgain")}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-    </View>
+    <TicketPage title="Bid" onBack={doors.onBack} whole>
+      {query.isPending ? (
+        <Skeleton style={{ flex: 1 }} />
+      ) : query.isError ? (
+        <ErrorState message={copy.message} offline={copy.offline} requestId={copy.requestId} onRetry={() => void query.refetch()} />
+      ) : (
+        <EmptyState icon="gavel" title={t(bid ? "bids.loadFailed" : "bids.ticket.notFound")} action={{ label: t("tickets.backToTickets"), onPress: doors.onBack }} />
+      )}
+    </TicketPage>
   );
+}
+
+function Ticket({ bid, status, read, onBack, onReserve, onPayBill, onBid, onAgain, onCards, onHelp }: { bid: Bid; status: BidStatus; read: BidsRead } & BidTicketDoors) {
+  const t = useT();
+  const client = useQueryClient();
+  const state = catalogStatus("bid", status);
+  const live = status === "live";
+  const won = bidWon(status);
+  const now = useNow(live);
+  const m = (cents: number) => moneyLabel(cents, bid.currency);
+  const at = (iso: string | null | undefined) => (iso ? clockTime(iso, undefined, guestTag()) || null : null);
+  const aPlace = t("bids.ticket.aPlace");
+  const winner = bidPlaceLabel(read, bid.accepted_place_id, aPlace);
+  const winnerId = bid.accepted_place_id ?? null;
+  const bps = won ? bid.bonus_bps : bonusBpsAt(bid, read.readAt, Math.max(now, read.readAt));
+  const bonus = won ? bid.bonus_cents : bonusCentsAt(bid.amount_cents, bps);
+  const landed = status === "completed";
+  // Refunded took the credit back: no row says it is still the guest's.
+  const holds = won && status !== "refunded";
+  // The card the bid charges, named only while it is still saved.
+  const cards = useSavedCards(!!bid.card_pm_id);
+  const card = cards.data?.cards.find((c) => c.id === bid.card_pm_id) ?? null;
+
+  const cancel = useMutation({
+    mutationFn: () => cancelBid(bid.id),
+    onSuccess: () => toast(t("bids.live.cancelled")),
+    onError: (err) => toast(t(cancelRefusal(err))),
+    onSettled: () => void client.invalidateQueries({ queryKey: BIDS_KEY }),
+  });
+  const askCancel = () =>
+    Alert.alert(t("bids.live.cancelAsk"), t("bids.live.cancelBody"), [
+      { text: t("bids.live.keep"), style: "cancel" },
+      { text: t("bids.live.cancel"), style: "destructive", onPress: () => cancel.mutate() },
+    ]);
+
+  const first = catalogStatus("bid", "live").label;
+  const steps =
+    live || status === "paid_bonus_pending" || landed
+      ? stepsOf([first, t("bids.ticket.accepted"), t("tickets.look.bonusReady")], live ? 1 : landed ? 3 : 2)
+      : won
+        ? stepsOf([first, t("bids.ticket.accepted"), state.label], 3)
+        : stepsOf([first, state.label], 2);
+
+  const lines: Record<BidStatus, string[]> = {
+    live: [
+      t(bps > bid.floor_bps ? "tickets.look.bonusFalling" : "tickets.look.bonusNow", { pct: wholePct(bps) }),
+      t(bid.accepting ? "bids.live.accepting" : "bids.pick.wins"),
+    ],
+    paid_bonus_pending: [
+      t("tickets.look.acceptedSpend", { place: winner }),
+      ...(bonus > 0 && bid.bonus_available_at ? [t("tickets.look.moreAt", { amount: m(bonus), time: at(bid.bonus_available_at) })] : []),
+    ],
+    completed: [t("tickets.look.allReadyAt", { place: winner })],
+    expired: [t("tickets.look.bidExpired")],
+    cancelled: [t("tickets.look.bidCancelled")],
+    failed: [t("tickets.look.bidDeclined")],
+    refunded: [t("bids.ended.refundedLine")],
+    disputed: [t("bids.ended.disputedLine")],
+  };
+
+  const names = bid.place_ids.map((id) => bidPlaceLabel(read, id, aPlace)).join(", ");
+  const facts: TicketFact[] = [
+    live
+      ? { label: t("pay.bill.youPay"), value: m(bid.amount_cents), sub: t("tickets.look.onlyIf") }
+      : { label: t("tickets.visit.youPaid"), value: m(won ? bid.amount_cents : 0) },
+    ...(live || holds ? [{ label: t("tickets.look.bonusPct", { pct: wholePct(bps) }), value: m(bonus) }] : []),
+    ...(holds ? [{ label: t("tickets.look.yourCredits"), value: m(bid.amount_cents + bonus), strong: true }] : []),
+    { label: t("tickets.look.sentTo"), value: t("bids.placeCount", { count: bid.place_ids.length }), sub: names },
+    ...(card ? [{ label: t("tickets.visit.partCard"), value: cardDots(card) }] : []),
+  ];
+
+  const buttons: FootButton[] = live
+    ? [
+        { label: t("tickets.look.openLive"), onPress: onBid },
+        ...(bid.accepting ? [] : [{ label: t("bids.live.cancel"), kind: "line" as const, busy: cancel.isPending, onPress: askCancel }]),
+      ]
+    : bidCredited(status) && winnerId
+      ? [
+          { label: t("bids.ticket.reserve"), onPress: () => onReserve(winnerId) },
+          { label: t("pay.payBill"), kind: "line", onPress: () => onPayBill(winnerId) },
+        ]
+      : status === "disputed"
+        ? [{ label: t("tickets.look.getHelp"), onPress: onHelp }]
+        : [
+            { label: t("bids.ended.again"), onPress: () => (status === "expired" || status === "failed" ? onAgain(bid.id) : onBid()) },
+            ...(status === "failed" ? [{ label: t("bids.card.title"), kind: "line" as const, onPress: onCards }] : []),
+          ];
+
+  return (
+    <TicketPage title="Bid" line={won ? winner : t("tickets.look.sentToPlaces", { count: bid.place_ids.length })} onBack={onBack} steps={steps} buttons={buttons}>
+      <TicketCard status={state} big={m(landed ? bid.amount_cents + bonus : bid.amount_cents)} lines={lines[status]} facts={facts} />
+      <Happened title={t("tickets.look.happened")} events={events()} />
+    </TicketPage>
+  );
+
+  function events(): TicketEvent[] {
+    const sent: TicketEvent = { what: t("tickets.look.sentIt"), when: at(bid.created_at) };
+    if (live) {
+      const hours = read.rules.bonus_after_sec / 3600;
+      return [
+        sent,
+        { what: t("tickets.look.placeAccepts"), when: t("tickets.look.waiting"), state: "next" },
+        { what: t("tickets.look.bonusReady"), when: Number.isInteger(hours) && hours > 0 ? t("tickets.look.hoursAfter", { count: hours }) : null, state: "next" },
+      ];
+    }
+    if (status === "expired") return [sent, { what: t("tickets.look.timeRanOut"), when: at(bid.expires_at) }];
+    if (status === "cancelled") return [sent, { what: t("tickets.look.youCancelled") }];
+    if (status === "failed") return [sent, { what: t("tickets.look.placeAccepted"), when: at(bid.accepted_at) }, { what: t("tickets.look.cardDeclined"), state: "bad" }];
+    return [
+      sent,
+      { what: t("bids.accepted.title", { place: winner }), when: at(bid.accepted_at) },
+      { what: t("tickets.visit.youPaid"), when: at(bid.accepted_at) },
+      ...(status === "refunded"
+        ? [{ what: state.label }]
+        : status === "disputed"
+          ? [
+              { what: t("tickets.look.disputeOpened"), state: "bad" as const },
+              { what: t("tickets.look.bankDecides"), when: t("tickets.look.waiting"), state: "next" as const },
+            ]
+          : [{ what: t("tickets.look.bonusReady"), when: at(bid.bonus_available_at), state: landed ? ("done" as const) : ("next" as const) }]),
+    ];
+  }
 }
 
 /** A place's name as the bid screens say it. */
 export function bidPlaceLabel(read: BidsRead, id: string | null | undefined, fallback: string): string {
   return (id ? read.names[id]?.name : null) ?? read.places.find((p) => p.place_id === id)?.name ?? fallback;
 }
-
-/** Sent → accepted → paid → bonus lands; a bid that ended without a place
- *  ends at its status. */
-function timeline(bid: Bid, t: (key: string) => string): { label: string; at: string | null; done: boolean }[] {
-  const won = bidWon(bid.status);
-  const sent = { label: t("bids.ticket.sent"), at: bid.created_at, done: true };
-  if (bid.status === "expired" || bid.status === "cancelled" || bid.status === "failed") {
-    return [sent, { label: catalogStatus("bid", bid.status).label, at: null, done: true }];
-  }
-  if (bid.status === "refunded" || bid.status === "disputed") {
-    // Won, then the money went back or the bank disputes it: no bonus step.
-    return [
-      sent,
-      { label: t("bids.ticket.accepted"), at: bid.accepted_at ?? null, done: true },
-      { label: t("bids.ticket.charged"), at: bid.accepted_at ?? null, done: true },
-      { label: catalogStatus("bid", bid.status).label, at: null, done: true },
-    ];
-  }
-  return [
-    sent,
-    { label: t("bids.ticket.accepted"), at: won ? (bid.accepted_at ?? null) : null, done: won },
-    { label: t("bids.ticket.charged"), at: won ? (bid.accepted_at ?? null) : null, done: won },
-    { label: t("bids.ticket.bonusLands"), at: won ? (bid.bonus_available_at ?? null) : null, done: bid.status === "completed" },
-  ];
-}
-
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.page },
-  center: { alignItems: "center", justifyContent: "center" },
-  body: { padding: space.lg, gap: space.md },
-  grow: { flex: 1 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: space.md },
-  card: { backgroundColor: colors.paper, borderRadius: radius["2xl"], borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  step: { flexDirection: "row", gap: space.md, minHeight: 44 },
-  rail: { width: 14, alignItems: "center" },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.paper, marginTop: 2 },
-  dotOn: { backgroundColor: colors.bid, borderColor: colors.bid },
-  bar: { flex: 1, width: 2, backgroundColor: colors.border },
-  barOn: { backgroundColor: colors.bid },
-  stepWords: { flex: 1, gap: 2, paddingBottom: space.sm },
-  foot: { paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.border },
-  reserve: { height: 52, borderRadius: radius.xl, alignItems: "center", justifyContent: "center", backgroundColor: colors.reserve },
-  again: { backgroundColor: colors.bid },
-});
