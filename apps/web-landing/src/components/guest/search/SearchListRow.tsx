@@ -31,6 +31,21 @@ export function searchFactLine(place: Place): string | null {
 // - Reserve · Discounts +X%, 44px (SearchRowButtons `big`).
 // The photos, name and lines are one link that selects the place and opens
 // it; the buttons never do. The selected place's card wears an ink ring.
+//
+// ONE STEP, EVERY WAY (MESITA-6749, Pato 2026-12-11: "take care of the grid
+// margins / vertical and horizontal must be the same with the buttons"):
+// 12px around the card, between the photos, between the photos and the
+// name, between the lines and the buttons, and between the two buttons. The
+// photos sit inside that margin, each with its own 10px corners, instead of
+// running to the card's edge.
+
+/** The card's one spacing step: 12px (MESITA-6749). SearchListPanel's
+ *  loading card reads it too. */
+export const STEP_PAD = "p-3";
+export const STEP_GAP = "gap-3";
+/** A photo cell's corners inside the card's 16px ones (16 − 12 + 6). */
+const PHOTO_CELL = "bg-muted relative block overflow-hidden rounded-[10px]";
+
 export function SearchListRow({
   place,
   selected,
@@ -59,7 +74,9 @@ export function SearchListRow({
       data-place-id={place.id}
       data-selected={selected || undefined}
       className={cn(
-        "bg-card flex flex-col overflow-hidden rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-shadow",
+        "bg-card flex flex-col rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)] transition-shadow",
+        STEP_PAD,
+        STEP_GAP,
         selected && "ring-foreground ring-2",
       )}
     >
@@ -67,24 +84,26 @@ export function SearchListRow({
         href={target}
         onClick={() => onSelect(place)}
         aria-current={selected ? "true" : undefined}
-        className="focus-visible:ring-primary flex flex-col outline-none focus-visible:ring-2"
+        className={cn("focus-visible:ring-primary flex flex-col rounded-[10px] outline-none focus-visible:ring-2", STEP_GAP)}
       >
         <span
           className={cn(
-            "bg-muted grid h-[180px] gap-0.5",
+            "grid h-[180px]",
+            STEP_GAP,
             photos.length === 3 ? "grid-cols-[2fr_1fr] grid-rows-2" : photos.length === 2 ? "grid-cols-[2fr_1fr]" : "grid-cols-1",
           )}
           aria-hidden
         >
           {photos.length > 0 ? (
             photos.map((src, i) => (
-              <span key={src} className={cn("relative block overflow-hidden", i === 0 && photos.length === 3 && "row-span-2")}>
+              <span key={src} className={cn(PHOTO_CELL, i === 0 && photos.length === 3 && "row-span-2")}>
                 <SizedImage src={src} size="card" alt="" fill sizes={i === 0 ? "320px" : "160px"} className="object-cover object-center" />
               </span>
             ))
           ) : (
             <span
               className={cn(
+                PHOTO_CELL,
                 "text-muted-foreground flex items-center justify-center leading-none select-none",
                 placeholder.kind === "emoji" ? "text-5xl" : "text-2xl font-bold tracking-tight",
               )}
@@ -93,7 +112,7 @@ export function SearchListRow({
             </span>
           )}
         </span>
-        <span className="flex min-w-0 flex-col gap-1 px-4 pt-3.5 leading-snug">
+        <span className="flex min-w-0 flex-col gap-1 leading-snug">
           <span className="text-foreground line-clamp-1 text-[17px] font-bold">{place.name}</span>
           {facts ? (
             <span className="text-muted-foreground line-clamp-1 text-[13px]" data-row-facts>
@@ -109,7 +128,7 @@ export function SearchListRow({
           ) : null}
         </span>
       </Anchor>
-      <SearchRowButtons place={place} big className="px-4 pt-3 pb-4" />
+      <SearchRowButtons place={place} big />
     </li>
   );
 }

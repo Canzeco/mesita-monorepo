@@ -68,10 +68,11 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   // slot; when either is missing, the grey "like this" bar takes it.
   // SOCIAL PROOF ON TOP, ALWAYS (MESITA-5348, the web's): over Reserve | Prepay.
   const likes = likesBar && !map && !google ? (place.likes ?? null) : null;
-  // TWO CELLS, NO MARKS (MESITA-5539, the web's PlaceBannerRow): Reserve and
-  // Discounts sharing the row are their word alone; one alone keeps its mark.
-  // The green word is `place.cardOffer` (MESITA-6547): "Discounts", "Descuentos".
-  const marks = !(prepay && reservable);
+  // BOTH WEAR THEIR MARK, ALWAYS (MESITA-6749, Pato 2026-12-11: "both
+  // discounts and reserve must have icons", the web's SearchRowButtons): the
+  // calendar check on Reserve, the percent badge on Discounts, even sharing
+  // the row. It reverses MESITA-5539's words-only pair; the words shrink
+  // before they clip. The green word is `place.cardOffer` (MESITA-6547).
   // An ad slot opened is a tap (MESITA-4460, the web's openCard); once per launch.
   const open = () => {
     if (ad) notePremierAd(place.id, "tap");
@@ -191,8 +192,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
           {map && (prepay || reservable) ? (
             // RESERVE | PREPAY ON ONE ROW (Pato's sketch, MESITA-5171).
             <View style={styles.actions} testID="map-offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks, holding) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}
           {likes ? <LikesBar likes={likes} /> : null}
@@ -202,8 +203,8 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
               MESITA-5539; "Prepay" before. */}
           {!map && (prepay || reservable) ? (
             <View style={styles.actions} testID="offer-row">
-              {reservable ? reserveButton(place.name, onReserve ?? onOpen, marks, holding) : null}
-              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen, marks) : null}
+              {reservable ? reserveButton(place.name, onReserve ?? onOpen, holding) : null}
+              {prepay ? prepayButton(place.name, prepay, onPrepay ?? onOpen) : null}
             </View>
           ) : null}
           {onGenerate && google ? (
@@ -228,33 +229,30 @@ export function PlaceCard({ place, saved, onOpen, onSave, onShare, onGenerate, o
   );
 }
 
-/** `marks` false: the word alone, sharing the row with Discounts (MESITA-5539). */
-function reserveButton(name: string, onPress: () => void, marks = true, table: CardTable | null = null) {
+/** The calendar check and the word, or a live table's status (MESITA-6749). */
+function reserveButton(name: string, onPress: () => void, table: CardTable | null = null) {
   const spoken = table
     ? i18n.t("place.spoken.tableAt", { label: table.label, place: name, when: table.when })
     : i18n.t("place.spoken.reserveAt", { place: name });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, styles.flex, !marks && styles.wordOnly]}>
-      {marks ? <Icon strokeWidth={2} name="calendar-check" size={16} color={colors.onInk} /> : null}
-      <Text numberOfLines={1} adjustsFontSizeToFit={table !== null} minimumFontScale={0.75} style={styles.reserveWord}>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={[styles.reserve, styles.flex, styles.snug]}>
+      <Icon strokeWidth={2} name="calendar-check" size={14} color={colors.onInk} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.shrink]}>
         {table ? table.label : "Reserve"}
       </Text>
     </Pressable>
   );
 }
 
-/** The word only, no "+N%" box (MESITA-5348).
- *  `marks` false: no discounts mark either, sharing the row with Reserve
- *  (MESITA-5539, the web's PlaceBannerRow): "Discounts" with its mark fits
- *  half the row on a 375 pt phone; the word alone ("Descuentos" is as long
- *  as "Buy Credits" was) shrinks before it clips on a narrower phone or with
- *  larger system type (MESITA-6547). */
-function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void, marks = true) {
+/** The percent badge and the word, no "+N%" box (MESITA-5348, MESITA-6749).
+ *  "Descuentos" with its mark shares half the row: 3 in at the sides, and the
+ *  word shrinks before it clips on a narrower phone or with larger system
+ *  type (MESITA-6547). */
+function prepayButton(name: string, prepay: { words: string; word: string; pct: number }, onPress: () => void) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, !marks && styles.wordOnly]}>
-      {/* Words only, with the Pay page's discounts mark (MESITA-5348). */}
-      {marks ? <Icon strokeWidth={2} name="badge-percent" size={16} color={colors.onPrepay} /> : null}
-      <Text numberOfLines={1} adjustsFontSizeToFit={!marks} minimumFontScale={0.75} style={[styles.reserveWord, styles.onPrepay, !marks && styles.shrink]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("place.spoken.wordsAt", { words: prepay.words, place: name })} onPress={onPress} style={[styles.reserve, styles.prepay, styles.tight, styles.flex, styles.snug]}>
+      <Icon strokeWidth={2} name="badge-percent" size={14} color={colors.onPrepay} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.reserveWord, styles.onPrepay, styles.shrink]}>
         {prepay.word}
       </Text>
     </Pressable>
@@ -326,8 +324,8 @@ const styles = StyleSheet.create({
   prepay: { backgroundColor: colors.prepay },
   onPrepay: { color: colors.onPrepay },
   tight: { gap: 2 },
-  // The word alone: 3 in, the web's BANNER_CELL, so "Descuentos" has the half.
-  wordOnly: { paddingHorizontal: 3 },
+  // 3 in, the web's BANNER_CELL, so the mark and "Descuentos" share the half.
+  snug: { paddingHorizontal: 3 },
   info: {
     flex: 1,
     gap: STEP,

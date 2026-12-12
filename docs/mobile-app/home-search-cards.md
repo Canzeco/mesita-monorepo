@@ -27,7 +27,7 @@ The Location window (`features/discovery/screens/location-screen.tsx`) has two p
 On Home the photo and the info box sit side by side (`features/discovery/components/place-card.tsx`). In the info box, under the name and facts:
 
 1. **The like bar**, when someone liked the place: up to three faces and one sentence ("Ana and 7,012 others like this"), at Reserve's height, no box (`likes-bar.tsx`). The faces and their order are the server's; a face is the photo, else the initials, else the no-photo face. A tap opens the place. Never on the map card or a Google-only card.
-2. **Reserve | Discounts** on one row as two equal halves, words only; one alone takes the row. Reserve is red and names a live table's status when the guest holds one here. Discounts is green ("Descuentos" in Spanish) and opens the place page, where the buttons are Reserve · Buy Credits · Bid Credits. No Reserve and no credits, no row.
+2. **Reserve | Discounts** on one row as two equal halves, each with its icon (a calendar check, a percent badge); one alone takes the row. The words shrink before they clip. Reserve is red and names a live table's status when the guest holds one here. Discounts is green ("Descuentos" in Spanish) and opens the place page, where the buttons are Reserve · Buy Credits · Bid Credits. No Reserve and no credits, no row.
 3. **Like · Share** (a Google-only card shows **Add** instead). Share sends the place's link with the guest's share code.
 
 The web's wide grid card (4:3 photo, shown only behind a pasted place address) is a wide-screen layout, not this card ([Guest web](../guest-web/README.md)).
