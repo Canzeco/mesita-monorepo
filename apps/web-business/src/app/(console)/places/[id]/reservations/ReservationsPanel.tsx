@@ -108,7 +108,7 @@ export function ReservationsPanel() {
                   // 16 px on a phone, so iOS does not zoom into the field.
                   className={cn(INPUT_BASE, "h-10 min-w-0 flex-1 px-3 text-base tabular-nums sm:max-w-72 sm:text-sm")}
                 />
-                <button type="button" className={cn(ROW_ACTION_CLASS, "border-foreground bg-foreground text-background hover:bg-foreground/90")} disabled={!draft.trim() || pending !== null} onClick={savePhone}>
+                <button type="button" className={cn(ROW_ACTION_CLASS, "border-action-business bg-action-business text-action-business-foreground hover:bg-action-business/90")} disabled={!draft.trim() || pending !== null} onClick={savePhone}>
                   {pending === "phone" ? "Saving…" : "Save"}
                 </button>
                 <button
@@ -145,7 +145,7 @@ export function ReservationsPanel() {
         </SettingsRow>
       </SettingsCard>
       <SettingsCard title="Visibility">
-        <SettingsRow label="Visibility" data-place-state="listed">
+        <SettingsRow label="On Mesita" data-place-state="listed">
           <StatusBox label={listed ? t("general.visible") : t("general.hidden")} color={listed ? "green" : "amber"} dot />
         </SettingsRow>
       </SettingsCard>

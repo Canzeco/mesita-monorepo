@@ -31,5 +31,9 @@
   "notificationsAboutPhone": "En este teléfono. Solo tú las recibes.",
   "notificationsAllowed": "Permitidas",
   "notificationsBlocked": "Bloqueadas",
-  "notificationsBlockedAbout": "Tu teléfono bloquea las notificaciones de Mesita: abre sus ajustes para permitirlas."
+  "notificationsBlockedAbout": "Tu teléfono bloquea las notificaciones de Mesita: abre sus ajustes para permitirlas.",
+  "notify_new_bid": "Un cliente te envía una oferta.",
+  "notify_voucher_sold": "Un cliente compra un voucher.",
+  "notify_table_request": "Un cliente pide una mesa.",
+  "notify_payout": "Enviado o fallido."
 }

@@ -94,7 +94,6 @@
   "explainVoucher": "The guest pays {{pays}} now. You owe them {{gets}} to spend at your place. The credit never expires.",
   "explainBid": "The guest bids a price for a table. They pay it up front, before they arrive.",
   "feeFree": "Free",
-  "lockedUntil": "Locked until step 3 is approved",
   "setupTitle": "Three steps, then your payments switch on.",
   "setupFinal": "Your payments switch on",
   "setupFine": "Credit never expires and is not refundable. Stripe charges its own card fee on every payment."

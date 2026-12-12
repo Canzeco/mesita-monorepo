@@ -9,7 +9,6 @@
 
 import { useState } from "react";
 import { useLanguage, useT } from "@/i18n/useT";
-import { GaugeIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { attempt } from "@/lib/attempt";
 import { acceptCreditLine, requestCreditLine, withdrawCreditLine } from "@/lib/business-api";
@@ -20,7 +19,7 @@ import { ConfirmDialog } from "@/components/ui/manage";
 import { FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
 import { AcceptCreditLineDialog } from "./AcceptCreditLineDialog";
-import { ACTION, CONTROLS, MARK, QUIET, ROW, STACK, STACK_TEXT, VALUE } from "./rows";
+import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL, QUIET } from "./rows";
 
 const newRequestId = () => crypto.randomUUID();
 /** The codes the dialog and page already explain; anything else gets an id
@@ -276,7 +275,6 @@ export function CreditLineRow({
   currency,
   flow,
   catalog,
-  mark = true,
 }: {
   rowCase: CreditLineRowCase;
   lines: CreditLineView[];
@@ -287,8 +285,6 @@ export function CreditLineRow({
   flow: UseCreditLines;
   /** The catalog the page read: today's rate, for the accept dialog (MESITA-6751). */
   catalog: CreditLineCatalog | null;
-  /** The 36px tile; off when the row sits in the Credits card under its own header. */
-  mark?: boolean;
 }) {
   const t = useT();
   // MESITA-6029: a withdraw asks first; a slip of the finger never pulls a request.
@@ -314,55 +310,42 @@ export function CreditLineRow({
       </button>
     ) : null;
   return (
-    <li id="credit-lines" className={cn(ROW, STACK)} data-place-state="credit_lines" data-credit-case={rowCase.case}>
-      <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        {mark ? (
-          <span className={MARK}>
-            <GaugeIcon size={20} weight="bold" aria-hidden />
-          </span>
-        ) : null}
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div>
-            <p className="font-medium">Credit line</p>
-            {/* Case 1 is a failed read: the destructive tone, not grey. */}
-            <p className={cn("break-words", rowCase.case === 1 ? "text-destructive" : "text-muted-foreground")}>
-              {rowCase.line}
-              {rowCase.link ? (
-                <>
-                  {rowCase.line ? " " : null}
-                  <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={rowCase.link.href}>
-                    {rowCase.link.label}
-                  </a>
-                </>
-              ) : null}
-            </p>
-            {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
-            {rowCase.reason ? (
-              <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-xs break-words" data-credit-reason>
-                Reason: {rowCase.reason}
-              </p>
-            ) : null}
-          </div>
-          {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
-        </div>
-      </div>
-      <div className={CONTROLS}>
-        <div className="flex min-w-0 flex-col items-start gap-1 sm:items-end">
-          {state ? (
-            <span data-credit-state={state.label}>
-              <StatusBox label={state.label} color={state.color} />
-            </span>
-          ) : null}
+    <li id="credit-lines" className={ACCOUNT_ROW} data-place-state="credit_lines" data-credit-case={rowCase.case}>
+      <span className={LABEL}>Credit line</span>
+      <div className="flex min-w-0 flex-col gap-2">
+        <div>
           {value ? (
-            <p className={cn(VALUE, "text-left sm:text-right", room?.over && "text-destructive")} data-credit-value>
+            <p className={cn("font-semibold tabular-nums", room?.over && "text-destructive")} data-credit-value>
               {value}
             </p>
-          ) : state ? null : (
-            <p className={cn(VALUE, "text-muted-foreground")} data-credit-value>
-              —
+          ) : null}
+          {/* Case 1 is a failed read: the destructive tone, not grey. */}
+          <p className={cn("break-words", rowCase.case === 1 ? "text-destructive" : "text-muted-foreground")}>
+            {rowCase.line}
+            {rowCase.link ? (
+              <>
+                {rowCase.line ? " " : null}
+                <a className={cn("text-foreground font-medium underline underline-offset-2", FOCUS_RING_CLASS)} href={rowCase.link.href}>
+                  {rowCase.link.label}
+                </a>
+              </>
+            ) : null}
+          </p>
+          {/* MESITA-5604: the reason Mesita wrote when it did not approve. */}
+          {rowCase.reason ? (
+            <p className="bg-status-red text-status-red-foreground mt-2 rounded-lg px-3 py-2 text-xs break-words" data-credit-reason>
+              Reason: {rowCase.reason}
             </p>
-          )}
+          ) : null}
         </div>
+        {room && limit?.limit_cents != null ? <Bar lines={lines} limitCents={limit.limit_cents} outstandingCents={limit.outstanding_cents} /> : null}
+      </div>
+      <div className={CONTROLS}>
+        {state ? (
+          <span data-credit-state={state.label}>
+            <StatusBox label={state.label} color={state.color} />
+          </span>
+        ) : null}
         {button}
       </div>
       <AcceptCreditLineDialog

@@ -3,5 +3,6 @@
   "signedIn": "Signed in",
   "guestAbout": "Use Mesita as a guest with this same account.",
   "placesTitle": "Your places",
-  "placesNone": "No place is yours yet. Use Switch place to find yours."
+  "placesNone": "No place is yours yet. Use Switch place to find yours.",
+  "sub": "Your sign-in and your places."
 }

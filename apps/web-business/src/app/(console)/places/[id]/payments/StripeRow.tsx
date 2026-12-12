@@ -7,7 +7,7 @@
 // takes cards, "Open Stripe" after. The page that draws it owns the busy
 // state and the error; `openStripe` is the one call behind the button.
 
-import { ArrowSquareOutIcon, StripeLogoIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "@/lib/utils";
 import { placeTabHref, returnUrl, type PlaceTab } from "@/lib/routes";
 import { openPaymentDashboard, type PaymentAccount, startPaymentOnboarding, type StripeStage } from "@/lib/business-api";
@@ -16,7 +16,7 @@ import { useLanguage, useT } from "@/i18n/useT";
 import { dateLocale } from "@/i18n/date-locale";
 import { StatusBox } from "@/components/place-manage/VoucherBadge";
 import type { StatusColor } from "@mesita/place-profile/lib/ticket-catalog";
-import { ACTION, CONTROLS, STACK, STACK_TEXT } from "./rows";
+import { ACCOUNT_ROW, ACTION, CONTROLS, LABEL } from "./rows";
 
 /** The Stripe Account's seven values, in the owner's words, each in the
  *  console's StatusBox (MESITA-6298: one pill style for every state). */
@@ -81,11 +81,7 @@ export function StripeRow({
   opening,
   disabled,
   onOpen,
-  heading = true,
 }: {
-  /** False under a heading that already names the step (Onboard's step 1,
-   *  MESITA-5661): the row is then a plain row, its name plain text. */
-  heading?: boolean;
   account: PaymentAccount;
   /** This row's own request is in flight. */
   opening: boolean;
@@ -99,23 +95,14 @@ export function StripeRow({
   const text = t(copy.line, { count: copy.count });
   const ready = account.state === "ready";
   const stage: StripeStage = account.stage ?? (ready ? "connected" : account.state === "none" ? "none" : "onboarding");
-  const Row = heading ? "header" : "div";
-  const Name = heading ? "h2" : "p";
   return (
-    <Row className={cn("flex scroll-mt-24 items-center gap-4 px-5 py-4 text-sm sm:px-6", STACK)} data-place-state="stripe">
-      <div className={cn("flex items-center gap-4", STACK_TEXT)}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#635BFF] text-white">
-          <StripeLogoIcon size={22} weight="bold" aria-hidden />
-        </span>
-        <div className="min-w-0">
-          <Name className="font-sans text-base font-semibold tracking-[-0.015em]">Stripe</Name>
-          <p className="text-muted-foreground">
-            {ready
-              ? [account.country ? countryName(account.country, language) : null, text].filter(Boolean).join(" · ")
-              : text}
-          </p>
-        </div>
-      </div>
+    <div className={ACCOUNT_ROW} data-place-state="stripe">
+      <span className={LABEL}>Stripe account</span>
+      <p className="min-w-0">
+        {ready
+          ? [account.country ? countryName(account.country, language) : null, text].filter(Boolean).join(" · ")
+          : text}
+      </p>
       <div className={CONTROLS}>
         <span data-stripe-stage={stage}>
           <StatusBox label={(STAGE[stage] ?? STAGE.onboarding).label} color={(STAGE[stage] ?? STAGE.onboarding).color} />
@@ -133,6 +120,6 @@ export function StripeRow({
           </button>
         ) : null}
       </div>
-    </Row>
+    </div>
   );
 }

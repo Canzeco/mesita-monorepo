@@ -28,7 +28,7 @@
 
 import { useRef, useState } from "react";
 import { TestBand } from "@mesita/place-profile";
-import { Card } from "@/components/shell/Page";
+import { Card, CARD_TITLE_CLASS } from "@/components/shell/Page";
 import { ACTION, QUIET, WAITING } from "./rows";
 import { openStripe, StripeRow } from "./StripeRow";
 import { MesitaFeeRow } from "./MesitaFeeRow";
@@ -272,11 +272,11 @@ export function PaymentsPanel({
       <div id="prepaid-vouchers" className="min-w-0 scroll-mt-24">
         <Card className="flex flex-col overflow-hidden p-0 sm:p-0">
           <section aria-labelledby="payments-switches" id="offers" data-place-state="offers">
-            <h2 id="payments-switches" className="px-5 py-3.5 font-sans text-lg font-semibold sm:px-6">
+            <h2 id="payments-switches" className={cn(CARD_TITLE_CLASS, "px-4 pt-4.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4")}>
               {t("offers.switchesTitle")}
             </h2>
             {notes.length > 0 ? (
-              <div className="bg-status-amber border-border space-y-1 border-t px-5 py-3 sm:px-6" data-offers-paused>
+              <div className="bg-status-amber border-hairline space-y-1 border-t px-4 py-3 sm:px-6" data-offers-paused>
                 {notes.map((n, i) => (
                   <p key={i} className={WAITING}>
                     {n}
@@ -284,14 +284,14 @@ export function PaymentsPanel({
                 ))}
               </div>
             ) : null}
-            <div className="border-border border-t">
+            <div className="border-hairline border-t">
               <SwitchesTable rows={rows} />
             </div>
             {/* A cash payment still waiting for Received: only if one exists. */}
             {cashDue.length > 0 ? (
-              <ul className="divide-border border-border divide-y border-t" data-cash-due>
+              <ul className="divide-hairline border-hairline divide-y border-t" data-cash-due>
                 {cashDue.map((row) => (
-                  <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm sm:px-6">
+                  <li key={row.attempt_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6">
                     <span className="min-w-0">
                       <span className="font-semibold tabular-nums">{row.cash_cents > 0 ? moneyLabel(row.cash_cents, currency) : `${moneyLabel(row.credit_cents ?? 0, currency)} in credits`}</span>
                       <span className="text-muted-foreground"> · {row.guest_label} · {ticketWhen(row.created_at, initial.timezone, language)}</span>
@@ -330,7 +330,7 @@ export function PaymentsPanel({
         placeId={placeId}
         initial={initial}
         onChange={() => void refetch()}
-        stripeRow={<StripeRow heading={false} account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />}
+        stripeRow={<StripeRow account={account} opening={busy === "stripe"} disabled={pending} onOpen={() => void stripe()} />}
         feeRow={initial.bid_fee ? <MesitaFeeRow placeId={placeId} initial={initial.bid_fee} canEdit={canEdit} cardBack={feeCardBack} onError={setError} /> : null}
       />
 

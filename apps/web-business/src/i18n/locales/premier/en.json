@@ -33,7 +33,6 @@
     "below_minimum": "This amount is too small to pay by card with a code."
   },
   "codeUnchecked": "The code could not be checked",
-  "savedCodeLabel": "Referral code",
   "withSavedCode": "{{percent}}% off with your saved code",
   "savedCodeNote": "Saved for this place: every Premier checkout here takes it off by itself.",
   "codeSaved": "Saved for this place. Next time it applies by itself.",
@@ -64,12 +63,13 @@
       "3": "Ranked like every other place",
       "4": "Reservations",
       "5": "Guest payments: bills, vouchers and bids",
-      "6": "Analytics: customers, views, visits and payouts",
+      "6": "Performance: customers, views, visits and payouts",
       "7": "Your team"
     },
     "pro": {
       "1": "Everything in Free",
-      "2": "High visibility on Home and Search"
+      "2": "High visibility on Home and Search",
+      "3": "Marked Promoted to guests"
     },
     "max": {
       "1": "Everything in Premier",
