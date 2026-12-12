@@ -8,7 +8,7 @@ export default function Layout() {
   return (
     <Stack screenOptions={taskHeaderOptions}>
       <Stack.Screen name="index" options={{ title: "Reservation", headerShown: false }} />
-      <Stack.Screen name="reschedule" options={{ title: "Reschedule" }} />
+      <Stack.Screen name="reschedule" options={{ title: "Reschedule", headerShown: false }} />
     </Stack>
   );
 }

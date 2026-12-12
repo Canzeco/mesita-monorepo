@@ -20,8 +20,9 @@ export type TicketFact = {
 };
 
 export type TicketCardProps = {
-  /** The catalog's word and colour (lib/ticket-status.ts), never a screen's own. */
-  status: TicketStatus;
+  /** The catalog's word and colour (lib/ticket-status.ts), never a screen's
+   *  own. Null until the server has said it: grey, with no word. */
+  status: TicketStatus | null;
   /** The one big value: an amount, or a reservation's time. */
   big: string;
   /** One or two lines: what it means now. */
@@ -45,16 +46,16 @@ const BAND = {
  *      facts={[{ label: "You paid", value: "MX$0" }]} />
  */
 export function TicketCard({ status, big, lines, facts }: TicketCardProps) {
-  const band = BAND[status.tone];
+  const band = BAND[status?.tone ?? "grey"];
   return (
     <View style={styles.card}>
-      <View style={[styles.band, { backgroundColor: band.ground }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={[status.label, big, ...lines].join(". ")}>
-        <View style={styles.status}>
+      <View style={[styles.band, { backgroundColor: band.ground }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={[status?.label, big, ...lines].filter(Boolean).join(". ")}>
+        {status ? <View style={styles.status}>
           <View style={[styles.mark, { backgroundColor: band.fill }]}>
             <Icon name={band.icon} size={14} strokeWidth={3} color={colors.onInk} />
           </View>
           <Text role="payLine" tone={band.ink}>{status.label}</Text>
-        </View>
+        </View> : null}
         <Text role="ticketBig" tone={band.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.center}>{big}</Text>
         {lines.map((line) => (
           <Text key={line} role="strong" tone={band.ink} style={styles.center}>{line}</Text>

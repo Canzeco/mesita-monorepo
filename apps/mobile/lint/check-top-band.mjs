@@ -43,12 +43,13 @@ export const OWN_TOP_BAND = {
   "welcome.tsx": "components/window.tsx",
   // A place and its Offers; the Reserve steps.
   "place/[id]/index.tsx": "features/place/screens/place-screen.tsx",
-  "reserve/[placeId].tsx": "features/reservations/screens/reserve-screen.tsx",
+  "reserve/[placeId].tsx": "components/task-header.tsx",
   // Centred pages, and a redirect: nothing at the top.
   "update.tsx": null,
   "suspended.tsx": null,
   "reservations/index.tsx": null,
   "reservations/[id]/index.tsx": "components/task-header.tsx",
+  "reservations/[id]/reschedule.tsx": "components/task-header.tsx",
   // THE BUSINESS SIDE (docs/mobile-app/business-side.md): the frame draws the top bar over every page
   // but the Google step, which pads its own.
   "business/google.tsx": "features/business/screens/google-screen.tsx",

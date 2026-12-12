@@ -2,24 +2,28 @@
 
 The Reserve page is where a guest asks for a table. It is a full page on the phone, `/reserve/<placeId>` (`apps/mobile/src/features/reservations/screens/reserve-screen.tsx`), with one step per screen: **When**, **People**, **Details**, and a fourth, **Test**, only while calls are in test mode. Sending it creates a pending reservation and Mesita's agent rings the place at once. The server re-checks every rule the page shows, because a stale screen or a direct call never sees the page.
 
-## The header
+## The header and the foot
 
-One unboxed row: Back (the previous step, or leave the page from the first), the place's small round photo and name, and on the right the **reservations-left pill**. Under it, thin red step segments with "When · 1 of 3". The pill reads "2 of 3 left" in grey; at none left it turns red, "None left", and a tap opens the Mesita One step when that would help, otherwise it says the reset day ("None left · Dec 1"). The pill is not drawn while the plan loads, when its read fails, or when the cap does not apply.
+The one header of Pay, Tickets and Reserve (`TaskHeader`): **Cancel**, "Reserve" over the place's name, and the steps When · People · Details on the band's lower edge. Cancel leaves the page. Closing a page the guest has not touched asks nothing; closing after a change asks before discarding it.
 
-A pinned red button at the foot carries the summary ("Next · Thu 19 20:00 · 2 people", then on the last step "Reserve · Thu 19 20:00 · 2 people"). Closing a page the guest has not touched asks nothing; closing after a change asks before discarding it.
+A pinned red button at the foot carries the summary ("Next · Thu 19 20:00 · 2 people", then on the last step "Reserve · Thu 19 20:00 · 2 people"). From the second step a round arrow beside it, and Android's Back, go one step back. What went wrong, or why the button is closed, is said over it.
 
 ## The steps
 
-- **When.** *Date* is a month calendar, Monday to Sunday, of every bookable day; today wears a dot and a day with no times is dead. *Time* is one grid of every time still ahead on the place's clock, four chips a row. *How flexible?* sits under it: **Exact · ± 30 min · ± 1 hour** (default ± 30 min), with the range it means under it (20:00 at ± 30 min is 19:30–20:30).
-- **People.** The party size, 1 to 10, and an optional note with no length limit.
-- **Details.** First and last name, prefilled from the profile and editable. **Call me back at**: the profile's phone, editable for this request only. With no phone the page says answers come in the app, and the request goes out with app news only. With a phone, **How should we tell you?** follows, once for *Reservation confirmed* and once for *Reservation not possible*, each **App** or **App + call**.
+Every question is a white box on the grey page.
+
+- **When.** *Date* is a month calendar, Monday to Sunday, of every bookable day; today wears a dot and a day with no times is dead. *Time* is one grid of every time still ahead on the place's clock, five chips a row. *How flexible?* sits under it: the range it means (20:00 at ± 30 min is 19:30–20:30), then **Exact · ± 30 min · ± 1 hour** (default ± 30 min). Last, "N of M reservations left this month."
+- **People.** *How many people?*, 1 to 10 in two rows of five, and *Anything they should know?*, an optional note with no length limit.
+- **Details.** First and last name, prefilled from the profile and editable. **Call me back at**: the profile's phone, editable for this request only. With no phone the page says answers come in the app, and the request goes out with app news only. With a phone, **How should we tell you?** follows, once for *If they say yes* and once for *If they can't*, each **App** or **App + call**.
 - **Test**, only while the console points calls away from the place (`test_call` from `consumer-plan-get`; a failed read leaves the step out) and only on a new booking: a yellow warning that Mesita will call the guest's own number instead of the place, and the guest should answer as the waiter.
 
-"Our AI agent will call this place to request the table." sits once, above the button that sends the request. It is not shown on Test, on Your table, on the Mesita One step, or when the month is full.
+"We call them for you · Our AI agent will call this place to request the table." closes Details. It is not shown in test mode or when the month is full.
 
-**Your table.** When the guest already holds a live table at this place, that is the only step: "You already have a table here · One table per place. Change it, or cancel it to book another.", a red **Change it** (the table's Reschedule page) and an outlined **Cancel it** (the table's page, where the cancel happens). Above any step, "Your reservations here" lists the guest's upcoming tables at this place with their status. While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
+**You already have a table here.** When the guest already holds a live table at this place, that is the only screen, with no steps: "One table per place. Change this one, or cancel it to book another.", that table's ticket, a red **Change it** (Move your table) and an outlined **Cancel it** (the table's page, where the cancel happens). Any other upcoming table at this place, one whose time just passed, is listed on When as "Your reservations here". While the guest's tables are still being read, Next and Reserve wait with "Checking your reservations…", so a live table is never missed.
 
-**The Reserve red** is the brand's `reserve` colour, #DA3743 with white text (`assets/brand/brand.json`, the phone's `colors.reserve`). It marks every selected choice, the step segments, the pill at none left and the Reserve button; never errors, never fake urgency.
+**Move your table** (`reschedule-screen.tsx`) asks with the same day, time and people boxes, sends only what changed, and its button waits until something did.
+
+**The Reserve red** is the brand's `reserve` colour, #DA3743 with white text (`assets/brand/brand.json`, the phone's `colors.reserve`). It marks every selected choice and the button that asks for the table; never errors, never fake urgency.
 
 ## Days and hours
 
@@ -37,7 +41,7 @@ A pinned red button at the foot carries the summary ("Next · Thu 19 20:00 · 2 
 - the name the table is under, `guest_first_name` and `guest_last_name`, both required (400 `name_required`); the place books the table under it and the agents find the booking by it;
 - the callback phone, stored as `consumer_phone`; a typed number must be whole, with its country code (400 `bad_phone`);
 - How flexible?, stored as `time_window_minutes` 0 | 30 | 60;
-- How should we tell you?, stored as `confirm_notify` (Reservation confirmed) and `consumer_notify` (Reservation not possible), each `app` or `call`; both are `app` when there is no phone;
+- How should we tell you?, stored as `confirm_notify` (If they say yes) and `consumer_notify` (If they can't), each `app` or `call`; both are `app` when there is no phone;
 - `request_id`, one per request.
 
 `seating` (`any` · `inside` · `outside` · `bar`) exists on the ticket but the page does not ask it, so tickets carry `any`. The name, phone, window and notify choices are set on a new request only, never on a change.
@@ -46,14 +50,14 @@ A pinned red button at the foot carries the summary ("Next · Thu 19 20:00 · 2 
 
 ## The cap inside the page
 
-The page reads the guest's plan once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and shows the count in the pill. The cap applies only when the guest has no live table here (a change never counts). Every check fails open; the server enforces the cap at submit anyway.
+The page reads the guest's plan once (`consumer-plan-get`, rules in `features/reservations/reserve-plan.ts`) and says the count on When, on Details and after sending. The count is not shown while the plan loads, when its read fails, or when the cap does not apply. The cap applies only when the guest has no live table here (a change never counts). Every check fails open; the server enforces the cap at submit anyway.
 
-When none are left and Mesita One would help (a Free guest with no personal cap), the last button reads **Get more reservations** and opens the Mesita One step: the Mesita One card with its price and **Upgrade**, which opens Stripe Checkout in an auth sheet (`startPlan` in `features/reservations/plan.ts`, `consumer-plan-start`). The page stays mounted under the sheet, so the half-made booking is still there when Checkout returns with `?plan=cs_…`, read as paid, pending, failed or check failed (Try again). Otherwise the last step reads "You've used your N reservations this month. More on [day]." over a disabled "No reservations left this month".
+When none are left and Mesita One would help (a Free guest with no personal cap), the last button reads **Get more reservations** and opens the Mesita One step (When offers it too, under its line): how many were used and when more come, the Mesita One card with its price, "Your table is saved here" with the half-made table, then **Upgrade to Mesita One** over **Not now**. Upgrade opens Stripe Checkout in an auth sheet (`startPlan` in `features/reservations/plan.ts`, `consumer-plan-start`). The page stays mounted under the sheet, so the half-made booking is still there when Checkout returns with `?plan=cs_…`, read as paid, pending, failed or check failed. While a payment is being checked, **Try again** is the only button, so a second Checkout is never offered. When Mesita One would not help, the last step reads "You've used your N reservations this month. More on [day]." over a disabled "No reservations left this month".
 
-A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and opens the Mesita One step when it helps, otherwise shows the error with "See your plan" (Me › Plan). The daily limit is said as today's, with no Mesita One offer. The funnel events are `reserve_you_view`, `reserve_pro_shown` and `reserve_upgrade_tap`.
+A refusal at submit is read the same way: `reservation_limit_reached` reads the plan again and opens the Mesita One step when it helps, otherwise shows the error with "See your plan" (Me › Plan). The daily limit is said as today's, with the time it frees on the 24-hour clock and no Mesita One offer. The funnel events are `reserve_you_view`, `reserve_pro_shown` and `reserve_upgrade_tap`.
 
-## The done screen
+## Sent
 
-"Reservation requested", one card of rows (Place with its photo, When, People), then a red dot and one line: "Mesita is calling [place] now". In test mode it reads "Mesita calls your number, not [place]. Answer as the waiter."; and when the re-read shows the try parked for later, that note instead ("Mesita calls at …"). Under it, "We'll update this reservation once the place answers." with the reservations left this month, then a red **View reservation** (the table's page, replacing the wizard so Back never returns to the form) over an outlined **Done**.
+Sent is the reservation's own ticket ([What each status shows](../tickets/ticket-steps.md)): its status and steps as the server has them, read again live, the time, then Day, People and Under. While the place has not answered it says "Mesita is calling [place] now" and "We'll update this reservation once the place answers."; in test mode "Mesita calls your number, not [place]. Answer as the waiter."; and when the first call is parked, when Mesita calls. Until the server's row is read, or if that read fails, the ticket is grey, shows what was asked for, and has no status word and no steps. Under it, the reservations left this month, then a black **See reservation** (the table's page, replacing Reserve so Back never returns to the form) over an outlined **Done**.
 
-**Prepay now.** When the place sells vouchers with a bonus that are not sold out, a card says "Prepay now, your +N% bonus is ready before you arrive." over an outlined **Offers** button (the place's Offers page). N is the place's best voucher bonus, read exactly as the place screen's Offers tile reads it (`usePlaceMoney`, `mergeMoney`, `rowOfferSlides`). When the table is sooner than that voucher's bonus wait, it reads "Prepay now: pay with credit tonight, your +N% bonus is ready for your next visit." A place that sells nothing with a bonus shows no card. Code: `features/reservations/prepay-nudge.ts`. Vouchers themselves: [Vouchers](../vouchers/README.md).
+**Prepay now.** When the place sells vouchers with a bonus that are not sold out, a green box says "Prepay now, your +N% bonus is ready before you arrive." beside **Buy** (the place's Offers page). N is the place's best voucher bonus, read exactly as the place screen's Offers tile reads it (`usePlaceMoney`, `mergeMoney`, `rowOfferSlides`). When the table is sooner than that voucher's bonus wait, it reads "Prepay now: pay with credit tonight, your +N% bonus is ready for your next visit." A place that sells nothing with a bonus shows no box. Code: `features/reservations/prepay-nudge.ts`. Vouchers themselves: [Vouchers](../vouchers/README.md).
