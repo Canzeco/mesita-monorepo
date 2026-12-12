@@ -490,14 +490,14 @@ export function voucherLines(balances: LineBalance[]): WalletLine[] {
 /** MESITA-6776: a purchase with no credit yet (still being confirmed, or it
  *  failed) has no ledger line, so the read lists it apart: one row each, the
  *  amount and its bonus, Processing or Failed as the server's catalog status
- *  says. No entry to open (`entryKey` empty): the row opens its place. */
+ *  says. Its purchase id opens its ticket (MESITA-6794). */
 export function purchaseLines(purchases: WalletRead["purchases"]): WalletLine[] {
   return purchases.map((p) => ({
     id: p.purchase_id,
     place: p.place?.name ?? i18n.t("pay.code.aPlace"),
     placeId: p.place_id,
     photo: p.place?.photo ?? null,
-    entryKey: "",
+    entryKey: p.purchase_id,
     line: [
       money(p.amount_cents, p.currency),
       p.bonus_cents > 0 ? i18n.t("tickets.row.bonusAmount", { amount: `+${money(p.bonus_cents, p.currency)}` }) : null,
