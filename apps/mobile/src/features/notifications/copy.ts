@@ -42,7 +42,8 @@ export type NoticeView =
   | { visits: true }
   | { plan: true }
   | { premierPlaceId: string }
-  | { subscribePlaceId: string };
+  | { subscribePlaceId: string }
+  | { bidId: string };
 
 function routeId(payload: Record<string, unknown> | null, key: string): string | null {
   const value = text(payload, key);
@@ -52,6 +53,10 @@ function routeId(payload: Record<string, unknown> | null, key: string): string |
 /** Where a notice's View goes: read from the payload once, when the list is
  *  read; it does not depend on the language. */
 export function noticeView(kind: string, payload: Record<string, unknown> | null): NoticeView | null {
+  // MESITA-6767: a bid that ended, and a won bid's credit, open the bid's
+  // ticket.
+  const bidId = kind === "bid_ended" || kind === "credit_arrived" ? routeId(payload, "bid_id") : null;
+  if (bidId) return { bidId };
   if (kind === "credit_ready" || kind === "credit_arrived") {
     const placeId = routeId(payload, "place_id");
     return placeId ? { placeId } : null;
@@ -95,6 +100,22 @@ export function noticeSentence(kind: string, payload: Record<string, unknown> | 
     const amount = cents(payload);
     const currency = text(payload, "currency");
     return amount !== null && amount > 0 && currency ? say("me.notifications.ready.amount", { place, amount: moneyLabel(amount, currency) }) : say("me.notifications.ready.noAmount", { place });
+  }
+  if (kind === "bid_ended") {
+    // MESITA-6767, the push's own sentence: "{place} · Your card was
+    // declined, …" or "No place accepted your bid. …".
+    const line = i18n.t(text(payload, "outcome") === "failed" ? "notifications.bidFailed" : "notifications.bidExpired");
+    return text(payload, "outcome") === "failed" && text(payload, "place_name") ? `${place} · ${line}` : line;
+  }
+  if (kind === "credit_arrived" && routeId(payload, "bid_id")) {
+    // MESITA-6767, a won bid's credit: "{place} · Accepted your bid.
+    // MX$1,000 in credits now, MX$500 bonus in 1 hour."
+    const amount = cents(payload);
+    const bonus = num(payload, "bonus_cents");
+    const currency = text(payload, "currency");
+    if (amount !== null && amount > 0 && bonus !== null && bonus > 0 && currency) {
+      return `${place} · ${i18n.t("notifications.bidAccepted", { amount: moneyLabel(amount, currency), bonus: moneyLabel(bonus, currency), wait: bonusWait(num(payload, "bonus_wait_minutes")) })}`;
+    }
   }
   if (kind === "credit_arrived") {
     // MESITA-5757, the web's creditArrivedWords: "MX$1,000 in credits at
