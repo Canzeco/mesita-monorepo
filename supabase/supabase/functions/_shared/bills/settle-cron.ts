@@ -11,6 +11,12 @@
 //   settle_deadline_ms   45 000: no row starts past it
 //   settle_give_up_ticks 48 (4 hours): then needs_review with the last
 //                        Stripe code; a Stripe 404 gives up at once
+//   a bid's purchase (voucher `bid`) unpaid 2 minutes after it opened is
+//     an Accept that never finished (MESITA-6765): its PaymentIntent is
+//     cancelled first and the row released `bid_place:accept_timeout` only
+//     when Stripe answers canceled (the bid goes back to live); succeeded
+//     credits as always; processing waits, and is never given up while
+//     Stripe still says processing; a card error is the only `failed`
 //   an `opening` row older than 10 minutes never got its Checkout: failed
 //   a payment with a PaymentIntent and no session (an in-app card part,
 //     MESITA-3568) is read by its PI: succeeded settles; unfinished after
@@ -34,6 +40,8 @@ import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
+import { BID_ACCEPT_TIMEOUT_MS, timeOutBidAccept } from "../wallet/bid-charge.ts";
+import { purchaseStore } from "../wallet/purchase-pi.ts";
 import { type ReadyRow, sendBonusReadyPushes } from "../wallet/credit-push.ts";
 
 export type SettleConfig = {
@@ -95,6 +103,8 @@ export type RowOutcome =
   | "mismatch"
   | "late_completion"
   | "failed_stale"
+  /** MESITA-6765: a bid's Accept that never finished, released place-side. */
+  | "bid_released"
   | "needs_review"
   | "skipped_deadline"
   | "error";
@@ -124,6 +134,32 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
   // A row from the other universe cannot be read with this key.
   if (row.livemode !== deps.livemode) return "pending";
 
+  // MESITA-6765: a bid's purchase past its 2 minutes, before the 10-minute
+  // opening rule and the give-up: cancel first, release only on canceled.
+  const bidTimedOut = row.kind === "purchase" && row.voucher === "bid" &&
+    nowMs - Date.parse(row.created_at) > BID_ACCEPT_TIMEOUT_MS;
+  if (bidTimedOut) {
+    try {
+      switch (await timeOutBidAccept(purchaseStore(admin), stripe, row.id)) {
+        case "released":
+          return "bid_released";
+        case "declined":
+          return "expired";
+        case "pending":
+          return "pending";
+        case "settle":
+          break;
+      }
+    } catch (err) {
+      // Stripe does not know the PaymentIntent: it can never succeed.
+      if (err instanceof StripeError && err.httpStatus === 404) {
+        await giveUp(admin, row, err.code || "resource_missing");
+        return "needs_review";
+      }
+      throw err;
+    }
+  }
+
   if (row.status === "opening" && nowMs - Date.parse(row.created_at) > OPENING_STALE_MS) {
     if (row.kind === "payment") {
       const { error } = await admin.rpc("wallet_release_payment", { p_payment_id: row.id, p_status: "failed", p_error: "no_session" });
@@ -135,7 +171,9 @@ export async function settleRow(deps: TickDeps, cfg: SettleConfig, row: BatchRow
     return "failed_stale";
   }
 
-  if (row.settle_tries > cfg.settle_give_up_ticks) {
+  // A timed-out bid row reaches here only when Stripe said succeeded: it is
+  // credited, never given up.
+  if (!bidTimedOut && row.settle_tries > cfg.settle_give_up_ticks) {
     await giveUp(admin, row, "give_up");
     return "needs_review";
   }
@@ -200,7 +238,7 @@ async function giveUp(admin: SupabaseClient, row: BatchRow, error: string): Prom
 export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<TickReport> {
   const started = deps.now();
   const outcomes = Object.fromEntries(
-    (["paid", "credited", "already_paid", "pending", "expired", "mismatch", "late_completion", "failed_stale", "needs_review", "skipped_deadline", "error"] as RowOutcome[])
+    (["paid", "credited", "already_paid", "pending", "expired", "mismatch", "late_completion", "failed_stale", "bid_released", "needs_review", "skipped_deadline", "error"] as RowOutcome[])
       .map((k) => [k, 0]),
   ) as Record<RowOutcome, number>;
 
