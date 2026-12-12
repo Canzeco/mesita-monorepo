@@ -56,7 +56,12 @@ export function SearchListPanel({
                 <span className="flex flex-col gap-2">
                   <Skeleton className="h-4 w-3/4 rounded" />
                   <Skeleton className="h-3.5 w-2/3 rounded" />
-                  <Skeleton className="h-3.5 w-1/3 rounded" />
+                  <Skeleton className="h-3.5 w-1/2 rounded" />
+                </span>
+                <span className="grid grid-cols-3 gap-2">
+                  {[0, 1, 2].map((n) => (
+                    <Skeleton key={n} className="h-8 rounded-lg" />
+                  ))}
                 </span>
                 <SearchRowButtonsSkeleton big />
               </li>

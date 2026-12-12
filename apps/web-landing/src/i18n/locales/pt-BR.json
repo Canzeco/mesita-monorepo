@@ -469,6 +469,8 @@
       "creditsInApp": "{{words}} em {{place}} no app Mesita",
       "open": "Abrir {{place}}",
       "promoted": "Promovido",
+      "reviews": "avaliações",
+      "followers": "seguidores",
       "discounts": "Descontos"
     },
     "likes": {

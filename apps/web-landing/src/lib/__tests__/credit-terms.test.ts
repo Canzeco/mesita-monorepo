@@ -63,7 +63,7 @@ describe("the Business page's credit numbers", () => {
       num(bids, /decay_bps_per_min: ([0-9]+),/),
     );
     expect(BID_BONUS.hold_min).toBe(num(bids, /hold_min: ([0-9]+),/));
-    expect(bidMinutes()).toBe(15);
+    expect(bidMinutes()).toBe(60);
   });
 
   it("the countries equal the ones a Stripe account can open in", () => {

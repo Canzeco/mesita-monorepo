@@ -18,10 +18,10 @@ Over the map's top float:
 **The places column** (`SearchListPanel.tsx`) opens with a count line, "**48 places** on the map": what the view loaded, never a total. Then one white card per place, 16px apart (`SearchListRow.tsx`). The card keeps one 12px step every way: around its edge, between the photos, between each block below, and between the two buttons. Top to bottom:
 
 - up to three photos side by side, 180px tall, the first twice as wide, each with its own rounded corners inside the card's margin; a place with no photo shows its family emoji or initials;
-- the name (bold, one line), then a grey line `kind · $ · ★ 4.7 (8.9K)` with no distance (the map already says where);
-- the area and the price range ("Distrito Tec · MX$200–300");
-- **Open** in green or **Closed** in red with the hour;
-- the place's one-line pitch, two lines at most;
+- the name (bold, one line), then `kind · area` in grey, with no distance (the map already says where);
+- **Open** in green or **Closed** in red with the hour, then the price per person;
+- the three channels with the place profile's logos: Google's rating and review count, Instagram's followers, Facebook's followers; a channel with no number draws nothing;
+- the place's pitch, else its description, two lines at most;
 - the two buttons, 44px tall, Discounts naming its bonus ("Discounts +20%").
 
 Nothing is selected until a pin or a card is tapped. The selected place's card wears an ink ring and scrolls into view. A card's photos, name or lines select the place and open it. While a load runs the cards fade; the first load shows grey placeholders of the same shape. An area with nothing reads one muted line.
