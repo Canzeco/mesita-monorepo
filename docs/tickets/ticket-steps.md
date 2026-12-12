@@ -49,7 +49,7 @@ A gift is credit sent to a friend ([Gifts](../gifts/README.md)). It is read from
 
 - **Where it opens:** an open gift opens on Receive; a taken or taken-back gift opens on Receipt. The guest can tap any tab, and **Next** moves forward until the gift's own step.
 - **Send** shows the "Sent" panel with From, When and Amount.
-- **Receive** shows the "Received" panel: "nobody yet" on an open gift; nobody, plus when, on a taken-back one; who took it and when on a taken one, and when the friend's credit is ready if it is still on hold.
+- **Receive** shows the "Received" panel: "nobody yet" on an open gift; nobody, plus when, on a taken-back one; who took it and when on a taken one. The friend's credit lands Available at once, so a gift has no hold to show.
 - **Receipt** shows the outcome sentence, then From, To and Amount.
 - **The main button:** **Take back** for the sender while the gift is open (`consumer-gift-take-back`; a refusal names its reason: claimed, taken back or gone); **Open the Loyalty Card** for the friend once the gift is taken; **Done** otherwise. The Gifts tab rows carry the same Take back pill, and a wallet line that belongs to a gift forwards to this page.
 

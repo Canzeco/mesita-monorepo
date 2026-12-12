@@ -26,7 +26,7 @@ The status is never stored. `billTicket()` in `_shared/bills/pay-bill.ts` reads 
 
 ## Who sees what
 
-- **The guest.** A Cancelled checkout is not a row in the guest's list; the guest's QR screen shows the red Checkout ended page and the guest gets a notification ("Nothing was charged"). Completed visits come from `consumer-visits-list`, 50 at a time; a row opens the visit's ticket (`/me/visit?id`).
+- **The guest.** A Cancelled checkout is not a row in the guest's list; the guest's QR screen shows the red Checkout ended page, whose reason sentence ends "Nothing was paid." No notification is written for a bill that ends unpaid. Completed visits come from `consumer-visits-list`, 50 at a time; a row opens the visit's ticket (`/me/visit?id`).
 - **The place.** Business › Visits shows every bill. A cancelled one reads "Cancelled" in red with the catalog's reason, the bill struck through, Collected: Nothing; opened, it shows the reason with the waiter's note under it. It names no waiter: a waiter has no name or code ([Monitor and admin tickets](../tickets/monitor-tickets.md)).
 
 ## "Your bill is paid"
