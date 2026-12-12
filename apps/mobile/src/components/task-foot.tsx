@@ -18,25 +18,22 @@ export type FootButton = {
   onPress: () => void;
 };
 
-export type StepFootProps = {
+export type TaskFootProps = {
   /** At most two, the answer to what the page asks first. */
   buttons?: readonly FootButton[];
   /** Why the first button is closed, in words, over it. */
   why?: string | null;
-  /** The steps, in order; `at` is the current one, from 1. `spoken` is the
-   *  whole bar's words: "Step 2 of 4: Bill". Not a control. */
-  steps?: { names: readonly string[]; at: number; spoken: string } | null;
 };
 
-/** THE FOOT OF A TASK (Pato, 2026-12-11: "list the steps at the bottom, not
- *  the top"): its buttons, then where the guest is.
+/** THE FOOT OF A TASK (MESITA-6786): its buttons, or nothing but the space the
+ *  phone keeps at the bottom.
  *
- *    <StepFoot buttons={[{ label: "Done", onPress }]} steps={{ names, at: 4, spoken }} />
+ *    <TaskFoot buttons={[{ label: "Done", onPress }]} />
  */
-export function StepFoot({ buttons = [], why, steps }: StepFootProps) {
+export function TaskFoot({ buttons = [], why }: TaskFootProps) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  if (buttons.length === 0 && !steps) return null;
+  if (buttons.length === 0) return <View style={{ height: keyboard > 0 ? 0 : insets.bottom }} />;
   return (
     <View style={[styles.foot, { paddingBottom: space.md + (keyboard > 0 ? 0 : insets.bottom) }]}>
       {why ? <Text role="small" tone="muted" style={styles.why}>{why}</Text> : null}
@@ -61,16 +58,6 @@ export function StepFoot({ buttons = [], why, steps }: StepFootProps) {
           </Pressable>
         );
       })}
-      {steps ? (
-        <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={steps.spoken}>
-          {steps.names.map((name, i) => (
-            <View key={name} style={styles.step}>
-              <View style={[styles.bar, i < steps.at && styles.barOn]} />
-              <Text role={i + 1 === steps.at ? "button" : "caption"} tone={i + 1 === steps.at ? "ink" : "muted"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.word}>{name}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -83,8 +70,4 @@ const styles = StyleSheet.create({
   line: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.ringRest },
   off: { opacity: disabledOpacity },
   word: { textAlign: "center", flexShrink: 1 },
-  steps: { flexDirection: "row", gap: 6, paddingTop: space.xs },
-  step: { flex: 1, gap: 6 },
-  bar: { height: 4, borderRadius: 2, backgroundColor: colors.border },
-  barOn: { backgroundColor: colors.ink },
 });

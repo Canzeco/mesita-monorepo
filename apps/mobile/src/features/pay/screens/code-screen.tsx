@@ -2,14 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useKeepAwake } from "expo-keep-awake";
 import { useFocusEffect, useRouter } from "expo-router";
 import { type ComponentRef, useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, findNodeHandle, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, AppState, findNodeHandle, View } from "react-native";
 
 import { moneyLabel } from "@/generated/shared/lib/money";
 import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
 import { Screen } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { StepFoot, type FootButton } from "@/components/step-foot";
+import { TaskFoot, type FootButton } from "@/components/task-foot";
 import { TaskHeader } from "@/components/task-header";
 import { Text } from "@/components/text";
 import { useSession } from "@/features/auth";
@@ -18,7 +17,6 @@ import { EdgeError } from "@/lib/edge";
 import { report } from "@/lib/report";
 import { useLiveBill } from "@/lib/realtime";
 import { useLocale, useT } from "@/lib/i18n/useT";
-import { colors } from "@/theme";
 
 import { answerBill, awayPayBill, listPayPlaces, payBillByCard, readPayCode, type PayCode, type PayCodeRead } from "../api";
 import { runBankCheck } from "../bank-check";
@@ -543,9 +541,9 @@ export function CodeScreen({
     return [];
   })();
   // THE HEADER FOLLOWS THE BILL: a live bill shows its clock and Cancel asks,
-  // then ends it, on the QR too; with no live bill the pill closes the page. A
+  // then ends it, on the QR too; with no live bill Cancel closes the page. A
   // payment on its way is never cancelled: Close leaves it running.
-  const pill = phase === "paid" || phase === "over" ? null
+  const leave = phase === "paid" || phase === "over" ? null
     : phase === "confirming" || charged || choice?.locked ? { label: t("pay.bill.close"), onPress: onClose }
     : cancelling ? { label: t("pay.bill.cancelling"), disabled: true, onPress: onClose }
     : cancellable ? { label: t("pay.bill.cancel"), spoken: t("pay.code.cancelLabel"), onPress: () => setCancelOpen(true) }
@@ -554,16 +552,15 @@ export function CodeScreen({
   return (
     <Screen
       header={
-        <TaskHeader title={t("pay.payBill")} line={placeName} pill={pill}>
-          {ticket && !charged && !choice?.locked ? (
-            <View style={styles.clock} accessible accessibilityLabel={ticket.text}>
-              <Icon name="clock" size={18} strokeWidth={2.25} color={ticket.warn ? colors.wait : colors.ink} />
-              <Text role="payLine" tone={ticket.warn ? "wait" : "ink"}>{ticket.time}</Text>
-            </View>
-          ) : null}
-        </TaskHeader>
+        <TaskHeader
+          title={t("pay.payBill")}
+          line={placeName}
+          leave={leave}
+          right={ticket && !charged && !choice?.locked ? <Text role="taskClock" tone={ticket.warn ? "wait" : "ink"} accessibilityLabel={ticket.text}>{ticket.time}</Text> : null}
+          steps={over ? null : { names, at: stepAt, spoken: t("pay.strip.stepOf", { n: stepAt, count: String(names.length), name: names[stepAt - 1] }) }}
+        />
       }
-      foot={<StepFoot buttons={buttons} steps={over ? null : { names, at: stepAt, spoken: t("pay.strip.stepOf", { n: stepAt, count: String(names.length), name: names[stepAt - 1] }) }} />}
+      foot={<TaskFoot buttons={buttons} />}
     >
       {/* The waiter scans this screen: it never dims until the bill is paid. */}
       {phase === "paid" ? null : <Awake />}
@@ -653,7 +650,3 @@ function Ask({ open, title, body, keep, go, busy, onKeep, onGo }: { open: boolea
 /** The four steps: QR · Bill · Payment · Receipt, in the guest's language and
  *  spoken in it (MESITA-5954); "QR" stays. */
 const STEP_KEYS = ["QR", "pay.strip.bill", "pay.strip.payment", "pay.strip.receipt"] as const;
-
-const styles = StyleSheet.create({
-  clock: { flexDirection: "row", alignItems: "center", gap: 6 },
-});

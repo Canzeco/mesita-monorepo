@@ -2,55 +2,92 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
+import { colors, disabledOpacity, pressedStyle, space } from "@/theme";
 
 export type TaskHeaderProps = {
-  /** The task: "Pay Bill", "Reserve". */
+  /** What it is: "Pay Bill", "Voucher". */
   title: string;
   /** One grey line under it: the place. */
   line?: string | null;
-  /** Something small before the pill: the clock. */
-  children?: ReactNode;
-  /** The one way out. None: the page's own buttons leave. `spoken` is its
-   *  accessibility words when the label alone does not say what it ends. */
-  pill?: { label: string; spoken?: string; disabled?: boolean; onPress: () => void } | null;
+  /** The left slot of a PAGE: an arrow. */
+  back?: (() => void) | null;
+  /** The left slot of a TASK: a word that leaves it. `spoken` is its
+   *  accessibility words when the word alone does not say what it ends.
+   *  Neither this nor `back`: the page's own buttons leave. */
+  leave?: { label: string; spoken?: string; disabled?: boolean; onPress: () => void } | null;
+  /** The right slot: the clock, or nothing. */
+  right?: ReactNode;
+  /** The steps, in order; `at` is the current one, from 1. `spoken` is the
+   *  whole bar's words: "Step 2 of 4: Bill". Not a control. */
+  steps?: { names: readonly string[]; at: number; spoken: string } | null;
 };
 
-/** THE SMALL HEADER OF A TASK (Pato, 2026-12-11): what it is, where, and one
- *  pill to leave it. It pads the status bar, so its route hides the stack
- *  header (lint/check-top-band.mjs).
+/** THE ONE HEADER OF PAY, TICKETS AND RESERVE (Pato, 2026-12-12: "have a
+ *  standard and keep it clean"): how to leave, what it is and where, the
+ *  clock; then the steps, whose line closes the band in place of the hairline.
+ *  No circle, no pill, no colour but a clock about to end. It pads the status
+ *  bar, so its route hides the stack header (lint/check-top-band.mjs).
  *
- *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" pill={{ label: "Cancel", onPress }} />
+ *    <TaskHeader title="Pay Bill" line="Taquería Orinoco" leave={{ label: "Cancel", onPress }}
+ *      right={<Text role="taskClock">8:52</Text>} steps={{ names, at: 3, spoken }} />
  */
-export function TaskHeader({ title, line, children, pill }: TaskHeaderProps) {
+export function TaskHeader({ title, line, back, leave, right, steps }: TaskHeaderProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.band, { paddingTop: insets.top + space.xs }]}>
-      <View style={styles.names}>
-        <Text role="payTitle" accessibilityRole="header" numberOfLines={1}>{title}</Text>
-        {line ? <Text role="small" tone="muted" numberOfLines={1}>{line}</Text> : null}
+    <View style={[styles.band, { paddingTop: insets.top }, !steps && styles.rule]}>
+      <View style={styles.row}>
+        <View style={styles.side}>
+          {back ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} style={({ pressed }) => [styles.back, pressed && pressedStyle]}>
+              <Icon name="chevron-left" size={24} strokeWidth={2} />
+            </Pressable>
+          ) : leave ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={leave.spoken ?? leave.label}
+              accessibilityState={{ disabled: leave.disabled === true }}
+              disabled={leave.disabled}
+              onPress={leave.onPress}
+              style={({ pressed }) => [styles.leave, leave.disabled && styles.off, pressed && pressedStyle]}
+            >
+              <Text role="taskAction" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{leave.label}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={styles.names}>
+          <Text role="taskTitle" accessibilityRole="header" numberOfLines={1} style={styles.word}>{title}</Text>
+          {line ? <Text role="taskLine" tone="muted" numberOfLines={1} style={styles.word}>{line}</Text> : null}
+        </View>
+        <View style={[styles.side, styles.end]}>{right}</View>
       </View>
-      {children}
-      {pill ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={pill.spoken ?? pill.label}
-          accessibilityState={{ disabled: pill.disabled === true }}
-          disabled={pill.disabled}
-          onPress={pill.onPress}
-          style={({ pressed }) => [styles.pill, pill.disabled && styles.off, pressed && pressedStyle]}
-        >
-          <Text role="paySmall">{pill.label}</Text>
-        </Pressable>
+      {steps ? (
+        <View style={styles.steps} accessible accessibilityRole="progressbar" accessibilityLabel={steps.spoken} accessibilityValue={{ min: 1, max: steps.names.length, now: steps.at }}>
+          {steps.names.map((name, i) => (
+            <View key={name} style={[styles.step, i < steps.at && styles.done]}>
+              <Text role={i + 1 === steps.at ? "stepOn" : "caption"} tone={i + 1 === steps.at ? "ink" : "muted"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.word}>{name}</Text>
+            </View>
+          ))}
+        </View>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  band: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 60, paddingHorizontal: space.lg, paddingBottom: space.sm, backgroundColor: colors.paper, borderBottomWidth: 1, borderColor: colors.border },
-  names: { flex: 1, minWidth: 0, minHeight: 46, justifyContent: "center" },
-  pill: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.lg, borderRadius: radius.full, backgroundColor: colors.fill },
+  band: { backgroundColor: colors.paper },
+  rule: { borderBottomWidth: 1, borderColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 52, paddingHorizontal: space.lg },
+  // Both sides grow alike, so the title stays in the middle.
+  side: { flex: 1, minWidth: 56, alignItems: "flex-start" },
+  end: { alignItems: "flex-end" },
+  names: { flexShrink: 1, maxWidth: "62%", alignItems: "center" },
+  word: { textAlign: "center" },
+  back: { width: 44, height: 44, marginLeft: -10, alignItems: "center", justifyContent: "center" },
+  leave: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   off: { opacity: disabledOpacity },
+  steps: { flexDirection: "row", paddingTop: space.xs },
+  step: { flex: 1, minWidth: 0, paddingHorizontal: 2, paddingBottom: space.sm, borderBottomWidth: 3, borderColor: colors.border },
+  done: { borderColor: colors.ink },
 });

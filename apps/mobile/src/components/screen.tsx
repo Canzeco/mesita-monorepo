@@ -8,7 +8,7 @@ import { colors, space } from "@/theme";
 type Props = {
   children: ReactNode;
   footer?: ReactNode;
-  /** A task's own band and foot (TaskHeader, StepFoot): each pads its edge. */
+  /** A task's own band and foot (TaskHeader, TaskFoot): each pads its edge. */
   header?: ReactNode;
   foot?: ReactNode;
   center?: boolean;

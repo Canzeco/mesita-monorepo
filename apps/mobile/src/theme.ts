@@ -539,6 +539,13 @@ export const type = {
   /** Pay Bill's amounts (MESITA-6786): You pay, and the one big amount. */
   payTotal: { fontFamily, fontSize: 36, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -1, fontVariant: ["tabular-nums"] },
   payHuge: { fontFamily, fontSize: 56, lineHeight: 64, fontWeight: weight.bold, letterSpacing: -2, fontVariant: ["tabular-nums"] },
+  /** The one header of Pay, Tickets and Reserve (Pato, MESITA-6786): its title,
+   *  the place under it, the word that leaves, the clock and the step. */
+  taskTitle: { fontFamily, fontSize: 17, lineHeight: 22, fontWeight: weight.bold, letterSpacing: -0.2 },
+  taskLine: { fontFamily, fontSize: 13, lineHeight: 18, fontWeight: weight.normal },
+  taskAction: { fontFamily, fontSize: 15, lineHeight: 20, fontWeight: weight.normal },
+  taskClock: { fontFamily, fontSize: 15, lineHeight: 20, fontWeight: weight.semibold, fontVariant: ["tabular-nums"] },
+  stepOn: { ...text.xs, fontWeight: weight.bold },
   paySmall: { ...text.sm, fontWeight: weight.bold },
   /** The Business side (MESITA-6782, the web console at phone width): the
    *  page's name on the wine band, a card's title, a settings row's value

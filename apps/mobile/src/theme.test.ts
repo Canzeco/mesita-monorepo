@@ -7,8 +7,11 @@ test("corners are the web's scale, by the web's names", () => {
 // The Business console's own sizes, which the web writes in place (MESITA-6782).
 const consoleOnly = ["bandTitle", "rowText", "rowStrong", "bidClock", "planPrice", "bidFigure"];
 
+// The one header of Pay, Tickets and Reserve (MESITA-6786).
+const taskOnly = ["taskTitle", "taskLine", "taskAction", "taskClock"];
+
 test("every role is one of the web's text sizes", () => {
   const web = new Set(Object.values(text).map((step) => step.fontSize));
-  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark", "cardAmount", "payTotal", "payHuge", ...consoleOnly].includes(name));
+  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark", "cardAmount", "payTotal", "payHuge", ...consoleOnly, ...taskOnly].includes(name));
   for (const [, role] of phone) expect(web).toContain(role.fontSize);
 });
