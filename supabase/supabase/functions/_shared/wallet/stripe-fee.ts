@@ -29,6 +29,10 @@
 //                 the Connect receiver and a ticket opened at the same moment
 //                 store the same thing.
 //
+//   The card     the charge was paid with (MESITA-6798, paid-card.ts) is on
+//                 the same answer, so it is stored here too, on its own: a
+//                 fee Stripe has not reported yet never holds it back.
+//
 // recordStripeFee is the one writer. It never throws: the credit it follows
 // has already landed and must stay the answer.
 
@@ -36,9 +40,10 @@ import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { StripeCall } from "../integrations/stripe/stripe.ts";
 import { STRIPE_FEE_LINE_OF_MESITA } from "./fee.ts";
 import { fromStripeAmount } from "./money.ts";
+import { cardOfCharge, type PaidCard } from "./paid-card.ts";
 import { purchasesByPaymentIntent } from "./purchase-pi.ts";
-import { setPurchaseStripeFee } from "./purchases.ts";
-import { setPaymentStripeFee } from "../bills/pay.ts";
+import { setPurchaseCard, setPurchaseStripeFee } from "./purchases.ts";
+import { setPaymentCard, setPaymentStripeFee } from "../bills/pay.ts";
 
 export type StripeFeePayer = "account" | "application";
 
@@ -109,7 +114,7 @@ export function spreadFee(rows: ReadonlyArray<{ id: string; amount_cents: number
   });
 }
 
-type FeeRow = { id: string; amount_cents: number; stripe_fee_cents: number | null };
+type FeeRow = { id: string; amount_cents: number; stripe_fee_cents: number | null; card_last4?: string | null };
 
 /** The rows of one charge and the once-only write, behind a seam the money
  *  tests fake. */
@@ -118,14 +123,20 @@ export type StripeFeeStore = {
   rows(paymentIntent: string): Promise<FeeRow[]>;
   /** Stores the fee on a row that holds none; a row that holds one is left alone. */
   write(id: string, fee: StoredStripeFee): Promise<void>;
+  /** Stores the card on a row that holds none (MESITA-6798). */
+  writeCard?(id: string, card: PaidCard): Promise<void>;
 };
 
 export function stripeFeeStore(admin: SupabaseClient): StripeFeeStore {
   return {
-    rows: (pi) => purchasesByPaymentIntent<FeeRow>(admin, pi, "id, amount_cents, stripe_fee_cents"),
+    rows: (pi) => purchasesByPaymentIntent<FeeRow>(admin, pi, "id, amount_cents, stripe_fee_cents, card_last4"),
     async write(id, fee) {
       const { error } = await setPurchaseStripeFee(admin, id, fee);
       if (error) throw new Error(`purchase_stripe_fee: ${error.message}`);
+    },
+    async writeCard(id, card) {
+      const { error } = await setPurchaseCard(admin, id, card);
+      if (error) throw new Error(`purchase_card: ${error.message}`);
     },
   };
 }
@@ -136,17 +147,33 @@ export function stripeFeeStore(admin: SupabaseClient): StripeFeeStore {
 export function billStripeFeeStore(admin: SupabaseClient): StripeFeeStore {
   return {
     async rows(pi) {
-      const { data, error } = await admin.from("wallet_payments").select("id, card_cents, tip_cents, stripe_fee_cents")
+      const { data, error } = await admin.from("wallet_payments").select("id, card_cents, tip_cents, stripe_fee_cents, card_last4")
         .eq("stripe_payment_intent_id", pi).order("created_at", { ascending: true }).order("id", { ascending: true });
       if (error) throw new Error(`payments_read: ${error.message}`);
-      return ((data ?? []) as Array<{ id: string; card_cents: number | null; tip_cents: number | null; stripe_fee_cents: number | null }>)
-        .map((r) => ({ id: r.id, amount_cents: Number(r.card_cents ?? 0) + Number(r.tip_cents ?? 0), stripe_fee_cents: r.stripe_fee_cents }));
+      return ((data ?? []) as Array<{ id: string; card_cents: number | null; tip_cents: number | null; stripe_fee_cents: number | null; card_last4: string | null }>)
+        .map((r) => ({ id: r.id, amount_cents: Number(r.card_cents ?? 0) + Number(r.tip_cents ?? 0), stripe_fee_cents: r.stripe_fee_cents, card_last4: r.card_last4 }));
     },
     async write(id, fee) {
       const { error } = await setPaymentStripeFee(admin, id, fee);
       if (error) throw new Error(`payment_stripe_fee: ${error.message}`);
     },
+    async writeCard(id, card) {
+      const { error } = await setPaymentCard(admin, id, card);
+      if (error) throw new Error(`payment_card: ${error.message}`);
+    },
   };
+}
+
+/** The charge's card on each of its rows that names none. A failure is logged
+ *  and the fee goes on. */
+async function keepCard(store: StripeFeeStore, rows: FeeRow[], charge: Record<string, unknown>, paymentIntent: string): Promise<void> {
+  const card = cardOfCharge(charge);
+  if (!card || !store.writeCard) return;
+  try {
+    for (const r of rows) if (!r.card_last4) await store.writeCard(r.id, card);
+  } catch (err) {
+    console.error("[stripe-fee] card_failed", JSON.stringify({ payment_intent: paymentIntent, error: String(err).slice(0, 200) }));
+  }
 }
 
 export type StripeFeeOutcome = "recorded" | "already" | "unavailable" | "failed";
@@ -165,7 +192,7 @@ export async function recordStripeFee(
   try {
     const rows = await store.rows(args.paymentIntent);
     if (rows.length === 0) return "unavailable";
-    if (rows.every((r) => r.stripe_fee_cents != null)) return "already";
+    if (rows.every((r) => r.stripe_fee_cents != null && r.card_last4 !== null)) return "already";
     const signal = args.signal ?? AbortSignal.timeout(STRIPE_FEE_READ_MS);
     const pi = await stripe("GET", `payment_intents/${encodeURIComponent(args.paymentIntent)}`, { expand: ["latest_charge.balance_transaction"] }, {
       stripeAccount: args.account,
@@ -173,6 +200,7 @@ export async function recordStripeFee(
     });
     const charge = pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge as Record<string, unknown> : null;
     if (!charge) return "unavailable";
+    await keepCard(store, rows, charge, args.paymentIntent);
     let fee = stripeFeeOfBalanceTransaction(charge.balance_transaction);
     // MESITA-5847: Mesita pays Stripe on this account, so Stripe's fee is on
     // the platform's side. Only a charge that carried an application fee has
@@ -182,6 +210,7 @@ export async function recordStripeFee(
       fee = stripeFeeOfApplicationFees(fees, charge.id);
     }
     if (!fee) return "unavailable";
+    if (rows.every((r) => r.stripe_fee_cents != null)) return "already";
     for (const part of spreadFee(rows, fee.cents)) {
       await store.write(part.id, { cents: part.cents, currency: fee.currency, payer: fee.payer });
     }

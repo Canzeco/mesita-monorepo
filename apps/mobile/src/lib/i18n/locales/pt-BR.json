@@ -1408,6 +1408,7 @@
     "look": {
       "happened": "O que aconteceu",
       "bonusReady": "Bônus pronto",
+      "paidWith": "Você pagou com",
       "bonusPct": "Bônus {{pct}}",
       "bonusNow": "Bônus agora {{pct}}.",
       "bonusFalling": "Bônus agora {{pct}}, e caindo.",

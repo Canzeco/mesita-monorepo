@@ -206,6 +206,11 @@ export async function setPaymentStripeFee(
     .eq("id", id).is("stripe_fee_cents", null);
 }
 
+/** MESITA-6798: the card Stripe charged. Written once, beside the fee. */
+export async function setPaymentCard(admin: SupabaseClient, id: string, card: { brand: string; last4: string }) {
+  return await admin.from("wallet_payments").update({ card_brand: card.brand, card_last4: card.last4 }).eq("id", id).is("card_last4", null);
+}
+
 /** MESITA-6653: names a card bill's PaymentIntent on its open card row, once
  *  (only while it names none), so only a row that names a PaymentIntent can
  *  be paid by it. The caller reads the row back to know it took. */

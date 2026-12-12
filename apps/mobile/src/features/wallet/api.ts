@@ -18,6 +18,13 @@ import { guestTag } from "@/lib/i18n/date-tag";
 // ["wallet"] query below, with this one schema, and derives its own view
 // through `select`. One cache entry, one shape, one fetch.
 
+/** What paid a purchase or a bill (MESITA-6798), as Stripe charged it. */
+export const paidWithSchema = z.object({
+  brand: z.string().nullish().catch(null),
+  last4: z.string().nullish().catch(null),
+  wallet: z.string().nullish().catch(null),
+});
+
 const entrySchema = z.object({
   /** The ledger line's id (MESITA-5989); null from an older server. */
   id: z.string().nullish().catch(null),
@@ -34,6 +41,7 @@ const entrySchema = z.object({
   ticket_status: z.string().nullish().catch(null),
   refunded_cents: z.number().nullish().catch(null),
   reason: z.string().nullish().catch(null),
+  paid_with: paidWithSchema.nullish().catch(null),
 });
 export type WalletEntry = z.infer<typeof entrySchema>;
 

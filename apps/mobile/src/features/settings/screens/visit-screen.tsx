@@ -128,7 +128,8 @@ export function VisitScreen({ id }: { id: string }) {
     ...(paid && (visit.cardCents > 0 || cardPart)
       ? [
           {
-            label: t("tickets.visit.partCard"),
+            // The card Stripe charged, once the server names it (MESITA-6798).
+            label: cardPart?.paidWith ?? t("tickets.visit.partCard"),
             value: visit.card,
             strong: true,
             sub: words(t("tickets.visit.billPlusTip", { bill: m(visit.cardBillCents), tip: m(visit.cardTipCents) }), cardState),
