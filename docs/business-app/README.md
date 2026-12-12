@@ -12,7 +12,7 @@ Mesita Business is where a restaurant's own people run their place on Mesita. It
 |---|---|---|---|
 | `/` | Landing and sign-in | everyone | What Mesita does for a place; Sign in with Google |
 | `/places` | Places | signed in | Your places, the one you are working on, Add a place |
-| `/add` | Add a place | signed in | Find your place: claim it or add it from Google |
+| `/add` | Add a place | signed in | Redirects to the search on `/places` |
 | `/claim/<id>` | Claim | signed in | Prove a place is yours |
 | `/account` | Account | signed in | Your Google email, Sign out, Language |
 | `/places/<id>/customers` | Customers | owner, staff | Every guest with money or a like at the place |

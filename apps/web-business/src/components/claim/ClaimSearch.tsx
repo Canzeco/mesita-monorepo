@@ -20,8 +20,8 @@
 // Searchbar box has "Show results on an empty query" on.
 //
 // MESITA-6642: restyled to the "Mesita Business — Add a place" canvas; no
-// card, the field is the page. MESITA-5769: titled "Find your place". MESITA-6273: it is Add a place's
-// page (/add), no longer All beside Selected and Yours on Places.
+// card, the field is the page. MESITA-5769: titled "Find your place". MESITA-6720: it sits on Switch
+// place (/places), over your places; /add redirects there.
 // While a search runs the list says so; a failed search keeps the field and
 // offers Try again. Sentences come from the catalogs (search.*, add.*);
 // buttons stay English.
@@ -41,7 +41,7 @@ import { addPrice, firstPlan } from "./AddTierStep";
 import { useT } from "@/i18n/useT";
 import { AddPlaceDialog } from "./AddPlaceDialog";
 import { ClaimDialog } from "./ClaimDialog";
-import { claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
+import { PLACES, claimHref, placeHomeHref, returnUrl } from "@/lib/routes";
 import { usePlaceTabFlags } from "@/lib/place-tab";
 import { attempt } from "@/lib/attempt";
 
@@ -162,7 +162,7 @@ export function ClaimSearch() {
           const hit = found.ok ? found.data[0] : null;
           if (hit?.id) {
             setClaiming({ place: hit as ClaimablePlace, added: true, enriching: false });
-            router.replace("/add");
+            router.replace(PLACES);
           } else router.push(claimHref(r.data.placeId, { added: true }));
           return;
         }
@@ -208,7 +208,7 @@ export function ClaimSearch() {
           googlePlaceId: p.google_place_id,
           name: p.name ?? null,
           plan: plan ?? firstPlan(tiers.options),
-          returnUrl: returnUrl("/add"),
+          returnUrl: returnUrl(PLACES),
           flowId: tiers.flowId,
           partnerCode: code.applied?.code ?? null,
         }),
@@ -261,7 +261,7 @@ export function ClaimSearch() {
   return (
     <section className="flex flex-col gap-5">
       {/* The search is the page (MESITA-6642): a big outlined field and a
-          pink Search, its title as the field's label and what to type under
+          wine Search, its title as the field's label and what to type under
           it (MESITA-3149: Google's name, not what the owner calls it). */}
       <label htmlFor="claim-search" className="text-sm font-bold">
         {t("search.findTitle")}
@@ -299,7 +299,7 @@ export function ClaimSearch() {
           type="submit"
           disabled={busy}
           aria-label="Search"
-          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-[var(--brand-pink)] px-5 text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
+          className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-action-business px-5 text-base font-bold text-action-business-foreground transition-opacity hover:opacity-90 disabled:opacity-60 sm:h-16 sm:px-8"
         >
           {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Search className="size-5 sm:hidden" aria-hidden />}
           <span className="hidden sm:inline">{busy ? "Searching…" : "Search"}</span>

@@ -15,11 +15,11 @@ Each Your places row has a state from `business-identity-get` and one next actio
 | `expired` | "Your verification ended. Prove it's yours again to keep running it." | Claim again |
 | `rejected` | "Mesita didn't approve this claim.", plus "Mesita's note: …" when there is one | Claim again |
 
-A new owner with no place and no request is sent from `/places` to `/add`. Mesita staff with no place of their own keep the board, with an empty Your places list.
+Mesita staff with no place of their own keep the board, with an empty Your places list.
 
 ## Add a place
 
-`/add` (`src/app/(console)/add/page.tsx`, `components/claim/ClaimSearch.tsx`) shows the onboarding strip at step 2 and the search: the label **Find your place**, one big round field ("The name on Google Maps, e.g. Cuerno Calzada"), a pink Search button and a tip to type the name as Google Maps writes it and add the city when the name is common. The address is `/add`, not `/places/new`, so the place-id parser never reads "new" as a place.
+The search on `/places` (`components/claim/ClaimSearch.tsx`) shows the label **Find your place**, one big round field ("The name on Google Maps, e.g. Cuerno Calzada"), a wine Search button and a tip to type the name as Google Maps writes it and add the city when the name is common. The old address, `/add` (`src/app/(console)/add/page.tsx`), redirects to it and keeps a Checkout return's query.
 
 **The search** starts after two letters, 400 ms after the last key, and calls `business-place-find`. It runs Mesita's Name pipeline with the caps of Discovery's "Admin & Business Searchbar Pipeline" box: Google Autocomplete and Text Search, places only, Google's order, at most 20 rows. It sends no location bias, so the owner types the city. With nothing typed it lists Mesita places, most reviewed first, only while that box's "Show results on an empty query" is on; that list reads Mesita alone and costs no Google call. How the Name pipeline works is [Search](../search/README.md).
 
@@ -51,7 +51,7 @@ On **Add and claim**, `business-place-create` runs:
 
 While it runs, the buttons give way to the create steps ("Reading Google's listing…", "Writing its profile…", "Almost ready…") and the dialog cannot be closed. A deleted account is refused with `account_deleted`; any other refusal shows the server's sentence. Then the claim dialog opens for the new place with "We added (the place) to Mesita… Now prove it's yours." If that second read fails, the app goes to `/claim/<id>?added=1` instead.
 
-**Paid add.** While Configurations › Creation's charging switch is on, Add and claim first shows **Add place** (US$10) and **Add place with Premier** (US$130) with a referral code field that takes 20% off either one (`components/claim/AddTierStep.tsx`, `AddCodeField.tsx`, MESITA-6759) and pays in Stripe Checkout before the place is made; Checkout returns to `/add?place_create=<row>` and the page polls until the place exists, then opens its claim. Choosing a plan grants no control. With the switch off, Add and claim is free. The rules are [Premier](../premier/README.md).
+**Paid add.** While Configurations › Creation's charging switch is on, Add and claim first shows **Add place** (US$10) and **Add place with Premier** (US$130) with a referral code field that takes 20% off either one (`components/claim/AddTierStep.tsx`, `AddCodeField.tsx`, MESITA-6759) and pays in Stripe Checkout before the place is made; Checkout returns to `/places?place_create=<row>` and the page polls until the place exists, then opens its claim. Choosing a plan grants no control. With the switch off, Add and claim is free. The rules are [Premier](../premier/README.md).
 
 ## From the guest app
 
