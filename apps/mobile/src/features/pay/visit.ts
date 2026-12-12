@@ -47,6 +47,8 @@ export type GuestBill = {
   topic: string | null;
   /** MESITA-6656: on the Payment step, the place takes Pay by card now. */
   cardPay: boolean;
+  /** The place's Stripe test mode: no real money moves. */
+  testMode: boolean;
   /** How the guest paid (MESITA-6653): credits, cash at the table, or card. */
   tender: "credits" | "card" | "cash" | null;
   place: { id: string | null; name: string | null; photo: string | null };
@@ -108,18 +110,18 @@ export function clockSkew(serverTime: string | null, readAtMs: number): number |
   return Number.isFinite(t) ? t - readAtMs : null;
 }
 
-/** The ticket's small line: "9:41 left"; under a minute on the Bill and
+/** The ticket's clock: `time` in the header, `text` in words: "9:41 left"; under a minute on the Bill and
  *  Payment steps "0:45 left · pay before it ends" (amber); at 0 "Ending…"
  *  until the server answers, "Ending… check your connection" 5 s on. */
-export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: string): { text: string; warn: boolean; ending: boolean } | null {
+export function ticketClock(deadlineAt: string, skewMs: number, nowMs: number, state: string): { text: string; time: string; warn: boolean; ending: boolean } | null {
   const end = Date.parse(deadlineAt);
   if (!Number.isFinite(end)) return null;
   const leftMs = end - (nowMs + skewMs);
-  if (leftMs <= 0) return { text: leftMs <= -5000 ? i18n.t("pay.code.clockLate") : i18n.t("pay.code.clockEnding"), warn: false, ending: true };
+  if (leftMs <= 0) return { text: leftMs <= -5000 ? i18n.t("pay.code.clockLate") : i18n.t("pay.code.clockEnding"), time: "0:00", warn: false, ending: true };
   const secs = Math.ceil(leftMs / 1000);
   const shown = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const warn = secs < 60 && (state === "sent" || state === "accepted");
-  return { text: i18n.t(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), warn, ending: false };
+  return { text: i18n.t(warn ? "pay.code.clockWarn" : "pay.code.clockLeft", { time: shown }), time: shown, warn, ending: false };
 }
 
 export function codePhase(input: {

@@ -8,6 +8,9 @@ import { colors, space } from "@/theme";
 type Props = {
   children: ReactNode;
   footer?: ReactNode;
+  /** A task's own band and foot (TaskHeader, StepFoot): each pads its edge. */
+  header?: ReactNode;
+  foot?: ReactNode;
   center?: boolean;
   /** A formSheet: its scroller must be the route's own root, or the sheet
    *  measures it as empty on iPhone. */
@@ -18,16 +21,16 @@ type Props = {
 };
 
 /** A page: equal insets, scrolls, its footer stays above the keyboard. */
-export function Screen({ children, footer, center = false, sheet = false, tint }: Props) {
+export function Screen({ children, footer, header, foot, center = false, sheet = false, tint }: Props) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const body = (
     <ScrollView
       style={sheet ? null : [styles.page, tint ? { backgroundColor: tint } : null]}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={header ? "never" : "automatic"}
       automaticallyAdjustKeyboardInsets={sheet}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, center && styles.center]}
+      contentContainerStyle={[styles.content, header ? styles.task : null, center && styles.center]}
     >
       {children}
     </ScrollView>
@@ -38,7 +41,9 @@ export function Screen({ children, footer, center = false, sheet = false, tint }
   const above = keyboard > 0 ? keyboard + (Platform.OS === "android" ? insets.bottom : 0) : 0;
   return (
     <View style={[styles.page, tint ? { backgroundColor: tint } : null, { paddingBottom: above }]}>
+      {header}
       {body}
+      {foot}
       {footer ? (
         <View style={[styles.footer, { paddingBottom: space.lg + (above > 0 ? 0 : insets.bottom) }]}>{footer}</View>
       ) : null}
@@ -49,6 +54,7 @@ export function Screen({ children, footer, center = false, sheet = false, tint }
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   content: { flexGrow: 1, gap: space.lg, padding: space.lg },
+  task: { gap: space.md },
   center: { justifyContent: "center" },
   footer: { gap: space.sm, padding: space.lg, backgroundColor: colors.paper, borderTopWidth: 1, borderColor: colors.border },
 });

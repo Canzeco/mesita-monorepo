@@ -536,6 +536,9 @@ export const type = {
   /** A Pay page's bold line (MESITA-6779): 20, 16 and 14. */
   payTitle: { ...text.xl, fontWeight: weight.bold },
   payLine: { ...text.base, lineHeight: 22, fontWeight: weight.bold, fontVariant: ["tabular-nums"] },
+  /** Pay Bill's amounts (MESITA-6786): You pay, and the one big amount. */
+  payTotal: { fontFamily, fontSize: 36, lineHeight: 44, fontWeight: weight.bold, letterSpacing: -1, fontVariant: ["tabular-nums"] },
+  payHuge: { fontFamily, fontSize: 56, lineHeight: 64, fontWeight: weight.bold, letterSpacing: -2, fontVariant: ["tabular-nums"] },
   paySmall: { ...text.sm, fontWeight: weight.bold },
   /** The Business side (MESITA-6782, the web console at phone width): the
    *  page's name on the wine band, a card's title, a settings row's value

@@ -22,6 +22,8 @@ export const OWN_TOP_BAND = {
   "(tabs)/(home)/index.tsx": "features/discovery/components/home-header.tsx",
   "(tabs)/search/index.tsx": "features/discovery/screens/search-screen.tsx",
   "(tabs)/pay/index.tsx": "features/pay/screens/pay-screen.tsx",
+  // A task's small header (MESITA-6786).
+  "(tabs)/pay/code.tsx": "components/task-header.tsx",
   // Me keeps the stack header for a member; before that it is Sign.
   "(tabs)/me/index.tsx": ["features/auth/components/cover-page.tsx", "features/identity/screens/onboarding-screen.tsx"],
   // The Pay canvas's pages: a round Back and the title on the grey ground.

@@ -9,6 +9,6 @@ const consoleOnly = ["bandTitle", "rowText", "rowStrong", "bidClock", "planPrice
 
 test("every role is one of the web's text sizes", () => {
   const web = new Set(Object.values(text).map((step) => step.fontSize));
-  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark", "cardAmount", ...consoleOnly].includes(name));
+  const phone = Object.entries(type).filter(([name]) => !["hero", "cover", "wordmark", "coverWordmark", "cardAmount", "payTotal", "payHuge", ...consoleOnly].includes(name));
   for (const [, role] of phone) expect(web).toContain(role.fontSize);
 });
