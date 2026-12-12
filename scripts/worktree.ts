@@ -110,8 +110,8 @@ export const PRUNABLE_REFUSAL = 3; // more than this many prunable entries = the
 export const HISTORY_DEPTH = 20;
 export const ANCESTOR_BOUND = 1000;
 // `add` files a workspace BESIDE the checkout, one folder per code surface: `<parent of
-// main>/worktrees/<platform>/<name>`, the platform being the claim's token (claude-code, codex,
-// cursor, …), so the fleet is visible in Finder. The Claude Code desktop app launches every
+// main>/worktrees/<platform>/<name>`, the platform being the claim's token (claude-code,
+// claude-code-cloud, …), so the fleet is visible in Finder. The Claude Code desktop app launches every
 // session in a worktree of its own INSIDE the checkout, `.claude/worktrees/<name>` (gitignored),
 // which `add --adopt .` claims where it stands. Sweep scans both folders.
 export const FLEET_DIR = "worktrees";
@@ -136,8 +136,6 @@ export const DRAFT_POLL_MS = 10_000;
 export const PLATFORM_PREFIX: Record<string, string> = {
   "claude-code": "claude",
   "claude-code-cloud": "claude",
-  cursor: "cursor",
-  "cursor-cloud": "cursor",
 };
 
 export const PLATFORM_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -199,7 +197,7 @@ export function cloudFromEnv(
 /**
  * A path as boot and the claim line print it: `worktrees/<platform>/<name>` for a fleet worktree
  * (relative to the checkout's parent), `.claude/worktrees/<name>` for a desktop launch worktree
- * (relative to the checkout), and absolute anywhere else (a Cursor-mode worktree).
+ * (relative to the checkout), and absolute anywhere else (an adopted worktree outside both).
  */
 export function showPath(main: string, path: string): string {
   const inMain = relative(main, path);
@@ -564,7 +562,7 @@ export async function preflight(
   return { ok: r.code === 0, line: first.replace(/^preflight: /, "") };
 }
 
-/** The pre-commit wrapper in the fleet's common hooks dir: the same gate for Cursor, Codex and humans. */
+/** The pre-commit wrapper in the fleet's common hooks dir: the same gate for agents and humans. */
 export async function installHook(env: Env, main: string): Promise<string> {
   const r = await env.runner("bash", [PREFLIGHT_SH, "install-hook", main], {
     cwd: main,
@@ -1473,7 +1471,7 @@ async function looseBranchOf(
 function enterLine(main: string, target: string, id: string): string {
   return `next: enter ${
     showPath(main, target)
-  } (Claude Code: EnterWorktree path=${target}; Cursor: open that worktree; Codex: cd ${target}), move ${id} to In Progress, paste the claim line`;
+  } (Claude Code: EnterWorktree path=${target}, or cd ${target}), move ${id} to In Progress, paste the claim line`;
 }
 
 export async function add(
@@ -1544,7 +1542,7 @@ export async function add(
           "NOT ADOPTABLE",
           showPath(main, target) || ".",
           "the shared checkout is a lobby, never a workspace (I-4); only a cloud clone claims its main worktree",
-          "locally: deno task worktree add without --adopt; in the cloud: --platform claude-code-cloud (set by CLAUDE_CODE_REMOTE) or cursor-cloud",
+          "locally: deno task worktree add without --adopt; in the cloud: --platform claude-code-cloud (set by CLAUDE_CODE_REMOTE)",
           "I-4",
         );
       }

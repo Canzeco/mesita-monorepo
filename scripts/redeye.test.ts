@@ -22,7 +22,6 @@ import {
   matchPayload,
   parseBackup,
   parseMode,
-  platformNote,
   promptActivates,
   type Settings,
 } from "./redeye.ts";
@@ -82,19 +81,6 @@ Deno.test("isArmed is exact: another mode is not armed", () => {
   assert(!isArmed({ permissions: {} }));
   assert(!isArmed({ permissions: { defaultMode: "acceptEdits" } }));
   assert(isArmed({ permissions: { defaultMode: BYPASS } }));
-});
-
-Deno.test("a platform whose approvals live outside the repo gets a line, and the rest get silence", () => {
-  assert(platformNote("cursor")?.includes("Auto-Run"));
-  // The cloud token is the same platform: the note must survive the suffix.
-  assert(platformNote("cursor-cloud")?.includes("Auto-Run"));
-  // The profile the note names is the one .codex/config.toml defines.
-  assert(platformNote("codex")?.includes("codex --profile redeye"));
-  assert(platformNote("codex-cloud")?.includes("codex --profile redeye"));
-  // Claude Code's prompts ARE turned off by this script, so it has nothing left to say.
-  assertEquals(platformNote("claude-code"), null);
-  assertEquals(platformNote("claude-code-cloud"), null);
-  assertEquals(platformNote(""), null);
 });
 
 // ── The phrase: only Pato's own opening line arms ───────────────────────────

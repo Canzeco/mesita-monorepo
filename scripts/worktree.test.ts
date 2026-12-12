@@ -627,8 +627,8 @@ Deno.test("add creates a claimed, seeded, locked workspace under the main worktr
   );
   assertStringIncludes(
     text,
-    "Cursor: open that worktree; Codex: cd",
-    "the enter step names every platform, not only EnterWorktree",
+    ", or cd ",
+    "the enter step names a plain cd, not only EnterWorktree",
   );
   await assertRejects(() => add(env, { id: "bad" }), WtError, "INVALID ID");
   // Any well-formed token is a platform now (agent/ prefix); only an ill-formed one is refused.
@@ -781,39 +781,39 @@ Deno.test("add re-attaches a loose branch that carries the id instead of cutting
   );
 });
 
-Deno.test("adopt takes any registered worktree (Cursor worktree mode lives outside the fleet dir), never the shared checkout", async () => {
+Deno.test("adopt takes any registered worktree, even one outside the fleet dir, never the shared checkout", async () => {
   const f = await makeFixture();
   const env = makeEnv(f);
-  const cursorPath = join(f.tmp, "cursor-lane");
+  const outsidePath = join(f.tmp, "outside-lane");
   await git(
     f.main,
     "worktree",
     "add",
     "-q",
-    cursorPath,
+    outsidePath,
     "-b",
-    "cursor/lane",
+    "agent/lane",
     "origin/main",
   );
   const out =
-    (await add(env, { id: "MESITA-12", adopt: cursorPath, platform: "cursor" }))
+    (await add(env, { id: "MESITA-12", adopt: outsidePath, platform: "opencode" }))
       .join("\n");
   assertStringIncludes(
     out,
-    "renamed branch cursor/lane → cursor/MESITA-12-lane",
+    "renamed branch agent/lane → agent/MESITA-12-lane",
   );
-  // Outside the fleet dir the claim and the enter line print the absolute path, never ../cursor-lane.
+  // Outside the fleet dir the claim and the enter line print the absolute path, never ../outside-lane.
   assertStringIncludes(
     out,
-    `claimed platform=cursor host=t3st branch=cursor/MESITA-12-lane worktree=${cursorPath}`,
+    `claimed platform=opencode host=t3st branch=agent/MESITA-12-lane worktree=${outsidePath}`,
   );
-  assertStringIncludes(out, `next: enter ${cursorPath} (`);
+  assertStringIncludes(out, `next: enter ${outsidePath} (`);
   assertEquals(
-    await git(cursorPath, "config", "--worktree", "--get", "mesita.issue"),
+    await git(outsidePath, "config", "--worktree", "--get", "mesita.issue"),
     "MESITA-12",
   );
   assertEquals(
-    await Deno.readTextFile(join(cursorPath, "apps/web/.env.local")),
+    await Deno.readTextFile(join(outsidePath, "apps/web/.env.local")),
     "SECRET=1\n",
     "seeded from .worktreeinclude like any workspace",
   );
@@ -988,7 +988,7 @@ Deno.test("cloud: a harness branch that already names the issue is kept; a clone
     { platform: "claude-code-cloud", session: "cse_9" },
   );
   assertEquals(cloudFromEnv(() => undefined), null);
-  assert(isCloudPlatform("cursor-cloud") && !isCloudPlatform("cursor"));
+  assert(isCloudPlatform("opencode-cloud") && !isCloudPlatform("opencode"));
 });
 
 // ── the write gate (scripts/preflight.sh) ───────────────────────────────────
@@ -1300,63 +1300,25 @@ Deno.test("the hook commands the configs spell find the gate from the checkout w
   );
   assertEquals(escape.code, 2, escape.stderr);
   assertStringIncludes(escape.stderr, "SHARED CHECKOUT");
-  // Codex runs a hook in the session's cwd, which may be a subdirectory of the checkout.
+  // With CLAUDE_PROJECT_DIR unset the hook runs in the session's cwd, which may be a subdirectory of the checkout.
   const sub = join(f.main, "apps");
   assertEquals(
-    (await configuredHook(".codex/hooks.json", read(sub), sub)).code,
+    (await configuredHook(".claude/settings.json", read(sub), sub)).code,
     0,
   );
-  const codex = await configuredHook(".codex/hooks.json", intoLobby(sub), sub);
-  assertEquals(codex.code, 2, codex.stderr);
-  assertStringIncludes(codex.stderr, "SHARED CHECKOUT");
+  const fromSub = await configuredHook(".claude/settings.json", intoLobby(sub), sub);
+  assertEquals(fromSub.code, 2, fromSub.stderr);
+  assertStringIncludes(fromSub.stderr, "SHARED CHECKOUT");
   // No gate anywhere: nothing can judge the call, so nothing passes, not even a read.
-  for (const config of [".claude/settings.json", ".codex/hooks.json"]) {
-    const blind = await configuredHook(config, read(f.tmp), f.tmp, stale);
-    assertEquals(blind.code, 2, `${config}: ${blind.stderr}`);
-    assertStringIncludes(
-      blind.stderr,
-      "PREFLIGHT REFUSED: no scripts/preflight.sh",
-    );
-  }
-});
-
-Deno.test("the Cursor hook denies git commit and push outside a claimed workspace, allows them inside, and with no reader denies them unread", async () => {
-  const f = await makeFixture();
-  await add(makeEnv(f), { id: "MESITA-72", slug: "cursor" });
-  const ws = await Deno.realPath(
-    join(platformDirOf(f.main, "claude-code"), "MESITA-72-cursor"),
-  );
-  const run = async (command: string, cwd: string, path?: string) =>
-    (await gate(
-      "cursor",
-      JSON.stringify({ command, cwd, workspace_roots: [cwd] }),
-      {},
-      { path },
-    )).stdout.trim();
-  assertEquals(
-    await run("ls -la", f.main),
-    '{"permission":"allow"}',
-    "a command that does not write is not gated",
-  );
-  const lobby = await run("git commit -m x", f.main);
-  assertStringIncludes(lobby, '"permission":"deny"');
-  assertStringIncludes(lobby, "SHARED CHECKOUT");
-  assertEquals(
-    await run("git push -u origin HEAD", ws),
-    '{"permission":"allow"}',
-  );
-  const none = (await gatePath(f.tmp))!;
-  const blind = await run("git push -u origin HEAD", ws, none);
-  assertStringIncludes(blind, '"permission":"deny"');
-  assertStringIncludes(blind, "cannot read the tool payload (no jq, no deno)");
-  assertEquals(
-    await run("ls -la", ws, none),
-    '{"permission":"allow"}',
-    "unread, a payload with no guarded verb still runs",
+  const blind = await configuredHook(".claude/settings.json", read(f.tmp), f.tmp, stale);
+  assertEquals(blind.code, 2, blind.stderr);
+  assertStringIncludes(
+    blind.stderr,
+    "PREFLIGHT REFUSED: no scripts/preflight.sh",
   );
 });
 
-Deno.test("a shell write and a patch are refused outside a claimed workspace, and a read is not", async () => {
+Deno.test("a shell write is refused outside a claimed workspace, and a read is not", async () => {
   const f = await makeFixture();
   const env = makeEnv(f);
   const lane = await rawWorktree(f, "lane", "claude/lane-sh", {
@@ -1395,52 +1357,6 @@ Deno.test("a shell write and a patch are refused outside a claimed workspace, an
     (await bash(f.main, `echo hi > ${f.tmp}/scratch.txt`)).code,
     0,
     "a write outside the repo is not this law",
-  );
-  const patch = "*** Update File: apps/x.ts\n@@\n-a\n+b\n";
-  const refusedPatch = await claudeHook({
-    cwd: f.main,
-    tool_name: "apply_patch",
-    tool_input: { command: patch },
-  });
-  assertEquals(refusedPatch.code, 2, refusedPatch.stderr);
-  assertEquals(
-    (await claudeHook({
-      cwd: lane.path,
-      tool_name: "apply_patch",
-      tool_input: { command: patch },
-    })).code,
-    0,
-  );
-  const cursor = async (payload: Record<string, unknown>) =>
-    (await gate("cursor", JSON.stringify(payload))).stdout.trim();
-  const denied = await cursor({
-    command: "echo hi > apps/x.ts",
-    cwd: f.main,
-    workspace_roots: [f.main],
-  });
-  assertStringIncludes(denied, '"permission":"deny"');
-  assertStringIncludes(denied, "SHARED CHECKOUT");
-  const write = await cursor({
-    tool_name: "Write",
-    cwd: f.main,
-    tool_input: { file_path: join(f.main, "CLAUDE.md") },
-    workspace_roots: [f.main],
-  });
-  assertStringIncludes(write, '"permission":"deny"');
-  const okWrite = await cursor({
-    tool_name: "Write",
-    cwd: lane.path,
-    tool_input: { path: "apps/new.ts" },
-    workspace_roots: [lane.path],
-  });
-  assertStringIncludes(okWrite, '"permission":"allow"');
-  assertEquals(
-    await cursor({
-      command: "git status",
-      cwd: f.main,
-      workspace_roots: [f.main],
-    }),
-    '{"permission":"allow"}',
   );
 });
 
@@ -1737,21 +1653,6 @@ Deno.test("quoted text, a heredoc body and a comment are not a write; the real w
     f.main,
     `cd ${ws}/no-such-dir; echo hi > x.ts`,
     "a cd that fails leaves the command in the lobby",
-  );
-
-  // Cursor reads the same text the same way.
-  const cursor = async (command: string, cwd: string) =>
-    (await gate(
-      "cursor",
-      JSON.stringify({ command, cwd, workspace_roots: [cwd] }),
-    )).stdout.trim();
-  assertEquals(
-    await cursor(`cd ${ws} && git commit -m "${message}"`, f.main),
-    '{"permission":"allow"}',
-  );
-  assertStringIncludes(
-    await cursor(`git commit -m "${message}" && echo hi > apps/x.ts`, f.main),
-    '"permission":"deny"',
   );
 });
 
@@ -3347,24 +3248,24 @@ Deno.test("MESITA_PLATFORM declares the interface: a *-cloud token is cloud mode
   const env = (vars: Record<string, string>) => (k: string) => vars[k];
   assertEquals(
     cloudFromEnv(
-      env({ MESITA_PLATFORM: "cursor-cloud", MESITA_SESSION: "bc_1" }),
+      env({ MESITA_PLATFORM: "zed-cloud", MESITA_SESSION: "bc_1" }),
     ),
-    { platform: "cursor-cloud", session: "bc_1" },
+    { platform: "zed-cloud", session: "bc_1" },
   );
   assertEquals(cloudFromEnv(env({ MESITA_PLATFORM: "opencode-cloud" })), {
     platform: "opencode-cloud",
     session: null,
   });
   assertEquals(
-    cloudFromEnv(env({ MESITA_PLATFORM: "codex" })),
+    cloudFromEnv(env({ MESITA_PLATFORM: "opencode" })),
     null,
     "a local token is not cloud mode",
   );
   assertEquals(
     cloudFromEnv(
-      env({ MESITA_PLATFORM: "cursor-cloud", CLAUDE_CODE_REMOTE: "true" }),
+      env({ MESITA_PLATFORM: "zed-cloud", CLAUDE_CODE_REMOTE: "true" }),
     )?.platform,
-    "cursor-cloud",
+    "zed-cloud",
     "the declared token wins",
   );
   assertEquals(
@@ -3381,12 +3282,12 @@ Deno.test("MESITA_PLATFORM declares the interface: a *-cloud token is cloud mode
     "opencode",
   );
   assertEquals(declaredPlatform(env({})), null);
-  assertEquals(prefixFor("cursor"), "cursor");
+  assertEquals(prefixFor("claude-code"), "claude");
   assertEquals(prefixFor("claude-code-cloud"), "claude");
   assertEquals(
-    prefixFor("codex"),
+    prefixFor("cursor"),
     "agent",
-    "codex earns agent/ like any token without its own prefix",
+    "a retired platform earns agent/ like any token without its own prefix (MESITA-6758)",
   );
   assertEquals(prefixFor("opencode-cloud"), "agent");
   assertEquals(prefixFor("opencode"), "agent");
@@ -3405,8 +3306,8 @@ Deno.test("MESITA_PLATFORM declares the interface: a *-cloud token is cloud mode
     "a fleet worktree prints fleet-relative",
   );
   assertEquals(
-    showPath("/a/b", "/a/worktrees/codex/c"),
-    "worktrees/codex/c",
+    showPath("/a/b", "/a/worktrees/opencode/c"),
+    "worktrees/opencode/c",
     "a platform folder is part of the printed path",
   );
   assertEquals(
@@ -3466,7 +3367,7 @@ Deno.test("an undeclared cloud interface claims its clone with its own token and
 Deno.test("sweep: a platform folder at the fleet root is never an orphan; a stray directory inside a platform folder is", async () => {
   const f = await makeFixture();
   await Deno.mkdir(platformDirOf(f.main, "claude-code"), { recursive: true });
-  await Deno.mkdir(join(platformDirOf(f.main, "codex"), "ghost"), {
+  await Deno.mkdir(join(platformDirOf(f.main, "opencode"), "ghost"), {
     recursive: true,
   });
   await rawWorktree(f, "straggler", "claude/straggler");
@@ -3476,7 +3377,7 @@ Deno.test("sweep: a platform folder at the fleet root is never an orphan; a stra
     !/claude-code\b/.test(flagged),
     `a platform folder is not an orphan:\n${flagged}`,
   );
-  assertStringIncludes(flagged, "ORPHAN: worktrees/codex/ghost");
+  assertStringIncludes(flagged, "ORPHAN: worktrees/opencode/ghost");
   assertStringIncludes(
     res.json,
     `"path":"worktrees/straggler"`,
