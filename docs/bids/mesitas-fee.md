@@ -6,7 +6,9 @@ The monthly charge sits behind the `bid_fee_charge` flag, off until Pato turns i
 
 ## What a bid row owes
 
-At Accept, `wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 10%) on the purchase row, and the row keeps `fee_collected = invoice`: owed, not taken. Example: MX$1,000 accepted gives the place MX$1,000 at the charge; it owes Mesita MX$100, so it nets MX$900 before Stripe's fee (`bidPlaceCents`). A row owes its fee less the share refunded (`place_bid_fee_owed`); a full refund or a lost dispute owes nothing.
+At Accept, `wallet_bid_accept_open` writes `application_fee_cents` = floor(price × 10%) on the purchase row, and the row keeps `fee_collected = invoice`: owed, not taken. Example: MX$1,000 accepted gives the place MX$1,000 at the charge (less Stripe's fee); it owes Mesita MX$100, billed monthly (`bidFeeCents`).
+
+**What the place reads.** Business › Bids says it the same way (MESITA-6768): "You receive **MX$1,000** now" · "Mesita's fee MX$100, billed monthly", and You received over the four numbers is the sum of prices with "you owe Mesita 10%: MX$…" under it. No screen shows the price less the fee: no one is paid that number at the charge. The read is [Bids on the Business side](business-app.md). A row owes its fee less the share refunded (`place_bid_fee_owed`); a full refund or a lost dispute owes nothing.
 
 ## The monthly statement
 
