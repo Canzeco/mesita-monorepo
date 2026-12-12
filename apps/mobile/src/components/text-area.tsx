@@ -15,6 +15,7 @@ export function TextArea({
   placeholder,
   disabled = false,
   labelRight,
+  bare = false,
 }: {
   label: string;
   value: string;
@@ -24,9 +25,12 @@ export function TextArea({
   placeholder?: string;
   disabled?: boolean;
   labelRight?: ReactNode;
+  /** The row around it already says the label and the count. */
+  bare?: boolean;
 }) {
   return (
     <View style={styles.wrap}>
+      {bare ? null : (
       <View style={styles.head}>
         <Text role="label" style={styles.label}>
           {label}
@@ -40,6 +44,7 @@ export function TextArea({
           ) : null}
         </View>
       </View>
+      )}
       <TextInput
         accessibilityLabel={label}
         multiline

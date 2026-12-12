@@ -1,5 +1,5 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from "@react-native-community/datetimepicker";
-import { Platform, Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { businessColors as colors, pressedStyle, radius } from "@/theme";
@@ -19,7 +19,11 @@ export function TimeField({ value, onChange, label, disabled = false }: { value:
     if (e.type === "set" && d) onChange(toHHMM(d));
   };
   if (Platform.OS === "ios") {
-    return <DateTimePicker accessibilityLabel={label} mode="time" display="compact" value={toDate(value)} onChange={pick} disabled={disabled} locale="en-GB" />;
+    return (
+      <View style={styles.box}>
+        <DateTimePicker accessibilityLabel={label} mode="time" display="compact" value={toDate(value)} onChange={pick} disabled={disabled} locale="en-GB" />
+      </View>
+    );
   }
   return (
     <Pressable
@@ -37,6 +41,6 @@ export function TimeField({ value, onChange, label, disabled = false }: { value:
 }
 
 const styles = StyleSheet.create({
-  box: { height: 32, minWidth: 64, paddingHorizontal: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, alignItems: "center", justifyContent: "center" },
+  box: { flex: 1, height: 40, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.fillSoft, alignItems: "center", justifyContent: "center" },
   num: { fontVariant: ["tabular-nums"] },
 });

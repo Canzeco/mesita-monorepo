@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icon";
-import { SectionCard } from "@/components/section-card";
 import { Sheet } from "@/components/sheet";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
@@ -12,6 +11,8 @@ import { photoUrl } from "@/generated/shared/photo-url";
 import { businessColors as colors, disabledOpacity, pressedStyle, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { FreeRow, PlainCard } from "../components/settings-card";
 import { uploadPlacePhoto, type ProfilePlace } from "./api";
 import { pickPhotos, shrinkPhoto } from "./photo-pick";
 
@@ -107,10 +108,10 @@ export function PhotosBox({
   const remove = (at: number) => onChange((prev) => prev.filter((_, i) => i !== at));
 
   return (
-    <SectionCard
-      icon="images"
+    <PlainCard
       title="Photos"
-      subtitle={t("profile.photosLine", { max })}
+      count={`${photos.length} of ${max}`}
+      sub={t("profile.photosLine", { max })}
       right={
         <View style={styles.inline}>
           {owned ? (
@@ -125,12 +126,11 @@ export function PhotosBox({
               </Pressable>
             </>
           ) : null}
-          <Text role="caption" tone="muted" style={styles.num}>
-            {photos.length} / {max}
-          </Text>
+          <Pill label={uploading > 0 ? "Uploading…" : "Add photos"} disabled={busy || room <= 0} onPress={() => void add()} />
         </View>
       }
     >
+      <FreeRow style={styles.body}>
       <View style={styles.grid}>
         {photos.map((src, i) => (
           <View key={src} style={styles.tile}>
@@ -196,17 +196,18 @@ export function PhotosBox({
         ) : null}
       </View>
       {photos.length === 0 && uploading === 0 ? (
-        <Text role="small" tone="muted" style={styles.gap}>
+        <Text role="small" tone="muted">
           {t("profile.photosNone")}
         </Text>
       ) : null}
       {error ? (
-        <Text role="small" tone="danger" accessibilityRole="alert" style={styles.gap}>
+        <Text role="small" tone="danger" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
+      </FreeRow>
       <PhotoViewer place={place} photos={photos} index={open} staff={staff} onIndex={setOpen} t={t} />
-    </SectionCard>
+    </PlainCard>
   );
 }
 
@@ -305,12 +306,12 @@ function PhotoViewer({
 
 const styles = StyleSheet.create({
   inline: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  reset: { color: colors.ink, textDecorationLine: "underline" },
+  reset: { color: colors.wine, fontWeight: "600" },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "600" },
-  gap: { marginTop: space.md },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.lg },
-  tile: { width: "31.5%", aspectRatio: 1, borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.border },
+  body: { gap: space.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
+  tile: { width: "47%", flexGrow: 1, maxWidth: "48.5%", aspectRatio: 1, borderRadius: radius.xl, overflow: "hidden", backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.border },
   fill: { width: "100%", height: "100%" },
   add: { alignItems: "center", justifyContent: "center", gap: space.xs, borderStyle: "dashed", backgroundColor: colors.paper },
   pill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.full, backgroundColor: colors.counterScrim },

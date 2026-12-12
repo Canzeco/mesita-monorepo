@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
-import { SectionCard } from "@/components/section-card";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/text";
 import { photoUrl } from "@/generated/shared/photo-url";
 import { businessColors as colors, disabledOpacity, radius, space } from "@/theme";
 
 import type { BusinessT } from "../access/words";
+import { Pill } from "../components/pill";
+import { FreeRow, PlainCard } from "../components/settings-card";
 import { uploadPlacePhoto } from "./api";
 import { pickPhotos, shrinkPhoto } from "./photo-pick";
 
@@ -59,7 +60,8 @@ export function PictureBox({
   };
 
   return (
-    <SectionCard icon="circle-user" title="Profile picture" subtitle={t("profile.pictureSubtitle")}>
+    <PlainCard title="Profile picture" sub={t("profile.pictureSubtitle")}>
+      <FreeRow style={styles.body}>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
@@ -77,6 +79,7 @@ export function PictureBox({
             {pick ? t("profile.pictureKeeps") : t("profile.pictureFollows")}
           </Text>
         </View>
+        <Pill label={choosing ? "Close" : "Change"} hint={choosing ? "Close the photo picker" : "Change the profile picture"} disabled={busy} onPress={() => setChoosing((c) => !c)} />
       </View>
       {choosing ? (
         <View style={styles.grid}>
@@ -107,24 +110,25 @@ export function PictureBox({
         </View>
       ) : null}
       {error ? (
-        <Text role="small" tone="danger" accessibilityRole="alert" style={styles.gap}>
+        <Text role="small" tone="danger" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
-    </SectionCard>
+      </FreeRow>
+    </PlainCard>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: space.lg, marginTop: space.lg },
+  row: { flexDirection: "row", alignItems: "center", gap: space.md },
+  body: { gap: space.lg },
   face: { width: 80, height: 80, borderRadius: 40, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.border },
   fill: { width: "100%", height: "100%" },
   words: { flex: 1, minWidth: 0, gap: 2 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.lg },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   circle: { width: "23%", aspectRatio: 1, borderRadius: radius.full, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.fill, borderWidth: 1, borderColor: colors.border },
   selected: { borderWidth: 2, borderColor: colors.ink },
   check: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: colors.dim },
   add: { borderStyle: "dashed", backgroundColor: colors.paper },
   off: { opacity: disabledOpacity },
-  gap: { marginTop: space.md },
 });

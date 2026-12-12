@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Icon } from "@/components/icon";
-import { SectionCard } from "@/components/section-card";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { businessColors as colors, radius, space } from "@/theme";
 
+import { Pill } from "../components/pill";
+import { SelectPill } from "../components/select-pill";
+import { FreeRow, PlainCard } from "../components/settings-card";
 import type { ProfilePlace } from "./api";
 import {
-  boxStateLabel,
   hintFor,
   REVIEW_PAGE,
   REVIEW_PREVIEW,
@@ -23,51 +24,43 @@ import {
   type StoredReview,
 } from "./reviews";
 
+const ORDER = SORTS.map((o) => [o.key, o.label] as const);
+
 /** GOOGLE REVIEWS (web-business sections/ReviewsSummary.tsx): one read-only
- *  box. Its state and line, the count, the newest three; "See all" opens
- *  every stored review, sortable, ten at a time. Google's id is staff-only,
+ *  card. How many and when they synced, the order, the first three; "See all
+ *  reviews" opens every stored one, ten at a time. Google's id is staff-only,
  *  so for the team the box reads as armed. */
 export function ReviewsBox({ place, staff, lng }: { place: ProfilePlace; staff: boolean; lng: string }) {
   const [all, setAll] = useState(false);
+  const [sort, setSort] = useState<ReviewSort>("newest");
   const sync = storedSync(place.source_sync);
   const armed = staff ? !!place.google_place_id?.trim() : true;
-  const state = reviewBoxState(armed, sync.status);
   const reviews = storedReviews(place.google_reviews);
-  const preview = sortReviews(reviews, "newest").slice(0, REVIEW_PREVIEW);
+  const preview = sortReviews(reviews, sort).slice(0, REVIEW_PREVIEW);
   return (
-    <SectionCard
-      icon="google"
-      title="Google Reviews"
-      subtitle={hintFor(state, reviews.length > 0 ? "on file" : "No reviews on file.", sync.error, sync.lastSyncedAt)}
-      right={
-        <Text role="caption" tone="muted">
-          {boxStateLabel(state)}
-        </Text>
-      }
+    <PlainCard
+      title="Google reviews"
+      count={reviews.length > 0 ? String(reviews.length) : null}
+      sub={hintFor(reviewBoxState(armed, sync.status), reviews.length > 0 ? "on file" : "No reviews on file.", sync.error, sync.lastSyncedAt)}
+      right={reviews.length > 1 ? <SelectPill label="Sort reviews" value={sort} options={ORDER} onPick={setSort} style={styles.order} /> : null}
     >
-      <View style={styles.body}>
-        <Text role="title" tone={reviews.length === 0 ? "muted" : "ink"} style={styles.num}>
-          {reviews.length > 0 ? String(reviews.length) : "—"}
-        </Text>
-        {preview.length > 0 ? (
-          <View>
-            {preview.map((r, i) => (
-              <ReviewItem key={i} review={r} lng={lng} first={i === 0} />
-            ))}
-          </View>
-        ) : null}
-        {reviews.length > REVIEW_PREVIEW ? (
-          <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={styles.outline}>
-            <Text role="small" style={styles.bold}>
-              See all {reviews.length} reviews
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {preview.map((r, i) => (
+        <FreeRow key={`${sort}-${i}`}>
+          <ReviewItem review={r} lng={lng} />
+        </FreeRow>
+      ))}
+      {reviews.length > 0 ? (
+        <FreeRow style={styles.foot}>
+          <Text role="voucherNote" tone="muted" style={styles.num}>
+            Showing {preview.length} of {reviews.length}
+          </Text>
+          {reviews.length > REVIEW_PREVIEW ? <Pill label="See all reviews" onPress={() => setAll(true)} /> : null}
+        </FreeRow>
+      ) : null}
       <Sheet open={all} onClose={() => setAll(false)}>
         <View style={styles.sheetHead}>
           <Text role="strong" style={styles.flex}>
-            Google Reviews · {reviews.length}
+            Google reviews · {reviews.length}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close reviews" hitSlop={10} onPress={() => setAll(false)}>
             <Icon name="x" size={20} />
@@ -75,7 +68,7 @@ export function ReviewsBox({ place, staff, lng }: { place: ProfilePlace; staff: 
         </View>
         {all ? <AllReviews reviews={reviews} lng={lng} /> : null}
       </Sheet>
-    </SectionCard>
+    </PlainCard>
   );
 }
 
@@ -91,12 +84,12 @@ function Stars({ value }: { value: number }) {
 }
 
 /** One review: stars, date, the quote held to three lines with More. */
-function ReviewItem({ review, lng, first }: { review: StoredReview; lng: string; first: boolean }) {
+function ReviewItem({ review, lng }: { review: StoredReview; lng: string }) {
   const [expanded, setExpanded] = useState(false);
   const long = review.quote.length > 240 || review.quote.includes("\n");
   const when = reviewDay(review.date, lng);
   return (
-    <View style={[styles.item, !first && styles.divider]}>
+    <View style={styles.item}>
       <View style={styles.meta}>
         {review.rating != null ? <Stars value={review.rating} /> : null}
         {when ? (
@@ -150,7 +143,9 @@ function AllReviews({ reviews, lng }: { reviews: StoredReview[]; lng: string }) 
       </View>
       <ScrollView style={styles.flex}>
         {shown.map((r, i) => (
-          <ReviewItem key={`${sort}-${i}`} review={r} lng={lng} first={i === 0} />
+          <View key={`${sort}-${i}`} style={[styles.listed, i > 0 && styles.divider]}>
+            <ReviewItem review={r} lng={lng} />
+          </View>
         ))}
         {rest > 0 ? (
           <Pressable accessibilityRole="button" onPress={() => setLimit((n) => n + REVIEW_PAGE)} style={[styles.outline, styles.more]}>
@@ -165,12 +160,14 @@ function AllReviews({ reviews, lng }: { reviews: StoredReview[]; lng: string }) 
 }
 
 const styles = StyleSheet.create({
-  body: { marginTop: space.lg, gap: space.sm },
+  order: { height: 40, minWidth: 130, paddingLeft: space.lg, paddingRight: space.md },
+  foot: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingVertical: space.md },
   num: { fontVariant: ["tabular-nums"] },
   bold: { fontWeight: "600" },
   flex: { flex: 1 },
-  item: { paddingVertical: space.md, gap: space.xs },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  item: { gap: space.xs },
+  listed: { paddingVertical: space.md },
+  divider: { borderTopWidth: 1, borderTopColor: colors.hairline },
   meta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space.sm },
   stars: { flexDirection: "row", gap: 2 },
   outline: { alignSelf: "flex-start", height: 36, paddingHorizontal: space.lg, justifyContent: "center", borderRadius: radius.full, borderWidth: 1, borderColor: colors.border },
