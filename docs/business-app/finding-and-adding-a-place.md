@@ -25,7 +25,7 @@ A new owner with no place and no request is sent from `/places` to `/add`. Mesit
 
 **The budget.** Each search, and each Google preview, takes a slot from `business_search_take` before Google is called: 200 a rolling day per account (`SEARCHES_PER_DAY` in `_shared/business/claim-search.ts`). Past it the search says to try tomorrow.
 
-**A result row** shows the photo, the name over its address, a tag from the `sm` breakpoint and one action, wine unless it reads Claimed (the claim form's and the add dialog's main buttons are wine too):
+**A result row** shows the photo, the name over its address, a tag from the `sm` breakpoint and one action. Claim and Add and claim are wine, as are the main buttons of the dialogs they open; Open and Claimed are outlined:
 
 | Row | Tag | Action |
 |---|---|---|
