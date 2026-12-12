@@ -1,7 +1,7 @@
 // BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
 // guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
 // (at least two); the bonus starts at 50% and falls 2 points a minute to 20%,
-// where the bid ends, at 15 minutes (MESITA-6762); the first
+// then stays there until the bid ends, 1 hour after it was sent (MESITA-6777); the first
 // place to accept gets it; the bonus lands 1 hour after (MESITA-6760).
 // Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
 // and the phone shows no Bid Credits tile and no Bids tab. Every number is
@@ -258,7 +258,7 @@ export function clockLabel(sec: number): string {
 }
 
 /** How many minutes a bid lives: the fall, (start − floor) / decay, then
- *  the hold at the floor. 15 + 0 = 15 by default (MESITA-6762). */
+ *  the hold at the floor. 15 + 45 = 60 by default (MESITA-6777). */
 export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
   const fall = rules.decay_bps_per_min > 0 ? (rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min : 0;
   return Math.round(fall + Math.max(0, rules.hold_min));

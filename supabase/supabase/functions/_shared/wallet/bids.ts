@@ -1,8 +1,8 @@
 // BIDS (MESITA-6542, Bids 1; Pato, 2026-12-09): a guest bids MX$200, MX$500
 // or MX$1,000 for credits and sends it to the places they pick (pull only:
 // places never push offers; at least two places, MESITA-6646). The bonus
-// starts at 50% and falls 2 points a minute down to 20%, where the bid ends:
-// it lives 15 minutes (bid_config; MESITA-6762). A place
+// starts at 50% and falls 2 points a minute down to 20%, then stays there:
+// it lives 1 hour, 15 minutes of fall and 45 at 20% (bid_config; MESITA-6777). A place
 // accepts by hand; the first that accepts and whose charge succeeds gets the
 // money; every other place reads "Taken by another place". What the guest
 // paid is spendable at once and the bonus lands 1 hour after the charge
@@ -196,7 +196,7 @@ async function readRules(admin: SupabaseClient) {
   return {
     amounts_cents: [...BID_AMOUNTS_CENTS],
     currency: BID_CURRENCY,
-    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 200, hold_min: 0, min_places: 2, max_places: 10 }),
+    ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 200, hold_min: 45, min_places: 2, max_places: 10 }),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
   };
