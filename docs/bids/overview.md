@@ -31,11 +31,22 @@ Any place that fails is named in a 409 `place_unavailable` with its `place_ids`,
 
 ## The falling bonus
 
-The bonus starts at 50%, falls one point a minute, continuously, to a 20% floor (30 minutes), then holds at 20% for 30 more minutes. A bid lives 60 minutes: `expires_at` = sent + (start − floor) / fall + hold.
+The bonus starts at 50% and falls two points a minute, continuously, to 20%, where the bid ends. A bid lives 15 minutes: `expires_at` = sent + (start − floor) / fall + hold, and the hold at the floor is 0.
 
 The numbers live in the one-row table `bid_config` (`start_bps`, `floor_bps`, `decay_bps_per_min`, `hold_min`, `min_places`, `max_places`). The start, floor and fall are copied onto each bid when it is sent, together with its end, so a change to `bid_config` never moves a live bid. A 50% start, not 100%, keeps the money from going only to the places most hungry for cash.
 
 One rule computes the bonus at any moment, in two twins: `wallet_bid_bonus_bps` in SQL and `bidBonusBps` in `_shared/wallet/bids.ts`. The bonus is fixed at the moment a place accepts and paid in whole pesos, rounded down. Example: MX$1,000 accepted at 35.21% gives MX$1,352 of credit: MX$1,000 now and MX$352 bonus 1 hour later (`BID_BONUS_WAIT_SEC`). A voucher's bonus waits 3 hours; a bid's waits 1, so a guest who bids before sitting down uses it on that meal, while a guest with the bill already in hand has no reason to bid to cut it.
+
+## Changing the card
+
+The guest can put another saved card on a live bid with `consumer-bid-card` (`changeBidCard`), without cancelling it. The body carries the bid, the new `card_pm_id` and one `request_id` per change. The order is what protects the bid:
+
+1. the bid must be the guest's, live and before its time (404 `not_found`, 409 `not_live`), so no bank is asked for nothing;
+2. the card must be saved on the guest's own customer (404 `card_not_found`);
+3. its bank checks it for MX$0, the same check and the same 409 `card_declined` and `card_action_required` answers as Send;
+4. only then `wallet_bid_set_card` swaps `card_pm_id`, under the bid's row lock.
+
+Until step 4 the bid keeps its old card, so a refused card changes nothing. Accept takes the same lock and reads the card there: a bid a place is already charging answers `not_live` and keeps its card. The bonus, the places and the end never move. `consumer-bids-list` and Send give the guest their bid's `card_pm_id`; a place never reads it.
 
 ## Taking it back
 
@@ -55,6 +66,7 @@ The pg_cron job `expire-bids` runs `wallet_bids_expire()` every minute. In order
 | Door | Who | What |
 | --- | --- | --- |
 | `consumer-bid-send` | guest | send one bid |
+| `consumer-bid-card` | guest | put another card on a live bid, once its bank approves it |
 | `consumer-bid-cancel` | guest | take a live bid back (never flag-gated) |
 | `consumer-bids-list` | guest | the rules, the places that take a bid now, the place names on the guest's bids, the guest's bids |
 | `business-bid-list` | any team member | a place's live bids, history and four numbers |

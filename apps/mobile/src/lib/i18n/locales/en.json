@@ -1562,6 +1562,8 @@
     "bonusTitle": "Bonus starts at {{start}}",
     "bonusLine_one": "Drops {{count}} point a minute down to {{floor}}, then stays there for {{hold}} minutes.",
     "bonusLine_other": "Drops {{count}} points a minute down to {{floor}}, then stays there for {{hold}} minutes.",
+    "bonusLineEnd_one": "Drops {{count}} point a minute down to {{floor}}. The bid ends at {{minutes}} minutes.",
+    "bonusLineEnd_other": "Drops {{count}} points a minute down to {{floor}}. The bid ends at {{minutes}} minutes.",
     "waitLine_one": "The bonus lands {{count}} hour after a place accepts.",
     "waitLine_other": "The bonus lands {{count}} hours after a place accepts.",
     "sendTo": "Send to",
@@ -1612,6 +1614,22 @@
       "cancelBody": "No place will be able to accept it. Nothing is charged.",
       "keep": "Keep it",
       "cancelled": "Bid cancelled."
+    },
+    "card": {
+      "title": "Change card",
+      "change": "Change",
+      "saved": "Your saved card",
+      "chargedOnly": "Charged only if a place accepts",
+      "changed": "Approved. Your bid uses it now",
+      "keeps": "Your bid stays live. It keeps {{card}} until your bank approves the new card.",
+      "current": "On your bid now",
+      "declined": "Declined. Use another card.",
+      "pick": "Pick another card",
+      "use": "Use {{card}}",
+      "checking": "Checking with your bank…",
+      "free": "The bank check costs nothing.",
+      "notLive": "This bid already ended or a place accepted it.",
+      "failed": "Couldn't change the card. Your bid keeps the one it has."
     },
     "accepted": {
       "title": "{{place}} accepted",

@@ -1,7 +1,7 @@
 // BIDS ON THE PHONE (MESITA-6543, Bids 2; the backend is MESITA-6542): a
 // guest bids MX$200, MX$500 or MX$1,000 for credits to the places they pick;
-// (at least two); the bonus starts at 50%, falls 1 point a minute to 20% and
-// stays there 30 minutes, so a bid lives 60 minutes (MESITA-6646); the first
+// (at least two); the bonus starts at 50% and falls 2 points a minute to 20%,
+// where the bid ends, at 15 minutes (MESITA-6762); the first
 // place to accept gets it; the bonus lands 1 hour after (MESITA-6760).
 // Behind the `bids` flag: off, consumer-bids-list answers 404 not_available
 // and the phone shows no Bid Credits tile and no Bids tab. Every number is
@@ -21,9 +21,9 @@ const rulesSchema = z.object({
   currency: z.string().catch("mxn"),
   start_bps: z.number().catch(5000),
   floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(100),
-  /** Minutes a bid stays at its floor before it ends (MESITA-6646). */
-  hold_min: z.number().catch(30),
+  decay_bps_per_min: z.number().catch(200),
+  /** Minutes a bid stays at its floor before it ends: none (MESITA-6762). */
+  hold_min: z.number().catch(0),
   /** A bid goes to at least this many places (MESITA-6646). */
   min_places: z.number().catch(2),
   max_places: z.number().catch(10),
@@ -43,7 +43,7 @@ const bidSchema = z.object({
   bonus_cents: z.number().catch(0),
   credit_cents: z.number().catch(0),
   floor_bps: z.number().catch(2000),
-  decay_bps_per_min: z.number().catch(100),
+  decay_bps_per_min: z.number().catch(200),
   created_at: z.string(),
   expires_at: z.string(),
   seconds_left: z.number().catch(0),
@@ -52,6 +52,8 @@ const bidSchema = z.object({
   place_ids: z.array(z.string()).catch([]),
   accepted_place_id: z.string().nullish().catch(null),
   show_profile: z.boolean().catch(false),
+  /** The saved card a place's Accept charges (MESITA-6762). */
+  card_pm_id: z.string().nullish().catch(null),
 });
 export type Bid = z.infer<typeof bidSchema>;
 
@@ -133,6 +135,28 @@ export function cardActionOf(err: unknown): { clientSecret: string; publishableK
   return typeof secret === "string" && typeof key === "string" ? { clientSecret: secret, publishableKey: key } : null;
 }
 
+/** Put another saved card on a live bid (MESITA-6762). The server has the
+ *  card's bank approve it first; until then the bid keeps the card it has.
+ *  `requestId` is one per change: a retry carries the same. */
+export function changeBidCard(input: { requestId: string; bidId: string; cardId: string }): Promise<void> {
+  return callEdge(
+    "consumer-bid-card",
+    { request_id: input.requestId, bid_id: input.bidId, card_pm_id: input.cardId },
+    z.object({ ok: z.literal(true) }),
+    { mutation: true },
+  ).then(() => undefined);
+}
+
+/** The refusals Change card says in words (i18n keys). */
+export const BID_CARD_REFUSAL: Record<string, string> = {
+  card_not_found: "bids.refusal.card",
+  card_declined: "bids.refusal.cardDeclined",
+  card_action_required: "bids.refusal.cardCheck",
+  not_available: "bids.refusal.notAvailable",
+  not_live: "bids.card.notLive",
+  not_found: "bids.card.notLive",
+};
+
 /** Take back a live bid. Never behind the flag. */
 export function cancelBid(bidId: string): Promise<void> {
   return callEdge("consumer-bid-cancel", { bid_id: bidId }, z.object({ ok: z.literal(true) }), { mutation: true }).then(() => undefined);
@@ -168,8 +192,8 @@ export function secondsLeftAt(b: Pick<Bid, "status" | "seconds_left">, readAt: n
  *  second between two reads. The server's rule (bidBonusBps,
  *  _shared/wallet/bids.ts) falls `decay` a minute and never under `floor`,
  *  so the bonus is the server's read less what fell since, stopped at the
- *  floor. Counted from the read, never from the bid's end: a bid stays at
- *  its floor for its last minutes (MESITA-6646). A bid a place won keeps its
+ *  floor. Counted from the read, never from the bid's end, which a hold at
+ *  the floor would put later (bid_config.hold_min). A bid a place won keeps its
  *  won number. Display only: Accept fixes the bonus on the server. Pure. */
 export function bonusBpsAt(b: Pick<Bid, "status" | "bonus_bps" | "floor_bps" | "decay_bps_per_min">, readAt: number, nowMs: number): number {
   if (b.status !== "live") return b.bonus_bps;
@@ -201,7 +225,7 @@ export function clockLabel(sec: number): string {
 }
 
 /** How many minutes a bid lives: the fall, (start − floor) / decay, then
- *  the hold at the floor. 30 + 30 = 60 by default. */
+ *  the hold at the floor. 15 + 0 = 15 by default (MESITA-6762). */
 export function bidMinutes(rules: Pick<BidRules, "start_bps" | "floor_bps" | "decay_bps_per_min" | "hold_min">): number {
   const fall = rules.decay_bps_per_min > 0 ? (rules.start_bps - rules.floor_bps) / rules.decay_bps_per_min : 0;
   return Math.round(fall + Math.max(0, rules.hold_min));
