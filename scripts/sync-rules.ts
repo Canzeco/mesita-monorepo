@@ -67,7 +67,8 @@ export const DEFAULT_PACKAGE_WORD_BUDGET = 220;
 // Instructions box (claude.ai, Claude desktop Chat/Cowork, ChatGPT). It is a
 // redundant copy on purpose: the box has no diff and no check, this file has
 // both. It carries pointers, the claim line and the door — never knowledge.
-export const CHAT_INSTRUCTIONS_WORD_BUDGET = 250;
+// 250 → 270 (Pato, 2026-12-12, MESITA-6790): no new Chrome window, on the Never line.
+export const CHAT_INSTRUCTIONS_WORD_BUDGET = 270;
 
 // ── Redeye protocol budget (MESITA-1989) ───────────────────────────────────
 // rules/redeye.md is mode 6: the half of Redeye no file can enforce. An
@@ -358,8 +359,8 @@ export type Target = { label: string; dir: string; quickstart: boolean; budget?:
 // ceilingFor() of the 2026-10-18 rewrite (MESITA-2394); one above the default
 // names why.
 export const TARGETS: Target[] = [
-  // At the default since the elevenlabs/ package joined the Packages line (MESITA-3972).
-  { label: "root", dir: repoRoot, quickstart: true, budget: 220 },
+  // 220 → 250 (Pato, 2026-12-12, MESITA-6790): the Browser line, one Chrome window per agent.
+  { label: "root", dir: repoRoot, quickstart: true, budget: 250 },
   { label: "apps/web-admin", dir: join(repoRoot, "apps", "web-admin"), quickstart: false, budget: 205 },
   { label: "apps/web-landing", dir: join(repoRoot, "apps", "web-landing"), quickstart: false, budget: 104 },
   // ceilingFor(190): the Business-twin line (Rules §2, MESITA-6640).
