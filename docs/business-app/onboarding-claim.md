@@ -4,7 +4,7 @@ Stops 5 and 6 of the owner's path: proving a place is theirs, then landing on it
 
 ## Where the claim opens
 
-The claim is `ClaimForm` (`components/claim/`), drawn in two places: a dialog over `/add` (`ClaimDialog`), after Claim or a fresh Add and claim; and the page `/claim/<placeId>` (`src/app/(console)/claim/[placeId]/page.tsx`), for a deep link, for View on a waiting claim and for Claim again. The page sends someone who already runs the place to its Profile and answers 404 for an unknown place.
+The claim is `ClaimForm` (`components/claim/`), drawn in two places: a dialog over `/places` (`ClaimDialog`), after Claim or a fresh Add and claim; and the page `/claim/<placeId>` (`src/app/(console)/claim/[placeId]/page.tsx`), for a deep link, for View on a waiting claim and for Claim again. The page sends someone who already runs the place to its Profile and answers 404 for an unknown place.
 
 The screen shows the onboarding strip at step 3, the place's photo, name and address, then one grey panel. Which panel depends on the place.
 

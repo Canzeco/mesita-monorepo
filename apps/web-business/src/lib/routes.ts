@@ -4,8 +4,8 @@
 //
 //   /                       sign in (Google)
 //   /auth/post-signin       routes a fresh session to its place or Places
-//   /places                 the place switcher: the places you run
-//   /add                    Add a place: the search, Claim, Add and claim (MESITA-6273)
+//   /places                 Switch place: the search (Claim, Add and claim) over the places you run
+//   /add                    redirects to the search on /places (MESITA-6720)
 //   /account                your Google account
 //   /claim/<id>             claim one place (deep link: "Is this your business?")
 //   /places/<id>/<tab>      one place's page
@@ -18,8 +18,8 @@
 
 export const PLACES = "/places";
 export const ACCOUNT = "/account";
-/** Add a place (MESITA-6273): its own page, not /places/new, so the place-id
- *  parser below never reads "new" as a place. */
+/** Add a place (MESITA-6273): redirects to the search on /places (MESITA-6720).
+ *  Not /places/new, so the place-id parser below never reads "new" as a place. */
 export const ADD_PLACE = "/add";
 
 // Preview is a modal on Profile (MESITA-3136). All is the one page listing

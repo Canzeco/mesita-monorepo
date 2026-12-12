@@ -17,6 +17,6 @@ Reversible: decide, comment `decision:`, ship. `needs-human` only for a secret, 
 
 Redeye: from a prompt of Pato's that begins with `activate Redeye` until he says stop, no questions: decide, `decision:`, ship; blocked on one of the three → `needs-human`; next issue.
 
-Never: Linear documents, Claude Artifacts, mock data in product surfaces.
+Never: Linear documents, Claude Artifacts, mock data in product surfaces, a new Chrome window (reuse your tabs; close the ones you opened).
 
 English. Plain words. Answer first. Verify by observed state and say what you could not.

@@ -67,7 +67,7 @@ async function bidsCsv(placeId: string): Promise<string> {
   do {
     const page = await readPlaceBids(placeId, before, undefined, period);
     if (!page) break;
-    if (!before) out.push(...page.live.map(exportRow));
+    if (!before) out.push(...[...page.live].reverse().map(exportRow));
     out.push(...page.history.map(exportRow));
     before = page.next;
   } while (before && out.length <= EXPORT_MAX);
@@ -94,7 +94,8 @@ export function PastBidsScreen({ placeId, openId: openParam }: { placeId: string
   const data = read.data ?? null;
   // Older rows belong to the period they were read for.
   const older = olderState?.period === period ? olderState : null;
-  const first = data ? [...data.live, ...data.history] : [];
+  // The live list comes oldest first; this page is newest first throughout.
+  const first = data ? [...[...data.live].reverse(), ...data.history] : [];
   const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
   const next = older?.rows.length ? older.next : (data?.next ?? null);
   const stats = data?.stats ?? null;

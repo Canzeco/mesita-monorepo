@@ -52,7 +52,7 @@ Directories under `apps/web-business/src/app/`. A place's pages live at `/places
 | `/auth/post-signin` | — | `auth/post-signin` | redirect | Sends a fresh session to its one place, a deep link, or Places |
 | `/places` | Places (Change on the place card) | `(console)/places` | page | The place switcher: the selected place, yours, and every other place to find and claim |
 | `/claim/[placeId]` | Claim your place | `(console)/claim/[placeId]` | page | Claim one place; an owner goes straight to the place |
-| `/add` | Add a place (place card) | `(console)/add` | page | Find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
+| `/add` | Add a place (place card) | `(console)/add` | redirect | To the search on `/places`: find a place you don't run yet on Mesita or Google Maps; Claim, or Add and claim |
 | `/account` | Account (menu foot) | `(console)/account` | page | Your Google account, language and sign-out |
 | `/places/[id]/customers` | Customers (Monitor) | `(console)/places/[id]/customers` | page | Guests who saved, visited or hold credit here |
 | `/places/[id]/views` | Views (Monitor) | `(console)/places/[id]/views` | page | Who saw your place online |

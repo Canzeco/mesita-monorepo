@@ -61,7 +61,8 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
   const { openId, open, close } = useOpenRow();
 
   const next = older ? older.next : data.next;
-  const first = [...data.live, ...data.history];
+  // The live list comes oldest first; this page is newest first throughout.
+  const first = [...[...data.live].reverse(), ...data.history];
   const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
   const { stats } = data;
   const cur = rows[0]?.currency ?? "mxn";
@@ -83,7 +84,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
     try {
       const first = await getBids(placeId, null, period);
       if (!first.ok) throw new Error(first.error);
-      const rows: string[][] = [EXPORT_HEAD, ...first.data.live.map(exportRow), ...first.data.history.map(exportRow)];
+      const rows: string[][] = [EXPORT_HEAD, ...[...first.data.live].reverse().map(exportRow), ...first.data.history.map(exportRow)];
       let cursor = first.data.next;
       while (cursor && rows.length <= EXPORT_MAX) {
         const r = await getBids(placeId, cursor, period);
