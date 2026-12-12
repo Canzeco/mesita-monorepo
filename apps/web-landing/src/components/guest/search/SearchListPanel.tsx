@@ -6,7 +6,7 @@ import type { Place } from "@/lib/api/places";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/useT";
 import { Skeleton } from "../home/Skeleton";
-import { SearchListRow, STEP_GAP, STEP_PAD } from "./SearchListRow";
+import { NUMBERS_H, PHOTO_H, ROW_GRID, SearchListRow, STEP_GAP, STEP_PAD } from "./SearchListRow";
 import { SearchRowButtonsSkeleton } from "./SearchRowButtons";
 
 // DISCOVER'S PLACES COLUMN, FROM md (MESITA-6690, the canvas's board A4):
@@ -52,12 +52,16 @@ export function SearchListPanel({
           <ul role="list" aria-hidden className="flex flex-col gap-4 pb-4">
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className={cn("bg-card flex flex-col rounded-[20px] border border-[#ebebeb]", STEP_PAD, STEP_GAP)}>
-                <Skeleton className="h-[144px] rounded-xl" />
-                <span className="flex flex-col gap-2 px-1">
-                  <Skeleton className="h-5 w-3/4 rounded" />
-                  <Skeleton className="h-4 w-2/3 rounded" />
-                  <Skeleton className="h-4 w-1/3 rounded" />
+                <span className={ROW_GRID}>
+                  <Skeleton className={cn("rounded-xl", PHOTO_H)} />
+                  <span className="col-span-2 flex flex-col gap-2">
+                    <Skeleton className="h-5 w-3/4 rounded" />
+                    <Skeleton className="h-4 w-1/2 rounded" />
+                    <Skeleton className="h-4 w-2/3 rounded" />
+                    <Skeleton className="h-4 w-1/3 rounded" />
+                  </span>
                 </span>
+                <Skeleton className={cn("rounded-xl", NUMBERS_H)} />
                 <SearchRowButtonsSkeleton big />
               </li>
             ))}

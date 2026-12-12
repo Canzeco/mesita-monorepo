@@ -13,7 +13,7 @@ Every guest page sits in one frame, `components/guest/GuestShell.tsx`, drawn by 
   - **Consumers** (a person), a link to `/app`;
   - **Businesses** (a shop), a link to `/business`;
   - **Referrals** (a gift), a link to `/referrals`.
-- **At the foot**, a black **Get App** button with a phone icon (MESITA-6746), which opens the Get the app modal.
+- **At the foot**, a black **Get App** button with a phone icon (MESITA-6746), which opens the Get the app modal, and under it two small grey links, Terms and Privacy.
 - **The page you are on** is bold, with a thicker icon; there is no filled pill. Create, Consumers, Businesses and Referrals are lit on their own addresses; Discover on Discover and on a place (`use-lit-tab.ts`, reading `routes.ts`).
 
 The Add a place modal is not in the menu; it opens from `/business` and Discover. A page that fills the window (Discover, also behind a pasted place) takes the window's full height beside the menu (`WIDE_PAGE_H` in `components/guest/chrome.ts`).
@@ -32,7 +32,7 @@ Every guest header band, the phone header and the bottom bar wear the `.guest-da
 
 | Kind | Opened by | Title and line | Foot |
 | --- | --- | --- | --- |
-| `app` | Get App in the menu | "Get the Mesita app" | The QR to `mesita.ai/app` and "scan" line, from `md` only |
+| `app` | Get App in the menu | "Get the Mesita app", "One app for consumers and businesses." and a row for each side: what it does for **Consumers** and for **Businesses** | The QR to `mesita.ai/app` and "scan" line, from `md` only |
 | `referrals` | Nothing on the web since MESITA-6741 deleted the card grid; `/referrals` is the page | "Earn 50%": restaurants brought with your code pay 20% less and you get 50% of their Premier | "Your code lives in the Mesita app, under Referrals." |
 | `reserve` | A card's red Reserve | "Reserve at {place} in the app" | The QR, from `md` |
 | `discounts` | A card's green Discounts | "Discounts at {place} are in the app" | The QR, from `md` |

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Store, UserRound, X } from "lucide-react";
 import { useT } from "@/i18n/useT";
 import { AppQr } from "../AppQr";
 import { StoreBoxes } from "../AppDownload";
@@ -41,7 +41,7 @@ export function AppDialogs() {
       ? t("guest.appAsk.reserveLine", { place })
       : kind === "discounts"
         ? t("guest.appAsk.discountsLine", { place })
-        : t("guest.apps.iphoneLine");
+        : t("guest.getApp.both");
   return (
     <LocalDialog open={kind !== null} onClose={close} ariaLabel={title} fit>
       <div className="flex min-h-0 flex-col overflow-y-auto" data-app-dialog={kind ?? undefined}>
@@ -65,6 +65,26 @@ export function AppDialogs() {
               <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
             </button>
           </div>
+          {/* ONE APP FOR BOTH (MESITA-6804, Pato 2026-12-12: "in get app also
+              mention that the app is for both business and consumers"). */}
+          {kind === "app" ? (
+            <ul role="list" className="flex flex-col gap-3" data-app-sides>
+              {(
+                [
+                  { key: "consumers", Icon: UserRound, line: "iphoneLine" },
+                  { key: "businesses", Icon: Store, line: "businessLine" },
+                ] as const
+              ).map(({ key, Icon, line }) => (
+                <li key={key} className="flex items-center gap-3">
+                  <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={2} aria-hidden />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[15px] font-bold">{t(`guest.nav.${key}`)}</span>
+                    <span className="text-[13px] leading-[1.4] text-white/85">{t(`guest.apps.${line}`)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <StoreBoxes className="grid gap-2" />
         </div>
         {referrals ? (

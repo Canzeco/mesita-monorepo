@@ -59,7 +59,7 @@ export function ReferralCodeView({ code, appLink }: { code: string | null; appLi
           ) : null}
         </section>
       </div>
-      <AppDownload />
+      <AppDownload embedded />
     </div>
   );
 }
