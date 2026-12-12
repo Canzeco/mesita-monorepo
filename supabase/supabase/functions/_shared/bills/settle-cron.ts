@@ -26,6 +26,13 @@
 //     once (released) and not re-read
 //   wallet_expire_outside expires the held cash-bill rows (outside bills;
 //     MESITA-5457: called directly; place_charges_sweep only wrapped it)
+//   an unpaid `needs_review` purchase (MESITA-6776: the give-up above, a
+//     PaymentIntent, nothing uncovered, opened in the last 7 days) is read
+//     again on its PaymentIntent, up to settle_rows a tick, newest first:
+//     canceled closes it `failed` (nothing was charged); requires_payment_method
+//     is cancelled first and closed only when Stripe answers canceled;
+//     succeeded is credited (settlePurchaseByPaymentIntent); anything else,
+//     or a PaymentIntent Stripe does not know, stays for staff
 //   each tick logs the needs_review count with console.error
 //   Pending credit that turned Available writes one Me › Notifications row
 //     per guest, place and ready time (wallet_notify_ready_credit_rows,
@@ -36,12 +43,12 @@
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { cancelReleasedHolds, settlePayment } from "./settle-payment.ts";
-import { failStaleOpeningPurchase } from "../wallet/purchases.ts";
+import { failStaleOpeningPurchase, failUnpaidReviewPurchase } from "../wallet/purchases.ts";
 import { availableAtFor, type OpenPurchase, settlePurchase } from "../wallet/wallet.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { errorMessage } from "../core/errors.ts";
 import { BID_ACCEPT_TIMEOUT_MS, timeOutBidAccept } from "../wallet/bid-charge.ts";
-import { purchaseStore } from "../wallet/purchase-pi.ts";
+import { purchaseStore, settlePurchaseByPaymentIntent } from "../wallet/purchase-pi.ts";
 import { type ReadyRow, sendBonusReadyPushes } from "../wallet/credit-push.ts";
 
 export type SettleConfig = {
@@ -61,6 +68,10 @@ export const SETTLE_DEFAULTS: SettleConfig = {
 /** An `opening` row this old never got its Checkout: the start died
  *  between the hold and Stripe's answer. */
 export const OPENING_STALE_MS = 10 * 60_000;
+
+/** MESITA-6776: how far back an unpaid `needs_review` purchase is read again
+ *  each tick. Older ones stay on Admin › Offers › Money issues for staff. */
+export const REVIEW_LOOKBACK_MS = 7 * 24 * 60 * 60_000;
 
 /** The bounds, from the money section's blob; a missing or bad key reads as
  *  its default, never as zero. */
@@ -109,9 +120,24 @@ export type RowOutcome =
   | "skipped_deadline"
   | "error";
 
+/** MESITA-6776: what became of an unpaid `needs_review` purchase this tick. */
+export type ReviewOutcome = "credited" | "already_paid" | "failed" | "kept" | "error";
+
+/** An unpaid `needs_review` purchase as the review pass reads it. */
+export type ReviewRow = {
+  id: string;
+  stripe_account_id: string | null;
+  stripe_payment_intent_id: string;
+  basket_lead_id: string | null;
+  created_at: string;
+  voucher: string | null;
+};
+
 export type TickReport = {
   rows: number;
   outcomes: Record<RowOutcome, number>;
+  /** MESITA-6776: the unpaid needs_review purchases read again this tick. */
+  review: Record<ReviewOutcome, number>;
   needs_review_total: number;
   outside_expired: number;
   /** credit_ready notifications written this tick (MESITA-3293). */
@@ -232,6 +258,102 @@ async function giveUp(admin: SupabaseClient, row: BatchRow, error: string): Prom
   if (err) throw new Error(`wallet_give_up: ${err.message}`);
 }
 
+/** MESITA-6776: one unpaid `needs_review` purchase read again on its
+ *  PaymentIntent. Nothing was charged on `canceled`, so the row is closed
+ *  `failed`; `requires_payment_method` (the card was refused and nobody
+ *  retried) is cancelled FIRST and closed only when Stripe answers canceled,
+ *  so a PaymentIntent that could still succeed is never closed; `succeeded`
+ *  is credited by the one PaymentIntent settler (fee check, express wallet,
+ *  the credit RPC that takes an unpaid needs_review row). Anything else
+ *  (processing, a bank check, a PaymentIntent Stripe does not know) is kept
+ *  for staff. Exported for the tests. */
+export async function settleReviewRow(deps: TickDeps, row: ReviewRow): Promise<ReviewOutcome> {
+  const { admin, stripe } = deps;
+  if (!row.stripe_account_id) return "kept";
+  const account = row.stripe_account_id;
+  const piId = row.stripe_payment_intent_id;
+  const path = `payment_intents/${encodeURIComponent(piId)}`;
+  let pi: Record<string, unknown>;
+  try {
+    pi = await stripe("GET", path, undefined, { stripeAccount: account });
+  } catch (err) {
+    if (err instanceof StripeError && err.httpStatus === 404) return "kept";
+    throw err;
+  }
+  const meta = (pi.metadata ?? {}) as Record<string, unknown>;
+  if (typeof meta.purchase_id === "string" && meta.purchase_id !== row.id && meta.purchase_id !== row.basket_lead_id) {
+    console.error("[settle-cron] review_pi_mismatch", JSON.stringify({ purchase_id: row.id, payment_intent: piId }));
+    return "kept";
+  }
+  const close = async (): Promise<ReviewOutcome> => {
+    const { data, error } = await failUnpaidReviewPurchase(admin, row.id, piId, "pi_canceled");
+    if (error) throw new Error(`purchase_review_fail: ${error.message}`);
+    return Array.isArray(data) && data.length > 0 ? "failed" : "kept";
+  };
+  const credit = async (): Promise<ReviewOutcome> => {
+    const nowMs = deps.now();
+    const out = await settlePurchaseByPaymentIntent(purchaseStore(admin), stripe, {
+      id: row.id,
+      stripe_account_id: account,
+      stripe_payment_intent_id: piId,
+      created_at: row.created_at,
+      available_at: availableAtFor(row.voucher, nowMs, "paid"),
+      bonus_available_at: availableAtFor(row.voucher, nowMs, "bonus"),
+      basket_lead_id: row.basket_lead_id,
+    }, nowMs);
+    return out === "credited" || out === "already_paid" ? out : "kept";
+  };
+  if (pi.status === "succeeded") return await credit();
+  if (pi.status === "canceled") return await close();
+  if (pi.status !== "requires_payment_method") return "kept";
+
+  let after: Record<string, unknown>;
+  try {
+    after = await stripe("POST", `${path}/cancel`, { cancellation_reason: "abandoned" }, {
+      stripeAccount: account,
+      idempotencyKey: `voucher-review-cancel:${row.id}:${piId}`,
+    });
+  } catch (err) {
+    // The PaymentIntent moved under us (a late confirm): read it again.
+    if (!(err instanceof StripeError) || err.httpStatus !== 400) throw err;
+    after = await stripe("GET", path, undefined, { stripeAccount: account });
+  }
+  if (after.status === "canceled") return await close();
+  if (after.status === "succeeded") return await credit();
+  return "kept";
+}
+
+/** MESITA-6776: the review pass of one tick. The batch never hands out a
+ *  `needs_review` row, so they are read here: this key's universe, unpaid,
+ *  nothing uncovered, a PaymentIntent and no Checkout, opened in the last
+ *  REVIEW_LOOKBACK_MS, newest first, at most settle_rows, none started past
+ *  the tick's deadline. A failed read is logged and ends the pass. */
+async function runReviewPass(deps: TickDeps, cfg: SettleConfig, started: number): Promise<Record<ReviewOutcome, number>> {
+  const out: Record<ReviewOutcome, number> = { credited: 0, already_paid: 0, failed: 0, kept: 0, error: 0 };
+  const since = new Date(deps.now() - REVIEW_LOOKBACK_MS).toISOString();
+  const { data, error } = await deps.admin.from("wallet_purchases")
+    .select("id, stripe_account_id, stripe_payment_intent_id, basket_lead_id, created_at, voucher")
+    .eq("status", "needs_review").is("paid_at", null).eq("uncovered_cents", 0).eq("livemode", deps.livemode)
+    .is("stripe_checkout_session_id", null).not("stripe_payment_intent_id", "is", null)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(cfg.settle_rows);
+  if (error) {
+    console.error("[settle-cron] review read", error.message);
+    return out;
+  }
+  for (const row of (Array.isArray(data) ? data : []) as ReviewRow[]) {
+    if (deps.now() - started > cfg.settle_deadline_ms) break;
+    try {
+      out[await settleReviewRow(deps, row)]++;
+    } catch (err) {
+      out.error++;
+      console.error("[settle-cron] review row", JSON.stringify({ id: row.id, error: errorMessage(err) }));
+    }
+  }
+  return out;
+}
+
 /** The tick: one batch, `concurrency` rows in flight, nothing started past
  *  the deadline; a row that throws counts as `error` and stays open for the
  *  next tick (its settle_tries already counted this one). */
@@ -263,6 +385,8 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(cfg.settle_concurrency, rows.length || 1)) }, worker));
+
+  const review = await runReviewPass(deps, cfg, started);
 
   let expired = 0;
   const sweep = await deps.admin.rpc("wallet_expire_outside");
@@ -299,5 +423,5 @@ export async function runSettleTick(deps: TickDeps, cfg: SettleConfig): Promise<
   const needsReview = (p.count ?? 0) + (y.count ?? 0);
   if (needsReview > 0) console.error("[settle-cron] needs_review", JSON.stringify({ count: needsReview }));
 
-  return { rows: rows.length, outcomes, needs_review_total: needsReview, outside_expired: expired, credit_ready_notified: notified, ms: deps.now() - started };
+  return { rows: rows.length, outcomes, review, needs_review_total: needsReview, outside_expired: expired, credit_ready_notified: notified, ms: deps.now() - started };
 }
