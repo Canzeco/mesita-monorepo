@@ -59,6 +59,8 @@ export type Place = {
   phone: string | null;
   pitch: string | null;
   story: string | null;
+  /** The Enricher's long text (MESITA-6789). */
+  description?: string | null;
   photos: string[];
   /** The round profile picture (MESITA-3528): the owner's pick, else the cover. */
   profile_photo?: string | null;
@@ -85,6 +87,8 @@ export type Place = {
   google_count?: number | null;
   /** Place's Instagram follower count (read-only signal). */
   instagram_followers_count?: number | null;
+  /** Place's Facebook follower count (MESITA-6789). */
+  facebook_followers?: number | null;
   /** Pre-formatted with the currency, e.g. "MX$200–300". */
   price_range?: string | null;
   /** Short relative timestamp like "2 days ago" (server-formatted). */
