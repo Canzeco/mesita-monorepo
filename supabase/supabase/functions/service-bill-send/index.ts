@@ -5,7 +5,8 @@
 //
 // Body: { bill_id, place_id, staff_token, version, bill_cents, tip_cents }
 // Response: { ok: true, outcome: sent | replayed, version }
-//   400 bad_request | amount_required · 403 scan_needed | forbidden ·
+//   400 bad_request | amount_required · 403 scan_needed | forbidden |
+//   own_bill (MESITA-6774: the caller's session is the bill's own guest) ·
 //   404 gone · 409 stale (+version) | accepted | expired | guest_busy | too_many
 //   No waiter code (MESITA-6304): the scan token is the waiter's key and the
 //   guest's own Pay is the check.
@@ -15,7 +16,7 @@ import { failWithRequestId, json, readJson, serveJson } from "../_shared/core/ht
 import { openRequest } from "../_shared/core/request.ts";
 import { isUuid } from "../_shared/places/place-id.ts";
 import { callTabRpc } from "../_shared/bills/tab.ts";
-import { billRefusal, billStaff, readCents } from "../_shared/bills/pay-bill.ts";
+import { billRefusal, billStaff, ownBillRefusal, readCents } from "../_shared/bills/pay-bill.ts";
 
 serveJson("service-bill-send", async (req) => {
   const ctx = openRequest(req);
@@ -35,6 +36,9 @@ serveJson("service-bill-send", async (req) => {
   try {
     const staff = await billStaff(admin, env.serviceKey, body, Date.now());
     if (!staff) return json({ ok: false, code: "scan_needed", error: "Scan the guest's QR again" }, 403);
+    // MESITA-6774: a guest never sends their own bill.
+    const own = await ownBillRefusal(req, env, admin, { billId: body.bill_id });
+    if (own) return own;
     const r = await callTabRpc(admin, "pay_bill_send", {
       p_bill_id: body.bill_id,
       p_place_id: staff.placeId,
