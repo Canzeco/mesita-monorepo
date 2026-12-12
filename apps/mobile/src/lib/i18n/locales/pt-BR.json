@@ -184,7 +184,8 @@
       "placeCap": "Este lugar atingiu o limite de crédito.",
       "priceChanged": "O preço mudou.",
       "priceChangedTo": "O preço mudou: {{price}}.",
-      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita"
+      "stays": "{{left}} + {{bonus}} de bônus ficam em {{place}} para sua próxima visita",
+      "chargedTo": "Cobrado em {{card}}"
     },
     "claim": {
       "openFailed": "Não foi possível abrir este link",
@@ -308,13 +309,33 @@
     },
     "billCard": {
       "paying": "Pagando…",
-      "atTable": "Paguei {{amount}} na mesa",
       "declined": "Cartão recusado, tente outro cartão ou pague na mesa",
       "needsAuth": "Seu banco precisa verificar este cartão. Pague na mesa.",
       "off": "Este lugar cobra a conta na mesa. Pague lá.",
       "minimum": "Este valor é baixo demais para cartão. Pague na mesa.",
       "inProgress": "Seu pagamento ainda está em andamento. Aguarde um momento.",
       "failed": "O cartão não passou. Tente de novo ou pague na mesa."
+    },
+    "choice": {
+      "credits": "Pagar com meus créditos",
+      "card": "Pagar {{amount}}",
+      "table": "Vou pagar {{amount}} na mesa",
+      "choose": "Escolha como pagar",
+      "how": "Como você paga os {{amount}}?",
+      "howTip": "Como você paga a gorjeta de {{amount}}?",
+      "cashOrTerminal": "Dinheiro ou maquininha",
+      "toWaiter": "Pague {{amount}} ao garçom. Em dinheiro ou na maquininha.",
+      "yourDefault": "Seu cartão salvo",
+      "cardsLoading": "Carregando seus cartões",
+      "cardsFailed": "Não conseguimos carregar seus cartões. Tente de novo",
+      "addCard": "Adicionar um cartão",
+      "cardGone": "Esse cartão não está mais salvo. Escolha como pagar.",
+      "placeStopped": "Este lugar acabou de parar de aceitar cartões. Pague na mesa.",
+      "waiterTook": "O garçom já recebeu este pagamento.",
+      "lost": "Estamos verificando seu pagamento. Não pague de novo ainda.",
+      "lostAsk": "Ainda não vemos seu pagamento. Confirme com o garçom antes de pagar.",
+      "bankCheck": "Continuar a verificação do banco",
+      "bankWait": "Se você sair da verificação do banco, poderá pagar de outra forma em até dez minutos."
     },
     "seeAll": "Ver tudo",
     "myCredits": "My Credits",

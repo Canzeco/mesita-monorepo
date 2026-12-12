@@ -68,7 +68,8 @@ export function AddCardScreen({ onSaved }: { onSaved: (paymentMethodId: string) 
       }
       const id = setupIntent?.paymentMethod?.id ?? setupIntent?.paymentMethodId ?? null;
       if (!id) throw new Error("no_payment_method");
-      await queryClient.invalidateQueries({ queryKey: ["cards"] });
+      // Me's list, and Pay's (Pay Bill, a bid, Method) with it (MESITA-6785).
+      await Promise.all([["cards"], ["pay-method"], ["pay-card"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
       onSaved(id);
     } catch {
       setInlineError(t("me.methods.saveFailed"));

@@ -8,7 +8,6 @@ import {
   endPrepay,
   firstShow,
   openPrepays,
-  payLabel,
   pickBillOffer,
   retryBillOffer,
 } from "./bill-offer";
@@ -69,13 +68,6 @@ test("shown is counted once per bill id", () => {
   expect(firstShow("bill-x")).toBe(true);
   expect(firstShow("bill-x")).toBe(false);
   expect(firstShow("bill-y")).toBe(true);
-});
-
-test("Pay is locked while a Prepay processes, then reads the tip or Confirm", () => {
-  expect(payLabel({ processing: true, bought: false, owedCents: 5_000, currency: "mxn" })).toBe("Your credit purchase is processing");
-  expect(payLabel({ processing: false, bought: true, owedCents: 5_000, currency: "mxn" })).toBe("Pay MX$50");
-  expect(payLabel({ processing: false, bought: true, owedCents: 0, currency: "mxn" })).toBe("Confirm");
-  expect(payLabel({ processing: false, bought: false, owedCents: 5_000, currency: "mxn" })).toBeNull();
 });
 
 test("the error lines", () => {

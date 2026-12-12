@@ -4,6 +4,7 @@ export type { GuestBill } from "./visit";
 export { acceptsCredits } from "./places";
 export type { PayPlace } from "./places";
 export { defaultCardId, LAST_CARD_KEY, readLastCard, writeLastCard } from "./last-card";
+export { addedCards } from "./card-charge";
 export { legacyPayTarget } from "./legacy-address";
 export { BIDS_KEY, bidCredited, bidWon, bonusBpsAt, clockLabel, liveBid, pctLabel, readBids, wholePct } from "./bids";
 export { usePlaceBids } from "./use-bids";

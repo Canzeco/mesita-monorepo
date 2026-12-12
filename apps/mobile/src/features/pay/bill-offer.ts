@@ -7,6 +7,8 @@ import { BONUS_WAIT_SEC_DEFAULT } from "@/generated/shared/lib/offers";
 import type { BillOffer } from "@/generated/shared/bill-offer";
 import i18n from "@/lib/i18n/config";
 
+import type { MethodCard } from "./method";
+
 // The pick, its one retry and the buy's UUIDv5 request id are the shared rule
 // (supabase/supabase/functions/_shared/bills/bill-offer.ts, copied by sync-shared).
 export { billOfferRequestId, pickBillOffer, retryBillOffer, type BillOffer, type BillOfferKey } from "@/generated/shared/bill-offer";
@@ -138,16 +140,6 @@ export const CARD_INSTEAD_AFTER_MS = 60_000;
 /** The purchase's status is read this often while it processes. */
 export const POLL_MS = 5_000;
 
-/** The Payment step's one filled button: "Your credit purchase is processing"
- *  while a Prepay runs (card pay locked), "Confirm" when nothing is left, "Pay {x}"
- *  after a Prepay paid the bill (the tip, or what is left). Else null: the
- *  screen keeps its own label. */
-export function payLabel(state: { processing: boolean; bought: boolean; owedCents: number; currency: string }): string | null {
-  if (state.processing) return i18n.t("pay.offer.processing");
-  if (!state.bought) return null;
-  return state.owedCents === 0 ? "Confirm" : i18n.t("pay.offer.payAmount", { amount: moneyLabel(state.owedCents, state.currency) });
-}
-
 // ── Once per bill, and the guest-and-place processing lock ───────────────────
 
 const shownBills = new Set<string>();
@@ -159,6 +151,17 @@ export function firstShow(billId: string): boolean {
   shownBills.add(billId);
   return true;
 }
+
+/** A bill Prepay sent with no answer (MESITA-6785), by bill and outside the
+ *  screen: the next Buy on that bill sends this one again, same request id and
+ *  card, before any other is offered. */
+export type LostPrepay = { requestId: string; card: MethodCard; offer: BillOffer };
+const lostByBill = new Map<string, LostPrepay>();
+export const lostPrepays = {
+  get: (billId: string): LostPrepay | null => lostByBill.get(billId) ?? null,
+  set: (billId: string, lost: LostPrepay) => void lostByBill.set(billId, lost),
+  clear: (billId: string) => void lostByBill.delete(billId),
+};
 
 export type OpenPrepay = { purchaseId: string; startedAt: number; voucher: string; partCents: number };
 const openByPlace = new Map<string, OpenPrepay>();

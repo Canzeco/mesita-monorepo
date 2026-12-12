@@ -32,9 +32,9 @@ export function useBids(enabled = true) {
 
 /** The guest's saved cards, read again when the screen comes back to the
  *  front: a card just added on Add card is there. */
-export function useSavedCards() {
+export function useSavedCards(enabled = true) {
   const focused = useIsFocused();
-  return useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: focused, staleTime: 0 });
+  return useQuery({ queryKey: ["pay-method"], queryFn: ({ signal }) => readPayMethod(signal), enabled: enabled && focused, staleTime: 0 });
 }
 
 /** A clock that ticks every `ms` (a second) while `on`. */

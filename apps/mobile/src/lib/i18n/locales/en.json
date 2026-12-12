@@ -184,7 +184,8 @@
       "placeCap": "This place's credit limit is reached.",
       "priceChanged": "The price changed.",
       "priceChangedTo": "The price changed: {{price}}.",
-      "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit"
+      "stays": "{{left}} + {{bonus}} bonus stays at {{place}} for your next visit",
+      "chargedTo": "Charged to {{card}}"
     },
     "claim": {
       "openFailed": "Couldn't open this link",
@@ -308,13 +309,33 @@
     },
     "billCard": {
       "paying": "Paying…",
-      "atTable": "I paid {{amount}} at the table",
       "declined": "Card declined, try another card or pay at the table",
       "needsAuth": "Your bank needs to check this card. You can pay at the table.",
       "off": "This place takes the bill at the table. You can pay there.",
       "minimum": "This amount is too small for a card. You can pay at the table.",
       "inProgress": "Your payment is still going through. Wait a moment.",
       "failed": "The card did not go through. Try again or pay at the table."
+    },
+    "choice": {
+      "credits": "Pay with my credits",
+      "card": "Pay {{amount}}",
+      "table": "I'll pay {{amount}} at the table",
+      "choose": "Choose how to pay",
+      "how": "How do you pay the {{amount}}?",
+      "howTip": "How do you pay the {{amount}} tip?",
+      "cashOrTerminal": "Cash or card terminal",
+      "toWaiter": "Pay your waiter {{amount}}. Cash or their card terminal.",
+      "yourDefault": "Your saved card",
+      "cardsLoading": "Loading your cards",
+      "cardsFailed": "Couldn't load your cards. Try again",
+      "addCard": "Add a card",
+      "cardGone": "That card is no longer saved. Choose how to pay.",
+      "placeStopped": "This place just stopped taking cards. Pay at the table.",
+      "waiterTook": "Your waiter already took this payment.",
+      "lost": "Checking your payment. Don't pay again yet.",
+      "lostAsk": "We can't see your payment yet. Check with your waiter before paying.",
+      "bankCheck": "Continue the bank check",
+      "bankWait": "If you leave the bank check, you can pay another way in up to ten minutes."
     },
     "seeAll": "See all",
     "myCredits": "My Credits",
