@@ -1633,7 +1633,7 @@
       "changed": "Aprobada. Tu puja ya la usa",
       "keeps": "Tu puja sigue activa. Conserva {{card}} hasta que tu banco apruebe la nueva tarjeta.",
       "current": "En tu puja ahora",
-      "declined": "Rechazada. Usa otra tarjeta.",
+      "declined": "Tu banco la rechazó",
       "pick": "Elige otra tarjeta",
       "use": "Usar {{card}}",
       "checking": "Consultando a tu banco…",

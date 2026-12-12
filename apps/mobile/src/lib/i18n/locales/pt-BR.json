@@ -1633,7 +1633,7 @@
       "changed": "Aprovado. Seu lance já usa este cartão",
       "keeps": "Seu lance continua ativo. Ele mantém {{card}} até seu banco aprovar o novo cartão.",
       "current": "No seu lance agora",
-      "declined": "Recusado. Use outro cartão.",
+      "declined": "Seu banco o recusou",
       "pick": "Escolha outro cartão",
       "use": "Usar {{card}}",
       "checking": "Consultando seu banco…",

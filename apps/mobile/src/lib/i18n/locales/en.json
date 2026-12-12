@@ -1623,7 +1623,7 @@
       "changed": "Approved. Your bid uses it now",
       "keeps": "Your bid stays live. It keeps {{card}} until your bank approves the new card.",
       "current": "On your bid now",
-      "declined": "Declined. Use another card.",
+      "declined": "Your bank refused it",
       "pick": "Pick another card",
       "use": "Use {{card}}",
       "checking": "Checking with your bank…",
