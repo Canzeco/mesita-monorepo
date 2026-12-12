@@ -10,7 +10,6 @@ import { moneyLabel } from "@/generated/shared/lib/money";
 import { ErrorState } from "@/components/error-state";
 import { Icon, type IconName } from "@/components/icon";
 import { PageHead } from "@/components/page-head";
-import { Screen } from "@/components/screen";
 import { Skeleton } from "@/components/skeleton";
 import { Text } from "@/components/text";
 import { EdgeError } from "@/lib/edge";
@@ -82,14 +81,16 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   if (wallet.isError && !wallet.data) {
     const err = wallet.error;
     return (
-      <Screen center>
+      <View style={[styles.page, ...frame]}>
+        {/* No stack header here, so the error keeps its own Back. */}
+        <PageHead title="Credits" onBack={back} />
         <ErrorState
           title={t("pay.wallet.creditFailed")}
           message={t("pay.checkConnection")}
           offline={err instanceof EdgeError && err.kind === "network"}
           onRetry={() => void wallet.refetch()}
         />
-      </Screen>
+      </View>
     );
   }
   if (!card || !wallet.data) {
@@ -256,8 +257,9 @@ const TABS: { kind: PlaceTicketTab; label: string }[] = [
 
 /** THIS PLACE'S TICKETS (MESITA-6292, the web's TicketsBoard with a place,
  *  MESITA-4279): Me › Tickets' three lists filtered to this place, Vouchers
- *  first; Bids only while the flag is on. Visits reads consumer-visits-list (newest 50, Load more for the
- *  next 50, MESITA-4595) and keeps this place's; the rest is the wallet. */
+ *  first; Bids only while the flag is on. Visits reads consumer-visits-list
+ *  (newest 50, Load more for the next 50, MESITA-4595) and keeps this
+ *  place's; Bids come from the route; the rest is the wallet. */
 function Tickets({ card, bids, gifts, now, go }: { card: LoyaltyCard; bids: PlaceTicketRow[] | null; gifts: WalletGift[]; now: number; go: (path: string) => void }) {
   const t = useT();
   const [kind, setKind] = useState<PlaceTicketTab>("vouchers");
