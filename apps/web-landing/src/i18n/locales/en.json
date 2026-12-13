@@ -140,13 +140,12 @@
     "referralsDialog": {
       "deal": "Bring restaurants with your code. They pay 20% less, you get 50% of their first year of Premier.",
       "where": "Your code lives in the Mesita app, under Referrals.",
-      "whereSoon": "Your code lives in the Mesita app, coming soon."
+      "whereSoon": "Your code lives in the Mesita app."
     },
     "apps": {
       "title": "The Mesita apps",
       "places": "For places",
       "mesita": "Mesita",
-      "soon": "Soon",
       "appStore": "Download on the App Store",
       "playStore": "Get it on Google Play",
       "appStoreLine": "On the App Store",
@@ -169,7 +168,7 @@
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "The app for going out.",
       "heroLine": "Find a place, book a table, spend less, send gifts.",
-      "soonLine": "Coming soon to iPhone and Android.",
+      "soonLine": "For iPhone and Android.",
       "more": {
         "eyebrow": "In the app",
         "title": "Everything for a night out, in one app.",

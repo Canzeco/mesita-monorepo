@@ -25,24 +25,23 @@ import { PhotoPage } from "./PhotoPage";
 //
 // The store boxes live on in the Get the app modal (app/AppDialogs). Until a
 // store address is set (lib/app-stores.ts, MESITA-6620; Pato sets it on launch
-// day, MESITA-6443) a box wears a white Soon pill and links nothing. Set, it
+// day, MESITA-6443) a box links nothing; it never says Soon (MESITA-6828,
+// Pato: the app reads as available everywhere). Set, it
 // links its store and names it in plain text ("Download on the App Store",
 // "Get it on Google Play"); the official badge files come on launch day.
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-offset-2";
 
-/** One store on the plum band: a white hairline box, a white Soon pill
- *  until the store is live. */
+/** One store on the plum band: a white hairline box, a chevron once the
+ *  store is live. */
 function StoreBox({
   name,
   line,
   href,
-  soon,
 }: {
   name: string;
   line: string;
   href?: string;
-  soon: string;
 }) {
   const className =
     "flex min-h-16 items-center gap-3 rounded-[10px] border border-white/30 bg-white/10 px-3.5 py-2.5 text-white";
@@ -59,11 +58,7 @@ function StoreBox({
       </span>
       {href ? (
         <ChevronRight className="h-[18px] w-[18px] shrink-0" aria-hidden />
-      ) : (
-        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap text-[var(--brand-pink-950)]">
-          {soon}
-        </span>
-      )}
+      ) : null}
     </>
   );
   if (!href)
@@ -91,7 +86,6 @@ function StoreBox({
 /** The two stores, for the app modals' plum top (AppDialogs, MESITA-6664). */
 export function StoreBoxes({ className }: { className?: string }) {
   const t = useT();
-  const soon = t("guest.apps.soon");
   return (
     <div className={className}>
       <StoreBox
@@ -100,7 +94,6 @@ export function StoreBoxes({ className }: { className?: string }) {
           APP_STORE_URL ? "guest.apps.appStore" : "guest.apps.appStoreLine",
         )}
         href={APP_STORE_URL || undefined}
-        soon={soon}
       />
       <StoreBox
         name={t("guest.apps.android")}
@@ -108,7 +101,6 @@ export function StoreBoxes({ className }: { className?: string }) {
           PLAY_STORE_URL ? "guest.apps.playStore" : "guest.apps.playStoreLine",
         )}
         href={PLAY_STORE_URL || undefined}
-        soon={soon}
       />
     </div>
   );
