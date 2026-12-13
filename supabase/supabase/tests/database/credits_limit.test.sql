@@ -107,11 +107,11 @@ select is(
 
 select is(
   (select array[voucher_fee_min_bps, voucher_fee_bps, voucher_fee_max_bps] from public.cashback_defaults),
-  array[0, 0, 0], 'Mesita''s voucher fee: 0 %, locked (MESITA-6645)');
+  array[500, 500, 500], 'Mesita''s voucher fee: 5 %, locked (MESITA-6725)');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_bps = 1100$$,
-  '23514', null, 'the fee cannot move off 0 %');
+  '23514', null, 'the fee cannot move off 5 %');
 
 select throws_ok(
   $$update public.cashback_defaults set voucher_fee_max_bps = 2100$$,
@@ -262,9 +262,9 @@ values ('00000000-0000-4000-8000-000000025409', 'acct_test_5409b', false, true);
 create temp table f1 as select pg_temp.request('00000000-0000-4000-8000-000000025409', false, 100000, 1800000, now() - interval '1 day') as id;
 select pg_temp.decide((select id from f1), 'approve');
 select pg_temp.accept((select id from f1), 1800000);
--- MESITA-6645: the SQL still answers the Admin fee (0) clamped into the
--- line's signed range (200..1000); no price reads it (fee.ts placeFeeBps is 0).
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 200,
+-- MESITA-6725: the SQL still answers the Admin fee (500) clamped into the
+-- line's signed range (200..1000); no price reads it (fee.ts placeFeeBps is 500).
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
   'with a signed line the recorded fee is the Admin fee held in the line''s range');
 select throws_ok($$update public.cashback_defaults set voucher_fee_min_bps = 100, voucher_fee_bps = 100$$, '23514', null,
   'nor can it be set to any other rate');
