@@ -12,18 +12,15 @@ import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useState } from "react";
 import { LoadFailed } from "@/components/shell/Page";
 import { ROW_ACTION_CLASS, ROW_PAD, SettingsCard, SettingsRow } from "@/components/place-manage/SettingsRows";
-import { useLanguage } from "@/i18n/useT";
+import { useLanguage, useT } from "@/i18n/useT";
 import { listWaiterPhones, removeWaiterPhone, startWaiterPairing, type WaiterPhones } from "@/lib/business-api";
 import { attempt } from "@/lib/attempt";
 import { day } from "@/lib/format";
 import { ERROR_BOX_CLASS, FOCUS_RING_CLASS } from "@/lib/ui-classes";
 import { cn } from "@/lib/utils";
 
-const ERRORS: Record<string, string> = {
-  owner_only: "Only the owner can pair or remove waiter phones.",
-  too_many: "This place has as many waiter phones as it can pair. Remove one first.",
-  not_found: "That phone is no longer paired.",
-};
+/** The refusals this card explains in the owner's language (catalog `general.waiterPhonesErr_<code>`). */
+const ERROR_CODES = new Set(["owner_only", "too_many", "not_found"]);
 
 const QUIET = cn(
   "border-border hover:bg-muted inline-flex h-10 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-50",
@@ -41,6 +38,7 @@ type Pairing = { pairUrl: string; expiresAt: string; baseline: number };
 
 export function WaiterPhonesCard({ placeId }: { placeId: string }) {
   const { language } = useLanguage();
+  const t = useT();
   const [list, setList] = useState<WaiterPhones | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +106,7 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
   }, [confirm]);
 
   function explain(r: { error: string; code?: string | null }) {
-    setError((r.code && ERRORS[r.code]) || r.error || "Something went wrong");
+    setError(r.code && ERROR_CODES.has(r.code) ? t(`general.waiterPhonesErr_${r.code}`) : r.error || t("general.waiterPhonesErr"));
   }
 
   async function pair() {
@@ -154,7 +152,7 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
   return (
     <SettingsCard
       title="Waiter phones"
-      sub="Only a phone you pair here can scan guests' QR and take their payments. Pair each waiter phone once."
+      sub={t("general.waiterPhonesSub")}
       right={
         manage && !pairing ? (
           <button type="button" className={ROW_ACTION_CLASS} disabled={busy !== null} onClick={() => void pair()}>
@@ -175,7 +173,7 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
         <li className="px-4 py-4 sm:px-6">
           <LoadFailed
             inline
-            title="Waiter phones didn't load"
+            title={t("general.waiterPhonesLoadFailed")}
             message={loadError}
             onRetry={() => {
               setLoadError(null);
@@ -190,9 +188,11 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
             <QRCodeSVG value={pairing.pairUrl} size={168} level="M" bgColor="#ffffff" fgColor="#171717" role="img" aria-label="QR to pair a waiter phone" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <p className="font-medium">Scan within 15 minutes with the waiter&apos;s phone camera. One QR pairs one phone.</p>
+            <p className="font-medium">{t("general.waiterPhonesScan")}</p>
             <p className="text-muted-foreground">
-              Good until {new Date(pairing.expiresAt).toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" })}. Waiting for the phone…
+              {t("general.waiterPhonesGoodUntil", {
+                time: new Date(pairing.expiresAt).toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" }),
+              })}
             </p>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <code className="bg-muted min-w-0 flex-1 rounded-md px-2 py-1.5 text-xs break-all">{pairing.pairUrl}</code>
@@ -210,11 +210,11 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
       ) : null}
       {paired ? (
         <li className={cn(ROW_PAD, "text-sm font-medium")} aria-live="polite">
-          Paired. The phone can now scan guests and take payments.
+          {t("general.waiterPhonesPaired")}
         </li>
       ) : null}
       {list && phones.length === 0 && !pairing ? (
-        <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">No waiter phones paired yet.</li>
+        <li className="text-muted-foreground px-4 py-3 text-sm sm:px-6">{t("general.waiterPhonesNone")}</li>
       ) : null}
       {phones.map((p) => {
         const key = `rm:${p.id}`;
@@ -238,7 +238,10 @@ export function WaiterPhonesCard({ placeId }: { placeId: string }) {
             }
           >
             <span className="text-muted-foreground">
-              Paired {day(p.paired_at, undefined, language)} · Last used {p.last_seen_at ? day(p.last_seen_at, undefined, language) : "Never"}
+              {t("general.waiterPhonesRow", {
+                paired: day(p.paired_at, undefined, language),
+                used: p.last_seen_at ? day(p.last_seen_at, undefined, language) : t("general.waiterPhonesNever"),
+              })}
             </span>
           </SettingsRow>
         );

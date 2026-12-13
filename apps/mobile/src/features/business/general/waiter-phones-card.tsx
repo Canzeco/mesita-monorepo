@@ -12,6 +12,7 @@ import { businessColors as colors, radius, space } from "@/theme";
 
 import { Pill } from "../components/pill";
 import { ErrorLine, FreeRow, PlainCard, SettingsRow } from "../components/settings-card";
+import type { BusinessT } from "../access/words";
 import { attempt } from "../payments/rules";
 import { getWaiterPhones, removeWaiterPhone, startWaiterPairing, type WaiterPhone } from "./api";
 
@@ -24,18 +25,15 @@ import { getWaiterPhones, removeWaiterPhone, startWaiterPairing, type WaiterPhon
 // every 3 s, and a new phone closes it with "Paired". Editors see the list
 // only. The server enforces every rule.
 
-const CODES: Record<string, string> = {
-  owner_only: "Only the owner can change waiter phones.",
-  too_many: "This place has too many waiter phones. Remove one first.",
-  not_found: "That phone was already removed.",
-};
+/** The refusals this card explains in the owner's language (the web's `general.waiterPhonesErr_<code>`). */
+const CODES = new Set(["owner_only", "too_many", "not_found"]);
 
 function day(iso: string, lng: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(lng, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: string }) {
+export function WaiterPhonesCard({ placeId, lng, t }: { placeId: string; lng: string; t: BusinessT }) {
   const { guestId } = useSession();
   const [pair, setPair] = useState<{ url: string; expiresAt: string } | null>(null);
   const key = ["business", "waiter-phones", guestId, placeId];
@@ -70,7 +68,7 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
     const r = await attempt(fn());
     setBusy(null);
     if (!r.ok) {
-      setError((r.code && CODES[r.code]) || r.error);
+      setError(r.code && CODES.has(r.code) ? t(`general.waiterPhonesErr_${r.code}`) : r.error || t("general.waiterPhonesErr"));
       return false;
     }
     return true;
@@ -95,14 +93,14 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
   };
 
   return (
-    <PlainCard title="Waiter phones" sub="Only a phone you pair here can scan guests' QR and take their payments. Pair each waiter phone once.">
+    <PlainCard title="Waiter phones" sub={t("general.waiterPhonesSub")}>
       {read.isPending ? (
         <FreeRow>
           <Skeleton style={styles.bone} />
         </FreeRow>
       ) : !read.data ? (
         <FreeRow style={styles.gap}>
-          <Text role="small">Waiter phones didn&apos;t load.</Text>
+          <Text role="small">{t("general.waiterPhonesLoadFailed")}</Text>
           <Text role="small" tone="muted">
             {read.error instanceof Error ? read.error.message : ""}
           </Text>
@@ -115,7 +113,7 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
           {phones.length === 0 ? (
             <FreeRow>
               <Text role="small" tone="muted">
-                No waiter phones yet.
+                {t("general.waiterPhonesNone")}
               </Text>
             </FreeRow>
           ) : (
@@ -124,7 +122,10 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
                 <View style={styles.flex}>
                   <Text role="label">{p.label}</Text>
                   <Text role="small" tone="muted">
-                    {`Paired ${day(p.paired_at, lng)} · Last used ${p.last_seen_at ? day(p.last_seen_at, lng) : "Never"}`}
+                    {t("general.waiterPhonesRow", {
+                      paired: day(p.paired_at, lng),
+                      used: p.last_seen_at ? day(p.last_seen_at, lng) : t("general.waiterPhonesNever"),
+                    })}
                   </Text>
                 </View>
                 {manage ? (
@@ -154,7 +155,7 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
                     <QRCode value={pair.url} size={size} color={colors.ink} backgroundColor={colors.paper} />
                   </View>
                   <Text role="small" tone="muted">
-                    Scan within 15 minutes with the waiter&apos;s phone camera. One QR pairs one phone.
+                    {t("general.waiterPhonesScan")}
                   </Text>
                   <View style={styles.buttons}>
                     <Pill label="Share link" hint="Share the pairing link" onPress={share} />
@@ -167,7 +168,7 @@ export function WaiterPhonesCard({ placeId, lng }: { placeId: string; lng: strin
                 </View>
               ) : (
                 <Text role="small" tone="muted">
-                  Open the QR here, then scan it with the waiter&apos;s phone.
+                  {t("general.waiterPhonesOpenQr")}
                 </Text>
               )}
             </SettingsRow>
