@@ -228,12 +228,6 @@
           "restaurants": "Restaurantes",
           "cafes": "Cafés",
           "bars": "Bares"
-        },
-        "eyebrow": "Para restaurantes, cafés e bares",
-        "receipt": {
-          "name": "Voucher Big",
-          "paid": "Pago hoje",
-          "holds": "O cliente tem {{credit}} para gastar no seu lugar."
         }
       },
       "countries": {
@@ -242,7 +236,6 @@
         "CA": "Canadá"
       },
       "how": {
-        "eyebrow": "Como funciona",
         "title": "Dinheiro hoje. Clientes amanhã.",
         "buy": {
           "name": "Um cliente paga antes",

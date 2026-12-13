@@ -228,12 +228,6 @@
           "restaurants": "Restaurants",
           "cafes": "Cafés",
           "bars": "Bars"
-        },
-        "eyebrow": "For restaurants, cafés and bars",
-        "receipt": {
-          "name": "Big voucher",
-          "paid": "Paid today",
-          "holds": "The guest holds {{credit}} to spend at your place."
         }
       },
       "countries": {
@@ -242,7 +236,6 @@
         "CA": "Canada"
       },
       "how": {
-        "eyebrow": "How it works",
         "title": "Cash today. Guests tomorrow.",
         "buy": {
           "name": "A guest prepays",

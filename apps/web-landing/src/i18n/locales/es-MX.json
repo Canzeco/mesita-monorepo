@@ -228,12 +228,6 @@
           "restaurants": "Restaurantes",
           "cafes": "Cafés",
           "bars": "Bares"
-        },
-        "eyebrow": "Para restaurantes, cafés y bares",
-        "receipt": {
-          "name": "Voucher Big",
-          "paid": "Pagado hoy",
-          "holds": "El invitado tiene {{credit}} para gastar en tu lugar."
         }
       },
       "countries": {
@@ -242,7 +236,6 @@
         "CA": "Canadá"
       },
       "how": {
-        "eyebrow": "Cómo funciona",
         "title": "Dinero hoy. Invitados mañana.",
         "buy": {
           "name": "Un invitado paga por adelantado",
