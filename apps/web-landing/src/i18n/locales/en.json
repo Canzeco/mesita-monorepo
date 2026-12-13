@@ -299,37 +299,15 @@
       "modules": {
         "title": "Business Modules",
         "lede": "One console for your place. Watch what guests do, and set what you offer.",
-        "monitor": {
-          "name": "Monitor",
-          "tag": "Fills by itself from what guests do",
-          "views": {
-            "name": "Views",
-            "line": "Every guest who opened your place on Mesita, day by day. See which days bring people in."
-          },
-          "visits": {
-            "name": "Visits",
-            "line": "Every bill a waiter entered, with the table and the total. Your sales through Mesita, in one list."
-          },
-          "vouchers": {
-            "name": "Vouchers",
-            "line": "Each voucher sold, who holds it and what is still owed in meals. Know what guests will spend."
-          },
+        "items": {
           "bids": {
             "name": "Bids",
             "line": "What guests want to prepay, live and settled. Accept one and the money is yours."
           },
-          "gifts": {
-            "name": "Gifts",
-            "line": "Credit guests sent to friends at your place. See who it reached and who came in."
+          "activity": {
+            "name": "Activity",
+            "line": "Views, visits, vouchers, gifts and payouts, day by day. See what guests do at your place."
           },
-          "payouts": {
-            "name": "Payouts",
-            "line": "Every transfer to your bank, with its date and amount. Match it with your sales."
-          }
-        },
-        "manage": {
-          "name": "Manage",
-          "tag": "Where you set things up",
           "profile": {
             "name": "Profile",
             "line": "Photos, hours, menu and contact. What guests see before they come."

@@ -39,7 +39,7 @@ import {
 //   how it works white: three numbered columns, the money's path
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
 //   #mechanisms  white: Credit Mechanisms, Vouchers · Bids · Gifts
-//   #modules     grey: Business Modules, Monitor · Manage
+//   #modules     grey: Business Modules, six tiles
 //   #pricing     white: Business Pricing, Business Free · Business Premier
 //   #app         grey: Download the App, the QR in a pink box
 //   close        white: an ink card, "Get cash before the meal."
@@ -252,50 +252,31 @@ function Mechanism({
 
 type Module = { emoji: string; name: string; line: string };
 
-/** One side of the console: its name, a tag, and a tile per module. */
-function Modules({
-  name,
-  tag,
-  wide,
-  modules,
-}: {
-  name: string;
-  tag: string;
-  wide: boolean;
-  modules: Module[];
-}) {
+/** The console's modules, one tile each (MESITA-6829, Pato 2026-12-13: the
+ *  modules are just Bids, Activity, Profile, Premier, Payments, General). */
+function Modules({ modules }: { modules: Module[] }) {
   return (
-    <div className="rounded-[12px] bg-white px-6 py-7 min-[700px]:p-8">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-[28px] font-extrabold tracking-[-0.02em]">
-          {name}
-        </span>
-        <span className="text-base text-[#5d5d5d]">{tag}</span>
-      </div>
-      <div
-        className={`mt-6 grid grid-cols-2 gap-3 ${wide ? "min-[700px]:grid-cols-3" : ""}`}
-      >
-        {modules.map((m) => (
-          <div
-            key={m.name}
-            className="flex flex-col gap-3 rounded-[10px] p-4 min-[700px]:p-5"
+    <div className="mt-12 grid gap-3 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-3">
+      {modules.map((m) => (
+        <div
+          key={m.name}
+          className="flex flex-col gap-3 rounded-[12px] bg-white p-5 min-[700px]:p-6"
+        >
+          <span
+            className="flex size-11 items-center justify-center rounded-xl text-[22px]"
             style={{ background: GREY }}
+            aria-hidden
           >
-            <span
-              className="flex size-11 items-center justify-center rounded-xl bg-white text-[22px]"
-              aria-hidden
-            >
-              {m.emoji}
+            {m.emoji}
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-bold">{m.name}</span>
+            <span className="text-[15px] leading-[1.4] text-[#4a4a4a]">
+              {m.line}
             </span>
-            <span className="flex flex-col gap-1">
-              <span className="text-lg font-bold">{m.name}</span>
-              <span className="text-[15px] leading-[1.4] text-[#4a4a4a]">
-                {m.line}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -415,21 +396,21 @@ export function BusinessPage() {
     { name: k("how.back.name"), line: k("how.back.line") },
   ];
 
-  const modules = (base: string, keys: [string, string][]): Module[] =>
-    keys.map(([key, emoji]) => ({
-      emoji,
-      name: k(`${base}.${key}.name`),
-      line: k(`${base}.${key}.line`),
-    }));
-
-  const monitor: [string, string][] = [
-    ["views", "👀"],
-    ["visits", "🧾"],
-    ["vouchers", "🎟️"],
-    ...(BIDS_ON ? ([["bids", "🙋"]] as [string, string][]) : []),
-    ["gifts", "🎁"],
-    ["payouts", "🏦"],
-  ];
+  // The six modules, in Pato's order; Bids only while bids are on.
+  const modules: Module[] = (
+    [
+      ...(BIDS_ON ? ([["bids", "🙋"]] as [string, string][]) : []),
+      ["activity", "📈"],
+      ["profile", "🪪"],
+      ["premier", "⭐"],
+      ["payments", "💳"],
+      ["general", "⚙️"],
+    ] as [string, string][]
+  ).map(([key, emoji]) => ({
+    emoji,
+    name: k(`modules.items.${key}.name`),
+    line: k(`modules.items.${key}.line`),
+  }));
 
   return (
     <div
@@ -611,28 +592,10 @@ export function BusinessPage() {
           </div>
         </Band>
 
-        {/* BUSINESS MODULES (grey): the console, Monitor and Manage. */}
+        {/* BUSINESS MODULES (grey): the console's six modules. */}
         <Band id="modules" grey>
           <Head title={k("modules.title")} lede={k("modules.lede")} />
-          <div className="mt-12 grid gap-6 min-[1000px]:grid-cols-[3fr_2fr]">
-            <Modules
-              wide
-              name={k("modules.monitor.name")}
-              tag={k("modules.monitor.tag")}
-              modules={modules("modules.monitor", monitor)}
-            />
-            <Modules
-              wide={false}
-              name={k("modules.manage.name")}
-              tag={k("modules.manage.tag")}
-              modules={modules("modules.manage", [
-                ["profile", "🪪"],
-                ["premier", "⭐"],
-                ["payments", "💳"],
-                ["general", "⚙️"],
-              ])}
-            />
-          </div>
+          <Modules modules={modules} />
         </Band>
 
         {/* BUSINESS PRICING (white): Business Free and Business Premier. */}
