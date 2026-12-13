@@ -122,7 +122,7 @@ select throws_ok(
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000015409', false),
   jsonb_build_object('limit_cents', 0, 'currency', 'mxn', 'tier', 'credit_lines', 'next', null,
-                     'fee_bps', 0, 'fee_line_id', null),
+                     'fee_bps', 500, 'fee_line_id', null),
   'a place with no line: limit 0, fee = the Admin fee');
 
 select ok(
@@ -274,14 +274,14 @@ select is(
   'true', 'Grant credit line writes an approved manual line');
 select is(
   public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) - 'limit_cents' - 'currency' - 'tier' - 'next',
-  jsonb_build_object('fee_bps', 200, 'fee_line_id', (select id from f1)),
+  jsonb_build_object('fee_bps', 500, 'fee_line_id', (select id from f1)),
   'a grant never moves the fee');
 select is(public.admin_grant_credit_line('00000000-0000-4000-8000-000000025409', false, 100, ' ', '00000000-0000-4000-8000-0000000a5409', null) ->> 'code',
   'note_required', 'a grant needs a note');
 
 update public.place_credit_lines set ended_at = now(), end_note = 'x' where place_id = '00000000-0000-4000-8000-000000025409';
-select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 0,
-  'every line ended: limit 0 and the Admin fee, 0 % (MESITA-6645)');
+select is((public.place_credit_limit_info('00000000-0000-4000-8000-000000025409', false) ->> 'fee_bps')::int, 500,
+  'every line ended: limit 0 and the Admin fee, 5 % (MESITA-6725)');
 
 -- ━━━ The currency locks once a line is approved ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
