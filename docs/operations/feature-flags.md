@@ -14,15 +14,15 @@ Because Mesita has only production, unfinished work ships dark behind a feature 
 
 ## The flags
 
-On in production: the four that a migration in the repo turned on. Every other flag is off.
+On in production: the five that a migration in the repo turned on. Every other flag is off.
 
 | Flag | State | What it switches |
 | --- | --- | --- |
 | `bill_realtime` | on | Each Pay Bill bill's live topic ([Realtime](../realtime/bill-topic.md)). Off is the kill switch: both Pay Bill screens fall back to their 5-second read. |
 | `guest_language` | on | The phone app reads in the guest's language (English, Spanish or Brazilian Portuguese), Settings shows a Language row, and pushes follow the guest's language ([Languages](../languages/README.md)). |
 | `business_language` | on | The Business Console and the phone's Business side read in the owner's language, and Account shows a Language row ([Languages](../languages/README.md)). |
+| `realtime` | on | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)), by migration `20270201020000_realtime_on.sql`. |
 | `bids` | on | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
-| `realtime` | off | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)). |
 | `bid_fee_charge` | off | Mesita's monthly 10% fee on accepted bids, charged to each place's card. Turning it on charges real cards. |
 | `genesis_onboard` | off | The Business app's Onboard page. |
 | `credit_account_document` | off | The credits agreement document in Onboard; nothing reads it yet. |

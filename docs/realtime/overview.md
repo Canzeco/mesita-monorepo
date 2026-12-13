@@ -34,7 +34,7 @@ A screen treats every event as "read again". The kinds in use are listed in [Eve
 Both are keys of `app_config.feature_flags`, read by `flagOn` (`_shared/core/flags.ts`) and, in SQL, by `internal.realtime_flag_on()` and `internal.bill_realtime_on()` with the same rule: on only for the boolean `true`. A flag changes by a migration; see [Feature flags](../operations/feature-flags.md).
 
 - **`bill_realtime` is on** (migration `20270126094100_bill_realtime_on.sql`). It gates the bill topics. Off is the kill switch: the database sends nothing, no door answers a topic, and both Pay Bill screens run on their 5-second read alone.
-- **`realtime` is off.** It gates the guest, place and feed topics. Off, `publishToUser` and `publishToPlace` send nothing, the database triggers send nothing, `consumer-profile-get` answers `flags.realtime: false` so the phone opens no guest or feed channel, and `business-identity-get` keeps web-business from opening a place channel. Every one of those screens runs on its timed reads.
+- **`realtime` is on** (migration `20270201020000_realtime_on.sql`, MESITA-5915). It gates the guest, place and feed topics: `publishToUser` and `publishToPlace` send, the database triggers send, `consumer-profile-get` answers `flags.realtime: true` so the phone opens the guest's channel while in front, and `business-identity-get` lets web-business and the phone's Business side open the place's channel. Off is the kill switch, one more migration: nothing is sent, no app opens a guest, place or feed channel, and every screen runs on its timed reads. No send can fail a write: `realtime.send` turns every error into a warning, and `publish` returns false.
 
 ## When the socket drops
 
@@ -55,7 +55,7 @@ Realtime stores messages in daily partitions of `realtime.messages` (`messages_Y
 
 ## Turning the `realtime` flag on
 
-In order:
+Done by `20270201020000_realtime_on.sql`. On 2026-12-13, before it, production's newest partition was `messages_2026_06_08`, so step 1 answered false: today's partition appears once a client connects after the deploy, and steps 3 and 4 are observed on Pato's phone. The same order serves turning it on again after a rollback:
 
 1. As the service role, `select internal.realtime_partition_ready(now()), internal.realtime_partition_ready(now() + interval '1 day')` answers true twice. If not, connect one client so Realtime creates them, and check again.
 2. Turn the flag on with a migration on `app_config.feature_flags`.
