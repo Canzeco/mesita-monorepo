@@ -67,7 +67,7 @@ export function GeneralScreen({ placeId }: { placeId: string }) {
           <Reservations place={read.data} queryKey={key} t={t} />
           <NotificationsCard place={read.data} queryKey={key} t={t} />
           <TeamCard placeId={placeId} t={t} lng={lng} onChanged={() => void read.refetch()} />
-          <WaiterPhonesCard placeId={placeId} lng={lng} />
+          <WaiterPhonesCard placeId={placeId} lng={lng} t={t} />
           {read.data.staff ? null : <LeaveCard placeId={placeId} owner={read.data.manager?.role !== "editor"} t={t} />}
         </>
       )}

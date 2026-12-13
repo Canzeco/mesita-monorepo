@@ -35,5 +35,18 @@
   "notify_new_bid": "A guest sends you a bid.",
   "notify_voucher_sold": "A guest buys a voucher.",
   "notify_table_request": "A guest asks for a table.",
-  "notify_payout": "A payout reaches your bank, or fails."
+  "notify_payout": "A payout reaches your bank, or fails.",
+  "waiterPhonesSub": "Only a phone you pair here can scan guests' QR and take their payments. Pair each waiter phone once.",
+  "waiterPhonesLoadFailed": "Waiter phones didn't load.",
+  "waiterPhonesNone": "No waiter phones paired yet.",
+  "waiterPhonesScan": "Scan within 15 minutes with the waiter's phone camera. One QR pairs one phone.",
+  "waiterPhonesGoodUntil": "Good until {{time}}. Waiting for the phone…",
+  "waiterPhonesOpenQr": "Open the QR here, then scan it with the waiter's phone.",
+  "waiterPhonesPaired": "Paired. The phone can now scan guests and take payments.",
+  "waiterPhonesRow": "Paired {{paired}} · Last used {{used}}",
+  "waiterPhonesNever": "never",
+  "waiterPhonesErr_owner_only": "Only the owner can pair or remove waiter phones.",
+  "waiterPhonesErr_too_many": "This place has as many waiter phones as it can pair. Remove one first.",
+  "waiterPhonesErr_not_found": "That phone is no longer paired.",
+  "waiterPhonesErr": "Something went wrong. Try again."
 }
