@@ -39,7 +39,7 @@ Opened by a row or by `?open=<bidId>` (the link the team's pushes use): "Bid fro
 - `live` answers `{ place_credit, live }`;
 - `full` adds `history` (bids not live or accepting, `(created_at, id)` descending), `next` (the cursor, or null) and `stats` (`live`, `sent`, `ended`, `accepted`, `received_cents`, `credit_cents`, `bonus_cents`, read page by page to the end).
 
-Each bid carries `place_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits` (the room holds it), `places_count` (read past the 1,000-row cap), the `timeline` and the guest. Times read in `America/Mexico_City`: bids are pesos only and the list carries no timezone. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it.
+Each bid carries `place_cents`, `give_cents` (credit − place cents), `credit_cents`, `fits` (the room holds it), `places_count` (read past the 1,000-row cap), the `timeline` and the guest. The answer also carries `currency`, the place's own (lower case, MESITA-6773): the credit room and the four numbers are in it, and the apps format the page in it. Times read in `America/Mexico_City`: the list carries no timezone, so a place in dollars reads its bids' times in Mexico City's too. A bid being charged by another place, or past its time and not yet swept, is in neither list for up to a minute, until the cron moves it.
 
 ## Files
 
