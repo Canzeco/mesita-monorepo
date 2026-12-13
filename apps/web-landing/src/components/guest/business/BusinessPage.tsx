@@ -21,7 +21,7 @@ import {
   voucherCreditCents,
   VOUCHERS,
 } from "@/lib/credit-terms";
-import { ANNOUNCED_VOUCHER_FEE_BPS, announcedVoucherFeePct, bidFeePct, usd } from "@/lib/platform-prices";
+import { bidFeePct, usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6627, the "Business page — desktop (1440)" artboard
 // of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
@@ -378,8 +378,8 @@ export function BusinessPage() {
     t(`${NS}.${key}`, vars);
 
   const premier = usd("premier_pro_cents", locale);
-  const fee = announcedVoucherFeePct();
-  const keep = `${(10_000 - ANNOUNCED_VOUCHER_FEE_BPS) / 100}%`;
+  const fee = voucherFeePct();
+  const keep = voucherKeepPct();
   const bidFee = bidFeePct();
   const money = (cents: number) => mxn(cents, locale);
 

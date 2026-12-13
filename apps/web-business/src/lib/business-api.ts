@@ -1074,10 +1074,12 @@ export async function startPaymentOnboarding(placeId: string, returnUrl: string)
   return { ok: true, data: { url: r.data.url } };
 }
 
-/** MESITA-6648: Mesita's fee on bids as Business › Payments shows it. */
+/** MESITA-6648, MESITA-6725: every Mesita fee the place owes (bids 10%,
+ *  vouchers and card bills 5%), billed monthly, as Business › Payments shows it. */
 export type PlaceBidFee = {
   owed_cents: number;
-  currency: "MXN";
+  /** The place's currency, upper case (MXN, USD …). */
+  currency: string;
   open: { amount_cents: number; status: "pending" | "paid" | "failed" | "no_card"; tried_at: string | null } | null;
   paused: boolean;
   last_paid: { amount_cents: number; paid_at: string } | null;

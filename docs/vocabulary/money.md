@@ -31,7 +31,7 @@ The money words. In one sentence: a guest prepays a place and holds **credits** 
 - **credit line** — the most credit (face value) a place may owe its guests through that line. An owner requests US\$1,000, US\$10,000 or US\$100,000, fixed in pesos the day it is signed; Mesita approves each by hand. States **Pending · Live · Rejected · Withdrawn · Ended**. **Grant credit line** is Mesita's manual path.
 - **face value · outstanding · limit · available** — face value is price plus bonus; outstanding is what the place owes plus purchases still being paid; the **limit** is the sum of its live lines; available is limit minus outstanding. Credit sold draws on the oldest line first; credit spent repays the oldest line first.
 - **Monitor** — Mesita Business's record of the place ([Apps and tabs](apps-and-tabs.md)). **Customers** is who came, how often and what they spent; it fills from Pay Bill.
-- **Mesita's fee** — 0% on a voucher or a bill; 10% of what the guest pays on an accepted bid, charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
+- **Mesita's fee** — 5% of a voucher's price and of a card bill's card part; 10% of what the guest pays on an accepted bid; all charged to the place monthly. There is no fee invoice. [Pricing](../pricing/README.md).
 - **Vouchers Off · Pay Bill Off** — Mesita's overrides, set per place with a note. They sit above the owner's switches and never write them.
 - **closed** — a place with both overrides on until Mesita reopens it; a statement lists what it owes, guest by guest. [Closure](../closure/README.md).
 

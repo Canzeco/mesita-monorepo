@@ -5,17 +5,17 @@ What the money side does not have, so nobody assumes it exists, and what it had 
 ## Not built
 
 - **DocuSign for the Credit Account.** The in-app signature is the signature; DocuSign waits on the lawyer's text and an account.
-- **Fee collection at the charge.** `money_config.collect_fee` is off: Mesita's US Stripe platform cannot take an application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
+- **Fee collection at the charge.** `money_config.collect_fee` is off for good: every fee is billed monthly, one system for every country (MESITA-6699), and Mesita's US Stripe platform cannot take an application fee on a Mexican account ([The order and the fee](the-order-and-the-fee.md)).
 - **An admin editor for the Credit Account text.** A new version is one reviewed insert into `credit_account_terms`.
 - **An admin section for the texts of the credit line decision email.**
 - **Auto-approval of a credit line.** Staff decide each request by hand.
-- **A per-place fee.** The fee is the same at every place: 0% on vouchers and bills, 10% on bids.
+- **A per-place fee.** The fee is the same at every place: 5% on vouchers and card bills, 10% on bids.
 - **Gift expiry.** An open gift link stays open until a friend takes it or the sender takes it back.
 
 ## Gone
 
 - **Cashback on a bill**: gone 2026-12-04. `loyalty_cards` is refused as a switch and the SQL guard refuses turning it on.
-- **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned with no Mesita fee, off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
+- **Card bill pay with a fee**: gone 2026-12-04; card bill pay returned with no fee at the charge (its 5% is billed monthly since MESITA-6725), off at every place until its owner turns `pay_cards` on ([Pay bill](../pay-bill/README.md)).
 - **The Welcome voucher** and its requirements: off sale 2026-12-06 (MESITA-6212). Its key stays only so old purchases read ([Vouchers › Catalog and prices](../vouchers/catalog-and-prices.md)).
 - **The Medium voucher** (MX$1,000 +20%): off sale 2026-12-11 (MESITA-6667). Big does its job.
 - **The 95% split** (the place nets 95% of every purchase): replaced 2026-12-10 by 0% on vouchers and bills, 10% on bids (MESITA-6645).
