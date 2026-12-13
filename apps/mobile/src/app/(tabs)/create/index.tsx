@@ -11,6 +11,8 @@ export default function Route() {
   const router = useRouter();
   return (
     <AddPlaceScreen
+      ownHeader
+      autoFocus={false}
       onSignIn={() => router.push("/sign-in")}
       onCreated={(id) => router.push({ pathname: "/place/[id]", params: { id } })}
     />

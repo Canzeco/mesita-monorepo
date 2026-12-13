@@ -159,6 +159,17 @@ export const colors = {
   /** The temporary score label's ground (black at 70%). */
   scoreScrim: "rgba(0, 0, 0, 0.7)",
 
+  /** Create a place (MESITA-6827), the web's /create: the faint Mesita pink
+   *  page, and its three reasons' tiles, each a soft ground under its ink
+   *  (Built by AI violet, Seen by everyone blue, The owner green). */
+  createPage: "#fdf5f8",
+  createAi: "#f3f0ff",
+  createAiInk: "#5b3fd6",
+  createSeen: "#e8f0ff",
+  createSeenInk: "#2f5fb3",
+  createClaim: "#e6f9ef",
+  createClaimInk: "#0f8a4b",
+
   /** A place card's facts. Open wears the price's green. */
   price: WEB_COLORS.factPrice,
   closed: WEB_COLORS.factClosed,
