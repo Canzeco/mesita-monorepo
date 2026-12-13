@@ -24,19 +24,19 @@ const outfit = Outfit({
 });
 
 const DESCRIPTION =
-  "Mesita is the app for going out. Find a place, book a table, save by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
+  "Mesita: pay ahead, get more. Find a place, book a table, and get extra to spend by paying ahead. Restaurants: get found and paid before the meal. Launching in Monterrey.";
 
 const METADATA: Metadata = {
   metadataBase: new URL("https://mesita.ai"),
   title: {
-    default: "Mesita — the app for going out",
+    default: "Mesita — pay ahead, get more",
     template: "%s · Mesita",
   },
   description: DESCRIPTION,
   // The home page's own canonical; /terms and /privacy set theirs.
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Mesita — the app for going out",
+    title: "Mesita — pay ahead, get more",
     description: DESCRIPTION,
     siteName: "Mesita",
     locale: "en_US",
@@ -45,7 +45,7 @@ const METADATA: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mesita — the app for going out",
+    title: "Mesita — pay ahead, get more",
     description: DESCRIPTION,
   },
 };
