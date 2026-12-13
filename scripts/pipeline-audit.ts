@@ -25,10 +25,13 @@
 //                     purchases had their credit sent onward as a gift within 7 days, and
 //                     to how many distinct receivers
 //   vercel deploys    each Vercel project's newest main commit its ignore step builds has a READY
-//                     production deployment, that commit's or a later one's (MESITA-5959)
+//                     production deployment, that commit's or a later one's (MESITA-5959). With no
+//                     VERCEL_TOKEN it is SKIPPED, never failed: Pato declined that repo secret
+//                     (MESITA-5820), and the weekly Doctor reads Vercel deploys instead (MESITA-6821)
 //
 // Exit 0: no finding outside scripts/pipeline-audit.accepted.json. Exit 1: an unaccepted
-// finding, or a check that could not run. Exit 2: bad usage. A check whose call fails reports
+// finding, or a check that could not run. Exit 2: bad usage. A check skipped by decision (no
+// VERCEL_TOKEN) is a named SKIPPED line, not a failure. A check whose call fails reports
 // `unknown` with the endpoint, the HTTP status and the permission it needs, and fails the sweep:
 // it never reports pass. .github/workflows/pipeline-audit.yml runs it every Monday, and
 // `deno task boot` prints the age and result of the last run.
@@ -85,7 +88,7 @@ const NEEDS = {
   functions: "SUPABASE_ACCESS_TOKEN, or `supabase login` locally",
   membership: "SUPABASE_ACCESS_TOKEN and a linked project (supabase/supabase/.temp/project-ref), or `supabase link` locally",
   git: "a full clone of origin/main (actions/checkout fetch-depth: 0)",
-  vercel: "VERCEL_TOKEN, a Vercel token that reads team canzeco's deployments (repo secret; `export VERCEL_TOKEN=...` locally)",
+  vercel: "a VERCEL_TOKEN that reads team canzeco's deployments (`export VERCEL_TOKEN=...` locally; unset, the check is skipped)",
 };
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -100,15 +103,16 @@ export type Io = {
   /** One read-only SQL query against the linked cloud project (Management API). */
   sql: (query: string) => Promise<Got>;
   git: (args: string[]) => Promise<Exec>;
-  /** One GET against api.vercel.com, path without the leading slash. */
-  vercel: (path: string) => Promise<Got>;
+  /** One GET against api.vercel.com, path without the leading slash; null when no VERCEL_TOKEN is set. */
+  vercel: ((path: string) => Promise<Got>) | null;
   now: Date;
 };
 
 export type Finding = { code: string; detail: string };
 export type Unknown = { endpoint: string; status: number | null; permission: string; message: string };
 export type CheckId = "required-checks" | "merged-prs" | "workflows" | "edge-functions" | "bot-prs" | "catalog-membership" | "offer-numbers" | "welcome-gift" | "search-path" | "vercel-deploys";
-export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown };
+/** skipped: why a check did not run by decision (never an outage); it neither passes nor fails the sweep. */
+export type CheckResult = { check: CheckId; findings: Finding[]; notes: string[]; unknown?: Unknown; skipped?: string };
 
 export type Accepted = Record<string, { reason: string; until: string }>;
 export type Row = { status: "fail" | "accepted" | "unknown"; code: string; detail: string };
@@ -770,7 +774,7 @@ export function parseDeployments(data: unknown): VercelDeploy[] {
 
 async function vercelDeploys(io: Io, project: string, filter: string): Promise<VercelDeploy[]> {
   const path = `v7/deployments?projectId=${project}&target=production&${filter}&slug=${VERCEL_TEAM}`;
-  const got = await io.vercel(path);
+  const got = await io.vercel!(path);
   if (!got.ok) throw new Blind({ endpoint: `GET ${VERCEL_API}/${path}`, status: got.status, permission: NEEDS.vercel, message: got.message });
   return parseDeployments(got.data).sort((a, b) => b.created - a.created);
 }
@@ -782,7 +786,11 @@ async function vercelDeploys(io: Io, project: string, filter: string): Promise<V
  * under an hour old is not judged. A build that failed, or a push Vercel never built, is a
  * PA-VERCEL-DRIFT finding with the commit and its deployment's state.
  */
+/** Why vercel-deploys does not run without a token (MESITA-6821). */
+export const VERCEL_SKIPPED = "SKIPPED (no VERCEL_TOKEN, Pato 2026-12-11, MESITA-5820); the weekly Doctor checks Vercel deploys through the Vercel connector";
+
 async function checkVercel(io: Io): Promise<Omit<CheckResult, "check">> {
+  if (!io.vercel) return { findings: [], notes: [], skipped: VERCEL_SKIPPED };
   const findings: Finding[] = [];
   const notes: string[] = [];
   for (const [project, dir] of Object.entries(VERCEL_PROJECTS)) {
@@ -810,10 +818,10 @@ async function checkVercel(io: Io): Promise<Omit<CheckResult, "check">> {
   return { findings, notes };
 }
 
-/** The live Vercel reader. No token is a failed call (unknown), never a pass. */
-export function vercelReader(token: string | undefined, fetchFn: typeof fetch = fetch): (path: string) => Promise<Got> {
+/** The live Vercel reader; null with no token (unset or empty), so vercel-deploys is skipped, not failed. */
+export function vercelReader(token: string | undefined, fetchFn: typeof fetch = fetch): ((path: string) => Promise<Got>) | null {
+  if (!token) return null;
   return async (path) => {
-    if (!token) return { ok: false, status: null, message: "VERCEL_TOKEN is not set" };
     try {
       const res = await fetchFn(`${VERCEL_API}/${path}`, { headers: { Authorization: `Bearer ${token}` } });
       const text = await res.text();
@@ -881,7 +889,7 @@ export function judge(checks: CheckResult[], accepted: Accepted, problems: Findi
       else rows.push({ status: "fail", code: f.code, detail: f.detail });
     }
   }
-  const ran = new Set(checks.filter((c) => !c.unknown).map((c) => c.check));
+  const ran = new Set(checks.filter((c) => !c.unknown && !c.skipped).map((c) => c.check));
   const fired = new Set(checks.flatMap((c) => c.findings.map((f) => f.code)));
   for (const [code, a] of Object.entries(accepted)) {
     if (expired(a.until, now)) {
@@ -915,7 +923,8 @@ export async function audit(io: Io, rawAccepted: unknown): Promise<Report> {
   }
   const { entries, problems } = parseAccepted(rawAccepted);
   const rows = judge(checks, entries, problems, io.now);
-  return { head, rows, notes: checks.flatMap((c) => c.notes.map((n) => `${c.check}: ${n}`)), checks, failed: rows.filter((r) => r.status !== "accepted").length };
+  const notes = checks.flatMap((c) => [...(c.skipped ? [c.skipped] : []), ...c.notes].map((n) => `${c.check}: ${n}`));
+  return { head, rows, notes, checks, failed: rows.filter((r) => r.status !== "accepted").length };
 }
 
 // ── The public view ─────────────────────────────────────────────────────────
@@ -967,7 +976,7 @@ export function render(report: Report, now: Date, extraNotes: string[] = []): st
     for (const r of report.rows) out.push(`| ${r.status} | \`${cell(r.code)}\` | ${cell(r.detail)} |`);
     out.push("");
   }
-  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
+  const verdict = (c: CheckResult) => c.unknown ? "unknown" : c.skipped ? "SKIPPED" : c.findings.length === 0 ? "ok" : `${c.findings.length} finding(s)`;
   out.push(`Checks: ${report.checks.map((c) => `${c.check} ${verdict(c)}`).join(" · ")}`);
   const notes = [...extraNotes, ...report.notes];
   if (notes.length > 0) out.push("", "Notes:", ...notes.map((n) => `- ${n}`));

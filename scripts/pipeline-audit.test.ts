@@ -28,6 +28,7 @@ import {
   type Report,
   runtimeImports,
   vercelReader,
+  VERCEL_SKIPPED,
   VERCEL_PROJECTS,
   type WelcomeGiftRow,
   welcomeGiftStats,
@@ -693,30 +694,34 @@ Deno.test("vercel-deploys: an app merge under an hour old is a note, not a findi
   assertStringIncludes(r.notes.join("\n"), "mesita-web-admin: 0a0a0a0 merged under an hour ago");
 });
 
-Deno.test("vercel-deploys: no VERCEL_TOKEN is could-not-run, never a pass", async () => {
+Deno.test("vercel-deploys: no VERCEL_TOKEN is a named SKIPPED line, neither a pass nor a failure (MESITA-6821)", async () => {
   let fetched = 0;
-  const read = vercelReader(undefined, () => {
+  const fetchFn = () => {
     fetched++;
     return Promise.resolve(new Response("{}"));
-  });
-  const got = await read("v7/deployments?projectId=mesita-web-admin");
-  assertEquals(got, { ok: false, status: null, message: "VERCEL_TOKEN is not set" });
+  };
+  assertEquals(vercelReader(undefined, fetchFn), null);
+  assertEquals(vercelReader("", fetchFn), null);
   assertEquals(fetched, 0);
   const w = world();
-  w.failVercel = got;
-  const r = await audit(ioFor(w), {});
-  assertEquals(codes(r), ["PA-UNKNOWN:vercel-deploys"]);
-  assertEquals(r.rows[0].status, "unknown");
-  assertStringIncludes(r.rows[0].detail, "needs VERCEL_TOKEN");
-  assertEquals(r.failed, 1);
-  assertStringIncludes(render(r, NOW), "1 check(s) that could not run");
+  const r = await audit({ ...ioFor(w), vercel: null }, {});
+  assertEquals(codes(r), []);
+  assertEquals(r.failed, 0);
+  assertEquals(r.checks.find((c) => c.check === "vercel-deploys")?.skipped, VERCEL_SKIPPED);
+  const out = render(r, NOW);
+  assertStringIncludes(out, "**PASS**");
+  assertStringIncludes(out, "vercel-deploys SKIPPED");
+  assertStringIncludes(out, "vercel-deploys: SKIPPED (no VERCEL_TOKEN, Pato 2026-12-11, MESITA-5820)");
+  // An accepted Vercel finding is not called stale while the check is skipped.
+  const kept = await audit({ ...ioFor(w), vercel: null }, { "PA-VERCEL-DRIFT:mesita-web-admin": { reason: "r", until: "2099-01-01" } });
+  assertEquals(codes(kept), []);
 });
 
 Deno.test("vercel-deploys: Vercel answering an error is could-not-run, with its status and message", async () => {
   const read = vercelReader("t", (_url, init) => {
     assertEquals((init?.headers as Record<string, string>).Authorization, "Bearer t");
     return Promise.resolve(new Response(JSON.stringify({ error: { code: "forbidden", message: "Not authorized" } }), { status: 403 }));
-  });
+  })!;
   const got = await read("v7/deployments?projectId=mesita-web-admin");
   assertEquals(got, { ok: false, status: 403, message: "Not authorized" });
   const w = world();
@@ -724,7 +729,7 @@ Deno.test("vercel-deploys: Vercel answering an error is could-not-run, with its 
   const r = await audit(ioFor(w), {});
   assertEquals(codes(r), ["PA-UNKNOWN:vercel-deploys"]);
   assertStringIncludes(r.rows[0].detail, "HTTP 403");
-  const answer = await vercelReader("t", () => Promise.resolve(new Response(JSON.stringify({ deployments: [] }))))("x");
+  const answer = await vercelReader("t", () => Promise.resolve(new Response(JSON.stringify({ deployments: [] }))))!("x");
   assertEquals(answer, { ok: true, data: { deployments: [] } });
 });
 

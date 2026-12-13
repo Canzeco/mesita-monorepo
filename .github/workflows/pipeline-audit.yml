@@ -8,10 +8,11 @@ name: pipeline audit
 # `gh workflow run pipeline-audit.yml` starts one now.
 #
 # REQUIRES repo secret SUPABASE_ACCESS_TOKEN (the edge-function and
-# catalog-membership checks) and VERCEL_TOKEN (the vercel-deploys check, a
-# token that reads team canzeco's deployments; without it that check reports
-# it could not run and the sweep fails, MESITA-5820). OPTIONAL LINEAR_API_KEY:
-# where the private details of the offer-numbers and welcome-gift checks go.
+# catalog-membership checks). OPTIONAL VERCEL_TOKEN (the vercel-deploys check, a
+# token that reads team canzeco's deployments): Pato declined it (MESITA-5820),
+# so that check prints SKIPPED and does not fail the sweep (MESITA-6821); the
+# weekly Doctor reads Vercel deploys instead. OPTIONAL LINEAR_API_KEY: where the
+# private details of the offer-numbers and welcome-gift checks go.
 on:
   # Monday, after supabase-deploy's daily cleanup (07:23 UTC), off the top of
   # the hour, when GitHub's scheduler is busiest and drops or delays runs.
