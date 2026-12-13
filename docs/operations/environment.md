@@ -64,6 +64,9 @@ The voice agents' configuration is code in `supabase/supabase/functions/_shared/
 - **`pipeline-audit.yml`**, weekly (Mondays), runs `deno task pipeline-audit`, which sweeps what no PR sees. Among its checks:
   - the cloud `catalog_membership` (`slug, enabled`) against the code's Google types: an empty table (`PA-MEMBERSHIP-DRIFT:empty`), no enabled row (`PA-MEMBERSHIP-DRIFT:none-enabled`), or a row set that does not match (`PA-MEMBERSHIP-DRIFT:count`);
   - every SECURITY DEFINER function in `public` or `internal` pins `search_path` with `pg_catalog` first and `pg_temp` last (`PA-SEARCH-PATH:form`). Without `pg_temp` named, Postgres searches it first, so a caller's temp table could shadow a real one. Write `set search_path = pg_catalog, public, pg_temp` (other schemas such as `vault` go between).
+  - each Vercel project's newest app commit on `main` has a READY production deployment (`PA-VERCEL-DRIFT`). It needs `VERCEL_TOKEN`, which Pato declined as a repo secret (2026-12-11, MESITA-5820). Without it the check prints `vercel-deploys SKIPPED` and a named note, and the run can still pass. The doctor skill covers Vercel deploys through the Vercel connector instead.
+
+  A check that could not run (`PA-UNKNOWN`) fails the run; a skipped check does not.
 - **The doctor skill**, weekly and read-only, audits what the workflow cannot reach and files findings as Linear issues.
 - Vercel analytics exist. Nothing pages a human.
 
