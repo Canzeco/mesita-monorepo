@@ -6,7 +6,7 @@
 // the Preview button.
 import { notFound } from "next/navigation";
 import { flagOn } from "@/lib/identity";
-import { onboardGateUnread, placeOnboarded } from "@/lib/onboarding";
+import { placeOnboarded } from "@/lib/onboarding";
 import { getManagePlace } from "@/lib/place-view";
 import { PlaceManageShell } from "@/components/place-manage/PlaceManageShell";
 import { PlaceScroll } from "@/components/place-manage/PlaceScroll";
@@ -28,13 +28,8 @@ export default async function PlaceLayout({
   children: React.ReactNode;
 }) {
   const { id } = await params;
-  const [manage, gate, live] = await Promise.all([getManagePlace(id), flagOn("genesis_onboard"), flagOn("realtime")]);
+  const [manage, live] = await Promise.all([getManagePlace(id), flagOn("realtime")]);
   if (!manage) notFound();
-  // MESITA-5683: a step the server could not read never hides Offers and
-  // Credit (placeOnboarded); it is said here, once per load.
-  if (gate && onboardGateUnread(manage.onboarding)) {
-    console.error("[business] onboarding state unread; Offers and Credit stay open:", { place: id, onboarding: manage.onboarding });
-  }
 
   return (
     <PlaceManageShell placeId={id} initialPlace={manage.place} initialProfile={manage.profile}>
@@ -43,9 +38,9 @@ export default async function PlaceLayout({
         name={manage.place.name ?? null}
         photo={manage.place.profile_photo ?? manage.place.photos?.[0] ?? null}
         connectStripe={manage.canSell === false}
-        // MESITA-5683: with `genesis_onboard` on, the menu lists Onboard in
-        // place of Offers and Credit until this says yes; it wins over the
-        // console layout's answer from the place list (MESITA-5865).
+        // MESITA-5683: Payments shows the onboarding steps until this says
+        // yes; it wins over the console layout's answer from the place list
+        // (MESITA-5865).
         onboarded={placeOnboarded(manage.onboarding)}
         // MESITA-5737: a dot on Credit (or Onboard) until a decision on a
         // credit line request is read.

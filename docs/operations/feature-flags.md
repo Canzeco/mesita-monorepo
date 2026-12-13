@@ -24,12 +24,13 @@ On in production: the five that a migration in the repo turned on. Every other f
 | `realtime` | on | Live updates on the guest, place and feed topics ([Realtime](../realtime/README.md)), by migration `20270201020000_realtime_on.sql`. |
 | `bids` | on | Bid Credits: the bid doors, the place screen's Bid Credits button and the bid team pushes ([Bids](../bids/README.md)). `consumer-bid-cancel` is never gated. |
 | `bid_fee_charge` | off | Mesita's monthly 10% fee on accepted bids, charged to each place's card. Turning it on charges real cards. |
-| `genesis_onboard` | off | The Business app's Onboard page. |
-| `credit_account_document` | off | The credits agreement document in Onboard; nothing reads it yet. |
+| `credit_account_document` | off | The credits agreement document in the onboarding steps; nothing reads it yet. |
 | `genesis_premier_plans` | off | Premier bundles, upgrades and renewals in add-a-place and the Business app ([Premier](../premier/README.md)). |
 | `premier_subscriptions` | off | Premier sold as a yearly Stripe subscription instead of 365-day packs. |
 | `genesis_partners` | off | Referral (partner) codes, commissions and Me › Partners ([Referrals](../referrals/README.md)). |
 | `claim_calls_live` | off | A place claim phones the place for real instead of accepting the test code ([Verifications](../verifications/README.md)). |
 | `instagram_verification` | off | Verifying an Instagram handle by a DM. |
+
+Removed: `genesis_onboard` (MESITA-5915). Since MESITA-6353 Payments shows the onboarding steps whatever it said, so nothing read it; production may still store the key, and a stored key that is no longer a flag is ignored ([Onboarding: Payments](../business-app/onboarding-payments.md)).
 
 The exact readers of each flag are the `reader` text in `flags.ts`; that file is the authority when this table and it disagree.

@@ -762,7 +762,7 @@ Deno.test("the door itself refuses a stamp that is not a timestamp before any wr
   const before = structuredClone(row);
   const res = await writeAppConfig(
     fakeAdmin(row),
-    { feature_flags: { genesis_onboard: true } },
+    { feature_flags: { claim_calls_live: true } },
     "feature_flags, updated_at",
     "feature_flags_update",
     { expectedUpdatedAt: "abc" },

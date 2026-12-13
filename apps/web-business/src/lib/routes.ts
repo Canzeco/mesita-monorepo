@@ -38,18 +38,16 @@ export const ADD_PLACE = "/add";
 // General (MESITA-4528) gathers the pages the rail no longer lists.
 // No Stories since MESITA-4766 (Instagram Stories removed); /stories
 // redirects to Offers.
-// Onboard (MESITA-5597, Genesis A1): Stripe, the Credit Account and the first
-// credit line as three steps. It exists only while the `genesis_onboard` flag
-// is on: off, the menu has no row for it and its page answers 404. On, it
-// stands in place of Offers and Credit until the place is onboarded, and
-// each of the three addresses redirects to the side that is open
-// (MESITA-5683, `onboardGateHref`).
-// Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag the
-// same way as Onboard: off, no menu row and its page answers 404.
+// Onboard is no tab (MESITA-6353; its flag `genesis_onboard` left in
+// MESITA-5915): its three steps are Payments' first view until the place is
+// onboarded, and the old /onboard address redirects to Payments
+// (`onboardGateHref`).
+// Bids (MESITA-6544): guests' bids for credits, behind the `bids` flag: off,
+// no menu row and its page answers 404.
 // Bids is the live page, the menu's first row; past bids and their numbers are
 // Activity's own page, `past-bids` (MESITA-6781). Inbox is gone: its
 // address opens the place's first page (placeHomeHref).
-export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "onboard", "payments", "general", "reservations", "all", "settings", "admin"] as const;
+export const PLACE_TABS = ["bids", "views", "visits", "vouchers", "past-bids", "gifts", "money", "payouts", "customers", "profile", "premier", "payments", "general", "reservations", "all", "settings", "admin"] as const;
 export type PlaceTab = (typeof PLACE_TABS)[number];
 
 /** The Activity pages (Monitor until MESITA-6731, Analytics until
@@ -77,11 +75,10 @@ export function placeHomeHref(placeId: string, bidsOn: boolean): string {
   return placeTabHref(placeId, bidsOn ? "bids" : "customers");
 }
 
-/** Where the onboarding gate sends a place address (MESITA-5683): Onboard
- *  until the place is onboarded, Offers after. Stripe's `?stripe=` mark on
- *  the way back from its setup travels with it, so the page that opens still
- *  says what happened. */
-export function onboardGateHref(placeId: string, to: "onboard" | "payments", stripe?: string): string {
+/** Where the old /onboard address sends a place (MESITA-5683, MESITA-6353):
+ *  Payments. Stripe's `?stripe=` mark on the way back from its setup travels
+ *  with it, so the page that opens still says what happened. */
+export function onboardGateHref(placeId: string, to: "payments", stripe?: string): string {
   const back = stripe === "return" || stripe === "refresh" ? `?stripe=${stripe}` : "";
   return `${placeTabHref(placeId, to)}${back}`;
 }
@@ -97,18 +94,17 @@ export function returnUrl(path: string): string {
 }
 
 /** The server's flags a place address depends on (business-identity-get). */
-export type PlaceTabFlags = { onboard: boolean; bids: boolean };
+export type PlaceTabFlags = { bids: boolean };
 
 /** Which view a place pathname shows, or null. `/places/<id>/<tab>`.
- *  THE ONE GUARD (MESITA-5661): with `genesis_onboard` off, `/onboard` is no
- *  tab, as any unknown address; nor are `/bids` and `/past-bids` with `bids` off (MESITA-6544);
- *  no caller checks the flag again. Components
+ *  THE ONE GUARD (MESITA-5661): `/bids` and `/past-bids` are no tab with
+ *  `bids` off (MESITA-6544), as any unknown address; no caller checks the
+ *  flag again. Components
  *  ask through `usePlaceTab()` (lib/place-tab), which supplies the flag. */
 export function placeTabFromPathname(pathname: string, flags: PlaceTabFlags): PlaceTab | null {
   const parts = pathname.split("/");
   if (parts[1] !== "places") return null;
   const seg = parts[3];
-  if (seg === "onboard" && !flags.onboard) return null;
   if ((seg === "bids" || seg === "past-bids") && !flags.bids) return null;
   return (PLACE_TABS as readonly string[]).includes(seg ?? "") ? (seg as PlaceTab) : null;
 }
