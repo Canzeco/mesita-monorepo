@@ -127,7 +127,10 @@
     "quote_changed": "A conta mudou. Confira de novo.",
     "too_many_open": "Você tem outra conta aberta. Termine-a primeiro.",
     "already_final": "Esta conta não está mais aberta",
-    "refused": "Não deu certo. Tente de novo."
+    "refused": "Não deu certo. Tente de novo.",
+    "pair_needed": "Este celular não está pareado com este lugar. Peça ao dono para pareá-lo no Mesita Business › Geral › Celulares dos garçons.",
+    "pair_gone": "Este QR de pareamento expirou. Peça um novo ao dono.",
+    "already_used": "Este QR de pareamento já foi usado. Peça um novo ao dono."
   },
   "home": {
     "line": "Escaneie o QR Mesita de um cliente para enviar a conta. Você digita a conta e a gorjeta."
@@ -143,5 +146,12 @@
     "title": "Algo deu errado",
     "line": "Esta tela não carregou. Recarregue para continuar de onde parou.",
     "reload": "Recarregar"
+  },
+  "pair": {
+    "pairing": "Pareando este celular…",
+    "paired": "Este celular está pareado com {{place}}.",
+    "pairedLine": "Escaneie o QR da Mesita de um cliente com a câmera deste celular para receber o pagamento.",
+    "failed": "Não foi possível parear este celular",
+    "tryAgain": "Tentar de novo"
   }
 }
