@@ -15,7 +15,6 @@ import {
   bidFallMinutes,
   bidMinutes,
   CONNECT_COUNTRIES,
-  type ConnectCountry,
   mxn,
   pct,
   voucherCreditCents,
@@ -35,10 +34,9 @@ import {
 // today for meals later. Six sections, the names 🦚 Core gives them:
 //
 //   top bar      pink: the mark · Mesita · Home Search Business App
-//   hero         white: the chip, headline, lede, Create and Claim, "No
-//                bank, no loan, no equity.", the countries, the image with a
-//                voucher receipt (MESITA-6810)
-//   how it works ink: three numbered steps, the money's path
+//   hero         white: headline, lede, Create and Claim, one quiet line
+//                ("No bank, no loan, no equity." and the countries), image
+//   how it works white: three numbered columns, the money's path
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
 //   #mechanisms  white: Credit Mechanisms, Vouchers · Bids · Gifts
 //   #modules     grey: Business Modules, Monitor · Manage
@@ -79,12 +77,6 @@ const PINK = "#fb2b7b";
 // like wine"): brand-pink-800, 8.89:1 with white; the lit pill's word too.
 const WINE = "#940543";
 const NS = "guest.business";
-
-const FLAGS: Record<ConnectCountry, string> = {
-  MX: "🇲🇽",
-  US: "🇺🇸",
-  CA: "🇨🇦",
-};
 
 /** A full-width band; the content stays in the 1360px column. */
 function Band({
@@ -405,6 +397,12 @@ export function BusinessPage() {
     minutes: String(bidMinutes()),
   });
 
+  // "Mexico, United States and Canada", joined as the reader's language joins.
+  const countries = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).format(CONNECT_COUNTRIES.map((code) => k(`countries.${code}`)));
+
   const steps = [
     {
       name: k("how.buy.name"),
@@ -495,83 +493,44 @@ export function BusinessPage() {
       </header>
 
       <main>
-        {/* HERO (MESITA-6810, Pato 2026-12-13: "lets design this business
-            page better"): from 1000px it fills the first screen, the words
-            at the left and the picture running to the window's edges at the
-            right, a receipt on it showing a Big voucher paid today. Below
-            1000px the words, then the picture as a rounded card. */}
+        {/* HERO (MESITA-6810; cleaner since MESITA-6814, Pato: "make this
+            cleaner. less slop."): the headline, the lede, the two doors and
+            one quiet line. From 1000px it fills the first screen and the
+            picture runs to the window's edges at the right; below, the
+            picture is a rounded card under the words. */}
         <section className="bg-white">
           <div className="mx-auto grid w-full max-w-[1600px] min-[1000px]:min-h-dvh min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,0.82fr)]">
-            <div className="flex min-w-0 flex-col justify-center px-5 pt-10 pb-10 min-[700px]:px-10 min-[700px]:pt-14 min-[1000px]:py-20 min-[1000px]:pr-12 xl:pl-16">
-              <p className="inline-flex w-fit max-w-full items-center gap-2.5 rounded-full bg-[var(--brand-pink-50)] py-1.5 pr-4 pl-3 text-sm font-semibold text-[var(--brand-pink-800)]">
-                <span
-                  aria-hidden
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ background: PINK }}
-                />
-                <span className="font-extrabold whitespace-nowrap">
-                  Mesita Business
-                </span>
-                <span
-                  aria-hidden
-                  className="hidden opacity-40 min-[480px]:inline"
-                >
-                  ·
-                </span>
-                <span className="hidden truncate min-[480px]:inline">
-                  {k("hero.eyebrow")}
-                </span>
-              </p>
-              <h1 className="mt-6 text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance min-[700px]:text-[60px] min-[1000px]:text-[64px] xl:text-[72px] 2xl:text-[84px]">
+            <div className="flex min-w-0 flex-col justify-center px-5 pt-10 pb-10 min-[700px]:px-10 min-[700px]:pt-14 min-[1000px]:py-20 min-[1000px]:pr-14 xl:pl-16">
+              <h1 className="text-[42px] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance min-[700px]:text-[56px] xl:text-[64px]">
                 {k("hero.title")}
               </h1>
-              <p className="mt-6 max-w-[560px] text-lg leading-[1.5] text-pretty text-[#5d5d5d] min-[700px]:text-[20px]">
+              <p className="mt-6 max-w-[520px] text-lg leading-[1.5] text-pretty text-[#5d5d5d]">
                 {k("hero.lede")}
               </p>
-              <div className="mt-9 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:items-center">
+              <div className="mt-10 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center">
                 {/* Two doors (MESITA-6639): Create opens the guest web's one
                     Add a place dialog; Claim goes to Mesita Business. */}
                 <button
                   type="button"
                   onClick={() => openAddPlace()}
-                  className="inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+                  className="inline-flex h-12 items-center justify-center rounded-full px-7 text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
                   style={{ background: INK }}
                 >
                   {k("hero.add")}
                 </button>
                 <a
                   href={BUSINESS_URL}
-                  className="inline-flex h-14 items-center justify-center rounded-full border-2 px-8 text-[17px] font-bold whitespace-nowrap transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
-                  style={{ borderColor: INK, color: INK }}
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-[#d4d4d4] px-7 text-base font-bold whitespace-nowrap transition outline-none hover:border-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+                  style={{ color: INK }}
                 >
                   {k("hero.claim")}
                 </a>
               </div>
-              <div className="mt-10 flex flex-col gap-3 border-t border-[#ececec] pt-6 text-[15px]">
-                <p className="flex items-center gap-2.5 font-semibold">
-                  <span
-                    aria-hidden
-                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#d9f5e6] text-[12px] font-extrabold text-[#008a45]"
-                  >
-                    ✓
-                  </span>
-                  {k("hero.noDebt")}
-                </p>
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[#5d5d5d]">
-                  <span>{k("hero.availableIn")}</span>
-                  {CONNECT_COUNTRIES.map((code) => (
-                    <span
-                      key={code}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1 font-semibold text-[#141414]"
-                    >
-                      <span aria-hidden>{FLAGS[code]}</span>
-                      {k(`countries.${code}`)}
-                    </span>
-                  ))}
-                </p>
-              </div>
+              <p className="mt-8 max-w-[520px] text-sm leading-[1.5] text-[#737373]">
+                {k("hero.noDebt")} {k("hero.availableIn")} {countries}.
+              </p>
             </div>
-            <div className="relative mx-5 mb-10 aspect-[4/5] max-h-[640px] overflow-hidden rounded-[20px] min-[700px]:mx-10 min-[700px]:mb-14 min-[700px]:aspect-[16/11] min-[1000px]:m-0 min-[1000px]:mb-0 min-[1000px]:aspect-auto min-[1000px]:max-h-none min-[1000px]:rounded-none">
+            <div className="relative mx-5 mb-10 aspect-[4/5] max-h-[640px] overflow-hidden rounded-[16px] min-[700px]:mx-10 min-[700px]:mb-14 min-[700px]:aspect-[16/11] min-[1000px]:m-0 min-[1000px]:mb-0 min-[1000px]:aspect-auto min-[1000px]:max-h-none min-[1000px]:rounded-none">
               <Image
                 src="/business/hero.webp"
                 alt=""
@@ -580,72 +539,27 @@ export function BusinessPage() {
                 sizes="(min-width: 1000px) 45vw, 100vw"
                 className="object-cover object-[50%_62%]"
               />
-              {/* The receipt: what one Big voucher does, from config. */}
-              <div className="absolute inset-x-4 bottom-4 rounded-[18px] bg-white/95 p-4 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] backdrop-blur min-[480px]:right-auto min-[480px]:w-[320px] min-[700px]:bottom-6 min-[700px]:left-6 min-[700px]:p-5 min-[1000px]:bottom-10 min-[1000px]:left-10">
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-pink-50)] text-xl"
-                  >
-                    🎟️
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[17px] font-bold">
-                    {k("hero.receipt.name")}
-                  </span>
-                  <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-[#d9f5e6] px-2.5 text-[13px] font-bold text-[#007a3d]">
-                    <span aria-hidden>✓</span>
-                    {k("hero.receipt.paid")}
-                  </span>
-                </div>
-                <p className="mt-3 text-[34px] leading-none font-extrabold tracking-[-0.035em] min-[700px]:text-[40px]">
-                  {money(VOUCHERS.big.price_cents)}
-                </p>
-                <p className="mt-2 text-[14px] leading-[1.4] text-[#5d5d5d]">
-                  {k("hero.receipt.holds", {
-                    credit: money(voucherCreditCents("big")),
-                  })}
-                </p>
-              </div>
             </div>
           </div>
         </section>
 
-        {/* HOW IT WORKS (ink, MESITA-6810): the money's path in three steps,
-            the numbers from config, before the sections that detail it. */}
-        <section className="bg-[#141414] text-white">
+        {/* HOW IT WORKS (MESITA-6810, plain since MESITA-6814): three
+            numbered columns over a hairline, the numbers from config. */}
+        <section className="border-t border-[#ececec] bg-white">
           <div className="mx-auto w-full max-w-[1360px] px-5 py-16 min-[700px]:px-10 min-[700px]:py-24">
-            <p
-              className="text-sm font-bold tracking-[0.08em] uppercase"
-              style={{ color: "var(--brand-pink-400)" }}
-            >
-              {k("how.eyebrow")}
-            </p>
-            <h2 className="mt-3 text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance min-[700px]:text-[52px]">
+            <h2 className="text-[30px] leading-[1.1] font-extrabold tracking-[-0.025em] min-[700px]:text-[40px]">
               {k("how.title")}
             </h2>
-            <ol className="mt-12 grid gap-4 min-[860px]:grid-cols-3 min-[860px]:gap-5">
+            <ol className="mt-10 grid gap-10 min-[860px]:mt-14 min-[860px]:grid-cols-3 min-[860px]:gap-12">
               {steps.map((step, i) => (
-                <li
-                  key={step.name}
-                  className="flex flex-col rounded-[16px] border border-white/10 bg-white/[0.05] p-6 min-[700px]:p-8"
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      aria-hidden
-                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-white"
-                      style={{ background: PINK }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span
-                      aria-hidden
-                      className="h-px flex-1 bg-gradient-to-r from-white/25 to-transparent"
-                    />
+                <li key={step.name} className="flex flex-col">
+                  <span className="text-sm font-semibold text-[#a3a3a3] tabular-nums">
+                    0{i + 1}
                   </span>
-                  <span className="mt-6 text-[24px] leading-[1.15] font-extrabold tracking-[-0.02em]">
+                  <span className="mt-3 text-xl font-bold tracking-[-0.01em]">
                     {step.name}
                   </span>
-                  <span className="mt-2.5 text-[17px] leading-[1.5] text-white/70">
+                  <span className="mt-2 text-base leading-[1.55] text-[#5d5d5d]">
                     {step.line}
                   </span>
                 </li>
