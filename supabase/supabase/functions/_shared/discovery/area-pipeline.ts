@@ -74,7 +74,7 @@ import {
 } from "./discovery-config.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { finiteOrNull } from "../core/input.ts";
-import { PREMIER_FACTOR } from "../premier/boost.ts";
+import { premierFactorOf } from "../premier/boost.ts";
 import { fetchGrowthTerms, type GrowthTerm } from "./review-growth.ts";
 import { availability, placeZone } from "../core/local-time.ts";
 import { readPlaces } from "../places/place-read.ts";
@@ -333,6 +333,7 @@ export function selectAreaPool<T extends PoolRow>(
     ties: catalog ? "distance" : "id",
     growth: deps.growth,
     growthWeightCap: mixFor(deps.cfg).growthWeightCap,
+    premierMultiplier: mixFor(deps.cfg).premierMultiplier,
   });
   const items = deps.mesitaRows.map((row) => ({
     candidate: mesitaCandidate(row),
@@ -644,6 +645,14 @@ function laneConfig(row: ReturnType<typeof recipeRow>) {
   };
 }
 
+/** The two plan factors SQL multiplies by (`p_config.premier1` / `premier2`):
+ *  Premier's is the operator's multiplier (MESITA-6694), old Max days
+ *  max(3, it). */
+export function premierFactors(cfg: Pick<DiscoveryConfig, "params">): { premier1: number; premier2: number } {
+  const m = mixFor(cfg).premierMultiplier;
+  return { premier1: premierFactorOf(1, m), premier2: premierFactorOf(2, m) };
+}
+
 /** `catalog_rank_lanes`' arguments (MESITA-4454): the gates, and the mode's
  *  two recipe rows plus the Premier factors as one `p_config` (MESITA-5454:
  *  was 25 positional numbers). Every number comes from the TypeScript
@@ -666,8 +675,7 @@ export function catalogRankLanesArgs(
     p_config: {
       organic: laneConfig(org),
       ad: laneConfig(ad),
-      premier1: PREMIER_FACTOR[1],
-      premier2: PREMIER_FACTOR[2],
+      ...premierFactors(cfg),
     },
   };
 }
@@ -1008,8 +1016,7 @@ export function mapRankLanesArgs(
     p_config: {
       organic: laneConfig(recipeFor("map", "organic", cfg)),
       ad: laneConfig(recipeFor("map", "inorganic", cfg)),
-      premier1: PREMIER_FACTOR[1],
-      premier2: PREMIER_FACTOR[2],
+      ...premierFactors(cfg),
     },
     p_limit: mapRankLimit(cfg.map),
   };
@@ -1082,6 +1089,7 @@ export async function selectMapPool<T extends PoolRow>(
       ties: "id",
       growth,
       growthWeightCap: mixFor(deps.cfg).growthWeightCap,
+      premierMultiplier: mixFor(deps.cfg).premierMultiplier,
     });
     const { visiting_hours: _v, ...rest } = card as T & { visiting_hours?: unknown };
     places.push({
@@ -1144,6 +1152,7 @@ export function rankMesitaPlaces<T extends Record<string, unknown>>(
       recipe: recipeFor("nearby", "organic", { params: opts.params }),
       growth: opts.growth,
       growthWeightCap: mixFor({ params: opts.params }).growthWeightCap,
+      premierMultiplier: mixFor({ params: opts.params }).premierMultiplier,
     },
   );
   const out = ranked.map(({ item }) => ({

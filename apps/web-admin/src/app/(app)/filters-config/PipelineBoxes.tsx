@@ -692,6 +692,7 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
   const noAds = feedsWithoutAds(cfg);
   const T = MIX_BOUNDS.temperature;
   const A = MIX_BOUNDS.adEvery;
+  const P = MIX_BOUNDS.premierMultiplier;
   return (
     <SectionCard
       id="s-feeds"
@@ -717,6 +718,25 @@ export function FeedsBox(seed: ConfigSeed<DiscoveryConfig>) {
             <span>{mix.adEvery === 0 ? "no ads" : mix.adEvery === 1 ? "place between ads" : "places between ads"}</span>
             <span className="text-muted-foreground type-meta tabular-nums">
               {A.min}–{A.max}, 0 = no ads
+            </span>
+          </label>
+          <span aria-hidden className="bg-border hidden h-5 w-px sm:block" />
+          {/* MESITA-6694: Premier's rank multiplier, Pato's one number. A
+              Premier place scores × this ^ the lane's Premier exponent in the
+              Inorganic lanes; Organic lanes ignore it. */}
+          <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>Premier multiplier</span>
+            <NumberCell
+              ariaLabel={`Premier multiplier (${P.min}–${P.max}, 1 = no boost)`}
+              value={mix.premierMultiplier}
+              min={P.min}
+              max={P.max}
+              decimals
+              disabled={off}
+              onChange={(premierMultiplier) => patchMix({ premierMultiplier })}
+            />
+            <span className="text-muted-foreground type-meta tabular-nums">
+              ×, {P.min}–{P.max}, 1 = no boost, raised to each lane&apos;s Premier exponent
             </span>
           </label>
         </div>

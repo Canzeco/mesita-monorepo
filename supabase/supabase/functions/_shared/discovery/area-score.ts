@@ -27,7 +27,7 @@
 import { foursquareBoost, googlePopularity, type Recipe, recipeScore, starsMultiplier } from "./pipeline-signals.ts";
 import { GROWTH_CAP_DEFAULT, type GrowthTerm } from "./review-growth.ts";
 import { haversineKm } from "../core/geo.ts";
-import { PREMIER_FACTOR } from "../premier/boost.ts";
+import { premierFactorOf } from "../premier/boost.ts";
 
 /** Where a candidate's card comes from: `mesita` = a ready Mesita row,
  *  `google` = a Google-only stub (never Premier). Selected is gone
@@ -63,6 +63,9 @@ export type AreaContext = {
   growth?: ReadonlyMap<string, GrowthTerm>;
   /** Shared cap from `params.mix.growthWeightCap`. */
   growthWeightCap?: number;
+  /** Premier's rank multiplier, `params.mix.premierMultiplier` (MESITA-6694);
+   *  absent = the default 2. */
+  premierMultiplier?: number;
 };
 
 /** One candidate, normalized from whichever source produced it. */
@@ -137,13 +140,17 @@ function factor(x: number): number {
 }
 
 /** The Premier factor a candidate's score is multiplied by (MESITA-2925,
- *  was Boost MESITA-2789): a Premier place's tier, ×2 · ×3
- *  (PREMIER_FACTOR); 1 for every other place and for a Google stub. */
-export function premierFactor(c: Pick<AreaCandidate, "source" | "premierTier">): number {
+ *  was Boost MESITA-2789): a Premier place's tier at the operator's Premier
+ *  multiplier (MESITA-6694, `premierFactorOf`; default 2, old Max days
+ *  max(3, it)); 1 for every other place and for a Google stub. */
+export function premierFactor(
+  c: Pick<AreaCandidate, "source" | "premierTier">,
+  multiplier?: number,
+): number {
   const tier = c.source === "google" ? 0 : c.premierTier ?? 0;
   // A tier outside 0..2 (impossible past the DB check) earns no paid reach
   // (MESITA-3041): it reads 1, never the top rung.
-  return tier === 2 ? PREMIER_FACTOR[2] : tier === 1 ? PREMIER_FACTOR[1] : 1;
+  return premierFactorOf(tier, multiplier);
 }
 
 /** Popularity, or null (n/a) when the place has no rating or no review
@@ -222,7 +229,7 @@ export function areaScore(c: AreaCandidate, ctx: AreaContext): AreaScore {
   const radius = loc.kind === "point" && loc.radiusKm !== null
     ? (km !== null && km <= loc.radiusKm ? 1 : 0)
     : null;
-  const sel = premierFactor(c);
+  const sel = premierFactor(c, ctx.premierMultiplier);
   // The Map's rows carry no half distance: distance screens, never sorts
   // (MESITA-2909). A place that cannot be measured from a point (no
   // coordinates) has Proximity 0.

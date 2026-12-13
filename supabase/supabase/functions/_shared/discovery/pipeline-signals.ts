@@ -232,6 +232,13 @@ export const AD_EVERY_MAX = 10;
 /** Growth's share of Popularity once a place has 30 days of review history. */
 export const GROWTH_WEIGHT_CAP_MIN = 0;
 export const GROWTH_WEIGHT_CAP_MAX = 0.8;
+/** Premier's rank multiplier (MESITA-6694): the premierFactor a Premier
+ *  place (tier 1) earns, before the lane's Premier exponent. Pato sets it in
+ *  Admin › Discovery › Feeds; 2 is the factor Pro had (MESITA-5150), so the
+ *  default changes nothing. 1 = Premier ranks like no plan. */
+export const PREMIER_MULTIPLIER_MIN = 1;
+export const PREMIER_MULTIPLIER_MAX = 10;
+export const PREMIER_MULTIPLIER_DEFAULT = 2;
 
 /** One recipe row. `halfKm` and `distanceExp` are null on the Map's rows
  *  (no Proximity there); `premierExp` is 0 on every Organic row. */

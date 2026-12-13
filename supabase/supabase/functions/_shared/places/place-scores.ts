@@ -5,7 +5,7 @@
 // functions Discovery uses. This read does not call Foursquare.
 
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { PREMIER_FACTOR } from "../premier/boost.ts";
+import { premierFactorOf } from "../premier/boost.ts";
 import { loadDiscoveryConfig } from "../discovery/discovery-config.ts";
 import { FAMILIES } from "./place-taxonomy.ts";
 import { foursquareBoost, googlePopularity, premierBoost, starsMultiplier } from "../discovery/pipeline-signals.ts";
@@ -50,6 +50,8 @@ export function explainPlaceScores(input: {
   starsExp?: number;
   foursquareExponent: number;
   premierExp: number;
+  /** `params.mix.premierMultiplier` (MESITA-6694); absent = the default 2. */
+  premierMultiplier?: number;
   history: string;
 }): PlaceScoreCard {
   const established = establishedBase(input.rating, input.reviewCount);
@@ -69,7 +71,7 @@ export function explainPlaceScores(input: {
   );
   const boost = foursquareBoost(input.foursquarePopularity, input.foursquareExponent);
   const starsX = starsMultiplier(input.rating, input.starsExp);
-  const factor = input.tier === 2 ? PREMIER_FACTOR[2] : input.tier === 1 ? PREMIER_FACTOR[1] : 1;
+  const factor = premierFactorOf(input.tier, input.premierMultiplier);
   const effective = premierBoost(factor, input.premierExp);
   const plan = input.tier === 2 ? "Max" : input.tier === 1 ? "Pro" : "No plan";
   const stars = typeof input.rating === "number" ? num(input.rating) : "—";
@@ -198,6 +200,7 @@ export async function loadPlaceScores(admin: SupabaseClient, placeId: string): P
     starsExp: recipe.starsExp,
     foursquareExponent: recipe.foursquareExponent,
     premierExp: recipe.premierExp,
+    premierMultiplier: cfg.params.mix?.premierMultiplier,
     history: historySentence(observations, term),
   });
 }

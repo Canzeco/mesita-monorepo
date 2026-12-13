@@ -77,12 +77,15 @@ export const RECIPE_ROWS = ["nearby", "nearbyPremier", "popular", "popularPremie
 export type RecipeRow = (typeof RECIPE_ROWS)[number];
 export type Recipes = Record<RecipeRow, Recipe>;
 
-/** `params.mix`: per-mode Temperature and the ad cadence (no ad floor since MESITA-5029; the plan factors are fixed at 1 · 2 · 3 since MESITA-5150). */
+/** `params.mix`: per-mode Temperature, the ad cadence and Premier's rank multiplier (no ad floor since MESITA-5029; Premier's factor is the operator's since MESITA-6694). */
 export type MixParams = {
   temperature: Record<RankMode, number>;
   adEvery: number;
   /** Growth's share of Popularity after 30 days of review history. 0.50 at launch. */
   growthWeightCap: number;
+  /** Premier's rank multiplier (MESITA-6694): the factor a Premier place
+   *  scores in the Inorganic lanes, before the lane's Premier exponent. */
+  premierMultiplier: number;
 };
 
 /** An organic lane locks Premier exponent at 0. Premier, Pay and Prepay
@@ -291,6 +294,9 @@ export const AD_EVERY_MIN = 0;
 export const AD_EVERY_MAX = 10;
 export const GROWTH_WEIGHT_CAP_MIN = 0;
 export const GROWTH_WEIGHT_CAP_MAX = 0.8;
+/** Mirrors PREMIER_MULTIPLIER_* in _shared/discovery/pipeline-signals.ts (MESITA-6694). */
+export const PREMIER_MULTIPLIER_MIN = 1;
+export const PREMIER_MULTIPLIER_MAX = 10;
 
 /** Mirrors RECIPE_BOUNDS and MIX_BOUNDS in _shared/discovery-config.ts. */
 export const RECIPE_BOUNDS = {
@@ -309,6 +315,7 @@ export const MIX_BOUNDS = {
   temperature: { min: MIX_TEMPERATURE_MIN, max: MIX_TEMPERATURE_MAX, decimals: 2 },
   adEvery: { min: AD_EVERY_MIN, max: AD_EVERY_MAX, decimals: 0 },
   growthWeightCap: { min: GROWTH_WEIGHT_CAP_MIN, max: GROWTH_WEIGHT_CAP_MAX, decimals: 2 },
+  premierMultiplier: { min: PREMIER_MULTIPLIER_MIN, max: PREMIER_MULTIPLIER_MAX, decimals: 2 },
 } as const;
 
 /** The recipe table (Pato, 2026-11-29). Mirrors DEFAULT_RECIPES. */
@@ -328,6 +335,7 @@ export const DEFAULT_MIX: MixParams = {
   temperature: { nearby: 0.5, popular: 0.5 },
   adEvery: 1,
   growthWeightCap: 0.5,
+  premierMultiplier: 2,
 };
 
 /** Mirrors MAP_PLACES_SHOWN_* in _shared/discovery/discovery-config.ts (MESITA-2713, MESITA-2909). */
@@ -536,6 +544,7 @@ export function coerceMix(raw: unknown): MixParams {
     temperature: { nearby: temp("nearby"), popular: temp("popular") },
     adEvery: bounds(r.adEvery, DEFAULT_MIX.adEvery, MIX_BOUNDS.adEvery),
     growthWeightCap: bounds(r.growthWeightCap, DEFAULT_MIX.growthWeightCap, MIX_BOUNDS.growthWeightCap),
+    premierMultiplier: bounds(r.premierMultiplier, DEFAULT_MIX.premierMultiplier, MIX_BOUNDS.premierMultiplier),
   };
 }
 
