@@ -173,19 +173,19 @@
         "eyebrow": "No app",
         "title": "Tudo para sair, em um só app.",
         "find": {
-          "title": "Descoberta",
-          "body": "Veja todos os restaurantes, cafés e bares perto de você, com fotos, horários e preços."
+          "title": "Global Discovery",
+          "body": "Todos os restaurantes, cafés e bares perto de você, com fotos, horários e preços."
         },
         "book": {
-          "title": "Reservas",
+          "title": "Reservations Agent",
           "body": "Escolha o dia, a hora e quantas pessoas. O agente da Mesita liga para o lugar e reserva para você."
         },
         "save": {
-          "title": "Descontos",
-          "body": "Pague antes em um lugar de que você gosta e ganhe crédito extra para gastar lá. Nunca expira."
+          "title": "Discount Credits",
+          "body": "Compre crédito antes em um lugar de que você gosta e ganhe um extra para gastar lá. Nunca expira."
         },
         "gift": {
-          "title": "Presentes",
+          "title": "Gift Credits",
           "body": "Envie a um amigo crédito em qualquer lugar por um link. Ele paga a refeição."
         },
         "getLine": "Encontre, reserve, economize e presenteie pelo celular."

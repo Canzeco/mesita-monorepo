@@ -14,7 +14,7 @@ It opens on one photo and a few words, drawn by `components/guest/PhotoPage.tsx`
 
 The page then scrolls on, on the same black (MESITA-6812, the blocks are `children` of `PhotoPage`, drawn in `AppDownload.tsx`):
 
-- **In the app**: "Everything for a night out, in one app." and four cards that name the line's four words, Discovery, Reservations, Discounts, Gifts (Pato 2026-12-13: "write the four uvps clearer"), each an icon, a name and one sentence (`guest.apps.more.*`). Four across from `xl`, two from `md`, stacked on a phone.
+- **In the app**: "Everything for a night out, in one app." and four cards, the four UVPs by Pato's names (2026-12-13), Global Discovery, Reservations Agent, Discount Credits, Gift Credits, the names English in every language, each an icon, a name and one sentence (`guest.apps.more.*`). Four across from `xl`, two from `md`, stacked on a phone.
 - **Get the app** (`#get-app`): a plum card, "Get the app", "Find, book, save and gift from your phone.", the "For iPhone and Android." note as a pill (or a white button per live store), and from `md` the QR to `/app`, large, with "Scan with your phone." under it. A phone has no QR.
 
 Nothing for places and no Referrals sit on this page. Under a link's hand-off (`AppHandoff`) and a Referrals code (`ReferralCodeView`) the photo alone is drawn shorter, with no header and none of the blocks below it (`embedded`).

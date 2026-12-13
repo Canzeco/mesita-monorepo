@@ -173,19 +173,19 @@
         "eyebrow": "In the app",
         "title": "Everything for a night out, in one app.",
         "find": {
-          "title": "Discovery",
-          "body": "See every restaurant, café and bar near you, with photos, hours and prices."
+          "title": "Global Discovery",
+          "body": "Every restaurant, café and bar near you, with photos, hours and prices."
         },
         "book": {
-          "title": "Reservations",
+          "title": "Reservations Agent",
           "body": "Pick a day, a time and how many. Mesita's agent calls the place and books it for you."
         },
         "save": {
-          "title": "Discounts",
-          "body": "Pay ahead at a place you like and get extra credit to spend there. It never expires."
+          "title": "Discount Credits",
+          "body": "Buy credit ahead at a place you like and get extra on top to spend there. It never expires."
         },
         "gift": {
-          "title": "Gifts",
+          "title": "Gift Credits",
           "body": "Send a friend credit at any place as a link. It pays for their meal."
         },
         "getLine": "Find, book, save and gift from your phone."
