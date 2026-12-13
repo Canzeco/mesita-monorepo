@@ -1,11 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-
 import { AppQr } from "@/components/guest/AppQr";
-import { openAddPlace } from "@/components/guest/add/open-add-place";
-import { routeHref } from "@/components/guest/routes";
+import { PhotoPage } from "@/components/guest/PhotoPage";
 import { BUSINESS_URL } from "@/components/landing/urls";
 import { useLocale, useT } from "@/i18n/useT";
 import { LIVE_STORES } from "@/lib/app-stores";
@@ -14,7 +10,6 @@ import {
   BID_BONUS,
   bidFallMinutes,
   bidMinutes,
-  CONNECT_COUNTRIES,
   mxn,
   pct,
   voucherCreditCents,
@@ -75,7 +70,6 @@ const GREY = "#f5f5f5";
 const PINK = "#fb2b7b";
 // The header's wine (MESITA-6651, Pato: "that pink looks like shit, make it
 // like wine"): brand-pink-800, 8.89:1 with white; the lit pill's word too.
-const WINE = "#940543";
 const NS = "guest.business";
 
 /** A full-width band; the content stays in the 1360px column. */
@@ -378,12 +372,6 @@ export function BusinessPage() {
     minutes: String(bidMinutes()),
   });
 
-  // "Mexico, United States and Canada", joined as the reader's language joins.
-  const countries = new Intl.ListFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).format(CONNECT_COUNTRIES.map((code) => k(`countries.${code}`)));
-
   const steps = [
     {
       name: k("how.buy.name"),
@@ -413,85 +401,23 @@ export function BusinessPage() {
   }));
 
   return (
-    <div
-      className="guest-web min-h-dvh overflow-x-clip bg-white text-[#141414]"
+    // The head is the Consumers and Referrals photo page (MESITA-6831, Pato
+    // 2026-12-13: "this must also be full background"; on the canvas: the
+    // same look across the three, App Store · Google Play on Businesses
+    // too): the owner opening the door, the title and lede in white at its
+    // foot, the store buttons once live, the QR from md. The page scrolls
+    // on into the white bands under it. Create lives in the side menu and
+    // the phone bar; Claim is the closing card's door.
+    <PhotoPage
+      photo="/business/hero.webp"
+      photoPosition="object-[72%_50%] md:object-[60%_45%]"
+      title={k("hero.title")}
+      line={k("hero.lede")}
+      soon={t("guest.apps.soonLine")}
+      bar
       data-guest-business
     >
-      {/* The top bar (MESITA-6638): THE Mesita pink, the mark and Mesita
-          linking Home. The menu left it for the phone's bottom bar
-          (MESITA-6826, Pato 2026-12-13: "the menu must be at the bottom"):
-          Create · Discover · App, as on every other guest page. From md the
-          shell's side menu takes its place (MESITA-6665). */}
-      <header
-        className="sticky top-0 z-30 flex h-14 items-center px-5 text-white min-[700px]:px-10 md:hidden"
-        style={{ background: WINE }}
-      >
-        <Link
-          href={routeHref("home")}
-          className="flex items-center gap-2.5 text-xl tracking-[-0.03em] min-[700px]:text-2xl"
-        >
-          <Image
-            src="/brand/mark-white.svg"
-            alt=""
-            width={30}
-            height={30}
-            className="size-[30px]"
-          />
-          <span className="font-extrabold">Mesita</span>
-        </Link>
-      </header>
-
-      <main>
-        {/* HERO (MESITA-6810; cleaner since MESITA-6814, Pato: "make this
-            cleaner. less slop."): the headline, the lede, the two doors and
-            one quiet line. From 1000px it fills the first screen and the
-            picture runs to the window's edges at the right; below, the
-            picture is a rounded card under the words. */}
-        <section className="bg-white">
-          <div className="mx-auto grid w-full max-w-[1600px] min-[1000px]:min-h-dvh min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,0.82fr)]">
-            <div className="flex min-w-0 flex-col justify-center px-5 pt-10 pb-10 min-[700px]:px-10 min-[700px]:pt-14 min-[1000px]:py-20 min-[1000px]:pr-14 xl:pl-16">
-              <h1 className="text-[42px] leading-[1.02] font-extrabold tracking-[-0.04em] text-balance min-[700px]:text-[56px] xl:text-[64px]">
-                {k("hero.title")}
-              </h1>
-              <p className="mt-6 max-w-[520px] text-lg leading-[1.5] text-pretty text-[#5d5d5d]">
-                {k("hero.lede")}
-              </p>
-              <div className="mt-10 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center">
-                {/* Two doors (MESITA-6639): Create opens the guest web's one
-                    Add a place dialog; Claim goes to Mesita Business. */}
-                <button
-                  type="button"
-                  onClick={() => openAddPlace()}
-                  className="inline-flex h-12 items-center justify-center rounded-full px-7 text-base font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
-                  style={{ background: INK }}
-                >
-                  {k("hero.add")}
-                </button>
-                <a
-                  href={BUSINESS_URL}
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-[#d4d4d4] px-7 text-base font-bold whitespace-nowrap transition outline-none hover:border-[#141414] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
-                  style={{ color: INK }}
-                >
-                  {k("hero.claim")}
-                </a>
-              </div>
-              <p className="mt-8 max-w-[520px] text-sm leading-[1.5] text-[#737373]">
-                {k("hero.noDebt")} {k("hero.availableIn")} {countries}.
-              </p>
-            </div>
-            <div className="relative mx-5 mb-10 aspect-[4/5] max-h-[640px] overflow-hidden rounded-[16px] min-[700px]:mx-10 min-[700px]:mb-14 min-[700px]:aspect-[16/11] min-[1000px]:m-0 min-[1000px]:mb-0 min-[1000px]:aspect-auto min-[1000px]:max-h-none min-[1000px]:rounded-none">
-              <Image
-                src="/business/hero.webp"
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 1000px) 45vw, 100vw"
-                className="object-cover object-[50%_45%]"
-              />
-            </div>
-          </div>
-        </section>
-
+      <main className="overflow-x-clip bg-white text-[#141414]">
         {/* HOW IT WORKS (MESITA-6810, plain since MESITA-6814): three
             numbered columns over a hairline, the numbers from config. */}
         <section className="border-t border-[#ececec] bg-white">
@@ -694,6 +620,6 @@ export function BusinessPage() {
           </div>
         </Band>
       </main>
-    </div>
+    </PhotoPage>
   );
 }
