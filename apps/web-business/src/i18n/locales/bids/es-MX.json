@@ -31,7 +31,7 @@
   "rightNow": "ahora mismo",
   "neverCash": "de tu menú, nunca en efectivo",
   "payBack": "Recibes el dinero ahora. Lo pagas <b>con comida de tu menú</b>, nunca en efectivo.",
-  "acceptGet": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>, después del 10% de Mesita.",
+  "acceptGet": "El cliente paga {{paid}}. Recibes <b>{{cash}} ahora</b>, después del 10% de Mesita ({{fee}}). Mesita paga la comisión de la tarjeta.",
   "acceptOwe_one": "Le debes <b>{{credit}} en comida de tu menú</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} hora. No se puede deshacer.",
   "acceptOwe_other": "Le debes <b>{{credit}} en comida de tu menú</b>: {{now}} ahora y el bono de {{bonus}} en {{count}} horas. No se puede deshacer.",
   "how1Title": "Un cliente hace una oferta",

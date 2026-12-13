@@ -798,6 +798,8 @@ export async function listPlaceBids(
     return {
       ...view,
       place_cents: placeCents,
+      // Mesita's 10%, taken at the charge (MESITA-6768): price − place_cents.
+      fee_cents: b.amount_cents - placeCents,
       // The credit the place gives beyond the cash it gets (the Accept
       // window's red "You give away"): credit − 90% of the price.
       give_cents: view.credit_cents - placeCents,
