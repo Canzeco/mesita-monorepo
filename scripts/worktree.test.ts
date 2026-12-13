@@ -20,6 +20,7 @@ import {
   auditLine,
   boot,
   buildOutputOf,
+  checksVerdict,
   classifyLanded,
   type Cloud,
   cloudFromEnv,
@@ -507,8 +508,18 @@ Deno.test("decide keeps the shared checkout, the cwd, active, locked, unclean an
     decide(base, { ...ctx, cwd: "/r/.claude/worktrees/a/sub" }).reason,
     "own cwd",
   );
+  // A merged PR goes at once; the lease guards only work no PR proves (MESITA-6813).
   assertEquals(
-    decide({ ...base, activity: new Date("2026-09-06T11:00:00Z") }, ctx).reason,
+    decide({ ...base, activity: new Date("2026-09-06T11:00:00Z") }, ctx)
+      .decision,
+    "remove",
+  );
+  assertEquals(
+    decide({
+      ...base,
+      landed: { kind: "merge-tree" },
+      activity: new Date("2026-09-06T11:00:00Z"),
+    }, ctx).reason,
     "active within 24h",
   );
   assertEquals(
@@ -523,6 +534,15 @@ Deno.test("decide keeps the shared checkout, the cwd, active, locked, unclean an
   assertEquals(
     decide({
       ...base,
+      row: { ...row, locked: true, lockReason: fresh },
+      lock: parseLock(fresh),
+    }, ctx).decision,
+    "remove",
+  );
+  assertEquals(
+    decide({
+      ...base,
+      landed: { kind: "merge-tree" },
       row: { ...row, locked: true, lockReason: fresh },
       lock: parseLock(fresh),
     }, ctx).reason,
@@ -795,9 +815,12 @@ Deno.test("adopt takes any registered worktree, even one outside the fleet dir, 
     "agent/lane",
     "origin/main",
   );
-  const out =
-    (await add(env, { id: "MESITA-12", adopt: outsidePath, platform: "opencode" }))
-      .join("\n");
+  const out = (await add(env, {
+    id: "MESITA-12",
+    adopt: outsidePath,
+    platform: "opencode",
+  }))
+    .join("\n");
   assertStringIncludes(
     out,
     "renamed branch agent/lane → agent/MESITA-12-lane",
@@ -1028,6 +1051,16 @@ Deno.test("preflight refuses the shared checkout and an unclaimed worktree, pass
     switched.line,
     "claimed by MESITA-50 but sits on claude/MESITA-51-second",
   );
+  assertStringIncludes(switched.line, "git switch claude/MESITA-50-");
+  // The way home is never refused (MESITA-6813); any other write here still is.
+  const bash = (command: string) =>
+    claudeHook({ tool_name: "Bash", cwd: lane.path, tool_input: { command } });
+  assertEquals(
+    (await bash("git switch claude/MESITA-50-launch-1a2b3c")).code,
+    0,
+  );
+  assertEquals((await bash("git switch claude/MESITA-5-x")).code, 2);
+  assertEquals((await bash("git commit -m x")).code, 2);
   const outside = await preflight(env, f.tmp);
   assert(outside.ok && outside.line.includes("outside any git checkout"));
 });
@@ -1150,7 +1183,7 @@ Deno.test("the Claude Code hook on a cloud clone: refused until the clone is cla
   }, { CLAUDE_CODE_REMOTE: "true" });
   assertEquals(refused.code, 2);
   assertStringIncludes(refused.stderr, "UNCLAIMED CLONE");
-  assertStringIncludes(refused.stderr, "--adopt .");
+  assertStringIncludes(refused.stderr, "deno task start MESITA-<id> <slug>");
   await add(makeEnv(f, { cwd: clone, cloud: CLOUD }), {
     id: "MESITA-80",
     slug: "cloud",
@@ -1306,11 +1339,20 @@ Deno.test("the hook commands the configs spell find the gate from the checkout w
     (await configuredHook(".claude/settings.json", read(sub), sub)).code,
     0,
   );
-  const fromSub = await configuredHook(".claude/settings.json", intoLobby(sub), sub);
+  const fromSub = await configuredHook(
+    ".claude/settings.json",
+    intoLobby(sub),
+    sub,
+  );
   assertEquals(fromSub.code, 2, fromSub.stderr);
   assertStringIncludes(fromSub.stderr, "SHARED CHECKOUT");
   // No gate anywhere: nothing can judge the call, so nothing passes, not even a read.
-  const blind = await configuredHook(".claude/settings.json", read(f.tmp), f.tmp, stale);
+  const blind = await configuredHook(
+    ".claude/settings.json",
+    read(f.tmp),
+    f.tmp,
+    stale,
+  );
   assertEquals(blind.code, 2, blind.stderr);
   assertStringIncludes(
     blind.stderr,
@@ -1834,7 +1876,7 @@ Deno.test("classifyLanded aborts on a gh failure instead of guessing", async () 
 
 // ── sweep ───────────────────────────────────────────────────────────────────
 
-Deno.test("sweep dry-run changes nothing; --apply removes only landed, clean, inactive, unlocked workspaces and backs the branch up", async () => {
+Deno.test("sweep dry-run changes nothing; --apply removes only landed, clean, unlocked workspaces and backs the branch up", async () => {
   const f = await makeFixture();
   const landed = await rawWorktree(f, "landed", "claude/landed");
   f.prsByOid.set(landed.tip, [{
@@ -1870,14 +1912,8 @@ Deno.test("sweep dry-run changes nothing; --apply removes only landed, clean, in
   assertStringIncludes(dry.lines.join("\n"), "dry run: nothing changed");
   assert(await Deno.stat(landed.path));
 
-  const active = await sweep(makeEnv(f), { apply: true });
-  assertStringIncludes(active.lines.join("\n"), "active within 24h");
-  assert(
-    await Deno.stat(landed.path),
-    "a workspace touched within 24h is never removed",
-  );
-
-  const applied = await sweep(makeEnv(f, { now: later(48) }), { apply: true });
+  // A merged PR needs no 24h lease (MESITA-6813): applied right away, it goes.
+  const applied = await sweep(makeEnv(f), { apply: true });
   const text = applied.lines.join("\n");
   assertStringIncludes(text, "removed worktrees/landed");
   assertStringIncludes(
@@ -3444,7 +3480,7 @@ Deno.test("buildOutputOf lists only present, gitignored directories that hold no
 
 Deno.test({
   name:
-    "boot reclaims locally: drops a landed unclaimed workspace's build output, removes it once inactive, and never touches a claim, unlanded work or a checkout a process stands in",
+    "boot reclaims locally: removes a workspace whose PR merged at once, and never touches a claim, unlanded work or a checkout a process stands in",
   ignore: !HAS_LSOF,
   fn: async () => {
     const f = await makeFixture();
@@ -3491,43 +3527,15 @@ Deno.test({
         "off changes nothing",
       );
 
-      // Within the lease: the landed, unclaimed checkout stays and loses its build output; nothing else is touched.
-      const active = (await boot(makeEnv(f), { reclaim: true })).join("\n");
+      // A merged PR needs no lease (MESITA-6813): the landed checkout goes at once, with a backup
+      // ref; the claim, the unlanded work and the busy checkout keep everything.
+      const now = (await boot(makeEnv(f), { reclaim: true })).join("\n");
+      assertStringIncludes(now, "reclaim: removed worktrees/landed (landed #5");
       assertStringIncludes(
-        active,
-        "reclaim: dropped build output in worktrees/landed: apps/web/node_modules, apps/web/.next",
-      );
-      assert(await present(landed.path), "an active checkout stays");
-      assert(
-        !(await present(join(landed.path, "apps/web/node_modules"))) &&
-          !(await present(join(landed.path, "apps/web/.next"))),
-      );
-      assert(await present(join(landed.path, "landed.txt")), "source stays");
-      for (const p of [busy.path, unlanded.path, claimed]) {
-        assert(
-          await present(join(p, "apps/web/node_modules")),
-          `${p} keeps its build output`,
-        );
-      }
-
-      // Past the lease: the landed checkout goes with a backup ref; the claim, the unlanded work and the busy checkout stay.
-      const idle =
-        (await boot(makeEnv(f, { now: later(48) }), { reclaim: true })).join(
-          "\n",
-        );
-      assertStringIncludes(
-        idle,
-        "reclaim: removed worktrees/landed (landed #5",
-      );
-      assertStringIncludes(
-        idle,
+        now,
         "deleted branch claude/landed (backup refs/swept/",
       );
-      assertStringIncludes(idle, "keep: in use (a process works there)");
-      assertStringIncludes(
-        idle,
-        "sweepable by hand: worktrees/claude-code/MESITA-30-claimed (MESITA-30: claimed, no work yet)",
-      );
+      assertStringIncludes(now, "keep: in use (a process works there)");
       assert(!(await present(landed.path)));
       for (const p of [busy.path, unlanded.path, claimed]) {
         assert(
@@ -3668,5 +3676,60 @@ Deno.test("cloud: with GraphQL refused, pr opens and adopts through REST; leave 
   assertEquals(
     (await git(clone, "branch", "--show-current")).trim(),
     "claude/MESITA-52-next",
+  );
+});
+
+// ── MESITA-6813: more agents in parallel ────────────────────────────────────
+
+Deno.test("cloud: a clone whose claim merged starts the next issue with no --adopt and no hand leave; an unmerged one is refused", async () => {
+  const f = await makeFixture();
+  const clone = await makeClone(f);
+  const env = makeEnv(f, { cwd: clone, cloud: CLOUD });
+  const first = (await add(env, { id: "MESITA-60", slug: "one" })).join("\n");
+  assertStringIncludes(first, "branch=claude/MESITA-60-one");
+  const tip = await commitFile(clone, "s.txt", "s\n", "sixty");
+  await git(clone, "push", "-q", "origin", "HEAD");
+  await git(f.main, "fetch", "-q", "origin"); // the fake GitHub answers from the fixture's main
+  await assertRejects(
+    () => add(env, { id: "MESITA-61", slug: "two" }),
+    WtError,
+    "NOT A LOBBY",
+  );
+  f.prsByOid.set(tip, [{ number: 60, merged: true, headRefOid: tip }]);
+  const next = (await add(env, { id: "MESITA-61", slug: "two" })).join("\n");
+  assertStringIncludes(next, "left the cloud clone: MESITA-60 cleared");
+  assertStringIncludes(next, "cut branch claude/MESITA-61-two");
+  assertEquals(
+    await git(clone, "config", "--worktree", "--get", "mesita.issue"),
+    "MESITA-61",
+  );
+});
+
+Deno.test("land merges only when every required check passed on the head", () => {
+  const req = ["a", "b"];
+  const done = (name: string, conclusion: string) => ({
+    name,
+    status: "completed",
+    conclusion,
+  });
+  assertEquals(
+    checksVerdict(req, [done("a", "success"), done("b", "skipped")]).state,
+    "green",
+  );
+  assertEquals(
+    checksVerdict(req, [done("a", "success")]).pending,
+    ["b"],
+    "a check that never reported is pending, never green",
+  );
+  assertEquals(
+    checksVerdict(req, [done("a", "success"), done("b", "failure")]).state,
+    "red",
+  );
+  assertEquals(
+    checksVerdict(req, [
+      done("a", "success"),
+      { name: "b", status: "in_progress", conclusion: null },
+    ]).state,
+    "pending",
   );
 });

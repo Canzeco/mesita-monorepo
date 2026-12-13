@@ -8,6 +8,9 @@
 //                                                    Closes MESITA-<id>, a Docs: line, and, only when given, a Mobile: line
 //                                                    (--docs docs/<path>[,…] | none:<why>; default: the docs/ files this branch changed)
 //                                                    (--mobile none:<why>; omit it when this PR carries its own mobile twin under apps/mobile)
+//   deno task land [--docs <value>] [--mobile <value>] [--timeout-min <m>]
+//                                                    push, pr, mark ready, wait for the required checks, squash-merge over REST,
+//                                                    then leave: the one command that ends an issue (MESITA-6813)
 //   deno task worktree remove MESITA-<id>            from a lobby: drop its build output, unlock, remove, back the branch up under refs/swept/, delete it
 //   deno task worktree leave MESITA-<id>             a launch worktree after its issue landed: unlock, clear the claim, drop its build output, keep the checkout and branch
 //   deno task worktree sweep [--apply]               dry-run by default; --apply removes proven-landed, clean, inactive workspaces, drops the build output of landed unclaimed
@@ -405,12 +408,20 @@ export function decide(
     );
   }
   if (f.clean !== true) return keep("unclean");
-  if (f.activity && ctx.now.getTime() - f.activity.getTime() < lease) {
+  // A merged PR for the tip is the end of the work (I-10): no process inside, nothing uncommitted,
+  // so it goes now, not after a 24h lease (MESITA-6813). The lease guards only unproven work.
+  const merged = f.landed.kind === "exact" || f.landed.kind === "tree";
+  if (
+    !merged && f.activity && ctx.now.getTime() - f.activity.getTime() < lease
+  ) {
     return keep("active within 24h");
   }
   if (f.row.locked) {
     if (!f.lock.ours) return keep("locked (not ours)");
-    if (!f.lock.since || ctx.now.getTime() - f.lock.since.getTime() < lease) {
+    if (
+      !merged &&
+      (!f.lock.since || ctx.now.getTime() - f.lock.since.getTime() < lease)
+    ) {
       return keep("locked (ours, within lease)");
     }
   }
@@ -1507,6 +1518,18 @@ export async function add(
       "I-3",
     );
   }
+  // No --adopt and no live workspace: the checkout the agent launched in is the natural one, so it
+  // is adopted without being named (MESITA-6813) — a cloud clone always, a desktop launch worktree
+  // (.claude/worktrees/<name>) when no claim holds it. Anything else gets a new worktree.
+  if (!adopt && !live) {
+    const top = await git(env, env.cwd, "rev-parse", "--show-toplevel");
+    const here = top.code === 0 ? await realpath(top.stdout.trim()) : null;
+    if (here && here === main && isCloudPlatform(platform)) adopt = main;
+    else if (
+      here && here !== main && here.includes(`/${LAUNCH_DIR}/`) &&
+      !(await worktreeConfig(env, here, "mesita.issue"))
+    ) adopt = here;
+  }
   // A resume keeps the footprint the claim was made with unless a new one is passed.
   let footprint = args.footprint ?? "";
   if (live && !adopt) {
@@ -1557,16 +1580,25 @@ export async function add(
       }
     }
     const existing = await worktreeConfig(env, target, "mesita.issue");
-    if (existing && existing !== id) {
-      if (target === main) {
+    let parked = false;
+    if (existing && existing !== id && target === main) {
+      // A cloud clone serves one live claim at a time. Once that claim's PR merged and the tree is
+      // clean, the next issue starts here with no hand `leave` (MESITA-6813): leave parks the clone on
+      // origin/main and the new branch is cut there.
+      const { landed } = await classifyLanded(env, main, row.head, row.branch);
+      const merged = isLanded(landed) && landed!.kind !== "on-main";
+      if (!merged || !(await isClean(env, target))) {
         throw new WtError(
           "NOT A LOBBY",
-          `this clone is claimed by ${existing}`,
+          `this clone is claimed by ${existing} (${describeLanded(landed)})`,
           "a cloud clone serves one live claim at a time",
-          `land ${existing}, then deno task worktree leave ${existing} and adopt again; or start another session for the second`,
+          `deno task land ${existing} first; or start another session for the second`,
           "I-3",
         );
       }
+      out.push(...await leave(env, existing));
+      parked = true;
+    } else if (existing && existing !== id) {
       // A claim whose PR merged and whose tree is clean is a lobby nobody cleared: clear it and go on. A tip still on main is a live claim with no work yet, never adopted over.
       const { landed } = await classifyLanded(env, main, row.head, row.branch);
       const merged = isLanded(landed) && landed!.kind !== "on-main";
@@ -1588,7 +1620,10 @@ export async function add(
       );
     }
     // closes.yml reads the issue id off the branch name, so a harness-named branch is renamed in place.
-    let branch = row.branch;
+    let branch = parked
+      ? (await git(env, target, "symbolic-ref", "--short", "-q", "HEAD"))
+        .stdout.trim() || null
+      : row.branch;
     if (branch && issueFromBranch(branch) !== id) {
       const tail = branch.split("/").pop() ?? "work";
       const slug = validateSlug(
@@ -2003,6 +2038,234 @@ export async function pr(
     body: withJoin("", issue, docsLine, mobileLine),
   });
   return [`opened ${url} on ${branch}; body carries ${summary}`];
+}
+
+// ── land (MESITA-6813): one command from a finished branch to a merged PR and a free checkout ──
+//
+// `deno task land` replaces the four steps an agent used to type (worktree pr, gh pr ready,
+// gh pr merge --squash, worktree leave/remove), each of which could fail differently in the cloud,
+// where GraphQL is refused. Everything here is REST or has a REST twin.
+
+export const LAND_TIMEOUT_MS = 45 * 60 * 1000;
+export const LAND_POLL_MS = 20_000;
+const GREEN = new Set(["success", "skipped", "neutral"]);
+
+export type CheckRun = {
+  name: string;
+  status: string; // queued | in_progress | completed
+  conclusion: string | null;
+  details_url?: string | null;
+};
+
+/** The required checks against the latest run of each name on the head commit. */
+export function checksVerdict(
+  required: string[],
+  runs: CheckRun[],
+): { state: "green" | "pending" | "red"; pending: string[]; red: CheckRun[] } {
+  const pending: string[] = [];
+  const red: CheckRun[] = [];
+  for (const name of required) {
+    const mine = runs.filter((r) => r.name === name);
+    if (
+      mine.some((r) =>
+        r.status === "completed" && GREEN.has(r.conclusion ?? "")
+      )
+    ) continue;
+    if (mine.length === 0 || mine.some((r) => r.status !== "completed")) {
+      pending.push(name);
+    } else red.push(mine[mine.length - 1]);
+  }
+  return {
+    state: red.length ? "red" : pending.length ? "pending" : "green",
+    pending,
+    red,
+  };
+}
+
+/** The Actions run id behind a check run, from its details URL; null for another app's check. */
+export function runIdOf(r: CheckRun): string | null {
+  return r.details_url?.match(/\/actions\/runs\/(\d+)/)?.[1] ?? null;
+}
+
+async function markReady(
+  env: Env,
+  cwd: string,
+  n: number,
+): Promise<void> {
+  const r = await env.runner("gh", ["pr", "ready", String(n)], { cwd });
+  if (r.code === 0) return;
+  // Claude Code's cloud proxy refuses GraphQL and serves the same mutation at this REST path.
+  const { owner, name } = await repoSlug(env, cwd);
+  const ccr = await env.runner("gh", [
+    "api",
+    "-X",
+    "POST",
+    `repos/${owner}/${name}/pulls/${n}/ccr/ready_for_review`,
+  ], { cwd });
+  if (ccr.code === 0) return;
+  throw new WtError(
+    "NOT READY",
+    `PR #${n} is still a draft`,
+    `gh pr ready failed (${
+      r.stderr.trim().split("\n")[0] || `exit ${r.code}`
+    })`,
+    `mark PR #${n} ready for review on GitHub, then rerun deno task land`,
+    "I-2",
+  );
+}
+
+export async function land(
+  env: Env,
+  opts: { docs?: string; mobile?: string; timeoutMs?: number } = {},
+): Promise<string[]> {
+  const cwd = await realpath(env.cwd);
+  const branch = (await gitOk(env, cwd, "rev-parse", "--abbrev-ref", "HEAD"))
+    .trim();
+  const issue = await worktreeConfig(env, cwd, "mesita.issue") ??
+    issueFromBranch(branch);
+  if (!issue || branch === "HEAD" || branch === "main") {
+    throw new WtError(
+      "NO ISSUE",
+      branch,
+      "land runs inside a claimed workspace, on its issue branch",
+      "deno task start MESITA-<id> <slug> first",
+      "I-3",
+    );
+  }
+  if (!(await isClean(env, cwd))) {
+    throw new WtError(
+      "UNCLEAN",
+      cwd,
+      "uncommitted edits would be left out of the PR",
+      "commit them (or stash what does not belong), then rerun",
+      "I-9",
+    );
+  }
+  const out: string[] = [];
+  const push = await git(env, cwd, "push", "--quiet", "-u", "origin", branch);
+  if (push.code !== 0) {
+    throw new WtError(
+      "PUSH FAILED",
+      branch,
+      push.stderr.trim().split("\n")[0] || `exit ${push.code}`,
+      "behind origin? git pull --no-rebase origin " + branch +
+        "; behind main? git merge origin/main; then rerun",
+      "I-2",
+    );
+  }
+  for (const l of await pr(env, opts)) {
+    env.log(l);
+    out.push(l);
+  }
+  const open = await openPrsByHead(env, cwd, branch);
+  if (!open.length) {
+    throw new GhError(`no open PR for ${branch} after worktree pr`);
+  }
+  const n = open[0].number;
+  if (open[0].isDraft) {
+    await markReady(env, cwd, n);
+    out.push(`PR #${n} marked ready for review`);
+  }
+  const sha = (await gitOk(env, cwd, "rev-parse", "HEAD")).trim();
+  const required = JSON.parse(
+    await Deno.readTextFile(join(cwd, ".github", "required-checks.json")),
+  ) as string[];
+  const { owner, name } = await repoSlug(env, cwd);
+  const deadline = env.now().getTime() + (opts.timeoutMs ?? LAND_TIMEOUT_MS);
+  const rerun = new Set<string>();
+  let last = "";
+  for (;;) {
+    const res = await restJson(env, cwd, [
+      `repos/${owner}/${name}/commits/${sha}/check-runs?per_page=100&filter=latest`,
+    ]) as { check_runs?: CheckRun[] };
+    const v = checksVerdict(required, res.check_runs ?? []);
+    if (v.state === "green") break;
+    if (v.state === "red") {
+      // A cancelled run is a duplicate that lost a concurrency race (open, then ready, fires a
+      // workflow twice): re-run it once instead of calling the PR red.
+      const cancelled = v.red.filter((r) =>
+        r.conclusion === "cancelled" && runIdOf(r) && !rerun.has(r.name)
+      );
+      if (cancelled.length !== v.red.length) {
+        throw new WtError(
+          "CHECKS RED",
+          `PR #${n}: ${
+            v.red.map((r) => `${r.name} (${r.conclusion})`).join(", ")
+          }`,
+          "a PR merges only when every required check passes",
+          "read the failing job's log, fix, commit, then rerun deno task land",
+          "I-2",
+        );
+      }
+      for (const r of cancelled) {
+        rerun.add(r.name);
+        await env.runner("gh", [
+          "api",
+          "-X",
+          "POST",
+          `repos/${owner}/${name}/actions/runs/${runIdOf(r)}/rerun`,
+        ], { cwd });
+        env.log(`re-ran cancelled ${r.name}`);
+      }
+    }
+    if (env.now().getTime() > deadline) {
+      throw new WtError(
+        "CHECKS PENDING",
+        `PR #${n}: ${v.pending.join(", ")}`,
+        "the required checks did not finish in time",
+        "rerun deno task land; it picks up where it stopped",
+        "I-2",
+      );
+    }
+    const line = `waiting on ${v.pending.length} required check(s): ${
+      v.pending.join(", ")
+    }`;
+    if (line !== last) env.log(line);
+    last = line;
+    await env.sleep(LAND_POLL_MS);
+  }
+  out.push(`PR #${n}: every required check passed`);
+  const merge = await env.runner("gh", [
+    "api",
+    "-X",
+    "PUT",
+    `repos/${owner}/${name}/pulls/${n}/merge`,
+    "-f",
+    "merge_method=squash",
+    "-f",
+    `sha=${sha}`,
+  ], { cwd });
+  if (merge.code !== 0) {
+    throw new WtError(
+      "MERGE REFUSED",
+      `PR #${n}`,
+      merge.stderr.trim().split("\n")[0] || `exit ${merge.code}`,
+      "behind main? git merge origin/main, push, rerun deno task land",
+      "I-2",
+    );
+  }
+  out.push(`squash-merged PR #${n} (Closes ${issue})`);
+  // GitHub links the merged PR to the tip within seconds; leave proves the landing itself.
+  for (let i = 0;; i++) {
+    try {
+      out.push(...await leave(env, issue));
+      break;
+    } catch (e) {
+      if (!(e instanceof WtError) || e.what !== "UNLANDED" || i >= 5) {
+        out.push(
+          `claim not cleared yet (${
+            e instanceof Error ? e.message.split(" — ")[0] : e
+          }): deno task worktree leave ${issue} later; boot sweeps it too`,
+        );
+        break;
+      }
+      await env.sleep(5000);
+    }
+  }
+  out.push(
+    "next: verify the deploy on main (I-9), then deno task start MESITA-<id> <slug> for the next issue",
+  );
+  return out;
 }
 
 // ── Disk (MESITA-4067): build output, sizes, the processes that hold a checkout ──
@@ -3327,6 +3590,17 @@ export async function main(argv: string[], env: Env): Promise<number> {
           })
         ) env.log(l);
         return 0;
+      case "land": {
+        const t = flag(rest, "--timeout-min");
+        for (
+          const l of await land(env, {
+            docs: flag(rest, "--docs"),
+            mobile: flag(rest, "--mobile"),
+            timeoutMs: t ? Number(t) * 60_000 : undefined,
+          })
+        ) env.log(l);
+        return 0;
+      }
       case "remove":
         for (const l of await remove(env, rest[0] ?? "")) env.log(l);
         return 0;
@@ -3360,7 +3634,7 @@ export async function main(argv: string[], env: Env): Promise<number> {
       }
       default:
         env.log(
-          "usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] [--mobile v] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby",
+          "usage: worktree.ts boot [--no-sweep] | add MESITA-<id> [slug] [--platform t] [--footprint p] [--adopt path] | preflight [path] | pr [--docs v] [--mobile v] | land [--docs v] [--mobile v] [--timeout-min m] | remove MESITA-<id> | leave MESITA-<id> | sweep [--apply] | repair-lobby",
         );
         return 2;
     }

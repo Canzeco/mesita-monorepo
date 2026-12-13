@@ -524,16 +524,16 @@ verdict() {
   bissue=$(printf '%s' "$branch" | grep -oE 'MESITA-[0-9]+' | head -1 || true)
   if [ "$top" = "$main" ]; then
     if [ "$branch" = "main" ]; then
-      say "SHARED CHECKOUT: $top is the lobby on main — the shared checkout holds no work of its own (I-4) — deno task worktree add MESITA-<id> <slug>, then $ENTER; non-code work needs no workspace"
+      say "SHARED CHECKOUT: $top is the lobby on main — the shared checkout holds no work of its own (I-4) — deno task start MESITA-<id> <slug>, then $ENTER; non-code work needs no workspace"
       return 1
     fi
     if [ -z "$issue" ]; then
       if in_cloud; then
         local deno_hint=""
         command -v deno >/dev/null 2>&1 || deno_hint=" (first: npm install -g deno@2.9.1)"
-        say "UNCLAIMED CLONE: $top sits on $branch with no live claim — a cloud clone becomes the issue's workspace when a claim names it (I-3) — deno task worktree add MESITA-<id> <slug> --adopt .$deno_hint, move the issue to In Progress, paste the printed claim line"
+        say "UNCLAIMED CLONE: $top sits on $branch with no live claim — a cloud clone becomes the issue's workspace when a claim names it (I-3) — deno task start MESITA-<id> <slug>$deno_hint, move the issue to In Progress, paste the printed claim line"
       else
-        say "UNCLAIMED CHECKOUT: $top sits on $branch with no live claim — the shared checkout works only on main and never carries a claim (I-4) — git switch main && deno task worktree repair-lobby, then deno task worktree add MESITA-<id> <slug> and $ENTER"
+        say "UNCLAIMED CHECKOUT: $top sits on $branch with no live claim — the shared checkout works only on main and never carries a claim (I-4) — git switch main && deno task worktree repair-lobby, then deno task start MESITA-<id> <slug> and $ENTER"
       fi
       return 1
     fi
@@ -545,17 +545,14 @@ verdict() {
         ;;
     esac
   elif [ -z "$issue" ]; then
-    say "UNCLAIMED WORKTREE: $top on $branch has no live claim — a checkout becomes a workspace when a claim names it (I-3) — deno task worktree add MESITA-<id> <slug> --adopt $top, move the issue to In Progress, paste the printed claim line"
+    say "UNCLAIMED WORKTREE: $top on $branch has no live claim — a checkout becomes a workspace when a claim names it (I-3) — deno task start MESITA-<id> <slug> --adopt $top, move the issue to In Progress, paste the printed claim line"
     return 1
   fi
   if [ -n "$bissue" ] && [ "$bissue" != "$issue" ]; then
-    # This hook refuses every write here, the switch back included, so the cure it names must run
-    # outside the refused shell (MESITA-6410).
-    if [ "$top" = "$main" ]; then
-      say "CLAIM MISMATCH: cloud clone $top is claimed by $issue but sits on $branch — one code issue = one branch = one workspace, never a branch switch inside a claimed workspace (I-3); this hook now refuses every write here, the switch back included — start a new session for $bissue; $issue stays claimed here until it lands and deno task worktree leave $issue clears it"
-    else
-      say "CLAIM MISMATCH: $top is claimed by $issue but sits on $branch — one code issue = one branch = one worktree, never a branch switch inside a claimed workspace (I-3); this hook now refuses every write here, the switch back included — deno task worktree add $bissue <slug> files $bissue its own workspace (work there by its absolute path, or in a new session); this one stays refused until it is back on the $issue branch, a switch that has to run outside this hook"
-    fi
+    # The Claude hook lets the plain switch back onto the claim's branch through (mode_claude).
+    local back
+    back=$(git -C "$top" for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null | grep -E "(^|/)$issue(-|\$)" | head -1 || true)
+    say "CLAIM MISMATCH: $top is claimed by $issue but sits on $branch — one issue = one branch = one workspace (I-3) — git switch ${back:-<the $issue branch>} (always allowed), then deno task start $bissue <slug> for $bissue: it gets its own workspace, or this one once $issue has landed"
     return 1
   fi
   if [ "$top" = "$main" ]; then
@@ -645,6 +642,17 @@ mode_claude() {
   [ -n "$cmd" ] || cmd=$(jget "$input" command)
   case "$tool" in
     Bash | PowerShell | Shell)
+      # The way home is never refused (MESITA-6813): a plain `git switch|checkout <branch>` onto the
+      # branch carrying the checkout's own claimed id. A workspace that slipped onto another branch
+      # used to refuse every write, this switch included, and needed a human to unlock it.
+      local home_re='^[[:space:]]*git[[:space:]]+(switch|checkout)[[:space:]]+([A-Za-z0-9._/-]+)[[:space:]]*$' top issue
+      if [[ $cmd =~ $home_re ]]; then
+        top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true)
+        issue=$([ -n "$top" ] && claim "$top" mesita.issue)
+        case "${BASH_REMATCH[2]}" in
+          *"$issue"-* | *"$issue") [ -n "$issue" ] && exit 0 ;;
+        esac
+      fi
       judge_shell "$cmd" "$cwd" || claude_refuse "$tool → $cwd" "$V_MSG"
       exit 0
       ;;
