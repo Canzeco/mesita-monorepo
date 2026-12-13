@@ -85,7 +85,7 @@ const creditLimit = z.object({
 // MESITA-6648: Mesita's 10% on bids, charged to the place's card monthly.
 const bidFee = z.object({
   owed_cents: z.number().catch(0),
-  currency: z.literal("MXN").catch("MXN"),
+  currency: z.string().regex(/^[A-Za-z]{3}$/).catch("MXN"),
   open: z.object({
     amount_cents: z.number(),
     status: z.enum(["pending", "paid", "failed", "no_card"]),

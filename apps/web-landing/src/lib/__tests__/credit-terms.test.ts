@@ -47,7 +47,7 @@ describe("the Business page's credit numbers", () => {
       );
     }
     expect(mxn(voucherCreditCents("small"))).toBe("MX$220");
-    expect(mxn(voucherPlaceCents("big"))).toBe("MX$2,000"); // 0% Mesita fee (MESITA-6645)
+    expect(mxn(voucherPlaceCents("big"))).toBe("MX$1,900"); // 5% Mesita fee (MESITA-6725)
     expect(mxn(voucherCreditCents("big"), "pt-BR")).toBe("MX$2.400");
   });
 
