@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
@@ -13,6 +12,7 @@ import { Text } from "@/components/text";
 import { TextArea } from "@/components/text-area";
 import { useSession } from "@/features/auth";
 import { currencyPrefix } from "@/generated/shared/lib/money";
+import { openOtherApp } from "@/lib/other-app";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useLocale } from "@/lib/i18n/useT";
 import { openExternal } from "@/lib/open-external";
@@ -147,7 +147,6 @@ function Editor({
   onRefresh: () => void;
   onPlace: (fresh: ProfilePlace) => void;
 }) {
-  const router = useRouter();
   const { place, limits } = data;
   const draft = useDraft(place.id);
   const fromPlace = placeToForm(place);
@@ -243,7 +242,8 @@ function Editor({
   const enriching = place.content_state === "generating";
   const enriched = !enriching && (typeof place.enriched === "boolean" ? place.enriched : !!place.enriched_at?.trim());
   const preview = () => {
-    const open = () => router.push(`/place/${place.id}`);
+    // The guest's page is Mesita's: in the Mesita app, else on mesita.ai.
+    const open = () => void openOtherApp(`/place/${place.id}`, `https://mesita.ai/place/${encodeURIComponent(place.id)}`);
     const notes = [enriched ? null : t("profile.previewEnriching"), names.length > 0 ? t("profile.previewUnsaved") : null].filter(Boolean);
     if (notes.length === 0) return open();
     Alert.alert(t("profile.previewHeading"), notes.join("\n\n"), [

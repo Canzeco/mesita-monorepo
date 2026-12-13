@@ -1,3 +1,5 @@
+import { thisApp } from "@/lib/other-app";
+
 import { isAppPath } from "./routes";
 
 const WEB_HOSTS = ["mesita.ai", "www.mesita.ai"];
@@ -30,7 +32,7 @@ const BUSINESS_TABS: Record<string, string> = {
   admin: "admin",
 };
 
-/** A business.mesita.ai address, on the app's Business side. */
+/** A business.mesita.ai address, as Mesita Business's own page. */
 function businessLink(bare: string): string {
   if (bare === "/places" || bare === "/add" || bare === "/account") return `/business${bare}`;
   const claim = bare.match(/^\/claim\/([^/]+)$/);
@@ -168,6 +170,7 @@ function nextOf(url: URL): string | null {
  *  https://mesita.ai link (an app link, MESITA-6557): the guest web is back
  *  (wave J), so the browser shows that page. */
 export function readLink(address: string, allowForcedGate: boolean): Link {
+  if (thisApp === "business") return readBusinessLink(address, allowForcedGate);
   let url: URL;
   try {
     url = new URL(address.startsWith("/") ? `https://mesita.ai${address}` : address);
@@ -178,7 +181,8 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   // A link from outside on mesita.ai; a bare path (a `next`) is the app's own.
   const fallback = (path: string): Link =>
     web && !address.startsWith("/") ? { kind: "browser", url: url.href } : { kind: "path", path };
-  if (web && url.hostname === BUSINESS_HOST) return { kind: "path", path: businessLink(url.pathname.replace(/(.)\/$/, "$1")) };
+  // A Business page is Mesita Business's (docs/mobile-app/two-apps.md): its web.
+  if (web && url.hostname === BUSINESS_HOST) return { kind: "browser", url: url.href };
   if (web && !WEB_HOSTS.includes(url.hostname)) return { kind: "ignore" };
   // The dev client's own link carries the bundler's address.
   if (!web && url.hostname === "expo-development-client") return { kind: "path", path: "/" };
@@ -192,8 +196,6 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
     const gate = GATES.find((g) => bare === `/gate/${g}`);
     return allowForcedGate && gate ? { kind: "gate", gate } : { kind: "path", path: "/" };
   }
-  // The Business kit's sample page (MESITA-6350): dev and simulator builds only.
-  if (bare === "/kit") return { kind: "path", path: allowForcedGate ? "/kit" : "/" };
   // The retired /web and /mob prefixes (MESITA-3013): the bare address.
   const surface = bare.match(/^\/(web|mob)(\/.*)?$/);
   if (surface) return surface[2] ? readLink(`${surface[2]}${url.search}`, false) : { kind: "path", path: "/" };
@@ -362,4 +364,35 @@ export function readLink(address: string, allowForcedGate: boolean): Link {
   if (bare.startsWith("/me/") && !isAppPath(bare)) return fallback("/me");
   if (!isAppPath(bare)) return fallback("/");
   return { kind: "path", path: bare + url.search };
+}
+
+/** MESITA BUSINESS'S LINKS (docs/mobile-app/two-apps.md, MESITA-6832): its
+ *  own scheme (`mesita-business://business/place/<id>/bids`), a
+ *  business.mesita.ai page by the web's name, and the dev builds' forced
+ *  gates and kit. Anything else opens Business's home; a mesita.ai page is
+ *  Mesita's, shown in the browser. */
+function readBusinessLink(address: string, allowForcedGate: boolean): Link {
+  let url: URL;
+  try {
+    url = new URL(address.startsWith("/") ? `https://${BUSINESS_HOST}${address}` : address);
+  } catch {
+    return { kind: "path", path: "/business" };
+  }
+  const web = url.protocol === "https:" || url.protocol === "http:";
+  if (web && WEB_HOSTS.includes(url.hostname) && !address.startsWith("/")) return { kind: "browser", url: url.href };
+  if (web && url.hostname !== BUSINESS_HOST) return { kind: "ignore" };
+  if (!web && url.hostname === "expo-development-client") return { kind: "path", path: "/business" };
+  const bare = `/${[web ? "" : url.hostname, ...url.pathname.split("/")].filter(Boolean).join("/")}`.replace(/(.)\/$/, "$1");
+  if (bare.startsWith("/stripe-redirect") || bare.startsWith("/auth/callback")) return { kind: "ignore" };
+  if (bare.startsWith("/gate/")) {
+    const gate = GATES.find((g) => bare === `/gate/${g}`);
+    return allowForcedGate && gate ? { kind: "gate", gate } : { kind: "path", path: "/business" };
+  }
+  // The Business kit's sample page (MESITA-6350): dev and simulator builds only.
+  if (bare === "/kit") return { kind: "path", path: allowForcedGate ? "/kit" : "/business" };
+  if (bare === "/" || bare === "/business") return { kind: "path", path: "/business" };
+  // The app's own address, as a push or the other app sends it.
+  if (bare.startsWith("/business/")) return { kind: "path", path: isAppPath(bare) ? bare + url.search : "/business" };
+  // The web console's address for the same page.
+  return { kind: "path", path: businessLink(bare) + url.search };
 }

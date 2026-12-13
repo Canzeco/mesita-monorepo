@@ -1,4 +1,4 @@
-import { useNavigation, useRouter, type Href } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -6,6 +6,7 @@ import { Text } from "@/components/text";
 import { PlacePhoto } from "@/components/top-bar";
 import { signOut } from "@/features/auth";
 import { LanguageRow } from "@/features/settings";
+import { openOtherApp } from "@/lib/other-app";
 import { businessColors as colors, space } from "@/theme";
 
 import { placeRoot } from "../access/menu";
@@ -19,7 +20,8 @@ import { guardLeave } from "../profile/leave";
 /** ACCOUNT (web-business account/page.tsx, MESITA-6782): the Google account
  *  you sign in with, Sign out and, while `business_language` is on, the
  *  Language; your places, each Owner or Editor with Open (MESITA-6720);
- *  Switch to Mesita Guest. A
+ *  the Mesita app, which opens the guest's app (docs/mobile-app/two-apps.md);
+ *  Delete account, which the stores ask of an app you can sign up in. A
  *  failed read still draws the card ("Signed in"), so Sign out is always
  *  there. Signing out leaves the whole app, as on the web. */
 export function AccountScreen() {
@@ -28,18 +30,11 @@ export function AccountScreen() {
   const languageOn = identity.data?.flags.business_language === true;
   const t = useBusinessT(languageOn);
   const [leaving, setLeaving] = useState(false);
-  const navigation = useNavigation();
   const mine = (identity.data?.places ?? [])
     .filter((p) => p.state === "owner")
     .sort((a, b) => (a.role === b.role ? 0 : a.role === "owner" ? -1 : 1));
-  // Back to the guest side, where it was left (the frame's leaveSide); a
-  // Profile draft asks first (MESITA-6369).
-  const toMesita = () =>
-    guardLeave(t, () => {
-      const parent = navigation.getParent();
-      if (parent?.canGoBack()) parent.goBack();
-      else router.replace("/");
-    });
+  // The guest's app, else mesita.ai; a Profile draft asks first (MESITA-6369).
+  const toMesita = () => guardLeave(t, () => void openOtherApp("/", "https://mesita.ai"));
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.body}>
       <PageHead title="Account" sub={t("account.sub")} />
@@ -102,9 +97,14 @@ export function AccountScreen() {
           )}
         </PlainCard>
       ) : null}
-      <PlainCard title="Mesita Guest">
-        <SettingsRow label="Guest app" action={<Pill label="Switch to Mesita Guest" onPress={toMesita} />}>
+      <PlainCard title="Mesita">
+        <SettingsRow label="Guest app" action={<Pill label="Open Mesita" hint="Open the Mesita app" onPress={toMesita} />}>
           {t("account.guestAbout")}
+        </SettingsRow>
+        <SettingsRow label="Delete account" action={<Pill label="Delete" hint="Delete your Mesita account" onPress={() => guardLeave(t, () => router.push("/delete-account"))} />}>
+          <Text role="voucherNote" tone="muted">
+            Closes your Mesita account, the same one in the Mesita app.
+          </Text>
         </SettingsRow>
       </PlainCard>
     </ScrollView>

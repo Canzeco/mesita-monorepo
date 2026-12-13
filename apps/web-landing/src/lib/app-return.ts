@@ -9,10 +9,13 @@
 // & = +. No second slash up front, no scheme, no backslash, no fragment, so
 // the page can never be used to send a visitor to another site.
 
-/** The store builds' link scheme, and a development build's, chosen with
- *  `app=dev` (apps/mobile app.config.ts). Both are Mesita's own. */
+/** The store builds' link scheme, and the other builds', chosen with `app=`
+ *  (apps/mobile app.config.ts): `dev` is Mesita's development build,
+ *  business and business-dev are Mesita Business's (MESITA-6832). All
+ *  are Mesita's own. */
 const APP_SCHEME = "mesita";
-const DEV_SCHEME = "mesita-dev";
+/** The other builds' `app=`, each the scheme mesita-<app>. */
+const OTHER_APP = /^(dev|business|business-dev)$/;
 
 const APP_PATH = /^\/(?!\/)[A-Za-z0-9\-._~%/]*(\?[A-Za-z0-9\-._~%&=+]*)?$/;
 const MAX_LENGTH = 2000;
@@ -35,7 +38,8 @@ export function appReturnLink(query: URLSearchParams): string | null {
   const rest = params.toString();
   if (rest.length > MAX_LENGTH) return null;
   // mesita://place/1 and mesita:///place/1 are the same address to the app.
-  const scheme = query.get("app") === "dev" ? DEV_SCHEME : APP_SCHEME;
+  const app = query.get("app") ?? "";
+  const scheme = OTHER_APP.test(app) ? `${APP_SCHEME}-${app}` : APP_SCHEME;
   return `${scheme}://${path.slice(1) || "/"}${rest ? `?${rest}` : ""}`;
 }
 

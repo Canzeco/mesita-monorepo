@@ -11,6 +11,7 @@ import { Text } from "@/components/text";
 import { useGate, useMyProfile, type Profile } from "@/features/auth";
 import { useAvatarUpload } from "@/features/identity";
 import { useUnseenCount } from "@/features/notifications";
+import { openOtherApp } from "@/lib/other-app";
 import { useErrorCopy } from "@/lib/error-copy";
 import { useT } from "@/lib/i18n/useT";
 import { colors, pressedStyle, radius, space } from "@/theme";
@@ -35,7 +36,7 @@ export type MeNav = {
   onSaved: () => void;
   onSettings: () => void;
   onPartners: () => void;
-  /** Switch to Business: the app's own Business side (docs/mobile-app/business-side.md). */
+  /** Business: the Mesita Business app, else business.mesita.ai (docs/mobile-app/two-apps.md). */
   onBusiness: () => void;
 };
 
@@ -45,8 +46,8 @@ type Tile = { key: Exclude<keyof MeNav, "onPartners">; label: string; icon: Icon
 /** THE GRID IS TEN CELLS IN PATO'S PAIRS (MESITA-6716): Profile · Plan,
  *  Instagram · Phone, Notifications · Reservations, Liked · Tickets,
  *  Business · Settings. Reservations opens Tickets on that
- *  filter; Business is a cell now, opening the app's own Business
- *  side. Referrals is the one box under the grid. */
+ *  filter; Business is a cell now, opening the Mesita Business app
+ *  (or its web when it is not installed). Referrals is the one box under the grid. */
 export const ME_TILES: readonly Tile[] = [
   { key: "onProfile", label: "Profile", icon: "user" },
   { key: "onPlan", label: "Plan", icon: "gem" },
@@ -76,7 +77,7 @@ function spokenTile(tile: Tile, count: number, t: ReturnType<typeof useT>): stri
 }
 
 /** Me: the ink card, the ten cells, then the Referrals box. Signed out, the tab is Sign. */
-export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
+export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: Omit<MeNav, "onBusiness"> }) {
   const member = useGate().member;
   const profile = useMyProfile();
   const copy = useErrorCopy(profile.error);
@@ -99,7 +100,8 @@ export function MeScreen({ signIn, nav }: { signIn: ReactNode; nav: MeNav }) {
     onTickets: tickets.data?.filter((t) => t.state.key === "in_progress").length ?? 0,
   };
 
-  return <MeView state={state()} signIn={signIn} nav={nav} badges={badges} onRetry={() => void profile.refetch()} />;
+  const onBusiness = () => void openOtherApp("/business", "https://business.mesita.ai");
+  return <MeView state={state()} signIn={signIn} nav={{ ...nav, onBusiness }} badges={badges} onRetry={() => void profile.refetch()} />;
 }
 
 export function MeView({

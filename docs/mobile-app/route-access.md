@@ -31,7 +31,6 @@ Every root screen is declared once in `ROUTE_GROUPS` (`features/auth/routes.ts`)
 | Everyone | `(tabs)`, `place` (its index, menu and contact; `place/[id]/_layout` walls Offers and Upgrade, `place/_layout` walls Find your place, all to sign-in; Create a place needs no account), `categories`, `location`, `kit`. Pay and Me show a sign-in invitation in place for an anonymous visitor |
 | Anonymous only | `sign-in`, `welcome` |
 | Members only | `reserve`, `reservations`, `social`, `wallet` |
-| Signed in | `business`: any signed-in account, onboarded or not; its own door asks for Google ([Two sides](business-side.md)) |
 
 ```ts
 <Stack>
@@ -55,4 +54,4 @@ A screen left out of the table would be open to everyone, so a jest test walks `
 
 The remembered target is one in-memory value. It is kept until the stored session has settled (so a signed-in guest opening a link on a slow start is not sent to sign-in), survives the SMS code and onboarding, is used once when the gate is open and `member` is true, and is accepted only when it is a path in the tree (`isAppPath`).
 
-An account mid-onboarding is anonymous for every member wall: every "Sign in" (the card, the walls, Pay, Location, the Sign tab) sends it to `/onboarding` instead (`useSignInHref`). Right after a sign-in that still owes the profile, the root layout opens onboarding at once; it has Back. A sign-in whose target is a `/business…` path holds onboarding back until the person opens the guest side (`isBusinessPath`).
+An account mid-onboarding is anonymous for every member wall: every "Sign in" (the card, the walls, Pay, Location, the Sign tab) sends it to `/onboarding` instead (`useSignInHref`). Right after a sign-in that still owes the profile, the root layout opens onboarding at once; it has Back. Mesita Business never asks for onboarding: its own layout opens `/business` for any signed-in account ([Two apps](two-apps.md)).

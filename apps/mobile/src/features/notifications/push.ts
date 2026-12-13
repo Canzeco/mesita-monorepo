@@ -32,6 +32,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import { businessWebUrl, openOtherApp } from "@/lib/other-app";
 import { pushEpoch, registerPush } from "@/lib/push";
 import { report } from "@/lib/report";
 
@@ -185,7 +186,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Where a tapped push opens, from its data: a team's bid push (MESITA-6545,
  *  kind bid_team with a place id and a bid id) opens Business › Bids on that
- *  bid; a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
+ *  bid, in the Mesita Business app or on its web; a guest's bid push (MESITA-6767: kind bid_ended, or a won bid's
  *  credit_arrived, with a bid id) opens the bid's ticket; every other push
  *  opens Notifications. A route by its text only: this
  *  layer does not import the Business screens. */
@@ -242,6 +243,8 @@ export function useOpenTappedPush(ready: boolean): void {
     if (!ready || !pending.current) return;
     const path = pending.current;
     pending.current = null;
-    router.push(path as Parameters<typeof router.push>[0]);
+    // A team's bid push is Mesita Business's page (docs/mobile-app/two-apps.md).
+    if (path.startsWith("/business/")) void openOtherApp(path, businessWebUrl(path));
+    else router.push(path as Parameters<typeof router.push>[0]);
   }, [ready, taps, router]);
 }

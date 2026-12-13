@@ -1,8 +1,9 @@
-# apps/mobile — Mesita and Mesita Business for iPhone and Android
+# apps/mobile — Mesita and Mesita Business, two apps for iPhone and Android
 
 > Read root [`CLAUDE.md`](../../CLAUDE.md) first. Package law only; the architecture is [`docs/mobile-app/README.md`](../../docs/mobile-app/README.md).
 
-- **Layers:** `app → features → components · theme · lib · generated`. A route renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
+- **Two apps** (docs/mobile-app/two-apps.md): `APP=business` builds Mesita Business from `src/app-business`; Mesita is `src/app`. Mesita's routes never import `features/business`.
+- **Layers:** `app · app-business → features → components · theme · lib · generated`. A route renders one screen. A feature imports only features above it in `FEATURES` (`lint/layers.mjs`), through their `index.ts`, which never exports screens. No `eslint-disable`; a rule changes with its fixture in `lint/fixture/`.
 - **Tokens:** a color or a font size is written only in `src/theme.ts` or `src/design-tokens.ts`.
 - **Generated:** `src/generated/` comes from `deno task sync-shared` (`shared/`) and `sync-brand` (`brand.ts`). Never re-type a rule from there or their sources.
 - **Edge Functions:** `consumer-*`; `business-*`, `admin-place-enrichment-get`, `admin-place-reviews-reload` only under `features/business` (docs/mobile-app/business-side.md). Never the database. Amounts are the server's.

@@ -13,7 +13,7 @@ import { useProviders } from "../access/google";
 import { GOOGLE, PAYMENTS_LOCKED_TABS, PLACES, TAB_META, isPerformance, menuOf, newsOf, paymentsOn, placeHref, placeIdOf, tabOf, titleOf, type MenuRow } from "../access/menu";
 import { isGoogleOnly, isNotYours, useBusinessIdentity, useFramePlace } from "../access/queries";
 import { BIDS_BADGE_POLL_MS, useLiveBids } from "../bids/api";
-import { forgetPlace, useLastPlace, writeSide } from "../access/side";
+import { forgetPlace, useLastPlace } from "../access/side";
 import { useBusinessT } from "../access/words";
 import { PageHead } from "../components/page-head";
 import { PerformanceStrip } from "../components/performance-strip";
@@ -22,10 +22,9 @@ import { getDraft } from "../profile/draft";
 import { guardLeave } from "../profile/leave";
 
 // THE BUSINESS FRAME (docs/mobile-app/business-side.md, the web's BusinessShell on a phone): the door,
-// then the top bar over the page and the side menu. It covers the guest
-// tabs; Switch to Mesita closes it and the guest lands where they left.
-// While it is open the app remembers Business as the side to reopen on.
-// Everything inside wears the web console's colours (MESITA-6782).
+// then the top bar over the page and the side menu. It is the whole of the
+// Mesita Business app (docs/mobile-app/two-apps.md). Everything inside wears
+// the web console's colours (MESITA-6782).
 
 export function BusinessFrame({ children }: { children: ReactNode }) {
   return (
@@ -45,12 +44,6 @@ function Frame({ children }: { children: ReactNode }) {
   const door = providers === null ? null : doorOf({ signedIn: true, providers, refusedGoogleOnly: isGoogleOnly(identity.error) });
   const onGoogle = pathname === GOOGLE;
 
-  // The side this app reopens on: Business while this frame is mounted.
-  useEffect(() => {
-    writeSide("business");
-    return () => writeSide("mesita");
-  }, []);
-
   const refetchIdentity = identity.refetch;
   useEffect(() => {
     if (door === "google" && !onGoogle) router.replace(GOOGLE as Href);
@@ -60,10 +53,10 @@ function Frame({ children }: { children: ReactNode }) {
     }
   }, [door, onGoogle, router, refetchIdentity]);
 
-  // Back to the guest side, where it was left.
+  // Back off the first page leaves the app, as Android's Back does anywhere.
   const leaveSide = () => {
     if (navigation.canGoBack()) navigation.goBack();
-    else router.replace("/");
+    else BackHandler.exitApp();
   };
 
   const data = identity.data;

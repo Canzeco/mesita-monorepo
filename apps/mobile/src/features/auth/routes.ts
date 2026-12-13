@@ -1,3 +1,5 @@
+import { thisApp } from "@/lib/other-app";
+
 // Who may open which root screen. Both layouts render from this table, and
 // routes.test.ts walks src/app against it: a screen left out would be open to
 // everyone.
@@ -12,12 +14,9 @@ export const ROUTE_GROUPS = {
   // Categories and Location are Home's own windows. Reserve, Tickets, a
   // person and the Wallet are a member's: a tap asks first (useMemberPush),
   // a link goes to sign-in and comes back.
-  everyone: ["(tabs)", "categories", "location", "place", "kit"],
+  everyone: ["(tabs)", "categories", "location", "place"],
   anonymousOnly: ["sign-in", "welcome"],
   membersOnly: ["reserve", "reservations", "social", "wallet"],
-  // THE BUSINESS SIDE (docs/mobile-app/business-side.md): any signed-in account, onboarded or not;
-  // its own door asks for Google.
-  signedIn: ["business"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type RootRoute = (typeof ROUTE_GROUPS)[keyof typeof ROUTE_GROUPS][number];
@@ -52,7 +51,8 @@ export const ME_PAGES: readonly string[] = [
   "saved",
 ];
 
-/** The Business side's addresses (docs/mobile-app/business-side.md). */
+/** Mesita Business's addresses (docs/mobile-app/two-apps.md): the only ones
+ *  that app opens, and none of Mesita's. */
 const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google)$/, /^\/business\/claim\/[^/]+$/, /^\/business\/place\/[^/]+(\/[a-z-]+)?$/];
 
 /** The addresses a link may open, as patterns. vip-code and vip-agency are
@@ -61,9 +61,10 @@ const BUSINESS_PATHS = [/^\/business$/, /^\/business\/(places|add|account|google
  *  instagram stays — it's the live Instagram-claim screen, not VIP (its
  *  route file was named vip-instagram until MESITA-5400, to match the
  *  web's live /me/instagram). */
-const PATHS = [/^\/$/, /^\/search$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/bid$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/, ...BUSINESS_PATHS];
+const PATHS = [/^\/$/, /^\/search$/, /^\/me$/, new RegExp(`^/me/(${ME_PAGES.join("|")})$`), /^\/pay$/, /^\/pay\/code$/, /^\/pay\/receipt$/, /^\/pay\/bid$/, /^\/pay\/gift\/[^/]+$/, /^\/wallet\/send$/, /^\/wallet\/place\/[^/]+$/, /^\/wallet\/place\/[^/]+\/(send|buy)$/, /^\/location$/, /^\/sign-in$/, /^\/place\/add$/, /^\/place\/[^/]+$/, /^\/place\/[^/]+\/(menu|contact|offers|upgrade)$/, /^\/reserve\/[^/]+$/, /^\/reservations$/, /^\/reservations\/[^/]+$/, /^\/reservations\/[^/]+\/reschedule$/, /^\/social\/person$/, /^\/social\/report$/];
 
+/** A path this app (`thisApp`) has a screen for. */
 export function isAppPath(path: string): boolean {
   const bare = path.split(/[?#]/)[0].replace(/(.)\/$/, "$1");
-  return PATHS.some((p) => p.test(bare));
+  return (thisApp === "business" ? BUSINESS_PATHS : PATHS).some((p) => p.test(bare));
 }

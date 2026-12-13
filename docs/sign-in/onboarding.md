@@ -4,7 +4,7 @@ Onboarding is the four questions a new guest answers before the app opens: first
 
 ## When it shows
 
-The app's gate (`gateOf` in `apps/mobile/src/features/auth/model.ts`) opens onboarding for a signed-in guest whose profile is not complete: no first name, no year of birth, or no sex. A failed profile read is never a reason to ask. A guest who came in through Sign in as Business goes to the Business side and is asked only when they open the guest side.
+The app's gate (`gateOf` in `apps/mobile/src/features/auth/model.ts`) opens onboarding for a signed-in guest whose profile is not complete: no first name, no year of birth, or no sex. A failed profile read is never a reason to ask. Mesita Business never asks it; that account is asked the first time it signs in to Mesita.
 
 ## The four pages
 

@@ -21,7 +21,7 @@ The file tree under `src/app` is the route table: one file is one address, and t
 - **Old web addresses.** `links.ts` maps every address the old web guest app had to a native screen: `LEGACY` for fixed addresses, `LEGACY_PATTERNS` for ones with an id, the `/pay` and `/wallet` query forms, the `/web` and `/mob` prefixes. A printed table QR at `/pay/place/<id>` opens `pay/code`. Each captured id is decoded once and encoded once (`segment()`).
 - **Sign-in links.** `/sign?next=` keeps its return address: `next` is read as a same-site link and remembered.
 - **Purchases that leave the app.** Premier's Upgrade (`/place/<id>/upgrade`), Add a place (`/search/add` → `/place/add`, `/search/add/done` → `/place/add-done`) and the guest plan (`/me/plan`) open their native screens, and a Stripe Checkout return (`?refill=`, `?place_create=`, `?pro=1&plan=`) rides along for the screen to settle (`lib/web-return.ts`). `/search/generate?gid=` opens Search on that place. Stripe's bank-check return (`<scheme>://safepay`) is left to Stripe.
-- **Business addresses.** `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments`.
+- **Business addresses.** A business.mesita.ai link opens in Mesita's browser. In Mesita Business (`readBusinessLink`), `business.mesita.ai/places/<id>/<tab>` maps to `/business/place/<id>/<tab>`, `/money` to `card-payments` ([Two apps](two-apps.md)).
 - **Unknown paths.** An `https://mesita.ai` link from outside that no rule knows opens that page in the in-app browser, never a blank screen. An unknown `mesita://` link or bare `next` path opens Home.
 - **App links (Android only for now).** Four `https://mesita.ai` prefixes open the installed app: `/place/`, `/me/tickets`, `/me/partners` and `/me/referrals` (`APP_LINK_PATHS` in `app.config.ts`; both Referrals paths open the `partners` screen). Only preview and production Android builds declare them (an `autoVerify` intent filter). iOS declares nothing yet: Associated Domains needs a provisioning profile renewed at an Apple sign-in, and is added when the Team ID is set (MESITA-5843). In both, the development client has its own id. The site's association files list the same prefixes and are served only once the Apple Team ID and Android fingerprint are in the landing's env. A ticket and Referrals are Me's pages, so a signed-out guest lands on sign-in with the path remembered.
 
@@ -55,7 +55,6 @@ src/app/
   sign-in/                    modal task: index (the ways in), code (the SMS code)
   onboarding.tsx  welcome.tsx  update.tsx  suspended.tsx
   categories.tsx  location.tsx                windows
-  kit.tsx                                     the Business kit, for screenshots
   place/
     add.tsx  add-done.tsx                     Add a place and its Checkout return
     upgrade.tsx                               Find your place
@@ -68,7 +67,15 @@ src/app/
   wallet/
     send.tsx                                  pick a place, then send
     place/[id]/ index (Credits) buy send
-  business/                                   the Business side
+```
+
+Mesita Business's tree is its own root ([Two apps](two-apps.md)):
+
+```txt
+src/app-business/
+  _layout.tsx  index.tsx  sign-in.tsx  delete-account.tsx  update.tsx  suspended.tsx
+  kit.tsx                                     the Business kit, for screenshots
+  business/                                   the Business frame
     index places add google account claim/[placeId]
     place/[placeId]/ index profile general premier payments bids customers views visits vouchers gifts payouts card-payments all admin onboard
 ```

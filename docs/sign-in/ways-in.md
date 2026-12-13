@@ -9,7 +9,7 @@ The first page stacks the ways in, with the way this phone last used marked:
 - **Continue with Apple** (iOS only): the system's Apple sheet (`expo-apple-authentication`) with a SHA-256 nonce, then `signInWithIdToken`.
 - **Continue with Google**: Supabase's Google sign-in in a browser auth sheet (`WebBrowser.openAuthSessionAsync`, PKCE), returning to `<scheme>://auth/callback` (`mesita://` in the store app, `mesita-dev://` in the dev build).
 - **Continue with phone**: swaps the buttons for a country chip and number field, with "Other ways" to go back. The app checks the number's shape first (`phoneOf` in `features/auth/model.ts`), then `signInWithOtp` asks Auth to text a 6-digit code ([The sign-in text message](text-message.md)). The code page allows a resend after 60 seconds and checks each code once, because iOS code autofill can fire more than once.
-- **Sign in as Business**, under them: Google, then the app opens its Business side instead of Home ([The Business side](../mobile-app/business-side.md)).
+- **Mesita Business** is its own app, signed in with Google only ([Two apps](../mobile-app/two-apps.md)); Mesita's sign-in has no Business line.
 
 **A provider sign-in that fails says why.** Supabase's own refusals keep their words. Apple's `ERR_REQUEST_UNKNOWN` (no Apple ID on the device, as in every fresh simulator) reads "This device has no Apple ID signed in. Sign in to iCloud in Settings, or use another way." Anything else reads "Sign-in didn't finish. Try again, or use another way." Each failure is reported as `signin_apple`, `signin_google` or `signin_business`. Closing the sheet is not an error.
 

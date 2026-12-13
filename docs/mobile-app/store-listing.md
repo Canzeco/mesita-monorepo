@@ -32,7 +32,7 @@ Limits: App Store name and subtitle 30 characters, promotional text 170, keyword
 >
 > Discover: Home and Search show the restaurants near you, with their photos, hours and offers.
 >
-> Run a restaurant? Switch to Mesita Business in the same app to see your visits, your vouchers and your team.
+> Run a restaurant? Get Mesita Business to see your visits, your vouchers and your team.
 >
 > Credits are paid by card through Stripe and are spent in person, on food and drink at the restaurant that sold them.
 

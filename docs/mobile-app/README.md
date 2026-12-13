@@ -1,10 +1,10 @@
 # Mobile app
 
-**Mesita's phone app is one Expo app for iPhone and Android, in `apps/mobile`.** It is the only guest app a person signs in to: guests find places, reserve, buy credits, pay the bill at the table and send gifts. The same install has a second side, **Mesita Business**, where an owner runs their place with the same pages as business.mesita.ai. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
+**`apps/mobile` builds Mesita's two phone apps for iPhone and Android: Mesita and Mesita Business** ([Two apps](two-apps.md)). Mesita is the only guest app a person signs in to: guests find places, reserve, buy credits, pay the bill at the table and send gifts. **Mesita Business** is a separate store app where an owner runs their place with the same pages as business.mesita.ai; both share one account and one codebase. The browse-only guest web at mesita.ai is a separate app ([Guest web](../guest-web/README.md)).
 
-The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `src/app` render screens from product folders under `src/features`, which use a design system (`src/components`, `src/theme.ts`) and plumbing (`src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
+The mental model: the app is a thin, careful client of one live backend. Every read and write goes to a Supabase Edge Function (`consumer-*` for the guest side, `business-*` for the Business side), never to the database. Amounts are always the server's numbers. The code is split in layers: route files under `src/app` (Mesita) and `src/app-business` (Mesita Business) render screens from product folders under `src/features`, which use a design system (`src/components`, `src/theme.ts`) and plumbing (`src/lib`). Because an installed app cannot be redeployed with the backend, the app carries a **contract number** the server can refuse (`MOBILE_MIN_CONTRACT`), updates its JavaScript over the air with Expo Update, and reads every answer with tolerant schemas. Builds run in Expo's cloud; testers get TestFlight and Android APKs until store release 1.
 
-Key words: a **gate** is the app-wide state (starting, update required, suspended, onboarding, open); a **member** is a signed-in account past onboarding; a **side** is Mesita or Mesita Business; the **contract** is the integer in `src/lib/build.ts` sent as `x-mesita-contract`.
+Key words: a **gate** is the app-wide state (starting, update required, suspended, onboarding, open); a **member** is a signed-in account past onboarding; the **app** is Mesita or Mesita Business (`APP`); the **contract** is the integer in `src/lib/build.ts` sent as `x-mesita-contract`.
 
 ## The app at a glance
 
@@ -13,11 +13,11 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 | **Home** tab (`/`) | The location box, Nearby · Popular · Social, the families row, one column of place cards |
 | **Search** tab | A full-screen Google map with a search bar, family chips and a card rail |
 | **Pay** tab | Pay Bill, Buy Credits (and Bid Credits with the `bids` flag), Method, Tickets, My Credits (one row per place) |
-| **Me** tab | The guest's card and ten tiles (Profile, Plan, Instagram, Phone, Notifications, Reservations, Liked, Tickets, Business, Settings), then Referrals. Signed out it is **Sign**, the phone sign-in |
+| **Me** tab | The guest's card and ten tiles (Profile, Plan, Instagram, Phone, Notifications, Reservations, Liked, Tickets, Business, which opens Mesita Business, Settings), then Referrals. Signed out it is **Sign**, the phone sign-in |
 | Over the tabs | The place screen and its Menu, Contact, Offers and Upgrade; Reserve; a reservation; a place's Credits, Buy, Send Gift; a person; Add a place |
 | Windows | Categories, Location, Welcome |
 | Gate screens | Sign-in, Onboarding, Update required, Suspended |
-| **Mesita Business** (`/business`) | Places, Add, Claim, Account; per place: Customers, Views, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Payments, General, Bids, Admin |
+| **Mesita Business**, its own app (`/business`) | Sign in with Google; Places, Add, Claim, Account; per place: Customers, Views, Visits, Vouchers, Gifts, Payouts, Card payments, Profile, Premier, Payments, General, Bids, Admin |
 
 ## Topics
 
@@ -37,7 +37,8 @@ Key words: a **gate** is the app-wide state (starting, update required, suspende
 - [The place screen](place-screen.md)
 - [Token parity: the phone's place screen against the web's](token-parity.md)
 - [The money screens](buy-and-pay-screens.md)
-- [Two sides: Mesita and Mesita Business](business-side.md)
+- [Two apps: Mesita and Mesita Business](two-apps.md)
+- [The Business side: Mesita Business](business-side.md)
 - [The Business side, page by page](business-pages.md)
 - [Environments, builds, release](environments-builds-release.md)
 - [The builder's loop](dev-loop.md)

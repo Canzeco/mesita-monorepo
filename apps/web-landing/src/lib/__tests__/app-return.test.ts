@@ -20,9 +20,12 @@ describe("the app return address", () => {
     expect(link("to=%2Fme%2Fplan")).toBe("mesita://me/plan");
   });
 
-  it("sends a development build to its own scheme, and only for app=dev", () => {
+  it("sends another build to its own scheme, and only for a known app=", () => {
     expect(link("to=%2Fme%2Fplan&app=dev&plan=cs_1")).toBe("mesita-dev://me/plan?plan=cs_1");
+    expect(link("to=%2Fbusiness%2Fadd&app=business&place_create=1")).toBe("mesita-business://business/add?place_create=1");
+    expect(link("to=%2Fbusiness%2Fadd&app=business-dev")).toBe("mesita-business-dev://business/add");
     expect(link("to=%2Fme%2Fplan&app=https%3A%2F%2Fevil.example")).toBe("mesita://me/plan");
+    expect(link("to=%2Fme%2Fplan&app=constructor")).toBe("mesita://me/plan");
   });
 
   it("refuses anything that is not a path of the app", () => {
