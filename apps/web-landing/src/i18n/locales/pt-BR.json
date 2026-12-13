@@ -169,7 +169,28 @@
       "scan": "No computador? Escaneie isto com o celular.",
       "heroTitle": "O app para sair.",
       "heroLine": "Encontre um lugar, reserve a mesa, gaste menos, mande presentes.",
-      "soonLine": "Em breve para iPhone e Android."
+      "soonLine": "Em breve para iPhone e Android.",
+      "more": {
+        "eyebrow": "No app",
+        "title": "Tudo para sair, em um só app.",
+        "find": {
+          "title": "Encontre um lugar",
+          "body": "Cada restaurante, café e bar da cidade, com fotos, horários, preços e avaliações de toda a web."
+        },
+        "book": {
+          "title": "Reserve a mesa",
+          "body": "Diga o dia, a hora e quantas pessoas. O agente da Mesita liga para o lugar por você e conta como foi."
+        },
+        "save": {
+          "title": "Gaste menos",
+          "body": "Compre crédito adiantado em um lugar que você ama e ganhe um bônus extra. Nunca expira."
+        },
+        "gift": {
+          "title": "Mande presentes",
+          "body": "Envie a um amigo crédito em um lugar como um link. Ele abre e paga a conta."
+        },
+        "getLine": "Encontre, reserve, economize e presenteie pelo celular."
+      }
     },
     "addPlace": {
       "title": "Crie um lugar no Mesita",
