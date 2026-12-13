@@ -39,7 +39,7 @@ Under 1000px the hero, mechanisms, modules and app band stack; under 860px the t
 
 **Bids.** `BIDS_ON` is a constant in the page, `true` while bids are on in production. Off, the Bids card, chip, module tile and the pricing words that name bids are not drawn. No anonymous read answers the `bids` flag, so turning bids off means flipping this constant in the same PR.
 
-**The numbers.** Premier's price and the fees (10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`. The voucher fee shown is the announced 5% (`ANNOUNCED_VOUCHER_FEE_BPS`), ahead of the server, which still charges 0%. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
+**The numbers.** Premier's price and the fees (5% on vouchers, 10% on bids, and so what a place keeps) come from `src/lib/platform-prices.ts`, twins of the server's rates. The voucher sizes, the bid amounts and bonus fall, and the countries come from `src/lib/credit-terms.ts`, twins of the server's `VOUCHER_CATALOG`, `_shared/wallet/bids.ts` and `CONNECT_COUNTRIES`. `credit-terms.test.ts` and `platform-prices.test.ts` fail when a twin and the server disagree. Amounts show in pesos ("MX$1,000"). The rules behind them are [Pricing](../pricing/README.md), [Vouchers](../vouchers/README.md) and [Bids](../bids/README.md).
 
 ## `/pricing`, `/terms`, `/privacy`
 

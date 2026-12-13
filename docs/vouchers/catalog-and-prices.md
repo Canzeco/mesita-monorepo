@@ -23,7 +23,7 @@ Every place sells the same two vouchers at the same prices and bonuses; only the
 - **Read fresh on every offer and every buy** (`readVoucherPrices`, `readCashbackRates` in `_shared/wallet/cashback.ts`). A stored purchase keeps its own price, bonus and fee, so a change never moves a voucher already bought.
 - **Limits a price obeys**, held twice (TypeScript in `money.ts` and CHECKs on the row): at least Stripe's minimum charge in its currency (`MIN_CHARGE_CENTS`), at most 999,999.99 (Stripe's ceiling, `VOUCHER_PRICE_MAX_CENTS`), and Small ≤ Medium ≤ Big; each bonus between 0 and +50%, Small ≤ Medium ≤ Big.
 - **A price that moved while the guest looked** is refused at the buy door with 409 `price_changed` and the current lines: every basket line carries `expected_cents` (the price and credit the guest saw), and a line that differs is never charged.
-- **Which currencies sell stays in code.** Mesita's fee is not here: it is a constant, 0% on vouchers ([Pricing › Mesita's fee](../pricing/mesitas-fee.md)).
+- **Which currencies sell stays in code.** Mesita's fee is not here: it is a constant, 5% on vouchers ([Pricing › Mesita's fee](../pricing/mesitas-fee.md)).
 
 ## Changing prices and bonuses
 

@@ -1,6 +1,6 @@
 # Paying by card through Mesita
 
-Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record and pays only Stripe's fee; Mesita's fee is MX$0. It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
+Where a place turns on Mesita Payments, a guest can pay the part of the bill their credit does not cover, plus the whole tip, with a saved card from their own phone instead of paying at the table. The charge is a direct charge on the place's own Stripe account, so the restaurant is merchant of record and pays Stripe's fee. Mesita's fee is 5% of the card part of the bill, never of the tip: `pay_bill_accept_card` stores it on the row (`application_fee_cents`) and the [monthly fee charge](../pricing/bid-fee-charge.md) bills it to the place. It is dormant: off at every place until its owner turns it on in Business › Payments › Pay Bill (web and phone).
 
 ## When a place takes cards
 
