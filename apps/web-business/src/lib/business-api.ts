@@ -1224,7 +1224,9 @@ export type PlaceBidStats = { live: number; sent: number; ended: number; accepte
 export type BidCursor = { created_at: string; id: string } | null;
 
 /** scope "live": the menu badge and the 5 s poll; "full": the page. */
-export type PlaceBidsLive = { place_credit: PlaceBidCredit; live: PlaceBid[] };
+/** `currency`: the place's own, lower case (MESITA-6773): its bids, its
+ *  credit room and its four numbers are in it; null from an older server. */
+export type PlaceBidsLive = { currency: string | null; place_credit: PlaceBidCredit; live: PlaceBid[] };
 export type PlaceBids = PlaceBidsLive & {
   history: PlaceBid[];
   next: BidCursor;
@@ -1237,7 +1239,7 @@ export type PlaceBids = PlaceBidsLive & {
 export async function getLiveBids(placeId: string): Promise<Result<PlaceBidsLive>> {
   const r = await efInvoke<PlaceBidsLive>("business-bid-list", { place_id: placeId, scope: "live" });
   if (!r.ok) return fail(r);
-  return { ok: true, data: { place_credit: r.data.place_credit ?? null, live: r.data.live ?? [] } };
+  return { ok: true, data: { currency: typeof r.data.currency === "string" ? r.data.currency : null, place_credit: r.data.place_credit ?? null, live: r.data.live ?? [] } };
 }
 
 export async function getBids(placeId: string, before: BidCursor = null, period?: MonitorPeriod | null): Promise<Result<PlaceBids>> {
@@ -1253,6 +1255,7 @@ export async function getBids(placeId: string, before: BidCursor = null, period?
   return {
     ok: true,
     data: {
+      currency: typeof d.currency === "string" ? d.currency : null,
       place_credit: d.place_credit ?? null,
       live: d.live ?? [],
       history: d.history ?? [],

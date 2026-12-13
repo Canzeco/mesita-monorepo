@@ -7,9 +7,9 @@ import { ticketStatus, type StatusColor } from "@mesita/place-profile/lib/ticket
 import { moneyLabel } from "@mesita/place-profile/lib/money";
 import type { BidGuest, BidStatus, PlaceBid } from "@/lib/business-api";
 
-/** Bids are pesos only; business-bid-list answers no timezone, so a bid's
- *  time reads in Monterrey's (the place's own, for every place that takes
- *  bids today). */
+/** business-bid-list answers no timezone, so a bid's time reads in
+ *  Mexico City's (the place's own, for every place in pesos; a place in
+ *  dollars reads its bids' times there too, MESITA-6773). */
 export const BID_TIMEZONE = "America/Mexico_City";
 
 /** How often the open Bids page reads the live list, and the menu badge. */

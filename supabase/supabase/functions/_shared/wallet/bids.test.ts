@@ -9,6 +9,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { acceptBid, acceptRefusal, bidBonusBps, bidBonusCents, bidPlaceCents, bidTimeline, bidView, type BidRow, changeBidCard, isBidAmount, parseBidListBody, parseBidSend, placeBidStats, type PlaceBidStatRow, sendBid } from "./bids.ts";
 import { availableAtFor } from "./wallet.ts";
+import { BID_AMOUNTS_BY_CURRENCY } from "./bid-amounts.ts";
 import type { PurchaseCardRow, PurchaseStore } from "./purchase-pi.ts";
 import { type StripeCall, StripeError } from "../integrations/stripe/stripe.ts";
 import { BID_BONUS_WAIT_SEC } from "./money.ts";
@@ -45,14 +46,54 @@ Deno.test("bids: a won bid's purchase is paid at once and its bonus lands 1 hour
   assertEquals(availableAtFor("voucher_200", T0, "bonus"), new Date(T0 + 3 * 3600_000).toISOString());
 });
 
-Deno.test("bids: only MX$200, MX$500 and MX$1,000", () => {
-  assertEquals([20000, 50000, 100000].every(isBidAmount), true);
-  assertEquals([0, 10000, 20001, 200, 1000, 500000].some(isBidAmount), false);
+Deno.test("bids: only MX$200, MX$500 and MX$1,000 in pesos; US$20, 50, 100, 200 and 500 in dollars (MESITA-6773)", () => {
+  assertEquals([20000, 50000, 100000].every((c) => isBidAmount(c)), true);
+  assertEquals([0, 10000, 20001, 200, 1000, 500000, 2000].some((c) => isBidAmount(c)), false);
+  assertEquals([2000, 5000, 10000, 20000, 50000].every((c) => isBidAmount(c, "usd")), true);
+  assertEquals([100000, 1000, 2500, 0].some((c) => isBidAmount(c, "USD")), false);
+  assertEquals([2000, 20000].some((c) => isBidAmount(c, "cad")), false, "bids are off in any other currency");
   const body = { request_id: crypto.randomUUID(), amount_cents: 50000, place_ids: [crypto.randomUUID()], card_pm_id: "pm_abcdefgh123" };
-  assertEquals(parseBidSend(body).ok, true);
+  const ok = parseBidSend(body);
+  assertEquals(ok.ok && ok.currency, "mxn", "a phone that names no currency bids in pesos");
   assertEquals(parseBidSend({ ...body, amount_cents: 30000 }), { ok: false, field: "amount_cents", error: "A bid is MX$200, MX$500 or MX$1,000" });
+  assertEquals(parseBidSend({ ...body, amount_cents: 2000 }).ok, false, "MX$20 is not a peso amount");
+  const us = parseBidSend({ ...body, amount_cents: 2000, currency: "USD" });
+  assertEquals(us.ok && [us.amountCents, us.currency], [2000, "usd"]);
+  assertEquals(parseBidSend({ ...body, amount_cents: 100000, currency: "usd" }), { ok: false, field: "amount_cents", error: "A bid is US$20, US$50, US$100, US$200 or US$500" });
+  assertEquals(parseBidSend({ ...body, amount_cents: 2000, currency: "cad" }), { ok: false, field: "currency", error: "Bids are in MXN or USD" });
   assertEquals(parseBidSend({ ...body, place_ids: [] }).ok, false);
   assertEquals(parseBidSend({ ...body, card_pm_id: "card_1" }).ok, false);
+});
+
+Deno.test("bids: the bonus is whole dollars in dollars, rounded down, as whole pesos in pesos (MESITA-6773)", () => {
+  // US$50 at 41% is US$20.50: paid US$20.
+  assertEquals(bidBonusCents(5000, 4100), 2000);
+  assertEquals(bidBonusCents(2000, 5000), 1000);
+  assertEquals(bidBonusCents(2000, 2000), 400);
+  // US$500 at 35.21% is US$176.05: paid US$176.
+  assertEquals(bidBonusCents(50000, 3521), 17600);
+  // US$20 at 47.99% is US$9.598: paid US$9.
+  assertEquals(bidBonusCents(2000, 4799), 900);
+});
+
+Deno.test("bids: one table, copied byte for byte from packages/place-profile and equal to the SQL's (MESITA-6773)", async () => {
+  const here = await Deno.readTextFile(new URL("./bid-amounts.ts", import.meta.url));
+  const source = await Deno.readTextFile(new URL("../../../../../packages/place-profile/src/lib/bid-amounts.ts", import.meta.url));
+  assertEquals(here, source, "edit packages/place-profile/src/lib/bid-amounts.ts, then run `deno task sync-shared`");
+  assertEquals({ mxn: [...BID_AMOUNTS_BY_CURRENCY.mxn], usd: [...BID_AMOUNTS_BY_CURRENCY.usd] }, { mxn: [20000, 50000, 100000], usd: [2000, 5000, 10000, 20000, 50000] });
+  // The newest migration that writes wallet_bid_amounts holds the same lists.
+  const dir = new URL("../../../migrations/", import.meta.url);
+  const files: string[] = [];
+  for await (const e of Deno.readDir(dir)) if (e.name.endsWith(".sql")) files.push(e.name);
+  let sql = "";
+  for (const f of files.sort()) {
+    const text = await Deno.readTextFile(new URL(f, dir));
+    if (text.includes("function public.wallet_bid_amounts(")) sql = text;
+  }
+  for (const [currency, list] of Object.entries(BID_AMOUNTS_BY_CURRENCY)) {
+    assertEquals(sql.includes(`when '${currency}' then array[${list.join(", ")}]`), true, `wallet_bid_amounts('${currency}') differs`);
+    assertEquals(sql.includes(`(currency = '${currency}' and amount_cents in (${list.join(", ")}))`), true, `the ${currency} CHECK differs`);
+  }
 });
 
 function bid(over: Partial<BidRow> = {}): BidRow {
@@ -437,14 +478,16 @@ Deno.test("bids: a stale press after the cron put the bid back to live reads the
 // bid opens on a card that bank refuses or still wants the guest to confirm.
 const REQUEST = "66666666-6666-4666-8666-666666666666";
 
-function sendWorld(si: (method: string) => Record<string, unknown>) {
+function sendWorld(si: (method: string) => Record<string, unknown>, over: { places?: Array<{ id: string; currency: string }>; amountCents?: number; currency?: string } = {}) {
   const opened: string[] = [];
+  const rpcParams: Array<Record<string, unknown>> = [];
   const calls: Array<{ call: string; params?: Record<string, unknown>; key?: string }> = [];
   const tables: Record<string, unknown> = {
     app_config: { feature_flags: { bids: true }, money_config: { buying_paused: false } },
     consumer_stripe_customers: { stripe_customer: "cus_guest" },
     place_payment_accounts: [{ place_id: PLACE, livemode: false, charges_enabled: true }],
     wallet_bids: { ...bid({ id: BID_ID, created_at: new Date(T0).toISOString() }) },
+    places: over.places ?? [{ id: PLACE, currency: "MXN" }],
   };
   const admin = {
     from(table: string) {
@@ -455,8 +498,9 @@ function sendWorld(si: (method: string) => Record<string, unknown>) {
       q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
       return q;
     },
-    rpc(name: string) {
+    rpc(name: string, params: Record<string, unknown>) {
       opened.push(name);
+      rpcParams.push(params);
       return Promise.resolve({ data: { ok: true, bid_id: BID_ID }, error: null });
     },
   } as unknown as SupabaseClient;
@@ -470,14 +514,37 @@ function sendWorld(si: (method: string) => Record<string, unknown>) {
     }
   };
   const send = () =>
-    sendBid(admin, "c", { requestId: REQUEST, amountCents: 100000, placeIds: [PLACE], cardPmId: "pm_abcdefgh123", showProfile: false }, {
+    sendBid(admin, "c", { requestId: REQUEST, amountCents: over.amountCents ?? 100000, currency: over.currency, placeIds: [PLACE], cardPmId: "pm_abcdefgh123", showProfile: false }, {
       stripe,
       livemode: false,
       nowMs: T0,
       publishableKey: "pk_test_x",
     });
-  return { opened, calls, send };
+  return { opened, rpcParams, calls, send };
 }
+
+Deno.test("bids: a pick in pesos and dollars is refused before any bank is asked (MESITA-6773)", async () => {
+  const w = sendWorld(() => ({ id: "seti_1", status: "succeeded" }), { places: [{ id: PLACE, currency: "MXN" }, { id: "p2", currency: "USD" }] });
+  const res = await w.send();
+  const body = await res.json();
+  assertEquals([res.status, body.code, body.error], [409, "mixed_currency", "A bid is in one currency. Pick places that all take the same one."]);
+  assertEquals(w.opened, []);
+  assertEquals(w.calls.filter((c) => c.call === "POST setup_intents"), []);
+});
+
+Deno.test("bids: an amount picked in pesos for dollar places is refused, naming their currency (MESITA-6773)", async () => {
+  const w = sendWorld(() => ({ id: "seti_1", status: "succeeded" }), { places: [{ id: PLACE, currency: "USD" }, { id: "p2", currency: "usd" }], amountCents: 20000 });
+  const res = await w.send();
+  assertEquals([res.status, (await res.json()).currency], [409, "usd"]);
+  assertEquals(w.opened, []);
+});
+
+Deno.test("bids: a US$ bid opens in dollars (MESITA-6773)", async () => {
+  const w = sendWorld(() => ({ id: "seti_1", status: "succeeded" }), { places: [{ id: PLACE, currency: "USD" }, { id: "p2", currency: "USD" }], amountCents: 5000, currency: "usd" });
+  assertEquals((await w.send()).status, 200);
+  assertEquals(w.opened, ["wallet_bid_open"]);
+  assertEquals([w.rpcParams[0].p_amount_cents, w.rpcParams[0].p_currency], [5000, "usd"]);
+});
 
 Deno.test("bids: Send checks the card for MX$0 and then opens the bid", async () => {
   const w = sendWorld(() => ({ id: "seti_1", status: "succeeded" }));

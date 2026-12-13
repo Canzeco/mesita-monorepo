@@ -1,5 +1,6 @@
 // BIDS (MESITA-6542, Bids 1; Pato, 2026-12-09): a guest bids MX$200, MX$500
-// or MX$1,000 for credits and sends it to the places they pick (pull only:
+// or MX$1,000 (in the USA US$20, 50, 100, 200 or 500: the places' currency,
+// MESITA-6773, bid-amounts.ts) for credits and sends it to the places they pick (pull only:
 // places never push offers; at least two places, MESITA-6646). The bonus
 // starts at 50% and falls 2 points a minute down to 20%, then stays there:
 // it lives 1 hour, 15 minutes of fall and 45 at 20% (bid_config; MESITA-6777). A place
@@ -40,10 +41,10 @@ import { readVoucherPlace } from "./wallet.ts";
 import { chunked, ID_CHUNK } from "../core/postgrest.ts";
 import { readPlaces } from "../places/place-read.ts";
 import { type Coords, distanceM } from "../bills/pay-places.ts";
+import { BID_AMOUNTS_BY_CURRENCY, BID_DEFAULT_CURRENCY, bidBonusCents, bidCurrency, bidCurrencyOf, isAnyBidAmount, isBidAmountIn } from "./bid-amounts.ts";
 
-/** The only amounts a guest may bid, in centavos (MX$200, MX$500, MX$1,000). */
-export const BID_AMOUNTS_CENTS = [20000, 50000, 100000] as const;
-export const BID_CURRENCY = "mxn";
+// MESITA-6773: the amounts live per currency in bid-amounts.ts (one table,
+// copied from packages/place-profile by `deno task sync-shared`).
 
 /** What a guest reads on every bid screen (Pato: "Every guest bid screen
  *  says so"): the bonus waits 1 hour (BID_BONUS_WAIT_SEC). */
@@ -52,6 +53,14 @@ export const BID_BONUS_WAIT_LINE = "The bonus lands 1 hour after a place accepts
 /** What the guest reads when the bank refuses their card at Send
  *  (MESITA-6760): no bid went out and no place saw it. */
 export const SEND_DECLINED_LINE = "Your card was declined. Use another card.";
+
+/** What the guest reads when the picked places are in two currencies
+ *  (MESITA-6773): a bid is in one. */
+export const MIXED_CURRENCY_LINE = "A bid is in one currency. Pick places that all take the same one.";
+
+/** What the guest reads when the amount was picked in another currency
+ *  than the places take (MESITA-6773). */
+export const CURRENCY_MISMATCH_LINE = "These places take another currency. Pick the amount again.";
 
 /** What a place reads when another place won the bid first. */
 export const TAKEN_LINE = "Taken by another place";
@@ -68,8 +77,9 @@ export const NEEDS_STRIPE_LINE = "Finish connecting Stripe before accepting bids
  *  The bid stays open for every place. */
 export const RETRY_LINE = "This Accept didn't go through and nothing was charged. The bid is still open: try again.";
 
-export function isBidAmount(v: unknown): v is (typeof BID_AMOUNTS_CENTS)[number] {
-  return typeof v === "number" && (BID_AMOUNTS_CENTS as readonly number[]).includes(v);
+/** Whether `v` is a bid amount in `currency` (pesos when none is named). */
+export function isBidAmount(v: unknown, currency: string = BID_DEFAULT_CURRENCY): v is number {
+  return isBidAmountIn(v, currency);
 }
 
 /** The falling bonus at `atMs`, in basis points: the SQL's
@@ -84,11 +94,7 @@ export function bidBonusBps(
   return Math.max(b.floor_bps, Math.min(b.start_bps, b.start_bps - fallen));
 }
 
-/** The bonus at `bps` in whole pesos, rounded down, as wallet_bid_accept_open
- *  writes it: MX$1,000 at 70.42% is MX$704. Pure. */
-export function bidBonusCents(amountCents: number, bps: number): number {
-  return Math.floor((amountCents * bps) / 10000 / 100) * 100;
-}
+export { bidBonusCents };
 
 /** What the place keeps of the price after Mesita's 10% (MESITA-6645),
  *  before Stripe's fee, which the place pays on its own account.
@@ -200,8 +206,12 @@ async function readRules(admin: SupabaseClient) {
   const { data, error } = await admin.from("bid_config").select("start_bps, floor_bps, decay_bps_per_min, hold_min, min_places, max_places").maybeSingle();
   if (error) throw new Error(`bid_config: ${error.message}`);
   return {
-    amounts_cents: [...BID_AMOUNTS_CENTS],
-    currency: BID_CURRENCY,
+    // An older phone reads only these two: the peso amounts.
+    amounts_cents: [...BID_AMOUNTS_BY_CURRENCY[BID_DEFAULT_CURRENCY]],
+    currency: BID_DEFAULT_CURRENCY,
+    // MESITA-6773: the amounts in each currency bids are on in; a bid's
+    // currency is its places'.
+    amounts_by_currency: Object.fromEntries(Object.entries(BID_AMOUNTS_BY_CURRENCY).map(([c, list]) => [c, [...list]])),
     ...(data ?? { start_bps: 5000, floor_bps: 2000, decay_bps_per_min: 200, hold_min: 45, min_places: 2, max_places: 10 }),
     bonus_after_sec: BID_BONUS_WAIT_SEC,
     bonus_wait_line: BID_BONUS_WAIT_LINE,
@@ -212,10 +222,16 @@ async function readRules(admin: SupabaseClient) {
 
 /** The send body, checked. */
 export function parseBidSend(body: Record<string, unknown>):
-  | { ok: true; requestId: string; amountCents: number; placeIds: string[]; cardPmId: string; showProfile: boolean }
+  | { ok: true; requestId: string; amountCents: number; currency: string; placeIds: string[]; cardPmId: string; showProfile: boolean }
   | { ok: false; field: string; error: string } {
   if (!isUuid(body.request_id)) return { ok: false, field: "request_id", error: "request_id must be a uuid" };
-  if (!isBidAmount(body.amount_cents)) return { ok: false, field: "amount_cents", error: "A bid is MX$200, MX$500 or MX$1,000" };
+  // MESITA-6773: the currency the guest saw the amount in. An older phone
+  // names none: pesos, so its MX$200 is never read as US$200.
+  const currency = body.currency === undefined || body.currency === null ? BID_DEFAULT_CURRENCY : bidCurrency(body.currency);
+  if (!currency) return { ok: false, field: "currency", error: "Bids are in MXN or USD" };
+  if (!isAnyBidAmount(body.amount_cents) || !isBidAmountIn(body.amount_cents, currency)) {
+    return { ok: false, field: "amount_cents", error: currency === "usd" ? "A bid is US$20, US$50, US$100, US$200 or US$500" : "A bid is MX$200, MX$500 or MX$1,000" };
+  }
   const ids = body.place_ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every(isUuid)) {
     return { ok: false, field: "place_ids", error: "Pick at least one place" };
@@ -228,6 +244,7 @@ export function parseBidSend(body: Record<string, unknown>):
     ok: true,
     requestId: body.request_id as string,
     amountCents: body.amount_cents as number,
+    currency,
     placeIds: [...new Set(ids as string[])],
     cardPmId: body.card_pm_id as string,
     showProfile: body.show_profile === true,
@@ -257,10 +274,11 @@ function cardRefusal(door: string, check: CardCheck, publishableKey: string | nu
 export async function sendBid(
   admin: SupabaseClient,
   userId: string,
-  input: { requestId: string; amountCents: number; placeIds: string[]; cardPmId: string; showProfile: boolean },
+  input: { requestId: string; amountCents: number; currency?: string; placeIds: string[]; cardPmId: string; showProfile: boolean },
   deps: { stripe?: StripeCall | null; livemode?: boolean; nowMs?: number; publishableKey?: string | null } = {},
 ): Promise<Response> {
   if (!(await flagOn(admin, "bids"))) return json(NOT_AVAILABLE, 404);
+  const currency = input.currency ?? BID_DEFAULT_CURRENCY;
   const money = await readMoneyConfig(admin);
   if (money.buying_paused) return json({ ok: false, code: "paused", error: "Buying credits is paused for now." }, 409);
   const key = paymentsStripeKey();
@@ -289,6 +307,18 @@ export async function sendBid(
     return json({ ok: false, code: "place_unavailable", place_ids: notCharging, error: "Some of these places can't take bids. Pick others." }, 409);
   }
 
+  // MESITA-6773: one currency per bid, and the guest's amount in it. Read
+  // ahead so a mixed pick asks no bank; wallet_bid_open decides again.
+  const { data: placeRows, error: curErr } = await admin.from("places").select("id, currency").in("id", input.placeIds);
+  if (curErr) throw new Error(`places: ${curErr.message}`);
+  const picked = bidCurrencyOf(((placeRows ?? []) as Array<{ currency: string | null }>).map((p) => p.currency));
+  if (!picked.ok && picked.code === "mixed_currency") {
+    return json({ ok: false, code: "mixed_currency", place_ids: input.placeIds, error: MIXED_CURRENCY_LINE }, 409);
+  }
+  if (picked.ok && picked.currency !== currency) {
+    return json({ ok: false, code: "currency_mismatch", currency: picked.currency, error: CURRENCY_MISMATCH_LINE }, 409);
+  }
+
   // MESITA-6760: the bank checks the card for MX$0 before any place sees the
   // bid. Accept charges with the guest gone, so a dead card, or one whose bank
   // wants the guest, is settled here.
@@ -307,11 +337,17 @@ export async function sendBid(
     p_card_pm_id: input.cardPmId,
     p_show_profile: input.showProfile,
     p_livemode: livemode,
+    p_currency: currency,
   });
   if (error) throw new Error(`wallet_bid_open: ${error.message}`);
-  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number; min_places?: number };
+  const res = data as { ok: boolean; code?: string; bid_id?: string; place_ids?: string[]; max_places?: number; min_places?: number; currency?: string };
   if (!res.ok) {
     switch (res.code) {
+      case "mixed_currency":
+        // MESITA-6773: one currency per bid.
+        return json({ ok: false, code: "mixed_currency", place_ids: res.place_ids ?? [], error: MIXED_CURRENCY_LINE }, 409);
+      case "currency_mismatch":
+        return json({ ok: false, code: "currency_mismatch", currency: res.currency ?? null, error: CURRENCY_MISMATCH_LINE }, 409);
       case "live_bid":
         return json({ ok: false, code: "live_bid", bid_id: res.bid_id ?? null, error: "You already have a live bid. Cancel it or wait for it to end." }, 409);
       case "place_unavailable":
@@ -420,6 +456,8 @@ export type BidPlace = {
   lng: number | null;
   distance_m: number | null;
   saved: boolean;
+  /** MESITA-6773: the place's currency, lower case; a bid's places share one. */
+  currency: string;
 };
 
 /** How many places Pick places lists at most. */
@@ -449,7 +487,7 @@ async function readIdsIn<T>(ids: string[], run: (some: string[]) => PromiseLike<
 }
 
 /** The places that take a bid now, wallet_bid_open's rule read ahead (MESITA-6543):
- *  active, in pesos, not closed, the Payments › Bids switch on, Mesita's
+ *  active, in a currency bids are on in (MXN or USD, MESITA-6773), not closed, the Payments › Bids switch on, Mesita's
  *  voucher switch not off, the owner's card payments on (MESITA-6588) and
  *  the Stripe account charging in this universe. Send checks again; this
  *  only lists. */
@@ -467,7 +505,7 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
   const profiles = (await readIdsIn<BidPlaceProfile>(
     switchedOn,
     (some) => readPlaces(admin, BID_PLACE_COLUMNS).in("id", some) as unknown as PromiseLike<{ data: BidPlaceProfile[] | null; error: { message: string } | null }>,
-  )).filter((p) => p.state === "active" && !p.closed_at && (p.currency ?? "").toLowerCase() === BID_CURRENCY);
+  )).filter((p) => p.state === "active" && !p.closed_at && bidCurrency(p.currency) !== null);
   const saved = new Set(
     (await readIdsIn<{ place_id: string }>(profiles.map((p) => p.id), (some) =>
       admin.from("place_activity").select("place_id").eq("consumer_id", userId).eq("kind", "saved").in("place_id", some)))
@@ -482,6 +520,7 @@ async function readBidPlaces(admin: SupabaseClient, userId: string, at: Coords |
     lng: p.lng,
     distance_m: at && p.lat !== null && p.lng !== null ? distanceM(at, { lat: p.lat, lng: p.lng }) : null,
     saved: saved.has(p.id),
+    currency: bidCurrency(p.currency) as string,
   }))).slice(0, BID_PLACES_CAP);
 }
 
@@ -562,11 +601,11 @@ async function guestFaces(admin: SupabaseClient, bids: BidRow[]): Promise<Map<st
 const PRIVATE_GUEST: GuestFace = { private: true, label: "Private guest" };
 
 /** The place's room under its credit lines now: limit − outstanding. */
-async function placeAvailableCents(admin: SupabaseClient, placeId: string, livemode: boolean): Promise<{ available_cents: number; limit_cents: number } | null> {
+async function placeAvailableCents(admin: SupabaseClient, placeId: string, currency: string, livemode: boolean): Promise<{ available_cents: number; limit_cents: number } | null> {
   try {
     const [terms, outstanding] = await Promise.all([
       readPlaceCreditTerms(admin, placeId, livemode),
-      readPlaceOutstanding(admin, placeId, BID_CURRENCY, livemode),
+      readPlaceOutstanding(admin, placeId, currency, livemode),
     ]);
     const limit = terms.limitCents ?? 0;
     return { available_cents: Math.max(0, Math.min(limit, limit - outstanding)), limit_cents: limit };
@@ -574,6 +613,15 @@ async function placeAvailableCents(admin: SupabaseClient, placeId: string, livem
     console.error("[business-bid-list] credit_room", JSON.stringify({ place_id: placeId, error: err instanceof Error ? err.message : String(err) }));
     return null;
   }
+}
+
+/** The place's currency, lower case (MESITA-6773): its bids, its credit
+ *  room and its four numbers are in it. A failed or empty read is pesos. */
+async function readPlaceBidCurrency(admin: SupabaseClient, placeId: string): Promise<string> {
+  const { data, error } = await admin.from("places").select("currency").eq("id", placeId).maybeSingle();
+  if (error) console.error("[business-bid-list] place_currency", JSON.stringify({ place_id: placeId, error: error.message }));
+  const c = (data as { currency?: string | null } | null)?.currency;
+  return typeof c === "string" && /^[a-z]{3}$/i.test(c) ? c.toLowerCase() : BID_DEFAULT_CURRENCY;
 }
 
 /** How many history rows one business-bid-list read returns. */
@@ -727,10 +775,13 @@ export async function listPlaceBids(
     const ts = `"${opts.before.created_at}"`;
     historyQ = historyQ.or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${opts.before.id})`);
   }
+  // MESITA-6773: the place's own currency, for the credit room and the
+  // four numbers (a place's bids are all in it).
+  const currency = await readPlaceBidCurrency(admin, placeId);
   const [liveRes, histRes, room, statRows] = await Promise.all([
     liveQ,
     historyQ ? historyQ.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(BID_HISTORY_PAGE) : null,
-    placeAvailableCents(admin, placeId, livemode),
+    placeAvailableCents(admin, placeId, currency, livemode),
     full ? readPlaceBidStatRows(admin, placeId, livemode) : null,
   ]);
   if (liveRes.error) throw new Error(`wallet_bids: ${liveRes.error.message}`);
@@ -761,13 +812,14 @@ export async function listPlaceBids(
   // itself stays newest first, so its limit never drops a fresh bid for rows
   // already past their time.
   const live = liveRows.map(shape).filter((v) => v.status === "live").reverse();
-  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, place_credit: room, live });
+  if (!full) return json({ ok: true, scope: "live", can_accept: canAccept, currency, place_credit: room, live });
 
   const last = histRows.length === BID_HISTORY_PAGE ? histRows[histRows.length - 1] : null;
   return json({
     ok: true,
     scope: "full",
     can_accept: canAccept,
+    currency,
     place_credit: room,
     live,
     history: histRows.map(shape),
@@ -911,7 +963,8 @@ export async function acceptBid(admin: SupabaseClient, placeId: string, bidId: s
       return customer && (await ownCard(stripe, customer, open.card_pm_id as string)) ? customer : null;
     },
     platformPm: open.card_pm_id as string,
-    currency: open.currency ?? BID_CURRENCY,
+    // MESITA-6773: the bid's own currency (its places'), never a constant.
+    currency: (open.currency ?? bid.currency).toLowerCase(),
     placeId,
     placeName: place.ok ? place.place?.name ?? null : null,
     consumerId: open.consumer_id as string,

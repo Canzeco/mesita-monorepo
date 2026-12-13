@@ -52,7 +52,8 @@ describe("the Business page's credit numbers", () => {
   });
 
   it("the bid amounts and bonus fall equal the server's", () => {
-    const amounts = bids.match(/BID_AMOUNTS_CENTS = \[([0-9, ]+)\]/);
+    // MESITA-6773: the amounts live per currency; the landing shows pesos.
+    const amounts = read("wallet/bid-amounts.ts").match(/mxn: \[([0-9, ]+)\]/);
     expect(amounts).not.toBeNull();
     expect([...BID_AMOUNTS_CENTS]).toEqual(
       amounts![1].split(",").map((n) => Number(n.trim())),

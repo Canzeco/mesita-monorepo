@@ -17,7 +17,8 @@
 // Mesita staff, canManage); false, the apps grey Accept with "Only the owner
 // can accept." The list itself stays open to every member.
 // Response, scope "live" (the menu badge and the 5 s poll):
-//   { ok: true, scope: "live", can_accept, place_credit: { available_cents, limit_cents } | null, live: [bid] }
+//   { ok: true, scope: "live", can_accept, currency (the place's, lower case: MESITA-6773),
+//     place_credit: { available_cents, limit_cents } | null, live: [bid] }
 // Response, scope "full" (the page): the same plus
 //   history: [bid] (ended bids, newest first, 50 a page), next: cursor | null,
 //   stats: { live, sent, ended, accepted, received_cents, credit_cents, bonus_cents }

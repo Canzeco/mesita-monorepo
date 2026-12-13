@@ -21,8 +21,9 @@ import { PlacePhoto } from "./photo";
  *  allows; then the list, a heart on the places the guest saved. Searching
  *  hides the map, counts the results and shows the typed words in bold.
  *  Done · N places returns to Bid Credits. The places are the server's
- *  (consumer-bids-list): active, in pesos, Payments › Bids on, Stripe
- *  charging. */
+ *  (consumer-bids-list): active, in pesos or dollars, Payments › Bids on,
+ *  Stripe charging; Bid Credits passes only those in the bid's currency
+ *  (MESITA-6773). */
 export function PickPlacesSheet({
   open,
   places,

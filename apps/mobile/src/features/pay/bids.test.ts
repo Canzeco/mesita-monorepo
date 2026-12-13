@@ -3,7 +3,7 @@
 // falling 2 points a minute to 20%, where the bid ends (MESITA-6762),
 // paid in whole pesos, rounded down. MX$1,000 at 70.42% is MX$1,704.
 
-import { bonusBpsAt, bonusCentsAt, type Bid } from "./bids";
+import { amountsFor, bidCurrencyFor, bonusBpsAt, bonusCentsAt, middleAmount, type Bid, type BidPlace } from "./bids";
 
 const live = (secondsLeft: number, bonusBps: number): Pick<Bid, "status" | "bonus_bps" | "seconds_left" | "floor_bps" | "decay_bps_per_min"> => ({
   status: "live",
@@ -32,4 +32,28 @@ test("the bonus is paid in whole pesos, rounded down: MX$1,000 at 70.42% is MX$7
   expect(bonusCentsAt(100000, 7042)).toBe(70400);
   expect(bonusCentsAt(20000, 2000)).toBe(4000);
   expect(bonusCentsAt(50000, 9999)).toBe(49900);
+});
+
+// MESITA-6773: a bid is in its places' currency, one per bid.
+const place = (id: string, currency: string): BidPlace => ({ place_id: id, name: id, photo: null, address: null, lat: null, lng: null, distance_m: null, saved: false, currency });
+const rules = { currency: "mxn", amounts_cents: [20000, 50000, 100000], amounts_by_currency: {} as Record<string, number[]> };
+
+test("the bonus is whole dollars in dollars: US$50 at 41% is US$20", () => {
+  expect(bonusCentsAt(5000, 4100)).toBe(2000);
+  expect(bonusCentsAt(2000, 4799)).toBe(900);
+});
+
+test("the amounts follow the bid's currency: pesos MX$200, 500, 1,000; dollars US$20 to US$500", () => {
+  expect(amountsFor(rules, "mxn")).toEqual([20000, 50000, 100000]);
+  expect(amountsFor(rules, "usd")).toEqual([2000, 5000, 10000, 20000, 50000]);
+  expect(amountsFor(rules, "cad")).toEqual([]);
+  expect(middleAmount([2000, 5000, 10000, 20000, 50000])).toBe(10000);
+  expect(middleAmount([20000, 50000, 100000])).toBe(50000);
+});
+
+test("the bid's currency is its picked places', else the nearest place's", () => {
+  const places = [place("us1", "usd"), place("mx1", "mxn")];
+  expect(bidCurrencyFor(places, new Set(), rules)).toBe("usd");
+  expect(bidCurrencyFor(places, new Set(["mx1"]), rules)).toBe("mxn");
+  expect(bidCurrencyFor([], new Set(), rules)).toBe("mxn");
 });

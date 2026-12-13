@@ -65,7 +65,7 @@ export function PastBidsPanel({ placeId, data, period }: { placeId: string; data
   const first = [...[...data.live].reverse(), ...data.history];
   const rows = [...first, ...(older?.rows ?? []).filter((o) => !first.some((f) => f.id === o.id))];
   const { stats } = data;
-  const cur = rows[0]?.currency ?? "mxn";
+  const cur = data.currency ?? rows[0]?.currency ?? "mxn";
   const openBid = openId ? (rows.find((b) => b.id === openId) ?? null) : null;
 
   async function loadOlder() {

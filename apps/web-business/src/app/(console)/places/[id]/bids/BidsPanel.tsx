@@ -71,7 +71,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   // role covers a server that does not say yet.
   const mayAccept = full.can_accept ?? canAccept;
   const [accepting, setAccepting] = useState<{ id: string; state: AcceptState } | null>(null);
-  const [firstRead] = useState(() => ({ data: { place_credit: initial.place_credit, live: initial.live }, readAt: Date.now() }));
+  const [firstRead] = useState(() => ({ data: { currency: initial.currency, place_credit: initial.place_credit, live: initial.live }, readAt: Date.now() }));
   const polled = useLiveBids({
     placeId,
     enabled: true,
@@ -146,7 +146,7 @@ export function BidsPanel({ placeId, initial, canAccept }: { placeId: string; in
   const openBid = openId ? ([...live, ...full.history].find((b) => b.id === openId) ?? null) : null;
   const acceptBidRow = accepting ? (live.find((b) => b.id === accepting.id) ?? null) : null;
   const left = (b: PlaceBid) => secondsLeftNow(b, readAt, now);
-  const cur = live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
+  const cur = polled.data?.currency ?? full.currency ?? live[0]?.currency ?? full.history[0]?.currency ?? "mxn";
 
   const guest = (b: PlaceBid) => (
     <button type="button" onClick={() => open(b.id)} className={cn("-m-1 max-w-full rounded-lg p-1 text-left", FOCUS_RING_CLASS)}>

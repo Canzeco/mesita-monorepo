@@ -120,6 +120,23 @@ Deno.test("bid charge: clone, create unconfirmed, store, confirm off-session, ke
   assertEquals(s.now().status, "paid");
 });
 
+// MESITA-6773 (money): a bid in dollars is charged in dollars, in cents, on
+// the place's own account: US$50 is 5000 usd, never 5000 mxn.
+Deno.test("bid charge: a US$ bid charges in usd cents", async () => {
+  const s = fakeStore(row({ amount_cents: 5000, bonus_cents: 2000 }));
+  const { stripe, calls } = fakeStripe((c) => {
+    if (c.path === "payment_methods") return { id: "pm_cloned" };
+    if (c.path === "payment_intents") return { id: "pi_us", status: "requires_confirmation" };
+    return { id: "pi_us", status: "succeeded" };
+  });
+  const res = await chargeBidPurchase(s.store, stripe, { ...ARGS, currency: "usd" });
+  assertEquals(res, { outcome: "succeeded", payment_intent_id: "pi_us" });
+  const create = calls[1].params!;
+  assertEquals([create.amount, create.currency], [5000, "usd"]);
+  assertEquals("application_fee_amount" in create, false);
+  assertEquals(calls[1].opts?.stripeAccount, "acct_place");
+});
+
 Deno.test("bid charge: a decline cancels the PaymentIntent, fails the row and credits nothing", async () => {
   const s = fakeStore(row());
   const { stripe, calls } = fakeStripe((c) => {

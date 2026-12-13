@@ -63,7 +63,13 @@ const stats = z.object({
   bonus_cents: z.number().catch(0),
 });
 
-const liveRead = z.object({ place_credit: credit, live: z.array(bid).catch([]) });
+// MESITA-6773: the place's own currency (its bids, its credit room, its four
+// numbers); null from an older server.
+const liveRead = z.object({
+  currency: z.string().nullish().catch(null).transform((v) => v ?? null),
+  place_credit: credit,
+  live: z.array(bid).catch([]),
+});
 const fullRead = liveRead.extend({
   history: z.array(bid).catch([]),
   next: cursor,
@@ -186,7 +192,8 @@ export function guestFirst(g: BidGuest): string {
   return g.private ? g.label : (g.name.split(" ")[0] ?? g.name);
 }
 
-/** Bids are pesos only; the list answers no timezone (the web's BID_TIMEZONE). */
+/** The list answers no timezone (the web's BID_TIMEZONE): Mexico City's,
+ *  for every place in pesos; a place in dollars reads its times there too. */
 export const BID_TIMEZONE = "America/Mexico_City";
 export const BIDS_PAGE_POLL_MS = 5_000;
 export const BIDS_BADGE_POLL_MS = 30_000;

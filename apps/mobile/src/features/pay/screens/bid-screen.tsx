@@ -21,7 +21,7 @@ import { toast } from "@/lib/toast";
 import { colors, disabledOpacity, pressedStyle, radius, space, text } from "@/theme";
 
 import { runCardCheck } from "../bank-check";
-import { BID_AMOUNTS, BID_REFUSAL, BIDS_KEY, bidAgain, bidMinutes, bonusCentsAt, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidAgain, type BidRules, type BidsRead } from "../bids";
+import { amountsFor, BID_REFUSAL, BIDS_KEY, bidAgain, bidCurrencyFor, bidMinutes, bonusCentsAt, middleAmount, cardActionOf, liveBid, pctLabel, sendBid, wholePct, type Bid, type BidAgain, type BidRules, type BidsRead } from "../bids";
 import { defaultCardId, LAST_CARD_KEY, readLastCard } from "../last-card";
 import { cardDots } from "../method";
 import { useBids, useSavedCards } from "../use-bids";
@@ -92,9 +92,14 @@ function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead
   const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const rules = read.rules;
-  const amounts = rules.amounts_cents.length > 0 ? rules.amounts_cents : [...BID_AMOUNTS];
-  const [amount, setAmount] = useState<number>(again && amounts.includes(again.amountCents) ? again.amountCents : (amounts[1] ?? amounts[0]));
   const [picked, setPicked] = useState<Set<string>>(() => new Set(again?.placeIds ?? []));
+  // MESITA-6773: one currency per bid, its places'. Picked places decide it,
+  // else the nearest place's; Pick places lists only places in it, and the
+  // amounts are its own.
+  const currency = bidCurrencyFor(read.places, picked, rules);
+  const amounts = amountsFor(rules, currency);
+  const [chosenAmount, setAmount] = useState<number | null>(again ? again.amountCents : null);
+  const amount = chosenAmount !== null && amounts.includes(chosenAmount) ? chosenAmount : middleAmount(amounts);
   const [showProfile, setShowProfile] = useState(false);
   const [picking, setPicking] = useState(false);
   // The card picked here; none picked, the guest's usual one.
@@ -109,16 +114,18 @@ function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead
   const cards = method.data?.cards ?? [];
   const cardId = method.data ? defaultCardId(cards, lastCard.data ?? null) : null;
   const card = cards.find((c) => c.id === chosenCard) ?? cards.find((c) => c.id === cardId) ?? null;
-  // A place the server no longer lists drops out of the pick.
-  const listed = new Set(read.places.map((p) => p.place_id));
+  // A place the server no longer lists, or in another currency, drops out
+  // of the pick.
+  const inCurrency = read.places.filter((p) => p.currency === currency);
+  const listed = new Set(inCurrency.map((p) => p.place_id));
   const pickedIds = [...picked].filter((id) => listed.has(id));
-  const names = read.places.filter((p) => picked.has(p.place_id)).map((p) => p.name ?? t("bids.ticket.aPlace"));
+  const names = inCurrency.filter((p) => picked.has(p.place_id)).map((p) => p.name ?? t("bids.ticket.aPlace"));
 
   const send = useMutation({
     // The server checks the card with its bank first (MESITA-6760). A bank that
     // wants the guest gets its check here, then the same bid is sent again.
     mutationFn: async () => {
-      const once = () => sendBid({ requestId: requestId.current, amountCents: amount, placeIds: pickedIds, cardId: card?.id ?? "", showProfile });
+      const once = () => sendBid({ requestId: requestId.current, amountCents: amount, currency, placeIds: pickedIds, cardId: card?.id ?? "", showProfile });
       try {
         return await once();
       } catch (err) {
@@ -155,7 +162,7 @@ function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead
   const ready = enough && card !== null && !send.isPending;
   const least = t("bids.pick.min", { count: rules.min_places });
   const sendTo = enough ? names.join(", ") : [pickedIds.length > 0 ? t("bids.placeCount", { count: pickedIds.length }) : null, least].filter(Boolean).join(" · ");
-  const money = (cents: number) => moneyLabel(cents, rules.currency);
+  const money = (cents: number) => moneyLabel(cents, currency);
 
   return (
     <View style={styles.fill}>
@@ -240,7 +247,7 @@ function SendBid({ read, at, again, onSent, onAddCard, onHow }: { read: BidsRead
       ) : null}
       <PickPlacesSheet
         open={picking}
-        places={read.places}
+        places={inCurrency}
         picked={picked}
         max={rules.max_places}
         at={at}
