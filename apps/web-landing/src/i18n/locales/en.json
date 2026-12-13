@@ -167,26 +167,26 @@
       "privacy": "Privacy",
       "scan": "On a computer? Scan this with your phone.",
       "heroTitle": "Go out for less.",
-      "heroLine": "Discovery, reservations, discounts and gifts for restaurants, cafés and bars.",
+      "heroLine": "Discovery, reservations, discounts and gifts for local restaurants, cafés and bars across Mexico, the United States and Canada.",
       "soonLine": "For iPhone and Android.",
       "more": {
         "eyebrow": "In the app",
         "title": "Everything for a night out, in one app.",
         "find": {
-          "title": "Find a place",
-          "body": "Every restaurant, café and bar in the city, with photos, hours, prices and reviews from across the web."
+          "title": "Discovery",
+          "body": "See every restaurant, café and bar near you, with photos, hours and prices."
         },
         "book": {
-          "title": "Book a table",
-          "body": "Give a day, a time and how many. Mesita's agent calls the place for you and tells you how it went."
+          "title": "Reservations",
+          "body": "Pick a day, a time and how many. Mesita's agent calls the place and books it for you."
         },
         "save": {
-          "title": "Spend less",
-          "body": "Buy credit ahead at a place you love and get a bonus on top. It never expires."
+          "title": "Discounts",
+          "body": "Pay ahead at a place you like and get extra credit to spend there. It never expires."
         },
         "gift": {
-          "title": "Send gifts",
-          "body": "Send a friend credit at a place as a link. They open it, and it pays their bill."
+          "title": "Gifts",
+          "body": "Send a friend credit at any place as a link. It pays for their meal."
         },
         "getLine": "Find, book, save and gift from your phone."
       }

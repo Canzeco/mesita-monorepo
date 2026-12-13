@@ -12,7 +12,9 @@ import { HEADER_BAND_HEIGHT } from "./chrome";
 
 // ONE PHOTO, ONE TITLE, ONE LINE (MESITA-6804, Pato 2026-12-12: "not
 // scrollable, super simple … one big image as background for consumers and
-// for referrals"): the Consumers (/app) and Referrals pages. The photo fills
+// for referrals"): the Consumers (/app) and Referrals pages, and since
+// MESITA-6831 the head of Businesses (Pato: "this must also be full
+// background"). The photo fills
 // the page; its foot falls to black, and the words and the QR sit there in
 // white. The page is the window's height and grows only when a very short
 // window cannot hold the words.
@@ -35,6 +37,7 @@ import { HEADER_BAND_HEIGHT } from "./chrome";
 
 export function PhotoPage({
   photo,
+  photoPosition = "object-[50%_30%] md:object-[50%_40%]",
   title,
   line,
   soon,
@@ -45,6 +48,8 @@ export function PhotoPage({
   ...data
 }: {
   photo: string;
+  /** Where the photo's crop centres (Tailwind object-position classes). */
+  photoPosition?: string;
   title: string;
   line: string;
   /** The note while no store is live. */
@@ -92,7 +97,7 @@ export function PhotoPage({
           fill
           priority
           sizes="100vw"
-          className="-z-20 object-cover object-[50%_30%] md:object-[50%_40%]"
+          className={cn("-z-20 object-cover", photoPosition)}
         />
         {/* The foot falls to black under the words; on a phone the head
             darkens too, so the white word "Mesita" reads on the photo. */}

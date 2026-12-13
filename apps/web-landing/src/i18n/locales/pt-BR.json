@@ -167,26 +167,26 @@
       "privacy": "Privacidade",
       "scan": "No computador? Escaneie isto com o celular.",
       "heroTitle": "Saia por menos.",
-      "heroLine": "Descoberta, reservas, descontos e presentes para restaurantes, cafés e bares.",
+      "heroLine": "Descoberta, reservas, descontos e presentes para restaurantes, cafés e bares locais no México, Estados Unidos e Canadá.",
       "soonLine": "Para iPhone e Android.",
       "more": {
         "eyebrow": "No app",
         "title": "Tudo para sair, em um só app.",
         "find": {
-          "title": "Encontre um lugar",
-          "body": "Cada restaurante, café e bar da cidade, com fotos, horários, preços e avaliações de toda a web."
+          "title": "Descoberta",
+          "body": "Veja todos os restaurantes, cafés e bares perto de você, com fotos, horários e preços."
         },
         "book": {
-          "title": "Reserve a mesa",
-          "body": "Diga o dia, a hora e quantas pessoas. O agente da Mesita liga para o lugar por você e conta como foi."
+          "title": "Reservas",
+          "body": "Escolha o dia, a hora e quantas pessoas. O agente da Mesita liga para o lugar e reserva para você."
         },
         "save": {
-          "title": "Gaste menos",
-          "body": "Compre crédito adiantado em um lugar que você ama e ganhe um bônus extra. Nunca expira."
+          "title": "Descontos",
+          "body": "Pague antes em um lugar de que você gosta e ganhe crédito extra para gastar lá. Nunca expira."
         },
         "gift": {
-          "title": "Mande presentes",
-          "body": "Envie a um amigo crédito em um lugar como um link. Ele abre e paga a conta."
+          "title": "Presentes",
+          "body": "Envie a um amigo crédito em qualquer lugar por um link. Ele paga a refeição."
         },
         "getLine": "Encontre, reserve, economize e presenteie pelo celular."
       }
