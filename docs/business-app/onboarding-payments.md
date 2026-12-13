@@ -4,7 +4,9 @@ Stops 7 to 10 of the owner's path, all on the place's Payments page: create the 
 
 ## The steps view
 
-Until the place is onboarded (it has held an approved credit line), `/places/<id>/payments` shows only `payments/OnboardingView.tsx`:
+Until the place is onboarded (it has held an approved credit line), `/places/<id>/payments` shows only `payments/OnboardingView.tsx`. No flag decides it: the `genesis_onboard` flag and the Onboard tab are gone (MESITA-5915, MESITA-6353), and the old `/places/<id>/onboard` address redirects to Payments with Stripe's `?stripe=` mark kept.
+
+The view:
 
 - **The title**: "Three steps, then your payments switch on."
 - **One card of three rows** (MESITA-6781; a timeline before that; three steps since MESITA-6736): **1 Create Stripe account** (`#onboard-step-1`), **2 Open your Credits account** (`#onboard-step-2`), **3 Turn on payments** (`#onboard-step-3`), each its circle, its name and one line. Only the step that wants something now is tinted wine and has the one button (Connect Stripe, Continue setup or Finish setup by Stripe's state; Open account, or Request again after a refusal). A done step wears a dark tick and says Done. While Mesita reviews, step 2 reads "Mesita is reviewing your request" and has no button. Step 3 never has a button here: Mesita's approval makes the place onboarded and Payments draws the Switches in place of this view.

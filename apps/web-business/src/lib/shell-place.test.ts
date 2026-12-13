@@ -37,10 +37,9 @@ describe("the Connect Stripe dot", () => {
 });
 
 describe("placeTabFromPathname", () => {
-  it("answers no tab for /onboard while genesis_onboard is off", () => {
-    expect(placeTabFromPathname("/places/p1/onboard", { onboard: false, bids: false })).toBeNull();
-    expect(placeTabFromPathname("/places/p1/onboard", { onboard: true, bids: false })).toBe("onboard");
-    expect(placeTabFromPathname("/places/p1/payments", { onboard: false, bids: false })).toBe("payments");
+  it("answers no tab for /onboard, which only redirects to Payments", () => {
+    expect(placeTabFromPathname("/places/p1/onboard", { bids: false })).toBeNull();
+    expect(placeTabFromPathname("/places/p1/payments", { bids: false })).toBe("payments");
   });
 });
 
@@ -90,8 +89,8 @@ describe("the place list's onboarding answer", () => {
 
 describe("onboardGateHref", () => {
   it("carries only Stripe's own mark across the redirect", () => {
-    expect(onboardGateHref("p1", "onboard")).toBe("/places/p1/onboard");
-    expect(onboardGateHref("p1", "onboard", "return")).toBe("/places/p1/onboard?stripe=return");
+    expect(onboardGateHref("p1", "payments")).toBe("/places/p1/payments");
+    expect(onboardGateHref("p1", "payments", "return")).toBe("/places/p1/payments?stripe=return");
     expect(onboardGateHref("p1", "payments", "refresh")).toBe("/places/p1/payments?stripe=refresh");
     expect(onboardGateHref("p1", "payments", "x&next=//evil")).toBe("/places/p1/payments");
   });

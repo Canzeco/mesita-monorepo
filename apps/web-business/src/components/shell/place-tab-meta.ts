@@ -8,7 +8,6 @@ import {
   BankIcon,
   CalendarCheckIcon,
   CreditCardIcon,
-  ListChecksIcon,
   DotsThreeCircleIcon,
   EyeIcon,
   GearIcon,
@@ -52,9 +51,6 @@ export const PLACE_TAB_META: Record<PlaceTab, { label: string; icon: Icon }> = {
   customers: { label: "Customers", icon: UsersThreeIcon },
   profile: { label: "Profile", icon: StorefrontIcon },
   premier: { label: "Premier", icon: MegaphoneIcon },
-  // Onboard (MESITA-5597, Genesis A1): the three steps before a place sells
-  // credits, in order. Behind the `genesis_onboard` flag.
-  onboard: { label: "Onboard", icon: ListChecksIcon },
   // Payments (MESITA-6275, Pato 2026-12-06: "Merge Offers and Credit into one
   // page called Payments"): Stripe, the Credit Account and its lines, and the
   // offers. Was Offers (MESITA-4530); /payments is where Stripe returns.

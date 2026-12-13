@@ -101,11 +101,6 @@ export function placeOnboarded(o: Pick<OnboardingState, "ever_approved_line">): 
   return o.ever_approved_line !== false;
 }
 
-/** The read `placeOnboarded` uses failed: the caller logs it. */
-export function onboardGateUnread(o: Pick<OnboardingState, "ever_approved_line">): boolean {
-  return o.ever_approved_line === null;
-}
-
 /** Payments on (MESITA-6729, Pato 2026-12-11): Stripe takes charges AND the
  *  Credit Account is signed. Until then the money pages (PAYMENTS_LOCKED_TABS)
  *  show one "Set up payments" panel and wear a lock; everything else opens on

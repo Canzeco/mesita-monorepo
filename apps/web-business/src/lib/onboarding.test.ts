@@ -4,7 +4,7 @@
 // unread step is unknown, not open.
 import { describe, expect, it } from "vitest";
 import type { CreditLineView } from "./credit-lines";
-import { onboardGateUnread, onboardSteps, placeOnboarded, readOnboarding } from "./onboarding";
+import { onboardSteps, placeOnboarded, readOnboarding } from "./onboarding";
 
 const line = (o: Partial<CreditLineView>): CreditLineView => ({
   id: "l1", seq: null, state: "pending", kind: "signed", usd_cents: 100_000, currency: "MXN", local_cents: 1_800_000,
@@ -85,9 +85,5 @@ describe("placeOnboarded", () => {
     expect(placeOnboarded(state(null, null, null, null))).toBe(true);
     expect(placeOnboarded(state(false, false, false, null))).toBe(true);
     expect(placeOnboarded(readOnboarding(undefined))).toBe(true);
-  });
-  it("says when the gate's read failed, so the caller logs it", () => {
-    expect(onboardGateUnread(state(null, null, null, false))).toBe(false);
-    expect(onboardGateUnread(state(true, true, true, null))).toBe(true);
   });
 });

@@ -29,8 +29,8 @@ let connectStripeFor: string | null = null;
  *  the layout itself says the account charges. */
 let stripeReadyFor: string | null = null;
 /** MESITA-5683: each place's Manage gate as the server last answered it in
- *  this visit (placeOnboarded): false lists Onboard in place of Offers and
- *  Credit while `genesis_onboard` is on. Answered by the place layout, by
+ *  this visit (placeOnboarded): false keeps Payments on its onboarding steps.
+ *  Answered by the place layout, by
  *  Offers, Credit and Onboard after the Stripe refresh, and by the menu's own
  *  re-read on a navigation while the answer is "not yet" (MESITA-5865: a
  *  layout is not read again on a navigation, so an approval would otherwise

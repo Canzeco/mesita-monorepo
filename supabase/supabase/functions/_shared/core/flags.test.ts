@@ -16,7 +16,6 @@ function states(on: Partial<FlagStates> = {}): FlagStates {
     business_language: false,
     claim_calls_live: false,
     credit_account_document: false,
-    genesis_onboard: false,
     genesis_partners: false,
     genesis_premier_plans: false,
     guest_language: false,
@@ -62,17 +61,17 @@ Deno.test("a name that is not a flag reads as off, even when the blob holds it",
 Deno.test("a saved flag reads on at the next request, with nothing cached", async () => {
   let stored: Record<string, unknown> = {};
   const admin = fakeAdmin(() => ({ data: { feature_flags: stored }, error: null }));
-  assertEquals(await flagOn(admin, "genesis_onboard"), false);
-  stored = { genesis_onboard: true };
-  assertEquals(await flagOn(admin, "genesis_onboard"), true);
+  assertEquals(await flagOn(admin, "claim_calls_live"), false);
+  stored = { claim_calls_live: true };
+  assertEquals(await flagOn(admin, "claim_calls_live"), true);
   assertEquals(await flagOn(admin, "credit_account_document"), false);
   stored = {};
-  assertEquals(await flagOn(admin, "genesis_onboard"), false);
+  assertEquals(await flagOn(admin, "claim_calls_live"), false);
 });
 
 Deno.test("a failed read and a missing row read as all off", async () => {
-  const failed = fakeAdmin(() => ({ data: { feature_flags: { genesis_onboard: true } }, error: { message: "42703" } }));
+  const failed = fakeAdmin(() => ({ data: { feature_flags: { claim_calls_live: true } }, error: { message: "42703" } }));
   assertEquals(await readFlags(failed), states());
   const missing = fakeAdmin(() => ({ data: null, error: null }));
-  assertEquals(await flagOn(missing, "genesis_onboard"), false);
+  assertEquals(await flagOn(missing, "claim_calls_live"), false);
 });
