@@ -1885,5 +1885,39 @@
         "ae": "Emirados Árabes Unidos"
       }
     }
+  },
+  "create": {
+    "aiPill": "Feito com IA",
+    "title": "Crie um lugar",
+    "lede": "Digite o nome. Uma IA procura em toda a web e monta o perfil para você, em segundos.",
+    "placeholder": "Nome do restaurante, café ou bar",
+    "go": "Criar",
+    "gathersLabel": "O que a IA reúne",
+    "gathers": {
+      "photos": "Fotos",
+      "hours": "Horário",
+      "location": "Localização",
+      "reviews": "Avaliações",
+      "prices": "Preços",
+      "contact": "Contato"
+    },
+    "uvps": {
+      "ai": {
+        "name": "Feito por IA",
+        "line": "Uma IA lê toda a web sobre o lugar e escreve o perfil: fotos, horário, localização, avaliações, preços e contato."
+      },
+      "seen": {
+        "name": "Visto por todos, na hora",
+        "line": "Assim que fica pronto, qualquer pessoa na Mesita encontra no mapa, em qualquer cidade."
+      },
+      "claim": {
+        "name": "O dono assume dali",
+        "line": "O lugar pode reivindicar o perfil de graça e vender visitas antecipadas a novos clientes."
+      }
+    },
+    "results": {
+      "searching": "Procurando…",
+      "none": "Nenhum lugar com esse nome. Tente outra grafia ou digite também a cidade."
+    }
   }
 }

@@ -12,7 +12,8 @@ export default function Layout() {
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="[id]" options={{ headerShown: false }} />
-      <Stack.Screen name="add" options={{ title: "Create a place" }} />
+      {/* The page says "Create a place" itself (MESITA-6827): the header keeps only Back. */}
+      <Stack.Screen name="add" options={{ title: "" }} />
       {/* Back from paying to add a place (MESITA-6289). */}
       <Stack.Screen name="add-done" options={{ title: "Create a place" }} />
       <Stack.Protected guard={member} redirectTo={signInHref}>
