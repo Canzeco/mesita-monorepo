@@ -1195,17 +1195,20 @@ async function sweepOwed(
   // every row (a refund still voids a waiting partner's row). Any guest can
   // make a code before Stripe (MESITA-6280), so waiting rows can outnumber
   // PENDING_PAGES pages; the first pass keeps them from starving a partner
-  // who can be paid.
+  // who can be paid. The ready filter embeds through the code: the row's only
+  // foreign key is (partner_id, code) → partner_codes, and partner_codes is
+  // what points at partners. A direct `partners!inner` embed has no
+  // relationship and PostgREST refuses the whole read (MESITA-6819).
   const seen = new Set<string>(stepped);
   for (const readyOnly of [true, false]) {
     let cursor: string | null = null;
     for (let page = 0; page < PENDING_PAGES; page++) {
       let q = admin
         .from("partner_commissions")
-        .select(readyOnly ? `${COMMISSION_COLUMNS}, partners!inner(payouts_ready)` : COMMISSION_COLUMNS)
+        .select(readyOnly ? `${COMMISSION_COLUMNS}, ${READY_EMBED}` : COMMISSION_COLUMNS)
         .eq("status", "pending")
         .eq("livemode", opts.livemode);
-      if (readyOnly) q = q.eq("partners.payouts_ready", true);
+      if (readyOnly) q = q.eq(READY_FILTER, true);
       if (cursor) q = q.gte("created_at", cursor);
       const { data: pending, error } = await q.order("created_at", { ascending: true }).order("id", { ascending: true }).limit(opts.limit);
       if (error) {
@@ -1213,7 +1216,7 @@ async function sweepOwed(
         logEvent("sweep_read_failed", { step: readyOnly ? "pending_ready" : "pending", error: error.message }, "error");
         return;
       }
-      const rows = ((pending ?? []) as unknown as Array<CommissionRow & { partners?: unknown }>).map(({ partners: _, ...r }) => r as CommissionRow);
+      const rows = ((pending ?? []) as unknown as Array<CommissionRow & { partner_codes?: unknown }>).map(({ partner_codes: _, ...r }) => r as CommissionRow);
       const fresh = rows.filter((r) => !seen.has(r.id));
       for (const row of fresh) {
         if (out()) return;
@@ -1235,6 +1238,14 @@ async function sweepOwed(
     }
   }
 }
+
+/** The pending-ready read's embed and filter (MESITA-6819): commission →
+ *  its code (partner_commissions_partner_code_fkey) → the code's partner
+ *  (partner_codes_partner_id_fkey). Both inner, so a row whose partner is
+ *  not ready is not returned. Exported for the test that pins them to the
+ *  foreign keys. */
+export const READY_EMBED = "partner_codes!inner(partners!inner(payouts_ready))";
+export const READY_FILTER = "partner_codes.partners.payouts_ready";
 
 /** How many pages of pending rows one sweep reads (each of the cron's
  *  limit): the cron runs every 5 minutes, so a longer backlog finishes on
