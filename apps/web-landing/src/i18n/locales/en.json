@@ -207,12 +207,34 @@
           "restaurants": "Restaurants",
           "cafes": "Cafés",
           "bars": "Bars"
+        },
+        "eyebrow": "For restaurants, cafés and bars",
+        "receipt": {
+          "name": "Big voucher",
+          "paid": "Paid today",
+          "holds": "The guest holds {{credit}} to spend at your place."
         }
       },
       "countries": {
         "MX": "Mexico",
         "US": "United States",
         "CA": "Canada"
+      },
+      "how": {
+        "eyebrow": "How it works",
+        "title": "Cash today. Guests tomorrow.",
+        "buy": {
+          "name": "A guest prepays",
+          "line": "They buy credit at your place: {{price}} buys {{credit}} to spend on your menu."
+        },
+        "cash": {
+          "name": "You get the money now",
+          "line": "{{keep}} lands in your own Stripe account when they buy, less Stripe's card fee."
+        },
+        "back": {
+          "name": "They come back",
+          "line": "You repay in meals, at your menu prices. The credit spends only at your place, and it never expires."
+        }
       },
       "solutions": {
         "title": "Business Solutions",

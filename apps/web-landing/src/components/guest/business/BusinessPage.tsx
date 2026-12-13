@@ -21,7 +21,12 @@ import {
   voucherCreditCents,
   VOUCHERS,
 } from "@/lib/credit-terms";
-import { bidFeePct, usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-prices";
+import {
+  bidFeePct,
+  usd,
+  voucherFeePct,
+  voucherKeepPct,
+} from "@/lib/platform-prices";
 
 // MESITA BUSINESS (MESITA-6627, the "Business page — desktop (1440)" artboard
 // of the design canvas; Pato 2026-12-10: "Liquidity that comes with future
@@ -30,8 +35,10 @@ import { bidFeePct, usd, voucherFeePct, voucherKeepPct } from "@/lib/platform-pr
 // today for meals later. Six sections, the names 🦚 Core gives them:
 //
 //   top bar      pink: the mark · Mesita · Home Search Business App
-//   hero         white: Restaurants · Cafés · Bars, headline, lede, Claim
-//                beside "No bank, no loan, no equity.", the countries, image
+//   hero         white: the chip, headline, lede, Create and Claim, "No
+//                bank, no loan, no equity.", the countries, the image with a
+//                voucher receipt (MESITA-6810)
+//   how it works ink: three numbered steps, the money's path
 //   #solutions   grey: Business Solutions, Place Discovery · Prepaid Sales
 //   #mechanisms  white: Credit Mechanisms, Vouchers · Bids · Gifts
 //   #modules     grey: Business Modules, Monitor · Manage
@@ -233,14 +240,14 @@ function Mechanism({
       className="flex flex-col gap-4 rounded-[12px] p-6 min-[700px]:p-8"
       style={{ background: GREY }}
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-3.5">
         <span
           className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-white text-[28px]"
           aria-hidden
         >
           {emoji}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[28px] font-extrabold tracking-[-0.02em]">
+        <span className="min-w-0 flex-1 text-[28px] font-extrabold tracking-[-0.02em]">
           {name}
         </span>
         <Chip className="shrink-0 bg-[#ffe4ec] text-[#bb0056]">{tag}</Chip>
@@ -398,6 +405,18 @@ export function BusinessPage() {
     minutes: String(bidMinutes()),
   });
 
+  const steps = [
+    {
+      name: k("how.buy.name"),
+      line: k("how.buy.line", {
+        price: money(VOUCHERS.big.price_cents),
+        credit: money(voucherCreditCents("big")),
+      }),
+    },
+    { name: k("how.cash.name"), line: k("how.cash.line", { keep }) },
+    { name: k("how.back.name"), line: k("how.back.line") },
+  ];
+
   const modules = (base: string, keys: [string, string][]): Module[] =>
     keys.map(([key, emoji]) => ({
       emoji,
@@ -436,7 +455,7 @@ export function BusinessPage() {
           the shell's TopBar, the same menu on every route, takes its place
           (MESITA-6665). */}
       <header
-        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white md:hidden min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8"
+        className="sticky top-0 z-30 flex min-h-[72px] flex-wrap items-center gap-x-3 px-5 pt-3 text-white min-[700px]:flex-nowrap min-[700px]:gap-4 min-[700px]:px-10 min-[700px]:pt-0 min-[860px]:gap-8 md:hidden"
         style={{ background: WINE }}
       >
         <Link
@@ -454,7 +473,7 @@ export function BusinessPage() {
         </Link>
         <nav
           aria-label={t("guest.nav.label")}
-          className="order-last -mx-5 mt-3 flex w-[calc(100%+2.5rem)] gap-1 overflow-x-auto px-3.5 pb-2.5 [scrollbar-width:none] min-[700px]:order-none min-[700px]:m-0 min-[700px]:w-auto min-[700px]:p-0"
+          className="order-last -mx-5 mt-3 flex w-[calc(100%+2.5rem)] [scrollbar-width:none] gap-1 overflow-x-auto px-3.5 pb-2.5 min-[700px]:order-none min-[700px]:m-0 min-[700px]:w-auto min-[700px]:p-0"
         >
           {menu.map(([href, label, on]) => (
             <Link
@@ -463,7 +482,9 @@ export function BusinessPage() {
               aria-current={on ? "page" : undefined}
               className={
                 "rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap transition min-[860px]:px-[18px] min-[860px]:py-2.5 " +
-                (on ? "bg-white font-bold" : "font-semibold text-white hover:bg-white/15")
+                (on
+                  ? "bg-white font-bold"
+                  : "font-semibold text-white hover:bg-white/15")
               }
               style={on ? { color: WINE } : undefined}
             >
@@ -474,59 +495,164 @@ export function BusinessPage() {
       </header>
 
       <main>
-        {/* HERO (white): the value proposition, the two doors, the image.
-            CLEANER (MESITA-6707, Pato: "make landing cleaner"): no segment
-            chips; the no-debt line and the countries share one quiet line. */}
-        <Band className="flex flex-col items-start gap-10 !py-12 min-[700px]:!py-16 min-[1000px]:flex-row min-[1000px]:items-center min-[1000px]:gap-[72px] min-[1000px]:!py-[104px]">
-          <div className="w-full min-w-0 min-[1000px]:flex-1">
-            <h1 className="text-[42px] leading-none font-extrabold tracking-[-0.04em] min-[700px]:text-[56px] min-[1000px]:text-[60px] xl:text-[68px]">
-              {k("hero.title")}
-            </h1>
-            <p className="mt-6 max-w-[560px] text-[20px] leading-[1.45] text-[#5d5d5d]">
-              {k("hero.lede")}
-            </p>
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-              {/* Two doors (MESITA-6639): Add your place opens the guest
-                  web's one Add a place dialog; Claim goes to Mesita Business. */}
-              <button
-                type="button"
-                onClick={() => openAddPlace()}
-                className="inline-flex h-[60px] items-center rounded-full px-8 text-lg font-bold whitespace-nowrap text-white transition hover:opacity-90"
-                style={{ background: INK }}
-              >
-                {k("hero.add")}
-              </button>
-              <a
-                href={BUSINESS_URL}
-                className="inline-flex h-[60px] items-center rounded-full border-2 px-8 text-lg font-bold whitespace-nowrap transition hover:bg-[#f5f5f5]"
-                style={{ borderColor: INK, color: INK }}
-              >
-                {k("hero.claim")}
-              </a>
-            </div>
-            <p className="mt-8 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[15px] text-[#5d5d5d]">
-              <span className="font-semibold text-[#141414]">{k("hero.noDebt")}</span>
-              <span aria-hidden>·</span>
-              <span>{k("hero.availableIn")}</span>
-              {CONNECT_COUNTRIES.map((code) => (
-                <span key={code} className="font-semibold text-[#141414]">
-                  <span aria-hidden>{FLAGS[code]} </span>
-                  {k(`countries.${code}`)}
+        {/* HERO (MESITA-6810, Pato 2026-12-13: "lets design this business
+            page better"): from 1000px it fills the first screen, the words
+            at the left and the picture running to the window's edges at the
+            right, a receipt on it showing a Big voucher paid today. Below
+            1000px the words, then the picture as a rounded card. */}
+        <section className="bg-white">
+          <div className="mx-auto grid w-full max-w-[1600px] min-[1000px]:min-h-dvh min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,0.82fr)]">
+            <div className="flex min-w-0 flex-col justify-center px-5 pt-10 pb-10 min-[700px]:px-10 min-[700px]:pt-14 min-[1000px]:py-20 min-[1000px]:pr-12 xl:pl-16">
+              <p className="inline-flex w-fit max-w-full items-center gap-2.5 rounded-full bg-[var(--brand-pink-50)] py-1.5 pr-4 pl-3 text-sm font-semibold text-[var(--brand-pink-800)]">
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: PINK }}
+                />
+                <span className="font-extrabold whitespace-nowrap">
+                  Mesita Business
                 </span>
-              ))}
-            </p>
+                <span
+                  aria-hidden
+                  className="hidden opacity-40 min-[480px]:inline"
+                >
+                  ·
+                </span>
+                <span className="hidden truncate min-[480px]:inline">
+                  {k("hero.eyebrow")}
+                </span>
+              </p>
+              <h1 className="mt-6 text-[44px] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance min-[700px]:text-[60px] min-[1000px]:text-[64px] xl:text-[72px] 2xl:text-[84px]">
+                {k("hero.title")}
+              </h1>
+              <p className="mt-6 max-w-[560px] text-lg leading-[1.5] text-pretty text-[#5d5d5d] min-[700px]:text-[20px]">
+                {k("hero.lede")}
+              </p>
+              <div className="mt-9 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:items-center">
+                {/* Two doors (MESITA-6639): Create opens the guest web's one
+                    Add a place dialog; Claim goes to Mesita Business. */}
+                <button
+                  type="button"
+                  onClick={() => openAddPlace()}
+                  className="inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-bold whitespace-nowrap text-white transition outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+                  style={{ background: INK }}
+                >
+                  {k("hero.add")}
+                </button>
+                <a
+                  href={BUSINESS_URL}
+                  className="inline-flex h-14 items-center justify-center rounded-full border-2 px-8 text-[17px] font-bold whitespace-nowrap transition outline-none hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-[#141414] focus-visible:ring-offset-2"
+                  style={{ borderColor: INK, color: INK }}
+                >
+                  {k("hero.claim")}
+                </a>
+              </div>
+              <div className="mt-10 flex flex-col gap-3 border-t border-[#ececec] pt-6 text-[15px]">
+                <p className="flex items-center gap-2.5 font-semibold">
+                  <span
+                    aria-hidden
+                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-[#d9f5e6] text-[12px] font-extrabold text-[#008a45]"
+                  >
+                    ✓
+                  </span>
+                  {k("hero.noDebt")}
+                </p>
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[#5d5d5d]">
+                  <span>{k("hero.availableIn")}</span>
+                  {CONNECT_COUNTRIES.map((code) => (
+                    <span
+                      key={code}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1 font-semibold text-[#141414]"
+                    >
+                      <span aria-hidden>{FLAGS[code]}</span>
+                      {k(`countries.${code}`)}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </div>
+            <div className="relative mx-5 mb-10 aspect-[4/5] max-h-[640px] overflow-hidden rounded-[20px] min-[700px]:mx-10 min-[700px]:mb-14 min-[700px]:aspect-[16/11] min-[1000px]:m-0 min-[1000px]:mb-0 min-[1000px]:aspect-auto min-[1000px]:max-h-none min-[1000px]:rounded-none">
+              <Image
+                src="/business/hero.webp"
+                alt=""
+                fill
+                priority
+                sizes="(min-width: 1000px) 45vw, 100vw"
+                className="object-cover object-[50%_62%]"
+              />
+              {/* The receipt: what one Big voucher does, from config. */}
+              <div className="absolute inset-x-4 bottom-4 rounded-[18px] bg-white/95 p-4 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.45)] backdrop-blur min-[480px]:right-auto min-[480px]:w-[320px] min-[700px]:bottom-6 min-[700px]:left-6 min-[700px]:p-5 min-[1000px]:bottom-10 min-[1000px]:left-10">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-pink-50)] text-xl"
+                  >
+                    🎟️
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-bold">
+                    {k("hero.receipt.name")}
+                  </span>
+                  <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-[#d9f5e6] px-2.5 text-[13px] font-bold text-[#007a3d]">
+                    <span aria-hidden>✓</span>
+                    {k("hero.receipt.paid")}
+                  </span>
+                </div>
+                <p className="mt-3 text-[34px] leading-none font-extrabold tracking-[-0.035em] min-[700px]:text-[40px]">
+                  {money(VOUCHERS.big.price_cents)}
+                </p>
+                <p className="mt-2 text-[14px] leading-[1.4] text-[#5d5d5d]">
+                  {k("hero.receipt.holds", {
+                    credit: money(voucherCreditCents("big")),
+                  })}
+                </p>
+              </div>
+            </div>
           </div>
-          <Image
-            src="/business/hero.webp"
-            alt=""
-            width={960}
-            height={1200}
-            priority
-            sizes="(min-width: 1000px) 480px, 100vw"
-            className="aspect-[4/5] w-full max-w-[480px] shrink-0 rounded-[12px] object-cover min-[1000px]:w-[480px]"
-          />
-        </Band>
+        </section>
 
+        {/* HOW IT WORKS (ink, MESITA-6810): the money's path in three steps,
+            the numbers from config, before the sections that detail it. */}
+        <section className="bg-[#141414] text-white">
+          <div className="mx-auto w-full max-w-[1360px] px-5 py-16 min-[700px]:px-10 min-[700px]:py-24">
+            <p
+              className="text-sm font-bold tracking-[0.08em] uppercase"
+              style={{ color: "var(--brand-pink-400)" }}
+            >
+              {k("how.eyebrow")}
+            </p>
+            <h2 className="mt-3 text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance min-[700px]:text-[52px]">
+              {k("how.title")}
+            </h2>
+            <ol className="mt-12 grid gap-4 min-[860px]:grid-cols-3 min-[860px]:gap-5">
+              {steps.map((step, i) => (
+                <li
+                  key={step.name}
+                  className="flex flex-col rounded-[16px] border border-white/10 bg-white/[0.05] p-6 min-[700px]:p-8"
+                >
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-white"
+                      style={{ background: PINK }}
+                    >
+                      {i + 1}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="h-px flex-1 bg-gradient-to-r from-white/25 to-transparent"
+                    />
+                  </span>
+                  <span className="mt-6 text-[24px] leading-[1.15] font-extrabold tracking-[-0.02em]">
+                    {step.name}
+                  </span>
+                  <span className="mt-2.5 text-[17px] leading-[1.5] text-white/70">
+                    {step.line}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
         {/* BUSINESS SOLUTIONS (grey): the two things Mesita does for a place. */}
         <Band id="solutions" grey>
           <Head title={k("solutions.title")} lede={k("solutions.lede")} />

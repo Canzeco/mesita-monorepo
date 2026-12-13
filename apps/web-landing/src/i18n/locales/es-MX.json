@@ -207,12 +207,34 @@
           "restaurants": "Restaurantes",
           "cafes": "Cafés",
           "bars": "Bares"
+        },
+        "eyebrow": "Para restaurantes, cafés y bares",
+        "receipt": {
+          "name": "Voucher Big",
+          "paid": "Pagado hoy",
+          "holds": "El invitado tiene {{credit}} para gastar en tu lugar."
         }
       },
       "countries": {
         "MX": "México",
         "US": "Estados Unidos",
         "CA": "Canadá"
+      },
+      "how": {
+        "eyebrow": "Cómo funciona",
+        "title": "Dinero hoy. Invitados mañana.",
+        "buy": {
+          "name": "Un invitado paga por adelantado",
+          "line": "Compra crédito en tu lugar: con {{price}} recibe {{credit}} para gastar en tu menú."
+        },
+        "cash": {
+          "name": "Tú recibes el dinero ahora",
+          "line": "El {{keep}} llega a tu propia cuenta de Stripe cuando compra, menos la comisión de Stripe."
+        },
+        "back": {
+          "name": "Vuelve a tu mesa",
+          "line": "Lo pagas en comidas, a los precios de tu menú. El crédito solo se gasta en tu lugar y nunca vence."
+        }
       },
       "solutions": {
         "title": "Business Solutions",
