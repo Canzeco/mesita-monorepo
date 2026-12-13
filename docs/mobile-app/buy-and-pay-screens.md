@@ -1,6 +1,6 @@
 # The money screens
 
-How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, the Loyalty Card and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems themselves live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules (request ids, the one wallet read, the default card, Apple Pay) are [Data: money](data-money.md). Every money screen is members only.
+How the phone shows money: the Pay tab's place lists, a place's offers and the native checkout, a place's Credits and Send Gift, Pay Bill's QR, Bid Credits, a gift link, and paying to add a place. The money systems themselves live elsewhere: [Vouchers](../vouchers/README.md) (Buy Credits), [Pay bill](../pay-bill/README.md), [Bids](../bids/README.md), [Gifts](../gifts/README.md), [Credits](../credits/README.md) and [Tickets](../tickets/README.md). The data rules (request ids, the one wallet read, the default card, Apple Pay) are [Data: money](data-money.md). Every money screen is members only.
 
 ## The Pay tab
 
@@ -25,9 +25,9 @@ Buy Credits and Pay Bill each open one list of places (`features/pay/screens/pla
 
 ## The checkout
 
-The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for one voucher: what you pay and get, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id` and the line's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the Loyalty Card. One request id per voucher, card and price, kept across an unknown outcome.
+The button opens `/wallet/place/<id>/buy` (`features/pay/screens/buy-screen.tsx`), the native checkout for one voucher: what you pay and get, the saved card in use (Change opens Payment methods; no card, Add a card), and Pay {price}. Apple Pay or Google Pay sits above the card where on. It sends `consumer-voucher-buy` with `card_pm_id` and the line's `expected_cents`, so a changed price answers 409 `price_changed` and the pick stays. It runs the bank's check when asked, reads the purchase until paid (up to a minute), then opens the place's Credits. One request id per voucher, card and price, kept across an unknown outcome.
 
-## The Loyalty Card and Send Gift
+## A place's Credits and Send Gift
 
 - `/wallet/place/<id>` is the guest's **credits at one place** (`features/wallet/screens/loyalty-card-screen.tsx`): a black box with the pink card (the amount, the next bonus and its clock) and up to five round buttons, Buy Credits · Bid Credits · Pay Bill · Send Gift · View Place, each only where it works; the held line; then this place's **Tickets**, Vouchers · Bids · Visits · Gifts, and Remove from Wallet for a pinned empty card. The bids come from the route, because the wallet feature cannot read `features/pay`.
 - `/wallet/place/<id>/send` is **Send Gift**: open gifts first, the twelve-key pad, Pack, then WhatsApp · Instagram · Messages · Copy link, and Take it back. A sent gift ends on its ticket with the share sheet open.

@@ -340,7 +340,6 @@ export function isRefusal(err: unknown): boolean {
 // ones that explain, from the catalog in the guest's language (MESITA-5954).
 const ENTRY_WORD: Record<string, string> = {
   voucher: "Voucher",
-  cashback: "Cashback",
   spend: "Paid",
   gift_back: "Taken back",
 };
@@ -348,6 +347,8 @@ const ENTRY_WORD: Record<string, string> = {
 const ENTRY_KEY: Record<string, string> = {
   prepay: "tickets.entry.prepay",
   bonus: "tickets.entry.bonus",
+  // A retired cashback row (MESITA-5145) reads as the bonus it was (MESITA-6823).
+  cashback: "tickets.entry.bonus",
   story: "tickets.entry.story",
   reversal: "tickets.entry.refund",
   refund: "tickets.entry.refund",

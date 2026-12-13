@@ -426,7 +426,7 @@ function CreditsTile({ place, onOpen, mark = false }: { place: PlaceDetail; onOp
     <button
       type="button"
       {...(onOpen ? { onClick: onOpen } : inertButtonProps(false))}
-      aria-label={`${here}.${bonus ? ` ${bonus}.` : ""} Opens your Loyalty Card.`}
+      aria-label={`${here}.${bonus ? ` ${bonus}.` : ""} Opens Credits.`}
       data-profile-actions="credits"
       className={cn(PROFILE_TILE_BOX_CLASS, CREDITS_ROW, mark && "relative")}
     >

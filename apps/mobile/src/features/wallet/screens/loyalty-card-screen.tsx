@@ -113,7 +113,7 @@ export function LoyaltyCardScreen({ placeId, bids }: { placeId: string; bids: Pl
   }
 
   const remove = () =>
-    Alert.alert(t("pay.card.removeTitle"), t("pay.card.removeBody"), [
+    Alert.alert(t("pay.card.removeTitle", { place: card.name }), t("pay.card.removeBody"), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Remove",

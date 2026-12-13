@@ -66,7 +66,7 @@ src/app/
   social/ person report
   wallet/
     send.tsx                                  pick a place, then send
-    place/[id]/ index (Loyalty Card) buy send
+    place/[id]/ index (Credits) buy send
   business/                                   the Business side
     index places add google account claim/[placeId]
     place/[placeId]/ index profile general premier payments bids customers views visits vouchers gifts payouts card-payments all admin onboard
@@ -89,7 +89,7 @@ The root layout anchors `(tabs)`, so a screen opened cold from a link has the ta
 | A finished task | Ends on |
 | --- | --- |
 | Reserve | The reservation, replacing the form |
-| Buying credits | That place's Loyalty Card (`wallet/place/[id]`) |
+| Buying credits | That place's Credits (`wallet/place/[id]`) |
 | Paying a bill | Its receipt |
 | Sending a gift | The gift's ticket, with the share sheet open |
 | Adding a card | Back where it was opened, the new card chosen |

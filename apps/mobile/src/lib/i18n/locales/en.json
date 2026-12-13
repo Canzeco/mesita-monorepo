@@ -80,7 +80,6 @@
       "notConfirmed": "The waiter didn't confirm your payment. If you already paid, show this screen to the staff.",
       "nothingPaid": "Nothing was paid",
       "slow": "This is taking longer than usual. You can go; your receipt will appear in Tickets.",
-      "cashback": "Cashback · {{when}}",
       "ready": "ready",
       "readyIn": "ready in {{time}}",
       "readySoon": "ready soon"
@@ -188,7 +187,7 @@
       "openNoPlace": "{{amount}} of credit. Sign in to take it.",
       "claimed": "Claimed: {{amount}} of credit at {{place}}. Someone already took it.",
       "claimedNoPlace": "Claimed: {{amount}} of credit. Someone already took it.",
-      "openCard": "Open the Loyalty Card"
+      "openCard": "Open Credits"
     },
     "home": {
       "buyAtPlace": "Buy credits at a place",
@@ -232,7 +231,7 @@
       "buyFirst": "Buy credits at a place first.",
       "creditFailed": "Couldn't load your credit",
       "hasCredit": "This card has credit, so it stays in your Wallet.",
-      "noCards": "No Loyalty Cards yet",
+      "noCards": "No Credits yet",
       "removeFailed": "Couldn't remove it. Try again.",
       "sendingClosed": "Sending credit isn't open yet",
       "walletFailed": "Couldn't load your Wallet"
@@ -245,11 +244,11 @@
     "card": {
       "removeLink": "Remove from Wallet",
       "nothingYet": "Nothing here yet.",
-      "label": "Loyalty Card, {{place}}, {{amount}} available",
+      "label": "Credits, {{place}}, {{amount}} available",
       "pendingPlus": "+{{amount}} pending",
       "gone": "Your credit here stays yours; ask Mesita support to use it.",
       "removeBody": "You can add it again any time.",
-      "removeTitle": "Remove this Loyalty Card?",
+      "removeTitle": "Remove {{place}} from Wallet?",
       "held": "Some credit is held by an open payment. It returns when that payment finishes or expires.",
       "confirming": "Confirming a payment…"
     },
@@ -260,7 +259,7 @@
       "stepOf": "Step {{n}} of {{count}}: {{name}}"
     },
     "addCard": {
-      "title": "Loyalty Cards add themselves",
+      "title": "Credits add themselves",
       "line": "A place's card appears here the first time you get credits there.",
       "giftLine": "A friend sends you credits for a place."
     },
@@ -1482,7 +1481,7 @@
       "onePerGuest": "Only one per guest"
     },
     "mapsLabel": "Open {{place}} in Google Maps",
-    "creditsLabel": "{{amount}}. Opens your Loyalty Card.",
+    "creditsLabel": "{{amount}}. Opens Credits.",
     "menu": {
       "none": "No menu yet",
       "pricesDiffer": "Prices may differ at the place.",

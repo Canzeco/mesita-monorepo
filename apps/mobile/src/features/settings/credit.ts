@@ -22,10 +22,12 @@ const GIFT_KINDS = new Set(["gift_out", "gift_in", "gift_back"]);
 // The names that stay English (product and status words, Genesis L2) and the
 // ones that explain, read from the catalog in the guest's language
 // (MESITA-5954): the web's entryLabel.
-const WORD: Record<string, string> = { cashback: "Cashback", spend: "Paid", gift_back: "Taken back" };
+const WORD: Record<string, string> = { spend: "Paid", gift_back: "Taken back" };
 
 const LABEL_KEY: Record<string, string> = {
   bonus: "tickets.entry.bonus",
+  // A retired cashback row (MESITA-5145) reads as the bonus it was (MESITA-6823).
+  cashback: "tickets.entry.bonus",
   story: "tickets.entry.story",
   refund: "tickets.entry.refund",
   gift_out: "tickets.entry.giftOut",
