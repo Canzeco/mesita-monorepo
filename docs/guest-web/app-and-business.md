@@ -8,7 +8,7 @@ Besides Discover, the place and Create, mesita.ai has four kinds of fixed pages:
 
 It opens on one photo and a few words, drawn by `components/guest/PhotoPage.tsx`, which Referrals shares. The photo is the window's height. Friends at dinner (`public/guest/consumers.webp`, a generated picture) fill it and fall to black at the foot, where the words sit in white:
 
-- the title "Go out for less." and one line, "Find places near you, book a table, and pay ahead for extra to spend." (MESITA-6828, Pato: the old "The app for going out." was too generic);
+- the title "Go out for less." and one line, "Discovery, reservations, discounts and gifts for restaurants, cafés and bars." (MESITA-6828 set the title, Pato: the old "The app for going out." was too generic; MESITA-6830 set the line);
 - from `md`, at the right, the QR to `/app` with "For iPhone and Android." under it;
 - below `md`, the photo is the whole screen: the word Mesita with its Beta tag sits on it in white (a dark fade at the top keeps it legible), no QR, the "For iPhone and Android." note as a glass chip under the line. Terms · Privacy, small and grey over a hairline, sit at the very foot of the page. From `md` those two links are in the side menu. On `/app` the phone's bottom bar is ink (`.guest-photo-bar`: white words, the lit tab a white circle with an ink icon), so the photo's black foot runs into it.
 
