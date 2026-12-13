@@ -5,8 +5,8 @@ Every app maps a language tag to a catalog the same way, then decides whose tag 
 | App | Who decides | Where a choice is stored | Gate |
 |---|---|---|---|
 | Phone app, guest side (`apps/mobile`) | The guest's saved choice, else the phone's languages | `consumers.locale` | `guest_language` (on) |
-| Phone app, Business side | The phone app's active language | (the guest's `consumers.locale`) | `business_language` (off) |
-| Business Console (`apps/web-business`) | The owner's saved choice, else the browser's Accept-Language | Cookie `mesita_business_lang` | `business_language` (off) |
+| Phone app, Business side | The phone app's active language | (the guest's `consumers.locale`) | `business_language` (on) |
+| Business Console (`apps/web-business`) | The owner's saved choice, else the browser's Accept-Language | Cookie `mesita_business_lang` | `business_language` (on) |
 | Guest web (`apps/web-landing`) | The browser only | Nowhere | None |
 | Waiter page (`apps/web-service`) | The browser only | Nowhere | None |
 | Admin (`apps/web-admin`) | Nobody: English only | Nowhere | None |
@@ -17,7 +17,7 @@ Every app maps a language tag to a catalog the same way, then decides whose tag 
 Both flags live in `app_config.feature_flags`, are declared in `FLAGS` (`supabase/supabase/functions/_shared/core/flags.ts`) and are off unless the stored value is `true`. A migration switches one; the next request reads it.
 
 - **`guest_language`** gates the guest app and every push. It is on (migration `20270130124700_guest_language_on.sql`). Off, every guest and every push reads English and Settings has no Language row. Clients learn it from `consumer-profile-get`, which answers `flags.guest_language` beside the profile.
-- **`business_language`** gates the Business Console and the phone's Business side. No migration turns it on, so both read English today and Account shows no Language row. Clients learn it from `business-identity-get`'s `flags`.
+- **`business_language`** gates the Business Console and the phone's Business side. It is on (migration `20270131230000_business_language_on.sql`). Off, both read English and Account shows no Language row. Clients learn it from `business-identity-get`'s `flags`.
 
 ## The phone app, guest side
 
