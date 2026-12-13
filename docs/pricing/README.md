@@ -9,3 +9,4 @@ Each platform price is also a Stripe Price on Mesita's own account, made by the 
 - [Mesita's fee](mesitas-fee.md)
 - [Plans and prices](plans-and-prices-page.md)
 - [The Stripe catalog and its test harness](stripe-catalog.md)
+- [For the accountant](for-the-accountant.md)
