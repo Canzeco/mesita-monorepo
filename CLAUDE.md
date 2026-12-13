@@ -11,7 +11,7 @@
 
 **The lock.** Claim = In Progress + one claim line (I-6). Workspace = a checkout a live claim names: one per issue that writes the repo. Issue header: Domain (Rules · Code · Docs · Mixed, also the label) · Footprint (paths, schema/EF) · Done (the named Integrates).
 
-**The loop.** `deno task boot` → pick unblocked, footprint-disjoint → `deno task worktree add MESITA-<id> <slug>` (`--adopt .` for the checkout you launched in) → enter the path → In Progress + the printed claim line → read the Docs, rewrite them in the same PR, small commits, push early → `deno task worktree pr` then `gh pr ready` then `gh pr merge --squash` with `Closes MESITA-<id>` once the required checks pass → `deno task worktree remove` from a lobby (`leave` for a launch checkout). Never push to `main`. Never write in the shared checkout (I-4).
+**The loop.** `deno task boot` → pick unblocked, footprint-disjoint → `deno task start MESITA-<id> <slug>` (adopts the cloud clone or launch checkout you stand in, else files a worktree: enter the printed path) → In Progress + the printed claim line → read the Docs, rewrite them in the same PR, small commits, push early → `deno task land`: PR with `Closes MESITA-<id>`, ready, the required checks, squash merge, claim cleared. Boot sweeps merged worktrees at once. Never push to `main`. Never write in the shared checkout (I-4).
 
 **The invariants**
 

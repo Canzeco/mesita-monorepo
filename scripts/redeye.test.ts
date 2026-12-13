@@ -184,17 +184,16 @@ Deno.test("the card follows the worktree loop and still forbids asking and stopp
   assertStringIncludes(card, "deno task worktree pr");
   assertStringIncludes(card, "Docs:");
   assertStringIncludes(card, "SKIPPED");
-  assertStringIncludes(card, "deno task worktree leave");
+  assertStringIncludes(card, "deno task land");
   assertStringIncludes(card, "Vercel Ready comment is not that ruleset");
   const words = card.trim().split(/\s+/).filter(Boolean).length;
-  // The conductor's loop (MESITA-6445): the planner it runs, and the one line that keeps a
-  // builder from merging its own work.
+  // The conductor's loop (MESITA-6445): the planner it runs.
   assertStringIncludes(card, "deno task redeye-tree");
-  assertStringIncludes(card, "never merge");
-  // Parallel builders (MESITA-6452): the cap, and the two lines that keep them from colliding.
-  assertStringIncludes(card, "Up to three builders at once");
+  // Parallel builders (MESITA-6452, MESITA-6813): the cap, the Footprint fence a builder must stay
+  // inside before it lands its own PR, and the red-main stop.
+  assertStringIncludes(card, "Up to six builders at once");
   assertStringIncludes(card, "--outside");
-  assertStringIncludes(card, "gh pr update-branch");
+  assertStringIncludes(card, "start no builder");
   assert(words <= 900, `rules/redeye.md is ${words} words`);
 });
 
